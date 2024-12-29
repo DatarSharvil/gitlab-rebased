@@ -4,7 +4,16 @@
 <div class="wrapped-title">
   <h1 class="flex flex-col items-center text-5xl font-black tracking-tight mt-4">
     <span class="bg-gradient-text">GitLab</span>
-    <span class="bg-gradient-text">Wrapped 🎁 </span>
+    <div class="flex items-center gap-2">
+      <span class="bg-gradient-text">Wrapped</span>
+      <svg class="present-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path class="box-top" d="M20 12V8H4V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="box-bottom" d="M20 12V20H4V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="ribbon-v" d="M12 8V20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="ribbon-h" d="M12 8H7.5C6.83696 8 6.20107 7.73661 5.73223 7.26777C5.26339 6.79893 5 6.16304 5 5.5C5 4.83696 5.26339 4.20107 5.73223 3.73223C6.20107 3.26339 6.83696 3 7.5 3C11 3 12 8 12 8Z" fill="currentColor"/>
+        <path class="ribbon-h" d="M12 8H16.5C17.163 8 17.7989 7.73661 18.2678 7.26777C18.7366 6.79893 19 6.16304 19 5.5C19 4.83696 18.7366 4.20107 18.2678 3.73223C17.7989 3.26339 17.163 3 16.5 3C13 3 12 8 12 8Z" fill="currentColor"/>
+      </svg>
+    </div>
   </h1>
 </div>
 
@@ -17,6 +26,26 @@
     animation: gradient 8s ease infinite;
     background-size: 200% 200%;
     line-height: 1;
+  }
+
+  .present-icon {
+    width: 40px;
+    height: 40px;
+    color: #fc6d26;
+    animation: bounce 2s ease-in-out infinite;
+  }
+
+  :global(.dark) .present-icon {
+    color: #6666c4;
+  }
+
+  @keyframes bounce {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4px);
+    }
   }
 
   @keyframes gradient {
@@ -35,5 +64,18 @@
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .box-top, .box-bottom, .ribbon-v, .ribbon-h {
+    animation: sparkle 3s ease-in-out infinite;
+  }
+
+  @keyframes sparkle {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
   }
 </style> 
