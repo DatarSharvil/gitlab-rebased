@@ -129,6 +129,11 @@ export default defineConfig({
           for (const faviconFile of faviconFiles) {
             await copyFile(`${faviconDir}/${faviconFile}`, `${buildAssetsDir}/${faviconFile}`)
           }
+          await fs.mkdir('public/')
+          console.log("Also copying favicons to public/")
+          for (const faviconFile of faviconFiles) {
+            await copyFile(`${faviconDir}/${faviconFile}`, `public/${faviconFile}`)
+          }
 
 				},
 			},
