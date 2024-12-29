@@ -11,6 +11,8 @@ pages:
   # we compile vue after cli because the CLI outputs json we need
   - pnpm compile:vue
   - pnpm astro:build
+  - echo "final assets located at public/"
+  - ls -la public/**/
   cache:
     key:
       files:
