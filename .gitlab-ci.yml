@@ -28,7 +28,7 @@ pages:
     - public/favicon-16x16.png
     - public/favicon-32x32.png
     - public/favicon.ico
-    - wrapped.png
+    - public/wrapped.png
   rules:
   - if: "$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH"
   variables:
