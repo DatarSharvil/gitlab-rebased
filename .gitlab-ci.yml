@@ -20,6 +20,13 @@ pages:
   artifacts:
     paths:
     - public/**/*
+    - public/android-chrome-192x192.png
+    - public/android-chrome-512x512.png
+    - public/apple-touch-icon.png
+    - public/favicon-16x16.png
+    - public/favicon-32x32.png
+    - public/favicon.ico
+    - wrapped.png
   rules:
   - if: "$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH"
   variables:
