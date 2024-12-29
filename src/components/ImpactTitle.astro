@@ -1,11 +1,12 @@
 ---
+const year = import.meta.env.PUBLIC_GITLAB_YEAR;
 ---
 
 <div class="impact-title-container">
   <div class="impact-title">
     <h1 class="flex flex-col items-center text-5xl font-black tracking-tight">
       <div class="flex items-center gap-4">
-        <span class="bg-gradient-text">2024</span>
+        <span class="bg-gradient-text">{year}</span>
         <span class="bg-gradient-text">Impact</span>
         <div class="info-tooltip group">
           <svg xmlns="http://www.w3.org/2000/svg" class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
@@ -24,7 +25,7 @@
           </div>
         </div>
       </div>
-      <span class="subtitle">This is how your work in 2024 relates to the bigger picture.</span>
+      <span class="subtitle">This is how your work in {year} relates to the bigger picture.</span>
     </h1>
   </div>
 </div>

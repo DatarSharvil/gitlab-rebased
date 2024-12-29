@@ -7,7 +7,7 @@ pages:
   - pnpm install
   script:
   - pnpm compile:cli
-  - pnpm cli:run -u michaelangeloio
+  - pnpm cli:run -u $GITLAB_USER_ID -y $GITLAB_YEAR
   # we compile vue after cli because the CLI outputs json we need
   - pnpm compile:vue
   - pnpm astro:build
@@ -33,6 +33,8 @@ pages:
   - if: "$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH"
   variables:
     GITLAB_TOKEN: "$GITLAB_ACCESS_TOKEN"
+    GITLAB_USER_ID: "$GITLAB_USER_ID"
+    GITLAB_YEAR: "$GITLAB_YEAR"
 stages:
 - test
 sast:
