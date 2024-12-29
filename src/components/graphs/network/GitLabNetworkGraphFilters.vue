@@ -18,6 +18,7 @@ interface Props {
   epics: Epic[];
   issues: Issue[];
   mergeRequests: MergeRequest[];
+  gitlabYear: string;
 }
 
 const props = defineProps<Props>();
@@ -111,7 +112,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
 
 <template>
   <div class="h-screen w-screen">
-    <ImpactTitle />
+    <ImpactTitle :year="props.gitlabYear" />
     <GitLabNetworkGraph
       :computedGraphData="computedGraphData"
       :key="hash"

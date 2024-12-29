@@ -21,6 +21,7 @@ type NetworkGraphData = z.infer<typeof networkGraphInputSchema>;
           mergeRequests={(networkGraphData as NetworkGraphData).mergeRequests}
           epics={(networkGraphData as NetworkGraphData).epics}
           issues={(networkGraphData as NetworkGraphData).issues}
+          gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
         />
       </div>
     </main>

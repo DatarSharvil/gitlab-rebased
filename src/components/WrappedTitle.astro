@@ -1,4 +1,5 @@
 ---
+const year = import.meta.env.PUBLIC_GITLAB_YEAR;
 ---
 <div class="wrapped-title">
   <h1 class="flex flex-col items-center text-3xl md:text-5xl font-black tracking-tight mt-2">
@@ -14,7 +15,7 @@
       </svg>
       <div class="year-display">
         <div class="year-container">
-          <span class="year">2024</span>
+          <span class="year" data-year={year}>{year}</span>
         </div>
       </div>
   
@@ -123,7 +124,7 @@
   }
 
   .year::before {
-    content: "2024";
+    content: "" attr(data-year) "";
     position: absolute;
     left: 0.125rem;
     top: 0.125rem;
@@ -136,7 +137,7 @@
     }
     
     -webkit-text-fill-color: transparent;
-    opacity: 0.3;
+    opacity: 0.2;
   }
 
   :global(.dark) .year::before {
@@ -145,5 +146,9 @@
     @media (min-width: 768px) {
       -webkit-text-stroke: 2px #6666c4;
     }
+  }
+
+  .year small {
+    font-size: 0.7em;
   }
 </style> 

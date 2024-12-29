@@ -24,6 +24,10 @@ onMounted(() => {
 })
 
 const isDark = computed(() => darkModeStore.isDark)
+
+const props = defineProps<{
+  year: string
+}>()
 </script>
 
 <template>
@@ -38,7 +42,7 @@ const isDark = computed(() => darkModeStore.isDark)
         <div class="title-content" :class="{ 'dark': isDark, 'mobile': isMobile }">
           <h1 class="flex flex-col items-center font-black tracking-tight" :class="isMobile ? 'text-3xl' : 'text-5xl'">
             <div class="flex items-center gap-2 sm:gap-4">
-              <span class="bg-gradient-text">2024</span>
+              <span class="bg-gradient-text">{{ props.year }}</span>
               <span class="bg-gradient-text">Impact</span>
               <div class="info-tooltip group">
                 <svg
@@ -64,7 +68,7 @@ const isDark = computed(() => darkModeStore.isDark)
                 </div>
               </div>
             </div>
-            <span class="subtitle" :class="{ 'dark': isDark, 'mobile': isMobile }">This is how your work in 2024 relates to the bigger picture.</span>
+            <span class="subtitle" :class="{ 'dark': isDark, 'mobile': isMobile }">This is how your work in {{ props.year }} relates to the bigger picture.</span>
           </h1>
           <!-- Toggle button -->
           <button
