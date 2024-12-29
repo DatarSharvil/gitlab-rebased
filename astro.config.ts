@@ -8,10 +8,11 @@ import fs, { copyFile } from "node:fs/promises";
 import sharp from "sharp";
 
 const buildAssetsDir = "tmp/assets";
+const publicDir = "public";
 
 // https://astro.build/config
 export default defineConfig({
-	outDir: "public",
+	outDir: publicDir,
 	publicDir: buildAssetsDir,
 	integrations: [
 		tailwind(),
@@ -22,20 +23,22 @@ export default defineConfig({
 				"astro:build:done": async () => {
 					const year = process.env.PUBLIC_GITLAB_YEAR;
 					const username = process.env.PUBLIC_GITLAB_USERNAME;
-					
+
+					if (!year || !username) {
+						throw new Error("Year or username is not set");
+					}
+
 					// Fetch Roboto font from Google Fonts
-					const fontResponse = await fetch(
-						"https://fonts.googleapis.com/css2?family=Roboto:wght@900&display=swap"
-					);
+					const fontResponse = await fetch("https://fonts.googleapis.com/css2?family=Roboto:wght@900&display=swap");
 					const fontCSS = await fontResponse.text();
 					const fontUrl = fontCSS.match(/src: url\((.+)\) format\('(woff2|truetype)'\)/)?.[1];
-					
+
 					if (!fontUrl) {
 						throw new Error("Could not find font URL in CSS");
 					}
-					
+
 					const fontData = await fetch(fontUrl).then((res) => res.arrayBuffer());
-					
+
 					const svg = await satori(
 						{
 							type: "div",
@@ -111,34 +114,19 @@ export default defineConfig({
 									style: "normal",
 								},
 							],
-						}
+						},
 					);
 
 					const resvg = new Resvg(svg);
 					const pngData = resvg.render();
 					const pngBuffer = pngData.asPng();
 
-					await fs.mkdir(buildAssetsDir, { recursive: true });
-          console.log(`Generating wrapped.png for ${username} in ${buildAssetsDir}/wrapped.png`)
-					await sharp(pngBuffer)
-						.resize(1200, 630)
-						.toFile(`${buildAssetsDir}/wrapped.png`);
-          const faviconDir = "./src/assets/favicons"
-          console.log(`Copying favicons from ${faviconDir} to ${buildAssetsDir}`)
-          const faviconFiles = await fs.readdir(faviconDir)
-          for (const faviconFile of faviconFiles) {
-            await copyFile(`${faviconDir}/${faviconFile}`, `${buildAssetsDir}/${faviconFile}`)
-          }
-          try {
-            await fs.mkdir('public/', { recursive: true })
-          } catch (e) {
-            console.log("Failed to create public/ directory", e)
-          }
-          console.log("Also copying favicons to public/")
-          for (const faviconFile of faviconFiles) {
-            await copyFile(`${faviconDir}/${faviconFile}`, `public/${faviconFile}`)
-          }
-
+					try {
+						await createDirectories();
+						await Promise.all([handleOGImage(username, year, pngBuffer), handleFavicons()]);
+					} catch (e) {
+						console.log("Assets generation failed", e);
+					}
 				},
 			},
 		},
@@ -151,3 +139,31 @@ export default defineConfig({
 		},
 	},
 });
+
+const createDirectories = async () => {
+	try {
+		await Promise.all([fs.mkdir(buildAssetsDir, { recursive: true }), fs.mkdir(publicDir, { recursive: true })]);
+	} catch (e) {
+		console.log("Failed to create buildAssetsDir", e);
+	}
+};
+
+const handleOGImage = async (username: string, year: string, pngBuffer: Buffer) => {
+	console.log(`Generating wrapped.png for ${username} in ${buildAssetsDir}/wrapped.png`);
+	await sharp(pngBuffer).resize(1200, 630).toFile(`${buildAssetsDir}/wrapped.png`);
+	await copyFile(`${buildAssetsDir}/wrapped.png`, `${publicDir}/wrapped.png`);
+	console.log("✅ Wrapped.png generated");
+};
+
+const handleFavicons = async () => {
+	const faviconDir = "./src/assets/favicons";
+	console.log(`Copying favicons from ${faviconDir} to ${buildAssetsDir}`);
+	const faviconFiles = await fs.readdir(faviconDir);
+	for (const faviconFile of faviconFiles) {
+		await Promise.all([
+			copyFile(`${faviconDir}/${faviconFile}`, `${buildAssetsDir}/${faviconFile}`),
+			copyFile(`${faviconDir}/${faviconFile}`, `${publicDir}/${faviconFile}`),
+		]);
+	}
+	console.log("✅ Favicons copied to public/");
+};
