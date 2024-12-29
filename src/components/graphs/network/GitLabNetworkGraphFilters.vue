@@ -8,10 +8,11 @@ import type {
 } from "../../../shared/GitLabNetworkSchema";
 import * as Graph from "./graph";
 import GLNGLegend from "./GitLabNetworkGraphLegend.vue";
-import { useDarkModeStore } from "../../isDarkMode";
+import { useDarkModeStore } from "../../stores/darkMode";
 import { createPinia } from "pinia";
 import TopLevelFilters, { type UpdateFiltersEvent } from "./filters/TopLevelFilters.vue";
 import { getFilteredData } from "./utils/filterUtils";
+import ImpactTitle from "../../ImpactTitle.vue";
 
 interface Props {
   epics: Epic[];
@@ -28,6 +29,18 @@ const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
 onMounted(() => {
   darkModeStore.init();
+  
+  const handleResize = () => {
+    isMobile.value = window.innerWidth < 640;
+    if (!isMobile.value) {
+      isFiltersVisible.value = true;
+    } else {
+      isFiltersVisible.value = false;
+    }
+  };
+
+  window.addEventListener('resize', handleResize);
+  handleResize(); 
 });
 
 const selectedMrTypes = ref<string[]>(['Authored']);
@@ -38,7 +51,8 @@ const selectedIssues = ref<string[]>([]);
 const selectedMrs = ref<string[]>([]);
 const selectedProjects = ref<string[]>([]);
 
-const isFiltersVisible = ref(true);
+const isFiltersVisible = ref(false);
+const isMobile = ref(window.innerWidth < 640);
 
 const initialGraphData = Graph.computeGraphData({
   epics: props.epics,
@@ -96,7 +110,8 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
 </script>
 
 <template>
-  <div class="relative h-full w-full">
+  <div class="h-screen w-screen">
+    <ImpactTitle />
     <GitLabNetworkGraph
       :computedGraphData="computedGraphData"
       :key="hash"
@@ -108,6 +123,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
       :showUserCreatedEpics="showUserCreatedEpics"
       :showUserCreatedIssues="showUserCreatedIssues"
     />
+    <!-- Loading Overlay -->
     <div
       v-if="isGraphLoading"
       class="absolute inset-0 bg-white/80 dark:bg-gray-900/80 z-50 flex items-center justify-center"
@@ -119,14 +135,16 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
         <div class="text-gray-700 dark:text-gray-300">Loading graph...</div>
       </div>
     </div>
+    
     <!-- Filters Toggle Button -->
     <button
       @click="toggleFilters"
-      class="absolute top-4 left-4 z-50 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+      class="fixed top-20 left-4 z-50 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+      :class="{ 'rotate-180': isFiltersVisible }"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        class="h-6 w-6 text-gray-600 dark:text-gray-300"
+        class="h-6 w-6 text-gray-600 dark:text-gray-300 transition-transform duration-200"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -140,19 +158,26 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
       </svg>
     </button>
 
-    <!-- Filters Panel -->
-    <div
-      v-show="isFiltersVisible"
-      class="absolute top-16 left-4 z-40 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-5 w-96 min-h-[75vh] max-h-[calc(90vh-2rem)] overflow-y-auto"
+    <!-- Filters Panel with transition -->
+    <Transition
+      enter-active-class="transition-all duration-300 ease-out"
+      leave-active-class="transition-all duration-300 ease-in"
+      enter-from-class="-translate-x-full opacity-0"
+      leave-to-class="-translate-x-full opacity-0"
     >
-      <TopLevelFilters
-        :epics="props.epics"
-        :issues="props.issues"
-        :mergeRequests="props.mergeRequests"
-        :computedGraphData="computedGraphData"
-        @update:filters="handleFilterUpdate"
-      />
-    </div>
+      <div
+        v-show="isFiltersVisible"
+        class="fixed top-32 left-4 z-40 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-5 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100vh-10rem)] overflow-y-auto"
+      >
+        <TopLevelFilters
+          :epics="props.epics"
+          :issues="props.issues"
+          :mergeRequests="props.mergeRequests"
+          :computedGraphData="computedGraphData"
+          @update:filters="handleFilterUpdate"
+        />
+      </div>
+    </Transition>
   </div>
 </template>
 

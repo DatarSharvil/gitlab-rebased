@@ -3,11 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import MergeRequestSpline from "../components/graphs/MergeRequestSpline.vue";
 import IssueEpicSpline from "../components/graphs/IssueEpicSpline.vue";
 import IssueEpicStats from "../components/stats/IssueEpicStats.vue";
-import UserProfile from "../components/UserProfile.astro";
 import WrappedTitle from "../components/WrappedTitle.astro";
-import YearDisplay from "../components/YearDisplay.astro";
-import DarkModeToggle from "../components/DarkModeToggle.astro";
-import NavbarTitle from "../components/NavbarTitle.astro";
 import { ClientRouter } from "astro:transitions";
 import assignedMergeRequests from "../../tmp/assigned_merge_requests.json";
 import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
@@ -22,6 +18,7 @@ import { issuesSchema } from "../../src/node/issues/issue_etl";
 import { epicsSchema } from "../../src/node/epics/epics_etl";
 import IssueCycleTimeAnalytics from "../components/graphs/IssueCycleTimeAnalytics.vue";
 import MergeRequestCycleTimeAnalytics from "../components/graphs/MergeRequestCycleTimeAnalytics.vue";
+import NavBar from "../components/NavBar.astro";
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
@@ -30,48 +27,18 @@ type Epics = z.infer<typeof epicsSchema>;
 <Layout>
   <ClientRouter />
   <div id="container">
-    <nav
-      class="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700"
-    >
-      <div class="max-w-screen-2xl mx-auto px-4">
-        <div class="flex items-center justify-between h-16">
-          <div class="flex items-center gap-8">
-            <NavbarTitle />
-            <div class="flex gap-4">
-              <a
-                href="/"
-                class="px-3 py-2 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white"
-                >Overview</a
-              >
-              <a
-                href="/social"
-                class="px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                >Social</a
-              >
-              <a
-                href="/code"
-                class="px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                >Code</a
-              >
-              <a
-                href="/network"
-                class="px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                >Network</a
-              >
-            </div>
-          </div>
-          <DarkModeToggle />
-        </div>
-      </div>
-    </nav>
-
+    <NavBar currentPage="/" />
     <main class="pt-16 pb-8 px-4 max-w-screen-2xl mx-auto">
-      <div class="mb-6">
-        <div class="flex items-center justify-center gap-8 max-w-4xl mx-auto">
+      <div class="mb-2 mt-1">
+        <div
+          class="flex flex-col items-center justify-center max-w-4xl mx-auto"
+        >
           <WrappedTitle />
-          <UserProfile />
-          <YearDisplay />
+          <p class="text-center sm:text-base text-lg md:text-xl text-gray-600 dark:text-gray-400 mt-2 font-medium">
+            Your year at GitLab, wrapped up nicely 🎁
+          </p>
         </div>
+        
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <MergeRequestStats
@@ -88,9 +55,9 @@ type Epics = z.infer<typeof epicsSchema>;
           authoredMRs={authoredMergeRequests as unknown as MergeRequests}
           reviewedMRs={reviewedMergeRequests as unknown as MergeRequests}
         />
-        <IssueEpicStats 
-          client:only="vue" 
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL} 
+        <IssueEpicStats
+          client:only="vue"
+          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           issues={issues as unknown as Issues}
           epics={epics as unknown as Epics}

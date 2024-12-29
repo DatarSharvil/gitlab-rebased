@@ -35,6 +35,9 @@ import { formatAvatarUrl } from "../shared/handleAvatarUrl";
           @{UserInfo.username}
         </a>
       </div>
+      <div class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+        Joined {new Date(UserInfo.joinedAt).toLocaleDateString()}
+      </div>
       {UserInfo.bio && (
         <div class="mt-2 text-sm text-gray-600 dark:text-gray-300">
           {UserInfo.bio}

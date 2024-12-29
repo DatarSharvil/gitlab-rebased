@@ -2,16 +2,16 @@
   <div class="border border-gray-200 dark:border-gray-700">
     <details class="group [&_summary::-webkit-details-marker]:hidden" @toggle="handleToggle">
       <summary
-        class="flex items-center justify-between p-2 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+        class="flex items-center justify-between p-2 sm:p-3 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
       >
-        <div class="flex items-center">
-          <span class="font-bold dark:text-white truncate">{{ title }}</span>
-          <span class="ml-2 text-gray-600 dark:text-gray-400 flex-shrink-0"
+        <div class="flex items-center min-w-0">
+          <span class="font-bold dark:text-white truncate text-sm sm:text-base">{{ title }}</span>
+          <span class="ml-2 text-gray-600 dark:text-gray-400 flex-shrink-0 text-xs sm:text-sm"
             >({{ mergeRequests.length }} MRs)</span
           >
         </div>
         <svg
-          class="w-6 h-6 transition-transform group-open:rotate-180 text-gray-700 dark:text-white"
+          class="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-open:rotate-180 text-gray-700 dark:text-white flex-shrink-0"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -24,22 +24,22 @@
           />
         </svg>
       </summary>
-      <div class="mt-1 p-2 space-y-4 overflow-hidden transition-[height] duration-300 ease-in-out" :class="{ 'h-0': !isOpen, 'h-auto': isOpen }">
+      <div class="mt-1 p-2 sm:p-3 space-y-3 sm:space-y-4 overflow-hidden transition-[height] duration-300 ease-in-out" :class="{ 'h-0': !isOpen, 'h-auto': isOpen }">
         <div
           v-for="mr in mergeRequests"
           :key="mr.webUrl"
-          class="p-4 bg-gray-100/80 dark:bg-gray-700 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-3 sm:p-4 bg-gray-100/80 dark:bg-gray-700 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
         >
-          <div class="flex flex-col">
+          <div class="flex flex-col gap-2 sm:gap-3">
             <a
               :href="mr.webUrl"
               target="_blank"
               rel="noopener noreferrer"
-              class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline break-words font-medium"
+              class="text-sm sm:text-base text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline break-words font-medium"
             >
               {{ mr.title }}
             </a>
-            <div class="mt-2 text-sm text-gray-600 dark:text-gray-300 flex items-center gap-4">
+            <div class="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600 dark:text-gray-300 items-center">
               <a
                 :href="`https://gitlab.com/${mr.authorUsername}`"
                 target="_blank"
@@ -59,11 +59,11 @@
           </div>
         </div>
         <div v-if="privateMergeRequests && privateMergeRequests.length > 0">
-          <div class="p-4 bg-gray-100/80 dark:bg-gray-700 rounded-lg">
-            <span class="text-gray-600 dark:text-gray-400">
+          <div class="p-3 sm:p-4 bg-gray-100/80 dark:bg-gray-700 rounded-lg">
+            <span class="text-sm sm:text-base text-gray-600 dark:text-gray-400">
               {{ privateMergeRequests.length }} private MRs
             </span>
-            <div v-for="mr in privateMergeRequests" :key="mr.mrId" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+            <div v-for="mr in privateMergeRequests" :key="mr.mrId" class="mt-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
               {{ mr.mrId }}
             </div>
           </div>
@@ -76,7 +76,7 @@
 <script setup lang="ts">
 import type { mergeRequestsSchema } from "../node/merge_request/merge_request_etl";
 import type { z } from "zod";
-import { ref } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 
 type MergeRequest = z.infer<
   typeof mergeRequestsSchema
@@ -86,6 +86,22 @@ type PrivateMergeRequest = z.infer<
 >["privateMergeRequests"][number];
 
 const isOpen = ref(false);
+const isMobile = ref(window.innerWidth < 640);
+
+onMounted(() => {
+  const handleResize = () => {
+    isMobile.value = window.innerWidth < 640;
+  };
+
+  window.addEventListener('resize', handleResize);
+  handleResize(); 
+
+  
+  onUnmounted(() => {
+    window.removeEventListener('resize', handleResize);
+  });
+});
+
 const handleToggle = (e: Event) => {
   const details = e.target as HTMLDetailsElement;
   isOpen.value = details.open;

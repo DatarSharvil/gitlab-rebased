@@ -9,6 +9,7 @@ export const useDarkModeStore = defineStore('darkMode', () => {
   }
 
   function init() {
+    console.log(isDark.value)
     
     updateDarkMode()
 

@@ -4,8 +4,6 @@ import GitLabSocialNetwork from "../components/graphs/GitLabSocialNetwork.vue";
 import GitLabStarredProjectsNetwork from "../components/graphs/GitLabStarredProjectsNetwork.vue";
 import GitLabMRCollaborators from "../components/graphs/GitLabMRCollaborators.vue";
 import GitLabMRReviewCollaborations from "../components/graphs/GitLabMRReviewCollaborations.vue";
-import NavbarUserProfile from "../components/NavbarUserProfile.astro";
-import DarkModeToggle from "../components/DarkModeToggle.astro";
 import { ClientRouter } from "astro:transitions";
 import assignMergeRequests from "../../tmp/assigned_merge_requests.json";
 import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
@@ -16,49 +14,13 @@ import type { z } from "zod";
 import type { mergeRequestsSchema } from "../node/merge_request/merge_request_etl";
 import type { epicsSchema } from "../node/epics/epics_etl";
 import type { issuesSchema } from "../node/issues/issue_etl";
-import NavbarTitle from "../components/NavbarTitle.astro";
+import NavBar from "../components/NavBar.astro";
 ---
 
 <Layout>
   <ClientRouter />
   <div id="container">
-    <nav
-      class="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700"
-    >
-      <div class="max-w-screen-2xl mx-auto px-4">
-        <div class="flex items-center justify-between h-16">
-          <div class="flex items-center gap-8">
-            <NavbarTitle />
-            <div class="flex gap-4">
-              <a
-                href="/"
-                class="px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                >Overview</a
-              >
-              <a
-                href="/social"
-                class="px-3 py-2 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white"
-                >Social</a
-              >
-              <a
-                href="/code"
-                class="px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                >Code</a
-              >
-              <a
-                href="/network"
-                class="px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                >Network</a
-              >
-            </div>
-          </div>
-          <div class="flex items-center gap-4">
-            <NavbarUserProfile />
-            <DarkModeToggle />
-          </div>
-        </div>
-      </div>
-    </nav>
+    <NavBar currentPage="/social" />
 
     <main class="pt-20 pb-8 px-4 max-w-screen-2xl mx-auto">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

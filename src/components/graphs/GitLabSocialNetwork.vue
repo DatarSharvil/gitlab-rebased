@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, onUnmounted } from "vue";
 import VueApexCharts from "vue3-apexcharts";
 import issues from "../../../tmp/issues.json";
 import userDetails from "../../../tmp/user_details.json";
@@ -16,12 +16,26 @@ import type { issuesSchema } from "../../node/issues/issue_etl";
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
+const showDataLabels = ref(false);
+const isMobile = ref(window.innerWidth < 640);
+
 onMounted(() => {
   darkModeStore.init();
+
+  const handleResize = () => {
+    isMobile.value = window.innerWidth < 640;
+  };
+
+  window.addEventListener("resize", handleResize);
+  handleResize(); 
+
+  
+  onUnmounted(() => {
+    window.removeEventListener("resize", handleResize);
+  });
 });
 
 interface Props {
-
   assignedMergeRequests: z.infer<typeof mergeRequestsSchema>;
   authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
   reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
@@ -32,7 +46,6 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-const showDataLabels = ref(false);
 
 interface UserData {
   bio: string | null;
@@ -408,40 +421,54 @@ const groupedInteractions = computed(() => {
 <template>
   <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
     <div class="flex flex-col mb-6">
-      <UserTitle :currentUser="props.currentUser" title="Top Interactions" :instanceUrl="props.instanceUrl" />
+      <UserTitle
+        :currentUser="props.currentUser"
+        title="Top Interactions"
+        :instanceUrl="props.instanceUrl"
+      />
 
-      <div class="flex flex-wrap gap-4 items-center">
+      <div
+        class="flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-center"
+      >
+        <!-- Activity Type Select -->
         <select
           v-model="selectedActivity"
-          class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[120px]"
+          class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
         >
           <option value="comments">Comments</option>
           <option value="reviews_received">Reviews Received</option>
           <option value="reviews_given">Reviews Given</option>
         </select>
+
+        <!-- Dimension Select -->
         <select
           v-model="selectedDimension"
-          class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[120px]"
+          class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
         >
           <option value="all">All Dimensions</option>
           <option value="merge_requests">Your MRs</option>
           <option value="issues">Your Issues</option>
           <option value="epics">Your Epics</option>
         </select>
+
+        <!-- Project Select -->
         <select
           v-model="selectedProject"
-          class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[150px] max-w-[300px] truncate"
+          class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
         >
           <option
             v-for="option in projectOptions"
             :key="option"
             :value="option"
           >
-            {{ option === "all" ? "All Projects/Groups" : option }}
+            {{
+              option === "all" ? "All Projects/Groups" : truncate(option, 40)
+            }}
           </option>
         </select>
+
         <!-- Data Labels Toggle -->
-        <div class="flex items-center">
+        <div class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
             <input
               type="checkbox"
@@ -461,18 +488,23 @@ const groupedInteractions = computed(() => {
     </div>
 
     <div
-      class="bg-gray-100/80 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-200 dark:border-gray-600 overflow-x-auto"
+      class="bg-gray-100/80 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-200 dark:border-gray-600"
     >
-      <div class="min-w-[600px]">
-        <VueApexCharts
-          type="bar"
-          height="400"
-          :options="barChartOptions"
-          :series="barChartSeries"
-        />
+      <div class="overflow-x-auto mt-2">
+        <div
+          class="min-w-[300px] sm:min-w-[500px] lg:min-w-[600px] min-h-[200px] sm:min-h-[250px]"
+        >
+          <VueApexCharts
+            type="bar"
+            :height="isMobile ? '350' : '400'"
+            :options="barChartOptions"
+            :series="barChartSeries"
+          />
+        </div>
       </div>
-      <!-- Top Contributors Avatars -->
-      <div class="mt-4 flex flex-wrap gap-2">
+      <div
+        class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mt-2"
+      >
         <div
           v-for="stat in chartStats"
           :key="stat.username"
@@ -485,14 +517,25 @@ const groupedInteractions = computed(() => {
             :alt="stat.username"
             class="w-6 h-6 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
           />
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <p
               class="text-xs font-medium text-gray-800 dark:text-gray-200 truncate"
             >
               {{ truncate(stat.username, 20) }}
             </p>
-            <p class="text-[10px] text-gray-600 dark:text-gray-400 truncate">
+
+            <p class="text-[10px] text-gray-600 dark:text-gray-400">
               {{ truncate(stat.organization || "Independent", 20) }}
+            </p>
+            <p class="text-[10px] text-gray-600 dark:text-gray-400">
+              {{ stat.count }}
+              {{
+                selectedActivity === "comments"
+                  ? "comments"
+                  : selectedActivity === "reviews_received"
+                  ? "reviews given"
+                  : "MRs reviewed"
+              }}
             </p>
           </div>
         </div>
@@ -503,16 +546,16 @@ const groupedInteractions = computed(() => {
     <div class="mt-8 space-y-4">
       <details class="group">
         <summary
-          class="flex items-center p-2 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+          class="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
         >
-          <span class="font-bold dark:text-white truncate">{{
+          <span class="font-bold dark:text-white">{{
             groupedInteractions.title
           }}</span>
-          <span class="ml-2 text-gray-600 dark:text-gray-400 flex-shrink-0">
+          <span class="text-gray-600 dark:text-gray-400">
             ({{ groupedInteractions.stats.length }} people)
           </span>
         </summary>
-        <div class="mt-4 ml-8 space-y-4">
+        <div class="mt-4 space-y-4">
           <div
             v-for="user in groupedInteractions.stats"
             :key="user.username"
@@ -520,14 +563,18 @@ const groupedInteractions = computed(() => {
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
           >
-            <div class="flex items-start gap-4">
+            <div
+              class="flex flex-col sm:flex-row items-start sm:items-center gap-4"
+            >
               <img
                 :src="formatAvatarUrl(user.avatarUrl) ?? ''"
                 :alt="user.username"
                 class="w-10 h-10 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
               />
               <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2">
+                <div
+                  class="flex flex-col sm:flex-row items-start sm:items-center gap-2"
+                >
                   <a
                     :href="`https://gitlab.com/${user.username}`"
                     target="_blank"
@@ -536,8 +583,11 @@ const groupedInteractions = computed(() => {
                   >
                     @{{ user.username }}
                   </a>
-                  <span class="text-gray-600 dark:text-gray-400">•</span>
-                  <span class="text-gray-600 dark:text-gray-400">{{
+                  <span
+                    class="hidden sm:inline text-gray-600 dark:text-gray-400"
+                    >•</span
+                  >
+                  <span class="text-gray-600 dark:text-gray-400 text-sm">{{
                     user.organization || "Independent"
                   }}</span>
                 </div>

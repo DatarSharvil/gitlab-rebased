@@ -3,23 +3,23 @@ import UserInfo from "../../tmp/user_info.json";
 import { formatAvatarUrl } from "../shared/handleAvatarUrl";
 ---
 
-<div class="flex justify-center mt-8">
+<div class="flex justify-center">
   <button
     id="dropdownUserAvatarButton"
     data-dropdown-toggle="dropdownAvatar"
-    class="flex items-center gap-4 p-4 bg-white dark:bg-gray-800 rounded-xl shadow-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200"
+    class="flex items-center gap-2 md:gap-4 p-3 md:p-4 bg-white dark:bg-gray-800 rounded-xl shadow-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-all duration-200 -mt-10"
     type="button"
   >
     <img
-      class="w-16 h-16 rounded-full ring-2 ring-gitlab-blue dark:ring-gitlab-purple"
+      class="w-12 h-12 md:w-14 md:h-14 rounded-full ring-2 ring-gitlab-blue dark:ring-gitlab-purple"
       src={formatAvatarUrl(UserInfo.avatarUrl)}
       alt={UserInfo.name}
     />
     <div class="text-left">
-      <div class="text-lg font-semibold text-gray-900 dark:text-white">
+      <div class="text-base md:text-lg font-semibold text-gray-900 dark:text-white">
         {UserInfo.name}
       </div>
-      <div class="text-sm text-gray-500 dark:text-gray-400">
+      <div class="text-xs md:text-sm text-gray-500 dark:text-gray-400">
         @{UserInfo.username}
       </div>
       <div class="text-xs text-gray-500 dark:text-gray-400 mt-1">

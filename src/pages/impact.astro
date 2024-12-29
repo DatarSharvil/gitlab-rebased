@@ -1,0 +1,28 @@
+---
+import Layout from "../layouts/Layout.astro";
+import GitLabNetworkGraphFilters from "../components/graphs/network/GitLabNetworkGraphFilters.vue";
+import { ClientRouter } from "astro:transitions";
+import networkGraphData from "../../tmp/network_graph.json";
+import type { z } from "zod";
+import type { networkGraphInputSchema } from "../shared/GitLabNetworkSchema";
+import NavBar from "../components/NavBar.astro";
+type NetworkGraphData = z.infer<typeof networkGraphInputSchema>;
+---
+
+<Layout>
+  <ClientRouter />
+  <div id="container" class="bg-white dark:bg-gray-900">
+    <NavBar currentPage="/impact" />
+
+    <main class="pt-20 pb-8 dark:bg-gray-900">
+      <div class="w-full h-[calc(100vh-8rem)] flex items-center justify-center">
+        <GitLabNetworkGraphFilters
+          client:only="vue"
+          mergeRequests={(networkGraphData as NetworkGraphData).mergeRequests}
+          epics={(networkGraphData as NetworkGraphData).epics}
+          issues={(networkGraphData as NetworkGraphData).issues}
+        />
+      </div>
+    </main>
+  </div>
+</Layout>

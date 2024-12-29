@@ -357,12 +357,12 @@ const groupedItems = computed(() => {
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="grid grid-cols-3 md:grid-cols-3 gap-4">
         <div
           class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
         >
           <h3 class="text-sm text-gray-600 dark:text-gray-400">
-            Total {{ selectedItemType }}
+            {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
           </h3>
           <p
             class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center"

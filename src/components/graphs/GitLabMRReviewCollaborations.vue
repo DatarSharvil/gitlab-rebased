@@ -358,7 +358,7 @@ const groupedMergeRequests = computed(() => {
         {{ descriptionText }}
       </p>
 
-      <div class="min-h-[400px]">
+      <div class="min-h-[200px]">
         <VueApexCharts
           type="bar"
           height="400"
