@@ -6,7 +6,8 @@ pages:
   - pnpm config set store-dir .pnpm-store
   - pnpm install
   script:
-  - pnpm compile
+  - pnpm compile:vue
+  - pnpm compile:cli
   - pnpm cli:run -u michaelangeloio
   - pnpm astro:build
   cache:
