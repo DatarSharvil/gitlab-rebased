@@ -1,0 +1,48 @@
+---
+---
+
+<div class="year-display">
+  <div class="year-container">
+    <span class="year">2024</span>
+  </div>
+</div>
+
+<style>
+  .year-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 6rem;
+  }
+
+  .year-container {
+    position: relative;
+  }
+
+  .year {
+    font-size: 4rem;
+    font-weight: 900;
+    background: linear-gradient(to right, #fc6d26, #6666c4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+    z-index: 1;
+  }
+
+  .year::before {
+    content: "2024";
+    position: absolute;
+    left: 0.125rem;
+    top: 0.125rem;
+    z-index: -1;
+    background: transparent;
+    -webkit-text-stroke: 2px #e24329;
+    -webkit-text-fill-color: transparent;
+    opacity: 0.3;
+  }
+
+  :global(.dark) .year::before {
+    -webkit-text-stroke: 2px #6666c4;
+  }
+</style> 

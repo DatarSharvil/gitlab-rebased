@@ -16,6 +16,7 @@ import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
 import assignedMergeRequests from "../../tmp/assigned_merge_requests.json";
 import DirectoryImpact from "../components/graphs/DirectoryImpact.vue";
 import LanguageBreakDown from "../components/graphs/LanguageBreakDown.vue";
+import NavbarTitle from "../components/NavbarTitle.astro";
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 ---
 
@@ -28,9 +29,7 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
       <div class="max-w-screen-2xl mx-auto px-4">
         <div class="flex items-center justify-between h-16">
           <div class="flex items-center gap-8">
-            <a href="/" class="text-xl font-bold text-gray-800 dark:text-white"
-              >GitLab Wrapped</a
-            >
+            <NavbarTitle />
             <div class="flex gap-4">
               <a
                 href="/"
