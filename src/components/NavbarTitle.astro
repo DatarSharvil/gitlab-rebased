@@ -1,4 +1,5 @@
 ---
+const year = import.meta.env.PUBLIC_GITLAB_YEAR;
 ---
 
 <div class="navbar-title">
@@ -8,7 +9,7 @@
     </svg>
     <span class="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-1">
       GitLab Wrapped
-      <span class="text-base opacity-75">2024</span>
+      <span class="text-base opacity-75">{ year }</span>
     </span>
   </a>
 </div>

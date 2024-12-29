@@ -1,11 +1,43 @@
+---
+const year = import.meta.env.PUBLIC_GITLAB_YEAR;
+const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
+---
 <!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Favicons -->
+		<link rel="icon" type="image/x-icon" href="/favicon.ico" />
+		<link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+		<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
+		<link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
+
+		<!-- Manifest -->
+		<meta name="theme-color" content="#000000" />
+
+		<!-- Generator -->
 		<meta name="generator" content={Astro.generator} />
-		<title>GitLab Stats</title>
+
+		<!-- Title -->
+		<title>GitLab Wrapped {year} - @{username}</title>
+		
+		<!-- Open Graph / Social Media Meta Tags -->
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={`GitLab Wrapped ${year} - @${username}`} />
+		<meta property="og:description" content={`Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`} />
+		<meta property="og:image" content="/wrapped.png" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		
+		<!-- Twitter Card Meta Tags -->
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={`GitLab Wrapped ${year} - @${username}`} />
+		<meta name="twitter:description" content={`Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`} />
+		<meta name="twitter:image" content="/wrapped.png" />
+		
 		<script>
 			// Check for dark mode preference
 			if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
