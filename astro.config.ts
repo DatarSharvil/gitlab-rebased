@@ -149,7 +149,7 @@ const createDirectories = async () => {
 };
 
 const handleOGImage = async (username: string, year: string, pngBuffer: Buffer) => {
-	console.log(`Generating wrapped.png for ${username} in ${buildAssetsDir}/wrapped.png`);
+	console.log(`Generating wrapped.png for ${username}/${year} in ${buildAssetsDir}/wrapped.png`);
 	await sharp(pngBuffer).resize(1200, 630).toFile(`${buildAssetsDir}/wrapped.png`);
 	await copyFile(`${buildAssetsDir}/wrapped.png`, `${publicDir}/wrapped.png`);
 	console.log("✅ Wrapped.png generated");
