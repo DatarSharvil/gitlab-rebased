@@ -7,6 +7,7 @@ import UserProfile from "../components/UserProfile.astro";
 import WrappedTitle from "../components/WrappedTitle.astro";
 import YearDisplay from "../components/YearDisplay.astro";
 import DarkModeToggle from "../components/DarkModeToggle.astro";
+import NavbarTitle from "../components/NavbarTitle.astro";
 import { ClientRouter } from "astro:transitions";
 import assignedMergeRequests from "../../tmp/assigned_merge_requests.json";
 import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
@@ -35,9 +36,7 @@ type Epics = z.infer<typeof epicsSchema>;
       <div class="max-w-screen-2xl mx-auto px-4">
         <div class="flex items-center justify-between h-16">
           <div class="flex items-center gap-8">
-            <a href="/" class="text-xl font-bold text-gray-800 dark:text-white"
-              >GitLab Wrapped</a
-            >
+            <NavbarTitle />
             <div class="flex gap-4">
               <a
                 href="/"
@@ -66,7 +65,7 @@ type Epics = z.infer<typeof epicsSchema>;
       </div>
     </nav>
 
-    <main class="pt-20 pb-8 px-4 max-w-screen-2xl mx-auto">
+    <main class="pt-16 pb-8 px-4 max-w-screen-2xl mx-auto">
       <div class="mb-6">
         <div class="flex items-center justify-center gap-8 max-w-4xl mx-auto">
           <WrappedTitle />
