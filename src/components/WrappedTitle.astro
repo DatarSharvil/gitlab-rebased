@@ -1,0 +1,39 @@
+---
+---
+
+<div class="wrapped-title">
+  <h1 class="flex flex-col items-center text-5xl font-black tracking-tight">
+    <span class="bg-gradient-text">GitLab</span>
+    <span class="bg-gradient-text">Wrapped</span>
+  </h1>
+</div>
+
+<style>
+  .bg-gradient-text {
+    background: linear-gradient(45deg, #6666c4 0%, #fc6d26 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: gradient 8s ease infinite;
+    background-size: 200% 200%;
+    line-height: 1;
+  }
+
+  @keyframes gradient {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
+  .wrapped-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+</style> 

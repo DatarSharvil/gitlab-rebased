@@ -4,6 +4,8 @@ import MergeRequestSpline from "../components/graphs/MergeRequestSpline.vue";
 import IssueEpicSpline from "../components/graphs/IssueEpicSpline.vue";
 import IssueEpicStats from "../components/stats/IssueEpicStats.vue";
 import UserProfile from "../components/UserProfile.astro";
+import WrappedTitle from "../components/WrappedTitle.astro";
+import YearDisplay from "../components/YearDisplay.astro";
 import DarkModeToggle from "../components/DarkModeToggle.astro";
 import { ClientRouter } from "astro:transitions";
 import assignedMergeRequests from "../../tmp/assigned_merge_requests.json";
@@ -64,9 +66,13 @@ type Epics = z.infer<typeof epicsSchema>;
       </div>
     </nav>
 
-    <main class="pt-12 pb-8 px-4 max-w-screen-2xl mx-auto">
+    <main class="pt-20 pb-8 px-4 max-w-screen-2xl mx-auto">
       <div class="mb-6">
-        <UserProfile />
+        <div class="flex items-center justify-center gap-8 max-w-4xl mx-auto">
+          <WrappedTitle />
+          <UserProfile />
+          <YearDisplay />
+        </div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <MergeRequestStats
