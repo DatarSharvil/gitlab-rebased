@@ -11,7 +11,7 @@ import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
 import issues from "../../tmp/issues.json";
 import epics from "../../tmp/epics.json";
 import MergeRequestStats from "../components/stats/MergeRequestStats.vue";
-import LastUpdated from "../components/LastUpdated.astro";
+import Footer from "../components/Footer.astro";
 import type { z } from "zod";
 import { mergeRequestsSchema } from "../../src/node/merge_request/merge_request_etl";
 import { issuesSchema } from "../../src/node/issues/issue_etl";
@@ -86,7 +86,7 @@ type Epics = z.infer<typeof epicsSchema>;
         />
       </div>
     </main>
-    <LastUpdated />
+    <Footer />
   </div>
 </Layout>
 

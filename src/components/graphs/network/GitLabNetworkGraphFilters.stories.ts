@@ -64,6 +64,7 @@ const randomIssueType = () => {
 
 export const Default: Story = {
   args: {
+    gitlabYear: "2024",
     epics: Array.from({ length: numEpics }, (_, i) => ({
       id: `e${i + 1}`,
       title: faker.company.catchPhrase(),
@@ -130,5 +131,6 @@ export const FromNetworkGraphJson: Story = {
     issues: ( networkGraphData as any ).issues as Issue[],
     // biome-ignore lint/suspicious/noExplicitAny: <explanation>
     mergeRequests: ( networkGraphData as any ).mergeRequests as MergeRequest[],
+    gitlabYear: "2024",
   },
 };
