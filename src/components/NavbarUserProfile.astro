@@ -1,0 +1,55 @@
+---
+import UserInfo from "../../tmp/user_info.json";
+import { formatAvatarUrl } from "../shared/handleAvatarUrl";
+---
+
+<div class="flex items-center">
+  <button
+    id="dropdownUserAvatarButton"
+    data-dropdown-toggle="dropdownAvatar"
+    class="flex items-center gap-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors p-2"
+    type="button"
+  >
+    <img
+      class="w-8 h-8 rounded-full ring-1 ring-gitlab-blue dark:ring-gitlab-purple"
+      src={formatAvatarUrl(UserInfo.avatarUrl)}
+      alt={UserInfo.name}
+    />
+    <span class="text-sm font-medium hidden sm:block">{UserInfo.name}</span>
+  </button>
+
+  <!-- Dropdown menu -->
+  <div
+    id="dropdownAvatar"
+    class="z-50 hidden bg-white divide-y divide-gray-100 rounded-lg shadow-xl w-48 dark:bg-gray-700 dark:divide-gray-600"
+  >
+    <div class="px-4 py-3 text-sm text-gray-900 dark:text-white">
+      <div class="truncate font-medium">{UserInfo.name}</div>
+      <div class="truncate">
+        <a
+          href={UserInfo.webUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-gitlab-blue hover:text-gitlab-purple dark:text-gitlab-blue dark:hover:text-gitlab-purple"
+        >
+          @{UserInfo.username}
+        </a>
+      </div>
+      {UserInfo.bio && (
+        <div class="mt-2 text-sm text-gray-600 dark:text-gray-300">
+          {UserInfo.bio}
+        </div>
+      )}
+    </div>
+    <div class="py-2">
+      <a
+        href={UserInfo.webUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-600 dark:text-gray-200 dark:hover:text-white"
+      >
+        View Profile
+      </a>
+    </div>
+  </div>
+</div> 

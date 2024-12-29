@@ -1,0 +1,372 @@
+<script setup lang="ts">
+import VueApexCharts from "vue3-apexcharts";
+import { computed, onMounted, ref } from "vue";
+import type { z } from "zod";
+import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
+import { useDarkModeStore } from "../stores/darkMode";
+import { createPinia } from "pinia";
+
+const pinia = createPinia();
+const darkModeStore = useDarkModeStore(pinia);
+onMounted(() => {
+  darkModeStore.init();
+});
+
+type MergeRequests = z.infer<typeof mergeRequestsSchema>;
+
+type MergeRequest = z.infer<
+  typeof mergeRequestsSchema
+>["publicMergeRequests"][number];
+
+const props = defineProps<{
+  authoredMergeRequests: MergeRequests;
+  reviewedMergeRequests: MergeRequests;
+  assignedMergeRequests: MergeRequests;
+}>();
+
+const viewMode = ref<"daily" | "milestone">("daily");
+const showDataLabels = ref(false);
+const selectedProject = ref<string>("all");
+const selectedType = ref<"authored" | "reviewed" | "assigned">("authored");
+
+const currentMRs = computed(() => {
+  const statsMap = {
+    assigned: props.assignedMergeRequests,
+    reviewed: props.reviewedMergeRequests,
+    authored: props.authoredMergeRequests,
+  };
+  return statsMap[selectedType.value];
+});
+
+const projectOptions = computed(() => {
+  const options = new Set<string>();
+  options.add("all");
+
+  for (const mr of currentMRs.value.publicMergeRequests) {
+    options.add(mr.projectFullPath);
+  }
+
+  return Array.from(options).sort();
+});
+
+const processDailyData = (mrs: MergeRequest[]) => {
+  const filteredMRs = selectedProject.value === "all" 
+    ? mrs 
+    : mrs.filter(mr => mr.projectFullPath === selectedProject.value);
+
+  const dateMap = new Map<string, { additions: number; deletions: number }>();
+
+  for (const mr of filteredMRs) {
+    const date = mr.mergedAt ? new Date(mr.mergedAt).toISOString().split("T")[0] : "";
+    if (!date) continue; // Skip empty dates
+    
+    const current = dateMap.get(date) || { additions: 0, deletions: 0 };
+    dateMap.set(date, {
+      additions: current.additions + mr.totalLinesAdded,
+      deletions: current.deletions + mr.totalLinesDeleted,
+    });
+  }
+
+  const sortedDates = Array.from(dateMap.keys())
+    .filter(date => date) // Filter out any empty dates
+    .sort();
+
+  return {
+    dates: sortedDates,
+    series: [
+      {
+        name: "Additions",
+        data: sortedDates
+          .map((date) => ({
+            x: date,
+            y: dateMap.get(date)?.additions || 0,
+          }))
+          .filter(item => item.x && item.y !== null && item.y !== undefined),
+      },
+      {
+        name: "Deletions",
+        data: sortedDates
+          .map((date) => ({
+            x: date,
+            y: -(dateMap.get(date)?.deletions || 0),
+          }))
+          .filter(item => item.x && item.y !== null && item.y !== undefined),
+      },
+    ],
+  };
+};
+
+const processMilestoneData = (mrs: MergeRequest[]) => {
+  const filteredMRs = selectedProject.value === "all" 
+    ? mrs 
+    : mrs.filter(mr => mr.projectFullPath === selectedProject.value);
+
+  const milestoneMap = new Map<
+    string,
+    { additions: number; deletions: number }
+  >();
+
+  for (const mr of filteredMRs) {
+    if (!mr.milestone) continue; // Skip empty milestones
+    
+    const current = milestoneMap.get(mr.milestone) || {
+      additions: 0,
+      deletions: 0,
+    };
+    milestoneMap.set(mr.milestone, {
+      additions: current.additions + mr.totalLinesAdded,
+      deletions: current.deletions + mr.totalLinesDeleted,
+    });
+  }
+
+  const sortedMilestones = Array.from(milestoneMap.keys())
+    .filter(milestone => milestone) // Filter out any empty milestones
+    .sort((a, b) => {
+      const numA = Number.parseInt(a);
+      const numB = Number.parseInt(b);
+      if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
+        return numA - numB;
+      }
+      return a.localeCompare(b);
+    });
+
+  return {
+    milestones: sortedMilestones,
+    series: [
+      {
+        name: "Additions",
+        data: sortedMilestones
+          .map((milestone) => ({
+            x: milestone,
+            y: milestoneMap.get(milestone)?.additions || 0,
+          }))
+          .filter(item => item.x && item.y !== null && item.y !== undefined),
+      },
+      {
+        name: "Deletions",
+        data: sortedMilestones
+          .map((milestone) => ({
+            x: milestone,
+            y: -(milestoneMap.get(milestone)?.deletions || 0),
+          }))
+          .filter(item => item.x && item.y !== null && item.y !== undefined),
+      },
+    ],
+  };
+};
+
+const dailyData = computed(() => processDailyData(currentMRs.value.publicMergeRequests));
+const milestoneData = computed(() => processMilestoneData(currentMRs.value.publicMergeRequests));
+
+const baseChartOptions = computed(() => ({
+  chart: {
+    type: "area",
+    stacked: false,
+    background: "transparent",
+    toolbar: {
+      show: true,
+      tools: {
+        download: false,
+        selection: true,
+        zoom: true,
+        zoomin: true,
+        zoomout: true,
+        pan: true,
+      },
+    },
+    foreColor: darkModeStore.isDark ? "#ffffff" : "#000000",
+  },
+  theme: {
+    mode: darkModeStore.isDark ? "dark" : "light",
+  },
+  colors: ["#4ade80", "#ef4444"],
+  fill: {
+    type: "gradient",
+    gradient: {
+      opacityFrom: 0.6,
+      opacityTo: 0.1,
+    },
+  },
+  dataLabels: {
+    enabled: showDataLabels.value,
+    style: {
+      fontSize: "10px",
+      fontWeight: "normal",
+    },
+  },
+  stroke: {
+    width: 2,
+    curve: "smooth",
+  },
+  yaxis: {
+    title: {
+      text: "Lines of Code",
+    },
+    labels: {
+      formatter: (value: number) => Math.abs(value),
+    },
+  },
+  tooltip: {
+    shared: true,
+    y: {
+      formatter: (value: number) => `${Math.abs(value)} lines`,
+    },
+  },
+  legend: {
+    position: "bottom",
+    horizontalAlign: "center",
+    offsetY: 8,
+    itemMargin: {
+      horizontal: 12,
+    },
+  },
+}));
+
+const dailyChartOptions = computed(() => ({
+  ...baseChartOptions.value,
+  xaxis: {
+    type: "datetime",
+    title: {
+      text: "Date",
+    },
+  },
+}));
+
+const milestoneChartOptions = computed(() => ({
+  ...baseChartOptions.value,
+  xaxis: {
+    type: "category",
+    title: {
+      text: "Milestone",
+    },
+    labels: {
+      rotate: -45,
+      maxHeight: 100,
+    },
+  },
+}));
+
+const mrsWithoutMilestone = computed(() =>
+  currentMRs.value.publicMergeRequests.filter((mr) => !mr.milestone)
+);
+</script>
+
+<template>
+  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+    <div class="flex flex-col gap-4 mb-6">
+      <h2 class="text-2xl font-bold text-gray-800 dark:text-white">
+        Code Impact Timeline
+      </h2>
+      <div class="flex flex-wrap gap-4 items-center">
+        <!-- Project Filter -->
+        <select
+          v-model="selectedProject"
+          class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[120px]"
+        >
+          <option
+            v-for="option in projectOptions"
+            :key="option"
+            :value="option"
+          >
+            {{ option === "all" ? "All Projects" : option }}
+          </option>
+        </select>
+
+        <!-- MR Type Tabs -->
+        <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1">
+          <button
+            v-for="type in ['authored', 'reviewed', 'assigned']"
+            :key="type"
+            @click="selectedType = type as 'authored' | 'reviewed' | 'assigned'"
+            :class="[
+              'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap',
+              selectedType === type
+                ? 'bg-blue-500 text-white'
+                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+            ]"
+          >
+            {{ type.charAt(0).toUpperCase() + type.slice(1) }}
+          </button>
+        </div>
+
+        <!-- View Mode Toggle -->
+        <div class="flex gap-2">
+          <button
+            @click="viewMode = 'daily'"
+            :class="[
+              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              viewMode === 'daily'
+                ? 'bg-blue-500 text-white'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+            ]"
+          >
+            Daily
+          </button>
+          <button
+            @click="viewMode = 'milestone'"
+            :class="[
+              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              viewMode === 'milestone'
+                ? 'bg-blue-500 text-white'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+            ]"
+          >
+            By Milestone
+          </button>
+        </div>
+
+        <!-- Data Labels Toggle -->
+        <div class="flex items-center">
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              v-model="showDataLabels"
+              class="sr-only peer"
+            />
+            <div
+              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+            ></div>
+            <span
+              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+              >Show Labels</span
+            >
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="h-[400px]">
+      <VueApexCharts
+        v-if="viewMode === 'daily'"
+        height="100%"
+        :options="dailyChartOptions"
+        :series="dailyData.series"
+      />
+      <VueApexCharts
+        v-else
+        height="100%"
+        :options="milestoneChartOptions"
+        :series="milestoneData.series"
+      />
+    </div>
+
+    <div class="text-sm text-gray-600 dark:text-gray-400 mt-4">
+      <p>
+        This chart shows the lines of code added and removed over time. Green
+        areas represent additions, while red areas represent deletions.
+        {{
+          viewMode === "milestone"
+            ? "Grouped by milestone to show progress across project phases."
+            : "Shown by date to track daily coding activity."
+        }}
+      </p>
+      <p
+        v-if="viewMode === 'milestone' && mrsWithoutMilestone.length > 0"
+        class="mt-2"
+      >
+        Note: {{ mrsWithoutMilestone.length }} merge requests without milestones
+        are not shown in the milestone view.
+      </p>
+    </div>
+  </div>
+</template>

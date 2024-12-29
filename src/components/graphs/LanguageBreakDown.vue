@@ -1,0 +1,193 @@
+<script setup lang="ts">
+import { ref } from "vue";
+import { computed, onMounted } from "vue";
+import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
+import type { z } from "zod";
+import { useDarkModeStore } from "../stores/darkMode";
+import { createPinia } from "pinia";
+import { formatNumber, languageMap } from "../utils";
+import UserTitle from "../UserTitle.vue";
+const pinia = createPinia();
+const darkModeStore = useDarkModeStore(pinia);
+onMounted(() => {
+  darkModeStore.init();
+});
+
+const props = defineProps<{
+  assignedMRs: z.infer<typeof mergeRequestsSchema>;
+  authoredMRs: z.infer<typeof mergeRequestsSchema>;
+  reviewedMRs: z.infer<typeof mergeRequestsSchema>;
+  currentUser: string;
+  instanceUrl: string;
+}>();
+
+const selectedType = ref<"authored" | "reviewed" | "assigned">("authored");
+const includePrivate = ref(false);
+const selectedProject = ref<string>("all");
+const showDetails = ref(true);
+
+const currentStats = computed(() => {
+  const statsMap = {
+    assigned: props.assignedMRs,
+    reviewed: props.reviewedMRs,
+    authored: props.authoredMRs,
+  };
+  return statsMap[selectedType.value];
+});
+
+const mergeRequests = computed(() => {
+  const stats = currentStats.value;
+  const publicMRs =
+    selectedProject.value === "all"
+      ? stats.publicMergeRequests
+      : stats.publicMergeRequests.filter(
+          (mr) => mr.projectFullPath === selectedProject.value
+        );
+
+  const privateMRs =
+    selectedProject.value === "all" && includePrivate.value
+      ? stats.privateMergeRequests
+      : [];
+
+  return [...publicMRs, ...privateMRs];
+});
+
+const projectOptions = computed(() => {
+  const options = new Set<string>();
+  options.add("all");
+
+  for (const mr of currentStats.value.publicMergeRequests) {
+    options.add(mr.projectFullPath);
+  }
+
+  return Array.from(options).sort();
+});
+
+type PublicMergeRequest = z.infer<
+  typeof mergeRequestsSchema
+>["publicMergeRequests"][number];
+type PrivateMergeRequest = z.infer<
+  typeof mergeRequestsSchema
+>["privateMergeRequests"][number];
+type MergeRequest = PublicMergeRequest | PrivateMergeRequest;
+
+const hasDiffStats = (mr: MergeRequest): mr is PublicMergeRequest => {
+  return "diffStats" in mr && Array.isArray(mr.diffStats);
+};
+
+
+const fileTypeStats = computed(() => {
+  const stats = new Map<
+    string,
+    { count: number; additions: number; deletions: number }
+  >();
+
+  for (const mr of mergeRequests.value) {
+    if (!hasDiffStats(mr)) continue;
+    for (const fileType of mr.fileTypeCounts) {
+      const ext = fileType.extension || "no_extension";
+      const current = stats.get(ext) ?? {
+        count: 0,
+        additions: 0,
+        deletions: 0,
+      };
+      stats.set(ext, current);
+      current.count += fileType.count;
+
+      
+      for (const diff of mr.diffStats) {
+        if (diff.path.endsWith(ext)) {
+          current.additions += diff.additions;
+          current.deletions += diff.deletions;
+        }
+      }
+    }
+  }
+
+  return Array.from(stats.entries())
+    .map(([ext, data]) => ({
+      extension: ext,
+      ...data,
+      language: languageMap[ext]?.name || ext.slice(1) || "Other",
+      color: languageMap[ext]?.color || "#808080",
+    }))
+    .sort((a, b) => b.count - a.count);
+});
+
+</script>
+
+<template>
+  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+    <div class="space-y-4">
+      <UserTitle
+        title="Top Languages"
+        :currentUser="currentUser"
+        :instanceUrl="instanceUrl"
+      />
+      <div class="flex gap-4 items-center">
+        <select
+          v-model="selectedType"
+          class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
+        >
+          <option value="authored">Authored MRs</option>
+          <option value="reviewed">Reviewed MRs</option>
+          <option value="assigned">Assigned MRs</option>
+        </select>
+        <select
+          v-model="selectedProject"
+          class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
+        >
+          <option value="all">All Projects</option>
+          <option v-for="project in projectOptions" :key="project" :value="project">
+            {{ project }}
+          </option>
+        </select>
+      </div>
+      <div
+        v-show="showDetails"
+        class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3"
+      >
+        <div
+          v-for="stat in fileTypeStats"
+          :key="stat.extension"
+          class="p-3 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+        >
+          <div class="flex items-center gap-2">
+            <div
+              class="w-2.5 h-2.5 rounded-full"
+              :style="{ backgroundColor: stat.color }"
+            ></div>
+            <h4 class="font-medium text-sm text-gray-800 dark:text-white">
+              {{ stat.language }}
+            </h4>
+          </div>
+          <div class="mt-1.5 space-y-0.5 text-xs">
+            <div class="flex justify-between">
+              <span class="text-gray-600 dark:text-gray-400">Files:</span>
+              <span class="font-medium text-gray-800 dark:text-white">{{
+                stat.count
+              }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600 dark:text-gray-400">Changes:</span>
+              <span class="font-medium text-gray-800 dark:text-white">
+                {{ formatNumber(stat.additions + stat.deletions) }}
+              </span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-600 dark:text-gray-400">Ratio:</span>
+              <span class="font-medium text-gray-800 dark:text-white">
+                {{
+                  (
+                    (stat.additions / (stat.additions + stat.deletions || 1)) *
+                    100
+                  ).toFixed(1)
+                }}%
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>

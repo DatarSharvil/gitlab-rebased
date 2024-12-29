@@ -1,0 +1,44 @@
+export const darkModeChangeEvent = 'dark-mode-change';
+
+export const formatNumber = (num: number): string => {
+  if (num >= 1000000) {
+    return `${(num / 1000000).toFixed(1)}M`;
+  }
+  if (num >= 1000) {
+    return `${(num / 1000).toFixed(1)}K`;
+  }
+  return num.toString();
+}
+
+
+export const languageMap: Record<string, { name: string; color: string }> = {
+  ".js": { name: "JavaScript", color: "#f7df1e" },
+  ".ts": { name: "TypeScript", color: "#3178c6" },
+  ".vue": { name: "Vue", color: "#41b883" },
+  ".py": { name: "Python", color: "#3776ab" },
+  ".rb": { name: "Ruby", color: "#cc342d" },
+  ".go": { name: "Go", color: "#00add8" },
+  ".java": { name: "Java", color: "#b07219" },
+  ".php": { name: "PHP", color: "#4f5d95" },
+  ".css": { name: "CSS", color: "#563d7c" },
+  ".scss": { name: "SCSS", color: "#c6538c" },
+  ".html": { name: "HTML", color: "#e34c26" },
+  ".md": { name: "Markdown", color: "#083fa1" },
+  ".json": { name: "JSON", color: "#292929" },
+  ".yml": { name: "YAML", color: "#cb171e" },
+  ".yaml": { name: "YAML", color: "#cb171e" },
+  ".sh": { name: "Shell", color: "#89e051" },
+  ".sql": { name: "SQL", color: "#e38c00" },
+  ".rs": { name: "Rust", color: "#dea584" },
+  ".cpp": { name: "C++", color: "#f34b7d" },
+  ".c": { name: "C", color: "#555555" },
+  ".zig": { name: "Zig", color: "#ff0000" },
+  ".kt": { name: "Kotlin", color: "#0099d5" },
+  ".swift": { name: "Swift", color: "#ffac45" },
+  ".tsx": { name: "TSX", color: "#3178c6" },
+  ".jsx": { name: "JSX", color: "#f7df1e" },
+  ".mjs": { name: "JavaScript", color: "#f7df1e" },
+  ".lua": { name: "Lua", color: "#000080" },
+  ".node": { name: "Node.js", color: "#689d6a" },
+  ".wasm": { name: "WebAssembly", color: "#689d6a" },
+};

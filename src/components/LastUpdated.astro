@@ -1,0 +1,9 @@
+---
+const lastUpdated = import.meta.env.LAST_UPDATED;
+const lastUpdatedDate = new Date(lastUpdated);
+const formattedLastUpdated = lastUpdatedDate.toLocaleString();
+---
+
+<div class="mt-8 text-sm text-gray-600 dark:text-gray-400 text-right p-5">
+  Last updated: {formattedLastUpdated}
+</div>

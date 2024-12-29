@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="generator" content={Astro.generator} />
+		<title>GitLab Stats</title>
+		<script>
+			// Check for dark mode preference
+			if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+				document.documentElement.classList.add('dark')
+			} else {
+				document.documentElement.classList.remove('dark')
+			}
+		</script>
+	</head>
+	<body class="bg-white dark:bg-gray-900">
+		<slot />
+		<script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+		<script>
+			// Initialize Flowbite
+			document.addEventListener('astro:page-load', () => {
+				// @ts-ignore
+				if (window.initFlowbite) window.initFlowbite();
+			});
+		</script>
+	</body>
+</html>
+
+<style is:global>
+	html,
+	body {
+		@apply m-0 p-0 w-full h-full min-h-screen overflow-x-hidden;
+	}
+</style>

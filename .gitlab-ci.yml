@@ -1,0 +1,32 @@
+image: node:22
+pages:
+  before_script:
+  - corepack enable
+  - corepack prepare pnpm@latest-9 --activate
+  - pnpm config set store-dir .pnpm-store
+  - pnpm install
+  script:
+  - pnpm compile
+  - pnpm cli:run -u michaelangeloio
+  - pnpm astro:build
+  cache:
+    key:
+      files:
+      - pnpm-lock.yaml
+    paths:
+    - ".pnpm-store"
+  artifacts:
+    paths:
+    - public
+  rules:
+  - if: "$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH"
+  variables:
+    GITLAB_TOKEN: "$GITLAB_ACCESS_TOKEN"
+stages:
+- test
+sast:
+  stage: test
+include:
+- template: Security/SAST.gitlab-ci.yml
+- template: Security/Dependency-Scanning.gitlab-ci.yml
+- template: Security/Secret-Detection.gitlab-ci.yml

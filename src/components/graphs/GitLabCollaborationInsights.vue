@@ -1,0 +1,384 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, type Ref } from "vue";
+import VueApexCharts from "vue3-apexcharts";
+import authoredStats from "../../../tmp/authored_merge_requests.json";
+import reviewedStats from "../../../tmp/reviewed_merge_requests.json";
+import userDetails from "../../../tmp/user_details.json";
+import type { ApexOptions } from "apexcharts";
+import { formatAvatarUrl } from "../../shared/handleAvatarUrl";
+import UserProfileTooltip from "../UserProfileTooltip.vue";
+import { useDarkModeStore } from "../stores/darkMode";
+import { createPinia } from "pinia";
+
+const pinia = createPinia();
+const darkModeStore = useDarkModeStore(pinia);
+onMounted(() => {
+  darkModeStore.init();
+});
+
+interface Props {
+  currentUser: string;
+}
+
+defineProps<Props>();
+
+interface Reviewer {
+  username: string;
+  reviewsGiven: number;
+  reviewsReceived: number;
+  projectCount: number;
+  isMutual: boolean;
+  avatarUrl: string | null;
+  organization: string | null;
+}
+
+const tooltipState = ref({
+  show: false,
+  x: 0,
+  y: 0,
+  username: "",
+  userData: null as {
+    bio: string | null;
+    jobTitle: string | null;
+    organization: string | null;
+    createdAt: string;
+    groupCount: number | null;
+    avatarUrl: string | null;
+    starredProjects: Array<{
+      name: string;
+      fullPath: string;
+    }>;
+  } | null,
+});
+
+const showTooltip = (event: MouseEvent, username: string) => {
+  const target = event.currentTarget as HTMLElement;
+  const rect = target.getBoundingClientRect();
+  const userData = userDetails.users.find((u) => u.username === username);
+  tooltipState.value = {
+    show: true,
+    x: rect.left + window.scrollX,
+    y: rect.top + window.scrollY,
+    username,
+    userData: userData ?? null,
+  };
+};
+
+const hideTooltip = () => {
+  tooltipState.value.show = false;
+};
+
+const userDetailsMap = computed(() => {
+  const map = new Map<
+    string,
+    { avatarUrl: string | undefined; organization: string | undefined }
+  >();
+  for (const user of userDetails.users) {
+    map.set(user.username, {
+      avatarUrl: user.avatarUrl === null ? undefined : user.avatarUrl,
+      organization: user.organization === null ? undefined : user.organization,
+    });
+  }
+  return map;
+});
+
+const mutualReviewers: Ref<Reviewer[]> = computed(() => {
+  const mutualRelations = new Map<
+    string,
+    {
+      reviewsGiven: number;
+      reviewsReceived: number;
+      projects: Set<string>;
+    }
+  >();
+
+  for (const mr of authoredStats.publicMergeRequests) {
+    for (const reviewer of mr.reviewerUsernames) {
+      if (!mutualRelations.has(reviewer)) {
+        mutualRelations.set(reviewer, {
+          reviewsGiven: 0,
+          reviewsReceived: 0,
+          projects: new Set(),
+        });
+      }
+      const relation = mutualRelations.get(reviewer);
+      if (relation) {
+        relation.reviewsGiven++;
+        relation.projects.add(mr.projectFullPath);
+      }
+    }
+  }
+
+  for (const mr of reviewedStats.publicMergeRequests) {
+    const author = mr.authorUsername;
+    if (!mutualRelations.has(author)) {
+      mutualRelations.set(author, {
+        reviewsGiven: 0,
+        reviewsReceived: 0,
+        projects: new Set(),
+      });
+    }
+    const relation = mutualRelations.get(author);
+    if (relation) {
+      relation.reviewsReceived++;
+      relation.projects.add(mr.projectFullPath);
+    }
+  }
+
+  return Array.from(mutualRelations.entries())
+    .map(([username, stats]) => {
+      const userDetails = userDetailsMap.value.get(username);
+      return {
+        username,
+        reviewsGiven: stats.reviewsGiven,
+        reviewsReceived: stats.reviewsReceived,
+        projectCount: stats.projects.size,
+        isMutual: stats.reviewsGiven > 0 && stats.reviewsReceived > 0,
+        avatarUrl: userDetails?.avatarUrl || null,
+        organization: userDetails?.organization || null,
+      };
+    })
+    .filter((stats) => stats.reviewsGiven > 0 || stats.reviewsReceived > 0)
+    .sort(
+      (a, b) =>
+        b.reviewsGiven +
+        b.reviewsReceived -
+        (a.reviewsGiven + a.reviewsReceived)
+    );
+});
+
+const mutualReviewsChartOptions = computed(() => {
+  const maxGiven = Math.max(
+    ...mutualReviewers.value.map((r) => r.reviewsGiven)
+  );
+  const maxReceived = Math.max(
+    ...mutualReviewers.value.map((r) => r.reviewsReceived)
+  );
+
+  return {
+    chart: {
+      type: "scatter",
+      height: 350,
+      toolbar: { show: false },
+      background: "transparent",
+      foreColor: darkModeStore.isDark ? "#94a3b8" : "#475569",
+      fontFamily: "inherit",
+    },
+    grid: {
+      borderColor: darkModeStore.isDark ? "#334155" : "#e2e8f0",
+      strokeDashArray: 4,
+      xaxis: {
+        lines: {
+          show: true,
+        },
+      },
+      yaxis: {
+        lines: {
+          show: true,
+        },
+      },
+    },
+    xaxis: {
+      title: {
+        text: "Reviews Given",
+        style: {
+          fontSize: "14px",
+          fontWeight: 500,
+        },
+      },
+      tickAmount: 5,
+      min: 0,
+      max: Math.min(maxGiven + 2, Math.ceil(maxGiven * 1.1)), 
+      labels: {
+        style: {
+          colors: darkModeStore.isDark ? "#94a3b8" : "#475569",
+        },
+      },
+      axisBorder: {
+        show: false,
+      },
+      axisTicks: {
+        show: false,
+      },
+    },
+    yaxis: {
+      title: {
+        text: "Reviews Received",
+        style: {
+          fontSize: "14px",
+          fontWeight: 500,
+        },
+      },
+      tickAmount: 5,
+      min: 0,
+      max: Math.min(maxReceived + 2, Math.ceil(maxReceived * 1.1)), 
+      labels: {
+        style: {
+          colors: darkModeStore.isDark ? "#94a3b8" : "#475569",
+        },
+      },
+    },
+    tooltip: {
+      theme: darkModeStore.isDark ? "dark" : "light",
+      custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
+        const data = mutualReviewers.value[dataPointIndex];
+        return `
+          <div class="p-2">
+            <div class="font-bold">${data.username}</div>
+            <div>Reviews Given: ${data.reviewsGiven}</div>
+            <div>Reviews Received: ${data.reviewsReceived}</div>
+            <div>Projects: ${data.projectCount}</div>
+          </div>
+        `;
+      },
+    },
+    markers: {
+      size: [8, 24],
+      colors: ["#3b82f6"],
+      strokeColors: darkModeStore.isDark ? "#1e293b" : "#ffffff",
+      strokeWidth: 2,
+    },
+  } satisfies ApexOptions;
+});
+
+const mutualReviewsChartSeries = computed(() => {
+  const maxProjects = Math.max(
+    ...mutualReviewers.value.map((r) => r.projectCount)
+  );
+  return [
+    {
+      name: "Reviews",
+      data: mutualReviewers.value.map((reviewer) => ({
+        x: reviewer.reviewsGiven,
+        y: reviewer.reviewsReceived,
+        size: 8 + (reviewer.projectCount / maxProjects) * 16, 
+      })),
+    },
+  ];
+});
+
+const getAvatarUrl = (url: string | undefined | null) =>
+  formatAvatarUrl(url || "");
+
+const truncate = (text: string, maxLength: number) => {
+  return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
+};
+</script>
+
+<template>
+  <div class="p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+    <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-4">
+      GitLab Review Network
+    </h2>
+
+    <div class="space-y-6">
+      <div
+        class="bg-gray-100/80 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-200 dark:border-gray-600"
+      >
+        <VueApexCharts
+          type="scatter"
+          height="400"
+          :options="mutualReviewsChartOptions"
+          :series="mutualReviewsChartSeries"
+        />
+        <!-- Top Reviewers Avatars -->
+        <div class="mt-4 flex flex-wrap gap-2">
+          <div
+            v-for="reviewer in mutualReviewers.slice(0, 8)"
+            :key="reviewer.username"
+            class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 p-2 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-500 transition-colors"
+            @mouseenter="showTooltip($event, reviewer.username)"
+            @mouseleave="hideTooltip"
+          >
+            <img
+              :src="getAvatarUrl(reviewer.avatarUrl) ?? ''"
+              :alt="reviewer.username"
+              class="w-6 h-6 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+            />
+            <div class="min-w-0">
+              <p
+                class="text-xs font-medium text-gray-800 dark:text-gray-200 truncate"
+              >
+                {{ truncate(reviewer.username, 20) }}
+              </p>
+              <p class="text-[10px] text-gray-600 dark:text-gray-400 truncate">
+                {{ truncate(reviewer.organization || "Independent", 20) }}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- New collapsible list section -->
+      <div class="space-y-4">
+        <details class="group">
+          <summary
+            class="flex items-center p-2 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+          >
+            <span class="font-bold dark:text-white truncate"
+              >Review Network Details</span
+            >
+            <span class="ml-2 text-gray-600 dark:text-gray-400 flex-shrink-0">
+              ({{ mutualReviewers.length }} people)
+            </span>
+          </summary>
+          <div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div
+              v-for="reviewer in mutualReviewers"
+              :key="reviewer.username"
+              class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+              @mouseenter="showTooltip($event, reviewer.username)"
+              @mouseleave="hideTooltip"
+            >
+              <div class="flex items-center gap-3">
+                <img
+                  :src="getAvatarUrl(reviewer.avatarUrl) ?? ''"
+                  :alt="reviewer.username"
+                  class="w-10 h-10 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+                />
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2">
+                    <a
+                      :href="`https://gitlab.com/${reviewer.username}`"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline font-medium"
+                    >
+                      @{{ reviewer.username }}
+                    </a>
+                    <span class="text-gray-600 dark:text-gray-400">•</span>
+                    <span class="text-gray-600 dark:text-gray-400">{{
+                      reviewer.organization || "Independent"
+                    }}</span>
+                  </div>
+                  <div class="mt-2 flex items-center gap-2">
+                    <span
+                      class="px-2 py-1 text-sm bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100 rounded-full"
+                    >
+                      {{ reviewer.reviewsGiven }} reviews given
+                    </span>
+                    <span
+                      class="px-2 py-1 text-sm bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100 rounded-full"
+                    >
+                      {{ reviewer.reviewsReceived }} reviews received
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+
+    <!-- User Profile Tooltip -->
+    <UserProfileTooltip
+      v-if="tooltipState.userData"
+      :show="tooltipState.show"
+      :x="tooltipState.x"
+      :y="tooltipState.y"
+      :username="tooltipState.username"
+      v-bind="tooltipState.userData"
+    />
+  </div>
+</template>

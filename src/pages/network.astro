@@ -1,0 +1,68 @@
+---
+import Layout from "../layouts/Layout.astro";
+import GitLabNetworkGraphFilters from "../components/graphs/network/GitLabNetworkGraphFilters.vue";
+import DarkModeToggle from "../components/DarkModeToggle.astro";
+import { ClientRouter } from "astro:transitions";
+import networkGraphData from "../../tmp/network_graph.json";
+import type { z } from "zod";
+import type { networkGraphInputSchema } from "../shared/GitLabNetworkSchema";
+type NetworkGraphData = z.infer<typeof networkGraphInputSchema>;
+---
+
+<Layout>
+  <ClientRouter />
+  <div id="container" class="bg-white dark:bg-gray-900">
+    <nav
+      class="fixed top-0 left-0 right-0 z-50 bg-white/80 dark:bg-gray-800/80 backdrop-blur-lg border-b border-gray-200 dark:border-gray-700"
+    >
+      <div class="max-w-screen-2xl mx-auto px-4">
+        <div class="flex items-center justify-between h-16">
+          <div class="flex items-center gap-8">
+            <a href="/" class="text-xl font-bold text-gray-800 dark:text-white"
+              >GitLab Wrapped</a
+            >
+            <div class="flex gap-4">
+              <a
+                href="/"
+                class="px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                >Overview</a
+              >
+              <a
+                href="/social"
+                class="px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                >Social</a
+              >
+              <a
+                href="/code"
+                class="px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                >Code</a
+              >
+              <a
+                href="/network"
+                class="px-3 py-2 text-sm font-medium rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white"
+                >Network</a
+              >
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <!-- <UserProfile /> -->
+            <DarkModeToggle />
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <main class="pt-20 pb-8 px-4 mx-auto dark:bg-gray-900">
+      <div
+        class="w-[calc(100vw-2rem)] max-w-[calc(1536px-2rem)] h-[calc(100vh-8rem)] mx-auto flex items-center justify-center"
+      >
+        <GitLabNetworkGraphFilters
+          client:only="vue"
+          mergeRequests={(networkGraphData as NetworkGraphData).mergeRequests}
+          epics={(networkGraphData as NetworkGraphData).epics}
+          issues={(networkGraphData as NetworkGraphData).issues}
+        />
+      </div>
+    </main>
+  </div>
+</Layout>
