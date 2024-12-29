@@ -76,8 +76,8 @@ type Epics = z.infer<typeof epicsSchema>;
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <MergeRequestStats
           client:only="vue"
-          instanceUrl={import.meta.env.GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.GITLAB_USERNAME}
+          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
           authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
           reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
@@ -90,29 +90,29 @@ type Epics = z.infer<typeof epicsSchema>;
         />
         <IssueEpicStats 
           client:only="vue" 
-          instanceUrl={import.meta.env.GITLAB_INSTANCE_URL} 
-          currentUser={import.meta.env.GITLAB_USERNAME}
+          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL} 
+          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           issues={issues as unknown as Issues}
           epics={epics as unknown as Epics}
         />
         <IssueEpicSpline
           client:only="vue"
-          instanceUrl={import.meta.env.GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.GITLAB_USERNAME}
+          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           issues={issues as unknown as Issues}
           epics={epics as unknown as Epics}
         />
         <IssueCycleTimeAnalytics
           client:only="vue"
-          instanceUrl={import.meta.env.GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.GITLAB_USERNAME}
+          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           issues={issues as unknown as Issues}
           epics={epics as unknown as Epics}
         />
         <MergeRequestCycleTimeAnalytics
           client:only="vue"
-          instanceUrl={import.meta.env.GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.GITLAB_USERNAME}
+          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
           authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
           reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}

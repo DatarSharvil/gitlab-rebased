@@ -68,8 +68,8 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
           assignedMRs={assignedStats as unknown as MergeRequests}
           authoredMRs={authoredStats as unknown as MergeRequests}
           reviewedMRs={reviewedStats as unknown as MergeRequests}
-          currentUser={import.meta.env.GITLAB_USERNAME}
-          instanceUrl={import.meta.env.GITLAB_INSTANCE_URL}
+          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
         />
         <GitLabDiffAnalytics
           client:only="vue"
@@ -82,8 +82,8 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
           authoredMRs={authoredStats as unknown as MergeRequests}
           reviewedMRs={reviewedStats as unknown as MergeRequests}
           assignedMRs={assignedStats as unknown as MergeRequests}
-          currentUser={import.meta.env.GITLAB_USERNAME}
-          instanceUrl={import.meta.env.GITLAB_INSTANCE_URL}
+          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
         />
         <DirectoryImpact
           client:only="vue"

@@ -14,19 +14,13 @@ export interface ETLConfig {
 export const saveToDotEnv = async (config: ETLConfig, logger: Logger) => {
   logger.info("Saving config to .env file");
   let dotEnv = "";
-  const GITLAB_INSTANCE_URL = config.instanceUrl;
-  const GITLAB_USERNAME = config.username;
-  const GITLAB_YEAR = config.year;
-  const GITLAB_OUTPUT_PATH = config.outputPath;
-  const GITLAB_PROJECT_PATH = config.projectPath;
-  const LAST_RUN_DATE = new Date().toISOString();
   const envObject = {
-    GITLAB_INSTANCE_URL,
-    GITLAB_USERNAME,
-    GITLAB_YEAR,
-    GITLAB_OUTPUT_PATH,
-    GITLAB_PROJECT_PATH,
-    LAST_RUN_DATE,
+    PUBLIC_GITLAB_INSTANCE_URL: config.instanceUrl,
+    PUBLIC_GITLAB_USERNAME: config.username,
+    PUBLIC_GITLAB_YEAR: config.year,
+    PUBLIC_GITLAB_OUTPUT_PATH: config.outputPath,
+    PUBLIC_GITLAB_PROJECT_PATH: config.projectPath,
+    PUBLIC_LAST_RUN_DATE: new Date().toISOString(),
   };
   for (const [key, value] of Object.entries(envObject)) {
     dotEnv += `${key}=${value}\n`;

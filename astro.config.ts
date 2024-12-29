@@ -13,7 +13,11 @@ export default defineConfig({
     assetsInclude: [ '**/*.svg'],
     plugins: [
       svgLoader()
-    ]
+    ],
+    build: {
+      emptyOutDir: true
+    }
+    
   }
 
 
