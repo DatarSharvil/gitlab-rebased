@@ -4,7 +4,7 @@
 <div class="wrapped-title">
   <h1 class="flex flex-col items-center text-5xl font-black tracking-tight mt-4">
     <span class="bg-gradient-text">GitLab</span>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 relative">
       <span class="bg-gradient-text">Wrapped</span>
       <svg class="present-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path class="box-top" d="M20 12V8H4V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -29,10 +29,11 @@
   }
 
   .present-icon {
-    width: 40px;
-    height: 40px;
+    width: 56px;
+    height: 56px;
     color: #fc6d26;
     animation: bounce 2s ease-in-out infinite;
+    margin-top: -0.5rem; /* Adjust vertical alignment */
   }
 
   :global(.dark) .present-icon {
