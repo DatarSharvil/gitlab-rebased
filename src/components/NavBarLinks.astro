@@ -1,0 +1,31 @@
+---
+const currentPage = Astro.props.currentPage;
+
+const nonHighlightedClass =
+  "block w-full px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors hover:rounded-lg";
+const highlightedClass =
+  "block w-full px-3 py-2 text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-900 dark:text-white rounded-lg";
+---
+
+<div class="flex md:flex-row flex-col md:gap-4">
+  <a
+    href="/"
+    class={currentPage === "/" ? highlightedClass : nonHighlightedClass}
+    >Overview</a
+  >
+  <a
+    href="/social"
+    class={currentPage === "/social" ? highlightedClass : nonHighlightedClass}
+    >Social</a
+  >
+  <a
+    href="/code"
+    class={currentPage === "/code" ? highlightedClass : nonHighlightedClass}
+    >Code</a
+  >
+  <a
+    href="/impact"
+    class={currentPage === "/impact" ? highlightedClass : nonHighlightedClass}
+    >Impact</a
+  >
+</div>

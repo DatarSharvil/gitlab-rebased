@@ -88,7 +88,7 @@ const fileTypeStats = computed(() => {
   for (const mr of mergeRequests.value) {
     if (!hasDiffStats(mr)) continue;
     for (const fileType of mr.fileTypeCounts) {
-      const ext = fileType.extension || "no_extension";
+      const ext = fileType.extension || "_no extension";
       const current = stats.get(ext) ?? {
         count: 0,
         additions: 0,

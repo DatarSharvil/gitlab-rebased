@@ -630,7 +630,7 @@ onMounted(async () => {
                           props.computedGraphData.nodes[descendant].data.type
                         ]
                       "
-                      class="w-full h-full fill-current"
+                      class="w-screen h-screen"
                     />
                   </div>
 

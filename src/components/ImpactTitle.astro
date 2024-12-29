@@ -1,0 +1,161 @@
+---
+---
+
+<div class="impact-title-container">
+  <div class="impact-title">
+    <h1 class="flex flex-col items-center text-5xl font-black tracking-tight">
+      <div class="flex items-center gap-4">
+        <span class="bg-gradient-text">2024</span>
+        <span class="bg-gradient-text">Impact</span>
+        <div class="info-tooltip group">
+          <svg xmlns="http://www.w3.org/2000/svg" class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <circle cx="12" cy="12" r="10" stroke-width="2"/>
+            <path d="M12 16v-4" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="12" cy="8" r="1" fill="currentColor"/>
+          </svg>
+          <div class="tooltip-content">
+            <p>This graph visualizes how your work connects to other GitLab items.</p>
+            <ul>
+              <li>• Purple nodes are epics</li>
+              <li>• Blue nodes are issues</li>
+              <li>• Green nodes are merge requests</li>
+            </ul>
+            <p>Click nodes to highlight connections, double-click for details.</p>
+          </div>
+        </div>
+      </div>
+      <span class="subtitle">This is how your work in 2024 relates to the bigger picture.</span>
+    </h1>
+  </div>
+</div>
+
+<style>
+  .impact-title-container {
+    position: fixed;
+    top: 5rem;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    pointer-events: none;
+    background: linear-gradient(to bottom, 
+      rgba(255, 255, 255, 0.9) 0%,
+      rgba(255, 255, 255, 0.7) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    padding: 2rem 0;
+  }
+
+  :global(.dark) .impact-title-container {
+    background: linear-gradient(to bottom, 
+      rgba(17, 24, 39, 0.9) 0%,
+      rgba(17, 24, 39, 0.7) 50%,
+      rgba(17, 24, 39, 0) 100%
+    );
+  }
+
+  .impact-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .bg-gradient-text {
+    background: linear-gradient(45deg, #6666c4 0%, #fc6d26 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: gradient 8s ease infinite;
+    background-size: 200% 200%;
+    line-height: 1;
+    text-shadow: 0 0 30px rgba(102, 102, 196, 0.2);
+  }
+
+  .subtitle {
+    font-size: 1.25rem;
+    font-weight: normal;
+    margin-top: 0.5rem;
+    color: #6b7280;
+    opacity: 0.9;
+  }
+
+  :global(.dark) .subtitle {
+    color: #9ca3af;
+  }
+
+  .info-tooltip {
+    position: relative;
+    display: inline-block;
+    pointer-events: auto;
+  }
+
+  .info-icon {
+    width: 24px;
+    height: 24px;
+    color: #6b7280;
+    transition: color 0.2s ease;
+  }
+
+  .info-tooltip:hover .info-icon {
+    color: #fc6d26;
+  }
+
+  :global(.dark) .info-tooltip:hover .info-icon {
+    color: #6666c4;
+  }
+
+  .tooltip-content {
+    visibility: hidden;
+    position: absolute;
+    top: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 300px;
+    padding: 1rem;
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.5rem;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    opacity: 0;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+    font-size: 0.875rem;
+    font-weight: normal;
+    color: #374151;
+    text-align: left;
+    line-height: 1.5;
+    z-index: 45;
+  }
+
+  :global(.dark) .tooltip-content {
+    background: #1f2937;
+    border-color: #374151;
+    color: #9ca3af;
+  }
+
+  .tooltip-content ul {
+    margin: 0.5rem 0;
+    padding-left: 0.5rem;
+  }
+
+  .tooltip-content li {
+    margin: 0.25rem 0;
+  }
+
+  .info-tooltip:hover .tooltip-content {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  @keyframes gradient {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+</style> 

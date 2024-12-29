@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, onUnmounted } from "vue";
 import VueApexCharts from "vue3-apexcharts";
 import type { z } from "zod";
 import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
@@ -15,6 +15,18 @@ const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
 onMounted(() => {
   darkModeStore.init();
+  
+  const handleResize = () => {
+    isMobile.value = window.innerWidth < 640;
+  };
+
+  window.addEventListener('resize', handleResize);
+  handleResize(); 
+
+  
+  onUnmounted(() => {
+    window.removeEventListener('resize', handleResize);
+  });
 });
 
 interface Props {
@@ -35,6 +47,8 @@ type PublicMergeRequest = z.infer<
 const selectedType = ref<MRType>("authored");
 const showDataLabels = ref(false);
 const includePrivate = ref(false);
+const includeGitLabBot = ref(false);
+const isMobile = ref(window.innerWidth < 640);
 
 const isGitLabBot = (username: string) => {
   return username === "gitlab-bot";
@@ -95,8 +109,6 @@ const mergeRequests = computed(() => {
     ? [...stats.publicMergeRequests, ...stats.privateMergeRequests]
     : stats.publicMergeRequests;
 });
-
-const includeGitLabBot = ref(false);
 
 // Update the description text based on the selected type
 const descriptionText = computed(() => {
@@ -231,7 +243,7 @@ const totalCollaborators = computed(() => {
 const barChartOptions = computed(() => ({
   chart: {
     type: "bar",
-    height: 350,
+    height: isMobile.value ? 250 : 350,
     toolbar: {
       show: false,
     },
@@ -240,10 +252,10 @@ const barChartOptions = computed(() => ({
   },
   plotOptions: {
     bar: {
-      horizontal: false,
+      horizontal: isMobile.value,
       borderRadius: 4,
       dataLabels: {
-        position: "top",
+        position: isMobile.value ? "center" : "top",
       },
     },
   },
@@ -252,17 +264,28 @@ const barChartOptions = computed(() => ({
     formatter: (val: number) => `${val} commits`,
     style: {
       colors: [darkModeStore.isDark ? "#94a3b8" : "#475569"],
+      fontSize: isMobile.value ? '10px' : '12px',
     },
   },
   xaxis: {
     categories: collaboratorStats.value.map((c) => c.username),
     title: {
-      text: "Number of Commits",
+      text: isMobile.value ? "" : "Number of Commits",
+    },
+    labels: {
+      style: {
+        fontSize: isMobile.value ? '10px' : '12px',
+      },
     },
   },
   yaxis: {
     title: {
-      text: "Collaborator",
+      text: isMobile.value ? "" : "Collaborator",
+    },
+    labels: {
+      style: {
+        fontSize: isMobile.value ? '10px' : '12px',
+      },
     },
   },
   colors: ["#3b82f6"],
@@ -305,7 +328,7 @@ const userDetailsMap = computed(() => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+  <div class="p-4 sm:p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
     <div class="flex flex-col gap-4 mb-6">
       <UserTitle
         :currentUser="currentUser"
@@ -313,9 +336,9 @@ const userDetailsMap = computed(() => {
         :instanceUrl="instanceUrl"
       />
 
-      <div class="flex flex-wrap gap-4 items-center">
+      <div class="flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-center">
         <!-- Data Labels Toggle -->
-        <div class="flex items-center">
+        <div class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
             <input
               type="checkbox"
@@ -333,7 +356,7 @@ const userDetailsMap = computed(() => {
         </div>
 
         <!-- Privacy Toggle -->
-        <div class="flex items-center">
+        <div class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
             <input
               type="checkbox"
@@ -349,7 +372,7 @@ const userDetailsMap = computed(() => {
             >
           </label>
         </div>
-        <div class="flex items-center">
+        <div class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
             <input
               type="checkbox"
@@ -367,45 +390,43 @@ const userDetailsMap = computed(() => {
         </div>
       </div>
       <!-- MR Type Tabs -->
-      <div class="flex flex-wrap gap-2">
-        <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1">
-          <button
-            v-for="type in ['authored', 'reviewed', 'assigned']"
-            :key="type"
-            @click="selectedType = type as MRType"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap',
-              selectedType === type
-                ? 'bg-blue-500 text-white'
-                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
-            ]"
-          >
-            <span v-if="type === 'authored'">Your MRs</span>
-            <span v-else-if="type === 'reviewed'">Reviewed MRs</span>
-            <span v-else>Assigned MRs</span>
-          </button>
-        </div>
+      <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1 w-full sm:w-auto overflow-x-auto">
+        <button
+          v-for="type in ['authored', 'reviewed', 'assigned']"
+          :key="type"
+          @click="selectedType = type as MRType"
+          :class="[
+            'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap flex-1 sm:flex-auto',
+            selectedType === type
+              ? 'bg-blue-500 text-white'
+              : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+          ]"
+        >
+          <span v-if="type === 'authored'">Your MRs</span>
+          <span v-else-if="type === 'reviewed'">Reviewed MRs</span>
+          <span v-else>Assigned MRs</span>
+        </button>
       </div>
     </div>
 
     <div
-      class="bg-gray-100/80 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-200 dark:border-gray-600"
+      class="bg-gray-100/80 dark:bg-gray-700/50 p-3 sm:p-4 rounded-xl border border-gray-200 dark:border-gray-600"
     >
-      <p class="text-gray-700 dark:text-gray-300 mb-4">
+      <p class="text-sm sm:text-base text-gray-700 dark:text-gray-300 mb-4">
         {{ descriptionText }}
       </p>
 
-      <div class="min-h-[400px]">
+      <div class="min-h-[100px] -mx-3 sm:mx-0">
         <VueApexCharts
           type="bar"
-          height="400"
+          :height="isMobile ? '250' : '400'"
           :options="{ ...barChartOptions, title: { ...barChartOptions.title, text: chartTitle } }"
           :series="barChartSeries"
         />
       </div>
 
       <!-- Top Collaborators Avatars -->
-      <div class="mt-4 flex flex-wrap gap-2">
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
         <div
           v-for="collaborator in collaboratorStats"
           :key="collaborator.username"
@@ -418,18 +439,18 @@ const userDetailsMap = computed(() => {
             :alt="collaborator.username"
             class="w-6 h-6 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
           />
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <p
               class="text-xs font-medium text-gray-800 dark:text-gray-200 truncate"
             >
-              {{ truncate(collaborator.username, 20) }}
+              {{ truncate(collaborator.username, isMobile ? 15 : 20) }}
             </p>
             <p class="text-[10px] text-gray-600 dark:text-gray-400">
               {{ collaborator.commitCount }} commits in
               {{ collaborator.mergeRequests.length }} MRs
             </p>
             <p class="text-[10px] text-gray-600 dark:text-gray-400 truncate">
-              {{ truncate(userDetailsMap.get(collaborator.username)?.organization || "Independent", 20) }}
+              {{ truncate(userDetailsMap.get(collaborator.username)?.organization || "Independent", isMobile ? 15 : 20) }}
             </p>
           </div>
         </div>
@@ -437,7 +458,7 @@ const userDetailsMap = computed(() => {
     </div>
 
     <!-- Detailed List Section -->
-    <div class="mt-8 space-y-4">
+    <div class="mt-6 sm:mt-8 space-y-4">
       <div
         v-for="collaborator in collaboratorStats"
         :key="collaborator.username"

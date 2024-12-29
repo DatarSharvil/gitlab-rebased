@@ -1,10 +1,9 @@
 ---
 ---
-
 <div class="wrapped-title">
-  <h1 class="flex flex-col items-center text-5xl font-black tracking-tight mt-4">
+  <h1 class="flex flex-col items-center text-3xl md:text-5xl font-black tracking-tight mt-2">
     <span class="bg-gradient-text">GitLab</span>
-    <div class="flex items-center gap-2 relative">
+    <div class="flex items-center gap-1 md:gap-2 relative">
       <span class="bg-gradient-text">Wrapped</span>
       <svg class="present-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path class="box-top" d="M20 12V8H4V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -13,7 +12,14 @@
         <path class="ribbon-h" d="M12 8H7.5C6.83696 8 6.20107 7.73661 5.73223 7.26777C5.26339 6.79893 5 6.16304 5 5.5C5 4.83696 5.26339 4.20107 5.73223 3.73223C6.20107 3.26339 6.83696 3 7.5 3C11 3 12 8 12 8Z" fill="currentColor"/>
         <path class="ribbon-h" d="M12 8H16.5C17.163 8 17.7989 7.73661 18.2678 7.26777C18.7366 6.79893 19 6.16304 19 5.5C19 4.83696 18.7366 4.20107 18.2678 3.73223C17.7989 3.26339 17.163 3 16.5 3C13 3 12 8 12 8Z" fill="currentColor"/>
       </svg>
+      <div class="year-display">
+        <div class="year-container">
+          <span class="year">2024</span>
+        </div>
+      </div>
+  
     </div>
+    
   </h1>
 </div>
 
@@ -29,11 +35,21 @@
   }
 
   .present-icon {
-    width: 56px;
-    height: 56px;
+    width: 32px;
+    height: 32px;
+    
+    @media (min-width: 768px) {
+      width: 56px;
+      height: 56px;
+    }
+    
     color: #fc6d26;
     animation: bounce 2s ease-in-out infinite;
-    margin-top: -0.5rem; /* Adjust vertical alignment */
+    margin-top: -0.50rem;
+    
+    @media (min-width: 768px) {
+      margin-top: -.2rem;
+    }
   }
 
   :global(.dark) .present-icon {
@@ -77,6 +93,57 @@
     }
     50% {
       opacity: 0.7;
+    }
+  }
+
+  .year-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .year-container {
+    position: relative;
+  }
+
+  .year {
+    font-size: 3rem;
+    
+    @media (min-width: 768px) {
+      font-size: 4rem;
+    }
+    
+    font-weight: 900;
+    background: linear-gradient(to right, #fc6d26, #6666c4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    position: relative;
+    z-index: 1;
+  }
+
+  .year::before {
+    content: "2024";
+    position: absolute;
+    left: 0.125rem;
+    top: 0.125rem;
+    z-index: -1;
+    background: transparent;
+    -webkit-text-stroke: 1.5px #e24329;
+    
+    @media (min-width: 768px) {
+      -webkit-text-stroke: 2px #e24329;
+    }
+    
+    -webkit-text-fill-color: transparent;
+    opacity: 0.3;
+  }
+
+  :global(.dark) .year::before {
+    -webkit-text-stroke: 1.5px #6666c4;
+    
+    @media (min-width: 768px) {
+      -webkit-text-stroke: 2px #6666c4;
     }
   }
 </style> 

@@ -198,6 +198,9 @@ const handleIssueChange = (event: Event) => {
       <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
         Filter the graph based on your content and interactions
       </p>
+      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+        Zoom in to see more details
+      </p>
     </div>
 
     <!-- MR Types Filter -->

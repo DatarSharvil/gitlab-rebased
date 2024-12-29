@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, onUnmounted } from "vue";
 import MergeRequestList from "../MergeRequestList.vue";
 import { calculateReviewTimeStats } from "../../utils/reviewTimeStats";
 import type { z } from "zod";
@@ -33,6 +33,7 @@ const selectedFilter = ref<string>("");
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
 const isMRItemOpen = ref<boolean>(false);
+const isMobile = ref(window.innerWidth < 640);
 
 const handleMRItemOpen = (open: boolean) => {
   isMRItemOpen.value = open;
@@ -40,6 +41,18 @@ const handleMRItemOpen = (open: boolean) => {
 
 onMounted(() => {
   darkModeStore.init();
+  
+  const handleResize = () => {
+    isMobile.value = window.innerWidth < 640;
+  };
+
+  window.addEventListener('resize', handleResize);
+  handleResize(); 
+
+  
+  onUnmounted(() => {
+    window.removeEventListener('resize', handleResize);
+  });
 });
 
 
@@ -185,15 +198,15 @@ const projectMergeRequests = computed(() => {
         :instanceUrl="props.instanceUrl"
         :currentUser="props.currentUser"
       />
-      <div class="flex flex-wrap gap-4 items-center">
+      <div class="flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-center">
         <!-- MR Type Tabs -->
-        <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1">
+        <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1 w-full sm:w-auto overflow-x-auto">
           <button
             v-for="type in ['reviewed', 'authored', 'assigned']"
             :key="type"
             @click="selectedType = type as MRType"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap flex-1 sm:flex-auto',
               selectedType === type
                 ? 'bg-blue-500 text-white'
                 : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
@@ -204,17 +217,17 @@ const projectMergeRequests = computed(() => {
         </div>
 
         <!-- Filter Controls -->
-        <div class="flex flex-wrap gap-2">
+        <div class="flex flex-wrap gap-2 w-full sm:w-auto">
           <select
             v-model="filterType"
-            class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm min-w-[100px]"
+            class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm flex-1 sm:flex-none min-w-[100px]"
           >
             <option value="month">Month</option>
             <option value="milestone">Milestone</option>
           </select>
           <select
             v-model="selectedFilter"
-            class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm min-w-[120px]"
+            class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm flex-1 sm:flex-none min-w-[120px]"
           >
             <option value="">All</option>
             <option
@@ -228,7 +241,7 @@ const projectMergeRequests = computed(() => {
         </div>
 
         <!-- Privacy Toggle -->
-        <div v-if="hasPrivateMRs" class="flex items-center">
+        <div v-if="hasPrivateMRs" class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
             <input
               type="checkbox"
@@ -247,12 +260,12 @@ const projectMergeRequests = computed(() => {
       </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 my-8">
+    <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 my-8">
       <div
         class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
       >
         <h3 class="text-sm text-gray-600 dark:text-gray-400">
-          Total {{ selectedType }}
+          Total {{ selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }}
         </h3>
         <p
           class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center"
@@ -362,7 +375,7 @@ const projectMergeRequests = computed(() => {
       </div>
     </div>
 
-    <div class="flex-1">
+    <div class="flex-1 overflow-hidden">
       <div class="flex flex-col gap-4">
         <h3 class="text-sm text-gray-600 dark:text-gray-400 mb-2">Projects</h3>
       </div>
@@ -371,7 +384,8 @@ const projectMergeRequests = computed(() => {
           'overflow-y-auto': true,
           'rounded-lg': true,
           'max-h-[15rem]': !isMRItemOpen,
-          'max-h-[40rem]': isMRItemOpen,
+          'max-h-[25rem]': isMRItemOpen && !isMobile,
+          'max-h-[40rem]': isMRItemOpen && isMobile,
         }"
       >
         <div v-for="[projectId, mrs] in projectMergeRequests" :key="projectId">

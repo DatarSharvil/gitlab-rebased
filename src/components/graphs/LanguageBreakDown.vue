@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { computed, onMounted } from "vue";
+import { computed, onMounted, onUnmounted } from "vue";
 import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
 import type { z } from "zod";
 import { useDarkModeStore } from "../stores/darkMode";
@@ -9,8 +9,22 @@ import { formatNumber, languageMap } from "../utils";
 import UserTitle from "../UserTitle.vue";
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
+const isMobile = ref(window.innerWidth < 640);
+
 onMounted(() => {
   darkModeStore.init();
+  
+  const handleResize = () => {
+    isMobile.value = window.innerWidth < 640;
+  };
+
+  window.addEventListener('resize', handleResize);
+  handleResize(); 
+
+  
+  onUnmounted(() => {
+    window.removeEventListener('resize', handleResize);
+  });
 });
 
 const props = defineProps<{
@@ -85,7 +99,7 @@ const fileTypeStats = computed(() => {
   for (const mr of mergeRequests.value) {
     if (!hasDiffStats(mr)) continue;
     for (const fileType of mr.fileTypeCounts) {
-      const ext = fileType.extension || "no_extension";
+      const ext = fileType.extension || "_no extension";
       const current = stats.get(ext) ?? {
         count: 0,
         additions: 0,
@@ -117,17 +131,17 @@ const fileTypeStats = computed(() => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
-    <div class="space-y-4">
+  <div class="p-4 sm:p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+    <div class="space-y-3 sm:space-y-4">
       <UserTitle
         title="Top Languages"
         :currentUser="currentUser"
         :instanceUrl="instanceUrl"
       />
-      <div class="flex gap-4 items-center">
+      <div class="flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
         <select
           v-model="selectedType"
-          class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
+          class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
         >
           <option value="authored">Authored MRs</option>
           <option value="reviewed">Reviewed MRs</option>
@@ -135,7 +149,7 @@ const fileTypeStats = computed(() => {
         </select>
         <select
           v-model="selectedProject"
-          class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
+          class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
         >
           <option value="all">All Projects</option>
           <option v-for="project in projectOptions" :key="project" :value="project">
@@ -145,23 +159,23 @@ const fileTypeStats = computed(() => {
       </div>
       <div
         v-show="showDetails"
-        class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3"
+        class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3"
       >
         <div
           v-for="stat in fileTypeStats"
           :key="stat.extension"
-          class="p-3 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-2 sm:p-3 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
         >
           <div class="flex items-center gap-2">
             <div
               class="w-2.5 h-2.5 rounded-full"
               :style="{ backgroundColor: stat.color }"
             ></div>
-            <h4 class="font-medium text-sm text-gray-800 dark:text-white">
+            <h4 class="font-medium text-xs sm:text-sm text-gray-800 dark:text-white">
               {{ stat.language }}
             </h4>
           </div>
-          <div class="mt-1.5 space-y-0.5 text-xs">
+          <div class="mt-1 sm:mt-1.5 space-y-0.5 text-xs sm:text-xs">
             <div class="flex justify-between">
               <span class="text-gray-600 dark:text-gray-400">Files:</span>
               <span class="font-medium text-gray-800 dark:text-white">{{

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, onUnmounted } from "vue";
 import { useDarkModeStore } from "../stores/darkMode";
 import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
 import type { z } from "zod";
@@ -21,8 +21,22 @@ const hasDiffStats = (mr: MergeRequest): mr is PublicMergeRequest => {
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
+const isMobile = ref(window.innerWidth < 640);
+
 onMounted(() => {
   darkModeStore.init();
+  
+  const handleResize = () => {
+    isMobile.value = window.innerWidth < 640;
+  };
+
+  window.addEventListener('resize', handleResize);
+  handleResize(); 
+
+  
+  onUnmounted(() => {
+    window.removeEventListener('resize', handleResize);
+  });
 });
 
 const props = defineProps<{
@@ -111,7 +125,7 @@ const directoryStats = computed(() => {
 const directoryChartOptions = computed(() => ({
   chart: {
     type: "treemap",
-    height: 350,
+    height: isMobile.value ? 250 : 350,
     foreColor: darkModeStore.isDark ? "#ffffff" : "#000000",
   },
   plotOptions: {
@@ -127,14 +141,14 @@ const directoryChartOptions = computed(() => ({
     text: `You've merged code on ${formatNumber(directoryStats.value.length)} directories`,
     align: "center",
     style: {
-      fontSize: "18px",
+      fontSize: isMobile.value ? "14px" : "18px",
       color: darkModeStore.isDark ? "#9ca3af" : "#000000",
     },
   },
   dataLabels: {
     enabled: true,
     style: {
-      fontSize: "12px",
+      fontSize: isMobile.value ? "10px" : "12px",
     },
     formatter: (text: string, op: { value: number }) => [
       text,
@@ -195,14 +209,14 @@ const directoryChartSeries = computed(() => [
 
 <template>
   <!-- Directory Impact -->
-  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
-    <h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-white">
+  <div class="p-4 sm:p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+    <h3 class="text-base sm:text-lg font-semibold mb-4 text-gray-800 dark:text-white">
       Directory Impact
     </h3>
-    <div class="mb-4 flex gap-4 items-center">
+    <div class="mb-4 flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
       <select
         v-model="selectedType"
-        class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
+        class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
       >
         <option value="authored">Authored MRs</option>
         <option value="reviewed">Reviewed MRs</option>
@@ -210,7 +224,7 @@ const directoryChartSeries = computed(() => [
       </select>
       <select
         v-model="selectedProject"
-        class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
+        class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
       >
         <option value="all">All Projects</option>
         <option v-for="project in projects" :key="project" :value="project">
@@ -220,13 +234,13 @@ const directoryChartSeries = computed(() => [
     </div>
     <VueApexCharts
       type="treemap"
-      height="350"
+      :height="isMobile ? '250' : '350'"
       :options="directoryChartOptions"
       :series="directoryChartSeries"
     />
     <div
       v-if="rootDirectoryStats.count > 0"
-      class="mt-3 text-sm text-gray-600 dark:text-gray-400 text-center"
+      class="mt-3 text-xs sm:text-sm text-gray-600 dark:text-gray-400 text-center"
     >
       Note: {{ rootDirectoryStats.count }} files in root directory with
       {{ formatNumber(rootDirectoryStats.impact) }} total changes were excluded

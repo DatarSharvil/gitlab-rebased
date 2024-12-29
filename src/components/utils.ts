@@ -10,6 +10,10 @@ export const formatNumber = (num: number): string => {
   return num.toString();
 }
 
+export const isOExtension = (extension: string) => {
+  return extension === "o_extension"
+}
+
 
 export const languageMap: Record<string, { name: string; color: string }> = {
   ".js": { name: "JavaScript", color: "#f7df1e" },

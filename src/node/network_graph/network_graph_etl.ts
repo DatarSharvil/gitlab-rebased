@@ -41,6 +41,7 @@ import { isIssuePrivate, type issuesSchema as issuesProcessorSchema } from "../i
 import { isEpicPrivate, type epicsSchema as epicsProcessorSchema } from "../epics/epics_etl";
 import { handleProjectGid } from "../projects/project_info";
 import type { GroupInfo } from "../groups/group_info";
+import { ASSIGNED_MRS_FILENAME } from "../assigned_merge_requests/assigned_mrs_etl";
 
 export const gitLabNetworkSchema = z.object({
 	epics: z.array(networkGraphEpicSchema),
@@ -151,21 +152,25 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 		const mrFilePaths = [
 			`${this.config.outputPath}/${REVIEWED_MRS_FILENAME}.json`,
 			`${this.config.outputPath}/${AUTHORED_MRS_FILENAME}.json`,
+			`${this.config.outputPath}/${ASSIGNED_MRS_FILENAME}.json`,
 		];
-		const [reviewedMRs, authoredMRs] = await Promise.all(mrFilePaths.map((path) => readFile(path, "utf-8")));
+		const [reviewedMRs, authoredMRs, assignedMRs] = await Promise.all(mrFilePaths.map((path) => readFile(path, "utf-8")));
 		const reviewedMRData = z
 			.array(publicMergeRequestSchema)
 			.parse((JSON.parse(reviewedMRs) as z.infer<typeof mergeRequestsSchema>).publicMergeRequests);
 		const authoredMRData = z
 			.array(publicMergeRequestSchema)
 			.parse((JSON.parse(authoredMRs) as z.infer<typeof mergeRequestsSchema>).publicMergeRequests);
+		const assignedMRData = z
+			.array(publicMergeRequestSchema)
+			.parse((JSON.parse(assignedMRs) as z.infer<typeof mergeRequestsSchema>).publicMergeRequests);
 
 		type MRMapInfo = {
 			mr: z.infer<typeof publicMergeRequestSchema>;
 			mrType: ("Reviewed" | "Authored" | "Assigned")[];
 		};
 		const uniqueMRMap = new Map<string, MRMapInfo>();
-		for (const mr of [...reviewedMRData, ...authoredMRData]) {
+		for (const mr of [...reviewedMRData, ...authoredMRData, ...assignedMRData]) {
 			const mrMapItem = uniqueMRMap.get(mr.id);
 			if (!mrMapItem) {
 				uniqueMRMap.set(mr.id, { mr, mrType: [mr.mrType] });
