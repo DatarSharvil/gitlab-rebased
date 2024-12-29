@@ -6,9 +6,10 @@ pages:
   - pnpm config set store-dir .pnpm-store
   - pnpm install
   script:
-  - pnpm compile:vue
   - pnpm compile:cli
   - pnpm cli:run -u michaelangeloio
+  # we compile vue after cli because the CLI outputs json we need
+  - pnpm compile:vue
   - pnpm astro:build
   cache:
     key:
