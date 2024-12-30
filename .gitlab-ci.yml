@@ -7,12 +7,13 @@ pages:
   - pnpm install
   script:
   - pnpm compile:cli
-  - pnpm cli:run -u $GITLAB_USER_ID -y $GITLAB_YEAR
+  - pnpm cli:run -u $GITLAB_USERNAME -y $GITLAB_YEAR
   # we compile vue after cli because the CLI outputs json we need
   - pnpm compile:vue
   - pnpm astro:build
   - echo "final assets located at public/"
   - ls -la public/**/
+  - 'echo -e "\033[1;32m✨ Your GitLab Wrapped is available at: https://$CI_PROJECT_NAMESPACE.gitlab.io/$CI_PROJECT_NAME\033[0m"'
   cache:
     key:
       files:
@@ -33,7 +34,7 @@ pages:
   - if: "$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH"
   variables:
     GITLAB_TOKEN: "$GITLAB_ACCESS_TOKEN"
-    GITLAB_USER_ID: "$GITLAB_USER_ID"
+    GITLAB_USERNAME: "$GITLAB_USERNAME"
     GITLAB_YEAR: "$GITLAB_YEAR"
 stages:
 - test

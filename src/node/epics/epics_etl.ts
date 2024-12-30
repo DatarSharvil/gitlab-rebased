@@ -358,10 +358,17 @@ export class EpicETLProcessor extends ETLProcessor<
 	}
 
 	async #isEpicPrivate(epic: Epic): Promise<{ isPrivate: boolean; reason: string }> {
-    return isEpicPrivate({
+    const { isPrivate, reason } = await isEpicPrivate({
       epicGroupId: epic.group.id,
       epicConfidential: epic.confidential,
     }, this.groupInfoClient);
+
+    if (this.config.unsafeMode) {
+      this.logger.warning(`UNSAFE MODE IS ENABLED. MARKED EPIC ${epic.id} AS PUBLIC`);
+      return { isPrivate: false, reason: "unsafe mode" };
+    }
+
+    return { isPrivate, reason };
   }
 }
 
