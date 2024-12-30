@@ -621,16 +621,16 @@ onMounted(async () => {
 
                   <!-- Replace bullet point with icon -->
                   <div
-                    class="w-4 h-4 mr-2 flex items-center justify-center"
+                    class="w-4 h-4 mr-1 flex items-center justify-center"
                     :style="{ color: getNodeColor(descendant) }"
                   >
                     <component
                       :is="
                         iconMap[
-                          props.computedGraphData.nodes[descendant].data.type
+                          Graph.getNodeData(props.computedGraphData, descendant).type
                         ]
                       "
-                      class="w-screen h-screen"
+                      class="w-full h-full fill-current"
                     />
                   </div>
 
