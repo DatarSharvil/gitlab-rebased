@@ -1,7 +1,9 @@
 {
-  "name": "proj",
+  "name": "gitlab-wrapped",
+  "description": "A tool for visualizing GitLab data",
+  "publisher": "Michael Angelo Rivera",
   "type": "module",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "scripts": {
     "astro:dev": "astro dev",
     "astro:build": "astro build",
