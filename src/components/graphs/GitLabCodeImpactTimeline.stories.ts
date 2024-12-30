@@ -38,7 +38,6 @@ const generateMockMR = (
   state: "merged",
   projectName: "Mock Project",
   projectFullPath: "mock/project",
-  projectVisibility: "public",
   authorUsername: "mock-user",
   reviewerUsernames: [],
   totalLinesAdded: added,

@@ -57,7 +57,6 @@ const mockMergeRequests: MergeRequestType = {
       title: "Feature: Add new component",
       webUrl: "https://gitlab.com/project/merge_requests/1",
       state: "merged",
-      projectVisibility: "public" as const,
       authorUsername: "user1",
       reviewerUsernames: ["user2"],
       labels: ["feature"],

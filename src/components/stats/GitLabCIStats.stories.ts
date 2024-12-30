@@ -57,7 +57,6 @@ const mockMergeRequests: MergeRequestType = {
       state: "merged",
       projectName: "Project 1",
       projectFullPath: "group/project-1",
-      projectVisibility: "public" as const,
       authorUsername: "user1",
       reviewerUsernames: ["user2"],
       labels: ["feature"],
