@@ -146,7 +146,7 @@ const confirmLargeNodeCount = () => {
 const cancelLargeNodeCount = () => {
   showNodeCountWarning.value = false;
   pendingChanges.value = null;
-  
+
   selectedMrTypes.value = props.computedGraphData
     ? ["Authored", "Assigned", "Reviewed"]
     : [];
@@ -191,16 +191,30 @@ const handleIssueChange = (event: Event) => {
 <template>
   <div class="space-y-6">
     <!-- Header -->
-    <div class="border-b border-gray-200 dark:border-gray-700 pb-4">
+    <div class="border-b border-gray-200 dark:border-gray-700 pb-4 text-xs">
+      <ul class="mt-1 text-sm text-gray-500 dark:text-gray-400 space-y-1">
+        <li class="flex items-center">
+          <span class="mr-2">•</span>
+          Zoom in to see titles
+        </li>
+        <li class="flex items-center">
+          <span class="mr-2">•</span>
+          Double click to see details
+        </li>
+        <li class="flex items-center">
+          <span class="mr-2">•</span>
+          Triple click to select all nodes and drag them
+        </li>
+      </ul>
+    </div>
+
+    <div>
       <h3 class="text-lg font-medium text-gray-900 dark:text-white">
         Content Filters
       </h3>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Filter the graph based on your content and interactions
-      </p>
-      <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-        Zoom in to see more details
-      </p>
+      <span class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+        Filter the graph based on your content and interactions!
+      </span>
     </div>
 
     <!-- MR Types Filter -->
