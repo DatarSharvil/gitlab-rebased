@@ -44,10 +44,8 @@ export const publicMergeRequestSchema = basePropertiesSchema
 		state: z.string(),
 		projectName: z.string(),
 		projectFullPath: z.string(),
-		projectVisibility: z.literal("public"),
 		projectGroupId: z.string().optional().nullable(),
 		projectGroupFullPath: z.string().optional().nullable(),
-		projectGroupVisibility: z.literal("public").optional().nullable(),
 		projectId: z.string(),
 		diffStats: z.array(
 			z.object({
@@ -371,9 +369,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 					diffStats: mr.diffStats,
 					projectName: mr.project.name,
 					projectFullPath: mr.project.fullPath,
-					projectVisibility: mr.project.visibility,
 					projectGroupFullPath: mr.project.group?.fullPath,
-					projectGroupVisibility: mr.project.group?.visibility,
 					title: mr.title,
 					webUrl: mr.webUrl,
 					state: mr.state,
@@ -391,7 +387,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 	}
 
 	async #isMRPrivate(mr: MergeRequest): Promise<{ isPrivate: boolean; reason: string }> {
-		return isMergeRequestPrivate(
+		const { isPrivate, reason } = await isMergeRequestPrivate(
 			{
 				projectFullPath: mr.project.fullPath,
 				groupFullPath: mr.project.group?.fullPath,
@@ -399,6 +395,13 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 			this.projectInfoClient,
 			this.groupInfoClient,
 		);
+
+		if (this.config.unsafeMode) {
+			this.logger.warning(`UNSAFE MODE IS ENABLED. MARKED MR ${mr.id} AS PUBLIC`);
+			return { isPrivate: false, reason: "unsafe mode" };
+		}
+
+		return { isPrivate, reason };
 	}
 }
 

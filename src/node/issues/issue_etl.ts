@@ -280,7 +280,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 	}
 
 	async #isIssuePrivate(issue: Issue & { project?: Project }): Promise<{ isPrivate: boolean; reason: string }> {
-		return isIssuePrivate(
+		const { isPrivate, reason } = await isIssuePrivate(
 			{
 				projectPath: issue.project?.fullPath,
 				groupPath: issue.project?.group?.fullPath,
@@ -289,6 +289,13 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 			this.projectInfoClient,
 			this.groupInfoClient,
 		);
+
+		if (this.config.unsafeMode) {
+			this.logger.warning(`UNSAFE MODE IS ENABLED. MARKED ISSUE ${issue.id} AS PUBLIC`);
+			return { isPrivate: false, reason: "unsafe mode" };
+		}
+
+		return { isPrivate, reason };
 	}
 }
 

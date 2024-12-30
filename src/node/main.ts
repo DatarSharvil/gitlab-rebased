@@ -26,6 +26,7 @@ const programOptions = {
 	YEAR: "year",
 	OUTPUT: "outputPath",
 	TOKEN: "token",
+	UNSAFE_MODE: "unsafeMode",
 } satisfies Record<string, keyof ETLConfig>;
 
 program
@@ -36,7 +37,8 @@ program
 	.option(`-i, --${programOptions.INSTANCE} <instance>`, "GitLab instance to fetch stats for", "https://gitlab.com")
 	.option(`-y, --${programOptions.YEAR} <year>`, "Year to fetch stats for", new Date().getFullYear().toString())
 	.option(`-o, --${programOptions.OUTPUT} <path>`, "Output path for stats JSON", "tmp")
-	.option(`-t, --${programOptions.TOKEN} <token>`, "GitLab API token", process.env.GITLAB_TOKEN);
+	.option(`-t, --${programOptions.TOKEN} <token>`, "GitLab API token", process.env.GITLAB_TOKEN)
+	.option(`-us, --${programOptions.UNSAFE_MODE} <unsafeMode>`, "Unsafe mode", process.env.GITLAB_UNSAFE_MODE === "true");
 
 program.parse();
 
@@ -57,6 +59,10 @@ logger.info(
 logger.info(`Output is saved to ${chalk.green(options.outputPath)}`);
 
 logger.info(`Using token starting with ${chalk.green(options.token.slice(0, 5))}...`);
+
+if (options.unsafeMode) {
+	logger.warning("UNSAFE MODE IS ENABLED. THIS WILL MARK ALL DATA AS PUBLIC.");
+}
 
 const client = new GitLabApiClient(options.token, options.instanceUrl, logger);
 const etl = new GitLabETL(client, logger, options);
