@@ -9,7 +9,7 @@ import MergeRequestList from "../MergeRequestList.vue";
 import UserTitle from "../UserTitle.vue";
 import UserProfileTooltip from "../UserProfileTooltip.vue";
 import { formatAvatarUrl } from "../../shared/handleAvatarUrl";
-import userDetails from "../../../tmp/user_details.json";
+import type { userDetailsOutputSchema } from "../../node/user_info/user_details_etl";
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -35,6 +35,7 @@ interface Props {
   assignedMergeRequests: z.infer<typeof mergeRequestsSchema>;
   authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
   reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
+  userDetails: z.infer<typeof userDetailsOutputSchema>;
 }
 
 const props = defineProps<Props>();
@@ -320,7 +321,7 @@ const truncate = (text: string, maxLength: number) => {
 // Create a map of usernames to their details
 const userDetailsMap = computed(() => {
   const map = new Map();
-  for (const user of userDetails.users) {
+  for (const user of props.userDetails.users) {
     map.set(user.username, user);
   }
   return map;

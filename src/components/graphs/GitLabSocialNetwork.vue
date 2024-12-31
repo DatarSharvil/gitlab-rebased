@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, onUnmounted } from "vue";
 import VueApexCharts from "vue3-apexcharts";
-import issues from "../../../tmp/issues.json";
-import userDetails from "../../../tmp/user_details.json";
 import type { ApexOptions } from "apexcharts";
 import UserProfileTooltip from "../UserProfileTooltip.vue";
 import { formatAvatarUrl } from "../../shared/handleAvatarUrl";
@@ -13,6 +11,7 @@ import type { mergeRequestsSchema } from "../../node/merge_request/merge_request
 import type { z } from "zod";
 import type { epicsSchema } from "../../node/epics/epics_etl";
 import type { issuesSchema } from "../../node/issues/issue_etl";
+import type { userDetailsOutputSchema } from "../../node/user_info/user_details_etl";
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -43,6 +42,7 @@ interface Props {
   issues: z.infer<typeof issuesSchema>;
   currentUser: string;
   instanceUrl: string;
+  userDetails: z.infer<typeof userDetailsOutputSchema>;
 }
 
 const props = defineProps<Props>();
@@ -142,7 +142,7 @@ const projectOptions = computed(() => {
 // Create a map of usernames to their details
 const userDetailsMap = computed(() => {
   const map = new Map();
-  for (const user of userDetails.users) {
+  for (const user of props.userDetails.users) {
     map.set(user.username, user);
   }
   return map;
@@ -189,7 +189,7 @@ const commentStats = computed(() => {
     selectedDimension.value === "issues" ||
     selectedDimension.value === "all"
   ) {
-    for (const issue of issues.publicIssues) {
+    for (const issue of props.issues.publicIssues) {
       addComments(issue.commentCounts, issue.projectFullPath);
     }
   }

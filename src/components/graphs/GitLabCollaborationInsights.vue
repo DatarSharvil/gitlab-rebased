@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, type Ref } from "vue";
 import VueApexCharts from "vue3-apexcharts";
-import authoredStats from "../../../tmp/authored_merge_requests.json";
-import reviewedStats from "../../../tmp/reviewed_merge_requests.json";
-import userDetails from "../../../tmp/user_details.json";
 import type { ApexOptions } from "apexcharts";
 import { formatAvatarUrl } from "../../shared/handleAvatarUrl";
 import UserProfileTooltip from "../UserProfileTooltip.vue";
 import { useDarkModeStore } from "../stores/darkMode";
 import { createPinia } from "pinia";
+import type { z } from "zod";
+import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
+import type { userDetailsOutputSchema } from "../../node/user_info/user_details_etl";
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -18,9 +18,12 @@ onMounted(() => {
 
 interface Props {
   currentUser: string;
+  authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
+  reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
+  userDetails: z.infer<typeof userDetailsOutputSchema>;
 }
 
-defineProps<Props>();
+const props = defineProps<Props>();
 
 interface Reviewer {
   username: string;
@@ -54,7 +57,7 @@ const tooltipState = ref({
 const showTooltip = (event: MouseEvent, username: string) => {
   const target = event.currentTarget as HTMLElement;
   const rect = target.getBoundingClientRect();
-  const userData = userDetails.users.find((u) => u.username === username);
+  const userData = props.userDetails.users.find((u) => u.username === username);
   tooltipState.value = {
     show: true,
     x: rect.left + window.scrollX,
@@ -73,7 +76,7 @@ const userDetailsMap = computed(() => {
     string,
     { avatarUrl: string | undefined; organization: string | undefined }
   >();
-  for (const user of userDetails.users) {
+  for (const user of props.userDetails.users) {
     map.set(user.username, {
       avatarUrl: user.avatarUrl === null ? undefined : user.avatarUrl,
       organization: user.organization === null ? undefined : user.organization,
@@ -92,7 +95,7 @@ const mutualReviewers: Ref<Reviewer[]> = computed(() => {
     }
   >();
 
-  for (const mr of authoredStats.publicMergeRequests) {
+  for (const mr of props.authoredMergeRequests.publicMergeRequests) {
     for (const reviewer of mr.reviewerUsernames) {
       if (!mutualRelations.has(reviewer)) {
         mutualRelations.set(reviewer, {
@@ -109,7 +112,7 @@ const mutualReviewers: Ref<Reviewer[]> = computed(() => {
     }
   }
 
-  for (const mr of reviewedStats.publicMergeRequests) {
+  for (const mr of props.reviewedMergeRequests.publicMergeRequests) {
     const author = mr.authorUsername;
     if (!mutualRelations.has(author)) {
       mutualRelations.set(author, {
