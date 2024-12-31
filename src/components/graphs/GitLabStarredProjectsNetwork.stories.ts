@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3';
 import GitLabStarredProjectsNetwork from './GitLabStarredProjectsNetwork.vue';
 import { ref } from 'vue';
+import type { z } from 'zod';
+import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import userDetails from '../../../tmp/user_details.json';
 
 
 const meta = {
@@ -26,7 +29,8 @@ type Story = StoryObj<typeof meta>;
 
 export const Light: Story = {
   args: {
-    currentUser: 'michaelangeloio'
+    currentUser: 'michaelangeloio',
+    userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
   decorators: [
     () => ({
@@ -46,7 +50,8 @@ export const Light: Story = {
 
 export const Dark: Story = {
   args: {
-    currentUser: 'michaelangeloio'
+    currentUser: 'michaelangeloio',
+    userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
   decorators: [
     () => ({

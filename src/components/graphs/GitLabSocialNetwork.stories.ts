@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3';
 import GitLabSocialNetwork from './GitLabSocialNetwork.vue';
 import { generateMockEpic, generateMockIssue } from './testing/utils';
-
+import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import type { z } from 'zod';
+import userDetails from '../../../tmp/user_details.json';
 const meta = {
   title: 'Graphs/GitLabSocialNetwork',
   component: GitLabSocialNetwork,
@@ -54,7 +56,8 @@ export const Default: Story = {
     reviewedMergeRequests: {
       publicMergeRequests: [],
       privateMergeRequests: []
-    }
+    },
+    userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
 };
 
@@ -81,7 +84,8 @@ export const MergeRequestsOnly: Story = {
     issues: {
       publicIssues: [],
       privateIssues: []
-    }
+    },
+    userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
   play: async ({ canvasElement }) => {
     const select = canvasElement.querySelector('select') as HTMLSelectElement;
@@ -115,7 +119,8 @@ export const TopAuthors: Story = {
     reviewedMergeRequests: {
       publicMergeRequests: [],
       privateMergeRequests: []
-    }
+    },
+    userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
   play: async ({ canvasElement }) => {
     const selects = canvasElement.querySelectorAll('select');

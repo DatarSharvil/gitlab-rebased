@@ -16,7 +16,7 @@ const starredProjectSchema = z.object({
 	groupFullPath: z.string().nullable(),
 });
 
-const userDetailsOutputSchema = z.object({
+export const userDetailsOutputSchema = z.object({
 	users: z.array(
 		z.object({
 			username: z.string(),

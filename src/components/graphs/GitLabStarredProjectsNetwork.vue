@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import VueApexCharts from "vue3-apexcharts";
-import userDetails from "../../../tmp/user_details.json";
 import { useDarkModeStore } from "../stores/darkMode";
 import { createPinia } from "pinia";
 import type { ApexOptions } from "apexcharts";
 import { formatAvatarUrl } from "../../shared/handleAvatarUrl";
 import UserProfileTooltip from "../UserProfileTooltip.vue";
+import type { z } from "zod";
+import type { userDetailsOutputSchema } from "../../node/user_info/user_details_etl";
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -16,6 +17,7 @@ onMounted(() => {
 
 interface Props {
   currentUser: string;
+  userDetails: z.infer<typeof userDetailsOutputSchema>;
 }
 
 const props = defineProps<Props>();
@@ -40,7 +42,7 @@ const tooltipState = ref({
 });
 
 const showTooltip = (event: MouseEvent, username: string) => {
-  const userData = userDetails.users.find((u) => u.username === username);
+  const userData = props.userDetails.users.find((u) => u.username === username);
   tooltipState.value = {
     show: true,
     x: event.clientX,
@@ -55,14 +57,14 @@ const hideTooltip = () => {
 };
 
 const currentUserStars = computed(() => {
-  const user = userDetails.users.find((u) => u.username === props.currentUser);
+  const user = props.userDetails.users.find((u) => u.username === props.currentUser);
   return new Set(user?.starredProjects.map((p) => p.fullPath) ?? []);
 });
 
 const usersWithCommonStars = computed(() => {
   const currentUserProjects = currentUserStars.value;
 
-  return userDetails.users
+  return props.userDetails.users
     .filter((user) => user.username !== props.currentUser)
     .map((user) => {
       const commonProjects = user.starredProjects.filter((p) =>
@@ -84,7 +86,7 @@ const usersWithCommonStars = computed(() => {
 
 const uniqueProjects = computed(() => {
   const projects = new Set<string>();
-  const currentUser = userDetails.users.find(
+  const currentUser = props.userDetails.users.find(
     (u) => u.username === props.currentUser
   );
 
@@ -108,7 +110,7 @@ const heatmapData = computed(() => {
   const projects = uniqueProjects.value;
 
   for (const username of users.value) {
-    const user = userDetails.users.find((u) => u.username === username);
+    const user = props.userDetails.users.find((u) => u.username === username);
     const userStars = new Set(
       user?.starredProjects.map((p) => p.fullPath) ?? []
     );
