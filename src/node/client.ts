@@ -29,7 +29,7 @@ export class GitLabApiClient {
 		this.#logger = logger;
 		this.#gqlClient = new GraphQLClient(`${this.#instanceUrl}/api/graphql`, {
 			headers: {
-				Authorization: `Bearer ${this.#token}`,
+				'PRIVATE-TOKEN': this.#token,
 			},
 		});
 	}
