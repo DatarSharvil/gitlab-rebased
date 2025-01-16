@@ -1,7 +1,7 @@
 import { z } from "zod";
 import PQueue from "p-queue";
 import { ETLProcessor } from "../etl_processor";
-import { userGroupsQuery, type UserGroupsResponse, type GroupNode } from "./group_fetch";
+import { userGroupsQuery, type UserGroupsResponse, type GroupNode, type UserGroupsQueryVariables } from "./group_fetch";
 import { isGroupGid } from "./group_info";
 
 export const groupSchema = z.object({
@@ -37,7 +37,6 @@ export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof gr
 			const processedPaths = new Set<string>();
 			const queue = new PQueue({ concurrency: 5 });
 
-			
 			const addGroup = (group: GroupNode) => {
 				if (!processedPaths.has(group.fullPath)) {
 					processedPaths.add(group.fullPath);
@@ -45,7 +44,6 @@ export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof gr
 				}
 			};
 
-			
 			const fetchGroupInfo = async (input: string) => {
 				const isGid = isGroupGid(input);
 
@@ -73,32 +71,25 @@ export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof gr
 				queue.add(() => fetchGroupInfo(groupInfo.parentId as string));
 			};
 
-			
 			let hasNextPage = true;
 			let cursor: string | null = null;
 
 			while (hasNextPage) {
 				const response: UserGroupsResponse = await this.client.fetchGql<UserGroupsResponse>(userGroupsQuery, {
 					username: this.config.username,
-					after: cursor,
-				});
+					after: cursor ?? undefined,
+				} satisfies UserGroupsQueryVariables);
 
-				
 				for (const membership of response.user.groupMemberships.nodes) {
 					const { group } = membership;
 
-					
 					queue.add(() => fetchGroupInfo(group.fullPath));
-
-					
 				}
 
 				hasNextPage = response.user.groupMemberships.pageInfo.hasNextPage;
 				cursor = response.user.groupMemberships.pageInfo.endCursor;
 			}
 
-			
-			
 			await queue.onIdle();
 
 			return {

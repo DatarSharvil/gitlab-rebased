@@ -1,9 +1,9 @@
 import { gql } from "graphql-request";
 
 export const userGroupsQuery = gql`
-  query getUserGroups($username: String!) {
+  query getUserGroups($username: String!, $after: String) {
     user(username: $username) {
-      groupMemberships {
+      groupMemberships(after: $after) {
         pageInfo {
           hasNextPage
           endCursor
@@ -77,3 +77,8 @@ export interface GroupParentResponse {
     parent?: GroupNode;
   };
 } 
+
+export interface UserGroupsQueryVariables {
+  username: string;
+  after?: string;
+}
