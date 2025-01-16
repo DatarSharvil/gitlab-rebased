@@ -156,7 +156,7 @@ Go to General Settings -> Visibility, project features, permissions -> `Pages` a
 
 Once you've set up the variables, you can run the pipeline by going to Build -> Pipelines -> "New Pipeline".
 
-You don't need to set any other variables, just click "Run Pipeline". You can optionally override the variables if you'd like. 
+You don't need to set any other variables, just click "New Pipeline". You can optionally override the variables if you'd like. 
 
 ![run_pipeline](./docs/run_pipeline.png){width=500}
 
