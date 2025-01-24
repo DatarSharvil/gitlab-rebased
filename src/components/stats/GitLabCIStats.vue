@@ -107,11 +107,12 @@ const ciStats = computed(() => {
     ? ((jobStatusCounts.SUCCESS / totalJobs) * 100).toFixed(1)
     : "0";
 
-  // Estimate CO2 emissions (rough estimate based on average cloud computing energy usage)
-  // Using 0.5 kWh per hour of compute time and 0.4 kg CO2 per kWh as rough estimates
-  const totalComputeHours = totalPipelineDurationSeconds / 3600; 
-  const estimatedKwhUsed = totalComputeHours * 0.00357;
-  const estimatedCO2Kg = estimatedKwhUsed * 0.4;
+  // Estimate CO2 emissions using numbers from:
+  // 1. https://www.green-coding.io/case-studies/carbon-cost-of-testing-pipelines/
+  // 2. https://cloud.google.com/sustainability/region-carbon#data > us-east1
+  const totalComputeHours = totalJobDurationSeconds / 3600;
+  const estimatedKwhUsed = totalComputeHours * 3.57 / 1000;
+  const estimatedCO2Kg = estimatedKwhUsed * 0.56;
 
   function calculateSmartphoneCharges(kWh: number) {
     // Constants
