@@ -25,7 +25,7 @@ type PrivateMergeRequest = z.infer<
   typeof mergeRequestsSchema
 >["privateMergeRequests"][number];
 
-const selectedType = ref<MRType>("reviewed");
+const selectedType = ref<MRType>("authored");
 const includePrivate = ref(false);
 const timeMetric = ref<"median" | "average">("median");
 const filterType = ref<"month" | "milestone">("month");
@@ -202,7 +202,7 @@ const projectMergeRequests = computed(() => {
         <!-- MR Type Tabs -->
         <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1 w-full sm:w-auto overflow-x-auto">
           <button
-            v-for="type in ['reviewed', 'authored', 'assigned']"
+            v-for="type in ['authored', 'assigned', 'reviewed']"
             :key="type"
             @click="selectedType = type as MRType"
             :class="[
