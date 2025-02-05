@@ -26,7 +26,7 @@ const props = defineProps<{
   reviewedMergeRequests: MergeRequests;
 }>();
 
-const itemType = ref<"reviewed" | "authored" | "assigned">("reviewed");
+const itemType = ref<"reviewed" | "authored" | "assigned">("authored");
 const includePrivate = ref(false);
 const showDataLabels = ref(false);
 const timeUnit = ref<"days" | "weeks" | "months">("days");
@@ -335,18 +335,7 @@ const longestCycleTimeItem = computed(() => {
       <div class="flex flex-wrap gap-4">
         <!-- Item Type Toggle -->
         <div class="flex gap-2">
-          <button
-            @click="itemType = 'reviewed'"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
-              itemType === 'reviewed'
-                ? 'bg-purple-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
-            ]"
-          >
-            Reviewed
-          </button>
-          <button
+           <button
             @click="itemType = 'authored'"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
@@ -367,6 +356,17 @@ const longestCycleTimeItem = computed(() => {
             ]"
           >
             Assigned
+          </button>
+          <button
+            @click="itemType = 'reviewed'"
+            :class="[
+              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              itemType === 'reviewed'
+                ? 'bg-purple-500 text-white'
+                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+            ]"
+          >
+            Reviewed
           </button>
         </div>
 
