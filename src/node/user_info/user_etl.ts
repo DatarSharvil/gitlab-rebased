@@ -41,7 +41,7 @@ export class UserETLProcessor extends ETLProcessor<GitLabUserDetails, z.infer<ty
 		return "user_info";
 	}
 
-	protected getSchema(): Zod.AnyZodObject {
+	protected getSchema(): z.AnyZodObject {
 		return userInfoSchema;
 	}
 

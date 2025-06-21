@@ -22,7 +22,7 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <
 - `-y, --year`: Year to fetch stats for (defaults to current year)
 - `-i, --instance`: GitLab instance URL (defaults to https://gitlab.com)
 - `-o, --output`: Output path for stats JSON (defaults to "tmp")
-- `-us, --unsafeMode`: Skips data validation (defaults to false)
+- `--unsafeMode`: Skips data validation (defaults to false)
 
 ### Token Requirements
 - The GitLab API token requires the following permissions:

@@ -5,6 +5,7 @@ import type { ETLConfig } from "./config";
 import type { Logger } from "./logger";
 import type { ProjectInfoClient } from "./projects/project_info_client";
 import type { GroupInfoClient } from "./groups/group_info_client";
+import type { z } from "zod";
 
 
 export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unknown> {
@@ -59,7 +60,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
 
 	
 	protected abstract getProcessorName(): string;
-	protected abstract getSchema(): Zod.AnyZodObject;
+	protected abstract getSchema(): z.AnyZodObject;
 	protected abstract extract(incomingData: TIncomingData): Promise<{ error: Error } | { data: TRawData }>;
 	protected abstract transform(data: TRawData): Promise<TProcessedData>;
 	protected async validate(data: TProcessedData): Promise<{ error: Error } | { data: TProcessedData }> {
