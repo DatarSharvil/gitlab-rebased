@@ -409,7 +409,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 	async #getMRsForIssues(issuesFromEpics: (EpicIssueFields & { epicId: string })[]) {
 		// find missing any missing projectGids
 
-		const queue = new PQueue({ concurrency: 30 });
+		const queue = new PQueue({ concurrency: 20 });
 
 		const uniqueIssues = new Map<
 			string,

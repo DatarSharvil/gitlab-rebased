@@ -79,6 +79,5 @@ export const query = gql`query projectIssueEpic($projectFullPath: ID!, $iids: [S
           }
         }
       }
-    }
   }
 }`;
