@@ -1,5 +1,6 @@
 import { query } from "./assigned_mrs_fetch";
 import { MergeRequestETLProcessor, mergeRequestsSchema } from "../merge_request/merge_request_etl";
+import type { z } from "zod";
 
 export const ASSIGNED_MRS_FILENAME = "assigned_merge_requests"; 
 
@@ -8,7 +9,7 @@ export class AssignedMRsETLProcessor extends MergeRequestETLProcessor {
 		return ASSIGNED_MRS_FILENAME;
 	}
 
-	protected getSchema(): Zod.AnyZodObject {
+	protected getSchema(): z.AnyZodObject {
 		return mergeRequestsSchema;
 	}
 

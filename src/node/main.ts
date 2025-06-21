@@ -38,7 +38,7 @@ program
 	.option(`-y, --${programOptions.YEAR} <year>`, "Year to fetch stats for", new Date().getFullYear().toString())
 	.option(`-o, --${programOptions.OUTPUT} <path>`, "Output path for stats JSON", "tmp")
 	.option(`-t, --${programOptions.TOKEN} <token>`, "GitLab API token", process.env.GITLAB_TOKEN)
-	.option(`-us, --${programOptions.UNSAFE_MODE} <unsafeMode>`, "Unsafe mode", process.env.GITLAB_UNSAFE_MODE === "true");
+	.option(`--${programOptions.UNSAFE_MODE} <unsafeMode>`, "Unsafe mode", process.env.GITLAB_UNSAFE_MODE === "true");
 
 program.parse();
 
