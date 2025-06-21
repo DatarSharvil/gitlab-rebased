@@ -324,6 +324,7 @@ const handleIssueChange = (event: Event) => {
 </template>
 
 <style scoped>
+@import "tailwindcss";
 /* Custom styles for Multiselect */
 :deep(.multiselect) {
   @apply border border-gray-200 dark:border-gray-600 rounded-lg shadow-sm bg-white dark:bg-gray-800;

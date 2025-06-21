@@ -1,4 +1,3 @@
-import tailwind from "@astrojs/tailwind";
 import vue from "@astrojs/vue";
 import { defineConfig } from "astro/config";
 import svgLoader from "vite-svg-loader";
@@ -6,6 +5,7 @@ import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
 import fs, { copyFile } from "node:fs/promises";
 import sharp from "sharp";
+import tailwindcss from "@tailwindcss/vite";
 
 const buildAssetsDir = "tmp/assets";
 const publicDir = "public";
@@ -15,7 +15,6 @@ export default defineConfig({
 	outDir: publicDir,
 	publicDir: buildAssetsDir,
 	integrations: [
-		tailwind(),
 		vue({}),
 		{
 			name: "og-images",
@@ -133,7 +132,7 @@ export default defineConfig({
 	],
 	vite: {
 		assetsInclude: ["**/*.svg"],
-		plugins: [svgLoader()],
+		plugins: [svgLoader(), tailwindcss()],
 		build: {
 			emptyOutDir: true,
 		},

@@ -171,6 +171,8 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 </template>
 
 <style scoped>
+@import "tailwindcss";
+
 /* Reuse the same multiselect styles from TopLevelFilters */
 :deep(.multiselect) {
   @apply border border-gray-200 dark:border-gray-600 rounded-lg shadow-sm bg-white dark:bg-gray-800;
