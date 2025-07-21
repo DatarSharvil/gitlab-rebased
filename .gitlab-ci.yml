@@ -2,7 +2,7 @@ image: node:22
 pages:
   before_script:
   - corepack enable
-  - corepack prepare pnpm@9.15.4 --activate
+  - corepack prepare pnpm@10.13.1 --activate
   - pnpm config set store-dir .pnpm-store
   - pnpm install
   script:
