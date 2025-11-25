@@ -269,14 +269,14 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
-    <h2 class="text-2xl font-bold text-gray-800 dark:text-white mb-4">
+  <div class="p-8 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+    <h2 class="text-2xl font-bold text-neutral-900 dark:text-white mb-4">
       GitLab Review Network
     </h2>
 
     <div class="space-y-6">
       <div
-        class="bg-gray-100/80 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-200 dark:border-gray-600"
+        class="bg-neutral-100/80 dark:bg-neutral-800/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-700"
       >
         <VueApexCharts
           type="scatter"
@@ -289,22 +289,22 @@ const truncate = (text: string, maxLength: number) => {
           <div
             v-for="reviewer in mutualReviewers.slice(0, 8)"
             :key="reviewer.username"
-            class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 p-2 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-500 transition-colors"
+            class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-blue-500 transition-colors"
             @mouseenter="showTooltip($event, reviewer.username)"
             @mouseleave="hideTooltip"
           >
             <img
               :src="getAvatarUrl(reviewer.avatarUrl) ?? ''"
               :alt="reviewer.username"
-              class="w-6 h-6 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+              class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
             />
             <div class="min-w-0">
               <p
-                class="text-xs font-medium text-gray-800 dark:text-gray-200 truncate"
+                class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate"
               >
                 {{ truncate(reviewer.username, 20) }}
               </p>
-              <p class="text-[10px] text-gray-600 dark:text-gray-400 truncate">
+              <p class="text-[10px] text-neutral-600 dark:text-neutral-400 truncate">
                 {{ truncate(reviewer.organization || "Independent", 20) }}
               </p>
             </div>
@@ -316,12 +316,12 @@ const truncate = (text: string, maxLength: number) => {
       <div class="space-y-4">
         <details class="group">
           <summary
-            class="flex items-center p-2 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+            class="flex items-center p-2 bg-neutral-100/80 dark:bg-neutral-800/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
           >
             <span class="font-bold dark:text-white truncate"
               >Review Network Details</span
             >
-            <span class="ml-2 text-gray-600 dark:text-gray-400 flex-shrink-0">
+            <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0">
               ({{ mutualReviewers.length }} people)
             </span>
           </summary>
@@ -329,7 +329,7 @@ const truncate = (text: string, maxLength: number) => {
             <div
               v-for="reviewer in mutualReviewers"
               :key="reviewer.username"
-              class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+              class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
               @mouseenter="showTooltip($event, reviewer.username)"
               @mouseleave="hideTooltip"
             >
@@ -337,7 +337,7 @@ const truncate = (text: string, maxLength: number) => {
                 <img
                   :src="getAvatarUrl(reviewer.avatarUrl) ?? ''"
                   :alt="reviewer.username"
-                  class="w-10 h-10 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+                  class="w-10 h-10 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
                 />
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2">
@@ -349,8 +349,8 @@ const truncate = (text: string, maxLength: number) => {
                     >
                       @{{ reviewer.username }}
                     </a>
-                    <span class="text-gray-600 dark:text-gray-400">•</span>
-                    <span class="text-gray-600 dark:text-gray-400">{{
+                    <span class="text-neutral-600 dark:text-neutral-400">•</span>
+                    <span class="text-neutral-600 dark:text-neutral-400">{{
                       reviewer.organization || "Independent"
                     }}</span>
                   </div>

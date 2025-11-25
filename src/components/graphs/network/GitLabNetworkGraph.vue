@@ -415,7 +415,7 @@ onMounted(async () => {
     <!-- Tooltip Menu -->
     <div
       v-if="tooltipVisible && tooltipNode"
-      class="fixed z-50 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700"
+      class="fixed z-50 bg-white dark:bg-neutral-900 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800"
       :style="{
         left: `${tooltipPosition.x}px`,
         top: `${tooltipPosition.y}px`,
@@ -425,7 +425,7 @@ onMounted(async () => {
     >
       <div class="py-2">
         <div
-          class="px-4 py-2 text-sm font-semibold text-gray-900 dark:text-white border-b border-gray-200 dark:border-gray-700"
+          class="px-4 py-2 text-sm font-semibold text-neutral-900 dark:text-white border-b border-neutral-200 dark:border-neutral-800"
         >
           {{ Graph.getNodeData(props.computedGraphData, tooltipNode).name }}
         </div>
@@ -437,7 +437,7 @@ onMounted(async () => {
                 Graph.getNodeData(props.computedGraphData, tooltipNode).url
               "
               target="_blank"
-              class="flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+              class="flex items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
               <svg
                 class="w-4 h-4 mr-2"
@@ -469,7 +469,7 @@ onMounted(async () => {
               @click="
                 Graph.openAllDescendants(props.computedGraphData, tooltipNode)
               "
-              class="flex w-full items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
+              class="flex w-full items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
               <svg
                 class="w-4 h-4 mr-2"
@@ -490,7 +490,7 @@ onMounted(async () => {
             <!-- Add collapsible section header -->
             <button
               @click="isTreeVisible = !isTreeVisible"
-              class="flex w-full items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 border-t border-gray-200 dark:border-gray-700"
+              class="flex w-full items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 border-t border-neutral-200 dark:border-neutral-800"
             >
               <svg
                 class="w-4 h-4 mr-2 transition-transform duration-200"
@@ -521,7 +521,7 @@ onMounted(async () => {
                 v-show="isNodeVisible(descendant, tooltipNode)"
               >
                 <div
-                  class="flex items-center hover:bg-gray-100 dark:hover:bg-gray-700"
+                  class="flex items-center hover:bg-neutral-100 dark:hover:bg-neutral-800"
                   :style="{
                     paddingLeft: `${
                       Graph.getNodeDepth(
@@ -541,7 +541,7 @@ onMounted(async () => {
                         descendant
                       ) > 1
                     "
-                    class="absolute border-l-2 border-gray-300 dark:border-gray-600"
+                    class="absolute border-l-2 border-neutral-300 dark:border-neutral-700"
                     :style="{
                       left: `${
                         (Graph.getNodeDepth(
@@ -567,7 +567,7 @@ onMounted(async () => {
                         descendant
                       ) > 1
                     "
-                    class="absolute border-t-2 border-gray-300 dark:border-gray-600"
+                    class="absolute border-t-2 border-neutral-300 dark:border-neutral-700"
                     :style="{
                       left: `${
                         (Graph.getNodeDepth(
@@ -640,7 +640,7 @@ onMounted(async () => {
                       Graph.getNodeData(props.computedGraphData, descendant).url
                     "
                     target="_blank"
-                    class="flex-1 py-1.5 text-sm text-gray-700 dark:text-gray-200 pr-8"
+                    class="flex-1 py-1.5 text-sm text-neutral-700 dark:text-neutral-200 pr-8"
                   >
                     <span class="truncate">{{
                       Graph.getNodeData(props.computedGraphData, descendant)
@@ -656,7 +656,7 @@ onMounted(async () => {
 
       <!-- Tooltip Arrow -->
       <div
-        class="absolute w-3 h-3 bg-white dark:bg-gray-800 border-r border-b border-gray-200 dark:border-gray-700 transform rotate-45"
+        class="absolute w-3 h-3 bg-white dark:bg-neutral-900 border-r border-b border-neutral-200 dark:border-neutral-800 transform rotate-45"
         style="left: 50%; bottom: -7px; margin-left: -6px"
       ></div>
     </div>

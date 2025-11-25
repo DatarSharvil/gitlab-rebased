@@ -1,17 +1,17 @@
 <template>
-  <div class="border border-gray-200 dark:border-gray-700 mt-2">
+  <div class="border border-neutral-200 dark:border-neutral-700 mt-2">
     <details class="group [&_summary::-webkit-details-marker]:hidden" @toggle="handleToggle">
       <summary
-        class="flex items-center justify-between p-2 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+        class="flex items-center justify-between p-2 bg-neutral-100/80 dark:bg-neutral-700/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-700/70 transition-colors"
       >
         <div class="flex items-center">
           <span class="font-bold dark:text-white truncate">{{ title }}</span>
-          <span class="ml-2 text-gray-600 dark:text-gray-400 flex-shrink-0"
+          <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0"
             >({{ issues.length }} Issues)</span
           >
         </div>
         <svg
-          class="w-6 h-6 transition-transform group-open:rotate-180 text-gray-700 dark:text-white"
+          class="w-6 h-6 transition-transform group-open:rotate-180 text-neutral-700 dark:text-white"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -28,7 +28,7 @@
         <div
           v-for="issue in issues"
           :key="issue.webUrl"
-          class="p-4 bg-gray-100/80 dark:bg-gray-700 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-4 bg-neutral-100/80 dark:bg-neutral-700 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
         >
           <div class="flex flex-col">
             <a
@@ -39,7 +39,7 @@
             >
               {{ issue.title }}
             </a>
-            <div class="mt-2 text-sm text-gray-600 dark:text-gray-300 flex items-center gap-4">
+            <div class="mt-2 text-sm text-neutral-600 dark:text-neutral-300 flex items-center gap-4">
               <a
                 :href="`https://gitlab.com/${issue.authorUsername}`"
                 target="_blank"
@@ -62,11 +62,11 @@
           </div>
         </div>
         <div v-if="privateIssues && privateIssues.length > 0">
-          <div class="p-4 bg-gray-100/80 dark:bg-gray-700 rounded-lg">
-            <span class="text-gray-600 dark:text-gray-400">
+          <div class="p-4 bg-neutral-100/80 dark:bg-neutral-700 rounded-lg">
+            <span class="text-neutral-600 dark:text-neutral-400">
               {{ privateIssues.length }} private issues
             </span>
-            <div v-for="issue in privateIssues" :key="issue.issueId" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+            <div v-for="issue in privateIssues" :key="issue.issueId" class="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
               {{ issue.issueId }}
             </div>
           </div>

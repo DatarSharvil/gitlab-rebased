@@ -243,7 +243,7 @@ const totalCollaborators = computed(() => {
 // Bar chart options
 const barChartOptions = computed(() => ({
   chart: {
-    type: "bar",
+    type: "bar" as const,
     height: isMobile.value ? 250 : 350,
     toolbar: {
       show: false,
@@ -292,7 +292,7 @@ const barChartOptions = computed(() => ({
   colors: ["#3b82f6"],
   title: {
     text: "Top Collaborators by Commits",
-    align: "center",
+    align: "center" as const,
     style: {
       fontSize: "18px",
       color: darkModeStore.isDark ? "#94a3b8" : "#475569",
@@ -329,7 +329,7 @@ const userDetailsMap = computed(() => {
 </script>
 
 <template>
-  <div class="p-4 sm:p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="flex flex-col gap-4 mb-6">
       <UserTitle
         :currentUser="currentUser"
@@ -347,10 +347,10 @@ const userDetailsMap = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
             ></div>
             <span
-              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Show Labels</span
             >
           </label>
@@ -365,10 +365,10 @@ const userDetailsMap = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
             ></div>
             <span
-              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Include Private</span
             >
           </label>
@@ -381,17 +381,17 @@ const userDetailsMap = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
             ></div>
           </label>
           <span
-            class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+            class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
             >Include GitLab Bot</span
           >
         </div>
       </div>
       <!-- MR Type Tabs -->
-      <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1 w-full sm:w-auto overflow-x-auto">
+      <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1 w-full sm:w-auto overflow-x-auto">
         <button
           v-for="type in ['authored', 'reviewed', 'assigned']"
           :key="type"
@@ -400,7 +400,7 @@ const userDetailsMap = computed(() => {
             'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap flex-1 sm:flex-auto',
             selectedType === type
               ? 'bg-blue-500 text-white'
-              : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+              : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
           ]"
         >
           <span v-if="type === 'authored'">Your MRs</span>
@@ -411,9 +411,9 @@ const userDetailsMap = computed(() => {
     </div>
 
     <div
-      class="bg-gray-100/80 dark:bg-gray-700/50 p-3 sm:p-4 rounded-xl border border-gray-200 dark:border-gray-600"
+      class="bg-neutral-100/80 dark:bg-neutral-800/50 p-3 sm:p-4 rounded-xl border border-neutral-200 dark:border-neutral-700"
     >
-      <p class="text-sm sm:text-base text-gray-700 dark:text-gray-300 mb-4">
+      <p class="text-sm sm:text-base text-neutral-700 dark:text-neutral-300 mb-4">
         {{ descriptionText }}
       </p>
 
@@ -431,26 +431,26 @@ const userDetailsMap = computed(() => {
         <div
           v-for="collaborator in collaboratorStats"
           :key="collaborator.username"
-          class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 p-2 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-500 transition-colors"
+          class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-blue-500 transition-colors"
           @mouseenter="showTooltip($event, collaborator.username)"
           @mouseleave="hideTooltip"
         >
           <img
             :src="formatAvatarUrl(userDetailsMap.get(collaborator.username)?.avatarUrl) ?? ''"
             :alt="collaborator.username"
-            class="w-6 h-6 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+            class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
           />
           <div class="min-w-0 flex-1">
             <p
-              class="text-xs font-medium text-gray-800 dark:text-gray-200 truncate"
+              class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate"
             >
               {{ truncate(collaborator.username, isMobile ? 15 : 20) }}
             </p>
-            <p class="text-[10px] text-gray-600 dark:text-gray-400">
+            <p class="text-[10px] text-neutral-600 dark:text-neutral-400">
               {{ collaborator.commitCount }} commits in
               {{ collaborator.mergeRequests.length }} MRs
             </p>
-            <p class="text-[10px] text-gray-600 dark:text-gray-400 truncate">
+            <p class="text-[10px] text-neutral-600 dark:text-neutral-400 truncate">
               {{ truncate(userDetailsMap.get(collaborator.username)?.organization || "Independent", isMobile ? 15 : 20) }}
             </p>
           </div>

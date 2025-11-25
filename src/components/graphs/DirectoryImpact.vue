@@ -124,7 +124,7 @@ const directoryStats = computed(() => {
 
 const directoryChartOptions = computed(() => ({
   chart: {
-    type: "treemap",
+    type: "treemap" as const,
     height: isMobile.value ? 250 : 350,
     foreColor: darkModeStore.isDark ? "#ffffff" : "#000000",
   },
@@ -139,7 +139,7 @@ const directoryChartOptions = computed(() => ({
   },
   title: {
     text: `You've merged code on ${formatNumber(directoryStats.value.length)} directories`,
-    align: "center",
+    align: "center" as const,
     style: {
       fontSize: isMobile.value ? "14px" : "18px",
       color: darkModeStore.isDark ? "#9ca3af" : "#000000",
@@ -209,14 +209,14 @@ const directoryChartSeries = computed(() => [
 
 <template>
   <!-- Directory Impact -->
-  <div class="p-4 sm:p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
-    <h3 class="text-base sm:text-lg font-semibold mb-4 text-gray-800 dark:text-white">
+  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+    <h3 class="text-base sm:text-lg font-semibold mb-4 text-neutral-900 dark:text-white">
       Directory Impact
     </h3>
     <div class="mb-4 flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
       <select
         v-model="selectedType"
-        class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
+        class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
       >
         <option value="authored">Authored MRs</option>
         <option value="reviewed">Reviewed MRs</option>
@@ -224,7 +224,7 @@ const directoryChartSeries = computed(() => [
       </select>
       <select
         v-model="selectedProject"
-        class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
+        class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
       >
         <option value="all">All Projects</option>
         <option v-for="project in projects" :key="project" :value="project">
@@ -233,14 +233,14 @@ const directoryChartSeries = computed(() => [
       </select>
     </div>
     <VueApexCharts
-      type="treemap"
+      :type="('treemap' as 'bar')"
       :height="isMobile ? '250' : '350'"
       :options="directoryChartOptions"
       :series="directoryChartSeries"
     />
     <div
       v-if="rootDirectoryStats.count > 0"
-      class="mt-3 text-xs sm:text-sm text-gray-600 dark:text-gray-400 text-center"
+      class="mt-3 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 text-center"
     >
       Note: {{ rootDirectoryStats.count }} files in root directory with
       {{ formatNumber(rootDirectoryStats.impact) }} total changes were excluded

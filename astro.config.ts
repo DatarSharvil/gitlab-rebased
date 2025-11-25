@@ -132,6 +132,7 @@ export default defineConfig({
 	],
 	vite: {
 		assetsInclude: ["**/*.svg"],
+		// @ts-expect-error - Vite version mismatch between tailwindcss and astro
 		plugins: [svgLoader(), tailwindcss()],
 		build: {
 			emptyOutDir: true,

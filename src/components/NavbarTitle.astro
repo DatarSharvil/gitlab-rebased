@@ -2,31 +2,30 @@
 const year = import.meta.env.PUBLIC_GITLAB_YEAR;
 ---
 
-<div class="navbar-title">
-  <a href="/" class="flex items-center gap-2 hover:opacity-90 transition-opacity">
-    <svg class="logo" viewBox="0 0 24 24" fill="none">
-      <path fill="currentColor" d="M23.6177 9.42624L23.5219 9.17263L20.3161 0.926237C20.2361 0.738541 20.1026 0.578845 19.9343 0.467277C19.766 0.355709 19.5699 0.297195 19.369 0.298237C19.1681 0.299278 18.9726 0.359755 18.8054 0.47301C18.6382 0.586266 18.5063 0.747268 18.4282 0.935904L16.0127 7.17624H7.98686L5.57134 0.935904C5.49323 0.747268 5.36139 0.586266 5.19418 0.47301C5.02697 0.359755 4.83146 0.299278 4.63057 0.298237C4.42968 0.297195 4.23356 0.355709 4.06527 0.467277C3.89697 0.578845 3.76347 0.738541 3.68347 0.926237L0.477685 9.17263L0.381875 9.42624C0.145019 10.0559 0.0343424 10.7264 0.0556696 11.3997C0.0769969 12.073 0.229837 12.7337 0.505025 13.3456C0.780212 13.9575 1.17253 14.5079 1.65795 14.9649C2.14336 15.422 2.71177 15.7765 3.33124 16.0104L3.34082 16.0146L3.35499 16.0204L8.61416 18.4033L11.0961 19.5421L12.5056 20.1924C12.6622 20.2654 12.8328 20.3033 13.0056 20.3033C13.1784 20.3033 13.349 20.2654 13.5056 20.1924L14.9152 19.5421L17.3971 18.4033L22.7453 16.0004L22.7495 15.9987L22.7594 15.9946C23.3786 15.7605 23.9467 15.406 24.4319 14.949C24.9171 14.492 25.3093 13.9417 25.5844 13.33C25.8596 12.7183 26.0125 12.0578 26.034 11.3847C26.0555 10.7116 25.9452 10.0413 25.7087 9.41166L23.6177 9.42624Z"/>
+<a href="/" class="flex items-center gap-3 group">
+  <!-- GitLab Tanuki Logo -->
+  <div class="relative">
+    <svg class="w-8 h-8 transition-transform group-hover:scale-105" viewBox="0 0 32 32" fill="none">
+      <!-- Main tanuki shape -->
+      <path d="M16 28.896L21.254 17.17H10.746L16 28.896Z" fill="#FC6D26"/>
+      <path d="M16 28.896L10.746 17.17H3.454L16 28.896Z" fill="#E24329"/>
+      <path d="M3.454 17.17L1.308 23.775C1.103 24.406 1.32 25.105 1.864 25.501L16 28.896L3.454 17.17Z" fill="#FCA326"/>
+      <path d="M3.454 17.17H10.746L7.508 7.209C7.288 6.53 6.324 6.53 6.104 7.209L3.454 17.17Z" fill="#E24329"/>
+      <path d="M16 28.896L21.254 17.17H28.546L16 28.896Z" fill="#E24329"/>
+      <path d="M28.546 17.17L30.692 23.775C30.897 24.406 30.68 25.105 30.136 25.501L16 28.896L28.546 17.17Z" fill="#FCA326"/>
+      <path d="M28.546 17.17H21.254L24.492 7.209C24.712 6.53 25.676 6.53 25.896 7.209L28.546 17.17Z" fill="#E24329"/>
     </svg>
-    <span class="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-1">
+    <!-- Subtle glow effect -->
+    <div class="absolute inset-0 bg-gitlab-orange/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
+  </div>
+
+  <!-- Text -->
+  <div class="flex flex-col">
+    <span class="text-lg font-semibold text-neutral-900 dark:text-white leading-tight tracking-tight">
       GitLab Wrapped
-      <span class="text-base opacity-75">{ year }</span>
     </span>
-  </a>
-</div>
-
-<style>
-  .logo {
-    width: 24px;
-    height: 24px;
-    color: #E24329;
-  }
-
-  :global(.dark) .logo {
-    color: #FC6D26;
-  }
-
-  .navbar-title {
-    display: flex;
-    align-items: center;
-  }
-</style> 
+    <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400 tabular-nums">
+      {year}
+    </span>
+  </div>
+</a>

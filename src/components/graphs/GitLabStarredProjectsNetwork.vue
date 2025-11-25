@@ -242,14 +242,14 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+  <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="space-y-6">
-      <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-100">
+      <h2 class="text-2xl font-bold text-neutral-900 dark:text-neutral-100">
         Starred Projects
       </h2>
       <!-- Heatmap Chart -->
       <div
-        class="bg-gray-100/80 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-200 dark:border-gray-600 overflow-x-auto"
+        class="bg-neutral-100/80 dark:bg-neutral-800/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-700 overflow-x-auto"
       >
         <VueApexCharts
           type="heatmap"
@@ -259,7 +259,7 @@ const truncate = (text: string, maxLength: number) => {
         />
 
         <div class="-mt-5 px-2">
-          <span class="text-sm text-gray-600 dark:text-gray-400">
+          <span class="text-sm text-neutral-600 dark:text-neutral-400">
             Out of all of your Merged Requests, Issues, and Epics,
             {{ usersWithCommonStars.length }} people have starred the same
             projects as you!
@@ -271,22 +271,22 @@ const truncate = (text: string, maxLength: number) => {
           <div
             v-for="user in usersWithCommonStars.slice(0, 8)"
             :key="user.username"
-            class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 p-2 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-500 transition-colors"
+            class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-blue-500 transition-colors"
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
           >
             <img
               :src="formatAvatarUrl(user.avatarUrl) ?? ''"
               :alt="user.username"
-              class="w-6 h-6 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+              class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
             />
             <div class="min-w-0">
               <p
-                class="text-xs font-medium text-gray-800 dark:text-gray-200 truncate"
+                class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate"
               >
                 {{ truncate(user.username, 20) }}
               </p>
-              <p class="text-[10px] text-gray-600 dark:text-gray-400">
+              <p class="text-[10px] text-neutral-600 dark:text-neutral-400">
                 {{ user.commonProjectsCount }} common stars
               </p>
             </div>
@@ -298,12 +298,12 @@ const truncate = (text: string, maxLength: number) => {
       <div class="space-y-4">
         <details class="group">
           <summary
-            class="flex items-center p-2 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+            class="flex items-center p-2 bg-neutral-100/80 dark:bg-neutral-800/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
           >
             <span class="font-bold dark:text-white truncate"
               >Users with Common Interests</span
             >
-            <span class="ml-2 text-gray-600 dark:text-gray-400 flex-shrink-0">
+            <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0">
               ({{ usersWithCommonStars.length }} people)
             </span>
           </summary>
@@ -311,7 +311,7 @@ const truncate = (text: string, maxLength: number) => {
             <div
               v-for="user in usersWithCommonStars"
               :key="user.username"
-              class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+              class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
               @mouseenter="showTooltip($event, user.username)"
               @mouseleave="hideTooltip"
             >
@@ -319,7 +319,7 @@ const truncate = (text: string, maxLength: number) => {
                 <img
                   :src="formatAvatarUrl(user.avatarUrl) ?? ''"
                   :alt="user.username"
-                  class="w-10 h-10 rounded-full ring-1 ring-gray-300 dark:ring-gray-600 flex-shrink-0"
+                  class="w-10 h-10 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600 flex-shrink-0"
                 />
                 <div class="flex-1 min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
@@ -331,8 +331,8 @@ const truncate = (text: string, maxLength: number) => {
                     >
                       @{{ user.username }}
                     </a>
-                    <span class="text-gray-600 dark:text-gray-400">•</span>
-                    <span class="text-gray-600 dark:text-gray-400 truncate">{{
+                    <span class="text-neutral-600 dark:text-neutral-400">•</span>
+                    <span class="text-neutral-600 dark:text-neutral-400 truncate">{{
                       user.organization || "Independent"
                     }}</span>
                   </div>
@@ -343,13 +343,13 @@ const truncate = (text: string, maxLength: number) => {
                       {{ user.commonProjectsCount }} common stars
                     </span>
                     <span
-                      class="px-2 py-1 text-sm bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-100 rounded-full"
+                      class="px-2 py-1 text-sm bg-neutral-100 text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100 rounded-full"
                     >
                       {{ user.totalStarredCount }} total stars
                     </span>
                   </div>
                   <div class="mt-2">
-                    <p class="text-sm text-gray-600 dark:text-gray-400">
+                    <p class="text-sm text-neutral-600 dark:text-neutral-400">
                       Common projects:
                     </p>
                     <div class="mt-1 flex flex-wrap gap-1">
@@ -359,13 +359,13 @@ const truncate = (text: string, maxLength: number) => {
                         :href="`https://gitlab.com/${project.fullPath}`"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="text-xs px-2 py-0.5 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors truncate max-w-[200px]"
+                        class="text-xs px-2 py-0.5 bg-neutral-200 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-300 rounded hover:bg-neutral-300 dark:hover:bg-neutral-500 transition-colors truncate max-w-[200px]"
                       >
                         {{ project.name }}
                       </a>
                       <span
                         v-if="user.commonProjects.length > 3"
-                        class="text-xs px-2 py-0.5 bg-gray-200 dark:bg-gray-600 text-gray-700 dark:text-gray-300 rounded"
+                        class="text-xs px-2 py-0.5 bg-neutral-200 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-300 rounded"
                       >
                         +{{ user.commonProjects.length - 3 }} more
                       </span>

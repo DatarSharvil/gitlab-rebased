@@ -194,7 +194,7 @@ type SelectedItem = SelectedIndividualItem | SelectedAverageItem;
 
 const selectedItem = ref<SelectedItem | null>(null);
 
-const chartOptions = computed(() => ({
+const chartOptions = computed<ApexCharts.ApexOptions>(() => ({
   chart: {
     type: "scatter",
     height: 350,
@@ -263,8 +263,8 @@ const chartOptions = computed(() => ({
       if (seriesIndex === 0) {
         const point = processedData.value.individual[dataPointIndex];
         return `
-          <div class="px-3 py-2 bg-white dark:bg-gray-800 rounded shadow-lg">
-            <div class="text-sm text-gray-600 dark:text-gray-300">
+          <div class="px-3 py-2 bg-white dark:bg-neutral-900 rounded shadow-lg">
+            <div class="text-sm text-neutral-600 dark:text-neutral-300">
               ${point.metadata.title}<br>Cycle Time: ${point.cycleTime.toFixed(
           1
         )} ${timeUnit.value}
@@ -276,8 +276,8 @@ const chartOptions = computed(() => ({
 
       const point = processedData.value.movingAverage[dataPointIndex];
       return `
-        <div class="px-3 py-2 bg-white dark:bg-gray-800 rounded shadow-lg">
-          <div class="text-sm text-gray-600 dark:text-gray-300">
+        <div class="px-3 py-2 bg-white dark:bg-neutral-900 rounded shadow-lg">
+          <div class="text-sm text-neutral-600 dark:text-neutral-300">
             7-day Average: ${point.cycleTime.toFixed(1)} ${timeUnit.value}
             <br><span class="text-xs italic">Click to see details</span>
           </div>
@@ -327,9 +327,9 @@ const longestCycleTimeItem = computed(() => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+  <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="flex flex-col gap-4 mb-6">
-      <h2 class="text-2xl font-bold text-gray-800 dark:text-white">
+      <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">
         Merge Request Cycle Time Analysis
       </h2>
       <div class="flex flex-wrap gap-4">
@@ -341,7 +341,7 @@ const longestCycleTimeItem = computed(() => {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               itemType === 'authored'
                 ? 'bg-purple-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             Authored
@@ -352,7 +352,7 @@ const longestCycleTimeItem = computed(() => {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               itemType === 'assigned'
                 ? 'bg-purple-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             Assigned
@@ -363,7 +363,7 @@ const longestCycleTimeItem = computed(() => {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               itemType === 'reviewed'
                 ? 'bg-purple-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             Reviewed
@@ -380,7 +380,7 @@ const longestCycleTimeItem = computed(() => {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               timeUnit === unit
                 ? 'bg-orange-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             {{ unit.charAt(0).toUpperCase() + unit.slice(1) }}
@@ -396,10 +396,10 @@ const longestCycleTimeItem = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 dark:peer-focus:ring-purple-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-purple-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 dark:peer-focus:ring-purple-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-purple-600"
             ></div>
             <span
-              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300"
+              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300"
               >Show Labels</span
             >
           </label>
@@ -414,10 +414,10 @@ const longestCycleTimeItem = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 dark:peer-focus:ring-purple-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-purple-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 dark:peer-focus:ring-purple-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-purple-600"
             ></div>
             <span
-              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300"
+              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300"
               >Include Private</span
             >
           </label>
@@ -436,10 +436,10 @@ const longestCycleTimeItem = computed(() => {
     <!-- Selected Item Details -->
     <div
       v-if="selectedItem"
-      class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-6"
+      class="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-6"
     >
       <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold text-gray-800 dark:text-white">
+        <h3 class="text-lg font-semibold text-neutral-900 dark:text-white">
           {{
             selectedItem.type === "individual"
               ? "Merge Request Details"
@@ -448,7 +448,7 @@ const longestCycleTimeItem = computed(() => {
         </h3>
         <button
           @click="selectedItem = null"
-          class="p-1 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+          class="p-1 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
         >
           <svg
             class="w-5 h-5"
@@ -468,9 +468,9 @@ const longestCycleTimeItem = computed(() => {
 
       <!-- Individual Item View -->
       <template v-if="selectedItem.type === 'individual'">
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-4">
+        <div class="bg-white dark:bg-neutral-900 rounded-lg shadow-sm p-4">
           <div class="flex items-center gap-2 mb-4">
-            <h4 class="text-lg font-medium text-gray-800 dark:text-white">
+            <h4 class="text-lg font-medium text-neutral-900 dark:text-white">
               {{ selectedItem.data.metadata.title }}
             </h4>
             <span
@@ -482,36 +482,36 @@ const longestCycleTimeItem = computed(() => {
 
           <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
             <div>
-              <div class="text-gray-500 dark:text-gray-400">Created</div>
-              <div class="text-gray-800 dark:text-gray-200">
+              <div class="text-neutral-500 dark:text-neutral-400">Created</div>
+              <div class="text-neutral-900 dark:text-neutral-200">
                 {{ selectedItem.data.metadata.createdAt }}
               </div>
             </div>
 
             <div>
-              <div class="text-gray-500 dark:text-gray-400">Merged</div>
-              <div class="text-gray-800 dark:text-gray-200">
+              <div class="text-neutral-500 dark:text-neutral-400">Merged</div>
+              <div class="text-neutral-900 dark:text-neutral-200">
                 {{ selectedItem.data.metadata.mergedAt }}
               </div>
             </div>
 
             <div>
-              <div class="text-gray-500 dark:text-gray-400">Cycle Time</div>
-              <div class="text-gray-800 dark:text-gray-200 font-medium">
+              <div class="text-neutral-500 dark:text-neutral-400">Cycle Time</div>
+              <div class="text-neutral-900 dark:text-neutral-200 font-medium">
                 {{ selectedItem.data.cycleTime.toFixed(1) }} {{ timeUnit }}
               </div>
             </div>
 
             <div v-if="selectedItem.data.metadata.projectName">
-              <div class="text-gray-500 dark:text-gray-400">Project</div>
-              <div class="text-gray-800 dark:text-gray-200">
+              <div class="text-neutral-500 dark:text-neutral-400">Project</div>
+              <div class="text-neutral-900 dark:text-neutral-200">
                 {{ selectedItem.data.metadata.projectName }}
               </div>
             </div>
 
             <div v-if="selectedItem.data.metadata.authorUsername">
-              <div class="text-gray-500 dark:text-gray-400">Author</div>
-              <div class="text-gray-800 dark:text-gray-200">
+              <div class="text-neutral-500 dark:text-neutral-400">Author</div>
+              <div class="text-neutral-900 dark:text-neutral-200">
                 <a
                   :href="`${instanceUrl}/${selectedItem.data.metadata.authorUsername}`"
                   target="_blank"
@@ -530,12 +530,12 @@ const longestCycleTimeItem = computed(() => {
             "
             class="mt-4"
           >
-            <div class="text-gray-500 dark:text-gray-400 mb-2">Labels</div>
+            <div class="text-neutral-500 dark:text-neutral-400 mb-2">Labels</div>
             <div class="flex flex-wrap gap-2">
               <span
                 v-for="label in selectedItem.data.metadata.labels"
                 :key="label"
-                class="px-2 py-1 text-xs bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200 rounded-full"
+                class="px-2 py-1 text-xs bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-200 rounded-full"
               >
                 {{ label }}
               </span>
@@ -549,7 +549,7 @@ const longestCycleTimeItem = computed(() => {
             "
             class="mt-4"
           >
-            <div class="text-gray-500 dark:text-gray-400 mb-2">Reviewers</div>
+            <div class="text-neutral-500 dark:text-neutral-400 mb-2">Reviewers</div>
             <div class="flex flex-wrap gap-2">
               <a
                 v-for="username in selectedItem.data.metadata.reviewerUsernames"
@@ -589,32 +589,32 @@ const longestCycleTimeItem = computed(() => {
 
       <!-- Average View -->
       <template v-else>
-        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm p-4">
+        <div class="bg-white dark:bg-neutral-900 rounded-lg shadow-sm p-4">
           <div class="mb-4">
-            <div class="text-gray-500 dark:text-gray-400">Date</div>
-            <div class="text-xl font-medium text-gray-800 dark:text-gray-200">
+            <div class="text-neutral-500 dark:text-neutral-400">Date</div>
+            <div class="text-xl font-medium text-neutral-900 dark:text-neutral-200">
               {{ selectedItem.data.date.toLocaleDateString() }}
             </div>
           </div>
 
           <div class="mb-6">
-            <div class="text-gray-500 dark:text-gray-400">7-day Average</div>
-            <div class="text-2xl font-bold text-gray-800 dark:text-gray-200">
+            <div class="text-neutral-500 dark:text-neutral-400">7-day Average</div>
+            <div class="text-2xl font-bold text-neutral-900 dark:text-neutral-200">
               {{ selectedItem.data.average.toFixed(1) }} {{ timeUnit }}
             </div>
           </div>
 
           <div class="space-y-2">
-            <h5 class="font-medium text-gray-700 dark:text-gray-300">
+            <h5 class="font-medium text-neutral-700 dark:text-neutral-300">
               Merge requests in average:
             </h5>
             <div class="grid gap-2 max-h-60 overflow-y-auto">
               <div
                 v-for="item in selectedItem.data.items"
                 :key="item.metadata.id"
-                class="bg-gray-50 dark:bg-gray-700 p-3 rounded-lg"
+                class="bg-neutral-50 dark:bg-neutral-800 p-3 rounded-lg"
                 :class="{
-                  'cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-600':
+                  'cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700':
                     item.metadata.url,
                 }"
               >
@@ -645,29 +645,29 @@ const longestCycleTimeItem = computed(() => {
                     </a>
                     <div
                       v-else
-                      class="font-medium text-gray-800 dark:text-gray-200 truncate"
+                      class="font-medium text-neutral-900 dark:text-neutral-200 truncate"
                     >
                       {{ item.metadata.title }}
                     </div>
-                    <div class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    <div class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                       {{ item.metadata.createdAt }} -
                       {{ item.metadata.mergedAt }}
                     </div>
                   </div>
-                  <div class="text-sm text-gray-500 dark:text-gray-400 ml-4">
+                  <div class="text-sm text-neutral-500 dark:text-neutral-400 ml-4">
                     {{ item.cycleTime.toFixed(1) }} {{ timeUnit }}
                   </div>
                 </div>
                 <div class="flex gap-2 mt-2">
                   <span
                     v-if="item.metadata.projectName"
-                    class="text-xs px-2 py-1 bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-full"
+                    class="text-xs px-2 py-1 bg-neutral-200 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 rounded-full"
                   >
                     {{ item.metadata.projectName }}
                   </span>
                   <span
                     v-if="item.metadata.authorUsername"
-                    class="text-xs px-2 py-1 bg-gray-200 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-full"
+                    class="text-xs px-2 py-1 bg-neutral-200 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 rounded-full"
                   >
                     @{{ item.metadata.authorUsername }}
                   </span>
@@ -680,7 +680,7 @@ const longestCycleTimeItem = computed(() => {
     </div>
 
     <div
-      class="text-sm text-gray-600 dark:text-gray-400 mt-4 flex flex-col gap-2"
+      class="text-sm text-neutral-600 dark:text-neutral-400 mt-4 flex flex-col gap-2"
     >
       <p>
         This chart shows the cycle time (time from creation to closure) for

@@ -41,15 +41,15 @@ const handleMRItemOpen = (open: boolean) => {
 
 onMounted(() => {
   darkModeStore.init();
-  
+
   const handleResize = () => {
     isMobile.value = window.innerWidth < 640;
   };
 
   window.addEventListener('resize', handleResize);
-  handleResize(); 
+  handleResize();
 
-  
+
   onUnmounted(() => {
     window.removeEventListener('resize', handleResize);
   });
@@ -190,7 +190,7 @@ const projectMergeRequests = computed(() => {
 
 <template>
   <div
-    class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl flex flex-col"
+    class="gl-card p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card hover:shadow-gl-card-hover transition-shadow duration-300 flex flex-col"
   >
     <div class="flex flex-col gap-4">
       <UserTitle
@@ -198,18 +198,18 @@ const projectMergeRequests = computed(() => {
         :instanceUrl="props.instanceUrl"
         :currentUser="props.currentUser"
       />
-      <div class="flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-center">
+      <div class="flex flex-col sm:flex-row flex-wrap gap-3 items-start sm:items-center">
         <!-- MR Type Tabs -->
-        <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1 w-full sm:w-auto overflow-x-auto">
+        <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1 w-full sm:w-auto overflow-x-auto">
           <button
             v-for="type in ['authored', 'assigned', 'reviewed']"
             :key="type"
             @click="selectedType = type as MRType"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap flex-1 sm:flex-auto',
+              'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap flex-1 sm:flex-auto',
               selectedType === type
-                ? 'bg-blue-500 text-white'
-                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                ? 'bg-blue-500 text-white shadow-sm'
+                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             {{ type.charAt(0).toUpperCase() + type.slice(1) }}
@@ -220,14 +220,14 @@ const projectMergeRequests = computed(() => {
         <div class="flex flex-wrap gap-2 w-full sm:w-auto">
           <select
             v-model="filterType"
-            class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm flex-1 sm:flex-none min-w-[100px]"
+            class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm flex-1 sm:flex-none min-w-[100px] border-0 focus:ring-2 focus:ring-blue-500"
           >
             <option value="month">Month</option>
             <option value="milestone">Milestone</option>
           </select>
           <select
             v-model="selectedFilter"
-            class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm flex-1 sm:flex-none min-w-[120px]"
+            class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm flex-1 sm:flex-none min-w-[120px] border-0 focus:ring-2 focus:ring-blue-500"
           >
             <option value="">All</option>
             <option
@@ -249,10 +249,10 @@ const projectMergeRequests = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-600 peer-checked:bg-blue-500"
             ></div>
             <span
-              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+              class="ms-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 whitespace-nowrap"
               >Include Private</span
             >
           </label>
@@ -260,34 +260,31 @@ const projectMergeRequests = computed(() => {
       </div>
     </div>
 
-    <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 my-8">
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 my-6">
       <div
-        class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+        class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 transition-colors"
       >
-        <h3 class="text-sm text-gray-600 dark:text-gray-400">
+        <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
           Total {{ selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }}
         </h3>
-        <p
-          class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center"
-        >
+        <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
           <CountUp :end-val="stats.totalReviews" :duration="1" />
         </p>
       </div>
       <div
-        class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+        class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:border-green-200 dark:hover:border-green-800 transition-colors"
       >
         <div class="flex justify-center items-center mb-2">
-          <h3 class="text-sm text-gray-600 dark:text-gray-400">Review Time</h3>
+          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Review Time</h3>
         </div>
-        <p
-          class="text-2xl font-bold dark:text-white text-center flex justify-center items-center"
-        >
+        <p class="text-2xl font-bold text-neutral-900 dark:text-white text-center flex justify-center items-center">
           <CountUp
             :end-val="stats.reviewTime"
             :duration="1"
             :decimal-places="1"
           />
-          <span class="ml-1">hours</span>
+          <span class="ml-1 text-sm font-normal text-neutral-500">hrs</span>
         </p>
         <div class="flex justify-center mt-2 gap-1">
           <button
@@ -295,10 +292,10 @@ const projectMergeRequests = computed(() => {
             :key="metric"
             @click="timeMetric = metric as 'median' | 'average'"
             :class="[
-              'px-2 py-1 text-xs font-medium rounded-lg transition-colors',
+              'px-2 py-1 text-xs font-medium rounded-md transition-all duration-200',
               timeMetric === metric
                 ? 'bg-green-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-500',
+                : 'bg-neutral-200 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-300 dark:hover:bg-neutral-600',
             ]"
           >
             {{ metric.charAt(0).toUpperCase() + metric.slice(1) }}
@@ -306,45 +303,41 @@ const projectMergeRequests = computed(() => {
         </div>
       </div>
       <div
-        class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+        class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-purple-200 dark:hover:border-purple-800 transition-colors"
       >
-        <h3 class="text-sm text-gray-600 dark:text-gray-400">Total Commits</h3>
-        <p
-          class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center"
-        >
+        <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Total Commits</h3>
+        <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
           <CountUp :end-val="stats.totalCommits" :duration="1" />
         </p>
       </div>
       <div
-        class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+        class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-orange-200 dark:hover:border-orange-800 transition-colors"
       >
-        <h3 class="text-sm text-gray-600 dark:text-gray-400">Projects</h3>
-        <p
-          class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center"
-        >
+        <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
+        <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
           <CountUp :end-val="projectMergeRequests.size" :duration="1" />
         </p>
       </div>
     </div>
 
+    <!-- Code Changes -->
     <div
-      class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg mb-8 hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+      class="p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg mb-6 border border-neutral-100 dark:border-neutral-800"
     >
-      <h3 class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+      <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
         Code Changes
       </h3>
-      <div class="flex items-center gap-4">
+      <div class="flex items-center gap-6">
         <div class="flex-1">
-          <div class="flex justify-between text-sm mb-1">
-            <span class="text-green-600 dark:text-green-400">Added</span>
-            <span class="text-green-600 dark:text-green-400 flex items-center">
-              <CountUp :end-val="stats.totalAdditions" :duration="2" />
-              <span class="ml-1">lines</span>
+          <div class="flex justify-between text-sm mb-2">
+            <span class="font-medium text-green-600 dark:text-green-400">Added</span>
+            <span class="text-green-600 dark:text-green-400 flex items-center font-mono">
+              +<CountUp :end-val="stats.totalAdditions" :duration="2" />
             </span>
           </div>
-          <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2.5">
+          <div class="w-full bg-neutral-200 dark:bg-neutral-700 rounded-full h-2">
             <div
-              class="bg-green-500 h-2.5 rounded-full"
+              class="bg-green-500 h-2 rounded-full transition-all duration-500"
               :style="`width: ${
                 (stats.totalAdditions /
                   (stats.totalAdditions + stats.totalDeletions)) *
@@ -354,16 +347,15 @@ const projectMergeRequests = computed(() => {
           </div>
         </div>
         <div class="flex-1">
-          <div class="flex justify-between text-sm mb-1">
-            <span class="text-red-600 dark:text-red-400">Deleted</span>
-            <span class="text-red-600 dark:text-red-400 flex items-center">
-              <CountUp :end-val="stats.totalDeletions" :duration="2" />
-              <span class="ml-1">lines</span>
+          <div class="flex justify-between text-sm mb-2">
+            <span class="font-medium text-red-600 dark:text-red-400">Deleted</span>
+            <span class="text-red-600 dark:text-red-400 flex items-center font-mono">
+              -<CountUp :end-val="stats.totalDeletions" :duration="2" />
             </span>
           </div>
-          <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2.5">
+          <div class="w-full bg-neutral-200 dark:bg-neutral-700 rounded-full h-2">
             <div
-              class="bg-red-500 h-2.5 rounded-full"
+              class="bg-red-500 h-2 rounded-full transition-all duration-500"
               :style="`width: ${
                 (stats.totalDeletions /
                   (stats.totalAdditions + stats.totalDeletions)) *
@@ -375,9 +367,10 @@ const projectMergeRequests = computed(() => {
       </div>
     </div>
 
+    <!-- Projects List -->
     <div class="flex-1 overflow-hidden">
       <div class="flex flex-col gap-4">
-        <h3 class="text-sm text-gray-600 dark:text-gray-400 mb-2">Projects</h3>
+        <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
       </div>
       <div
         :class="{
@@ -404,3 +397,28 @@ const projectMergeRequests = computed(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.gl-card {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stat-card {
+  transition: all 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+}
+</style>

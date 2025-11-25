@@ -26,20 +26,22 @@ type Epics = z.infer<typeof epicsSchema>;
 
 <Layout>
   <ClientRouter />
-  <div id="container">
+  <div id="container" class="min-h-screen">
     <NavBar currentPage="/" />
-    <main class="pt-16 pb-8 px-4 max-w-screen-2xl mx-auto">
-      <div class="mb-2 mt-1">
-        <div
-          class="flex flex-col items-center justify-center max-w-4xl mx-auto"
-        >
-          <WrappedTitle />
-          <p class="text-center sm:text-base text-lg md:text-xl text-gray-600 dark:text-gray-400 mt-2 font-medium">
-            Your year at GitLab, wrapped up nicely 🎁
-          </p>
-        </div>
-        
+
+    <!-- Hero Section -->
+    <header class="pt-24 pb-12 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-4xl mx-auto">
+        <WrappedTitle />
+        <p class="mt-6 text-center text-lg md:text-xl text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
+          Your year at GitLab, wrapped up nicely. Discover your contributions, collaborations, and impact.
+        </p>
       </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
+      <!-- Stats Grid -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <MergeRequestStats
           client:only="vue"
@@ -86,19 +88,27 @@ type Epics = z.infer<typeof epicsSchema>;
         />
       </div>
     </main>
+
     <Footer />
   </div>
 </Layout>
 
 <style>
   #container {
-    font-family: Inter, Roboto, "Helvetica Neue", "Arial Nova", "Nimbus Sans",
-      Arial, sans-serif;
-    min-height: 100vh;
-    background-image: linear-gradient(
-      to bottom right,
-      rgba(255, 255, 255, 0.1),
-      rgba(255, 255, 255, 0.05)
+    background: linear-gradient(
+      180deg,
+      rgba(252, 109, 38, 0.02) 0%,
+      rgba(107, 79, 187, 0.02) 50%,
+      transparent 100%
+    );
+  }
+
+  :global(.dark) #container {
+    background: linear-gradient(
+      180deg,
+      rgba(252, 109, 38, 0.03) 0%,
+      rgba(107, 79, 187, 0.03) 50%,
+      transparent 100%
     );
   }
 </style>

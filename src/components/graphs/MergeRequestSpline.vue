@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import VAC, { type VueApexChartsComponent } from "vue3-apexcharts";
+import VAC from "vue3-apexcharts";
 import type {
   mergeRequestsSchema,
   publicMergeRequestSchema,
@@ -273,7 +273,7 @@ const monthlyChartOptions = computed(
           horizontal: 12,
         },
       },
-    } satisfies VueApexChartsComponent["options"])
+    } satisfies ApexCharts.ApexOptions)
 );
 
 
@@ -380,9 +380,9 @@ const milestoneWithMostMRs = computed(() => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+  <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="flex flex-col gap-4 mb-6">
-      <h2 class="text-2xl font-bold text-gray-800 dark:text-white">
+      <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">
         Merge Request Trends
       </h2>
       <div class="flex flex-wrap gap-4">
@@ -394,7 +394,7 @@ const milestoneWithMostMRs = computed(() => {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               viewMode === 'monthly'
                 ? 'bg-blue-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             Monthly
@@ -405,7 +405,7 @@ const milestoneWithMostMRs = computed(() => {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               viewMode === 'milestone'
                 ? 'bg-blue-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             By Milestone
@@ -420,7 +420,7 @@ const milestoneWithMostMRs = computed(() => {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               metricMode === 'count'
                 ? 'bg-green-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             MR Count
@@ -431,7 +431,7 @@ const milestoneWithMostMRs = computed(() => {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               metricMode === 'lines'
                 ? 'bg-green-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             Lines Changed
@@ -446,7 +446,7 @@ const milestoneWithMostMRs = computed(() => {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               sortMode === 'merged'
                 ? 'bg-purple-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             Merged Date
@@ -457,7 +457,7 @@ const milestoneWithMostMRs = computed(() => {
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               sortMode === 'created'
                 ? 'bg-purple-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             Created Date
@@ -473,10 +473,10 @@ const milestoneWithMostMRs = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
             ></div>
             <span
-              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Show Labels</span
             >
           </label>
@@ -491,10 +491,10 @@ const milestoneWithMostMRs = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
             ></div>
             <span
-              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Include Private</span
             >
           </label>
@@ -519,7 +519,7 @@ const milestoneWithMostMRs = computed(() => {
       />
     </div>
     <div
-      class="mt-2 text-sm text-gray-600 dark:text-gray-400 flex flex-col gap-2"
+      class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 flex flex-col gap-2"
     >
       <p>
         This chart shows the
@@ -586,11 +586,11 @@ const milestoneWithMostMRs = computed(() => {
       <button
         v-if="mrsWithoutMilestone.hasMRsWithoutMilestone"
         @click="showMRsWithoutMilestone = !showMRsWithoutMilestone"
-        class="flex items-center justify-between w-full text-lg font-semibold text-gray-800 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"
+        class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"
       >
         <div class="flex flex-row">
           <span>Merge Requests Without Milestones</span
-          ><span class="text-gray-500 dark:text-gray-400 ml-2">
+          ><span class="text-neutral-500 dark:text-neutral-400 ml-2">
             ({{
               mrsWithoutMilestone.mrsWithoutMilestone.publicAssigned.length +
               mrsWithoutMilestone.mrsWithoutMilestone.privateAssigned.length +
@@ -662,11 +662,11 @@ const milestoneWithMostMRs = computed(() => {
     <button
       v-if="openMRs.hasOpenMRs"
       @click="showOpenMRs = !showOpenMRs"
-      class="flex items-center justify-between w-full text-lg font-semibold text-gray-800 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 mt-4"
+      class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 mt-4"
     >
       <div class="flex flex-row">
         <span>Open Merge Requests</span
-        ><span class="text-gray-500 dark:text-gray-400 ml-2">
+        ><span class="text-neutral-500 dark:text-neutral-400 ml-2">
           ({{
             openMRs.openMRsList.publicAssigned.length +
             openMRs.openMRsList.privateAssigned.length +

@@ -122,7 +122,7 @@ const fileTypeStats = computed(() => {
 
 const fileTypeChartOptions = computed(() => ({
   chart: {
-    type: "bar",
+    type: "bar" as const,
     height: 350,
     stacked: true,
     toolbar: {
@@ -187,8 +187,8 @@ const fileTypeChartOptions = computed(() => ({
     },
   },
   legend: {
-    position: "top",
-    horizontalAlign: "left",
+    position: "top" as const,
+    horizontalAlign: "left" as const,
   },
   colors: ["#4ade80", "#f87171"],
 }));
@@ -246,16 +246,16 @@ const languageShare = computed(() => {
 </script>
 
 <template>
-    <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+    <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
       <div class="flex flex-col gap-4 mb-6">
-        <h2 class="text-2xl font-bold text-gray-800 dark:text-white">
+        <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">
           MR Diff Stats
         </h2>
         <div class="flex flex-wrap gap-4 items-center">
           <!-- Project Filter -->
           <select
             v-model="selectedProject"
-            class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[120px]"
+            class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-1.5 border border-neutral-200 dark:border-neutral-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[120px]"
           >
             <option
               v-for="option in projectOptions"
@@ -267,7 +267,7 @@ const languageShare = computed(() => {
           </select>
 
           <!-- MR Type Tabs -->
-          <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1">
+          <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
             <button
               v-for="type in ['authored', 'reviewed', 'assigned']"
               :key="type"
@@ -278,7 +278,7 @@ const languageShare = computed(() => {
                 'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap',
                 selectedType === type
                   ? 'bg-blue-500 text-white'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                  : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
               ]"
             >
               {{ type.charAt(0).toUpperCase() + type.slice(1) }}
@@ -294,10 +294,10 @@ const languageShare = computed(() => {
                 class="sr-only peer"
               />
               <div
-                class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+                class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
               ></div>
               <span
-                class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+                class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
                 >Show Labels</span
               >
             </label>
@@ -308,34 +308,34 @@ const languageShare = computed(() => {
       <!-- Impact Stats -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div
-          class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-700 transition-colors"
         >
-          <h3 class="text-sm text-gray-600 dark:text-gray-400">
+          <h3 class="text-sm text-neutral-600 dark:text-neutral-400">
             Total Changes
           </h3>
           <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
             <CountUp :end-val="totalImpact.total" :duration="2" />
             <span class="ml-1">lines</span>
           </p>
-          <p class="text-sm text-gray-600 dark:text-gray-400">
+          <p class="text-sm text-neutral-600 dark:text-neutral-400">
             across {{ mergeRequests.length }} merge requests
           </p>
         </div>
         <div
-          class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-700 transition-colors"
         >
-          <h3 class="text-sm text-gray-600 dark:text-gray-400">File Types</h3>
+          <h3 class="text-sm text-neutral-600 dark:text-neutral-400">File Types</h3>
           <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
             <CountUp :end-val="fileTypeStats.length" :duration="2" />
           </p>
-          <p class="text-sm text-gray-600 dark:text-gray-400">
+          <p class="text-sm text-neutral-600 dark:text-neutral-400">
             different file extensions
           </p>
         </div>
         <div
-          class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-700 transition-colors"
         >
-          <h3 class="text-sm text-gray-600 dark:text-gray-400">Code Churn</h3>
+          <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Code Churn</h3>
           <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
             <CountUp :end-val="totalImpact.ratio * 100" :duration="2" :decimal-places="1" />
             <span class="ml-1">%</span>
@@ -347,20 +347,20 @@ const languageShare = computed(() => {
               ratio
             </CalculationTooltip>
           </p>
-          <p class="text-sm text-gray-600 dark:text-gray-400">
+          <p class="text-sm text-neutral-600 dark:text-neutral-400">
             additions vs deletions
           </p>
         </div>
       </div>
 
       <!-- File Type Distribution -->
-      <div class="mb-8 p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg">
-        <h3 class="text-lg font-semibold mb-4 text-gray-800 dark:text-white">
+      <div class="mb-8 p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg">
+        <h3 class="text-lg font-semibold mb-4 text-neutral-900 dark:text-white">
           Language Distribution
         </h3>
               <!-- Language Share Bar -->
       <div
-        class="mb-6 relative h-6 rounded-full overflow-hidden bg-gray-200 dark:bg-gray-700"
+        class="mb-6 relative h-6 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800"
       >
         <div
           v-for="(lang, index) in languageShare"
@@ -387,13 +387,13 @@ const languageShare = computed(() => {
             class="w-2.5 h-2.5 rounded-full"
             :style="{ backgroundColor: lang.color }"
           ></div>
-          <span class="text-gray-700 dark:text-gray-300"
+          <span class="text-neutral-700 dark:text-neutral-300"
             >{{ lang.language }} {{ lang.percentage }}%</span
           >
         </div>
         <div
           v-if="languageShare.length > 5"
-          class="text-sm text-gray-500 dark:text-gray-400"
+          class="text-sm text-neutral-500 dark:text-neutral-400"
         >
           + {{ languageShare.length - 5 }} more
         </div>

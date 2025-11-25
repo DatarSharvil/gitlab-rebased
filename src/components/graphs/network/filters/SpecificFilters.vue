@@ -97,12 +97,12 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 
 <template>
   <div class="space-y-4">
-    <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-3">Specific Filters</h3>
+    <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">Specific Filters</h3>
     
 
     <!-- Project Filter -->
     <div>
-      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
         Filter by Projects
       </label>
       <Multiselect
@@ -119,7 +119,7 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
     
     <!-- Epic Filter -->
     <div>
-      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
         Search Epics
       </label>
       <Multiselect
@@ -136,7 +136,7 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 
     <!-- Issue Filter -->
     <div>
-      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
         Search Issues
       </label>
       <Multiselect
@@ -153,7 +153,7 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 
     <!-- MR Filter -->
     <div>
-      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
         Search Merge Requests
       </label>
       <Multiselect
@@ -175,11 +175,11 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 
 /* Reuse the same multiselect styles from TopLevelFilters */
 :deep(.multiselect) {
-  @apply border border-gray-200 dark:border-gray-600 rounded-lg shadow-sm bg-white dark:bg-gray-800;
+  @apply border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-sm bg-white dark:bg-neutral-900;
 }
 
 :deep(.multiselect__tags) {
-  @apply bg-white dark:bg-gray-800 border-none rounded-lg px-3 py-2 min-h-[42px] flex flex-wrap items-center gap-1;
+  @apply bg-white dark:bg-neutral-900 border-none rounded-lg px-3 py-2 min-h-[42px] flex flex-wrap items-center gap-1;
   padding-right: 30px;
 }
 
@@ -196,19 +196,19 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 }
 
 :deep(.multiselect__input) {
-  @apply bg-transparent dark:text-gray-100 border-none text-base py-1 m-0;
+  @apply bg-transparent dark:text-neutral-100 border-none text-base py-1 m-0;
 }
 
 :deep(.multiselect__single) {
-  @apply bg-transparent dark:text-gray-100 border-none text-base py-1 m-0;
+  @apply bg-transparent dark:text-neutral-100 border-none text-base py-1 m-0;
 }
 
 :deep(.multiselect__content-wrapper) {
-  @apply bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg mt-1;
+  @apply bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-lg mt-1;
 }
 
 :deep(.multiselect__option) {
-  @apply px-3 py-2.5 text-base text-gray-900 dark:text-gray-100;
+  @apply px-3 py-2.5 text-base text-neutral-900 dark:text-neutral-100;
 }
 
 :deep(.multiselect__option--highlight) {
@@ -224,6 +224,6 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 }
 
 :deep(.multiselect__placeholder) {
-  @apply text-gray-500 dark:text-gray-400 text-base m-0 py-1 px-0;
+  @apply text-neutral-500 dark:text-neutral-400 text-base m-0 py-1 px-0;
 }
 </style> 

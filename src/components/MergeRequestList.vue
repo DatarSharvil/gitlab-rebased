@@ -1,17 +1,17 @@
 <template>
-  <div class="border border-gray-200 dark:border-gray-700">
+  <div class="border border-neutral-200 dark:border-neutral-700">
     <details class="group [&_summary::-webkit-details-marker]:hidden" @toggle="handleToggle">
       <summary
-        class="flex items-center justify-between p-2 sm:p-3 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+        class="flex items-center justify-between p-2 sm:p-3 bg-neutral-100/80 dark:bg-neutral-700/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-700/70 transition-colors"
       >
         <div class="flex items-center min-w-0">
           <span class="font-bold dark:text-white truncate text-sm sm:text-base">{{ title }}</span>
-          <span class="ml-2 text-gray-600 dark:text-gray-400 flex-shrink-0 text-xs sm:text-sm"
+          <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0 text-xs sm:text-sm"
             >({{ mergeRequests.length }} MRs)</span
           >
         </div>
         <svg
-          class="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-open:rotate-180 text-gray-700 dark:text-white flex-shrink-0"
+          class="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-open:rotate-180 text-neutral-700 dark:text-white flex-shrink-0"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -28,7 +28,7 @@
         <div
           v-for="mr in mergeRequests"
           :key="mr.webUrl"
-          class="p-3 sm:p-4 bg-gray-100/80 dark:bg-gray-700 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-3 sm:p-4 bg-neutral-100/80 dark:bg-neutral-700 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
         >
           <div class="flex flex-col gap-2 sm:gap-3">
             <a
@@ -39,7 +39,7 @@
             >
               {{ mr.title }}
             </a>
-            <div class="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600 dark:text-gray-300 items-center">
+            <div class="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 items-center">
               <a
                 :href="`https://gitlab.com/${mr.authorUsername}`"
                 target="_blank"
@@ -59,11 +59,11 @@
           </div>
         </div>
         <div v-if="privateMergeRequests && privateMergeRequests.length > 0">
-          <div class="p-3 sm:p-4 bg-gray-100/80 dark:bg-gray-700 rounded-lg">
-            <span class="text-sm sm:text-base text-gray-600 dark:text-gray-400">
+          <div class="p-3 sm:p-4 bg-neutral-100/80 dark:bg-neutral-700 rounded-lg">
+            <span class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
               {{ privateMergeRequests.length }} private MRs
             </span>
-            <div v-for="mr in privateMergeRequests" :key="mr.mrId" class="mt-2 text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+            <div v-for="mr in privateMergeRequests" :key="mr.mrId" class="mt-2 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
               {{ mr.mrId }}
             </div>
           </div>

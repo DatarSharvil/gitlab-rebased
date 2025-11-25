@@ -1,72 +1,77 @@
 ---
 const year = import.meta.env.PUBLIC_GITLAB_YEAR;
 ---
-<div class="wrapped-title">
-  <h1 class="flex flex-col items-center text-3xl md:text-5xl font-black tracking-tight mt-2">
-    <span class="bg-gradient-text">GitLab</span>
-    <div class="flex items-center gap-1 md:gap-2 relative">
-      <span class="bg-gradient-text">Wrapped</span>
-      <svg class="present-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path class="box-top" d="M20 12V8H4V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path class="box-bottom" d="M20 12V20H4V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path class="ribbon-v" d="M12 8V20" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path class="ribbon-h" d="M12 8H7.5C6.83696 8 6.20107 7.73661 5.73223 7.26777C5.26339 6.79893 5 6.16304 5 5.5C5 4.83696 5.26339 4.20107 5.73223 3.73223C6.20107 3.26339 6.83696 3 7.5 3C11 3 12 8 12 8Z" fill="currentColor"/>
-        <path class="ribbon-h" d="M12 8H16.5C17.163 8 17.7989 7.73661 18.2678 7.26777C18.7366 6.79893 19 6.16304 19 5.5C19 4.83696 18.7366 4.20107 18.2678 3.73223C17.7989 3.26339 17.163 3 16.5 3C13 3 12 8 12 8Z" fill="currentColor"/>
+
+<div class="wrapped-title flex flex-col items-center text-center">
+  <h1 class="flex flex-col items-center gap-1">
+    <!-- GitLab text -->
+    <span class="gitlab-text text-4xl md:text-6xl font-black tracking-tight">
+      GitLab
+    </span>
+
+    <!-- Wrapped + Tanuki + Year -->
+    <div class="flex items-center gap-2 md:gap-4">
+      <span class="wrapped-text text-4xl md:text-6xl font-black tracking-tight">
+        Wrapped
+      </span>
+
+      <!-- Floating Tanuki icon -->
+      <svg class="tanuki-icon w-10 h-10 md:w-14 md:h-14" viewBox="0 0 32 32" fill="none">
+        <path d="M16 28.896L21.254 17.17H10.746L16 28.896Z" fill="#FC6D26"/>
+        <path d="M16 28.896L10.746 17.17H3.454L16 28.896Z" fill="#E24329"/>
+        <path d="M3.454 17.17L1.308 23.775C1.103 24.406 1.32 25.105 1.864 25.501L16 28.896L3.454 17.17Z" fill="#FCA326"/>
+        <path d="M3.454 17.17H10.746L7.508 7.209C7.288 6.53 6.324 6.53 6.104 7.209L3.454 17.17Z" fill="#E24329"/>
+        <path d="M16 28.896L21.254 17.17H28.546L16 28.896Z" fill="#E24329"/>
+        <path d="M28.546 17.17L30.692 23.775C30.897 24.406 30.68 25.105 30.136 25.501L16 28.896L28.546 17.17Z" fill="#FCA326"/>
+        <path d="M28.546 17.17H21.254L24.492 7.209C24.712 6.53 25.676 6.53 25.896 7.209L28.546 17.17Z" fill="#E24329"/>
       </svg>
-      <div class="year-display">
-        <div class="year-container">
-          <span class="year" data-year={year}>{year}</span>
-        </div>
-      </div>
-  
+
+      <!-- Year -->
+      <span class="year-text text-4xl md:text-6xl font-black tracking-tight tabular-nums">
+        {year}
+      </span>
     </div>
-    
   </h1>
+
+  <!-- Decorative line -->
+  <div class="mt-6 w-32 h-1 rounded-full decorative-line"></div>
 </div>
 
 <style>
-  .bg-gradient-text {
-    background: linear-gradient(45deg, #6666c4 0%, #fc6d26 100%);
+  .gitlab-text {
+    background: linear-gradient(135deg, #E24329 0%, #FC6D26 50%, #FCA326 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
-    animation: gradient 8s ease infinite;
     background-size: 200% 200%;
-    line-height: 1;
+    animation: gradient-shift 4s ease infinite;
   }
 
-  .present-icon {
-    width: 32px;
-    height: 32px;
-    
-    @media (min-width: 768px) {
-      width: 56px;
-      height: 56px;
-    }
-    
-    color: #fc6d26;
-    animation: bounce 2s ease-in-out infinite;
-    margin-top: -0.50rem;
-    
-    @media (min-width: 768px) {
-      margin-top: -.2rem;
-    }
+  .wrapped-text {
+    background: linear-gradient(135deg, #FC6D26 0%, #FCA326 50%, #E24329 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 200% 200%;
+    animation: gradient-shift 4s ease infinite reverse;
   }
 
-  :global(.dark) .present-icon {
-    color: #6666c4;
+  .year-text {
+    background: linear-gradient(135deg, #FCA326 0%, #E24329 50%, #FC6D26 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    background-size: 200% 200%;
+    animation: gradient-shift 4s ease infinite;
   }
 
-  @keyframes bounce {
-    0%, 100% {
-      transform: translateY(0);
-    }
-    50% {
-      transform: translateY(-4px);
-    }
+  .decorative-line {
+    background: linear-gradient(90deg, #E24329, #FC6D26, #FCA326, #FC6D26, #E24329);
+    background-size: 200% 100%;
+    animation: gradient-shift 3s ease infinite;
   }
 
-  @keyframes gradient {
+  @keyframes gradient-shift {
     0% {
       background-position: 0% 50%;
     }
@@ -78,77 +83,32 @@ const year = import.meta.env.PUBLIC_GITLAB_YEAR;
     }
   }
 
-  .wrapped-title {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .tanuki-icon {
+    animation: float 2.5s ease-in-out infinite;
+    filter: drop-shadow(0 4px 12px rgba(252, 109, 38, 0.3));
   }
 
-  .box-top, .box-bottom, .ribbon-v, .ribbon-h {
-    animation: sparkle 3s ease-in-out infinite;
-  }
-
-  @keyframes sparkle {
+  @keyframes float {
     0%, 100% {
-      opacity: 1;
+      transform: translateY(0) rotate(0deg);
     }
-    50% {
-      opacity: 0.7;
+    25% {
+      transform: translateY(-6px) rotate(2deg);
     }
-  }
-
-  .year-display {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .year-container {
-    position: relative;
-  }
-
-  .year {
-    font-size: 3rem;
-    
-    @media (min-width: 768px) {
-      font-size: 4rem;
-    }
-    
-    font-weight: 900;
-    background: linear-gradient(to right, #fc6d26, #6666c4);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    position: relative;
-    z-index: 1;
-  }
-
-  .year::before {
-    content: "" attr(data-year) "";
-    position: absolute;
-    left: 0.125rem;
-    top: 0.125rem;
-    z-index: -1;
-    background: transparent;
-    -webkit-text-stroke: 1.5px #e24329;
-    
-    @media (min-width: 768px) {
-      -webkit-text-stroke: 2px #e24329;
-    }
-    
-    -webkit-text-fill-color: transparent;
-    opacity: 0.2;
-  }
-
-  :global(.dark) .year::before {
-    -webkit-text-stroke: 1.5px #6666c4;
-    
-    @media (min-width: 768px) {
-      -webkit-text-stroke: 2px #6666c4;
+    75% {
+      transform: translateY(-6px) rotate(-2deg);
     }
   }
 
-  .year small {
-    font-size: 0.7em;
+  /* Add subtle glow on hover */
+  .wrapped-title:hover .tanuki-icon {
+    filter: drop-shadow(0 6px 20px rgba(252, 109, 38, 0.5));
+    animation: float 2s ease-in-out infinite;
   }
-</style> 
+
+  .wrapped-title:hover .gitlab-text,
+  .wrapped-title:hover .wrapped-text,
+  .wrapped-title:hover .year-text {
+    animation-duration: 2s;
+  }
+</style>

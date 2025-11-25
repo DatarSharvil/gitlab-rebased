@@ -419,7 +419,7 @@ const groupedInteractions = computed(() => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+  <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="flex flex-col mb-6">
       <UserTitle
         :currentUser="props.currentUser"
@@ -433,7 +433,7 @@ const groupedInteractions = computed(() => {
         <!-- Activity Type Select -->
         <select
           v-model="selectedActivity"
-          class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-1.5 border border-neutral-200 dark:border-neutral-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
         >
           <option value="comments">Comments</option>
           <option value="reviews_received">Reviews Received</option>
@@ -443,7 +443,7 @@ const groupedInteractions = computed(() => {
         <!-- Dimension Select -->
         <select
           v-model="selectedDimension"
-          class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-1.5 border border-neutral-200 dark:border-neutral-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
         >
           <option value="all">All Dimensions</option>
           <option value="merge_requests">Your MRs</option>
@@ -454,7 +454,7 @@ const groupedInteractions = computed(() => {
         <!-- Project Select -->
         <select
           v-model="selectedProject"
-          class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-1.5 border border-neutral-200 dark:border-neutral-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
         >
           <option
             v-for="option in projectOptions"
@@ -476,10 +476,10 @@ const groupedInteractions = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
             ></div>
             <span
-              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Show Labels</span
             >
           </label>
@@ -488,7 +488,7 @@ const groupedInteractions = computed(() => {
     </div>
 
     <div
-      class="bg-gray-100/80 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-200 dark:border-gray-600"
+      class="bg-neutral-100/80 dark:bg-neutral-800/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-700"
     >
       <div class="overflow-x-auto mt-2">
         <div
@@ -508,26 +508,26 @@ const groupedInteractions = computed(() => {
         <div
           v-for="stat in chartStats"
           :key="stat.username"
-          class="flex items-center gap-2 bg-gray-100 dark:bg-gray-700 p-2 rounded-lg border border-gray-200 dark:border-gray-600 hover:border-blue-500 transition-colors"
+          class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-blue-500 transition-colors"
           @mouseenter="showTooltip($event, stat.username)"
           @mouseleave="hideTooltip"
         >
           <img
             :src="formatAvatarUrl(stat.avatarUrl) ?? ''"
             :alt="stat.username"
-            class="w-6 h-6 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+            class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
           />
           <div class="min-w-0 flex-1">
             <p
-              class="text-xs font-medium text-gray-800 dark:text-gray-200 truncate"
+              class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate"
             >
               {{ truncate(stat.username, 20) }}
             </p>
 
-            <p class="text-[10px] text-gray-600 dark:text-gray-400">
+            <p class="text-[10px] text-neutral-600 dark:text-neutral-400">
               {{ truncate(stat.organization || "Independent", 20) }}
             </p>
-            <p class="text-[10px] text-gray-600 dark:text-gray-400">
+            <p class="text-[10px] text-neutral-600 dark:text-neutral-400">
               {{ stat.count }}
               {{
                 selectedActivity === "comments"
@@ -546,12 +546,12 @@ const groupedInteractions = computed(() => {
     <div class="mt-8 space-y-4">
       <details class="group">
         <summary
-          class="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+          class="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
         >
           <span class="font-bold dark:text-white">{{
             groupedInteractions.title
           }}</span>
-          <span class="text-gray-600 dark:text-gray-400">
+          <span class="text-neutral-600 dark:text-neutral-400">
             ({{ groupedInteractions.stats.length }} people)
           </span>
         </summary>
@@ -559,7 +559,7 @@ const groupedInteractions = computed(() => {
           <div
             v-for="user in groupedInteractions.stats"
             :key="user.username"
-            class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors"
+            class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
           >
@@ -569,7 +569,7 @@ const groupedInteractions = computed(() => {
               <img
                 :src="formatAvatarUrl(user.avatarUrl) ?? ''"
                 :alt="user.username"
-                class="w-10 h-10 rounded-full ring-1 ring-gray-300 dark:ring-gray-600"
+                class="w-10 h-10 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
               />
               <div class="flex-1 min-w-0">
                 <div
@@ -584,10 +584,10 @@ const groupedInteractions = computed(() => {
                     @{{ user.username }}
                   </a>
                   <span
-                    class="hidden sm:inline text-gray-600 dark:text-gray-400"
+                    class="hidden sm:inline text-neutral-600 dark:text-neutral-400"
                     >•</span
                   >
-                  <span class="text-gray-600 dark:text-gray-400 text-sm">{{
+                  <span class="text-neutral-600 dark:text-neutral-400 text-sm">{{
                     user.organization || "Independent"
                   }}</span>
                 </div>
