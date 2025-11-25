@@ -3,6 +3,7 @@ import NavbarTitle from "./NavbarTitle.astro";
 import NavBarLinks from "./NavBarLinks.astro";
 import NavbarUserProfile from "./NavbarUserProfile.astro";
 import DarkModeToggle from "./DarkModeToggle.astro";
+import MusicControl from "./MusicControl.vue";
 const currentPage = Astro.props.currentPage;
 ---
 
@@ -36,6 +37,7 @@ const currentPage = Astro.props.currentPage;
 
       <!-- Right side actions -->
       <div class="flex items-center gap-2 sm:gap-3">
+        <MusicControl client:load />
         <NavbarUserProfile />
         <DarkModeToggle />
       </div>
