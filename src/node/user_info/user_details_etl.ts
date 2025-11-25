@@ -42,7 +42,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
 		return "user_details";
 	}
 
-	protected getSchema(): z.AnyZodObject {
+	protected getSchema(): z.ZodObject {
 		return userDetailsOutputSchema;
 	}
 

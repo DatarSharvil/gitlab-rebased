@@ -8,7 +8,7 @@ export class ReviewedMRsETLProcessor extends MergeRequestETLProcessor {
 		return REVIEWED_MRS_FILENAME;
 	}
 
-	protected getSchema(): z.AnyZodObject {
+	protected getSchema(): z.ZodObject {
 		return mergeRequestsSchema;
 	}
 

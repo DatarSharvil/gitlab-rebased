@@ -23,7 +23,7 @@ export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof gr
 		return "groups";
 	}
 
-	protected getSchema(): z.AnyZodObject {
+	protected getSchema(): z.ZodObject {
 		return groupsSchema;
 	}
 

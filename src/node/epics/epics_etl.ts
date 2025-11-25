@@ -124,7 +124,7 @@ export class EpicETLProcessor extends ETLProcessor<
 		return "epics";
 	}
 
-	protected getSchema(): z.AnyZodObject {
+	protected getSchema(): z.ZodObject {
 		return epicsSchema;
 	}
 

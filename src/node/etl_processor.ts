@@ -60,7 +60,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
 
 	
 	protected abstract getProcessorName(): string;
-	protected abstract getSchema(): z.AnyZodObject;
+	protected abstract getSchema(): z.ZodObject;
 	protected abstract extract(incomingData: TIncomingData): Promise<{ error: Error } | { data: TRawData }>;
 	protected abstract transform(data: TRawData): Promise<TProcessedData>;
 	protected async validate(data: TProcessedData): Promise<{ error: Error } | { data: TProcessedData }> {
