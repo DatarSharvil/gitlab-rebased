@@ -16,6 +16,23 @@ const currentPage = Astro.props.currentPage;
       <div class="flex items-center gap-4 lg:gap-8">
         <NavbarTitle />
 
+        <!-- Desktop navigation -->
+        <div class="hidden md:block">
+          <NavBarLinks currentPage={currentPage} />
+        </div>
+      </div>
+
+      <!-- Right side actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Desktop only controls -->
+        <div class="hidden md:flex items-center gap-2 sm:gap-3">
+          <MusicControl client:load />
+          <DarkModeToggle />
+        </div>
+
+        <!-- User profile (always visible) -->
+        <NavbarUserProfile />
+
         <!-- Mobile menu button -->
         <button
           id="mobile-menu-button"
@@ -28,25 +45,25 @@ const currentPage = Astro.props.currentPage;
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
           </svg>
         </button>
-
-        <!-- Desktop navigation -->
-        <div class="hidden md:block">
-          <NavBarLinks currentPage={currentPage} />
-        </div>
-      </div>
-
-      <!-- Right side actions -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <MusicControl client:load />
-        <NavbarUserProfile />
-        <DarkModeToggle />
       </div>
     </div>
   </div>
 
   <!-- Mobile menu -->
   <div id="mobile-menu" class="hidden md:hidden border-t border-neutral-100 dark:border-neutral-800 bg-white dark:bg-neutral-950">
-    <div class="px-4 py-3 space-y-1">
+    <!-- Mobile controls -->
+    <div class="px-4 py-3">
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Settings</span>
+        <div class="flex items-center gap-3">
+          <MusicControl client:load />
+          <DarkModeToggle />
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation links -->
+    <div class="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800 space-y-1">
       <NavBarLinks currentPage={currentPage} mobile={true} />
     </div>
   </div>
