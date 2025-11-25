@@ -275,38 +275,38 @@ const groupedItems = computed(() => {
 
 <template>
   <div
-    class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl flex flex-col min-h-0 h-full"
+    class="gl-card p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card hover:shadow-gl-card-hover transition-shadow duration-300 flex flex-col min-h-0 h-full"
   >
-    <div class="flex-none space-y-8">
+    <div class="flex-none space-y-6">
       <div class="flex flex-col gap-4">
-        <UserTitle title="Issues" :instanceUrl="props.instanceUrl" :currentUser="props.currentUser" />
-        <div class="flex flex-wrap gap-4 items-center">
-          <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1">
+        <UserTitle title="Issues & Epics" :instanceUrl="props.instanceUrl" :currentUser="props.currentUser" />
+        <div class="flex flex-wrap gap-3 items-center">
+          <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
             <button
               v-for="type in ['issues', 'epics']"
               :key="type"
               @click="selectedItemType = type as 'issues' | 'epics'"
               :class="[
-                'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap',
+                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap',
                 selectedItemType === type
-                  ? 'bg-blue-500 text-white'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                  ? 'bg-blue-500 text-white shadow-sm'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
               ]"
             >
               {{ type.charAt(0).toUpperCase() + type.slice(1) }}
             </button>
           </div>
 
-          <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1">
+          <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
             <button
               v-for="type in ['authored', 'assigned']"
               :key="type"
               @click="selectedType = type as IssueType"
               :class="[
-                'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap',
+                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap',
                 selectedType === type
-                  ? 'bg-blue-500 text-white'
-                  : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                  ? 'bg-blue-500 text-white shadow-sm'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
               ]"
             >
               {{ type.charAt(0).toUpperCase() + type.slice(1) }}
@@ -316,7 +316,7 @@ const groupedItems = computed(() => {
           <div class="flex flex-wrap gap-2">
             <select
               v-model="filterType"
-              class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm min-w-[100px]"
+              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[100px] border-0 focus:ring-2 focus:ring-blue-500"
               :disabled="selectedItemType === 'epics'"
             >
               <option value="month">Month</option>
@@ -325,7 +325,7 @@ const groupedItems = computed(() => {
             </select>
             <select
               v-model="selectedFilter"
-              class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm min-w-[120px]"
+              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] border-0 focus:ring-2 focus:ring-blue-500"
             >
               <option value="">All</option>
               <option
@@ -346,10 +346,10 @@ const groupedItems = computed(() => {
                 class="sr-only peer"
               />
               <div
-                class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+                class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-600 peer-checked:bg-blue-500"
               ></div>
               <span
-                class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+                class="ms-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 whitespace-nowrap"
                 >Include Private</span
               >
             </label>
@@ -357,71 +357,67 @@ const groupedItems = computed(() => {
         </div>
       </div>
 
-      <div class="grid grid-cols-3 md:grid-cols-3 gap-4">
+      <!-- Stats Grid -->
+      <div class="grid grid-cols-3 gap-4">
         <div
-          class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 transition-colors"
         >
-          <h3 class="text-sm text-gray-600 dark:text-gray-400">
+          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
             {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
           </h3>
-          <p
-            class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center"
-          >
+          <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
             <CountUp :end-val="stats.totalItems" :duration="2" />
           </p>
         </div>
         <div
-          class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-green-200 dark:hover:border-green-800 transition-colors"
         >
-          <h3 class="text-sm text-gray-600 dark:text-gray-400">Comments</h3>
-          <p
-            class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center"
-          >
+          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Comments</h3>
+          <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
             <CountUp :end-val="stats.commentCounts" :duration="2" />
           </p>
         </div>
         <div
-          class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-purple-200 dark:hover:border-purple-800 transition-colors"
         >
-          <h3 class="text-sm text-gray-600 dark:text-gray-400">Projects</h3>
-          <p
-            class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center"
-          >
+          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
+          <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
             <CountUp :end-val="stats.projectsCount" :duration="2" />
           </p>
         </div>
       </div>
 
+      <!-- State Distribution & Additional Stats -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div
-          class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-100 dark:border-neutral-800"
         >
-          <h3 class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
             State Distribution
           </h3>
-          <div class="space-y-2">
+          <div class="space-y-3">
             <div
               v-for="(count, state) in stats.stateCount"
               :key="state"
               class="flex items-center justify-between"
             >
-              <span class="text-sm text-gray-700 dark:text-gray-300">{{
+              <span class="text-sm text-neutral-700 dark:text-neutral-300">{{
                 state
               }}</span>
               <div class="flex items-center gap-2">
-                <div class="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                <div class="w-32 bg-neutral-200 dark:bg-neutral-700 rounded-full h-2">
                   <div
-                    class="h-2 rounded-full"
+                    class="h-2 rounded-full transition-all duration-500"
                     :class="{
                       'bg-green-500': state === 'opened',
                       'bg-red-500': state === 'closed',
-                      'bg-yellow-500': state === 'merged',
+                      'bg-purple-500': state === 'merged',
                     }"
                     :style="`width: ${(count / stats.totalItems) * 100}%`"
                   ></div>
                 </div>
                 <span
-                  class="text-sm text-gray-700 dark:text-gray-300 flex items-center"
+                  class="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center tabular-nums"
                 >
                   <CountUp :end-val="count" :duration="2" />
                 </span>
@@ -431,9 +427,9 @@ const groupedItems = computed(() => {
         </div>
 
         <div
-          class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-100 dark:border-neutral-800"
         >
-          <h3 class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
             Additional Stats
           </h3>
           <div class="space-y-4">
@@ -441,21 +437,21 @@ const groupedItems = computed(() => {
               v-if="selectedItemType === 'issues'"
               class="flex justify-between items-center"
             >
-              <span class="text-sm text-gray-700 dark:text-gray-300"
+              <span class="text-sm text-neutral-700 dark:text-neutral-300"
                 >Total Weight</span
               >
               <span
-                class="text-sm font-medium text-gray-900 dark:text-white flex items-center"
+                class="text-sm font-medium text-neutral-900 dark:text-white flex items-center tabular-nums"
               >
                 <CountUp :end-val="stats.totalWeight || 0" :duration="2" />
               </span>
             </div>
             <div class="flex justify-between items-center">
-              <span class="text-sm text-gray-700 dark:text-gray-300"
+              <span class="text-sm text-neutral-700 dark:text-neutral-300"
                 >Blocking Issues</span
               >
               <span
-                class="text-sm font-medium text-gray-900 dark:text-white flex items-center"
+                class="text-sm font-medium text-neutral-900 dark:text-white flex items-center tabular-nums"
               >
                 <CountUp :end-val="stats.blockingIssuesCount" :duration="2" />
               </span>
@@ -464,32 +460,33 @@ const groupedItems = computed(() => {
         </div>
       </div>
 
+      <!-- Top Labels -->
       <div
-        class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+        class="p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-100 dark:border-neutral-800"
       >
-        <h3 class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+        <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
           Top Labels
         </h3>
-        <div class="space-y-2">
+        <div class="space-y-3">
           <div
             v-for="[label, count] in topLabels"
             :key="label"
             class="flex items-center justify-between"
           >
-            <span class="text-sm text-gray-700 dark:text-gray-300">{{
+            <span class="text-sm text-neutral-700 dark:text-neutral-300 truncate max-w-[200px]">{{
               label
             }}</span>
             <div class="flex items-center gap-2">
-              <div class="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+              <div class="w-32 bg-neutral-200 dark:bg-neutral-700 rounded-full h-2">
                 <div
-                  class="bg-green-500 h-2 rounded-full"
+                  class="bg-green-500 h-2 rounded-full transition-all duration-500"
                   :style="`width: ${
                     (count / Math.max(...Object.values(stats.labels))) * 100
                   }%`"
                 ></div>
               </div>
               <span
-                class="text-sm text-gray-700 dark:text-gray-300 flex items-center"
+                class="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center tabular-nums"
               >
                 <CountUp :end-val="count" :duration="2" />
               </span>
@@ -499,15 +496,16 @@ const groupedItems = computed(() => {
       </div>
     </div>
 
-    <div class="flex-1 min-h-0 mt-8">
+    <!-- Items by Project/Group -->
+    <div class="flex-1 min-h-0 mt-6">
       <div class="flex flex-col gap-4">
-        <h3 class="text-sm text-gray-600 dark:text-gray-400 mb-2">
+        <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
           {{ selectedItemType === "issues" ? "Issues" : "Epics" }} by
           {{ selectedItemType === "issues" ? "Project" : "Group" }}
         </h3>
       </div>
       <div
-        class="overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-lg"
+        class="overflow-y-auto border border-neutral-200 dark:border-neutral-800 rounded-lg mt-2"
         :class="{
           'max-h-[10rem]': !isItemOpen,
           'max-h-[40rem]': isItemOpen
@@ -516,18 +514,18 @@ const groupedItems = computed(() => {
         <div
           v-for="group in groupedItems"
           :key="group.path"
-          class="border-b border-gray-200 dark:border-gray-700"
+          class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0"
         >
           <details class="group [&_summary::-webkit-details-marker]:hidden" @toggle="(e: Event) => handleItemToggle((e.target as HTMLDetailsElement).open)">
-            <summary class="flex items-center justify-between p-2 bg-gray-100/80 dark:bg-gray-700/50 rounded cursor-pointer hover:bg-gray-200/80 dark:hover:bg-gray-700/70 transition-colors">
-              <div class="flex items-center">
-                <span class="font-bold dark:text-white truncate">{{ group.path }}</span>
-                <span class="ml-2 text-gray-600 dark:text-gray-400 flex-shrink-0">
-                  ({{ group.items.length }} {{ selectedItemType === "issues" ? "Issues" : "Epics" }})
+            <summary class="flex items-center justify-between p-3 bg-neutral-50 dark:bg-neutral-800/50 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+              <div class="flex items-center min-w-0">
+                <span class="font-medium text-neutral-900 dark:text-white truncate">{{ group.path }}</span>
+                <span class="ml-2 text-sm text-neutral-500 dark:text-neutral-400 flex-shrink-0">
+                  ({{ group.items.length }})
                 </span>
               </div>
               <svg
-                class="w-6 h-6 transition-transform group-open:rotate-180 text-gray-700 dark:text-white"
+                class="w-5 h-5 transition-transform group-open:rotate-180 text-neutral-500 dark:text-neutral-400 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -540,31 +538,31 @@ const groupedItems = computed(() => {
                 />
               </svg>
             </summary>
-            <div class="mt-2 p-2 space-y-4">
+            <div class="p-3 space-y-3 bg-white dark:bg-neutral-900">
               <div
                 v-for="item in group.items"
                 :key="item.id"
-                class="p-4 bg-gray-100/80 dark:bg-gray-700 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+                class="p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:border-neutral-200 dark:hover:border-neutral-700 transition-colors"
               >
                 <div class="flex items-start justify-between">
-                  <div class="flex-1">
+                  <div class="flex-1 min-w-0">
                     <a
                       :href="item.webUrl"
                       target="_blank"
                       rel="noopener"
-                      class="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                      class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium transition-colors"
                     >
                       {{ item.title }}
                     </a>
                     <div class="mt-2 flex flex-wrap gap-2">
                       <span
-                        class="px-2 py-1 text-xs rounded-full"
+                        class="px-2 py-1 text-xs font-medium rounded-full"
                         :class="{
-                          'bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100':
+                          'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300':
                             item.state === 'opened',
-                          'bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100':
+                          'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300':
                             item.state === 'closed',
-                          'bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100':
+                          'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300':
                             item.state === 'merged',
                         }"
                       >
@@ -572,26 +570,26 @@ const groupedItems = computed(() => {
                       </span>
                       <span
                         v-if="isIssue(item) && item.weight"
-                        class="px-2 py-1 text-xs bg-purple-100 text-purple-800 dark:bg-purple-800 dark:text-purple-100 rounded-full"
+                        class="px-2 py-1 text-xs font-medium bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300 rounded-full"
                       >
                         Weight: {{ item.weight }}
                       </span>
                       <span
                         v-if="isIssue(item) && item.hasBlockingIssues"
-                        class="px-2 py-1 text-xs bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100 rounded-full"
+                        class="px-2 py-1 text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300 rounded-full"
                       >
-                        Has Blocking Issues
+                        Blocking
                       </span>
                       <span
-                        v-for="label in item.labels || []"
+                        v-for="label in (item.labels || []).slice(0, 3)"
                         :key="label"
-                        class="px-2 py-1 text-xs bg-gray-100 text-gray-800 dark:bg-gray-600 dark:text-gray-100 rounded-full"
+                        class="px-2 py-1 text-xs bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300 rounded-full"
                       >
                         {{ label }}
                       </span>
                     </div>
                     <div
-                      class="mt-2 text-sm text-gray-600 dark:text-gray-300 flex items-center gap-4"
+                      class="mt-2 text-sm text-neutral-500 dark:text-neutral-400 flex items-center gap-3"
                     >
                       <span class="flex items-center gap-1">
                         <svg
@@ -614,22 +612,22 @@ const groupedItems = computed(() => {
                             0
                           )
                         }}
-                        comments
                       </span>
-                      <span>•</span>
+                      <span class="text-neutral-300 dark:text-neutral-600">|</span>
                       <span>{{
                         new Date(item.createdAt).toLocaleDateString()
                       }}</span>
-                      <span v-if="isIssue(item)">•</span>
-                      <a
-                        v-if="isIssue(item)"
-                        :href="`https://gitlab.com/${item.authorUsername}`"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline"
-                      >
-                        @{{ item.authorUsername }}
-                      </a>
+                      <template v-if="isIssue(item)">
+                        <span class="text-neutral-300 dark:text-neutral-600">|</span>
+                        <a
+                          :href="`https://gitlab.com/${item.authorUsername}`"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                        >
+                          @{{ item.authorUsername }}
+                        </a>
+                      </template>
                     </div>
                   </div>
                 </div>
@@ -641,3 +639,28 @@ const groupedItems = computed(() => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.gl-card {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stat-card {
+  transition: all 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+}
+</style>

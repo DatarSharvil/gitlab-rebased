@@ -20,17 +20,17 @@ const emit = defineEmits<{
       <div class="absolute inset-0 bg-black/50" @click="emit('cancel')"></div>
 
       <!-- Dialog -->
-      <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
-        <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-2">
+      <div class="relative bg-white dark:bg-neutral-900 rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+        <h3 class="text-lg font-semibold text-neutral-900 dark:text-white mb-2">
           {{ title }}
         </h3>
-        <p class="text-gray-600 dark:text-gray-300 mb-6">
+        <p class="text-neutral-600 dark:text-neutral-300 mb-6">
           {{ message }}
         </p>
         <div class="flex justify-end gap-3">
           <button
             @click="emit('cancel')"
-            class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
+            class="px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
           >
             Cancel
           </button>

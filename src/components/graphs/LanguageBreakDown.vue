@@ -131,7 +131,7 @@ const fileTypeStats = computed(() => {
 </script>
 
 <template>
-  <div class="p-4 sm:p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="space-y-3 sm:space-y-4">
       <UserTitle
         title="Top Languages"
@@ -141,7 +141,7 @@ const fileTypeStats = computed(() => {
       <div class="flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
         <select
           v-model="selectedType"
-          class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
+          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
         >
           <option value="authored">Authored MRs</option>
           <option value="reviewed">Reviewed MRs</option>
@@ -149,7 +149,7 @@ const fileTypeStats = computed(() => {
         </select>
         <select
           v-model="selectedProject"
-          class="w-full sm:w-auto bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-2 text-sm"
+          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
         >
           <option value="all">All Projects</option>
           <option v-for="project in projectOptions" :key="project" :value="project">
@@ -164,33 +164,33 @@ const fileTypeStats = computed(() => {
         <div
           v-for="stat in fileTypeStats"
           :key="stat.extension"
-          class="p-2 sm:p-3 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-2 sm:p-3 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-700 transition-colors"
         >
           <div class="flex items-center gap-2">
             <div
               class="w-2.5 h-2.5 rounded-full"
               :style="{ backgroundColor: stat.color }"
             ></div>
-            <h4 class="font-medium text-xs sm:text-sm text-gray-800 dark:text-white">
+            <h4 class="font-medium text-xs sm:text-sm text-neutral-900 dark:text-white">
               {{ stat.language }}
             </h4>
           </div>
           <div class="mt-1 sm:mt-1.5 space-y-0.5 text-xs sm:text-xs">
             <div class="flex justify-between">
-              <span class="text-gray-600 dark:text-gray-400">Files:</span>
-              <span class="font-medium text-gray-800 dark:text-white">{{
+              <span class="text-neutral-600 dark:text-neutral-400">Files:</span>
+              <span class="font-medium text-neutral-900 dark:text-white">{{
                 stat.count
               }}</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-gray-600 dark:text-gray-400">Changes:</span>
-              <span class="font-medium text-gray-800 dark:text-white">
+              <span class="text-neutral-600 dark:text-neutral-400">Changes:</span>
+              <span class="font-medium text-neutral-900 dark:text-white">
                 {{ formatNumber(stat.additions + stat.deletions) }}
               </span>
             </div>
             <div class="flex justify-between">
-              <span class="text-gray-600 dark:text-gray-400">Ratio:</span>
-              <span class="font-medium text-gray-800 dark:text-white">
+              <span class="text-neutral-600 dark:text-neutral-400">Ratio:</span>
+              <span class="font-medium text-neutral-900 dark:text-white">
                 {{
                   (
                     (stat.additions / (stat.additions + stat.deletions || 1)) *

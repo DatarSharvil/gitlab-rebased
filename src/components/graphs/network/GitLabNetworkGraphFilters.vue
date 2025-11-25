@@ -127,25 +127,25 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
     <!-- Loading Overlay -->
     <div
       v-if="isGraphLoading"
-      class="absolute inset-0 bg-white/80 dark:bg-gray-900/80 z-50 flex items-center justify-center"
+      class="absolute inset-0 bg-white/80 dark:bg-neutral-900/80 z-50 flex items-center justify-center"
     >
       <div class="flex flex-col items-center gap-4">
         <div
           class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"
         ></div>
-        <div class="text-gray-700 dark:text-gray-300">Loading graph...</div>
+        <div class="text-neutral-700 dark:text-neutral-300">Loading graph...</div>
       </div>
     </div>
     
     <!-- Filters Toggle Button -->
     <button
       @click="toggleFilters"
-      class="fixed top-20 left-4 z-50 bg-white dark:bg-gray-800 rounded-lg shadow-lg p-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+      class="fixed top-20 left-4 z-50 bg-white dark:bg-neutral-900 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
       :class="{ 'rotate-180': isFiltersVisible }"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        class="h-6 w-6 text-gray-600 dark:text-gray-300 transition-transform duration-200"
+        class="h-6 w-6 text-neutral-600 dark:text-neutral-300 transition-transform duration-200"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -168,7 +168,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
     >
       <div
         v-show="isFiltersVisible"
-        class="fixed top-32 left-4 z-40 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-5 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100vh-10rem)] overflow-y-auto"
+        class="fixed top-32 left-4 z-40 bg-white dark:bg-neutral-900 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-5 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100vh-10rem)] overflow-y-auto"
       >
         <TopLevelFilters
           :epics="props.epics"

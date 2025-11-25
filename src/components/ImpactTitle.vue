@@ -74,12 +74,12 @@ const props = defineProps<{
           <button
             @click="toggleVisibility"
             class="absolute -right-3 -top-3 p-2 rounded-full transition-all duration-200 pointer-events-auto hover:rotate-90 transform"
-            :class="isDark ? 'bg-gray-800/30 hover:bg-gray-800/50' : 'bg-white/30 hover:bg-white/50'"
+            :class="isDark ? 'bg-neutral-800/30 hover:bg-neutral-800/50' : 'bg-white/30 hover:bg-white/50'"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
               class="h-4 w-4"
-              :class="isDark ? 'text-gray-300' : 'text-gray-600'"
+              :class="isDark ? 'text-neutral-300' : 'text-neutral-600'"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -108,12 +108,12 @@ const props = defineProps<{
       v-show="!isVisible"
       @click="toggleVisibility"
       class="fixed top-20 right-4 z-40 p-2 rounded-full transition-all duration-200"
-      :class="isDark ? 'bg-gray-800/30 hover:bg-gray-800/50' : 'bg-white/30 hover:bg-white/50'"
+      :class="isDark ? 'bg-neutral-800/30 hover:bg-neutral-800/50' : 'bg-white/30 hover:bg-white/50'"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
         class="h-5 w-5"
-        :class="isDark ? 'text-gray-300' : 'text-gray-600'"
+        :class="isDark ? 'text-neutral-300' : 'text-neutral-600'"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"

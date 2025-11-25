@@ -15,15 +15,32 @@ import assignedMergeRequests from "../../tmp/assigned_merge_requests.json";
 import DirectoryImpact from "../components/graphs/DirectoryImpact.vue";
 import LanguageBreakDown from "../components/graphs/LanguageBreakDown.vue";
 import NavBar from "../components/NavBar.astro";
+import Footer from "../components/Footer.astro";
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 ---
 
 <Layout>
   <ClientRouter />
-  <div id="container">
+  <div id="container" class="min-h-screen">
     <NavBar currentPage="/code" />
 
-    <main class="pt-20 pb-8 px-4 max-w-screen-2xl mx-auto">
+    <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
+      <!-- Page Header -->
+      <header class="mb-8">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+            <svg class="w-6 h-6 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+            </svg>
+          </div>
+          <h1 class="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white">
+            Code Analytics
+          </h1>
+        </div>
+        <p class="text-neutral-600 dark:text-neutral-400 max-w-2xl">
+          Dive deep into your code contributions, CI/CD pipelines, language breakdown, and directory impact analysis.
+        </p>
+      </header>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <GitLabCIStats
           client:only="vue"
@@ -61,18 +78,27 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
         />
       </div>
     </main>
+
+    <Footer />
   </div>
 </Layout>
 
 <style>
   #container {
-    font-family: Inter, Roboto, "Helvetica Neue", "Arial Nova", "Nimbus Sans",
-      Arial, sans-serif;
-    min-height: 100vh;
-    background-image: linear-gradient(
-      to bottom right,
-      rgba(255, 255, 255, 0.1),
-      rgba(255, 255, 255, 0.05)
+    background: linear-gradient(
+      180deg,
+      rgba(66, 143, 220, 0.02) 0%,
+      rgba(16, 133, 72, 0.02) 50%,
+      transparent 100%
+    );
+  }
+
+  :global(.dark) #container {
+    background: linear-gradient(
+      180deg,
+      rgba(66, 143, 220, 0.03) 0%,
+      rgba(16, 133, 72, 0.03) 50%,
+      transparent 100%
     );
   }
 </style>

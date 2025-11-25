@@ -191,8 +191,8 @@ const handleIssueChange = (event: Event) => {
 <template>
   <div class="space-y-6">
     <!-- Header -->
-    <div class="border-b border-gray-200 dark:border-gray-700 pb-4 text-xs">
-      <ul class="mt-1 text-sm text-gray-500 dark:text-gray-400 space-y-1">
+    <div class="border-b border-neutral-200 dark:border-neutral-800 pb-4 text-xs">
+      <ul class="mt-1 text-sm text-neutral-500 dark:text-neutral-400 space-y-1">
         <li class="flex items-center">
           <span class="mr-2">•</span>
           Zoom in to see titles
@@ -209,10 +209,10 @@ const handleIssueChange = (event: Event) => {
     </div>
 
     <div>
-      <h3 class="text-lg font-medium text-gray-900 dark:text-white">
+      <h3 class="text-lg font-medium text-neutral-900 dark:text-white">
         Content Filters
       </h3>
-      <span class="flex items-center text-sm text-gray-500 dark:text-gray-400">
+      <span class="flex items-center text-sm text-neutral-500 dark:text-neutral-400">
         Filter the graph based on your content and interactions!
       </span>
     </div>
@@ -220,7 +220,7 @@ const handleIssueChange = (event: Event) => {
     <!-- MR Types Filter -->
     <div>
       <label
-        class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+        class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"
       >
         MRs you've worked on
       </label>
@@ -241,7 +241,7 @@ const handleIssueChange = (event: Event) => {
         <input
           type="checkbox"
           :id="'epic-filter'"
-          class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-gray-300 dark:border-gray-600 checked:border-primary-500 dark:checked:border-primary-400 checked:bg-primary-500 dark:checked:bg-primary-400"
+          class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-neutral-300 dark:border-neutral-700 checked:border-primary-500 dark:checked:border-primary-400 checked:bg-primary-500 dark:checked:bg-primary-400"
           :checked="showUserCreatedEpics"
           @change="handleEpicChange"
         />
@@ -262,7 +262,7 @@ const handleIssueChange = (event: Event) => {
       </div>
       <label
         :for="'epic-filter'"
-        class="ml-2 block text-base font-medium text-gray-700 dark:text-gray-300 cursor-pointer"
+        class="ml-2 block text-base font-medium text-neutral-700 dark:text-neutral-300 cursor-pointer"
       >
         Epics you've created
       </label>
@@ -274,7 +274,7 @@ const handleIssueChange = (event: Event) => {
         <input
           type="checkbox"
           :id="'issue-filter'"
-          class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-gray-300 dark:border-gray-600 checked:border-primary-500 dark:checked:border-primary-400 checked:bg-primary-500 dark:checked:bg-primary-400"
+          class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-neutral-300 dark:border-neutral-700 checked:border-primary-500 dark:checked:border-primary-400 checked:bg-primary-500 dark:checked:bg-primary-400"
           :checked="showUserCreatedIssues"
           @change="handleIssueChange"
         />
@@ -295,14 +295,14 @@ const handleIssueChange = (event: Event) => {
       </div>
       <label
         :for="'issue-filter'"
-        class="ml-2 block text-base font-medium text-gray-700 dark:text-gray-300 cursor-pointer"
+        class="ml-2 block text-base font-medium text-neutral-700 dark:text-neutral-300 cursor-pointer"
       >
         Issues you've created
       </label>
     </div>
 
     <!-- Specific Filters -->
-    <div class="border-t border-gray-200 dark:border-gray-700 pt-6">
+    <div class="border-t border-neutral-200 dark:border-neutral-800 pt-6">
       <SpecificFilters
         :epics="epics"
         :issues="issues"
@@ -327,11 +327,11 @@ const handleIssueChange = (event: Event) => {
 @import "tailwindcss";
 /* Custom styles for Multiselect */
 :deep(.multiselect) {
-  @apply border border-gray-200 dark:border-gray-600 rounded-lg shadow-sm bg-white dark:bg-gray-800;
+  @apply border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-sm bg-white dark:bg-neutral-900;
 }
 
 :deep(.multiselect__tags) {
-  @apply bg-white dark:bg-gray-800 border-none rounded-lg px-3 py-2 min-h-[42px] flex flex-wrap items-center gap-1;
+  @apply bg-white dark:bg-neutral-900 border-none rounded-lg px-3 py-2 min-h-[42px] flex flex-wrap items-center gap-1;
   padding-right: 30px;
 }
 
@@ -348,19 +348,19 @@ const handleIssueChange = (event: Event) => {
 }
 
 :deep(.multiselect__input) {
-  @apply bg-transparent dark:text-gray-100 border-none text-base py-1 m-0;
+  @apply bg-transparent dark:text-neutral-100 border-none text-base py-1 m-0;
 }
 
 :deep(.multiselect__single) {
-  @apply bg-transparent dark:text-gray-100 border-none text-base py-1 m-0;
+  @apply bg-transparent dark:text-neutral-100 border-none text-base py-1 m-0;
 }
 
 :deep(.multiselect__content-wrapper) {
-  @apply bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-600 rounded-lg shadow-lg mt-1;
+  @apply bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-lg mt-1;
 }
 
 :deep(.multiselect__option) {
-  @apply px-3 py-2.5 text-base text-gray-900 dark:text-gray-100;
+  @apply px-3 py-2.5 text-base text-neutral-900 dark:text-neutral-100;
 }
 
 :deep(.multiselect__option--highlight) {
@@ -376,6 +376,6 @@ const handleIssueChange = (event: Event) => {
 }
 
 :deep(.multiselect__placeholder) {
-  @apply text-gray-500 dark:text-gray-400 text-base m-0 py-1 px-0;
+  @apply text-neutral-500 dark:text-neutral-400 text-base m-0 py-1 px-0;
 }
 </style>

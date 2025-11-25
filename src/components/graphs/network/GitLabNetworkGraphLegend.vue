@@ -42,12 +42,12 @@ const hasActiveFilters = computed(() => {
     <!-- Legend Toggle Button (always visible) -->
     <button
       @click="isLegendVisible = !isLegendVisible"
-      class="ml-auto bg-white dark:bg-gray-800 rounded-lg shadow-lg p-2 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors duration-200"
+      class="ml-auto bg-white dark:bg-neutral-900 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
       :class="{ 'rotate-180': !isLegendVisible }"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        class="h-6 w-6 text-gray-600 dark:text-gray-300"
+        class="h-6 w-6 text-neutral-600 dark:text-neutral-300"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -73,9 +73,9 @@ const hasActiveFilters = computed(() => {
         class="flex flex-col gap-4 w-[calc(100vw-2rem)] sm:w-auto max-w-sm"
       >
         <!-- Legend -->
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-4 overflow-x-auto">
+        <div class="bg-white dark:bg-neutral-900 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4 overflow-x-auto">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">Legend</h3>
+            <h3 class="text-sm font-semibold text-neutral-900 dark:text-white">Legend</h3>
           </div>
           <div class="space-y-2">
             <!-- Epic -->
@@ -84,9 +84,9 @@ const hasActiveFilters = computed(() => {
                 <div class="w-6 h-6 rounded-full bg-purple-500 dark:bg-purple-600 flex items-center justify-center">
                   <component :is="icons.epic" class="fill-white" />
                 </div>
-                <span class="text-sm text-gray-700 dark:text-gray-300">Epic</span>
+                <span class="text-sm text-neutral-700 dark:text-neutral-300">Epic</span>
               </div>
-              <span class="text-xs text-gray-500 dark:text-gray-400">(Created by you)</span>
+              <span class="text-xs text-neutral-500 dark:text-neutral-400">(Created by you)</span>
             </div>
 
             <!-- Issue -->
@@ -95,9 +95,9 @@ const hasActiveFilters = computed(() => {
                 <div class="w-6 h-6 rounded-full bg-blue-500 dark:bg-blue-600 flex items-center justify-center">
                   <component :is="icons.issue" class="fill-white" />
                 </div>
-                <span class="text-sm text-gray-700 dark:text-gray-300">Issue</span>
+                <span class="text-sm text-neutral-700 dark:text-neutral-300">Issue</span>
               </div>
-              <span class="text-xs text-gray-500 dark:text-gray-400">(Created by you)</span>
+              <span class="text-xs text-neutral-500 dark:text-neutral-400">(Created by you)</span>
             </div>
 
             <!-- Merge Request -->
@@ -106,23 +106,23 @@ const hasActiveFilters = computed(() => {
                 <div class="w-6 h-6 rounded-full bg-green-500 dark:bg-green-600 flex items-center justify-center">
                   <component :is="icons.mr" class="fill-white" />
                 </div>
-                <span class="text-sm text-gray-700 dark:text-gray-300">Merge Request</span>
+                <span class="text-sm text-neutral-700 dark:text-neutral-300">Merge Request</span>
               </div>
             </div>
             
             <!-- Related -->
             <div class="flex items-center gap-2 min-w-max">
               <div class="flex items-center gap-2">
-                <div class="w-6 h-6 rounded-full bg-gray-400 dark:bg-gray-600 flex items-center justify-center">
+                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-700 flex items-center justify-center">
                   <component :is="icons.mr" class="fill-white" />
                 </div>
-                <div class="w-6 h-6 rounded-full bg-gray-400 dark:bg-gray-600 flex items-center justify-center">
+                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-700 flex items-center justify-center">
                   <component :is="icons.issue" class="fill-white" />
                 </div>
-                <div class="w-6 h-6 rounded-full bg-gray-400 dark:bg-gray-600 flex items-center justify-center">
+                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-700 flex items-center justify-center">
                   <component :is="icons.epic" class="fill-white" />
                 </div>
-                <span class="text-sm text-gray-500 dark:text-gray-400">Indirectly related</span>
+                <span class="text-sm text-neutral-500 dark:text-neutral-400">Indirectly related</span>
               </div>
             </div>
           </div>
@@ -131,15 +131,15 @@ const hasActiveFilters = computed(() => {
         <!-- Active Filters -->
         <div
           v-if="hasActiveFilters"
-          class="bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-200 dark:border-gray-700 p-4"
+          class="bg-white dark:bg-neutral-900 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4"
         >
-          <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-3">
+          <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">
             Active Filters
           </h3>
           <div class="space-y-2">
             <!-- MR Types -->
             <div v-if="selectedMrTypes.length > 0" class="space-y-1">
-              <span class="text-xs font-medium text-gray-500 dark:text-gray-400">MR Types</span>
+              <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400">MR Types</span>
               <div class="flex flex-wrap gap-2">
                 <span
                   v-for="type in selectedMrTypes"
@@ -156,7 +156,7 @@ const hasActiveFilters = computed(() => {
               v-if="showUserCreatedEpics || showUserCreatedIssues"
               class="space-y-1"
             >
-              <span class="text-xs font-medium text-gray-500 dark:text-gray-400">User Created Content</span>
+              <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400">User Created Content</span>
               <div class="flex flex-wrap gap-2">
                 <span
                   v-if="showUserCreatedEpics"

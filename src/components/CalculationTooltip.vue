@@ -10,17 +10,17 @@ defineProps<{
   <div class="group relative inline-block">
     <div class="cursor-help inline-flex items-center">
       <slot></slot>
-      <span class="ml-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 text-xs">ⓘ</span>
+      <span class="ml-1 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 text-xs">ⓘ</span>
     </div>
     <div 
-      class="opacity-0 invisible group-hover:opacity-100 group-hover:visible absolute z-50 w-64 p-4 mt-2 text-sm bg-white dark:bg-gray-700 rounded-lg shadow-lg border border-gray-200 dark:border-gray-600 transition-all duration-200 ease-in-out"
+      class="opacity-0 invisible group-hover:opacity-100 group-hover:visible absolute z-50 w-64 p-4 mt-2 text-sm bg-white dark:bg-neutral-700 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-600 transition-all duration-200 ease-in-out"
       style="left: 50%; transform: translateX(-50%); min-width: 250px;"
     >
       <!-- Add invisible overlay to extend hover area -->
       <div class="absolute -top-2 left-0 right-0 h-2 bg-transparent"></div>
       
-      <h4 class="font-medium text-gray-900 dark:text-white mb-2">{{ title }}</h4>
-      <p class="text-gray-600 dark:text-gray-300 mb-2">{{ methodology }}</p>
+      <h4 class="font-medium text-neutral-900 dark:text-white mb-2">{{ title }}</h4>
+      <p class="text-neutral-600 dark:text-neutral-300 mb-2">{{ methodology }}</p>
       <a 
         :href="source"
         target="_blank"

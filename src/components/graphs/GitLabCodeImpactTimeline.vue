@@ -160,7 +160,7 @@ const milestoneData = computed(() => processMilestoneData(currentMRs.value.publi
 
 const baseChartOptions = computed(() => ({
   chart: {
-    type: "area",
+    type: "area" as const,
     stacked: false,
     background: "transparent",
     toolbar: {
@@ -177,7 +177,7 @@ const baseChartOptions = computed(() => ({
     foreColor: darkModeStore.isDark ? "#ffffff" : "#000000",
   },
   theme: {
-    mode: darkModeStore.isDark ? "dark" : "light",
+    mode: (darkModeStore.isDark ? "dark" : "light") as "dark" | "light",
   },
   colors: ["#4ade80", "#ef4444"],
   fill: {
@@ -196,14 +196,14 @@ const baseChartOptions = computed(() => ({
   },
   stroke: {
     width: 2,
-    curve: "smooth",
+    curve: "smooth" as const,
   },
   yaxis: {
     title: {
       text: "Lines of Code",
     },
     labels: {
-      formatter: (value: number) => Math.abs(value),
+      formatter: (value: number) => String(Math.abs(value)),
     },
   },
   tooltip: {
@@ -213,8 +213,8 @@ const baseChartOptions = computed(() => ({
     },
   },
   legend: {
-    position: "bottom",
-    horizontalAlign: "center",
+    position: "bottom" as const,
+    horizontalAlign: "center" as const,
     offsetY: 8,
     itemMargin: {
       horizontal: 12,
@@ -222,7 +222,7 @@ const baseChartOptions = computed(() => ({
   },
 }));
 
-const dailyChartOptions = computed(() => ({
+const dailyChartOptions = computed<ApexCharts.ApexOptions>(() => ({
   ...baseChartOptions.value,
   xaxis: {
     type: "datetime",
@@ -232,7 +232,7 @@ const dailyChartOptions = computed(() => ({
   },
 }));
 
-const milestoneChartOptions = computed(() => ({
+const milestoneChartOptions = computed<ApexCharts.ApexOptions>(() => ({
   ...baseChartOptions.value,
   xaxis: {
     type: "category",
@@ -252,16 +252,16 @@ const mrsWithoutMilestone = computed(() =>
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+  <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="flex flex-col gap-4 mb-6">
-      <h2 class="text-2xl font-bold text-gray-800 dark:text-white">
+      <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">
         Code Impact Timeline
       </h2>
       <div class="flex flex-wrap gap-4 items-center">
         <!-- Project Filter -->
         <select
           v-model="selectedProject"
-          class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[120px]"
+          class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-1.5 border border-neutral-200 dark:border-neutral-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[120px]"
         >
           <option
             v-for="option in projectOptions"
@@ -273,7 +273,7 @@ const mrsWithoutMilestone = computed(() =>
         </select>
 
         <!-- MR Type Tabs -->
-        <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1">
+        <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
           <button
             v-for="type in ['authored', 'reviewed', 'assigned']"
             :key="type"
@@ -282,7 +282,7 @@ const mrsWithoutMilestone = computed(() =>
               'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap',
               selectedType === type
                 ? 'bg-blue-500 text-white'
-                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             {{ type.charAt(0).toUpperCase() + type.slice(1) }}
@@ -297,7 +297,7 @@ const mrsWithoutMilestone = computed(() =>
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               viewMode === 'daily'
                 ? 'bg-blue-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             Daily
@@ -308,7 +308,7 @@ const mrsWithoutMilestone = computed(() =>
               'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
               viewMode === 'milestone'
                 ? 'bg-blue-500 text-white'
-                : 'bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
             By Milestone
@@ -324,10 +324,10 @@ const mrsWithoutMilestone = computed(() =>
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
             ></div>
             <span
-              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Show Labels</span
             >
           </label>
@@ -350,7 +350,7 @@ const mrsWithoutMilestone = computed(() =>
       />
     </div>
 
-    <div class="text-sm text-gray-600 dark:text-gray-400 mt-4">
+    <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-4">
       <p>
         This chart shows the lines of code added and removed over time. Green
         areas represent additions, while red areas represent deletions.

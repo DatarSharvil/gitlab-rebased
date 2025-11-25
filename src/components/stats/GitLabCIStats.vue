@@ -182,7 +182,7 @@ const formatDuration = (seconds: number): string => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+  <div class="p-6 bg-white dark:bg-neutral-800 rounded-2xl shadow-xl">
     <div class="flex flex-col gap-4 mb-6">
       <UserTitle
       :current-user="props.currentUser"
@@ -193,7 +193,7 @@ const formatDuration = (seconds: number): string => {
         <!-- Project Filter -->
         <select
           v-model="selectedProject"
-          class="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-md px-3 py-1.5 border border-gray-200 dark:border-gray-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[150px] max-w-[300px] flex-shrink"
+          class="bg-neutral-100 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-1.5 border border-neutral-200 dark:border-neutral-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[150px] max-w-[300px] flex-shrink"
         >
           <option
             v-for="option in projectOptions"
@@ -205,7 +205,7 @@ const formatDuration = (seconds: number): string => {
         </select>
 
         <!-- MR Type Tabs -->
-        <div class="flex rounded-lg bg-gray-100 dark:bg-gray-700 p-1">
+        <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-700 p-1">
           <button
             v-for="type in ['authored', 'reviewed', 'assigned']"
             :key="type"
@@ -214,7 +214,7 @@ const formatDuration = (seconds: number): string => {
               'px-4 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap',
               selectedType === type
                 ? 'bg-green-500 text-white'
-                : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600',
+                : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-600',
             ]"
           >
             {{ type.charAt(0).toUpperCase() + type.slice(1) }}
@@ -230,10 +230,10 @@ const formatDuration = (seconds: number): string => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 dark:peer-focus:ring-green-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-green-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 dark:peer-focus:ring-green-800 rounded-full peer dark:bg-neutral-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-600 peer-checked:bg-green-600"
             ></div>
             <span
-              class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap"
+              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Include Private</span
             >
           </label>
@@ -244,9 +244,9 @@ const formatDuration = (seconds: number): string => {
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
       <div
-        class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+        class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
       >
-        <h3 class="text-sm text-gray-600 dark:text-gray-400">
+        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">
           Total Pipelines
         </h3>
         <p
@@ -254,27 +254,27 @@ const formatDuration = (seconds: number): string => {
         >
           <CountUp :end-val="ciStats.totalPipelines" :duration="1" />
         </p>
-        <p class="text-sm text-gray-600 dark:text-gray-400">
+        <p class="text-sm text-neutral-600 dark:text-neutral-400">
           Avg. Duration: {{ formatDuration(ciStats.averagePipelineDuration) }}
         </p>
       </div>
       <div
-        class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+        class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
       >
-        <h3 class="text-sm text-gray-600 dark:text-gray-400">Total Jobs</h3>
+        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Total Jobs</h3>
         <p
           class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center"
         >
           <CountUp :end-val="ciStats.totalJobs" :duration="1" />
         </p>
-        <p class="text-sm text-gray-600 dark:text-gray-400">
+        <p class="text-sm text-neutral-600 dark:text-neutral-400">
           Avg. Duration: {{ formatDuration(ciStats.averageJobDuration) }}
         </p>
       </div>
       <div
-        class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg text-center hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+        class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
       >
-        <h3 class="text-sm text-gray-600 dark:text-gray-400">Success Rate</h3>
+        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Success Rate</h3>
         <p
           class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center"
         >
@@ -293,9 +293,9 @@ const formatDuration = (seconds: number): string => {
       <!-- Left Column -->
       <div class="space-y-4">
         <div
-          class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
         >
-          <h3 class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
             Job Status Distribution
           </h3>
           <div class="space-y-2">
@@ -304,11 +304,11 @@ const formatDuration = (seconds: number): string => {
               :key="status"
               class="flex items-center justify-between"
             >
-              <span class="text-sm text-gray-700 dark:text-gray-300">{{
+              <span class="text-sm text-neutral-700 dark:text-neutral-300">{{
                 status
               }}</span>
               <div class="flex items-center gap-2">
-                <div class="w-32 bg-gray-200 dark:bg-gray-600 rounded-full h-2">
+                <div class="w-32 bg-neutral-200 dark:bg-neutral-600 rounded-full h-2">
                   <div
                     class="h-2 rounded-full"
                     :class="{
@@ -316,13 +316,13 @@ const formatDuration = (seconds: number): string => {
                       'bg-red-500': status === 'FAILED',
                       'bg-yellow-500': status === 'SKIPPED',
                       'bg-blue-500': status === 'MANUAL',
-                      'bg-gray-500': status === 'CANCELED',
+                      'bg-neutral-500': status === 'CANCELED',
                     }"
                     :style="`width: ${(count / ciStats.totalJobs) * 100}%`"
                   ></div>
                 </div>
                 <span
-                  class="text-sm text-gray-700 dark:text-gray-300 flex items-center"
+                  class="text-sm text-neutral-700 dark:text-neutral-300 flex items-center"
                 >
                   <CountUp :end-val="count" :duration="2" />
                 </span>
@@ -333,9 +333,9 @@ const formatDuration = (seconds: number): string => {
 
         <!-- Total Pipeline Duration Card -->
         <div
-          class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+          class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
         >
-          <h3 class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
             Total Pipeline Duration
           </h3>
           <div class="text-center">
@@ -360,7 +360,7 @@ const formatDuration = (seconds: number): string => {
             <p class="text-3xl font-bold text-blue-600 dark:text-blue-400">
               {{ formatDuration(ciStats.totalPipelineDurationSeconds) }}
             </p>
-            <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">
+            <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">
               Total time spent in pipelines
             </p>
           </div>
@@ -369,9 +369,9 @@ const formatDuration = (seconds: number): string => {
 
       <!-- Right Column (Environmental Impact) -->
       <div
-        class="p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg hover:bg-gray-200/80 dark:hover:bg-gray-600 transition-colors"
+        class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
       >
-        <h3 class="text-sm text-gray-600 dark:text-gray-400 mb-4">
+        <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
           Environmental Impact
         </h3>
         <div class="text-center">
@@ -412,7 +412,7 @@ const formatDuration = (seconds: number): string => {
                   CO₂
                 </CalculationTooltip>
               </p>
-              <p class="text-sm text-gray-600 dark:text-gray-400 mt-2">
+              <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">
                 Estimated CO₂ emissions
               </p>
             </div>
@@ -435,7 +435,7 @@ const formatDuration = (seconds: number): string => {
                     km
                   </CalculationTooltip>
                 </p>
-                <p class="text-sm text-gray-600 dark:text-gray-400">
+                <p class="text-sm text-neutral-600 dark:text-neutral-400">
                   Gas car kilometers
                 </p>
               </div>
@@ -453,20 +453,20 @@ const formatDuration = (seconds: number): string => {
                     <div class="ml-1">charges</div>
                   </CalculationTooltip>
                 </p>
-                <p class="text-sm text-gray-600 dark:text-gray-400">
+                <p class="text-sm text-neutral-600 dark:text-neutral-400">
                   Smartphone charges
                 </p>
               </div>
             </div>
           </div>
-          <p class="text-xs text-gray-500 dark:text-gray-400 mt-4">
+          <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-4">
             Based on average cloud computing energy consumption
           </p>
         </div>
       </div>
     </div>
 
-    <div class="text-sm text-gray-600 dark:text-gray-400">
+    <div class="text-sm text-neutral-600 dark:text-neutral-400">
       <p class="mb-2">
         This dashboard shows your CI/CD pipeline statistics and their estimated
         environmental impact. The CO₂ emissions are calculated using data from
@@ -514,10 +514,10 @@ const formatDuration = (seconds: number): string => {
     </div>
 
     <!-- New Article Reference Section -->
-    <div class="mt-6 p-4 bg-gray-100/80 dark:bg-gray-700/50 rounded-lg">
+    <div class="mt-6 p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg">
       <button
         @click="isDidYouKnowCollapsed = !isDidYouKnowCollapsed"
-        class="w-full flex items-center justify-between text-sm font-medium text-gray-700 dark:text-gray-300"
+        class="w-full flex items-center justify-between text-sm font-medium text-neutral-700 dark:text-neutral-300"
       >
         <span>Did you know? Pipeline Energy Impact</span>
         <svg
@@ -535,7 +535,7 @@ const formatDuration = (seconds: number): string => {
       </button>
       <div
         v-show="!isDidYouKnowCollapsed"
-        class="mt-2 text-sm text-gray-600 dark:text-gray-400 space-y-2 transition-all duration-200"
+        class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 space-y-2 transition-all duration-200"
       >
         <p>
           A study of five CI/CD pipelines running every 10 minutes consumed

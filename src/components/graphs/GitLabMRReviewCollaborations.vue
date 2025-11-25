@@ -141,7 +141,7 @@ const chartSeries = computed(() => {
 
 const chartOptions = computed(() => ({
   chart: {
-    type: 'bar',
+    type: 'bar' as const,
     height: 350,
     stacked: true,
     toolbar: {
@@ -189,7 +189,7 @@ const chartOptions = computed(() => ({
       style: {
         colors: darkModeStore.isDark ? "#94a3b8" : "#475569",
       },
-      formatter: (val: number) => Math.round(val),
+      formatter: (val: number) => String(Math.round(val)),
     },
     title: {
       text: "Number of Merge Requests",
@@ -200,7 +200,7 @@ const chartOptions = computed(() => ({
   },
   title: {
     text: "Number of Collaborators per Reviewed MR by Project",
-    align: "center",
+    align: "center" as const,
     style: {
       fontSize: "18px",
       color: darkModeStore.isDark ? "#94a3b8" : "#475569",
@@ -215,8 +215,8 @@ const chartOptions = computed(() => ({
     opacity: 1,
   },
   legend: {
-    position: 'bottom',
-    horizontalAlign: 'center',
+    position: 'bottom' as const,
+    horizontalAlign: 'center' as const,
     labels: {
       colors: darkModeStore.isDark ? "#94a3b8" : "#475569",
     },
@@ -297,7 +297,7 @@ const groupedMergeRequests = computed(() => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-gray-800 rounded-2xl shadow-xl">
+  <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="flex flex-col gap-4 mb-6">
       <UserTitle
         :currentUser="currentUser"
@@ -315,9 +315,9 @@ const groupedMergeRequests = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
             ></div>
-            <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap">Show Labels</span>
+            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap">Show Labels</span>
           </label>
         </div>
 
@@ -330,9 +330,9 @@ const groupedMergeRequests = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
             ></div>
-            <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap">Include Private</span>
+            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap">Include Private</span>
           </label>
         </div>
 
@@ -345,16 +345,16 @@ const groupedMergeRequests = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
             ></div>
-            <span class="ms-3 text-sm font-medium text-gray-900 dark:text-gray-300 whitespace-nowrap">Include GitLab Bot</span>
+            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap">Include GitLab Bot</span>
           </label>
         </div>
       </div>
     </div>
 
-    <div class="bg-gray-100/80 dark:bg-gray-700/50 p-4 rounded-xl border border-gray-200 dark:border-gray-600">
-      <p class="text-gray-700 dark:text-gray-300 mb-4">
+    <div class="bg-neutral-100/80 dark:bg-neutral-800/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-700">
+      <p class="text-neutral-700 dark:text-neutral-300 mb-4">
         {{ descriptionText }}
       </p>
 
@@ -369,14 +369,14 @@ const groupedMergeRequests = computed(() => {
     </div>
 
     <!-- Selected Project Details -->
-    <div v-if="selectedProjectData" class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-6">
+    <div v-if="selectedProjectData" class="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-6">
       <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold text-gray-800 dark:text-white">
+        <h3 class="text-lg font-semibold text-neutral-900 dark:text-white">
           {{ selectedProjectData.projectName }}
         </h3>
         <button 
           @click="selectedProject = null"
-          class="p-1 text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+          class="p-1 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
