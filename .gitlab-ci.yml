@@ -9,6 +9,7 @@ pages:
   - pnpm compile:cli
   - pnpm cli:run -u $GITLAB_USERNAME -y $GITLAB_YEAR
   # we compile vue after cli because the CLI outputs json we need
+  - pnpm astro sync
   - pnpm compile:vue
   - pnpm astro:build
   - echo "final assets located at public/"
