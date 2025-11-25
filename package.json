@@ -26,6 +26,7 @@
     "commander": "^14.0.2",
     "countup.js": "^2.9.0",
     "d3-force": "^3.0.0",
+    "echarts": "^6.0.0",
     "figlet": "^1.9.4",
     "flowbite": "^4.0.1",
     "gradient-string": "^3.0.0",
@@ -40,8 +41,10 @@
     "swiper": "^12.0.3",
     "v-network-graph": "^0.9.21",
     "vue": "^3.5.25",
+    "vue-echarts": "^8.0.1",
     "vue-multiselect": "^3.4.0",
     "vue3-apexcharts": "^1.10.0",
+    "vue3-calendar-heatmap": "^2.0.5",
     "vue3-lottie": "^3.3.1",
     "zod": "4.1.13"
   },

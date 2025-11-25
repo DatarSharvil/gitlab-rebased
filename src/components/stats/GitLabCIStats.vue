@@ -182,7 +182,7 @@ const formatDuration = (seconds: number): string => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-800 rounded-2xl shadow-xl">
+  <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="flex flex-col gap-4 mb-6">
       <UserTitle
       :current-user="props.currentUser"

@@ -107,7 +107,7 @@ const topLanguages = computed(() => {
   });
   return Array.from(langMap.entries())
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
+    .slice(0, 6);
 });
 
 const activeDays = computed(() => {
@@ -542,6 +542,13 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-blue-600 via-cyan-500 to-teal-400"
         >
           <div class="text-center">
+            <!-- Merge Request Icon -->
+            <svg class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <circle cx="18" cy="18" r="3" fill="white" stroke="white"/>
+              <circle cx="6" cy="6" r="3" fill="white" stroke="white"/>
+              <path d="M13 6h3a2 2 0 0 1 2 2v7" stroke="white" stroke-linecap="round"/>
+              <path d="M6 9v6" stroke="white" stroke-linecap="round"/>
+            </svg>
             <p class="animate-in text-white/80 text-xl mb-4">This year you shipped</p>
             <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="totalAuthoredMRs">0</div>
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">Merge Requests</p>
@@ -566,18 +573,38 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500"
         >
           <div class="text-center">
+            <!-- Code brackets icon -->
+            <svg class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <polyline points="16 18 22 12 16 6" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="8 6 2 12 8 18" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
             <p class="animate-in text-white/80 text-xl mb-4">Your fingers typed</p>
-            <div class="animate-in flex items-center justify-center gap-4">
+
+            <!-- Green lines visual -->
+            <div class="animate-in flex items-center justify-center gap-4 mb-3">
+              <div class="flex flex-col gap-1">
+                <div class="h-2 bg-green-300 rounded-full" style="width: 120px;"></div>
+                <div class="h-2 bg-green-300 rounded-full" style="width: 140px;"></div>
+                <div class="h-2 bg-green-300 rounded-full" style="width: 100px;"></div>
+                <div class="h-2 bg-green-300 rounded-full" style="width: 130px;"></div>
+              </div>
               <div>
-                <span class="text-green-200 text-xl">+</span>
+                <span class="text-green-200 text-xl font-bold">+</span>
                 <span class="text-6xl md:text-7xl font-black text-white count-up" :data-target="totalLinesAdded">0</span>
               </div>
             </div>
             <p class="animate-in text-2xl text-white/90 mt-2">lines added</p>
-            <div class="animate-in mt-6 flex items-center justify-center gap-4">
+
+            <!-- Red lines visual -->
+            <div class="animate-in mt-6 flex items-center justify-center gap-4 mb-3">
               <div>
-                <span class="text-red-300 text-xl">-</span>
+                <span class="text-red-300 text-xl font-bold">-</span>
                 <span class="text-5xl md:text-6xl font-bold text-white/80 count-up" :data-target="totalLinesDeleted">0</span>
+              </div>
+              <div class="flex flex-col gap-1">
+                <div class="h-2 bg-red-300 rounded-full" style="width: 90px;"></div>
+                <div class="h-2 bg-red-300 rounded-full" style="width: 110px;"></div>
+                <div class="h-2 bg-red-300 rounded-full" style="width: 80px;"></div>
               </div>
             </div>
             <p class="animate-in text-xl text-white/70 mt-2">lines deleted</p>
@@ -595,6 +622,16 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-amber-500 via-orange-500 to-red-500"
         >
           <div class="text-center">
+            <!-- Calendar icon -->
+            <svg class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+              <rect x="7" y="14" width="2" height="2" fill="white"/>
+              <rect x="11" y="14" width="2" height="2" fill="white"/>
+              <rect x="15" y="14" width="2" height="2" fill="white"/>
+            </svg>
             <p class="animate-in text-white/80 text-xl mb-4">You were active on</p>
             <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="activeDays">0</div>
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">days this year</p>
@@ -618,6 +655,13 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-violet-600 via-purple-500 to-fuchsia-500"
         >
           <div class="text-center">
+            <!-- Rocket icon -->
+            <svg class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/>
+              <path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/>
+              <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/>
+              <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>
+            </svg>
             <p class="animate-in text-white/80 text-xl mb-4">Your busiest month was</p>
             <div class="animate-in text-5xl md:text-6xl font-black text-white">{{ busiestMonth.month }}</div>
             <div class="animate-in mt-6 bg-white/10 backdrop-blur rounded-xl p-6 inline-block">
@@ -636,6 +680,13 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-rose-500 via-pink-500 to-purple-500"
         >
           <div class="text-center">
+            <!-- People/team icon -->
+            <svg class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
             <p class="animate-in text-white/80 text-xl mb-4">You collaborated with</p>
             <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="uniqueCollaborators">0</div>
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">amazing developers</p>
@@ -653,6 +704,11 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-cyan-500 via-blue-500 to-indigo-500"
         >
           <div class="text-center">
+            <!-- Folder/project icon -->
+            <svg class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="2" fill="white"/>
+            </svg>
             <p class="animate-in text-white/80 text-xl mb-4">Your #1 project was</p>
             <div class="animate-in text-4xl md:text-5xl font-black text-white break-words max-w-lg">
               {{ mostActiveProject[0] }}
@@ -672,18 +728,23 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-lime-500 via-green-500 to-emerald-500"
         >
           <div class="text-center">
+            <!-- Terminal/code icon -->
+            <svg class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <rect x="2" y="3" width="20" height="18" rx="2"/>
+              <line x1="7" y1="8" x2="7" y2="8"/>
+              <line x1="7" y1="12" x2="7" y2="12"/>
+              <polyline points="9 16 13 16" stroke-linecap="round"/>
+            </svg>
             <p class="animate-in text-white/80 text-xl mb-6">Your top languages</p>
-            <div class="animate-in space-y-4 max-w-md w-full">
+            <div class="animate-in grid grid-cols-2 md:grid-cols-3 gap-4 max-w-3xl w-full px-4">
               <div
                 v-for="(lang, idx) in topLanguages"
                 :key="lang[0]"
-                class="bg-white/10 backdrop-blur rounded-xl p-4 flex items-center gap-4"
+                class="bg-white/10 backdrop-blur rounded-xl p-4 flex flex-col items-center justify-center text-center"
               >
-                <span class="text-3xl font-black text-white/50">{{ idx + 1 }}</span>
-                <div class="flex-1 text-left">
-                  <p class="text-white font-bold text-lg">{{ extensionToLanguage[lang[0]] || lang[0] }}</p>
-                  <p class="text-white/60">{{ lang[1] }} files changed</p>
-                </div>
+                <span class="text-2xl font-black text-white/50 mb-1">#{{ idx + 1 }}</span>
+                <p class="text-white font-bold text-lg mb-1">{{ extensionToLanguage[lang[0]] || lang[0] }}</p>
+                <p class="text-white/60 text-sm">{{ lang[1] }} files</p>
               </div>
             </div>
           </div>
@@ -697,6 +758,12 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-fuchsia-500 via-pink-500 to-rose-500"
         >
           <div class="text-center">
+            <!-- Magnifying glass/search icon -->
+            <svg class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.35-4.35"/>
+              <line x1="9" y1="11" x2="13" y2="11"/>
+            </svg>
             <p class="animate-in text-white/80 text-xl mb-4">You reviewed</p>
             <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="totalReviewedMRs">0</div>
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">merge requests</p>
@@ -716,6 +783,11 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500"
         >
           <div class="text-center">
+            <!-- Checklist/task icon -->
+            <svg class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <path d="M9 11l3 3L22 4"/>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
             <p class="animate-in text-white/80 text-xl mb-6">Beyond code, you managed</p>
             <div class="animate-in grid grid-cols-2 gap-6 max-w-md">
               <div class="bg-white/10 backdrop-blur rounded-xl p-6">
@@ -739,6 +811,11 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-teal-500 via-cyan-500 to-blue-500"
         >
           <div class="text-center">
+            <!-- Clock/timer icon -->
+            <svg class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
             <p class="animate-in text-white/80 text-xl mb-4">Your average MR cycle time</p>
             <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="averageMRCycleTime">0</div>
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">hours</p>
@@ -759,6 +836,18 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-orange-500 via-red-500 to-pink-500"
         >
           <div class="text-center">
+            <!-- Sparkles decoration -->
+            <div class="animate-in flex justify-center gap-4 mb-6">
+              <svg class="w-8 h-8 md:w-10 md:h-10" viewBox="0 0 24 24" fill="white">
+                <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z"/>
+              </svg>
+              <svg class="w-12 h-12 md:w-16 md:h-16" viewBox="0 0 24 24" fill="white">
+                <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z"/>
+              </svg>
+              <svg class="w-8 h-8 md:w-10 md:h-10" viewBox="0 0 24 24" fill="white">
+                <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z"/>
+              </svg>
+            </div>
             <p class="animate-in text-white/80 text-xl mb-4">Your code personality is</p>
             <div class="animate-in text-8xl mb-4">{{ codePersonality.emoji }}</div>
             <div class="animate-in text-5xl md:text-6xl font-black text-white">{{ codePersonality.title }}</div>
@@ -776,6 +865,15 @@ const extensionToLanguage: Record<string, string> = {
           class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400"
         >
           <div class="text-center">
+            <!-- Trophy/achievement icon -->
+            <svg class="animate-in w-20 h-20 md:w-24 md:h-24 mx-auto mb-2" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+              <path d="M4 22h16"/>
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+            </svg>
             <div class="animate-in text-6xl mb-4">🎉</div>
             <h2 class="animate-in text-4xl md:text-5xl font-black text-white mb-4">
               What a year!
