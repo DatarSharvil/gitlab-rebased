@@ -80,7 +80,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 		return "issues";
 	}
 
-	protected getSchema(): z.AnyZodObject {
+	protected getSchema(): z.ZodObject {
 		return issuesSchema;
 	}
 

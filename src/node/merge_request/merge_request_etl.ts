@@ -75,7 +75,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 		return "merge_requests";
 	}
 
-	protected getSchema(): z.AnyZodObject {
+	protected getSchema(): z.ZodObject {
 		return mergeRequestsSchema;
 	}
 
