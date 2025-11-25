@@ -1,95 +1,48 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import MergeRequestSpline from "../components/graphs/MergeRequestSpline.vue";
-import IssueEpicSpline from "../components/graphs/IssueEpicSpline.vue";
-import IssueEpicStats from "../components/stats/IssueEpicStats.vue";
-import WrappedTitle from "../components/WrappedTitle.astro";
+import GitLabWrappedStory from "../components/wrapped/GitLabWrappedStory.vue";
 import { ClientRouter } from "astro:transitions";
 import assignedMergeRequests from "../../tmp/assigned_merge_requests.json";
 import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
 import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
 import issues from "../../tmp/issues.json";
 import epics from "../../tmp/epics.json";
-import MergeRequestStats from "../components/stats/MergeRequestStats.vue";
-import Footer from "../components/Footer.astro";
+import userInfo from "../../tmp/user_info.json";
+import userDetails from "../../tmp/user_details.json";
 import type { z } from "zod";
-import { mergeRequestsSchema } from "../../src/node/merge_request/merge_request_etl";
-import { issuesSchema } from "../../src/node/issues/issue_etl";
-import { epicsSchema } from "../../src/node/epics/epics_etl";
-import IssueCycleTimeAnalytics from "../components/graphs/IssueCycleTimeAnalytics.vue";
-import MergeRequestCycleTimeAnalytics from "../components/graphs/MergeRequestCycleTimeAnalytics.vue";
+import type { mergeRequestsSchema } from "../node/merge_request/merge_request_etl";
+import type { issuesSchema } from "../node/issues/issue_etl";
+import type { epicsSchema } from "../node/epics/epics_etl";
+import type { userInfoSchema } from "../node/user_info/user_etl";
+import type { userDetailsOutputSchema } from "../node/user_info/user_details_etl";
 import NavBar from "../components/NavBar.astro";
+import Footer from "../components/Footer.astro";
+
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
+type UserInfo = z.infer<typeof userInfoSchema>;
+type UserDetails = z.infer<typeof userDetailsOutputSchema>;
 ---
 
-<Layout>
+<Layout title="Your GitLab Wrapped">
   <ClientRouter />
   <div id="container" class="min-h-screen">
     <NavBar currentPage="/" />
 
-    <!-- Hero Section -->
-    <header class="pt-24 pb-12 px-4 sm:px-6 lg:px-8">
-      <div class="max-w-4xl mx-auto">
-        <WrappedTitle />
-        <p class="mt-6 text-center text-lg md:text-xl text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
-          Your year at GitLab, wrapped up nicely. Discover your contributions, collaborations, and impact.
-        </p>
-      </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
-      <!-- Stats Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <MergeRequestStats
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
-          authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-        />
-        <MergeRequestSpline
-          client:only="vue"
-          assignedMRs={assignedMergeRequests as unknown as MergeRequests}
-          authoredMRs={authoredMergeRequests as unknown as MergeRequests}
-          reviewedMRs={reviewedMergeRequests as unknown as MergeRequests}
-        />
-        <IssueEpicStats
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          issues={issues as unknown as Issues}
-          epics={epics as unknown as Epics}
-        />
-        <IssueEpicSpline
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          issues={issues as unknown as Issues}
-          epics={epics as unknown as Epics}
-        />
-        <IssueCycleTimeAnalytics
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          issues={issues as unknown as Issues}
-          epics={epics as unknown as Epics}
-        />
-        <MergeRequestCycleTimeAnalytics
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
-          authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-        />
-      </div>
+    <main class="pt-20">
+      <GitLabWrappedStory
+        client:only="vue"
+        authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+        reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+        assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
+        issues={issues as unknown as Issues}
+        epics={epics as unknown as Epics}
+        userInfo={userInfo as unknown as UserInfo}
+        userDetails={userDetails as unknown as UserDetails}
+        gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
+      />
     </main>
-
-    <Footer />
   </div>
 </Layout>
 

@@ -1,0 +1,853 @@
+<script setup lang="ts">
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
+import { Swiper, SwiperSlide } from "swiper/vue";
+import { EffectCreative, Pagination, Keyboard } from "swiper/modules";
+import type { Swiper as SwiperType } from "swiper";
+import { gsap } from "gsap";
+import "swiper/css";
+import "swiper/css/effect-creative";
+import "swiper/css/pagination";
+
+import { audioManager } from "../../lib/audioManager";
+
+import type { z } from "zod";
+import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
+import type { issuesSchema } from "../../node/issues/issue_etl";
+import type { epicsSchema } from "../../node/epics/epics_etl";
+import type { userInfoSchema } from "../../node/user_info/user_etl";
+import type { userDetailsOutputSchema } from "../../node/user_info/user_details_etl";
+
+type MergeRequests = z.infer<typeof mergeRequestsSchema>;
+type Issues = z.infer<typeof issuesSchema>;
+type Epics = z.infer<typeof epicsSchema>;
+type UserInfo = z.infer<typeof userInfoSchema>;
+type UserDetails = z.infer<typeof userDetailsOutputSchema>;
+
+const props = defineProps<{
+  authoredMergeRequests: MergeRequests;
+  reviewedMergeRequests: MergeRequests;
+  assignedMergeRequests: MergeRequests;
+  issues: Issues;
+  epics: Epics;
+  userInfo: UserInfo;
+  userDetails: UserDetails;
+  gitlabYear: string;
+}>();
+
+const swiperRef = ref<SwiperType | null>(null);
+const activeIndex = ref(0);
+const isPlaying = ref(false);
+const showMusicPrompt = ref(true);
+const progress = ref(0);
+const autoAdvanceInterval = ref<ReturnType<typeof setInterval> | null>(null);
+
+// Sync state with global audio manager
+const syncInterval = ref<ReturnType<typeof setInterval> | null>(null);
+
+const toggleMusic = () => {
+  isPlaying.value = audioManager.toggle();
+  showMusicPrompt.value = false;
+};
+
+// Computed stats
+const totalAuthoredMRs = computed(() =>
+  props.authoredMergeRequests.publicMergeRequests.length +
+  props.authoredMergeRequests.privateMergeRequests.length
+);
+
+const totalReviewedMRs = computed(() =>
+  props.reviewedMergeRequests.publicMergeRequests.length +
+  props.reviewedMergeRequests.privateMergeRequests.length
+);
+
+const totalIssues = computed(() =>
+  props.issues.publicIssues.length + props.issues.privateIssues.length
+);
+
+const totalEpics = computed(() =>
+  props.epics.publicEpics.length + props.epics.privateEpics.length
+);
+
+const totalLinesAdded = computed(() =>
+  props.authoredMergeRequests.publicMergeRequests.reduce((sum, mr) => sum + mr.totalLinesAdded, 0)
+);
+
+const totalLinesDeleted = computed(() =>
+  props.authoredMergeRequests.publicMergeRequests.reduce((sum, mr) => sum + mr.totalLinesDeleted, 0)
+);
+
+const uniqueProjects = computed(() => {
+  const projects = new Set<string>();
+  props.authoredMergeRequests.publicMergeRequests.forEach(mr => projects.add(mr.projectName));
+  props.reviewedMergeRequests.publicMergeRequests.forEach(mr => projects.add(mr.projectName));
+  return projects.size;
+});
+
+const uniqueCollaborators = computed(() => {
+  const collaborators = new Set<string>();
+  props.authoredMergeRequests.publicMergeRequests.forEach(mr => {
+    mr.reviewerUsernames.forEach(u => collaborators.add(u));
+    mr.commitCounts.forEach(c => collaborators.add(c.author));
+  });
+  props.reviewedMergeRequests.publicMergeRequests.forEach(mr => {
+    collaborators.add(mr.authorUsername);
+  });
+  collaborators.delete(props.userInfo.username);
+  collaborators.delete("gitlab-bot");
+  return collaborators.size;
+});
+
+const topLanguages = computed(() => {
+  const langMap = new Map<string, number>();
+  props.authoredMergeRequests.publicMergeRequests.forEach(mr => {
+    mr.fileTypeCounts.forEach(ft => {
+      const ext = ft.extension || "other";
+      langMap.set(ext, (langMap.get(ext) || 0) + ft.count);
+    });
+  });
+  return Array.from(langMap.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5);
+});
+
+const activeDays = computed(() => {
+  const days = new Set<string>();
+  props.authoredMergeRequests.publicMergeRequests.forEach(mr => {
+    if (mr.mergedAt) days.add(mr.mergedAt.split("T")[0]);
+  });
+  props.reviewedMergeRequests.publicMergeRequests.forEach(mr => {
+    if (mr.mergedAt) days.add(mr.mergedAt.split("T")[0]);
+  });
+  return days.size;
+});
+
+const busiestMonth = computed(() => {
+  const monthMap = new Map<string, number>();
+  props.authoredMergeRequests.publicMergeRequests.forEach(mr => {
+    if (mr.mergedAt) {
+      const month = mr.mergedAt.substring(0, 7);
+      monthMap.set(month, (monthMap.get(month) || 0) + 1);
+    }
+  });
+  const sorted = Array.from(monthMap.entries()).sort((a, b) => b[1] - a[1]);
+  if (sorted.length === 0) return { month: "N/A", count: 0 };
+  const [month, count] = sorted[0];
+  const date = new Date(month + "-01");
+  return {
+    month: date.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
+    count
+  };
+});
+
+const averageMRCycleTime = computed(() => {
+  const mrs = props.authoredMergeRequests.publicMergeRequests.filter(mr => mr.reviewDurationSeconds > 0);
+  if (mrs.length === 0) return 0;
+  const total = mrs.reduce((sum, mr) => sum + mr.reviewDurationSeconds, 0);
+  return Math.round(total / mrs.length / 3600); // Convert to hours
+});
+
+const mostActiveProject = computed(() => {
+  const projectMap = new Map<string, number>();
+  props.authoredMergeRequests.publicMergeRequests.forEach(mr => {
+    projectMap.set(mr.projectName, (projectMap.get(mr.projectName) || 0) + 1);
+  });
+  const sorted = Array.from(projectMap.entries()).sort((a, b) => b[1] - a[1]);
+  return sorted[0] || ["N/A", 0];
+});
+
+const totalComments = computed(() => {
+  let count = 0;
+  props.reviewedMergeRequests.publicMergeRequests.forEach(mr => {
+    mr.commentCounts.forEach(c => {
+      if (c.author === props.userInfo.username) count += c.numberOfComments;
+    });
+  });
+  return count;
+});
+
+const codePersonality = computed(() => {
+  const authored = totalAuthoredMRs.value;
+  const reviewed = totalReviewedMRs.value;
+  const ratio = reviewed / (authored || 1);
+
+  if (ratio > 2) return { title: "The Guardian", emoji: "🛡️", desc: "You review more than you write. Quality is your middle name." };
+  if (ratio > 1) return { title: "The Mentor", emoji: "🎓", desc: "Balanced between creating and guiding. A true team player." };
+  if (authored > 100) return { title: "The Machine", emoji: "🤖", desc: "Unstoppable productivity. Code flows through your veins." };
+  if (totalLinesAdded.value > totalLinesDeleted.value * 2) return { title: "The Builder", emoji: "🏗️", desc: "You add more than you remove. Creating new worlds." };
+  if (totalLinesDeleted.value > totalLinesAdded.value) return { title: "The Refactorer", emoji: "✨", desc: "Less is more. You make code better by making it smaller." };
+  return { title: "The Artisan", emoji: "🎨", desc: "Balanced and thoughtful. Every line has purpose." };
+});
+
+// Slide definitions
+const slides = computed(() => [
+  {
+    id: "intro",
+    gradient: "from-purple-600 via-pink-500 to-orange-400",
+    content: "intro"
+  },
+  {
+    id: "total-mrs",
+    gradient: "from-blue-600 via-cyan-500 to-teal-400",
+    content: "total-mrs"
+  },
+  {
+    id: "lines-of-code",
+    gradient: "from-green-500 via-emerald-500 to-teal-500",
+    content: "lines-of-code"
+  },
+  {
+    id: "active-days",
+    gradient: "from-amber-500 via-orange-500 to-red-500",
+    content: "active-days"
+  },
+  {
+    id: "busiest-month",
+    gradient: "from-violet-600 via-purple-500 to-fuchsia-500",
+    content: "busiest-month"
+  },
+  {
+    id: "collaborators",
+    gradient: "from-rose-500 via-pink-500 to-purple-500",
+    content: "collaborators"
+  },
+  {
+    id: "top-project",
+    gradient: "from-cyan-500 via-blue-500 to-indigo-500",
+    content: "top-project"
+  },
+  {
+    id: "languages",
+    gradient: "from-lime-500 via-green-500 to-emerald-500",
+    content: "languages"
+  },
+  {
+    id: "code-reviews",
+    gradient: "from-fuchsia-500 via-pink-500 to-rose-500",
+    content: "code-reviews"
+  },
+  {
+    id: "issues-epics",
+    gradient: "from-indigo-500 via-purple-500 to-pink-500",
+    content: "issues-epics"
+  },
+  {
+    id: "cycle-time",
+    gradient: "from-teal-500 via-cyan-500 to-blue-500",
+    content: "cycle-time"
+  },
+  {
+    id: "personality",
+    gradient: "from-orange-500 via-red-500 to-pink-500",
+    content: "personality"
+  },
+  {
+    id: "outro",
+    gradient: "from-purple-600 via-pink-500 to-orange-400",
+    content: "outro"
+  }
+]);
+
+const onSwiper = (swiper: SwiperType) => {
+  swiperRef.value = swiper;
+};
+
+const onSlideChange = (swiper: SwiperType) => {
+  activeIndex.value = swiper.activeIndex;
+  progress.value = 0;
+  animateSlide(swiper.activeIndex);
+};
+
+const animateSlide = (index: number) => {
+  const slideEl = document.querySelector(`[data-slide-index="${index}"]`);
+  if (!slideEl) return;
+
+  // Reset and animate elements
+  const animatedEls = slideEl.querySelectorAll(".animate-in");
+  gsap.set(animatedEls, { opacity: 0, y: 30 });
+  gsap.to(animatedEls, {
+    opacity: 1,
+    y: 0,
+    duration: 0.6,
+    stagger: 0.15,
+    ease: "power2.out"
+  });
+
+  // Animate numbers
+  const numberEls = slideEl.querySelectorAll(".count-up");
+  numberEls.forEach(el => {
+    const target = parseInt(el.getAttribute("data-target") || "0");
+    gsap.fromTo(el,
+      { textContent: 0 },
+      {
+        textContent: target,
+        duration: 1.5,
+        ease: "power2.out",
+        snap: { textContent: 1 },
+        onUpdate: function() {
+          el.textContent = Math.round(Number(el.textContent)).toLocaleString();
+        }
+      }
+    );
+  });
+};
+
+const startExperience = () => {
+  showMusicPrompt.value = false;
+  audioManager.start();
+  isPlaying.value = true;
+  animateSlide(0);
+};
+
+const skipMusic = () => {
+  showMusicPrompt.value = false;
+  audioManager.savePreference(false);
+  animateSlide(0);
+};
+
+const goToSlide = (index: number) => {
+  swiperRef.value?.slideTo(index);
+};
+
+const nextSlide = () => {
+  swiperRef.value?.slideNext();
+};
+
+const prevSlide = () => {
+  swiperRef.value?.slidePrev();
+};
+
+// Progress bar auto-advance (optional - can be disabled)
+// const SLIDE_DURATION = 8000; // 8 seconds per slide
+
+watch(activeIndex, () => {
+  if (autoAdvanceInterval.value) {
+    clearInterval(autoAdvanceInterval.value);
+  }
+  progress.value = 0;
+
+  // Auto-advance disabled by default - uncomment to enable
+  // autoAdvanceInterval.value = setInterval(() => {
+  //   progress.value += 100 / (SLIDE_DURATION / 100);
+  //   if (progress.value >= 100) {
+  //     nextSlide();
+  //   }
+  // }, 100);
+});
+
+onMounted(() => {
+  // Check if user has a saved music preference
+  const savedPref = audioManager.loadPreference();
+
+  if (savedPref === true) {
+    // User previously enabled music - auto-start and skip prompt
+    showMusicPrompt.value = false;
+    if (!audioManager.isPlaying) {
+      audioManager.start();
+    }
+    isPlaying.value = true;
+    animateSlide(0);
+  } else if (savedPref === false) {
+    // User previously disabled music - skip prompt but don't play
+    showMusicPrompt.value = false;
+    animateSlide(0);
+  }
+  // If savedPref is null, show the prompt (first visit)
+
+  // Sync local state with global audio manager
+  syncInterval.value = setInterval(() => {
+    isPlaying.value = audioManager.isPlaying;
+  }, 500);
+});
+
+onUnmounted(() => {
+  // Don't stop the music when leaving - let it persist across pages
+  if (syncInterval.value) {
+    clearInterval(syncInterval.value);
+  }
+  if (autoAdvanceInterval.value) {
+    clearInterval(autoAdvanceInterval.value);
+  }
+});
+
+const formatNumber = (n: number) => n.toLocaleString();
+
+const extensionToLanguage: Record<string, string> = {
+  ".ts": "TypeScript",
+  ".js": "JavaScript",
+  ".vue": "Vue",
+  ".py": "Python",
+  ".rb": "Ruby",
+  ".go": "Go",
+  ".rs": "Rust",
+  ".java": "Java",
+  ".md": "Markdown",
+  ".json": "JSON",
+  ".yaml": "YAML",
+  ".yml": "YAML",
+  ".css": "CSS",
+  ".scss": "SCSS",
+  ".html": "HTML",
+  ".sh": "Shell",
+  ".sql": "SQL",
+};
+</script>
+
+<template>
+  <!-- Music Prompt Modal -->
+  <Transition name="fade">
+    <div v-if="showMusicPrompt" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+      <div class="bg-neutral-900 rounded-2xl p-8 max-w-md mx-4 text-center border border-neutral-700">
+        <div class="text-6xl mb-4">🎵</div>
+        <h2 class="text-2xl font-bold text-white mb-2">Ready for your Wrapped?</h2>
+        <p class="text-neutral-400 mb-6">This experience is best with sound. Enable 8-bit music?</p>
+        <div class="flex gap-3 justify-center">
+          <button
+            @click="startExperience"
+            class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full font-semibold hover:scale-105 transition-transform"
+          >
+            🔊 Yes, let's go!
+          </button>
+          <button
+            @click="skipMusic"
+            class="px-6 py-3 bg-neutral-700 text-white rounded-full font-semibold hover:bg-neutral-600 transition-colors"
+          >
+            🔇 No thanks
+          </button>
+        </div>
+      </div>
+    </div>
+  </Transition>
+
+  <div class="wrapped-container h-screen w-full overflow-hidden bg-black relative">
+    <!-- Progress indicators -->
+    <div class="absolute top-4 left-4 right-4 z-30 flex gap-1">
+      <div
+        v-for="(slide, idx) in slides"
+        :key="slide.id"
+        class="h-1 flex-1 rounded-full bg-white/30 overflow-hidden cursor-pointer"
+        @click="goToSlide(idx)"
+      >
+        <div
+          class="h-full bg-white transition-all duration-300"
+          :style="{
+            width: idx < activeIndex ? '100%' : idx === activeIndex ? `${progress}%` : '0%'
+          }"
+        />
+      </div>
+    </div>
+
+    <!-- Music toggle -->
+    <button
+      @click="toggleMusic"
+      class="absolute top-12 right-4 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-colors"
+    >
+      <span v-if="isPlaying" class="text-xl">🔊</span>
+      <span v-else class="text-xl">🔇</span>
+    </button>
+
+    <!-- Navigation arrows -->
+    <button
+      v-if="activeIndex > 0"
+      @click="prevSlide"
+      class="absolute left-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-colors"
+    >
+      <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+      </svg>
+    </button>
+    <button
+      v-if="activeIndex < slides.length - 1"
+      @click="nextSlide"
+      class="absolute right-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-colors"
+    >
+      <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+      </svg>
+    </button>
+
+    <!-- Swiper -->
+    <Swiper
+      :modules="[EffectCreative, Pagination, Keyboard]"
+      :effect="'creative'"
+      :creative-effect="{
+        prev: { shadow: true, translate: ['-20%', 0, -1] },
+        next: { translate: ['100%', 0, 0] }
+      }"
+      :keyboard="{ enabled: true }"
+      :grab-cursor="true"
+      class="h-full w-full"
+      @swiper="onSwiper"
+      @slideChange="onSlideChange"
+    >
+      <!-- Slide 1: Intro -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="0"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400"
+        >
+          <div class="text-center">
+            <h1 class="animate-in flex flex-col items-center gap-1">
+              <!-- GitLab text -->
+              <span class="text-5xl md:text-7xl font-black tracking-tight text-white">
+                GitLab
+              </span>
+
+              <!-- Wrapped + Tanuki + Year -->
+              <div class="flex items-center gap-2 md:gap-4">
+                <span class="text-5xl md:text-7xl font-black tracking-tight text-white">
+                  Wrapped
+                </span>
+
+                <!-- Floating Tanuki icon -->
+                <svg class="tanuki-icon w-12 h-12 md:w-16 md:h-16" viewBox="0 0 32 32" fill="none">
+                  <path d="M16 28.896L21.254 17.17H10.746L16 28.896Z" fill="#FC6D26"/>
+                  <path d="M16 28.896L10.746 17.17H3.454L16 28.896Z" fill="#E24329"/>
+                  <path d="M3.454 17.17L1.308 23.775C1.103 24.406 1.32 25.105 1.864 25.501L16 28.896L3.454 17.17Z" fill="#FCA326"/>
+                  <path d="M3.454 17.17H10.746L7.508 7.209C7.288 6.53 6.324 6.53 6.104 7.209L3.454 17.17Z" fill="#E24329"/>
+                  <path d="M16 28.896L21.254 17.17H28.546L16 28.896Z" fill="#E24329"/>
+                  <path d="M28.546 17.17L30.692 23.775C30.897 24.406 30.68 25.105 30.136 25.501L16 28.896L28.546 17.17Z" fill="#FCA326"/>
+                  <path d="M28.546 17.17H21.254L24.492 7.209C24.712 6.53 25.676 6.53 25.896 7.209L28.546 17.17Z" fill="#E24329"/>
+                </svg>
+
+                <!-- Year -->
+                <span class="text-5xl md:text-7xl font-black tracking-tight tabular-nums text-white">
+                  {{ gitlabYear }}
+                </span>
+              </div>
+            </h1>
+
+            <!-- Decorative line -->
+            <div class="animate-in mt-6 w-32 h-1 rounded-full bg-white/50 mx-auto"></div>
+
+            <div class="animate-in mt-8 flex items-center gap-3 justify-center">
+              <img
+                :src="userInfo.avatarUrl"
+                :alt="userInfo.name"
+                class="w-16 h-16 rounded-full border-4 border-white/50"
+              />
+              <div class="text-left">
+                <p class="text-white font-bold text-xl">{{ userInfo.name }}</p>
+                <p class="text-white/70">@{{ userInfo.username }}</p>
+              </div>
+            </div>
+            <p class="animate-in mt-8 text-white/60 text-sm">Tap or swipe to continue →</p>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 2: Total MRs -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="1"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-blue-600 via-cyan-500 to-teal-400"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-4">This year you shipped</p>
+            <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="totalAuthoredMRs">0</div>
+            <p class="animate-in text-3xl text-white/90 font-semibold mt-2">Merge Requests</p>
+            <div class="animate-in mt-8 grid grid-cols-2 gap-6 max-w-md">
+              <div class="bg-white/10 backdrop-blur rounded-xl p-4">
+                <div class="text-4xl font-bold text-white count-up" :data-target="totalReviewedMRs">0</div>
+                <p class="text-white/70">Reviews given</p>
+              </div>
+              <div class="bg-white/10 backdrop-blur rounded-xl p-4">
+                <div class="text-4xl font-bold text-white count-up" :data-target="uniqueProjects">0</div>
+                <p class="text-white/70">Projects</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 3: Lines of Code -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="2"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-4">Your fingers typed</p>
+            <div class="animate-in flex items-center justify-center gap-4">
+              <div>
+                <span class="text-green-200 text-xl">+</span>
+                <span class="text-6xl md:text-7xl font-black text-white count-up" :data-target="totalLinesAdded">0</span>
+              </div>
+            </div>
+            <p class="animate-in text-2xl text-white/90 mt-2">lines added</p>
+            <div class="animate-in mt-6 flex items-center justify-center gap-4">
+              <div>
+                <span class="text-red-300 text-xl">-</span>
+                <span class="text-5xl md:text-6xl font-bold text-white/80 count-up" :data-target="totalLinesDeleted">0</span>
+              </div>
+            </div>
+            <p class="animate-in text-xl text-white/70 mt-2">lines deleted</p>
+            <p class="animate-in mt-8 text-white/60 text-lg">
+              Net impact: <span class="font-bold text-white">{{ formatNumber(totalLinesAdded - totalLinesDeleted) }}</span> lines
+            </p>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 4: Active Days -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="3"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-amber-500 via-orange-500 to-red-500"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-4">You were active on</p>
+            <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="activeDays">0</div>
+            <p class="animate-in text-3xl text-white/90 font-semibold mt-2">days this year</p>
+            <p class="animate-in mt-6 text-white/70 text-xl">
+              That's {{ Math.round(activeDays / 365 * 100) }}% of the year!
+            </p>
+            <div class="animate-in mt-8 w-full max-w-md h-4 bg-white/20 rounded-full overflow-hidden">
+              <div
+                class="h-full bg-white rounded-full transition-all duration-1000"
+                :style="{ width: `${Math.round(activeDays / 365 * 100)}%` }"
+              />
+            </div>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 5: Busiest Month -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="4"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-violet-600 via-purple-500 to-fuchsia-500"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-4">Your busiest month was</p>
+            <div class="animate-in text-5xl md:text-6xl font-black text-white">{{ busiestMonth.month }}</div>
+            <div class="animate-in mt-6 bg-white/10 backdrop-blur rounded-xl p-6 inline-block">
+              <div class="text-6xl font-bold text-white count-up" :data-target="busiestMonth.count">0</div>
+              <p class="text-white/70 mt-2">merge requests shipped</p>
+            </div>
+            <p class="animate-in mt-8 text-white/60 text-lg">🔥 You were on fire!</p>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 6: Collaborators -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="5"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-rose-500 via-pink-500 to-purple-500"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-4">You collaborated with</p>
+            <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="uniqueCollaborators">0</div>
+            <p class="animate-in text-3xl text-white/90 font-semibold mt-2">amazing developers</p>
+            <p class="animate-in mt-8 text-white/60 text-lg">
+              Through code reviews, commits, and teamwork! 🤝
+            </p>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 7: Top Project -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="6"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-cyan-500 via-blue-500 to-indigo-500"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-4">Your #1 project was</p>
+            <div class="animate-in text-4xl md:text-5xl font-black text-white break-words max-w-lg">
+              {{ mostActiveProject[0] }}
+            </div>
+            <div class="animate-in mt-8 bg-white/10 backdrop-blur rounded-xl p-6 inline-block">
+              <div class="text-6xl font-bold text-white count-up" :data-target="mostActiveProject[1]">0</div>
+              <p class="text-white/70 mt-2">merge requests</p>
+            </div>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 8: Languages -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="7"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-lime-500 via-green-500 to-emerald-500"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-6">Your top languages</p>
+            <div class="animate-in space-y-4 max-w-md w-full">
+              <div
+                v-for="(lang, idx) in topLanguages"
+                :key="lang[0]"
+                class="bg-white/10 backdrop-blur rounded-xl p-4 flex items-center gap-4"
+              >
+                <span class="text-3xl font-black text-white/50">{{ idx + 1 }}</span>
+                <div class="flex-1 text-left">
+                  <p class="text-white font-bold text-lg">{{ extensionToLanguage[lang[0]] || lang[0] }}</p>
+                  <p class="text-white/60">{{ lang[1] }} files changed</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 9: Code Reviews -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="8"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-fuchsia-500 via-pink-500 to-rose-500"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-4">You reviewed</p>
+            <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="totalReviewedMRs">0</div>
+            <p class="animate-in text-3xl text-white/90 font-semibold mt-2">merge requests</p>
+            <div class="animate-in mt-8 bg-white/10 backdrop-blur rounded-xl p-6 inline-block">
+              <div class="text-4xl font-bold text-white count-up" :data-target="totalComments">0</div>
+              <p class="text-white/70 mt-2">comments left</p>
+            </div>
+            <p class="animate-in mt-6 text-white/60 text-lg">Helping teammates ship better code! 💪</p>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 10: Issues & Epics -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="9"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-6">Beyond code, you managed</p>
+            <div class="animate-in grid grid-cols-2 gap-6 max-w-md">
+              <div class="bg-white/10 backdrop-blur rounded-xl p-6">
+                <div class="text-5xl md:text-6xl font-bold text-white count-up" :data-target="totalIssues">0</div>
+                <p class="text-white/70 mt-2">Issues</p>
+              </div>
+              <div class="bg-white/10 backdrop-blur rounded-xl p-6">
+                <div class="text-5xl md:text-6xl font-bold text-white count-up" :data-target="totalEpics">0</div>
+                <p class="text-white/70 mt-2">Epics</p>
+              </div>
+            </div>
+            <p class="animate-in mt-8 text-white/60 text-lg">Planning and tracking the big picture! 🎯</p>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 11: Cycle Time -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="10"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-teal-500 via-cyan-500 to-blue-500"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-4">Your average MR cycle time</p>
+            <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="averageMRCycleTime">0</div>
+            <p class="animate-in text-3xl text-white/90 font-semibold mt-2">hours</p>
+            <p class="animate-in mt-6 text-white/70 text-lg">
+              From opening to merging ⚡
+            </p>
+            <p class="animate-in mt-4 text-white/50 text-sm">
+              (Based on {{ props.authoredMergeRequests.publicMergeRequests.filter(mr => mr.reviewDurationSeconds > 0).length }} merged MRs)
+            </p>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 12: Personality -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="11"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-orange-500 via-red-500 to-pink-500"
+        >
+          <div class="text-center">
+            <p class="animate-in text-white/80 text-xl mb-4">Your code personality is</p>
+            <div class="animate-in text-8xl mb-4">{{ codePersonality.emoji }}</div>
+            <div class="animate-in text-5xl md:text-6xl font-black text-white">{{ codePersonality.title }}</div>
+            <p class="animate-in mt-6 text-white/80 text-xl max-w-md">
+              {{ codePersonality.desc }}
+            </p>
+          </div>
+        </div>
+      </SwiperSlide>
+
+      <!-- Slide 13: Outro -->
+      <SwiperSlide>
+        <div
+          :data-slide-index="12"
+          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400"
+        >
+          <div class="text-center">
+            <div class="animate-in text-6xl mb-4">🎉</div>
+            <h2 class="animate-in text-4xl md:text-5xl font-black text-white mb-4">
+              What a year!
+            </h2>
+            <p class="animate-in text-xl text-white/80 max-w-md">
+              Thanks for being an amazing contributor. Here's to an even more impactful {{ parseInt(gitlabYear) + 1 }}!
+            </p>
+            <div class="animate-in mt-8">
+              <a
+                href="/overview"
+                class="inline-block px-8 py-4 bg-white text-purple-600 rounded-full font-bold text-lg hover:scale-105 transition-transform"
+              >
+                Explore Full Dashboard →
+              </a>
+            </div>
+            <p class="animate-in mt-8 text-white/50 text-sm">
+              GitLab Wrapped {{ gitlabYear }} • @{{ userInfo.username }}
+            </p>
+          </div>
+        </div>
+      </SwiperSlide>
+    </Swiper>
+
+    <!-- Tap zones for mobile -->
+    <div class="absolute inset-0 z-20 flex pointer-events-none">
+      <div class="w-1/3 h-full pointer-events-auto" @click="prevSlide" />
+      <div class="w-1/3 h-full" />
+      <div class="w-1/3 h-full pointer-events-auto" @click="nextSlide" />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.wrapped-container {
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+:deep(.swiper) {
+  width: 100%;
+  height: 100%;
+}
+
+:deep(.swiper-slide) {
+  overflow: hidden;
+}
+
+/* Floating Tanuki animation */
+.tanuki-icon {
+  animation: float 2.5s ease-in-out infinite;
+  filter: drop-shadow(0 4px 12px rgba(255, 255, 255, 0.3));
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-6px) rotate(2deg);
+  }
+  75% {
+    transform: translateY(-6px) rotate(-2deg);
+  }
+}
+</style>
