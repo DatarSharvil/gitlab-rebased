@@ -2,7 +2,12 @@
 
 > Your year year at GitLab, wrapped up nicely!
 
-![GitLab Wrapped](./docs/wrapped_preview.png){width=800}
+![GitLab Wrapped](./docs/wrapped_preview.png){width=1000}
+
+<p align="center">
+<img src="./docs/wrapped_1.png" width="325" alt="GitLab Wrapped">
+<img src="./docs/wrapped_2.png" width="325" alt="GitLab Wrapped">
+</p>
 
 GitLab Wrapped is an easy way to export and visualize your year at GitLab. To see it in action, check out https://michaelangelorivera.gitlab.io/gitlab-wrapped. 
 
