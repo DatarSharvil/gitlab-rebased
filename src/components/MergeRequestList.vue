@@ -2,7 +2,7 @@
   <div class="border border-neutral-200 dark:border-neutral-800">
     <details class="group [&_summary::-webkit-details-marker]:hidden" @toggle="handleToggle">
       <summary
-        class="flex items-center justify-between p-2 sm:p-3 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
+        class="flex items-center justify-between p-2 sm:p-3 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-inset transition-all duration-200"
       >
         <div class="flex items-center min-w-0">
           <span class="font-bold dark:text-white truncate text-sm sm:text-base">{{ title }}</span>
@@ -28,7 +28,7 @@
         <div
           v-for="mr in mergeRequests"
           :key="mr.webUrl"
-          class="p-3 sm:p-4 bg-white dark:bg-neutral-800 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
+          class="p-3 sm:p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
         >
           <div class="flex flex-col gap-2 sm:gap-3">
             <a

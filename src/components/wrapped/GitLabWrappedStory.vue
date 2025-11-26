@@ -396,20 +396,20 @@ const extensionToLanguage: Record<string, string> = {
   <!-- Music Prompt Modal -->
   <Transition name="fade">
     <div v-if="showMusicPrompt" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-      <div class="bg-neutral-900 rounded-2xl p-8 max-w-md mx-4 text-center border border-neutral-700">
+      <div class="bg-neutral-900 rounded-2xl p-8 max-w-md mx-4 text-center border border-neutral-800">
         <div class="text-6xl mb-4">🎵</div>
         <h2 class="text-2xl font-bold text-white mb-2">Ready for your Wrapped?</h2>
         <p class="text-neutral-400 mb-6">This experience is best with sound. Enable 8-bit music?</p>
         <div class="flex gap-3 justify-center">
           <button
             @click="startExperience"
-            class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full font-semibold hover:scale-105 transition-transform"
+            class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full font-semibold hover:scale-105 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-neutral-900 transition-all duration-200"
           >
             🔊 Yes, let's go!
           </button>
           <button
             @click="skipMusic"
-            class="px-6 py-3 bg-neutral-700 text-white rounded-full font-semibold hover:bg-neutral-600 transition-colors"
+            class="px-6 py-3 bg-neutral-700 text-white rounded-full font-semibold hover:bg-neutral-600 focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 focus:ring-offset-neutral-900 transition-all duration-200"
           >
             🔇 No thanks
           </button>
@@ -439,7 +439,7 @@ const extensionToLanguage: Record<string, string> = {
     <!-- Music toggle -->
     <button
       @click="toggleMusic"
-      class="absolute top-12 right-4 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-colors"
+      class="absolute top-12 right-4 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
     >
       <span v-if="isPlaying" class="text-xl">🔊</span>
       <span v-else class="text-xl">🔇</span>
@@ -449,7 +449,7 @@ const extensionToLanguage: Record<string, string> = {
     <button
       v-if="activeIndex > 0"
       @click="prevSlide"
-      class="absolute left-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-colors"
+      class="absolute left-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
     >
       <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
@@ -458,7 +458,7 @@ const extensionToLanguage: Record<string, string> = {
     <button
       v-if="activeIndex < slides.length - 1"
       @click="nextSlide"
-      class="absolute right-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 transition-colors"
+      class="absolute right-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
     >
       <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />

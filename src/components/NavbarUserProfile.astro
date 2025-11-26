@@ -6,7 +6,7 @@ import { formatAvatarUrl } from "../shared/handleAvatarUrl";
 <div class="relative">
   <button
     id="user-menu-button"
-    class="flex items-center gap-2 px-3 py-2 rounded-full text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-all duration-200"
+    class="flex items-center gap-2 px-3 py-2 rounded-full text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
     type="button"
     aria-expanded="false"
     aria-haspopup="true"
@@ -28,7 +28,7 @@ import { formatAvatarUrl } from "../shared/handleAvatarUrl";
   <!-- Dropdown menu -->
   <div
     id="user-dropdown"
-    class="hidden absolute right-0 top-full mt-2 w-72 bg-white dark:bg-neutral-950 rounded-gl-xl shadow-gl-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden z-50"
+    class="hidden absolute right-0 top-full mt-2 w-full sm:w-72 max-w-[90vw] bg-white dark:bg-neutral-950 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden z-50 transition-all duration-200"
   >
     <!-- User info header -->
     <div class="p-4 bg-gradient-to-br from-blue-500/5 to-purple-500/5 dark:from-blue-500/10 dark:to-purple-500/10 border-b border-neutral-200 dark:border-neutral-800">

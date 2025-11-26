@@ -623,7 +623,7 @@ const epicWithMostComments = computed(() => {
           <button
             @click="itemType = 'issues'"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'issues'
                 ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
@@ -634,7 +634,7 @@ const epicWithMostComments = computed(() => {
           <button
             @click="itemType = 'epics'"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'epics'
                 ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
@@ -649,7 +649,7 @@ const epicWithMostComments = computed(() => {
           <button
             @click="viewMode = 'monthly'"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               viewMode === 'monthly'
                 ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
@@ -660,7 +660,7 @@ const epicWithMostComments = computed(() => {
           <button
             @click="viewMode = 'milestone'"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               viewMode === 'milestone'
                 ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
@@ -671,7 +671,7 @@ const epicWithMostComments = computed(() => {
           <button
             @click="viewMode = 'weight'"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               viewMode === 'weight'
                 ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
@@ -686,9 +686,9 @@ const epicWithMostComments = computed(() => {
           <button
             @click="metricMode = 'count'"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               metricMode === 'count'
-                ? 'bg-green-500 text-white'
+                ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
@@ -697,9 +697,9 @@ const epicWithMostComments = computed(() => {
           <button
             @click="metricMode = 'lines'"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               metricMode === 'lines'
-                ? 'bg-green-500 text-white'
+                ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
@@ -716,7 +716,7 @@ const epicWithMostComments = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
             ></div>
             <span
               class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
@@ -734,7 +734,7 @@ const epicWithMostComments = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
             ></div>
             <span
               class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"

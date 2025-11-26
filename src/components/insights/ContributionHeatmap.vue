@@ -149,8 +149,16 @@ onMounted(() => {
 
     <div class="heatmap-container overflow-x-auto pb-4">
       <div class="min-w-[800px]">
+        <!-- Skeleton loader -->
+        <div v-if="!isVisible" class="animate-pulse">
+          <div class="flex gap-1">
+            <div v-for="week in 53" :key="week" class="flex flex-col gap-1">
+              <div v-for="day in 7" :key="day" class="w-3 h-3 rounded-sm bg-neutral-200 dark:bg-neutral-800"></div>
+            </div>
+          </div>
+        </div>
         <CalendarHeatmap
-          v-if="isVisible"
+          v-else
           :values="contributionData"
           :end-date="endDate"
           :range-color="colorRange"

@@ -38,7 +38,7 @@ onUnmounted(() => {
 <template>
   <button
     @click="toggleMusic"
-    class="p-2 rounded-full bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 transition-colors"
+    class="p-2 rounded-full bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
     :title="isPlaying ? 'Mute music' : 'Play music'"
     aria-label="Toggle music"
   >

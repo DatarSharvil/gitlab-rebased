@@ -341,9 +341,9 @@ const longestCycleTimeItem = computed(() => {
            <button
             @click="itemType = 'authored'"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'authored'
-                ? 'bg-purple-500 text-white'
+                ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
@@ -352,9 +352,9 @@ const longestCycleTimeItem = computed(() => {
           <button
             @click="itemType = 'assigned'"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'assigned'
-                ? 'bg-purple-500 text-white'
+                ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
@@ -363,9 +363,9 @@ const longestCycleTimeItem = computed(() => {
           <button
             @click="itemType = 'reviewed'"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'reviewed'
-                ? 'bg-purple-500 text-white'
+                ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >
@@ -380,9 +380,9 @@ const longestCycleTimeItem = computed(() => {
             :key="unit"
             @click="timeUnit = unit"
             :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap',
+              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               timeUnit === unit
-                ? 'bg-orange-500 text-white'
+                ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
           >

@@ -287,7 +287,7 @@ const groupedItems = computed(() => {
               :key="type"
               @click="selectedItemType = type as 'issues' | 'epics'"
               :class="[
-                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap',
+                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
                 selectedItemType === type
                   ? 'bg-blue-500 text-white shadow-sm'
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
@@ -303,7 +303,7 @@ const groupedItems = computed(() => {
               :key="type"
               @click="selectedType = type as IssueType"
               :class="[
-                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap',
+                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
                 selectedType === type
                   ? 'bg-blue-500 text-white shadow-sm'
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
@@ -316,7 +316,7 @@ const groupedItems = computed(() => {
           <div class="flex flex-wrap gap-2">
             <select
               v-model="filterType"
-              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[100px] border-0 focus:ring-2 focus:ring-blue-500"
+              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[100px] border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
               :disabled="selectedItemType === 'epics'"
             >
               <option value="month">Month</option>
@@ -325,7 +325,7 @@ const groupedItems = computed(() => {
             </select>
             <select
               v-model="selectedFilter"
-              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] border-0 focus:ring-2 focus:ring-blue-500"
+              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
             >
               <option value="">All</option>
               <option
@@ -360,7 +360,7 @@ const groupedItems = computed(() => {
       <!-- Stats Grid -->
       <div class="grid grid-cols-3 gap-4">
         <div
-          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 transition-colors"
+          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
         >
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
             {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
@@ -370,7 +370,7 @@ const groupedItems = computed(() => {
           </p>
         </div>
         <div
-          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-green-200 dark:hover:border-green-800 transition-colors"
+          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
         >
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Comments</h3>
           <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
@@ -378,7 +378,7 @@ const groupedItems = computed(() => {
           </p>
         </div>
         <div
-          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-purple-200 dark:hover:border-purple-800 transition-colors"
+          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
         >
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
           <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
@@ -542,7 +542,7 @@ const groupedItems = computed(() => {
               <div
                 v-for="item in group.items"
                 :key="item.id"
-                class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-neutral-200 dark:hover:border-neutral-700 transition-colors"
+                class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
               >
                 <div class="flex items-start justify-between">
                   <div class="flex-1 min-w-0">

@@ -27,6 +27,7 @@ const props = defineProps<{
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = ref(false);
+const isLoading = ref(true);
 
 const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -215,6 +216,11 @@ onMounted(() => {
       { opacity: 1, y: 0, duration: 0.8, ease: "power2.out", delay: 0.4 }
     );
   }
+
+  // Simulate chart loading
+  setTimeout(() => {
+    isLoading.value = false;
+  }, 100);
 });
 </script>
 
@@ -239,7 +245,11 @@ onMounted(() => {
     </div>
 
     <div class="flex-1 min-h-[200px]">
-      <VChart :option="chartOption" autoresize class="w-full h-full" />
+      <!-- Skeleton loader -->
+      <div v-if="isLoading" class="w-full h-full flex items-end justify-between gap-2 animate-pulse p-4">
+        <div v-for="i in 12" :key="i" class="flex-1 bg-neutral-200 dark:bg-neutral-800 rounded-t" :style="{ height: `${20 + Math.random() * 60}%` }"></div>
+      </div>
+      <VChart v-else :option="chartOption" autoresize class="w-full h-full" />
     </div>
   </div>
 </template>

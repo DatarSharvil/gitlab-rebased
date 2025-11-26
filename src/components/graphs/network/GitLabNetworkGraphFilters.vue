@@ -140,7 +140,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
     <!-- Filters Toggle Button -->
     <button
       @click="toggleFilters"
-      class="fixed top-20 left-4 z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
+      class="fixed top-20 left-4 z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
       :class="{ 'rotate-180': isFiltersVisible }"
     >
       <svg

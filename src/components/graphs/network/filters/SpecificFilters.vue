@@ -212,7 +212,7 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 }
 
 :deep(.multiselect__option--highlight) {
-  @apply bg-green-500 text-white;
+  @apply bg-blue-500 text-white;
 }
 
 :deep(.multiselect__option--selected) {

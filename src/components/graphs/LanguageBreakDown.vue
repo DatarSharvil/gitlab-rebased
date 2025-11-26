@@ -164,7 +164,7 @@ const fileTypeStats = computed(() => {
         <div
           v-for="stat in fileTypeStats"
           :key="stat.extension"
-          class="p-2 sm:p-3 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
+          class="p-2 sm:p-3 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
         >
           <div class="flex items-center gap-2">
             <div
