@@ -141,34 +141,16 @@ type UserInfo = z.infer<typeof userInfoSchema>;
 </Layout>
 
 <style>
-  #container {
-    background: linear-gradient(
-      180deg,
-      rgba(99, 102, 241, 0.02) 0%,
-      rgba(168, 85, 247, 0.02) 50%,
-      transparent 100%
-    );
-  }
-
-  :global(.dark) #container {
-    background: linear-gradient(
-      180deg,
-      rgba(99, 102, 241, 0.03) 0%,
-      rgba(168, 85, 247, 0.03) 50%,
-      transparent 100%
-    );
-  }
-
   .insight-section {
     background-color: #fff;
     border-radius: 1rem;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--color-neutral-200, #DCDCDE);
     overflow: hidden;
   }
 
   :global(.dark) .insight-section {
-    background-color: #171717;
-    border-color: #262626;
+    background-color: var(--color-neutral-950, #18171E);
+    border-color: var(--color-neutral-800, #3A383F);
   }
 </style>

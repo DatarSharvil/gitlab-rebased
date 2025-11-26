@@ -212,7 +212,7 @@ const directoryChartSeries = computed(() => [
 
 <template>
   <!-- Directory Impact -->
-  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <h3 class="text-base sm:text-lg font-semibold mb-4 text-neutral-900 dark:text-white">
       Directory Impact
     </h3>

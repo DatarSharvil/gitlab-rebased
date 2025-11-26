@@ -131,7 +131,7 @@ const fileTypeStats = computed(() => {
 </script>
 
 <template>
-  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="space-y-3 sm:space-y-4">
       <UserTitle
         title="Top Languages"
@@ -164,7 +164,7 @@ const fileTypeStats = computed(() => {
         <div
           v-for="stat in fileTypeStats"
           :key="stat.extension"
-          class="p-2 sm:p-3 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-700 transition-colors"
+          class="p-2 sm:p-3 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
         >
           <div class="flex items-center gap-2">
             <div

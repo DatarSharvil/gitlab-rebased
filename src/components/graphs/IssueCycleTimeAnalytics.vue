@@ -284,7 +284,7 @@ const shortestCycleTimeItem = computed(() => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="flex flex-col gap-4 mb-6">
       <UserTitle :title="`${( itemType === 'issues' ? 'Issue' : 'Epic' )} Cycle Time`"
         :currentUser="currentUser"
@@ -343,7 +343,7 @@ const shortestCycleTimeItem = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-600"
             ></div>
             <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300">Show Labels</span>
           </label>
@@ -358,7 +358,7 @@ const shortestCycleTimeItem = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-600"
             ></div>
             <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300">Include Private</span>
           </label>
@@ -392,7 +392,7 @@ const shortestCycleTimeItem = computed(() => {
 
       <!-- Individual Item View -->
       <template v-if="selectedItem.type === 'individual'">
-        <div class="bg-white dark:bg-neutral-900 rounded-lg shadow-sm p-4">
+        <div class="bg-white dark:bg-neutral-950 rounded-lg shadow-sm p-4">
           <div class="flex items-center gap-2 mb-4">
             <h4 class="text-lg font-medium text-neutral-900 dark:text-white">
               {{ selectedItem.data.metadata.title }}
@@ -451,7 +451,7 @@ const shortestCycleTimeItem = computed(() => {
 
       <!-- Average View -->
       <template v-else>
-        <div class="bg-white dark:bg-neutral-900 rounded-lg shadow-sm p-4">
+        <div class="bg-white dark:bg-neutral-950 rounded-lg shadow-sm p-4">
           <div class="mb-4">
             <div class="text-neutral-500 dark:text-neutral-400">Date</div>
             <div class="text-xl font-medium text-neutral-900 dark:text-neutral-200">
@@ -470,7 +470,7 @@ const shortestCycleTimeItem = computed(() => {
             <h5 class="font-medium text-neutral-700 dark:text-neutral-300">Items in average:</h5>
             <div class="grid gap-2 max-h-60 overflow-y-auto">
               <div v-for="item in selectedItem.data.items" :key="item.metadata.id"
-                class="bg-neutral-50 dark:bg-neutral-800 p-3 rounded-lg"
+                class="bg-white dark:bg-neutral-800 p-3 rounded-lg"
                 :class="{'cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700': item.metadata.url}"
               >
                 <div class="flex items-center justify-between">

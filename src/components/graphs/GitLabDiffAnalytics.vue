@@ -262,7 +262,7 @@ const languageShare = computed(() => {
 </script>
 
 <template>
-    <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+    <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
       <div class="flex flex-col gap-4 mb-6">
         <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">
           MR Diff Stats
@@ -271,7 +271,7 @@ const languageShare = computed(() => {
           <!-- Project Filter -->
           <select
             v-model="selectedProject"
-            class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-1.5 border border-neutral-200 dark:border-neutral-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[120px]"
+            class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-1.5 border border-neutral-200 dark:border-neutral-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[120px]"
           >
             <option
               v-for="option in projectOptions"
@@ -310,7 +310,7 @@ const languageShare = computed(() => {
                 class="sr-only peer"
               />
               <div
-                class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-700 peer-checked:bg-blue-600"
+                class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-600"
               ></div>
               <span
                 class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
@@ -324,7 +324,7 @@ const languageShare = computed(() => {
       <!-- Impact Stats -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div
-          class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-700 transition-colors"
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
         >
           <h3 class="text-sm text-neutral-600 dark:text-neutral-400">
             Total Changes
@@ -338,7 +338,7 @@ const languageShare = computed(() => {
           </p>
         </div>
         <div
-          class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-700 transition-colors"
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
         >
           <h3 class="text-sm text-neutral-600 dark:text-neutral-400">File Types</h3>
           <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
@@ -349,7 +349,7 @@ const languageShare = computed(() => {
           </p>
         </div>
         <div
-          class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-700 transition-colors"
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
         >
           <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Code Churn</h3>
           <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
@@ -370,7 +370,7 @@ const languageShare = computed(() => {
       </div>
 
       <!-- File Type Distribution -->
-      <div class="mb-8 p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg">
+      <div class="mb-8 p-4 bg-white dark:bg-neutral-900/50 rounded-lg">
         <h3 class="text-lg font-semibold mb-4 text-neutral-900 dark:text-white">
           Language Distribution
         </h3>

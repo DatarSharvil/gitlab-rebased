@@ -182,7 +182,7 @@ const formatDuration = (seconds: number): string => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="flex flex-col gap-4 mb-6">
       <UserTitle
       :current-user="props.currentUser"
@@ -193,7 +193,7 @@ const formatDuration = (seconds: number): string => {
         <!-- Project Filter -->
         <select
           v-model="selectedProject"
-          class="bg-neutral-100 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-1.5 border border-neutral-200 dark:border-neutral-600 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[150px] max-w-[300px] flex-shrink"
+          class="bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-1.5 border border-neutral-200 dark:border-neutral-800 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm min-w-[150px] max-w-[300px] flex-shrink"
         >
           <option
             v-for="option in projectOptions"
@@ -205,7 +205,7 @@ const formatDuration = (seconds: number): string => {
         </select>
 
         <!-- MR Type Tabs -->
-        <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-700 p-1">
+        <div class="flex rounded-lg bg-white dark:bg-neutral-800 p-1">
           <button
             v-for="type in ['authored', 'reviewed', 'assigned']"
             :key="type"
@@ -230,7 +230,7 @@ const formatDuration = (seconds: number): string => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 dark:peer-focus:ring-green-800 rounded-full peer dark:bg-neutral-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-600 peer-checked:bg-green-600"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 dark:peer-focus:ring-green-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-green-600"
             ></div>
             <span
               class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
@@ -244,7 +244,7 @@ const formatDuration = (seconds: number): string => {
     <!-- Stats Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
       <div
-        class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
       >
         <h3 class="text-sm text-neutral-600 dark:text-neutral-400">
           Total Pipelines
@@ -259,7 +259,7 @@ const formatDuration = (seconds: number): string => {
         </p>
       </div>
       <div
-        class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
       >
         <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Total Jobs</h3>
         <p
@@ -272,7 +272,7 @@ const formatDuration = (seconds: number): string => {
         </p>
       </div>
       <div
-        class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg text-center hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
       >
         <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Success Rate</h3>
         <p
@@ -293,7 +293,7 @@ const formatDuration = (seconds: number): string => {
       <!-- Left Column -->
       <div class="space-y-4">
         <div
-          class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
         >
           <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
             Job Status Distribution
@@ -333,7 +333,7 @@ const formatDuration = (seconds: number): string => {
 
         <!-- Total Pipeline Duration Card -->
         <div
-          class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
         >
           <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
             Total Pipeline Duration
@@ -369,7 +369,7 @@ const formatDuration = (seconds: number): string => {
 
       <!-- Right Column (Environmental Impact) -->
       <div
-        class="p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
       >
         <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">
           Environmental Impact
@@ -514,7 +514,7 @@ const formatDuration = (seconds: number): string => {
     </div>
 
     <!-- New Article Reference Section -->
-    <div class="mt-6 p-4 bg-neutral-100/80 dark:bg-neutral-700/50 rounded-lg">
+    <div class="mt-6 p-4 bg-white dark:bg-neutral-900/50 rounded-lg">
       <button
         @click="isDidYouKnowCollapsed = !isDidYouKnowCollapsed"
         class="w-full flex items-center justify-between text-sm font-medium text-neutral-700 dark:text-neutral-300"

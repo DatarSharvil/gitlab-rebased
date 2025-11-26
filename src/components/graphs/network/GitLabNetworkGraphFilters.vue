@@ -140,7 +140,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
     <!-- Filters Toggle Button -->
     <button
       @click="toggleFilters"
-      class="fixed top-20 left-4 z-50 bg-white dark:bg-neutral-900 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
+      class="fixed top-20 left-4 z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
       :class="{ 'rotate-180': isFiltersVisible }"
     >
       <svg
@@ -168,7 +168,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
     >
       <div
         v-show="isFiltersVisible"
-        class="fixed top-32 left-4 z-40 bg-white dark:bg-neutral-900 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-5 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100vh-10rem)] overflow-y-auto"
+        class="fixed top-32 left-4 z-40 bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-5 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100vh-10rem)] overflow-y-auto"
       >
         <TopLevelFilters
           :epics="props.epics"

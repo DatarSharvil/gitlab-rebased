@@ -13,11 +13,11 @@ import { formatAvatarUrl } from "../shared/handleAvatarUrl";
   >
     <div class="relative">
       <img
-        class="w-8 h-8 rounded-full ring-2 ring-offset-2 ring-offset-white dark:ring-offset-neutral-950 ring-blue-500/50 dark:ring-purple-500/50"
+        class="w-8 h-8 rounded-full ring-2 ring-offset-2 ring-offset-neutral-50 dark:ring-offset-neutral-925 ring-blue-500/50 dark:ring-purple-500/50"
         src={formatAvatarUrl(UserInfo.avatarUrl)}
         alt={UserInfo.name}
       />
-      <div class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-white dark:border-neutral-950 rounded-full"></div>
+      <div class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-neutral-50 dark:border-neutral-925 rounded-full"></div>
     </div>
     <span class="text-sm font-medium hidden sm:block max-w-[120px] truncate">{UserInfo.name}</span>
     <svg class="w-4 h-4 hidden sm:block text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -28,10 +28,10 @@ import { formatAvatarUrl } from "../shared/handleAvatarUrl";
   <!-- Dropdown menu -->
   <div
     id="user-dropdown"
-    class="hidden absolute right-0 top-full mt-2 w-72 bg-white dark:bg-neutral-900 rounded-gl-xl shadow-gl-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden z-50"
+    class="hidden absolute right-0 top-full mt-2 w-72 bg-white dark:bg-neutral-950 rounded-gl-xl shadow-gl-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden z-50"
   >
     <!-- User info header -->
-    <div class="p-4 bg-gradient-to-br from-blue-500/5 to-purple-500/5 dark:from-blue-500/10 dark:to-purple-500/10 border-b border-neutral-100 dark:border-neutral-800">
+    <div class="p-4 bg-gradient-to-br from-blue-500/5 to-purple-500/5 dark:from-blue-500/10 dark:to-purple-500/10 border-b border-neutral-200 dark:border-neutral-800">
       <div class="flex items-start gap-3">
         <img
           class="w-12 h-12 rounded-full ring-2 ring-white dark:ring-neutral-800"

@@ -70,7 +70,7 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
 			})();
 		</script>
 	</head>
-	<body class="bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 antialiased">
+	<body class="text-neutral-900 dark:text-neutral-50 antialiased">
 		<slot />
 		<script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
 		<script>
@@ -89,10 +89,55 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
   /* Tailwind v4 dark mode configuration */
   @custom-variant dark (&:where(.dark, .dark *));
 
+  /* GitLab Pajamas Neutral Colors - Override Tailwind defaults */
+  /* New GitLab Panel UI: outer/navbar is lighter, inner cards are darker in dark mode */
+  /* Border color: neutral-200 (#DCDCDE) for light mode, neutral-800 (#3A383F) for dark mode */
+  @theme {
+    --color-neutral-50: #FBFAFD;
+    --color-neutral-100: #ECECEF;
+    --color-neutral-200: #DCDCDE;
+    --color-neutral-300: #BFBFC3;
+    --color-neutral-400: #A4A3A8;
+    --color-neutral-500: #89888D;
+    --color-neutral-600: #737278;
+    --color-neutral-700: #4C4B51;
+    --color-neutral-800: #3A383F;
+    --color-neutral-900: #28272D;
+    --color-neutral-925: #25232A;
+    --color-neutral-950: #18171E;
+  }
+
 	html,
 	body {
 		@apply m-0 p-0 w-full h-full min-h-screen overflow-x-hidden;
 		font-family: "GitLab Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	}
+
+	/* GitLab Panel UI background colors with subtle gradient */
+	/* Light mode: outer/body is light gray, cards are white */
+	/* Dark mode: outer/body is lighter (#25232A), cards are darker (#18171E) */
+	body {
+		background: linear-gradient(
+			180deg,
+			rgba(252, 109, 38, 0.02) 0%,
+			rgba(107, 79, 187, 0.02) 50%,
+			var(--color-neutral-100, #ECECEF) 100%
+		);
+		background-color: var(--color-neutral-100, #ECECEF);
+		background-attachment: fixed;
+	}
+
+	.dark body,
+	body.dark,
+	html.dark body {
+		background: linear-gradient(
+			180deg,
+			rgba(252, 109, 38, 0.03) 0%,
+			rgba(107, 79, 187, 0.03) 50%,
+			var(--color-neutral-925, #25232A) 100%
+		);
+		background-color: var(--color-neutral-925, #25232A);
+		background-attachment: fixed;
 	}
 
 	/* Custom scrollbar styling */
@@ -121,5 +166,112 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
 	/* Focus styles */
 	:focus-visible {
 		@apply outline-none ring-2 ring-blue-500 ring-offset-2 ring-offset-white dark:ring-offset-neutral-950;
+	}
+
+	/* Vue Multiselect global styles for light/dark mode */
+	.multiselect {
+		background: #fff !important;
+		border-color: #DCDCDE !important;
+	}
+
+	.dark .multiselect {
+		background: #18171E !important;
+		border-color: #3A383F !important;
+	}
+
+	.multiselect__tags {
+		background: #fff !important;
+		border-color: #DCDCDE !important;
+	}
+
+	.dark .multiselect__tags {
+		background: #18171E !important;
+		border-color: #3A383F !important;
+	}
+
+	.multiselect__input,
+	.multiselect__single {
+		background: #fff !important;
+		color: #28272D !important;
+	}
+
+	.dark .multiselect__input,
+	.dark .multiselect__single {
+		background: #18171E !important;
+		color: #ECECEF !important;
+	}
+
+	.multiselect__content-wrapper {
+		background: #fff !important;
+		border-color: #DCDCDE !important;
+	}
+
+	.dark .multiselect__content-wrapper {
+		background: #18171E !important;
+		border-color: #3A383F !important;
+	}
+
+	.multiselect__option {
+		background: #fff !important;
+		color: #28272D !important;
+	}
+
+	.dark .multiselect__option {
+		background: #18171E !important;
+		color: #ECECEF !important;
+	}
+
+	.multiselect__option--highlight {
+		background: #4ade80 !important;
+		color: #fff !important;
+	}
+
+	.dark .multiselect__option--highlight {
+		background: #4ade80 !important;
+		color: #fff !important;
+	}
+
+	.multiselect__option--selected {
+		background: #3b82f6 !important;
+		color: #fff !important;
+	}
+
+	.dark .multiselect__option--selected {
+		background: #3b82f6 !important;
+		color: #fff !important;
+	}
+
+	.multiselect__option--selected.multiselect__option--highlight {
+		background: #2563eb !important;
+		color: #fff !important;
+	}
+
+	.multiselect__placeholder {
+		color: #737278 !important;
+	}
+
+	.dark .multiselect__placeholder {
+		color: #A4A3A8 !important;
+	}
+
+	.multiselect__spinner {
+		background: #fff !important;
+	}
+
+	.dark .multiselect__spinner {
+		background: #18171E !important;
+	}
+
+	.multiselect__tag {
+		background: #3b82f6 !important;
+		color: #fff !important;
+	}
+
+	.multiselect__tag-icon:hover {
+		background: #2563eb !important;
+	}
+
+	.multiselect__tag-icon::after {
+		color: #fff !important;
 	}
 </style>

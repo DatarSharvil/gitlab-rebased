@@ -271,14 +271,14 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="p-8 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+  <div class="p-8 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <h2 class="text-2xl font-bold text-neutral-900 dark:text-white mb-4">
       GitLab Review Network
     </h2>
 
     <div class="space-y-6">
       <div
-        class="bg-neutral-100/80 dark:bg-neutral-800/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-700"
+        class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800"
       >
         <VueApexCharts
           type="scatter"
@@ -291,7 +291,7 @@ const truncate = (text: string, maxLength: number) => {
           <div
             v-for="reviewer in mutualReviewers.slice(0, 8)"
             :key="reviewer.username"
-            class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-blue-500 transition-colors"
+            class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-500 transition-colors"
             @mouseenter="showTooltip($event, reviewer.username)"
             @mouseleave="hideTooltip"
           >
@@ -318,7 +318,7 @@ const truncate = (text: string, maxLength: number) => {
       <div class="space-y-4">
         <details class="group">
           <summary
-            class="flex items-center p-2 bg-neutral-100/80 dark:bg-neutral-800/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
+            class="flex items-center p-2 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
           >
             <span class="font-bold dark:text-white truncate"
               >Review Network Details</span
@@ -331,7 +331,7 @@ const truncate = (text: string, maxLength: number) => {
             <div
               v-for="reviewer in mutualReviewers"
               :key="reviewer.username"
-              class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
+              class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
               @mouseenter="showTooltip($event, reviewer.username)"
               @mouseleave="hideTooltip"
             >

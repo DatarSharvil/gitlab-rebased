@@ -190,7 +190,7 @@ const projectMergeRequests = computed(() => {
 
 <template>
   <div
-    class="gl-card p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card hover:shadow-gl-card-hover transition-shadow duration-300 flex flex-col"
+    class="gl-card p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card hover:shadow-gl-card-hover transition-shadow duration-300 flex flex-col"
   >
     <div class="flex flex-col gap-4">
       <UserTitle
@@ -249,7 +249,7 @@ const projectMergeRequests = computed(() => {
               class="sr-only peer"
             />
             <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-600 peer-checked:bg-blue-500"
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
             ></div>
             <span
               class="ms-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 whitespace-nowrap"
@@ -263,7 +263,7 @@ const projectMergeRequests = computed(() => {
     <!-- Stats Grid -->
     <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 my-6">
       <div
-        class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 transition-colors"
+        class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 transition-colors"
       >
         <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
           Total {{ selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }}
@@ -273,7 +273,7 @@ const projectMergeRequests = computed(() => {
         </p>
       </div>
       <div
-        class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:border-green-200 dark:hover:border-green-800 transition-colors"
+        class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-green-200 dark:hover:border-green-800 transition-colors"
       >
         <div class="flex justify-center items-center mb-2">
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Review Time</h3>
@@ -295,7 +295,7 @@ const projectMergeRequests = computed(() => {
               'px-2 py-1 text-xs font-medium rounded-md transition-all duration-200',
               timeMetric === metric
                 ? 'bg-green-500 text-white'
-                : 'bg-neutral-200 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-300 dark:hover:bg-neutral-600',
+                : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-300 dark:hover:bg-neutral-700',
             ]"
           >
             {{ metric.charAt(0).toUpperCase() + metric.slice(1) }}
@@ -303,7 +303,7 @@ const projectMergeRequests = computed(() => {
         </div>
       </div>
       <div
-        class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-purple-200 dark:hover:border-purple-800 transition-colors"
+        class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-purple-200 dark:hover:border-purple-800 transition-colors"
       >
         <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Total Commits</h3>
         <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
@@ -311,7 +311,7 @@ const projectMergeRequests = computed(() => {
         </p>
       </div>
       <div
-        class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-orange-200 dark:hover:border-orange-800 transition-colors"
+        class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-orange-200 dark:hover:border-orange-800 transition-colors"
       >
         <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
         <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
@@ -322,7 +322,7 @@ const projectMergeRequests = computed(() => {
 
     <!-- Code Changes -->
     <div
-      class="p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg mb-6 border border-neutral-100 dark:border-neutral-800"
+      class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg mb-6 border border-neutral-200 dark:border-neutral-800"
     >
       <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
         Code Changes
@@ -335,7 +335,7 @@ const projectMergeRequests = computed(() => {
               +<CountUp :end-val="stats.totalAdditions" :duration="2" />
             </span>
           </div>
-          <div class="w-full bg-neutral-200 dark:bg-neutral-700 rounded-full h-2">
+          <div class="w-full bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
             <div
               class="bg-green-500 h-2 rounded-full transition-all duration-500"
               :style="`width: ${
@@ -353,7 +353,7 @@ const projectMergeRequests = computed(() => {
               -<CountUp :end-val="stats.totalDeletions" :duration="2" />
             </span>
           </div>
-          <div class="w-full bg-neutral-200 dark:bg-neutral-700 rounded-full h-2">
+          <div class="w-full bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
             <div
               class="bg-red-500 h-2 rounded-full transition-all duration-500"
               :style="`width: ${

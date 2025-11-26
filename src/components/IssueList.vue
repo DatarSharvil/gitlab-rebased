@@ -1,8 +1,8 @@
 <template>
-  <div class="border border-neutral-200 dark:border-neutral-700 mt-2">
+  <div class="border border-neutral-200 dark:border-neutral-800 mt-2">
     <details class="group [&_summary::-webkit-details-marker]:hidden" @toggle="handleToggle">
       <summary
-        class="flex items-center justify-between p-2 bg-neutral-100/80 dark:bg-neutral-700/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-700/70 transition-colors"
+        class="flex items-center justify-between p-2 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
       >
         <div class="flex items-center">
           <span class="font-bold dark:text-white truncate">{{ title }}</span>
@@ -28,7 +28,7 @@
         <div
           v-for="issue in issues"
           :key="issue.webUrl"
-          class="p-4 bg-neutral-100/80 dark:bg-neutral-700 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
+          class="p-4 bg-white dark:bg-neutral-800 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-600 transition-colors"
         >
           <div class="flex flex-col">
             <a
@@ -62,7 +62,7 @@
           </div>
         </div>
         <div v-if="privateIssues && privateIssues.length > 0">
-          <div class="p-4 bg-neutral-100/80 dark:bg-neutral-700 rounded-lg">
+          <div class="p-4 bg-white dark:bg-neutral-800 rounded-lg">
             <span class="text-neutral-600 dark:text-neutral-400">
               {{ privateIssues.length }} private issues
             </span>
