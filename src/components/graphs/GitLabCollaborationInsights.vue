@@ -225,8 +225,10 @@ const mutualReviewsChartOptions = computed(() => {
       theme: darkModeStore.isDark ? "dark" : "light",
       custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
         const data = mutualReviewers.value[dataPointIndex];
+        const bgClass = darkModeStore.isDark ? "bg-neutral-800" : "bg-white";
+        const textClass = darkModeStore.isDark ? "text-neutral-200" : "text-neutral-800";
         return `
-          <div class="p-2">
+          <div class="p-2 ${bgClass} ${textClass}">
             <div class="font-bold">${data.username}</div>
             <div>Reviews Given: ${data.reviewsGiven}</div>
             <div>Reviews Received: ${data.reviewsReceived}</div>

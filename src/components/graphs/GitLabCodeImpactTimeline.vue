@@ -174,7 +174,7 @@ const baseChartOptions = computed(() => ({
         pan: true,
       },
     },
-    foreColor: darkModeStore.isDark ? "#ffffff" : "#000000",
+    foreColor: darkModeStore.isDark ? "#e5e7eb" : "#1f2937",
   },
   theme: {
     mode: (darkModeStore.isDark ? "dark" : "light") as "dark" | "light",
@@ -207,6 +207,7 @@ const baseChartOptions = computed(() => ({
     },
   },
   tooltip: {
+    theme: darkModeStore.isDark ? "dark" : "light",
     shared: true,
     y: {
       formatter: (value: number) => `${Math.abs(value)} lines`,

@@ -204,7 +204,7 @@ const chartOptions = computed<ApexCharts.ApexOptions>(() => ({
     zoom: {
       enabled: true,
     },
-    foreColor: darkModeStore.isDark ? "#ffffff" : "#000000",
+    foreColor: darkModeStore.isDark ? "#e5e7eb" : "#1f2937",
     events: {
       click: (
         _: MouseEvent | TouchEvent,
@@ -253,6 +253,7 @@ const chartOptions = computed<ApexCharts.ApexOptions>(() => ({
     },
   },
   tooltip: {
+    theme: darkModeStore.isDark ? "dark" : "light",
     custom: ({
       seriesIndex,
       dataPointIndex,
@@ -260,11 +261,13 @@ const chartOptions = computed<ApexCharts.ApexOptions>(() => ({
       seriesIndex: number;
       dataPointIndex: number;
     }) => {
+      const bgClass = darkModeStore.isDark ? "bg-neutral-800" : "bg-white";
+      const textClass = darkModeStore.isDark ? "text-neutral-200" : "text-neutral-600";
       if (seriesIndex === 0) {
         const point = processedData.value.individual[dataPointIndex];
         return `
-          <div class="px-3 py-2 bg-white dark:bg-neutral-900 rounded shadow-lg">
-            <div class="text-sm text-neutral-600 dark:text-neutral-300">
+          <div class="px-3 py-2 ${bgClass} rounded shadow-lg">
+            <div class="text-sm ${textClass}">
               ${point.metadata.title}<br>Cycle Time: ${point.cycleTime.toFixed(
           1
         )} ${timeUnit.value}
@@ -276,8 +279,8 @@ const chartOptions = computed<ApexCharts.ApexOptions>(() => ({
 
       const point = processedData.value.movingAverage[dataPointIndex];
       return `
-        <div class="px-3 py-2 bg-white dark:bg-neutral-900 rounded shadow-lg">
-          <div class="text-sm text-neutral-600 dark:text-neutral-300">
+        <div class="px-3 py-2 ${bgClass} rounded shadow-lg">
+          <div class="text-sm ${textClass}">
             7-day Average: ${point.cycleTime.toFixed(1)} ${timeUnit.value}
             <br><span class="text-xs italic">Click to see details</span>
           </div>

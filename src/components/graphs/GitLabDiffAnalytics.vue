@@ -131,7 +131,7 @@ const fileTypeChartOptions = computed(() => ({
     zoom: {
       enabled: true,
     },
-    foreColor: darkModeStore.isDark ? "#ffffff" : "#000000",
+    foreColor: darkModeStore.isDark ? "#e5e7eb" : "#1f2937",
   },
   plotOptions: {
     bar: {
@@ -143,6 +143,7 @@ const fileTypeChartOptions = computed(() => ({
           style: {
             fontSize: "13px",
             fontWeight: 900,
+            color: darkModeStore.isDark ? "#ffffff" : "#000000",
           },
         },
       },
@@ -150,24 +151,36 @@ const fileTypeChartOptions = computed(() => ({
   },
   stroke: {
     width: 1,
-    colors: ["#fff"],
+    colors: [darkModeStore.isDark ? "#262626" : "#fff"],
   },
   dataLabels: {
     enabled: showDataLabels.value,
     formatter: (val: number) => val.toLocaleString(),
+    style: {
+      colors: [darkModeStore.isDark ? "#ffffff" : "#000000"],
+    },
   },
   xaxis: {
     categories: fileTypeStats.value.slice(0, 10).map((stat) => stat.language),
     labels: {
       formatter: (val: number) => val.toLocaleString(),
+      style: {
+        colors: darkModeStore.isDark ? "#d4d4d4" : "#404040",
+      },
     },
   },
   yaxis: {
     title: {
       text: undefined,
     },
+    labels: {
+      style: {
+        colors: darkModeStore.isDark ? "#d4d4d4" : "#404040",
+      },
+    },
   },
   tooltip: {
+    theme: darkModeStore.isDark ? "dark" : "light",
     y: {
       formatter: (val: number) => val.toLocaleString(),
     },
@@ -176,7 +189,7 @@ const fileTypeChartOptions = computed(() => ({
     opacity: 1,
     type: "gradient",
     gradient: {
-      shade: "light",
+      shade: darkModeStore.isDark ? "dark" : "light",
       type: "horizontal",
       shadeIntensity: 0.25,
       gradientToColors: undefined,
@@ -189,6 +202,9 @@ const fileTypeChartOptions = computed(() => ({
   legend: {
     position: "top" as const,
     horizontalAlign: "left" as const,
+    labels: {
+      colors: darkModeStore.isDark ? "#d4d4d4" : "#404040",
+    },
   },
   colors: ["#4ade80", "#f87171"],
 }));

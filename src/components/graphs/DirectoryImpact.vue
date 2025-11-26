@@ -126,7 +126,10 @@ const directoryChartOptions = computed(() => ({
   chart: {
     type: "treemap" as const,
     height: isMobile.value ? 250 : 350,
-    foreColor: darkModeStore.isDark ? "#ffffff" : "#000000",
+    foreColor: darkModeStore.isDark ? "#e5e7eb" : "#1f2937",
+  },
+  tooltip: {
+    theme: darkModeStore.isDark ? "dark" : "light",
   },
   plotOptions: {
     treemap: {

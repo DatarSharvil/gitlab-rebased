@@ -207,6 +207,7 @@ const chartOptions = computed(() => ({
     },
   },
   tooltip: {
+    theme: darkModeStore.isDark ? "dark" : "light",
     y: {
       formatter: (val: number) => `${Math.round(val)} MRs`,
     },

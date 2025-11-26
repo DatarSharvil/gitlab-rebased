@@ -273,19 +273,19 @@ onMounted(() => {
 
     <!-- Stats row -->
     <div class="mt-6 grid grid-cols-3 gap-4">
-      <div class="text-center p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/20">
+      <div class="text-center p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/40">
         <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400">
           {{ mergeTimeStats.count }}
         </div>
         <div class="text-xs text-neutral-500 dark:text-neutral-400">MRs merged</div>
       </div>
-      <div class="text-center p-3 rounded-lg bg-indigo-50 dark:bg-indigo-900/20">
+      <div class="text-center p-3 rounded-lg bg-indigo-50 dark:bg-indigo-900/40">
         <div class="text-lg font-bold text-indigo-600 dark:text-indigo-400">
           {{ formatDuration(reviewTurnaroundStats.avg) }}
         </div>
         <div class="text-xs text-neutral-500 dark:text-neutral-400">avg review time</div>
       </div>
-      <div class="text-center p-3 rounded-lg bg-orange-50 dark:bg-orange-900/20">
+      <div class="text-center p-3 rounded-lg bg-orange-50 dark:bg-orange-900/40">
         <div class="text-lg font-bold text-orange-600 dark:text-orange-400">
           {{ reviewTurnaroundStats.count }}
         </div>

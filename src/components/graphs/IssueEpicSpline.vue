@@ -374,7 +374,7 @@ const monthlyChartOptions = computed(
         zoom: {
           enabled: true,
         },
-        foreColor: darkModeStore.isDark ? "#ffffff" : "#000000",
+        foreColor: darkModeStore.isDark ? "#e5e7eb" : "#1f2937",
       },
       dataLabels: {
         enabled: showDataLabels.value,
@@ -425,6 +425,7 @@ const monthlyChartOptions = computed(
         },
       },
       tooltip: {
+        theme: darkModeStore.isDark ? "dark" : "light",
         shared: true,
         intersect: false,
         y: {
