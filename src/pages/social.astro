@@ -4,7 +4,6 @@ import GitLabSocialNetwork from "../components/graphs/GitLabSocialNetwork.vue";
 import GitLabStarredProjectsNetwork from "../components/graphs/GitLabStarredProjectsNetwork.vue";
 import GitLabMRCollaborators from "../components/graphs/GitLabMRCollaborators.vue";
 import GitLabMRReviewCollaborations from "../components/graphs/GitLabMRReviewCollaborations.vue";
-import { ClientRouter } from "astro:transitions";
 import assignMergeRequests from "../../tmp/assigned_merge_requests.json";
 import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
 import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
@@ -21,7 +20,6 @@ import userDetails from "../../tmp/user_details.json";
 ---
 
 <Layout>
-  <ClientRouter />
   <div id="container" class="min-h-screen">
     <NavBar currentPage="/social" />
 

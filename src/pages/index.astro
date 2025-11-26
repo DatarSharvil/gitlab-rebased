@@ -1,7 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import GitLabWrappedStory from "../components/wrapped/GitLabWrappedStory.vue";
-import { ClientRouter } from "astro:transitions";
 import assignedMergeRequests from "../../tmp/assigned_merge_requests.json";
 import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
 import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
@@ -26,7 +25,6 @@ type UserDetails = z.infer<typeof userDetailsOutputSchema>;
 ---
 
 <Layout title="Your GitLab Wrapped">
-  <ClientRouter />
   <div id="container" class="min-h-screen">
     <NavBar currentPage="/" />
 

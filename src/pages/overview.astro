@@ -1,6 +1,5 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import { ClientRouter } from "astro:transitions";
 import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
 import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
 import issues from "../../tmp/issues.json";
@@ -32,7 +31,6 @@ type UserInfo = z.infer<typeof userInfoSchema>;
 ---
 
 <Layout title="Overview - GitLab Wrapped">
-  <ClientRouter />
   <div id="container" class="min-h-screen">
     <NavBar currentPage="/overview" />
     <!-- Hero Section -->

@@ -118,13 +118,16 @@ const currentPage = Astro.props.currentPage;
     const button = document.getElementById('mobile-menu-button');
     const menu = document.getElementById('mobile-menu');
 
-    button?.addEventListener('click', () => {
+    if (!button || !menu) return;
+
+    button.addEventListener('click', () => {
       const isExpanded = button.getAttribute('aria-expanded') === 'true';
       button.setAttribute('aria-expanded', (!isExpanded).toString());
-      menu?.classList.toggle('hidden');
+      menu.classList.toggle('hidden');
     });
   }
 
+  // Initialize on first load and after each navigation
   setupMobileMenu();
-  document.addEventListener('astro:after-swap', setupMobileMenu);
+  document.addEventListener('astro:page-load', setupMobileMenu);
 </script>

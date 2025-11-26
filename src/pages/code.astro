@@ -2,7 +2,6 @@
 import Layout from "../layouts/Layout.astro";
 import GitLabCIStats from "../components/stats/GitLabCIStats.vue";
 import GitLabDiffAnalytics from "../components/graphs/GitLabDiffAnalytics.vue";
-import { ClientRouter } from "astro:transitions";
 import assignedStats from "../../tmp/assigned_merge_requests.json";
 import authoredStats from "../../tmp/authored_merge_requests.json";
 import reviewedStats from "../../tmp/reviewed_merge_requests.json";
@@ -20,7 +19,6 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 ---
 
 <Layout>
-  <ClientRouter />
   <div id="container" class="min-h-screen">
     <NavBar currentPage="/code" />
 

@@ -1,10 +1,13 @@
 ---
+import { ClientRouter } from "astro:transitions";
+
 const year = import.meta.env.PUBLIC_GITLAB_YEAR;
 const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
 ---
 <!doctype html>
 <html lang="en">
 	<head>
+		<ClientRouter fallback="animate" />
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width" />
     <!-- Favicons -->
@@ -64,13 +67,21 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
 				// Apply on initial load
 				applyTheme();
 
-				// Re-apply after Astro view transitions
+				// Re-apply after Astro view transitions (before swap to prevent flash)
+				document.addEventListener('astro:before-swap', (e) => {
+					const theme = localStorage.getItem('theme');
+					if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+						e.newDocument.documentElement.classList.add('dark');
+					}
+				});
 				document.addEventListener('astro:after-swap', applyTheme);
-				document.addEventListener('astro:page-load', applyTheme);
 			})();
 		</script>
 	</head>
 	<body class="text-neutral-900 dark:text-neutral-50 antialiased">
+		<!-- Page loading indicator -->
+		<div id="page-loading-bar" transition:persist></div>
+
 		<slot />
 		<script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
 		<script>
@@ -79,6 +90,34 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
 				// @ts-ignore
 				if (window.initFlowbite) window.initFlowbite();
 			});
+		</script>
+		<script is:inline>
+			// Page transitions setup - only add listeners once
+			(function() {
+				if (window.__transitionsInitialized) return;
+				window.__transitionsInitialized = true;
+
+				// Loading bar
+				document.addEventListener('astro:before-preparation', () => {
+					const bar = document.getElementById('page-loading-bar');
+					if (bar) {
+						bar.classList.remove('complete');
+						bar.classList.add('loading');
+					}
+				});
+
+				document.addEventListener('astro:after-swap', () => {
+					const bar = document.getElementById('page-loading-bar');
+					if (bar) {
+						bar.classList.remove('loading');
+						bar.classList.add('complete');
+						setTimeout(() => bar.classList.remove('complete'), 400);
+					}
+
+					// Scroll to top on page change
+					window.scrollTo({ top: 0, behavior: 'instant' });
+				});
+			})();
 		</script>
 	</body>
 </html>
@@ -273,5 +312,66 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
 
 	.multiselect__tag-icon::after {
 		color: #fff !important;
+	}
+
+	/* ===== View Transitions ===== */
+
+	/* Page loading indicator */
+	#page-loading-bar {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		height: 2px;
+		background: linear-gradient(90deg, #FC6D26, #FCA326, #E24329);
+		transform: scaleX(0);
+		transform-origin: left;
+		z-index: 9999;
+		opacity: 0;
+		transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s ease;
+	}
+
+	#page-loading-bar.loading {
+		opacity: 1;
+		transform: scaleX(0.6);
+	}
+
+	#page-loading-bar.complete {
+		transform: scaleX(1);
+		opacity: 0;
+		transition: transform 0.1s ease-out, opacity 0.2s ease 0.15s;
+	}
+
+	/*
+	 * View Transition: Simple crossfade only on root
+	 * Keeping it minimal to avoid conflicts with Vue hydration
+	 * and heavy data-loading components
+	 */
+	::view-transition-old(root) {
+		animation: 150ms cubic-bezier(0.4, 0, 1, 1) both fade-out;
+	}
+
+	::view-transition-new(root) {
+		animation: 200ms cubic-bezier(0, 0, 0.2, 1) 100ms both fade-in;
+	}
+
+	@keyframes fade-out {
+		to { opacity: 0; }
+	}
+
+	@keyframes fade-in {
+		from { opacity: 0; }
+	}
+
+	/* Respect reduced motion preferences */
+	@media (prefers-reduced-motion: reduce) {
+		::view-transition-old(root),
+		::view-transition-new(root) {
+			animation: none !important;
+		}
+
+		#page-loading-bar {
+			display: none;
+		}
 	}
 </style>

@@ -1,7 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
 import GitLabNetworkGraphFilters from "../components/graphs/network/GitLabNetworkGraphFilters.vue";
-import { ClientRouter } from "astro:transitions";
 import networkGraphData from "../../tmp/network_graph.json";
 import type { z } from "zod";
 import type { networkGraphInputSchema } from "../shared/GitLabNetworkSchema";
@@ -10,7 +9,6 @@ type NetworkGraphData = z.infer<typeof networkGraphInputSchema>;
 ---
 
 <Layout>
-  <ClientRouter />
   <div id="container" class="min-h-screen">
     <NavBar currentPage="/impact" />
     <main class="pt-20 pb-8 px-4 sm:px-6 lg:px-8">
