@@ -13,7 +13,7 @@ defineProps<{
       <span class="ml-1 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 text-xs">ⓘ</span>
     </div>
     <div 
-      class="opacity-0 invisible group-hover:opacity-100 group-hover:visible absolute z-50 w-64 p-4 mt-2 text-sm bg-white dark:bg-neutral-700 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-600 transition-all duration-200 ease-in-out"
+      class="opacity-0 invisible group-hover:opacity-100 group-hover:visible absolute z-50 w-64 p-4 mt-2 text-sm bg-white dark:bg-neutral-800 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800 transition-all duration-200 ease-in-out"
       style="left: 50%; transform: translateX(-50%); min-width: 250px;"
     >
       <!-- Add invisible overlay to extend hover area -->

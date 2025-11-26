@@ -241,7 +241,7 @@ const handleIssueChange = (event: Event) => {
         <input
           type="checkbox"
           :id="'epic-filter'"
-          class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-neutral-300 dark:border-neutral-700 checked:border-primary-500 dark:checked:border-primary-400 checked:bg-primary-500 dark:checked:bg-primary-400"
+          class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-neutral-300 dark:border-neutral-800 checked:border-blue-500 dark:checked:border-blue-400 checked:bg-blue-500 dark:checked:bg-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
           :checked="showUserCreatedEpics"
           @change="handleEpicChange"
         />
@@ -274,7 +274,7 @@ const handleIssueChange = (event: Event) => {
         <input
           type="checkbox"
           :id="'issue-filter'"
-          class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-neutral-300 dark:border-neutral-700 checked:border-primary-500 dark:checked:border-primary-400 checked:bg-primary-500 dark:checked:bg-primary-400"
+          class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-neutral-300 dark:border-neutral-800 checked:border-blue-500 dark:checked:border-blue-400 checked:bg-blue-500 dark:checked:bg-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
           :checked="showUserCreatedIssues"
           @change="handleIssueChange"
         />
@@ -327,11 +327,11 @@ const handleIssueChange = (event: Event) => {
 @import "tailwindcss";
 /* Custom styles for Multiselect */
 :deep(.multiselect) {
-  @apply border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-sm bg-white dark:bg-neutral-900;
+  @apply border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-sm bg-white dark:bg-neutral-950;
 }
 
 :deep(.multiselect__tags) {
-  @apply bg-white dark:bg-neutral-900 border-none rounded-lg px-3 py-2 min-h-[42px] flex flex-wrap items-center gap-1;
+  @apply bg-white dark:bg-neutral-950 border-none rounded-lg px-3 py-2 min-h-[42px] flex flex-wrap items-center gap-1;
   padding-right: 30px;
 }
 
@@ -356,7 +356,7 @@ const handleIssueChange = (event: Event) => {
 }
 
 :deep(.multiselect__content-wrapper) {
-  @apply bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-lg mt-1;
+  @apply bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg mt-1;
 }
 
 :deep(.multiselect__option) {
@@ -364,7 +364,7 @@ const handleIssueChange = (event: Event) => {
 }
 
 :deep(.multiselect__option--highlight) {
-  @apply bg-green-500 text-white;
+  @apply bg-blue-500 text-white;
 }
 
 :deep(.multiselect__option--selected) {

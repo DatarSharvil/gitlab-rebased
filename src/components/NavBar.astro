@@ -8,7 +8,8 @@ const currentPage = Astro.props.currentPage;
 ---
 
 <nav
-  class="fixed top-0 left-0 right-0 z-50 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-xl border-b border-neutral-100 dark:border-neutral-800"
+  id="main-navbar"
+  class="fixed top-0 left-0 right-0 z-50"
 >
   <div class="mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
@@ -36,7 +37,7 @@ const currentPage = Astro.props.currentPage;
         <!-- Mobile menu button -->
         <button
           id="mobile-menu-button"
-          class="inline-flex items-center justify-center p-2 rounded-gl-lg text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-neutral-200 dark:hover:bg-neutral-800 md:hidden transition-colors"
+          class="inline-flex items-center justify-center p-2 rounded-lg text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-neutral-200 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 md:hidden transition-all duration-200"
           aria-expanded="false"
           aria-controls="mobile-menu"
         >
@@ -50,7 +51,7 @@ const currentPage = Astro.props.currentPage;
   </div>
 
   <!-- Mobile menu -->
-  <div id="mobile-menu" class="hidden md:hidden border-t border-neutral-100 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+  <div id="mobile-menu" class="hidden md:hidden mobile-menu-bg">
     <!-- Mobile controls -->
     <div class="px-4 py-3">
       <div class="flex items-center justify-between">
@@ -63,24 +64,70 @@ const currentPage = Astro.props.currentPage;
     </div>
 
     <!-- Navigation links -->
-    <div class="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800 space-y-1">
+    <div class="px-4 py-3 space-y-1">
       <NavBarLinks currentPage={currentPage} mobile={true} />
     </div>
   </div>
 </nav>
+
+<style is:global>
+  /* Navbar uses same fixed gradient as body - creates seamless blend */
+  #main-navbar {
+    background: linear-gradient(
+      180deg,
+      rgba(252, 109, 38, 0.02) 0%,
+      rgba(107, 79, 187, 0.02) 50%,
+      var(--color-neutral-100, #ECECEF) 100%
+    ), var(--color-neutral-100, #ECECEF);
+    background-attachment: fixed;
+  }
+
+  .dark #main-navbar {
+    background: linear-gradient(
+      180deg,
+      rgba(252, 109, 38, 0.03) 0%,
+      rgba(107, 79, 187, 0.03) 50%,
+      var(--color-neutral-925, #25232A) 100%
+    ), var(--color-neutral-925, #25232A);
+    background-attachment: fixed;
+  }
+
+  .mobile-menu-bg {
+    background: linear-gradient(
+      180deg,
+      rgba(252, 109, 38, 0.02) 0%,
+      rgba(107, 79, 187, 0.02) 50%,
+      var(--color-neutral-100, #ECECEF) 100%
+    ), var(--color-neutral-100, #ECECEF);
+    background-attachment: fixed;
+  }
+
+  .dark .mobile-menu-bg {
+    background: linear-gradient(
+      180deg,
+      rgba(252, 109, 38, 0.03) 0%,
+      rgba(107, 79, 187, 0.03) 50%,
+      var(--color-neutral-925, #25232A) 100%
+    ), var(--color-neutral-925, #25232A);
+    background-attachment: fixed;
+  }
+</style>
 
 <script>
   function setupMobileMenu() {
     const button = document.getElementById('mobile-menu-button');
     const menu = document.getElementById('mobile-menu');
 
-    button?.addEventListener('click', () => {
+    if (!button || !menu) return;
+
+    button.addEventListener('click', () => {
       const isExpanded = button.getAttribute('aria-expanded') === 'true';
       button.setAttribute('aria-expanded', (!isExpanded).toString());
-      menu?.classList.toggle('hidden');
+      menu.classList.toggle('hidden');
     });
   }
 
+  // Initialize on first load and after each navigation
   setupMobileMenu();
-  document.addEventListener('astro:after-swap', setupMobileMenu);
+  document.addEventListener('astro:page-load', setupMobileMenu);
 </script>

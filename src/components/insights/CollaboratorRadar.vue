@@ -200,7 +200,7 @@ onMounted(() => {
       <div
         v-for="(collab, index) in topCollaborators.slice(0, 3)"
         :key="collab.name"
-        class="flex items-center gap-3 p-2 rounded-lg bg-neutral-50 dark:bg-neutral-800/50"
+        class="flex items-center gap-3 p-2 rounded-lg bg-white dark:bg-neutral-900/50"
       >
         <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white text-sm font-bold">
           {{ index + 1 }}

@@ -242,14 +242,14 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <div class="space-y-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-neutral-100">
         Starred Projects
       </h2>
       <!-- Heatmap Chart -->
       <div
-        class="bg-neutral-100/80 dark:bg-neutral-800/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-700 overflow-x-auto"
+        class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto"
       >
         <VueApexCharts
           type="heatmap"
@@ -271,13 +271,17 @@ const truncate = (text: string, maxLength: number) => {
           <div
             v-for="user in usersWithCommonStars.slice(0, 8)"
             :key="user.username"
-            class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-blue-500 transition-colors"
+            class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-500 transition-colors"
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
           >
             <img
               :src="formatAvatarUrl(user.avatarUrl) ?? ''"
               :alt="user.username"
+              width="24"
+              height="24"
+              loading="lazy"
+              decoding="async"
               class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
             />
             <div class="min-w-0">
@@ -298,7 +302,7 @@ const truncate = (text: string, maxLength: number) => {
       <div class="space-y-4">
         <details class="group">
           <summary
-            class="flex items-center p-2 bg-neutral-100/80 dark:bg-neutral-800/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
+            class="flex items-center p-2 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
           >
             <span class="font-bold dark:text-white truncate"
               >Users with Common Interests</span
@@ -311,7 +315,7 @@ const truncate = (text: string, maxLength: number) => {
             <div
               v-for="user in usersWithCommonStars"
               :key="user.username"
-              class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
+              class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
               @mouseenter="showTooltip($event, user.username)"
               @mouseleave="hideTooltip"
             >
@@ -319,6 +323,10 @@ const truncate = (text: string, maxLength: number) => {
                 <img
                   :src="formatAvatarUrl(user.avatarUrl) ?? ''"
                   :alt="user.username"
+                  width="40"
+                  height="40"
+                  loading="lazy"
+                  decoding="async"
                   class="w-10 h-10 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600 flex-shrink-0"
                 />
                 <div class="flex-1 min-w-0">
@@ -359,13 +367,13 @@ const truncate = (text: string, maxLength: number) => {
                         :href="`https://gitlab.com/${project.fullPath}`"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="text-xs px-2 py-0.5 bg-neutral-200 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-300 rounded hover:bg-neutral-300 dark:hover:bg-neutral-500 transition-colors truncate max-w-[200px]"
+                        class="text-xs px-2 py-0.5 bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded hover:bg-neutral-300 dark:hover:bg-neutral-700 transition-colors truncate max-w-[200px]"
                       >
                         {{ project.name }}
                       </a>
                       <span
                         v-if="user.commonProjects.length > 3"
-                        class="text-xs px-2 py-0.5 bg-neutral-200 dark:bg-neutral-700 text-neutral-700 dark:text-neutral-300 rounded"
+                        class="text-xs px-2 py-0.5 bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded"
                       >
                         +{{ user.commonProjects.length - 3 }} more
                       </span>

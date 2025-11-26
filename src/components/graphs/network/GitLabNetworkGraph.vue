@@ -415,7 +415,7 @@ onMounted(async () => {
     <!-- Tooltip Menu -->
     <div
       v-if="tooltipVisible && tooltipNode"
-      class="fixed z-50 bg-white dark:bg-neutral-900 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800"
+      class="fixed z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800"
       :style="{
         left: `${tooltipPosition.x}px`,
         top: `${tooltipPosition.y}px`,
@@ -541,7 +541,7 @@ onMounted(async () => {
                         descendant
                       ) > 1
                     "
-                    class="absolute border-l-2 border-neutral-300 dark:border-neutral-700"
+                    class="absolute border-l-2 border-neutral-300 dark:border-neutral-800"
                     :style="{
                       left: `${
                         (Graph.getNodeDepth(
@@ -567,7 +567,7 @@ onMounted(async () => {
                         descendant
                       ) > 1
                     "
-                    class="absolute border-t-2 border-neutral-300 dark:border-neutral-700"
+                    class="absolute border-t-2 border-neutral-300 dark:border-neutral-800"
                     :style="{
                       left: `${
                         (Graph.getNodeDepth(
@@ -656,7 +656,7 @@ onMounted(async () => {
 
       <!-- Tooltip Arrow -->
       <div
-        class="absolute w-3 h-3 bg-white dark:bg-neutral-900 border-r border-b border-neutral-200 dark:border-neutral-800 transform rotate-45"
+        class="absolute w-3 h-3 bg-white dark:bg-neutral-950 border-r border-b border-neutral-200 dark:border-neutral-800 transform rotate-45"
         style="left: 50%; bottom: -7px; margin-left: -6px"
       ></div>
     </div>

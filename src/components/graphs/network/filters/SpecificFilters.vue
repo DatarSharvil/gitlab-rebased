@@ -175,11 +175,11 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 
 /* Reuse the same multiselect styles from TopLevelFilters */
 :deep(.multiselect) {
-  @apply border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-sm bg-white dark:bg-neutral-900;
+  @apply border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-sm bg-white dark:bg-neutral-950;
 }
 
 :deep(.multiselect__tags) {
-  @apply bg-white dark:bg-neutral-900 border-none rounded-lg px-3 py-2 min-h-[42px] flex flex-wrap items-center gap-1;
+  @apply bg-white dark:bg-neutral-950 border-none rounded-lg px-3 py-2 min-h-[42px] flex flex-wrap items-center gap-1;
   padding-right: 30px;
 }
 
@@ -204,7 +204,7 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 }
 
 :deep(.multiselect__content-wrapper) {
-  @apply bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg shadow-lg mt-1;
+  @apply bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg mt-1;
 }
 
 :deep(.multiselect__option) {
@@ -212,7 +212,7 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 }
 
 :deep(.multiselect__option--highlight) {
-  @apply bg-green-500 text-white;
+  @apply bg-blue-500 text-white;
 }
 
 :deep(.multiselect__option--selected) {

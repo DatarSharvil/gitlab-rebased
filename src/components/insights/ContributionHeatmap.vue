@@ -149,8 +149,16 @@ onMounted(() => {
 
     <div class="heatmap-container overflow-x-auto pb-4">
       <div class="min-w-[800px]">
+        <!-- Skeleton loader -->
+        <div v-if="!isVisible" class="animate-pulse">
+          <div class="flex gap-1">
+            <div v-for="week in 53" :key="week" class="flex flex-col gap-1">
+              <div v-for="day in 7" :key="day" class="w-3 h-3 rounded-sm bg-neutral-200 dark:bg-neutral-800"></div>
+            </div>
+          </div>
+        </div>
         <CalendarHeatmap
-          v-if="isVisible"
+          v-else
           :values="contributionData"
           :end-date="endDate"
           :range-color="colorRange"
@@ -167,7 +175,7 @@ onMounted(() => {
       <div class="text-xs text-neutral-500 dark:text-neutral-400 max-w-md">
         <details class="cursor-pointer">
           <summary class="hover:text-neutral-700 dark:hover:text-neutral-300">How are contributions calculated?</summary>
-          <div class="mt-2 pl-2 border-l-2 border-neutral-300 dark:border-neutral-600">
+          <div class="mt-2 pl-2 border-l-2 border-neutral-300 dark:border-neutral-800">
             <p class="mb-1">• MR created: <span class="font-mono">+2</span></p>
             <p class="mb-1">• MR merged: <span class="font-mono">+3</span></p>
             <p class="mb-1">• MR reviewed: <span class="font-mono">+1</span></p>

@@ -1,17 +1,28 @@
 // Global audio manager for persisting music across page navigation
-
-import arcadeBeat from "../assets/8bit/arcade-beat-323176.mp3";
-import loveMyConsole from "../assets/8bit/i-love-my-8-bit-game-console-301272.mp3";
-import soHappy from "../assets/8bit/so-happy-with-my-8-bit-game-301275.mp3";
-import returnOf8bit from "../assets/8bit/the-return-of-the-8-bit-era-301292.mp3";
+// Audio files are lazy-loaded only when music is started to reduce initial bundle size
 
 // LocalStorage keys for persistence
 const MUSIC_PREF_KEY = "gitlab-wrapped-music-enabled";
 const MUSIC_TRACK_KEY = "gitlab-wrapped-current-track";
 const MUSIC_TIME_KEY = "gitlab-wrapped-track-time";
 
-// 8-bit music tracks
-const musicTracks = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit];
+// Lazy-loaded music tracks - only loaded when needed
+let musicTracks: string[] | null = null;
+
+async function loadMusicTracks(): Promise<string[]> {
+  if (musicTracks) return musicTracks;
+
+  // Dynamic imports - only load audio files when music is actually started
+  const [arcadeBeat, loveMyConsole, soHappy, returnOf8bit] = await Promise.all([
+    import("../assets/8bit/arcade-beat-323176.mp3").then(m => m.default),
+    import("../assets/8bit/i-love-my-8-bit-game-console-301272.mp3").then(m => m.default),
+    import("../assets/8bit/so-happy-with-my-8-bit-game-301275.mp3").then(m => m.default),
+    import("../assets/8bit/the-return-of-the-8-bit-era-301292.mp3").then(m => m.default),
+  ]);
+
+  musicTracks = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit];
+  return musicTracks;
+}
 
 // Singleton audio manager
 class AudioManager {
@@ -80,7 +91,7 @@ class AudioManager {
     return null;
   }
 
-  start(resume = true): void {
+  async start(resume = true): Promise<void> {
     if (this.audioElement && this._isPlaying) return;
 
     // If we already have an audio element but it's paused, just resume
@@ -92,15 +103,18 @@ class AudioManager {
       return;
     }
 
+    // Lazy load audio files only when music is first started
+    const tracks = await loadMusicTracks();
+
     // Load saved state or pick random track
     const savedState = resume ? this.loadState() : null;
     if (savedState) {
       this.currentTrackIndex = savedState.trackIndex;
     } else {
-      this.currentTrackIndex = Math.floor(Math.random() * musicTracks.length);
+      this.currentTrackIndex = Math.floor(Math.random() * tracks.length);
     }
 
-    this.audioElement = new Audio(musicTracks[this.currentTrackIndex]);
+    this.audioElement = new Audio(tracks[this.currentTrackIndex]);
     this.audioElement.volume = 0.3;
     this.audioElement.loop = false;
 
@@ -111,9 +125,9 @@ class AudioManager {
 
     // When track ends, play the next one
     this.audioElement.addEventListener("ended", () => {
-      this.currentTrackIndex = (this.currentTrackIndex + 1) % musicTracks.length;
+      this.currentTrackIndex = (this.currentTrackIndex + 1) % tracks.length;
       if (this.audioElement) {
-        this.audioElement.src = musicTracks[this.currentTrackIndex];
+        this.audioElement.src = tracks[this.currentTrackIndex];
         this.audioElement.play();
       }
       this.saveState();
@@ -162,12 +176,12 @@ class AudioManager {
     this.stopSaveInterval();
   }
 
-  toggle(): boolean {
+  async toggle(): Promise<boolean> {
     if (this._isPlaying) {
       this.stop();
       return false;
     } else {
-      this.start();
+      await this.start();
       return true;
     }
   }

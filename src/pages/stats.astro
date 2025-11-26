@@ -3,7 +3,6 @@ import Layout from "../layouts/Layout.astro";
 import MergeRequestSpline from "../components/graphs/MergeRequestSpline.vue";
 import IssueEpicSpline from "../components/graphs/IssueEpicSpline.vue";
 import IssueEpicStats from "../components/stats/IssueEpicStats.vue";
-import { ClientRouter } from "astro:transitions";
 import assignedMergeRequests from "../../tmp/assigned_merge_requests.json";
 import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
 import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
@@ -24,7 +23,6 @@ type Epics = z.infer<typeof epicsSchema>;
 ---
 
 <Layout>
-  <ClientRouter />
   <div id="container" class="min-h-screen">
     <NavBar currentPage="/stats" />
 
@@ -98,22 +96,3 @@ type Epics = z.infer<typeof epicsSchema>;
   </div>
 </Layout>
 
-<style>
-  #container {
-    background: linear-gradient(
-      180deg,
-      rgba(252, 109, 38, 0.02) 0%,
-      rgba(107, 79, 187, 0.02) 50%,
-      transparent 100%
-    );
-  }
-
-  :global(.dark) #container {
-    background: linear-gradient(
-      180deg,
-      rgba(252, 109, 38, 0.03) 0%,
-      rgba(107, 79, 187, 0.03) 50%,
-      transparent 100%
-    );
-  }
-</style>

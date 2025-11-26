@@ -12,6 +12,8 @@ const publicDir = "public";
 
 // https://astro.build/config
 export default defineConfig({
+	// Static output mode - no SSR, purely client-side rendered
+	output: "static",
 	outDir: publicDir,
 	publicDir: buildAssetsDir,
 	integrations: [
@@ -136,6 +138,27 @@ export default defineConfig({
 		plugins: [svgLoader(), tailwindcss()],
 		build: {
 			emptyOutDir: true,
+			// Performance optimizations
+			target: "esnext", // Modern browsers only - smaller bundles
+			cssCodeSplit: true, // Split CSS per page
+			sourcemap: false, // Disable sourcemaps in production
+			minify: "esbuild", // Fast minification
+			rollupOptions: {
+				output: {
+					// Manual chunk splitting for better caching
+					manualChunks: {
+						// Vendor chunks - cached separately
+						"vendor-vue": ["vue", "pinia"],
+						"vendor-charts": ["echarts", "vue-echarts", "apexcharts", "vue3-apexcharts"],
+						"vendor-animations": ["gsap", "swiper"],
+						"vendor-utils": ["date-fns", "countup.js"],
+					},
+				},
+			},
+		},
+		// Optimize dependency pre-bundling
+		optimizeDeps: {
+			include: ["vue", "pinia", "echarts", "apexcharts"],
 		},
 	},
 });

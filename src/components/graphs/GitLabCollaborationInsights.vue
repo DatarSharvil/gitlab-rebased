@@ -225,8 +225,10 @@ const mutualReviewsChartOptions = computed(() => {
       theme: darkModeStore.isDark ? "dark" : "light",
       custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
         const data = mutualReviewers.value[dataPointIndex];
+        const bgClass = darkModeStore.isDark ? "bg-neutral-800" : "bg-white";
+        const textClass = darkModeStore.isDark ? "text-neutral-200" : "text-neutral-800";
         return `
-          <div class="p-2">
+          <div class="p-2 ${bgClass} ${textClass}">
             <div class="font-bold">${data.username}</div>
             <div>Reviews Given: ${data.reviewsGiven}</div>
             <div>Reviews Received: ${data.reviewsReceived}</div>
@@ -269,14 +271,14 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="p-8 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+  <div class="p-8 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
     <h2 class="text-2xl font-bold text-neutral-900 dark:text-white mb-4">
       GitLab Review Network
     </h2>
 
     <div class="space-y-6">
       <div
-        class="bg-neutral-100/80 dark:bg-neutral-800/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-700"
+        class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800"
       >
         <VueApexCharts
           type="scatter"
@@ -289,13 +291,17 @@ const truncate = (text: string, maxLength: number) => {
           <div
             v-for="reviewer in mutualReviewers.slice(0, 8)"
             :key="reviewer.username"
-            class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:border-blue-500 transition-colors"
+            class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-500 transition-colors"
             @mouseenter="showTooltip($event, reviewer.username)"
             @mouseleave="hideTooltip"
           >
             <img
               :src="getAvatarUrl(reviewer.avatarUrl) ?? ''"
               :alt="reviewer.username"
+              width="24"
+              height="24"
+              loading="lazy"
+              decoding="async"
               class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
             />
             <div class="min-w-0">
@@ -316,7 +322,7 @@ const truncate = (text: string, maxLength: number) => {
       <div class="space-y-4">
         <details class="group">
           <summary
-            class="flex items-center p-2 bg-neutral-100/80 dark:bg-neutral-800/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
+            class="flex items-center p-2 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
           >
             <span class="font-bold dark:text-white truncate"
               >Review Network Details</span
@@ -329,7 +335,7 @@ const truncate = (text: string, maxLength: number) => {
             <div
               v-for="reviewer in mutualReviewers"
               :key="reviewer.username"
-              class="p-4 bg-neutral-100/80 dark:bg-neutral-800/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
+              class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
               @mouseenter="showTooltip($event, reviewer.username)"
               @mouseleave="hideTooltip"
             >
@@ -337,6 +343,10 @@ const truncate = (text: string, maxLength: number) => {
                 <img
                   :src="getAvatarUrl(reviewer.avatarUrl) ?? ''"
                   :alt="reviewer.username"
+                  width="40"
+                  height="40"
+                  loading="lazy"
+                  decoding="async"
                   class="w-10 h-10 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
                 />
                 <div class="flex-1 min-w-0">

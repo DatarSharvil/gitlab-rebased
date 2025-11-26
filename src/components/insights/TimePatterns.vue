@@ -150,7 +150,7 @@ const chartOption = computed(() => ({
                 ? "#fc6d26" // Afternoon - GitLab orange
                 : index >= 18
                   ? "#6b4fbb" // Evening - GitLab purple
-                  : isDark.value ? "#444444" : "#5e5e5e" // Night - gray
+                  : isDark.value ? "#525252" : "#737373" // Night - gray (neutral-600/500)
         }
       })),
       type: "bar",

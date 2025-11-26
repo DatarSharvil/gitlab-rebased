@@ -212,7 +212,7 @@ onMounted(() => {
     <!-- Additional Stats -->
     <div class="mt-6 space-y-3">
       <!-- Busiest Day -->
-      <div class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/20 dark:to-red-900/20 border border-orange-200 dark:border-orange-800">
+      <div class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/30 dark:to-red-900/30 border border-orange-200 dark:border-orange-800">
         <div class="flex items-center gap-3">
           <div class="text-2xl">📅</div>
           <div>
@@ -227,7 +227,7 @@ onMounted(() => {
       </div>
 
       <!-- Most Productive Month -->
-      <div class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/20 dark:to-indigo-900/20 border border-purple-200 dark:border-purple-800">
+      <div class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-800">
         <div class="flex items-center gap-3">
           <div class="text-2xl">🗓️</div>
           <div>
@@ -242,7 +242,7 @@ onMounted(() => {
       </div>
 
       <!-- Consistency -->
-      <div class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/20 dark:to-green-900/20 border border-emerald-200 dark:border-emerald-800">
+      <div class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/30 border border-emerald-200 dark:border-emerald-800">
         <div class="flex items-center gap-3">
           <div class="text-2xl">📊</div>
           <div>

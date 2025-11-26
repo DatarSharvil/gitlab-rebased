@@ -275,7 +275,7 @@ const groupedItems = computed(() => {
 
 <template>
   <div
-    class="gl-card p-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card hover:shadow-gl-card-hover transition-shadow duration-300 flex flex-col min-h-0 h-full"
+    class="gl-card p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card hover:shadow-gl-card-hover transition-shadow duration-300 flex flex-col min-h-0 h-full"
   >
     <div class="flex-none space-y-6">
       <div class="flex flex-col gap-4">
@@ -287,7 +287,7 @@ const groupedItems = computed(() => {
               :key="type"
               @click="selectedItemType = type as 'issues' | 'epics'"
               :class="[
-                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap',
+                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
                 selectedItemType === type
                   ? 'bg-blue-500 text-white shadow-sm'
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
@@ -303,7 +303,7 @@ const groupedItems = computed(() => {
               :key="type"
               @click="selectedType = type as IssueType"
               :class="[
-                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap',
+                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
                 selectedType === type
                   ? 'bg-blue-500 text-white shadow-sm'
                   : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
@@ -316,7 +316,7 @@ const groupedItems = computed(() => {
           <div class="flex flex-wrap gap-2">
             <select
               v-model="filterType"
-              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[100px] border-0 focus:ring-2 focus:ring-blue-500"
+              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[100px] border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
               :disabled="selectedItemType === 'epics'"
             >
               <option value="month">Month</option>
@@ -325,7 +325,7 @@ const groupedItems = computed(() => {
             </select>
             <select
               v-model="selectedFilter"
-              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] border-0 focus:ring-2 focus:ring-blue-500"
+              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
             >
               <option value="">All</option>
               <option
@@ -346,7 +346,7 @@ const groupedItems = computed(() => {
                 class="sr-only peer"
               />
               <div
-                class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-600 peer-checked:bg-blue-500"
+                class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
               ></div>
               <span
                 class="ms-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 whitespace-nowrap"
@@ -360,7 +360,7 @@ const groupedItems = computed(() => {
       <!-- Stats Grid -->
       <div class="grid grid-cols-3 gap-4">
         <div
-          class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 transition-colors"
+          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
         >
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
             {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
@@ -370,7 +370,7 @@ const groupedItems = computed(() => {
           </p>
         </div>
         <div
-          class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-green-200 dark:hover:border-green-800 transition-colors"
+          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
         >
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Comments</h3>
           <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
@@ -378,7 +378,7 @@ const groupedItems = computed(() => {
           </p>
         </div>
         <div
-          class="stat-card p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg text-center border border-neutral-100 dark:border-neutral-800 hover:border-purple-200 dark:hover:border-purple-800 transition-colors"
+          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
         >
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
           <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
@@ -390,7 +390,7 @@ const groupedItems = computed(() => {
       <!-- State Distribution & Additional Stats -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div
-          class="p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-100 dark:border-neutral-800"
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800"
         >
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
             State Distribution
@@ -405,7 +405,7 @@ const groupedItems = computed(() => {
                 state
               }}</span>
               <div class="flex items-center gap-2">
-                <div class="w-32 bg-neutral-200 dark:bg-neutral-700 rounded-full h-2">
+                <div class="w-32 bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
                   <div
                     class="h-2 rounded-full transition-all duration-500"
                     :class="{
@@ -427,7 +427,7 @@ const groupedItems = computed(() => {
         </div>
 
         <div
-          class="p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-100 dark:border-neutral-800"
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800"
         >
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
             Additional Stats
@@ -462,7 +462,7 @@ const groupedItems = computed(() => {
 
       <!-- Top Labels -->
       <div
-        class="p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-100 dark:border-neutral-800"
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800"
       >
         <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
           Top Labels
@@ -477,7 +477,7 @@ const groupedItems = computed(() => {
               label
             }}</span>
             <div class="flex items-center gap-2">
-              <div class="w-32 bg-neutral-200 dark:bg-neutral-700 rounded-full h-2">
+              <div class="w-32 bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
                 <div
                   class="bg-green-500 h-2 rounded-full transition-all duration-500"
                   :style="`width: ${
@@ -517,7 +517,7 @@ const groupedItems = computed(() => {
           class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0"
         >
           <details class="group [&_summary::-webkit-details-marker]:hidden" @toggle="(e: Event) => handleItemToggle((e.target as HTMLDetailsElement).open)">
-            <summary class="flex items-center justify-between p-3 bg-neutral-50 dark:bg-neutral-800/50 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
+            <summary class="flex items-center justify-between p-3 bg-white dark:bg-neutral-900/50 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors">
               <div class="flex items-center min-w-0">
                 <span class="font-medium text-neutral-900 dark:text-white truncate">{{ group.path }}</span>
                 <span class="ml-2 text-sm text-neutral-500 dark:text-neutral-400 flex-shrink-0">
@@ -538,11 +538,11 @@ const groupedItems = computed(() => {
                 />
               </svg>
             </summary>
-            <div class="p-3 space-y-3 bg-white dark:bg-neutral-900">
+            <div class="p-3 space-y-3 bg-white dark:bg-neutral-950">
               <div
                 v-for="item in group.items"
                 :key="item.id"
-                class="p-4 bg-neutral-50 dark:bg-neutral-800/50 rounded-lg border border-neutral-100 dark:border-neutral-800 hover:border-neutral-200 dark:hover:border-neutral-700 transition-colors"
+                class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
               >
                 <div class="flex items-start justify-between">
                   <div class="flex-1 min-w-0">
@@ -583,7 +583,7 @@ const groupedItems = computed(() => {
                       <span
                         v-for="label in (item.labels || []).slice(0, 3)"
                         :key="label"
-                        class="px-2 py-1 text-xs bg-neutral-100 text-neutral-600 dark:bg-neutral-700 dark:text-neutral-300 rounded-full"
+                        class="px-2 py-1 text-xs bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300 rounded-full"
                       >
                         {{ label }}
                       </span>

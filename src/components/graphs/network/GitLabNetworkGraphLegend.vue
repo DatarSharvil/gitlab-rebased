@@ -42,7 +42,7 @@ const hasActiveFilters = computed(() => {
     <!-- Legend Toggle Button (always visible) -->
     <button
       @click="isLegendVisible = !isLegendVisible"
-      class="ml-auto bg-white dark:bg-neutral-900 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
+      class="ml-auto bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
       :class="{ 'rotate-180': !isLegendVisible }"
     >
       <svg
@@ -73,7 +73,7 @@ const hasActiveFilters = computed(() => {
         class="flex flex-col gap-4 w-[calc(100vw-2rem)] sm:w-auto max-w-sm"
       >
         <!-- Legend -->
-        <div class="bg-white dark:bg-neutral-900 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4 overflow-x-auto">
+        <div class="bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4 overflow-x-auto">
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-semibold text-neutral-900 dark:text-white">Legend</h3>
           </div>
@@ -113,13 +113,13 @@ const hasActiveFilters = computed(() => {
             <!-- Related -->
             <div class="flex items-center gap-2 min-w-max">
               <div class="flex items-center gap-2">
-                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-700 flex items-center justify-center">
+                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 flex items-center justify-center">
                   <component :is="icons.mr" class="fill-white" />
                 </div>
-                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-700 flex items-center justify-center">
+                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 flex items-center justify-center">
                   <component :is="icons.issue" class="fill-white" />
                 </div>
-                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-700 flex items-center justify-center">
+                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 flex items-center justify-center">
                   <component :is="icons.epic" class="fill-white" />
                 </div>
                 <span class="text-sm text-neutral-500 dark:text-neutral-400">Indirectly related</span>
@@ -131,7 +131,7 @@ const hasActiveFilters = computed(() => {
         <!-- Active Filters -->
         <div
           v-if="hasActiveFilters"
-          class="bg-white dark:bg-neutral-900 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4"
+          class="bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4"
         >
           <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">
             Active Filters
