@@ -44,8 +44,8 @@ const autoAdvanceInterval = ref<ReturnType<typeof setInterval> | null>(null);
 // Sync state with global audio manager
 const syncInterval = ref<ReturnType<typeof setInterval> | null>(null);
 
-const toggleMusic = () => {
-  isPlaying.value = audioManager.toggle();
+const toggleMusic = async () => {
+  isPlaying.value = await audioManager.toggle();
   showMusicPrompt.value = false;
 };
 
