@@ -60,10 +60,14 @@ const tooltipStyle = computed(() => {
       <div class="space-y-3">
         <!-- Basic Info -->
         <div class="flex items-start gap-3">
-          <img 
+          <img
             v-if="avatarUrl"
             :src="formatAvatarUrl(avatarUrl) ?? ''"
             :alt="username"
+            width="48"
+            height="48"
+            loading="lazy"
+            decoding="async"
             class="w-12 h-12 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
           >
           <div class="space-y-1 min-w-0">

@@ -523,6 +523,10 @@ const extensionToLanguage: Record<string, string> = {
               <img
                 :src="userInfo.avatarUrl"
                 :alt="userInfo.name"
+                width="64"
+                height="64"
+                fetchpriority="high"
+                decoding="async"
                 class="w-16 h-16 rounded-full border-4 border-white/50"
               />
               <div class="text-left">

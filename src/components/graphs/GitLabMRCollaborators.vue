@@ -438,6 +438,10 @@ const userDetailsMap = computed(() => {
           <img
             :src="formatAvatarUrl(userDetailsMap.get(collaborator.username)?.avatarUrl) ?? ''"
             :alt="collaborator.username"
+            width="24"
+            height="24"
+            loading="lazy"
+            decoding="async"
             class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
           />
           <div class="min-w-0 flex-1">

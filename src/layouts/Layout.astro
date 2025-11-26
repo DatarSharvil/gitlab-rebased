@@ -18,16 +18,40 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
 		<link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
 		<link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
 
-		<!-- GitLab Sans Font -->
+		<!-- DNS Prefetch & Preconnect for external resources -->
+		<link rel="dns-prefetch" href="https://gitlab-org.gitlab.io" />
+		<link rel="dns-prefetch" href="https://secure.gravatar.com" />
+		<link rel="dns-prefetch" href="https://gitlab.com" />
+		<link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
 		<link rel="preconnect" href="https://gitlab-org.gitlab.io" crossorigin />
+		<link rel="preconnect" href="https://secure.gravatar.com" crossorigin />
+
+		<!-- GitLab Sans Font - preload critical font -->
+		<link
+			rel="preload"
+			href="https://gitlab-org.gitlab.io/frontend/fonts/gitlab-sans/GitLabSans.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin
+		/>
 		<link
 			rel="stylesheet"
 			href="https://gitlab-org.gitlab.io/frontend/fonts/gitlab-sans/gitlab-sans.css"
+			media="print"
+			onload="this.media='all'"
 		/>
+		<noscript>
+			<link rel="stylesheet" href="https://gitlab-org.gitlab.io/frontend/fonts/gitlab-sans/gitlab-sans.css" />
+		</noscript>
 		<link
 			rel="stylesheet"
 			href="https://gitlab-org.gitlab.io/frontend/fonts/gitlab-mono/gitlab-mono.css"
+			media="print"
+			onload="this.media='all'"
 		/>
+		<noscript>
+			<link rel="stylesheet" href="https://gitlab-org.gitlab.io/frontend/fonts/gitlab-mono/gitlab-mono.css" />
+		</noscript>
 
 		<!-- Manifest -->
 		<meta name="theme-color" content="#FC6D26" />
@@ -83,7 +107,8 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
 		<div id="page-loading-bar" transition:persist></div>
 
 		<slot />
-		<script is:inline src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+		<!-- Defer non-critical Flowbite - loads after page is interactive -->
+		<script is:inline defer src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
 		<script>
 			// Initialize Flowbite
 			document.addEventListener('astro:page-load', () => {

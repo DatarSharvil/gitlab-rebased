@@ -298,6 +298,10 @@ const truncate = (text: string, maxLength: number) => {
             <img
               :src="getAvatarUrl(reviewer.avatarUrl) ?? ''"
               :alt="reviewer.username"
+              width="24"
+              height="24"
+              loading="lazy"
+              decoding="async"
               class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
             />
             <div class="min-w-0">
@@ -339,6 +343,10 @@ const truncate = (text: string, maxLength: number) => {
                 <img
                   :src="getAvatarUrl(reviewer.avatarUrl) ?? ''"
                   :alt="reviewer.username"
+                  width="40"
+                  height="40"
+                  loading="lazy"
+                  decoding="async"
                   class="w-10 h-10 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
                 />
                 <div class="flex-1 min-w-0">
