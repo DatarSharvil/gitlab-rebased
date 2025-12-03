@@ -91,7 +91,8 @@ Here are the steps to create a new access token:
 - Log out of your work account
 - Log into your **personal** account
 - Go to Preferences -> Access Tokens
-- Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your wrapped, you should either revoke this new access token or set the expiry to a reasonable time-frame. 
+- Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your wrapped, you should either revoke this new access token or set the expiry to a reasonable time-frame.
+  - https://gitlab.com/-/user_settings/personal_access_tokens?name=GitLab-wrapped-2025&description=GitLab+wrapped+2025&scopes=api,read_repository,read_api,read_user
 
 You will still be creating the wrapped for your work or target account, but will be using the personal account's access token.
 
@@ -103,7 +104,7 @@ Here are the steps to create a new access token:
 
 - Login to your personal Gitlab account
 - Go to Preferences -> Access Tokens
-- Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your wrapped, you should either revoke this new access token or set the expiry to a reasonable time-frame. 
+- Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your wrapped, you should either revoke this new access token or set the expiry to a reasonable time-frame.
 
 ### Step 2: Fork this Repository
 
