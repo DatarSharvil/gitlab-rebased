@@ -122,11 +122,14 @@ GitLab Wrapped requires 3 environment variables to be configured before you run 
 
 Go to Settings -> CI/CD -> Variables under your forked repository and add the following variables:
 
-#### **You must check the "Protect variable" and "Expand variable" flags for each variable:**
+#### **You must check the "Protect variable" and "Expand variable" flags for this variable:**
 
-- `GITLAB_USERNAME`: This is the username of the account you are creating the Wrapped for. This can be any public GitLab account. You can set this Visible.
-- `GITLAB_YEAR`: This is the year you want to create the Wrapped for. It must be the full year (e.g. `2025`). This can also be Visible
-- `GITLAB_ACCESS_TOKEN`: This is the access token you created in [Step 1a](#step-1a-create-a-separate-gitlab-account-and-access-token) or [Step 1b](#step-1b-create-a-personal-gitlab-access-token). Again, **ensure** that this access token is made under your **personal** account so that you are only reading public data! Ensure you set the variable to **Masked and hidden** so that it is not exposed.
+- `GITLAB_TOKEN`: This is the access token you created in [Step 1a](#step-1a-create-a-separate-gitlab-account-and-access-token) or [Step 1b](#step-1b-create-a-personal-gitlab-access-token). Again, **ensure** that this access token is made under your **personal** account so that you are only reading public data! Ensure you set the variable to **Masked and hidden** so that it is not exposed.
+
+#### **Optional variables:**
+
+- `GITLAB_USERNAME`: This is the username of the account you are creating the Wrapped for. This can be any public GitLab account. You can set this Visible. If not specified, this is set to be the username of the account triggering the pipeline.
+- `GITLAB_YEAR`: This is the year you want to create the Wrapped for. It must be the full year (e.g. `2025`). This can also be Visible.  If not specified, this is the year when the pipeline is run.
 
 Here's some screenshots for reference:
 

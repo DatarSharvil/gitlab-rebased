@@ -35,9 +35,12 @@ program
 	.version("0.0.1")
 	.requiredOption(`-u, --${programOptions.USER_NAME} <username>`, "GitLab username to fetch stats for")
 	.option(`-i, --${programOptions.INSTANCE} <instance>`, "GitLab instance to fetch stats for", "https://gitlab.com")
-	.option(`-y, --${programOptions.YEAR} <year>`, "Year to fetch stats for", new Date().getFullYear().toString())
+	.option(`-y, --${programOptions.YEAR} <year>`,
+			"Year to fetch stats for", (value) => value?.trim() || new Date().getFullYear().toString(),
+			new Date().getFullYear().toString()
+	)
 	.option(`-o, --${programOptions.OUTPUT} <path>`, "Output path for stats JSON", "tmp")
-	.option(`-t, --${programOptions.TOKEN} <token>`, "GitLab API token", process.env.GITLAB_TOKEN)
+	.option(`-t, --${programOptions.TOKEN} <token>`, "GitLab API token", process.env.GITLAB_ACCESS_TOKEN || process.env.GITLAB_TOKEN)
 	.option(`--${programOptions.UNSAFE_MODE} <unsafeMode>`, "Unsafe mode", process.env.GITLAB_UNSAFE_MODE === "true");
 
 program.parse();
