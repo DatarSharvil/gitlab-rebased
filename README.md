@@ -122,7 +122,7 @@ GitLab Wrapped requires 3 environment variables to be configured before you run 
 
 Go to Settings -> CI/CD -> Variables under your forked repository and add the following variables:
 
-#### **You must check the "Protect variable" and "Expand variable" flags for this variable:**
+#### **You must check the "Protect variable" flags for this variable:**
 
 - `GITLAB_TOKEN`: This is the access token you created in [Step 1a](#step-1a-create-a-separate-gitlab-account-and-access-token) or [Step 1b](#step-1b-create-a-personal-gitlab-access-token). Again, **ensure** that this access token is made under your **personal** account so that you are only reading public data! Ensure you set the variable to **Masked and hidden** so that it is not exposed.
 
