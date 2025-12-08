@@ -20,7 +20,12 @@ async function loadMusicTracks(): Promise<string[]> {
     import("../assets/8bit/the-return-of-the-8-bit-era-301292.mp3").then(m => m.default),
   ]);
 
-  musicTracks = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit];
+  // Convert absolute URLs to relative paths for astro-relative-links compatibility
+  musicTracks = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit].map(url => {
+    const filename = url.split('/').pop();
+    return `./_astro/${filename}`;
+  });
+  
   return musicTracks;
 }
 

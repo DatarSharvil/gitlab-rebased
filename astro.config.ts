@@ -6,6 +6,7 @@ import { Resvg } from "@resvg/resvg-js";
 import fs, { copyFile } from "node:fs/promises";
 import sharp from "sharp";
 import tailwindcss from "@tailwindcss/vite";
+import relativeLinks from "astro-relative-links";
 
 const buildAssetsDir = "tmp/assets";
 const publicDir = "public";
@@ -131,6 +132,7 @@ export default defineConfig({
 				},
 			},
 		},
+		relativeLinks(),
 	],
 	vite: {
 		assetsInclude: ["**/*.svg"],
@@ -160,6 +162,9 @@ export default defineConfig({
 		optimizeDeps: {
 			include: ["vue", "pinia", "echarts", "apexcharts"],
 		},
+	},
+	build: {
+		format: "file",
 	},
 });
 
