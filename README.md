@@ -4,12 +4,9 @@
 
 ![GitLab Wrapped](./docs/wrapped_preview.png){width=1000}
 
-<p align="center">
-<img src="./docs/wrapped_1.png" width="325" alt="GitLab Wrapped">
-<img src="./docs/wrapped_2.png" width="325" alt="GitLab Wrapped">
-</p>
+![GitLab Wrapped](./docs/wrapped_1.png){width=325} ![GitLab Wrapped](./docs/wrapped_2.png){width=325}
 
-GitLab Wrapped is an easy way to export and visualize your year at GitLab. To see it in action, check out https://michaelangelorivera.gitlab.io/gitlab-wrapped. 
+GitLab Wrapped is an easy way to export and visualize your year at GitLab. To see it in action, check out https://michaelangelorivera.gitlab.io/gitlab-wrapped.
 
 Getting started is easy! All you need to do is fork this repository and set up some environment variables.
 
@@ -26,6 +23,7 @@ Wrapped is comprised of 3 key components:
 3. [GitLab Pages](https://docs.gitlab.com/ee/user/project/pages/) (for deployment)
 
 What you'll get with GitLab Wrapped:
+
 - A personal website for your Wrapped to share
 - A summary of your year at GitLab, including your top MRs, commenters, issues, and more
 - A generated Open Graph image for your Wrapped (available at `<your_website>/wrapped.png`)
@@ -74,7 +72,6 @@ Setting up your own Wrapped should take no more than 5 minutes. We'll split this
 
 Please read the Instructions below carefully!
 
-
 ## Creating a *Public* GitLab Wrapped
 
 If you are part of an open source organization/project (like being a GitLab employee), follow Step 1a.  
@@ -118,7 +115,7 @@ Ensure you create the fork under your username's namespace. It should look somet
 
 ### Step 3: Setup Environment Variables
 
-GitLab Wrapped requires 3 environment variables to be configured before you run the [GitLab Pages](https://docs.gitlab.com/ee/user/project/pages/) pipeline. 
+GitLab Wrapped requires 3 environment variables to be configured before you run the [GitLab Pages](https://docs.gitlab.com/ee/user/project/pages/) pipeline.
 
 Go to Settings -> CI/CD -> Variables under your forked repository and add the following variables:
 
@@ -135,10 +132,9 @@ Here's some screenshots for reference:
 
 ![gitlab_username](./docs/ci_cd_username.png){width=200 height=200} ![gitlab_year](./docs/ci_cd_year.png){width=200 height=200} ![gitlab_access_token](./docs/ci_cd_access_token.png){width=200 height=200} ![ci_cd_variables](./docs/ci_cd_vars.png){width=200 height=200}
 
-
 ### Step 4: Ensure Pages is Enabled
 
-Go to General Settings -> Visibility, project features, permissions -> `Pages` and ensure that Pages is enabled. Also ensure you have "Everyone With Access" set if you'd like to share it with the public. 
+Go to General Settings -> Visibility, project features, permissions -> `Pages` and ensure that Pages is enabled. Also ensure you have "Everyone With Access" set if you'd like to share it with the public.
 
 ![pages_enabled](./docs/gitlab_pages.png){width=300}
 
@@ -146,14 +142,13 @@ Go to General Settings -> Visibility, project features, permissions -> `Pages` a
 
 Once you've set up the variables, you can run the pipeline by going to Build -> Pipelines -> "New Pipeline".
 
-You don't need to set any other variables, just click "New Pipeline". You can optionally override the variables if you'd like. 
+You don't need to set any other variables, just click "New Pipeline". You can optionally override the variables if you'd like.
 
 ![run_pipeline](./docs/run_pipeline.png){width=500}
 
 You can then watch GitLab Wrapped build and deploy to your GitLab Pages by going to the `pages` job!
 
 ![pages_job](./docs/pages_job.png){width=500}
-
 
 ### Step 6: Share your GitLab Wrapped 🎁
 
@@ -166,7 +161,7 @@ Once the pipeline is complete, you can share your Wrapped by going to the URL un
 
 ## Creating a *Private* GitLab Wrapped
 
-If you'd like to get a wrapped, but don't want to share your data publicly with the internet, follow this section. 
+If you'd like to get a wrapped, but don't want to share your data publicly with the internet, follow this section.
 
 Before proceeding, please read the general steps for creating a Wrapped above (Section 1: [Creating a *Public* GitLab Wrapped](#creating-a-public-gitlab-wrapped)).
 
@@ -180,24 +175,27 @@ If you wish to disable this validation, see the [Unsafe Mode](#unsafe-mode) sect
 
 ### Controlling Access through GitLab Pages
 
-Before creating your Wrapped, and after you've forked the repository, go to General Settings -> Visibility, project features, permissions -> `Pages` and ensure that Pages is enabled. Then you can set the visibility of your Pages to "Only Project Members". 
+Before creating your Wrapped, and after you've forked the repository, go to General Settings -> Visibility, project features, permissions -> `Pages` and ensure that Pages is enabled. Then you can set the visibility of your Pages to "Only Project Members".
 
 ![pages_visibility](./docs/pages_visibility.png){width=300}
 
 ### Controlling CI/CD Visibility Access
 
 If you're using the same access token as your target GitLab account, you should additionally set the visibility of your project's CI/CD to "Only Project Members".
-### Unsafe Mode 
+
+### Unsafe Mode
 
 You can also set the visibility of your Wrapped to "Unsafe" by setting the `GITLAB_UNSAFE_MODE` environment variable to `true`. This tells the [GitLab Wrapped CLI](./docs/CLI.md#gitlab-wrapped-cli) to not [validate access levels](./docs/CLI.md#handling-access-levels) and instead mark all data as public.
 
 Some examples of data that would be marked as public:
+
 - issue `#123` is confidential
 - MR `!123` is under a project with MR visibility set to `private` or `internal`
 
 This is not recommended for a public Wrapped since it can expose private data.
 
 If you wish to use this mode, please ensure you have the following settings:
+
 - CD/CD Visibility set to Project Members only (since confidential data can be logged)
 - Pages Visibility set to Project Members only
 - Project visibility set to Private
@@ -227,11 +225,13 @@ flowchart LR
 1. **Data Privacy**: When you use your work account's access token, the API calls have access to all private data your account can see. This risks accidentally exposing confidential information.
 2. **Access Control**: The personal account token only needs read-only permissions and can only see public data, making it a safer choice.
 
-### Example Setup:
+### Example Setup
+
 - Work Account: `@sarah-gitlab` (account you want to create the wrapped for)
 - Personal Account: `@sarah-personal` (account whose token you'll use)
 
 In this case, you would:
+
 1. Create the access token under `@sarah-personal`
 2. Configure the wrapped to generate stats for `@sarah-gitlab`
 3. Since `@sarah-personal` only has public access, there's no risk of exposing private data
@@ -239,15 +239,19 @@ In this case, you would:
 > **Important**: Don't use your work account's access token, as it could expose private repositories, confidential issues, or internal merge requests in your wrapped statistics.
 
 # Troubleshooting
+
 If you get the following error, you have not checked the `Expand variable` flag in your CI/CD variable settings:
 
 ![Variable not expanded](./docs/variable_not_expanded.png)
 
 # Feedback & Issues
+
 If you have any feedback, please create an issue or submit a merge request! I'd love to hear your thoughts and ideas. If you ❤️  GitLab Wrapped, please give the project a star and follow me on [Twitter](https://x.com/michaelanglo_io) for updates!
 
 # Contributing
-If you'd like to contribute to GitLab Wrapped, please see the [CONTRIBUTING.md](./CONTRIBUTING.md) file. 
+
+If you'd like to contribute to GitLab Wrapped, please see the [CONTRIBUTING.md](./CONTRIBUTING.md) file.
 
 # License
+
 GitLab Wrapped is licensed under the MIT License - see the [LICENSE](./LICENSE) file for details.
