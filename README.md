@@ -1,6 +1,6 @@
 # GitLab Wrapped 🎁
 
-> Your year year at GitLab, wrapped up nicely!
+> Your year at GitLab, wrapped up nicely!
 
 ![GitLab Wrapped](./docs/wrapped_preview.png){width=1000}
 
