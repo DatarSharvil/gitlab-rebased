@@ -83,17 +83,23 @@ export class GitLabApiClient {
 		return false;
 	}
 
+	static readonly RETRYABLE_MESSAGES = [
+		'timeout',
+		'connection',
+		'network',
+		'terminated',
+		'abort',
+		'502',
+		'503',
+		'504',
+	];
+
 	// Check if error is likely a server error that should be retried
 	#isRetryableError(error: unknown): boolean {
 		if (error instanceof Error) {
 			const message = error.message.toLowerCase();
-			return message.includes('timeout') || 
-				   message.includes('connection') || 
-				   message.includes('network') ||
-				   message.includes('502') ||
-				   message.includes('503') ||
-				   message.includes('504') ||
-				   this.#isRateLimitError(error);
+			const messageMatch = GitLabApiClient.RETRYABLE_MESSAGES.some(term => message.includes(term));
+			return messageMatch || this.#isRateLimitError(error);
 		}
 		return false;
 	}
