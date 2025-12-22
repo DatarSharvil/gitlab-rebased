@@ -6,6 +6,9 @@ export const formatAvatarUrl = (avatarUrl: string | null, instanceUrl?: string) 
   if (avatarUrl.startsWith('https://secure.gravatar.com/avatar/')) {
     return avatarUrl;
   }
+  if (instanceUrl && avatarUrl.startsWith(instanceUrl)) {
+    return avatarUrl;
+  }
   if (instanceUrl) {
     return `${instanceUrl}${avatarUrl}`;
   }
