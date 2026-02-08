@@ -72,6 +72,8 @@ Setting up your own Wrapped should take no more than 5 minutes. We'll split this
 
 Please read the Instructions below carefully!
 
+There's also an [n8n workflow](https://n8n.io/workflows/12394-generate-your-gitlab-year-in-review-wrapped-report-automatically/) available that automates the fork and setup process if you prefer that approach.
+
 ## Creating a *Public* GitLab Wrapped
 
 If you are part of an open source organization/project (like being a GitLab employee), follow Step 1a.  
@@ -201,7 +203,6 @@ If you wish to use this mode, please ensure you have the following settings:
 - Project visibility set to Private
 
 I am not responsible for any data that is exposed due to this mode. Please use at your own risk.
-
 ## Security and Access Tokens
 
 Understanding how access tokens work is crucial for safely using GitLab Wrapped. Here's a visual explanation of how the system works:
