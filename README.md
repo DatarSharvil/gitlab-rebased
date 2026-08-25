@@ -2,9 +2,9 @@
 
 > Your year at GitLab, wrapped up nicely!
 
-![GitLab Wrapped](./docs/wrapped_preview.png){width=1000}
+![GitLab Wrapped](./doc/wrapped_preview.png){width=1000}
 
-![GitLab Wrapped](./docs/wrapped_1.png){width=325} ![GitLab Wrapped](./docs/wrapped_2.png){width=325}
+![GitLab Wrapped](./doc/wrapped_1.png){width=325} ![GitLab Wrapped](./doc/wrapped_2.png){width=325}
 
 GitLab Wrapped is an easy way to export and visualize your year at GitLab. To see it in action, check out https://michaelangelorivera.gitlab.io/gitlab-wrapped.
 
@@ -12,14 +12,14 @@ Getting started is easy! All you need to do is fork this repository and set up s
 
 To get started, see the [Getting Started](#getting-started) section.
 
-> **Disclaimer**: This is a personal project by [Michael Angelo Rivera](https://michaelangelo.io/). This is not an official GitLab project and is not affiliated with GitLab.
+> **Origin**: This project was created by [Michael Angelo Rivera](https://gitlab.com/michaelangeloio) as an independent community project. It is now maintained by GitLab. Our thanks to Michael Angelo and to everyone who contributed before us. Their work is preserved in this repository's history.
 
 ## How it Works
 
 Wrapped is comprised of 3 key components:
 
-1. The [GitLab Wrapped CLI](./docs/CLI.md#gitlab-wrapped-cli)
-2. The [GitLab Wrapped Web App](./docs/WebApp.md#gitlab-wrapped-web-app)
+1. The [GitLab Wrapped CLI](./doc/CLI.md#gitlab-wrapped-cli)
+2. The [GitLab Wrapped Web App](./doc/WebApp.md#gitlab-wrapped-web-app)
 3. [GitLab Pages](https://docs.gitlab.com/ee/user/project/pages/) (for deployment)
 
 What you'll get with GitLab Wrapped:
@@ -49,9 +49,9 @@ flowchart LR
     class D,E,G storage
 ```
 
-Located under [`src/node`](./src/node), the CLI is a Node.js based command-line tool responsible for fetching data, some summarization, and exporting the data. When you run the pipeline, we compile the CLI fresh from the source code and run it based off of your configured Environment Variables. It includes a rate limiter, access level validation, schema validation, and more. You can find more details in the [GitLab Wrapped CLI](./docs/CLI.md#gitlab-wrapped-cli) section.
+Located under [`src/node`](./src/node), the CLI is a Node.js based command-line tool responsible for fetching data, some summarization, and exporting the data. When you run the pipeline, we compile the CLI fresh from the source code and run it based off of your configured Environment Variables. It includes a rate limiter, access level validation, schema validation, and more. You can find more details in the [GitLab Wrapped CLI](./doc/CLI.md#gitlab-wrapped-cli) section.
 
-The Web App is a Static Web application located under [`src/pages`](./src/pages) and [`src/components`](./src/components). It's build with Astro for static compilation and Vue.js for interactivity. The Web App requires the data exported by the CLI. You can find more details in the [GitLab Wrapped Web App](./docs/WebApp.md#gitlab-wrapped-web-app) section.
+The Web App is a Static Web application located under [`src/pages`](./src/pages) and [`src/components`](./src/components). It's build with Astro for static compilation and Vue.js for interactivity. The Web App requires the data exported by the CLI. You can find more details in the [GitLab Wrapped Web App](./doc/WebApp.md#gitlab-wrapped-web-app) section.
 
 A unique aspect of this project is being able to run everything locally. You can clone this repository, install the dependencies, and run the same commands as the pipeline to generate your own build assets. This is useful if you'd like to make any custom changes or deploy the build assets to your own domain (not hosted by GitLab Pages).
 
@@ -109,11 +109,11 @@ Here are the steps to create a new access token:
 
 Next up, you'll want to [Fork](https://docs.gitlab.com/ee/user/project/repository/forking_workflow.html) this Repository! Forking enables you to run your own [CI/CD pipelines](https://docs.gitlab.com/ee/ci/pipelines/) to create your Wrapped. You can either fork it under your own account or organization account, so long as you are using your *personal* account's access token described in [Step 1a](#step-1a-create-a-separate-gitlab-account-and-access-token).
 
-![forking](./docs/fork_screenshot.png){width=300}
+![forking](./doc/fork_screenshot.png){width=300}
 
 Ensure you create the fork under your username's namespace. It should look something like this:
 
-![forking](./docs/fork_screenshot2.png){width=600}
+![forking](./doc/fork_screenshot2.png){width=600}
 
 ### Step 3: Setup Environment Variables
 
@@ -132,13 +132,13 @@ Go to Settings -> CI/CD -> Variables under your forked repository and add the fo
 
 Here's some screenshots for reference:
 
-![gitlab_username](./docs/ci_cd_username.png){width=200 height=200} ![gitlab_year](./docs/ci_cd_year.png){width=200 height=200} ![gitlab_access_token](./docs/ci_cd_access_token.png){width=200 height=200} ![ci_cd_variables](./docs/ci_cd_vars.png){width=200 height=200}
+![gitlab_username](./doc/ci_cd_username.png){width=200 height=200} ![gitlab_year](./doc/ci_cd_year.png){width=200 height=200} ![gitlab_access_token](./doc/ci_cd_access_token.png){width=200 height=200} ![ci_cd_variables](./doc/ci_cd_vars.png){width=200 height=200}
 
 ### Step 4: Ensure Pages is Enabled
 
 Go to General Settings -> Visibility, project features, permissions -> `Pages` and ensure that Pages is enabled. Also ensure you have "Everyone With Access" set if you'd like to share it with the public.
 
-![pages_enabled](./docs/gitlab_pages.png){width=300}
+![pages_enabled](./doc/gitlab_pages.png){width=300}
 
 ### Step 5: Run the Pipeline
 
@@ -146,11 +146,11 @@ Once you've set up the variables, you can run the pipeline by going to Build -> 
 
 You don't need to set any other variables, just click "New Pipeline". You can optionally override the variables if you'd like.
 
-![run_pipeline](./docs/run_pipeline.png){width=500}
+![run_pipeline](./doc/run_pipeline.png){width=500}
 
 You can then watch GitLab Wrapped build and deploy to your GitLab Pages by going to the `pages` job!
 
-![pages_job](./docs/pages_job.png){width=500}
+![pages_job](./doc/pages_job.png){width=500}
 
 ### Step 6: Share your GitLab Wrapped 🎁
 
@@ -159,7 +159,7 @@ Once the pipeline is complete, you can share your Wrapped by going to the URL un
 - You can also view your Wrapped url at `https://<your-gitlab-username>.gitlab.io/gitlab-wrapped`!
 - You can also find your Wrapped url in the `Pages` section of your repository's settings or on right sidebar of your repository.
 
-![pages_url](./docs/pages_url.png){width=200}
+![pages_url](./doc/pages_url.png){width=200}
 
 ## Creating a *Private* GitLab Wrapped
 
@@ -171,7 +171,7 @@ The key difference between this section and the previous section is that this se
 
 There are different ways of controlling access to your Wrapped. You can view the sections below for more information.
 
-**Important Note**: If you're using the same account as your access token, the [GitLab Wrapped CLI](./docs/CLI.md#gitlab-wrapped-cli) will still, by default, separate and mark private data as such. This validation is done according to the data that comes back from the instance server. This is not foolproof and should not be used as a security measure. For more information on how the CLI handles access levels, see the [CLI Security](./docs/CLI.md#cli-security) section.
+**Important Note**: If you're using the same account as your access token, the [GitLab Wrapped CLI](./doc/CLI.md#gitlab-wrapped-cli) will still, by default, separate and mark private data as such. This validation is done according to the data that comes back from the instance server. This is not foolproof and should not be used as a security measure. For more information on how the CLI handles access levels, see the [CLI Security](./doc/CLI.md#cli-security) section.
 
 If you wish to disable this validation, see the [Unsafe Mode](#unsafe-mode) section.
 
@@ -179,7 +179,7 @@ If you wish to disable this validation, see the [Unsafe Mode](#unsafe-mode) sect
 
 Before creating your Wrapped, and after you've forked the repository, go to General Settings -> Visibility, project features, permissions -> `Pages` and ensure that Pages is enabled. Then you can set the visibility of your Pages to "Only Project Members".
 
-![pages_visibility](./docs/pages_visibility.png){width=300}
+![pages_visibility](./doc/pages_visibility.png){width=300}
 
 ### Controlling CI/CD Visibility Access
 
@@ -187,7 +187,7 @@ If you're using the same access token as your target GitLab account, you should 
 
 ### Unsafe Mode
 
-You can also set the visibility of your Wrapped to "Unsafe" by setting the `GITLAB_UNSAFE_MODE` environment variable to `true`. This tells the [GitLab Wrapped CLI](./docs/CLI.md#gitlab-wrapped-cli) to not [validate access levels](./docs/CLI.md#handling-access-levels) and instead mark all data as public.
+You can also set the visibility of your Wrapped to "Unsafe" by setting the `GITLAB_UNSAFE_MODE` environment variable to `true`. This tells the [GitLab Wrapped CLI](./doc/CLI.md#gitlab-wrapped-cli) to not [validate access levels](./doc/CLI.md#handling-access-levels) and instead mark all data as public.
 
 Some examples of data that would be marked as public:
 
@@ -243,7 +243,7 @@ In this case, you would:
 
 If you get the following error, you have not checked the `Expand variable` flag in your CI/CD variable settings:
 
-![Variable not expanded](./docs/variable_not_expanded.png)
+![Variable not expanded](./doc/variable_not_expanded.png)
 
 # Feedback & Issues
 
@@ -255,4 +255,4 @@ If you'd like to contribute to GitLab Wrapped, please see the [CONTRIBUTING.md](
 
 # License
 
-GitLab Wrapped is licensed under the MIT License - see the [LICENSE](./LICENSE) file for details.
+This project is open source under the MIT Expat license. See the [LICENSE](./LICENSE) file for details.
