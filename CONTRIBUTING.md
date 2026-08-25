@@ -1,0 +1,134 @@
+# Contributing to GitLab Rebased
+
+## Developer Certificate of Origin and License
+
+By contributing to GitLab Inc., you accept and agree to the following terms and
+conditions for your present and future contributions submitted to GitLab Inc.
+Except for the license granted herein to GitLab Inc. and recipients of software
+distributed by GitLab Inc., you reserve all right, title, and interest in and to
+your Contributions.
+
+All contributions are subject to the
+[Developer Certificate of Origin and License](https://docs.gitlab.com/legal/developer_certificate_of_origin/).
+
+_This notice should stay as the first item in the CONTRIBUTING.md file._
+
+## Code of conduct
+
+As contributors and maintainers of this project, we pledge to respect all people
+who contribute through reporting issues, posting feature requests, updating
+documentation, submitting pull requests or patches, and other activities.
+
+We are committed to making participation in this project a harassment-free
+experience for everyone, regardless of level of experience, gender, gender
+identity and expression, sexual orientation, disability, personal appearance,
+body size, race, ethnicity, age, or religion.
+
+Examples of unacceptable behavior by participants include the use of sexual
+language or imagery, derogatory comments or personal attacks, trolling, public
+or private harassment, insults, or other unprofessional conduct.
+
+Project maintainers have the right and responsibility to remove, edit, or reject
+comments, commits, code, wiki edits, issues, and other contributions that are
+not aligned to this Code of Conduct. Project maintainers who do not follow the
+Code of Conduct may be removed from the project team.
+
+This code of conduct applies both within project spaces and in public spaces
+when an individual is representing the project or its community.
+
+Instances of abusive, harassing, or otherwise unacceptable behavior can be
+reported by emailing <contact@gitlab.com>.
+
+This Code of Conduct is adapted from the [Contributor Covenant](https://contributor-covenant.org), version 1.1.0,
+available at [https://contributor-covenant.org/version/1/1/0/](https://contributor-covenant.org/version/1/1/0/).
+
+## About this project
+
+GitLab Rebased generates a personal "year in review" from your GitLab activity.
+It began life as [GitLab Wrapped](https://gitlab.com/michaelangelorivera/gitlab-wrapped),
+a community project created by [Michael Angelo Rivera](https://michaelangelo.io/),
+and is now maintained by GitLab.
+
+It has three parts:
+
+| Part | Location | What it does |
+| --- | --- | --- |
+| CLI | `src/node/` | Node.js tool that fetches your activity from the GitLab API and writes JSON to `tmp/` |
+| Web app | `src/pages/`, `src/components/` | Astro static site with Vue islands, rendered from that JSON |
+| Pipeline | `.gitlab-ci.yml` | Runs the CLI, builds the site, publishes to GitLab Pages |
+
+## Reporting a security issue
+
+**Do not open a public issue for a security vulnerability.**
+
+This project reads privileged data through your access token and publishes generated
+output to the public internet, so a defect here can disclose data that should never
+have left GitLab. Report suspected vulnerabilities through
+[GitLab's responsible disclosure process](https://about.gitlab.com/security/disclosure/)
+rather than the issue tracker.
+
+## Getting set up
+
+Runtime versions are pinned in `mise.toml` (Node 24.11.1). Use [mise](https://mise.jdx.dev/)
+if you have it; otherwise match that version manually.
+
+```sh
+corepack enable
+corepack prepare pnpm@10.23.0 --activate
+pnpm install
+```
+
+To generate data you need a GitLab access token exported as `GITLAB_ACCESS_TOKEN`.
+Only read scopes are required — the CLI performs no writes.
+
+```sh
+pnpm cli:run -u <your-username> -y <year>   # writes JSON into tmp/
+pnpm astro:dev                              # serve the site from that JSON
+```
+
+## Before you open a merge request
+
+```sh
+pnpm compile:cli    # typecheck the CLI
+pnpm compile:vue    # typecheck the Vue components
+pnpm lint:fix       # biome, autofixes what it can
+pnpm astro:build    # verify the site builds
+```
+
+Run all four. The pipeline runs the same commands in the same order, so a failure
+locally is a failure in CI.
+
+## Working on data handling
+
+Most of this codebase decides what is safe to publish. If your change touches
+`src/node/**/*_etl.ts`, the classifiers in `src/node/projects/` or `src/node/groups/`,
+or anything that writes to `tmp/*.json`, read this first.
+
+The core invariant:
+
+> **Nothing the user cannot already see publicly may appear in the published output.**
+
+Every published record passes a visibility verdict. Getting that wrong does not
+produce a visible bug — it silently publishes private data to a public website,
+which is why this is called out here rather than left to review.
+
+Concretely, when adding or changing a processor:
+
+- Branch on the computed `isPrivate` verdict, never on a project's `visibility` field directly.
+- A record's linked objects — epics, blocking issues, ancestors — need their own verdict.
+  Inheriting the parent's is not sufficient.
+- Fail closed. If visibility cannot be determined, treat the record as private.
+- Never log a private project path, group path, or issue title outside `logger.safe()`.
+
+## Style
+
+Formatting and linting are handled by [Biome](https://biomejs.dev/) — run `pnpm lint:fix`
+and take what it gives you. Don't hand-format.
+
+## Commits and merge requests
+
+Keep commits focused and their messages explanatory: what changed and why, not just what.
+Expect review commit-by-commit.
+
+Open your merge request against `main`. If it addresses an existing issue, link it.
+Draft MRs are welcome for work in progress.
