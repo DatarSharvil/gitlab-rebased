@@ -1,6 +1,6 @@
 import type { GitLabApiClient } from "../client";
 import type { ETLConfig } from "../config";
-import type { Logger } from "../logger";
+import { loggableRef, type Logger } from "../logger";
 import { GroupInfo, handleGroupGid, type groupDetailsSchema } from "./group_info";
 import type { z } from "zod";
 
@@ -22,11 +22,11 @@ export class GroupInfoClient {
       return groupInfo;
     }
 
-    this.logger.info(`Fetching group info for ${gid}`);
+    this.logger.safe(`Fetching group info for ${gid}`);
     const groupDetails = await this.fetchGroupDetails(gid, "gid");
 
     if (!groupDetails) {
-      this.logger.error(`Group not found: ${gid}`);
+      this.logger.error(`Group not found: ${loggableRef(gid)}`);
       return undefined;
     }
 
@@ -56,11 +56,11 @@ export class GroupInfoClient {
       return groupInfo;
     }
 
-    this.logger.info(`Fetching group info for ${fullPath}`);
+    this.logger.safe(`Fetching group info for ${fullPath}`);
     const groupDetails = await this.fetchGroupDetails(fullPath, "fullPath");
 
     if (!groupDetails) {
-      this.logger.error(`Group not found: ${fullPath}`);
+      this.logger.error(`Group not found: ${loggableRef(fullPath)}`);
       return undefined;
     }
 
@@ -82,7 +82,7 @@ export class GroupInfoClient {
 
     
     if (groupDetails.parent_id) {
-      this.logger.info(`Fetching parent group info for ${groupDetails.parent_id}`);
+      this.logger.safe(`Fetching parent group info for ${groupDetails.parent_id}`);
       await this.getGroupInfoByGroupId(groupDetails.parent_id);
     }
 
@@ -100,12 +100,12 @@ export class GroupInfoClient {
         `${this.config.instanceUrl}/api/v4/groups/${urlEncoded}`,
       );
     } catch (error) {
-      this.logger.error(`Error fetching group details: ${error} ${input} ${urlEncoded}`);
+      this.logger.error(`Error fetching group details for ${loggableRef(input)}: ${error}`);
       return undefined;
     }
 
     if ("message" in groupDetails) {
-      this.logger.error(`Group not found: ${input}`);
+      this.logger.error(`Group not found: ${loggableRef(input)}`);
       return undefined;
     }
 
@@ -118,7 +118,7 @@ export class GroupInfoClient {
       : await this.getGroupInfoByGroupId(input);
 
     if (!groupInfo) {
-      this.logger.error(`Group not found: ${input}`);
+      this.logger.error(`Group not found: ${loggableRef(input)}`);
       return { isVisible: false, reason: "Group not found" };
     }
 

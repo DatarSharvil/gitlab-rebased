@@ -1,6 +1,6 @@
 import type { GitLabApiClient } from "../client";
 import type { ETLConfig } from "../config";
-import type { Logger } from "../logger";
+import { loggableRef, type Logger } from "../logger";
 import { handleProjectGid, ProjectInfo } from "./project_info";
 import {
 	projectDetailsFullPathQuery,
@@ -31,7 +31,7 @@ export class ProjectInfoClient {
 			return projectInfo;
 		}
 
-    this.logger.info(`Fetching project info for ${projectId}`);
+    this.logger.safe(`Fetching project info for ${projectId}`);
 		const [fetchedProjectInfo, projectDetails] = await Promise.all([
 			this.client.fetchGql<ProjectDetailsGidResponse>(projectDetailsGidQuery, {
 				gid: [gid],
@@ -40,7 +40,7 @@ export class ProjectInfoClient {
 		]);
 
 		if (!fetchedProjectInfo.projects?.nodes?.length || !projectDetails) {
-			this.logger.error(`Project not found: ${projectId}`);
+			this.logger.error(`Project not found: ${loggableRef(projectId)}`);
 			return undefined;
 		}
 
@@ -70,7 +70,7 @@ export class ProjectInfoClient {
 			return projectInfo;
 		}
 
-    this.logger.info(`Fetching project info for ${fullPath}`);
+    this.logger.safe(`Fetching project info for ${fullPath}`);
 		const [fetchedProjectInfo, projectDetails] = await Promise.all([
 			this.client.fetchGql<ProjectDetailsFullPathResponse>(projectDetailsFullPathQuery, {
 				fullPath,
@@ -79,7 +79,7 @@ export class ProjectInfoClient {
 		]);
 
 		if (!fetchedProjectInfo.project || !projectDetails) {
-			this.logger.error(`Project not found: ${fullPath}`);
+			this.logger.error(`Project not found: ${loggableRef(fullPath)}`);
 			return undefined;
 		}
 
@@ -109,7 +109,7 @@ export class ProjectInfoClient {
 		);
 
 		if ("message" in projectDetails) {
-			this.logger.error(`Project not found: ${input}`);
+			this.logger.error(`Project not found: ${loggableRef(input)}`);
 			return undefined;
 		}
 		return {
@@ -146,7 +146,7 @@ export class ProjectInfoClient {
 				: await this.getProjectInfoByProjectId(input);
 
 		if (!projectInfo) {
-			this.logger.error(`Project not found: ${input}`);
+			this.logger.error(`Project not found: ${loggableRef(input)}`);
 			return {
 				projectPublic: false,
 				mrsPublic: false,

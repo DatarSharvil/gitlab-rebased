@@ -59,8 +59,10 @@ is the field that was never written.
 
 **A CI job log is published too.** Job logs on a public project are readable by
 anyone who can read the project, and this tool is designed to be forked into one.
-Interpolating a project or group path into a log line publishes it. `logger.safe`
-exists for this: it is withheld entirely under CI.
+Interpolating a project or group path into a log line publishes it. Use
+`logger.safe` for progress chatter, which is withheld entirely under CI, and
+`loggableRef` for identifiers inside failure messages, which keeps the failure
+visible while withholding the path.
 
 ## Build and verify
 

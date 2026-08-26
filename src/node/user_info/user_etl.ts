@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ETLProcessor } from "../etl_processor";
+import { loggableRef } from "../logger";
 import { type GitLabUserDetails, query } from "../user_info/user_fetch";
 import PQueue from "p-queue";
 import { formatAvatarUrl } from "../../shared/handleAvatarUrl";
@@ -95,7 +96,7 @@ export class UserETLProcessor extends ETLProcessor<GitLabUserDetails, z.infer<ty
 							groupPath: project.project.group?.fullPath ?? null,
 						});
 					} catch (error) {
-						this.logger.error(`Failed to check visibility for project ${project.project.fullPath}: ${error}`);
+						this.logger.error(`Failed to check visibility for project ${loggableRef(project.project.fullPath)}: ${error}`);
 					}
 				});
 			}
