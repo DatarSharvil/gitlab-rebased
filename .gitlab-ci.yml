@@ -50,8 +50,6 @@ pages:
       - public/wrapped.png
   rules:
     - if: '$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH'
-  variables:
-    GITLAB_TOKEN: '$GITLAB_ACCESS_TOKEN'
 sast:
   stage: test
 include:

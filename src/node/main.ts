@@ -6,6 +6,7 @@ import { GitLabApiClient } from './client';
 import { type ETLConfig, saveToDotEnv } from './config';
 import { GitLabETL } from './etl';
 import { logger } from './logger';
+import { verifyToken } from './token';
 
 const program = new Command();
 
@@ -40,11 +41,7 @@ program
     new Date().getFullYear().toString(),
   )
   .option(`-o, --${programOptions.OUTPUT} <path>`, 'Output path for stats JSON', 'tmp')
-  .option(
-    `-t, --${programOptions.TOKEN} <token>`,
-    'GitLab API token',
-    process.env.GITLAB_ACCESS_TOKEN || process.env.GITLAB_TOKEN,
-  );
+  .option(`-t, --${programOptions.TOKEN} <token>`, 'GitLab API token', process.env.GITLAB_TOKEN);
 
 program.parse();
 
@@ -66,6 +63,14 @@ logger.info(`Output is saved to ${chalk.green(options.outputPath)}`);
 logger.info(`Using token starting with ${chalk.green(options.token.slice(0, 5))}...`);
 
 const client = new GitLabApiClient(options.token, options.instanceUrl, logger);
+
+try {
+  await verifyToken(client, options.instanceUrl, options.username, logger);
+} catch (error) {
+  logger.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}
+
 const etl = new GitLabETL(client, logger, options);
 
 // This allows Astro to read the .env file for build time variables
