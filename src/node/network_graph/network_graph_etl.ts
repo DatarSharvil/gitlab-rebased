@@ -141,7 +141,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 			}
 			const uniqueIssueIds = new Set(mrMapItem.issueIds);
 			for (const issue of mr.issues) {
-				uniqueIssueIds.add(handleProjectGid(issue.project_id)[0]);
+				// Issue gids, matching the branch above. This previously added a
+				// *project* gid, which matches no issue node, so every edge added here
+				// was dropped when the graph was drawn.
+				uniqueIssueIds.add(`gid://gitlab/Issue/${issue.id.toString()}`);
 			}
 			mrMapItem.issueIds = Array.from(uniqueIssueIds);
 			this.#mergeRequestMap.set(mr.mr.id, mrMapItem);
@@ -291,6 +294,14 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 		const issues = Array.from(uniqueIssues.values());
 
 		for (const issue of issues) {
+			// Grouping is by project, so an issue the API returned without one cannot
+			// be placed. Skip it rather than failing the run: this whole graph is
+			// supplementary, and one unusable record is not worth the other nine
+			// processors' output.
+			if (issue.project_id === null || issue.project_id === undefined) {
+				this.logger.safe(`Skipping related issue ${issue.id}: no project id in the API response`);
+				continue;
+			}
 			const projectGID = handleProjectGid(issue.project_id)[0];
 			const existingIssues = projectGIDToIssues.get(projectGID) ?? [];
 			existingIssues.push(issue);
