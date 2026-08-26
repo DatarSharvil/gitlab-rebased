@@ -25,6 +25,10 @@ type PrivateMergeRequest = z.infer<
   typeof mergeRequestsSchema
 >["privateMergeRequests"][number];
 
+const isPublicMergeRequest = (
+  mr: MergeRequest | PrivateMergeRequest
+): mr is MergeRequest => "projectName" in mr;
+
 const selectedType = ref<MRType>("authored");
 const includePrivate = ref(false);
 const timeMetric = ref<"median" | "average">("median");
@@ -170,15 +174,17 @@ const stats = computed(() => ({
 }));
 
 const projectMergeRequests = computed(() => {
-  const projectMap = new Map<string, (MergeRequest | PrivateMergeRequest)[]>();
+  const projectMap = new Map<string, MergeRequest[]>();
 
   for (const mr of mergeRequests.value) {
-    if (!projectMap.has(mr.projectId)) {
-      projectMap.set(mr.projectId, []);
+    if (!isPublicMergeRequest(mr)) {
+      continue;
     }
-    const project = projectMap.get(mr.projectId);
-    if (project) {
-      project.push(mr);
+    const existing = projectMap.get(mr.projectId);
+    if (existing) {
+      existing.push(mr);
+    } else {
+      projectMap.set(mr.projectId, [mr]);
     }
   }
 
@@ -186,6 +192,29 @@ const projectMergeRequests = computed(() => {
     [...projectMap.entries()].sort(([, a], [, b]) => b.length - a.length)
   );
 });
+
+const privateSummary = computed(() => {
+  const privateMergeRequests = mergeRequests.value.filter((mr) => !isPublicMergeRequest(mr));
+
+  return {
+    count: privateMergeRequests.length,
+    projectCount: new Set(privateMergeRequests.map((mr) => mr.projectId)).size,
+    linesChanged: privateMergeRequests.reduce(
+      (total, mr) => total + mr.totalLinesAdded + mr.totalLinesDeleted,
+      0
+    ),
+    commits: privateMergeRequests.reduce(
+      (total, mr) =>
+        total +
+        mr.commitCounts.reduce((sum, count) => sum + count.numberOfCommits, 0),
+      0
+    ),
+  };
+});
+
+const projectCount = computed(
+  () => new Set(mergeRequests.value.map((mr) => mr.projectId)).size
+);
 </script>
 
 <template>
@@ -315,7 +344,7 @@ const projectMergeRequests = computed(() => {
       >
         <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
         <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
-          <CountUp :end-val="projectMergeRequests.size" :duration="1" />
+          <CountUp :end-val="projectCount" :duration="1" />
         </p>
       </div>
     </div>
@@ -383,15 +412,31 @@ const projectMergeRequests = computed(() => {
       >
         <div v-for="[projectId, mrs] in projectMergeRequests" :key="projectId">
           <MergeRequestList
-            :title="
-              'projectName' in mrs[0] ? mrs[0].projectName : 'Unknown Project'
-            "
-            :mergeRequests="mrs.filter((mr): mr is MergeRequest => !mr.private && 'projectName' in mr)"
-            :privateMergeRequests="
-              mrs.filter((mr) => mr.private || !('projectName' in mr))
-            "
+            :title="mrs[0].projectName"
+            :mergeRequests="mrs"
             @toggle="handleMRItemOpen"
           />
+        </div>
+
+        <div
+          v-if="privateSummary.count > 0"
+          class="border border-neutral-200 dark:border-neutral-800"
+        >
+          <div class="flex items-center justify-between p-2 sm:p-3 bg-white dark:bg-neutral-900/50 rounded">
+            <div class="flex items-center min-w-0">
+              <span class="font-bold dark:text-white truncate text-sm sm:text-base">
+                {{ privateSummary.projectCount }} private
+                {{ privateSummary.projectCount === 1 ? "project" : "projects" }}
+              </span>
+              <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0 text-xs sm:text-sm">
+                ({{ privateSummary.count }} MRs)
+              </span>
+            </div>
+          </div>
+          <div class="p-2 sm:p-3 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
+            {{ privateSummary.linesChanged.toLocaleString() }} lines changed ·
+            {{ privateSummary.commits.toLocaleString() }} commits
+          </div>
         </div>
       </div>
     </div>

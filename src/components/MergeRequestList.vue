@@ -58,16 +58,6 @@
             </div>
           </div>
         </div>
-        <div v-if="privateMergeRequests && privateMergeRequests.length > 0">
-          <div class="p-3 sm:p-4 bg-white dark:bg-neutral-800 rounded-lg">
-            <span class="text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
-              {{ privateMergeRequests.length }} private MRs
-            </span>
-            <div v-for="mr in privateMergeRequests" :key="mr.mrId" class="mt-2 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
-              {{ mr.mrId }}
-            </div>
-          </div>
-        </div>
       </div>
     </details>
   </div>
@@ -81,10 +71,6 @@ import { ref, onMounted, onUnmounted } from 'vue';
 type MergeRequest = z.infer<
   typeof mergeRequestsSchema
 >["publicMergeRequests"][number];
-type PrivateMergeRequest = z.infer<
-  typeof mergeRequestsSchema
->["privateMergeRequests"][number];
-
 const isOpen = ref(false);
 const isMobile = ref(window.innerWidth < 640);
 
@@ -113,6 +99,5 @@ const emit = defineEmits(['toggle']);
 defineProps<{
   title: string;
   mergeRequests: MergeRequest[];
-  privateMergeRequests?: PrivateMergeRequest[];
 }>();
 </script>

@@ -246,11 +246,9 @@ const topLabels = computed(() => {
 const groupedItems = computed(() => {
   const grouped = items.value.reduce(
     (acc: Record<string, (Issue | Epic)[]>, item) => {
-      let key: string;
-      if (isIssue(item)) {
-        key = item.projectFullPath;
-      } else {
-        key = item.groupFullPath;
+      const key = isIssue(item) ? item.projectFullPath : item.groupFullPath;
+      if (!key) {
+        return acc;
       }
       if (!acc[key]) {
         acc[key] = [];
@@ -271,6 +269,12 @@ const groupedItems = computed(() => {
       ),
     }));
 });
+
+const privateItemCount = computed(
+  () =>
+    items.value.filter((item) => (isIssue(item) ? !item.projectFullPath : !item.groupFullPath))
+      .length
+);
 </script>
 
 <template>
@@ -634,6 +638,22 @@ const groupedItems = computed(() => {
               </div>
             </div>
           </details>
+        </div>
+
+        <div
+          v-if="privateItemCount > 0"
+          class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0"
+        >
+          <div class="flex items-center justify-between p-3 bg-white dark:bg-neutral-900/50">
+            <div class="flex items-center min-w-0">
+              <span class="font-medium text-neutral-900 dark:text-white truncate">
+                {{ selectedItemType === "issues" ? "Private projects" : "Private groups" }}
+              </span>
+              <span class="ml-2 text-sm text-neutral-500 dark:text-neutral-400 flex-shrink-0">
+                ({{ privateItemCount }})
+              </span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
