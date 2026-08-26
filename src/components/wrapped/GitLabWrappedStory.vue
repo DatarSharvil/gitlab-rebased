@@ -897,7 +897,7 @@ const extensionToLanguage: Record<string, string> = {
             </p>
             <div class="animate-in mt-8 flex flex-col gap-4 items-center justify-center">
               <a
-                href="/overview"
+                href="./overview"
                 class="inline-block px-8 py-4 bg-white text-purple-600 rounded-full font-bold text-lg hover:scale-105 transition-transform"
               >
                 Explore Full Dashboard →
