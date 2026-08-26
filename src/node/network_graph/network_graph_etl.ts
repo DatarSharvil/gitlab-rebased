@@ -17,6 +17,7 @@ import {
 } from "../../shared/GitLabNetworkSchema";
 import { AUTHORED_MRS_FILENAME } from "../authored_merge_requests/authored_mrs_etl";
 import { ETLProcessor } from "../etl_processor";
+import { loggableRef } from "../logger";
 import {
 	isMergeRequestPrivate,
 	type mergeRequestsSchema,
@@ -391,7 +392,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 				}
 				this.logger.info(`Processed ${epic.id} and ${epic?.ancestors?.nodes?.length ?? 0} epics`);
 			} catch (error) {
-				this.logger.error(`Error fetching epic ${groupPath}/${epicIid}: ${error}`);
+				this.logger.error(`Error fetching epic ${loggableRef(groupPath)}/${epicIid}: ${error}`);
 			}
 		};
 

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { getDayDateRanges, getMonthDateRanges } from "../dates";
 import { ETLProcessor } from "../etl_processor";
+import { loggableRef } from "../logger";
 import { getMergeRequestStatistics, mergeRequestStatisticsSchema } from "./merge_request_statistics";
 import type {
 	GitLabMRs,
@@ -123,7 +124,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 
 		while (hasNextPage) {
 			try {
-				this.logger.info(`Fetching notes for MR ${projectPath}!${iid}, page ${page}`);
+				this.logger.safe(`Fetching notes for MR ${projectPath}!${iid}, page ${page}`);
 				const response: MergeRequestNotesResponse = await this.client.fetchGql<MergeRequestNotesResponse>(
 					mergeRequestNotesQuery,
 					{
@@ -138,7 +139,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 				cursor = response.project.mergeRequest.notes.pageInfo.endCursor;
 				page++;
 			} catch (error) {
-				this.logger.error(`Failed to fetch notes for MR ${projectPath}!${iid}: ${error}`);
+				this.logger.error(`Failed to fetch notes for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
 				break;
 			}
 		}
@@ -170,7 +171,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 				cursor = response.project.mergeRequest.commits.pageInfo.endCursor;
 				page++;
 			} catch (error) {
-				this.logger.error(`Failed to fetch commits for MR ${projectPath}!${iid}: ${error}`);
+				this.logger.error(`Failed to fetch commits for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
 				break;
 			}
 		}
@@ -201,7 +202,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 				cursor = response.project.mergeRequest.pipelines.pageInfo.endCursor;
 				page++;
 			} catch (error) {
-				this.logger.error(`Failed to fetch pipelines for MR ${projectPath}!${iid}: ${error}`);
+				this.logger.error(`Failed to fetch pipelines for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
 				break;
 			}
 		}
@@ -282,7 +283,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 							}
 						} catch (error) {
 							this.logger.error(
-								`Failed to fetch additional info for MRs ${batchIids.join(", ")} in ${projectPath}: ${error instanceof Error ? error.message : String(error)}`,
+								`Failed to fetch additional info for MRs ${batchIids.join(", ")} in ${loggableRef(projectPath)}: ${error instanceof Error ? error.message : String(error)}`,
 							);
 						}
 					});
@@ -306,7 +307,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 						mr.commits = { nodes: commits };
 						mr.pipelines = { nodes: pipelines };
 					} catch (error) {
-						this.logger.error(`Failed to fetch details for MR ${mr.project.fullPath}!${mr.iid}: ${error}`);
+						this.logger.error(`Failed to fetch details for MR ${loggableRef(mr.project.fullPath)}!${mr.iid}: ${error}`);
 					}
 				});
 			}

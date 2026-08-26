@@ -122,7 +122,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
 			const responses: UserDetailsResponse[] = [];
 
 			for (const batch of batches) {
-				this.logger.info(`Fetching user details for batch: ${batch.join(", ")}`);
+				this.logger.safe(`Fetching user details for batch: ${batch.join(", ")}`);
 				queue.add(async () => {
 					try {
 						const response = await this.client.fetchGql<UserDetailsResponse>(userDetailsQuery, {
