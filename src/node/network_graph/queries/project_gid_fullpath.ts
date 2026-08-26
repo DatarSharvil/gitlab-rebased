@@ -6,13 +6,13 @@ export type ProjectGidFullpathQueryResponse = {
   projects: {
     nodes: {
       id: string;
-      visibility: "public" | "private";
+      visibility: 'public' | 'private';
       fullPath: string;
       name: string;
       group?: {
         fullPath: string;
         id: string;
-        visibility: "public" | "private";
+        visibility: 'public' | 'private';
       };
     }[];
   };

@@ -1,13 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
-import VAC from "vue3-apexcharts";
-import type {
-  mergeRequestsSchema,
-  publicMergeRequestSchema,
-} from "../../node/merge_request/merge_request_etl";
-import type { z } from "zod";
-import { useDarkModeStore } from "../stores/darkMode";
-import { createPinia } from "pinia";
+import { createPinia } from 'pinia';
+import { computed, onMounted, ref } from 'vue';
+import VAC from 'vue3-apexcharts';
+import type { z } from 'zod';
+import type { mergeRequestsSchema, publicMergeRequestSchema } from '../../node/merge_request/merge_request_etl';
+import { useDarkModeStore } from '../stores/darkMode';
 
 const VueApexCharts = VAC;
 const pinia = createPinia();
@@ -26,20 +23,21 @@ const props = defineProps<{
   reviewedMergeRequests: MergeRequests;
 }>();
 
-const itemType = ref<"reviewed" | "authored" | "assigned">("authored");
+const itemType = ref<'reviewed' | 'authored' | 'assigned'>('authored');
 const includePrivate = ref(false);
 const showDataLabels = ref(false);
-const timeUnit = ref<"days" | "weeks" | "months">("days");
+const timeUnit = ref<'days' | 'weeks' | 'months'>('days');
 
 const hasPrivateItems = computed(() => {
   switch (itemType.value) {
-    case "reviewed":
+    case 'reviewed':
       return props.reviewedMergeRequests.privateMergeRequests.length > 0;
-    case "authored":
+    case 'authored':
       return props.authoredMergeRequests.privateMergeRequests.length > 0;
-    case "assigned":
+    case 'assigned':
       return props.assignedMergeRequests.privateMergeRequests.length > 0;
   }
+  return false;
 });
 
 const calculateCycleTime = (createdAt: string, mergedAt: string | null | undefined) => {
@@ -49,11 +47,11 @@ const calculateCycleTime = (createdAt: string, mergedAt: string | null | undefin
   const diffTime = Math.abs(merged.getTime() - created.getTime());
 
   switch (timeUnit.value) {
-    case "days":
+    case 'days':
       return diffTime / (1000 * 60 * 60 * 24);
-    case "weeks":
+    case 'weeks':
       return diffTime / (1000 * 60 * 60 * 24 * 7);
-    case "months":
+    case 'months':
       return diffTime / (1000 * 60 * 60 * 24 * 30);
   }
 };
@@ -61,69 +59,46 @@ const calculateCycleTime = (createdAt: string, mergedAt: string | null | undefin
 const processedData = computed(() => {
   const getMRs = () => {
     switch (itemType.value) {
-      case "reviewed":
+      case 'reviewed':
         return includePrivate.value
-          ? [
-              ...props.reviewedMergeRequests.publicMergeRequests,
-              ...props.reviewedMergeRequests.privateMergeRequests,
-            ]
+          ? [...props.reviewedMergeRequests.publicMergeRequests, ...props.reviewedMergeRequests.privateMergeRequests]
           : props.reviewedMergeRequests.publicMergeRequests;
-      case "authored":
+      case 'authored':
         return includePrivate.value
-          ? [
-              ...props.authoredMergeRequests.publicMergeRequests,
-              ...props.authoredMergeRequests.privateMergeRequests,
-            ]
+          ? [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests]
           : props.authoredMergeRequests.publicMergeRequests;
-      case "assigned":
+      case 'assigned':
         return includePrivate.value
-          ? [
-              ...props.assignedMergeRequests.publicMergeRequests,
-              ...props.assignedMergeRequests.privateMergeRequests,
-            ]
+          ? [...props.assignedMergeRequests.publicMergeRequests, ...props.assignedMergeRequests.privateMergeRequests]
           : props.assignedMergeRequests.publicMergeRequests;
     }
   };
 
   const items = getMRs();
 
-  
   const mergedItems = items
-    .filter(
-      (item) =>
-        item.mergedAt && item.mergedAt !== null && calculateCycleTime(item.createdAt, item.mergedAt)
-    )
+    .filter((item) => item.mergedAt && item.mergedAt !== null && calculateCycleTime(item.createdAt, item.mergedAt))
     .map((item) => {
       const cycleTime = calculateCycleTime(item.createdAt, item.mergedAt) || 0;
-      const isPublic = "title" in item;
+      const isPublic = 'title' in item;
 
       const dataPoint: DataPoint = {
-        date: new Date(item.mergedAt || ""),
+        date: new Date(item.mergedAt || ''),
         cycleTime,
         metadata: {
           id: item.mrId,
-          title: isPublic
-            ? (item as z.infer<typeof publicMergeRequestSchema>).title
-            : "Private MR",
-          url: isPublic
-            ? (item as z.infer<typeof publicMergeRequestSchema>).webUrl
-            : undefined,
+          title: isPublic ? (item as z.infer<typeof publicMergeRequestSchema>).title : 'Private MR',
+          url: isPublic ? (item as z.infer<typeof publicMergeRequestSchema>).webUrl : undefined,
           createdAt: new Date(item.createdAt).toLocaleDateString(),
-          mergedAt: new Date(item.mergedAt || "").toLocaleDateString(),
-          state: "merged",
+          mergedAt: new Date(item.mergedAt || '').toLocaleDateString(),
+          state: 'merged',
           isPrivate: item.private,
           ...(isPublic
             ? {
-                projectName: (item as z.infer<typeof publicMergeRequestSchema>)
-                  .projectName,
-                authorUsername: (
-                  item as z.infer<typeof publicMergeRequestSchema>
-                ).authorUsername,
-                reviewerUsernames: (
-                  item as z.infer<typeof publicMergeRequestSchema>
-                ).reviewerUsernames,
-                labels: (item as z.infer<typeof publicMergeRequestSchema>)
-                  .labels,
+                projectName: (item as z.infer<typeof publicMergeRequestSchema>).projectName,
+                authorUsername: (item as z.infer<typeof publicMergeRequestSchema>).authorUsername,
+                reviewerUsernames: (item as z.infer<typeof publicMergeRequestSchema>).reviewerUsernames,
+                labels: (item as z.infer<typeof publicMergeRequestSchema>).labels,
               }
             : {}),
         },
@@ -132,13 +107,11 @@ const processedData = computed(() => {
     })
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 
-  
   const movingAverageWindow = 7;
   const movingAverages = mergedItems.map((_, index) => {
     const start = Math.max(0, index - movingAverageWindow + 1);
     const window = mergedItems.slice(start, index + 1);
-    const average =
-      window.reduce((sum, item) => sum + item.cycleTime, 0) / window.length;
+    const average = window.reduce((sum, item) => sum + item.cycleTime, 0) / window.length;
     return {
       date: mergedItems[index].date,
       cycleTime: average,
@@ -173,14 +146,14 @@ type DataPoint = {
 };
 
 type SelectedIndividualItem = {
-  type: "individual";
+  type: 'individual';
   data: DataPoint;
   seriesIndex: number;
   dataPointIndex: number;
 };
 
 type SelectedAverageItem = {
-  type: "average";
+  type: 'average';
   data: {
     date: Date;
     average: number;
@@ -196,7 +169,7 @@ const selectedItem = ref<SelectedItem | null>(null);
 
 const chartOptions = computed<ApexCharts.ApexOptions>(() => ({
   chart: {
-    type: "scatter",
+    type: 'scatter',
     height: 350,
     toolbar: {
       show: true,
@@ -204,26 +177,21 @@ const chartOptions = computed<ApexCharts.ApexOptions>(() => ({
     zoom: {
       enabled: true,
     },
-    foreColor: darkModeStore.isDark ? "#e5e7eb" : "#1f2937",
+    foreColor: darkModeStore.isDark ? '#e5e7eb' : '#1f2937',
     events: {
-      click: (
-        _: MouseEvent | TouchEvent,
-        __: unknown,
-        config: { seriesIndex: number; dataPointIndex: number }
-      ) => {
+      click: (_: MouseEvent | TouchEvent, __: unknown, config: { seriesIndex: number; dataPointIndex: number }) => {
         if (config.seriesIndex >= 0 && config.dataPointIndex >= 0) {
           if (config.seriesIndex === 0) {
             selectedItem.value = {
-              type: "individual",
+              type: 'individual',
               data: processedData.value.individual[config.dataPointIndex],
               seriesIndex: config.seriesIndex,
               dataPointIndex: config.dataPointIndex,
             };
           } else {
-            const averagePoint =
-              processedData.value.movingAverage[config.dataPointIndex];
+            const averagePoint = processedData.value.movingAverage[config.dataPointIndex];
             selectedItem.value = {
-              type: "average",
+              type: 'average',
               data: {
                 date: averagePoint.date,
                 average: averagePoint.cycleTime,
@@ -240,11 +208,11 @@ const chartOptions = computed<ApexCharts.ApexOptions>(() => ({
   dataLabels: {
     enabled: showDataLabels.value,
   },
-  colors: ["#8B5CF6", "#F97316"],
+  colors: ['#8B5CF6', '#F97316'],
   xaxis: {
-    type: "datetime",
+    type: 'datetime',
     title: {
-      text: "Merged Date",
+      text: 'Merged Date',
     },
   },
   yaxis: {
@@ -253,24 +221,16 @@ const chartOptions = computed<ApexCharts.ApexOptions>(() => ({
     },
   },
   tooltip: {
-    theme: darkModeStore.isDark ? "dark" : "light",
-    custom: ({
-      seriesIndex,
-      dataPointIndex,
-    }: {
-      seriesIndex: number;
-      dataPointIndex: number;
-    }) => {
-      const bgClass = darkModeStore.isDark ? "bg-neutral-800" : "bg-white";
-      const textClass = darkModeStore.isDark ? "text-neutral-200" : "text-neutral-600";
+    theme: darkModeStore.isDark ? 'dark' : 'light',
+    custom: ({ seriesIndex, dataPointIndex }: { seriesIndex: number; dataPointIndex: number }) => {
+      const bgClass = darkModeStore.isDark ? 'bg-neutral-800' : 'bg-white';
+      const textClass = darkModeStore.isDark ? 'text-neutral-200' : 'text-neutral-600';
       if (seriesIndex === 0) {
         const point = processedData.value.individual[dataPointIndex];
         return `
           <div class="px-3 py-2 ${bgClass} rounded shadow-lg">
             <div class="text-sm ${textClass}">
-              ${point.metadata.title}<br>Cycle Time: ${point.cycleTime.toFixed(
-          1
-        )} ${timeUnit.value}
+              ${point.metadata.title}<br>Cycle Time: ${point.cycleTime.toFixed(1)} ${timeUnit.value}
               <br><span class="text-xs italic">Click to see details</span>
             </div>
           </div>
@@ -291,23 +251,23 @@ const chartOptions = computed<ApexCharts.ApexOptions>(() => ({
     intersect: true,
   },
   legend: {
-    position: "bottom",
-    horizontalAlign: "center",
+    position: 'bottom',
+    horizontalAlign: 'center',
   },
 }));
 
 const seriesData = computed(() => [
   {
-    name: "Individual MRs",
-    type: "scatter",
+    name: 'Individual MRs',
+    type: 'scatter',
     data: processedData.value.individual.map((item) => ({
       x: item.date.getTime(),
       y: Number(item.cycleTime.toFixed(1)),
     })),
   },
   {
-    name: "7-day Moving Average",
-    type: "line",
+    name: '7-day Moving Average',
+    type: 'line',
     data: processedData.value.movingAverage.map((item) => ({
       x: item.date.getTime(),
       y: Number(item.cycleTime.toFixed(1)),
@@ -316,58 +276,53 @@ const seriesData = computed(() => [
 ]);
 
 const longestCycleTime = computed(() => {
-  return processedData.value.individual.reduce(
-    (max, item) => Math.max(max, item.cycleTime),
-    0
-  );
+  return processedData.value.individual.reduce((max, item) => Math.max(max, item.cycleTime), 0);
 });
 
 const longestCycleTimeItem = computed(() => {
-  return processedData.value.individual.find(
-    (item) => item.cycleTime === longestCycleTime.value
-  );
+  return processedData.value.individual.find((item) => item.cycleTime === longestCycleTime.value);
 });
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+  <div
+    class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card"
+  >
     <div class="flex flex-col gap-4 mb-6">
-      <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">
-        Merge Request Cycle Time Analysis
-      </h2>
+      <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">Merge Request Cycle Time Analysis</h2>
       <div class="flex flex-wrap gap-4">
         <!-- Item Type Toggle -->
         <div class="flex gap-2">
-           <button
-            @click="itemType = 'authored'"
+          <button
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'authored'
                 ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
+            @click="itemType = 'authored'"
           >
             Authored
           </button>
           <button
-            @click="itemType = 'assigned'"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'assigned'
                 ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
+            @click="itemType = 'assigned'"
           >
             Assigned
           </button>
           <button
-            @click="itemType = 'reviewed'"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'reviewed'
                 ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
+            @click="itemType = 'reviewed'"
           >
             Reviewed
           </button>
@@ -378,13 +333,13 @@ const longestCycleTimeItem = computed(() => {
           <button
             v-for="unit in ['days', 'weeks', 'months'] as const"
             :key="unit"
-            @click="timeUnit = unit"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               timeUnit === unit
                 ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
+            @click="timeUnit = unit"
           >
             {{ unit.charAt(0).toUpperCase() + unit.slice(1) }}
           </button>
@@ -393,78 +348,43 @@ const longestCycleTimeItem = computed(() => {
         <!-- Data Labels Toggle -->
         <div class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              v-model="showDataLabels"
-              class="sr-only peer"
-            />
+            <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
             <div
               class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 dark:peer-focus:ring-purple-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-purple-600"
             ></div>
-            <span
-              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300"
-              >Show Labels</span
-            >
+            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300">Show Labels</span>
           </label>
         </div>
 
         <!-- Privacy Toggle -->
         <div v-if="hasPrivateItems" class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              v-model="includePrivate"
-              class="sr-only peer"
-            />
+            <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
             <div
               class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 dark:peer-focus:ring-purple-800 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-purple-600"
             ></div>
-            <span
-              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300"
-              >Include Private</span
-            >
+            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300">Include Private</span>
           </label>
         </div>
       </div>
     </div>
 
     <div class="h-[400px]">
-      <VueApexCharts
-        height="100%"
-        :options="chartOptions"
-        :series="seriesData"
-      />
+      <VueApexCharts height="100%" :options="chartOptions" :series="seriesData" />
     </div>
 
     <!-- Selected Item Details -->
-    <div
-      v-if="selectedItem"
-      class="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-6"
-    >
+    <div v-if="selectedItem" class="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-6">
       <div class="flex justify-between items-center mb-4">
         <h3 class="text-lg font-semibold text-neutral-900 dark:text-white">
-          {{
-            selectedItem.type === "individual"
-              ? "Merge Request Details"
-              : "7-day Average Details"
-          }}
+          {{ selectedItem.type === 'individual' ? 'Merge Request Details' : '7-day Average Details' }}
         </h3>
         <button
-          @click="selectedItem = null"
           class="p-1 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          @click="selectedItem = null"
         >
-          <svg
-            class="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M6 18L18 6M6 6l12 12"
-            />
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
@@ -476,11 +396,7 @@ const longestCycleTimeItem = computed(() => {
             <h4 class="text-lg font-medium text-neutral-900 dark:text-white">
               {{ selectedItem.data.metadata.title }}
             </h4>
-            <span
-              class="px-2 py-1 rounded-full text-xs bg-green-100 text-green-800"
-            >
-              merged
-            </span>
+            <span class="px-2 py-1 rounded-full text-xs bg-green-100 text-green-800"> merged </span>
           </div>
 
           <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
@@ -526,13 +442,7 @@ const longestCycleTimeItem = computed(() => {
             </div>
           </div>
 
-          <div
-            v-if="
-              selectedItem.data.metadata.labels &&
-              selectedItem.data.metadata.labels.length > 0
-            "
-            class="mt-4"
-          >
+          <div v-if="selectedItem.data.metadata.labels && selectedItem.data.metadata.labels.length > 0" class="mt-4">
             <div class="text-neutral-500 dark:text-neutral-400 mb-2">Labels</div>
             <div class="flex flex-wrap gap-2">
               <span
@@ -547,8 +457,7 @@ const longestCycleTimeItem = computed(() => {
 
           <div
             v-if="
-              selectedItem.data.metadata.reviewerUsernames &&
-              selectedItem.data.metadata.reviewerUsernames.length > 0
+              selectedItem.data.metadata.reviewerUsernames && selectedItem.data.metadata.reviewerUsernames.length > 0
             "
             class="mt-4"
           >
@@ -573,12 +482,7 @@ const longestCycleTimeItem = computed(() => {
             class="mt-4 inline-flex items-center px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-md text-sm transition-colors"
           >
             View in GitLab
-            <svg
-              class="w-4 h-4 ml-1"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
+            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -608,17 +512,14 @@ const longestCycleTimeItem = computed(() => {
           </div>
 
           <div class="space-y-2">
-            <h5 class="font-medium text-neutral-700 dark:text-neutral-300">
-              Merge requests in average:
-            </h5>
+            <h5 class="font-medium text-neutral-700 dark:text-neutral-300">Merge requests in average:</h5>
             <div class="grid gap-2 max-h-60 overflow-y-auto">
               <div
                 v-for="item in selectedItem.data.items"
                 :key="item.metadata.id"
                 class="bg-white dark:bg-neutral-800 p-3 rounded-lg"
                 :class="{
-                  'cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700':
-                    item.metadata.url,
+                  'cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700': item.metadata.url,
                 }"
               >
                 <div class="flex items-center justify-between">
@@ -631,12 +532,7 @@ const longestCycleTimeItem = computed(() => {
                     >
                       {{ item.metadata.title }}
                       <span class="inline-block ml-1">
-                        <svg
-                          class="w-3 h-3 inline"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
+                        <svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path
                             stroke-linecap="round"
                             stroke-linejoin="round"
@@ -646,10 +542,7 @@ const longestCycleTimeItem = computed(() => {
                         </svg>
                       </span>
                     </a>
-                    <div
-                      v-else
-                      class="font-medium text-neutral-900 dark:text-neutral-200 truncate"
-                    >
+                    <div v-else class="font-medium text-neutral-900 dark:text-neutral-200 truncate">
                       {{ item.metadata.title }}
                     </div>
                     <div class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
@@ -682,25 +575,16 @@ const longestCycleTimeItem = computed(() => {
       </template>
     </div>
 
-    <div
-      class="text-sm text-neutral-600 dark:text-neutral-400 mt-4 flex flex-col gap-2"
-    >
+    <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-4 flex flex-col gap-2">
       <p>
         This chart shows the cycle time (time from creation to closure) for
-        {{ itemType }}. Each point represents an individual item, while the line
-        shows the 7-day moving average.
+        {{ itemType }}. Each point represents an individual item, while the line shows the 7-day moving average.
       </p>
       <p>
         The longest cycle time was
-        <span class="font-bold">
-          {{ longestCycleTime.toFixed(1) }} {{ timeUnit }}
-        </span>
+        <span class="font-bold"> {{ longestCycleTime.toFixed(1) }} {{ timeUnit }} </span>
         for
-        <a
-          :href="longestCycleTimeItem?.metadata.url"
-          target="_blank"
-          class="text-blue-500 hover:text-blue-600"
-        >
+        <a :href="longestCycleTimeItem?.metadata.url" target="_blank" class="text-blue-500 hover:text-blue-600">
           {{ longestCycleTimeItem?.metadata.title }}
         </a>
       </p>

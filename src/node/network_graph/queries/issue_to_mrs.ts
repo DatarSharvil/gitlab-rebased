@@ -24,11 +24,11 @@ interface IssueToMRsResponse {
             id: string;
             name: string;
             fullPath: string;
-            visibility: "public" | "private";
+            visibility: 'public' | 'private';
             group?: {
               id: string;
               fullPath: string;
-              visibility: "public" | "private";
+              visibility: 'public' | 'private';
             };
           };
         }>;
@@ -81,4 +81,4 @@ export const query = gql`
   }
 `;
 
-export type { IssueToMRsResponse, IssueToMRsQuery };
+export type { IssueToMRsQuery, IssueToMRsResponse };

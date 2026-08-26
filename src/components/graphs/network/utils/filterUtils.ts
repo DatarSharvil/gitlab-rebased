@@ -1,5 +1,5 @@
-import type { Epic, Issue, MergeRequest } from "../../../../shared/GitLabNetworkSchema";
-import * as Graph from "../graph";
+import type { Epic, Issue, MergeRequest } from '../../../../shared/GitLabNetworkSchema';
+import * as Graph from '../graph';
 
 interface FilterState {
   selectedMrTypes: string[];
@@ -15,14 +15,14 @@ export const getRelatedNodesForSpecificFilters = (
   graphData: Graph.GraphData,
   selectedEpics: string[],
   selectedIssues: string[],
-  selectedMrs: string[]
+  selectedMrs: string[],
 ): Set<string> => {
   const relatedNodes = new Set<string>();
 
   for (const epicId of selectedEpics) {
     const epicNodeId = `epic-${epicId}`;
     relatedNodes.add(epicNodeId);
-    
+
     const { nodes: descendants } = Graph.getAllDescendantsWithEdges(graphData, epicNodeId);
     for (const nodeId of descendants) {
       relatedNodes.add(nodeId);
@@ -54,7 +54,7 @@ export const getRelatedNodesForSpecificFilters = (
     const parentIssues = Graph.getParentIssues(graphData, mrNodeId);
     for (const issueId of parentIssues) {
       relatedNodes.add(issueId);
-      
+
       let currentId = issueId;
       while (true) {
         const parentEpic = Graph.getParentEpic(graphData, currentId);
@@ -73,7 +73,7 @@ export const getFilteredData = (
   issues: Issue[],
   mergeRequests: MergeRequest[],
   initialGraphData: Graph.GraphData,
-  filters: FilterState
+  filters: FilterState,
 ) => {
   let filteredMrs = mergeRequests;
   let filteredIssues = issues;
@@ -86,19 +86,21 @@ export const getFilteredData = (
   const selectedMrs = Array.from(filters.selectedMrs || []);
   const selectedProjects = Array.from(filters.selectedProjects || []);
 
-  if (!selectedMrTypes.length && 
-      !filters.showUserCreatedEpics && 
-      !filters.showUserCreatedIssues &&
-      !selectedEpics.length &&
-      !selectedIssues.length &&
-      !selectedMrs.length &&
-      !selectedProjects.length) {
+  if (
+    !selectedMrTypes.length &&
+    !filters.showUserCreatedEpics &&
+    !filters.showUserCreatedIssues &&
+    !selectedEpics.length &&
+    !selectedIssues.length &&
+    !selectedMrs.length &&
+    !selectedProjects.length
+  ) {
     return { epics, issues, mergeRequests };
   }
 
   if (selectedProjects.length > 0) {
-    filteredIssues = filteredIssues.filter(issue => !issue.isPrivate && selectedProjects.includes(issue.projectGid));
-    filteredMrs = filteredMrs.filter(mr => !mr.isPrivate && selectedProjects.includes(mr.projectGid));
+    filteredIssues = filteredIssues.filter((issue) => !issue.isPrivate && selectedProjects.includes(issue.projectGid));
+    filteredMrs = filteredMrs.filter((mr) => !mr.isPrivate && selectedProjects.includes(mr.projectGid));
   }
 
   if (selectedEpics.length || selectedIssues.length || selectedMrs.length) {
@@ -106,35 +108,28 @@ export const getFilteredData = (
       initialGraphData,
       selectedEpics,
       selectedIssues,
-      selectedMrs
+      selectedMrs,
     );
 
-    filteredEpics = filteredEpics.filter(epic => relatedNodes.has(`epic-${epic.id}`));
-    filteredIssues = filteredIssues.filter(issue => relatedNodes.has(`issue-${issue.id}`));
-    filteredMrs = filteredMrs.filter(mr => relatedNodes.has(`mr-${mr.id}`));
+    filteredEpics = filteredEpics.filter((epic) => relatedNodes.has(`epic-${epic.id}`));
+    filteredIssues = filteredIssues.filter((issue) => relatedNodes.has(`issue-${issue.id}`));
+    filteredMrs = filteredMrs.filter((mr) => relatedNodes.has(`mr-${mr.id}`));
 
     return { epics: filteredEpics, issues: filteredIssues, mergeRequests: filteredMrs };
   }
 
-  
   if (selectedMrTypes.length > 0) {
-    
-    filteredMrs = filteredMrs.filter((mr) =>
-      mr.mrType.some((type) => selectedMrTypes.includes(type))
-    );
+    filteredMrs = filteredMrs.filter((mr) => mr.mrType.some((type) => selectedMrTypes.includes(type)));
 
-    
     const mrRelatedNodes = new Set<string>();
     for (const mr of filteredMrs) {
       const mrNodeId = `mr-${mr.id}`;
       mrRelatedNodes.add(mrNodeId);
 
-      
       const parentIssues = Graph.getParentIssues(initialGraphData, mrNodeId);
       for (const issueId of parentIssues) {
         mrRelatedNodes.add(issueId);
-        
-        
+
         let currentId = issueId;
         while (true) {
           const parentEpic = Graph.getParentEpic(initialGraphData, currentId);
@@ -145,30 +140,19 @@ export const getFilteredData = (
       }
     }
 
-    
-    filteredIssues = filteredIssues.filter((issue) => 
-      mrRelatedNodes.has(`issue-${issue.id}`)
-    );
-    filteredEpics = filteredEpics.filter((epic) => 
-      mrRelatedNodes.has(`epic-${epic.id}`)
-    );
+    filteredIssues = filteredIssues.filter((issue) => mrRelatedNodes.has(`issue-${issue.id}`));
+    filteredEpics = filteredEpics.filter((epic) => mrRelatedNodes.has(`epic-${epic.id}`));
   }
 
-  
   const userContentNodes = new Set<string>();
 
   if (filters.showUserCreatedEpics) {
-    
     for (const epic of filteredEpics) {
-      if (epic.epicType.includes("Authored")) {
+      if (epic.epicType.includes('Authored')) {
         const epicNodeId = `epic-${epic.id}`;
         userContentNodes.add(epicNodeId);
-        
-        
-        const { nodes: descendants } = Graph.getAllDescendantsWithEdges(
-          initialGraphData,
-          epicNodeId
-        );
+
+        const { nodes: descendants } = Graph.getAllDescendantsWithEdges(initialGraphData, epicNodeId);
         for (const id of descendants) {
           userContentNodes.add(id);
         }
@@ -177,13 +161,11 @@ export const getFilteredData = (
   }
 
   if (filters.showUserCreatedIssues) {
-    
     for (const issue of filteredIssues) {
-      if (issue.issueType.includes("Authored")) {
+      if (issue.issueType.includes('Authored')) {
         const issueNodeId = `issue-${issue.id}`;
         userContentNodes.add(issueNodeId);
 
-        
         let currentId = issueNodeId;
         while (true) {
           const parentEpic = Graph.getParentEpic(initialGraphData, currentId);
@@ -192,11 +174,7 @@ export const getFilteredData = (
           currentId = parentEpic;
         }
 
-        
-        const { nodes: descendants } = Graph.getAllDescendantsWithEdges(
-          initialGraphData,
-          issueNodeId
-        );
+        const { nodes: descendants } = Graph.getAllDescendantsWithEdges(initialGraphData, issueNodeId);
         for (const id of descendants) {
           userContentNodes.add(id);
         }
@@ -204,17 +182,10 @@ export const getFilteredData = (
     }
   }
 
-  
   if ((filters.showUserCreatedEpics || filters.showUserCreatedIssues) && selectedMrTypes.length === 0) {
-    filteredMrs = filteredMrs.filter((mr) => 
-      userContentNodes.has(`mr-${mr.id}`)
-    );
-    filteredIssues = filteredIssues.filter((issue) => 
-      userContentNodes.has(`issue-${issue.id}`)
-    );
-    filteredEpics = filteredEpics.filter((epic) => 
-      userContentNodes.has(`epic-${epic.id}`)
-    );
+    filteredMrs = filteredMrs.filter((mr) => userContentNodes.has(`mr-${mr.id}`));
+    filteredIssues = filteredIssues.filter((issue) => userContentNodes.has(`issue-${issue.id}`));
+    filteredEpics = filteredEpics.filter((epic) => userContentNodes.has(`epic-${epic.id}`));
   }
 
   return {
@@ -222,4 +193,4 @@ export const getFilteredData = (
     issues: filteredIssues,
     mergeRequests: filteredMrs,
   };
-}; 
+};

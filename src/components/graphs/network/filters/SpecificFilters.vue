@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { ref, watch, computed } from "vue";
-import type { Epic, Issue, MergeRequest } from "../../../../shared/GitLabNetworkSchema";
-import MS from "vue-multiselect";
-import "vue-multiselect/dist/vue-multiselect.css";
+import { computed, ref, watch } from 'vue';
+import MS from 'vue-multiselect';
+import type { Epic, Issue, MergeRequest } from '../../../../shared/GitLabNetworkSchema';
+import 'vue-multiselect/dist/vue-multiselect.css';
 
 interface Props {
   epics: Epic[];
@@ -15,7 +15,6 @@ interface SelectOption {
   title: string;
   isPrivate: boolean;
 }
-
 
 interface ProjectOption {
   id: string;
@@ -32,32 +31,32 @@ const selectedIssueOptions = ref<SelectOption[]>([]);
 const selectedMrOptions = ref<SelectOption[]>([]);
 const selectedProjectOptions = ref<ProjectOption[]>([]);
 
-const epicOptions = props.epics.map(epic => ({
+const epicOptions = props.epics.map((epic) => ({
   id: epic.id,
-  title: epic.isPrivate ? "Private Epic" : epic.title,
-  isPrivate: epic.isPrivate
+  title: epic.isPrivate ? 'Private Epic' : epic.title,
+  isPrivate: epic.isPrivate,
 }));
 
-const issueOptions = props.issues.map(issue => ({
+const issueOptions = props.issues.map((issue) => ({
   id: issue.id,
-  title: issue.isPrivate ? "Private Issue" : issue.title,
-  isPrivate: issue.isPrivate
+  title: issue.isPrivate ? 'Private Issue' : issue.title,
+  isPrivate: issue.isPrivate,
 }));
 
-const mrOptions = props.mergeRequests.map(mr => ({
+const mrOptions = props.mergeRequests.map((mr) => ({
   id: mr.id,
-  title: mr.isPrivate ? "Private Merge Request" : mr.title,
-  isPrivate: mr.isPrivate
+  title: mr.isPrivate ? 'Private Merge Request' : mr.title,
+  isPrivate: mr.isPrivate,
 }));
 
 const projectOptions = computed(() => {
   const uniqueProjects = new Map<string, ProjectOption>();
-  
+
   for (const issue of props.issues) {
     if (!issue.isPrivate && issue.projectGid && issue.projectFullPath) {
       uniqueProjects.set(issue.projectGid, {
         id: issue.projectGid,
-        fullPath: issue.projectFullPath
+        fullPath: issue.projectFullPath,
       });
     }
   }
@@ -66,7 +65,7 @@ const projectOptions = computed(() => {
     if (!mr.isPrivate && mr.projectGid && mr.projectFullPath) {
       uniqueProjects.set(mr.projectGid, {
         id: mr.projectGid,
-        fullPath: mr.projectFullPath
+        fullPath: mr.projectFullPath,
       });
     }
   }
@@ -74,37 +73,37 @@ const projectOptions = computed(() => {
   return Array.from(uniqueProjects.values());
 });
 
-const customLabel = (option: SelectOption) => option.isPrivate ? 'Private Epic' : option.title;
-const customIssueLabel = (option: SelectOption) => option.isPrivate ? 'Private Issue' : option.title;
-const customMrLabel = (option: SelectOption) => option.isPrivate ? 'Private Merge Request' : option.title;
+const customLabel = (option: SelectOption) => (option.isPrivate ? 'Private Epic' : option.title);
+const customIssueLabel = (option: SelectOption) => (option.isPrivate ? 'Private Issue' : option.title);
+const customMrLabel = (option: SelectOption) => (option.isPrivate ? 'Private Merge Request' : option.title);
 const customProjectLabel = (option: ProjectOption) => option.fullPath;
 
+watch(
+  [selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedProjectOptions],
+  () => {
+    const selectedEpics = selectedEpicOptions.value.map((option) => option.id);
+    const selectedIssues = selectedIssueOptions.value.map((option) => option.id);
+    const selectedMrs = selectedMrOptions.value.map((option) => option.id);
+    const selectedProjects = selectedProjectOptions.value.map((option) => option.id);
 
-watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedProjectOptions], () => {
-  const selectedEpics = selectedEpicOptions.value.map(option => option.id);
-  const selectedIssues = selectedIssueOptions.value.map(option => option.id);
-  const selectedMrs = selectedMrOptions.value.map(option => option.id);
-  const selectedProjects = selectedProjectOptions.value.map(option => option.id);
-  
-  emit('update:filters', {
-    selectedEpics,
-    selectedIssues,
-    selectedMrs,
-    selectedProjects
-  });
-}, { immediate: true });
+    emit('update:filters', {
+      selectedEpics,
+      selectedIssues,
+      selectedMrs,
+      selectedProjects,
+    });
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
   <div class="space-y-4">
     <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">Specific Filters</h3>
-    
 
     <!-- Project Filter -->
     <div>
-      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
-        Filter by Projects
-      </label>
+      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"> Filter by Projects </label>
       <Multiselect
         v-model="selectedProjectOptions"
         :options="projectOptions"
@@ -116,12 +115,10 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
         :custom-label="customProjectLabel"
       />
     </div>
-    
+
     <!-- Epic Filter -->
     <div>
-      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
-        Search Epics
-      </label>
+      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"> Search Epics </label>
       <Multiselect
         v-model="selectedEpicOptions"
         :options="epicOptions"
@@ -136,9 +133,7 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 
     <!-- Issue Filter -->
     <div>
-      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
-        Search Issues
-      </label>
+      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"> Search Issues </label>
       <Multiselect
         v-model="selectedIssueOptions"
         :options="issueOptions"
@@ -171,7 +166,7 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 </template>
 
 <style scoped>
-@import "tailwindcss";
+@import 'tailwindcss';
 
 /* Reuse the same multiselect styles from TopLevelFilters */
 :deep(.multiselect) {
@@ -226,4 +221,4 @@ watch([selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedPro
 :deep(.multiselect__placeholder) {
   @apply text-neutral-500 dark:text-neutral-400 text-base m-0 py-1 px-0;
 }
-</style> 
+</style>

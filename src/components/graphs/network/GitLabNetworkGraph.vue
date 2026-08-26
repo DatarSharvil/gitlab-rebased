@@ -1,29 +1,10 @@
 <script setup lang="ts">
-import {
-  reactive,
-  ref,
-  shallowRef,
-  markRaw,
-  onMounted,
-  computed,
-} from "vue";
-import {
-  VNetworkGraph,
-  defineConfigs,
-  type Edge,
-  type EventHandlers,
-  type Instance,
-  type Node,
-} from "v-network-graph";
-import "v-network-graph/lib/style.css";
-import {
-  ForceLayout,
-  type ForceNodeDatum,
-  type ForceEdgeDatum,
-} from "v-network-graph/lib/force-layout";
-
-import * as Graph from "./graph";
-import { icons } from "./data";
+import { defineConfigs, type Edge, type EventHandlers, type Instance, type Node, VNetworkGraph } from 'v-network-graph';
+import { computed, markRaw, onMounted, reactive, ref, shallowRef } from 'vue';
+import 'v-network-graph/lib/style.css';
+import { type ForceEdgeDatum, ForceLayout, type ForceNodeDatum } from 'v-network-graph/lib/force-layout';
+import { icons } from './data';
+import * as Graph from './graph';
 
 const iconMap = {
   epic: icons.epic,
@@ -45,84 +26,64 @@ const zoomLevel = ref(1);
 const tooltipVisible = ref(false);
 const tooltipPosition = ref({ x: 0, y: 0 });
 const tooltipNode = ref<string | null>(null);
-const numOfNodes = computed(
-  () => Object.keys(props.computedGraphData.nodes).length
-);
+const numOfNodes = computed(() => Object.keys(props.computedGraphData.nodes).length);
 
 const eventHandlers: EventHandlers = {
-  "node:click": ({ node }) => {
-    
+  'node:click': ({ node }) => {
     selectedNodes.value = [];
     selectedEdges.value = [];
 
-    
     let rootEpicId: string;
 
-    if (node.startsWith("epic-")) {
-      
+    if (node.startsWith('epic-')) {
       rootEpicId = Graph.getHighestParentEpic(props.computedGraphData, node);
     } else {
-      
       const parentEpicId = Graph.getParentEpic(props.computedGraphData, node);
       if (parentEpicId) {
-        rootEpicId = Graph.getHighestParentEpic(
-          props.computedGraphData,
-          parentEpicId
-        );
+        rootEpicId = Graph.getHighestParentEpic(props.computedGraphData, parentEpicId);
       } else {
-        
         selectedNodes.value = [node];
 
-        
-        if (node.startsWith("mr-")) {
-          const parentIssues = Graph.getParentIssues(
-            props.computedGraphData,
-            node
-          );
+        if (node.startsWith('mr-')) {
+          const parentIssues = Graph.getParentIssues(props.computedGraphData, node);
           selectedNodes.value.push(...parentIssues);
 
-          
           const allEdges = Object.entries(props.computedGraphData.edges);
           const parentIssueEdges = allEdges
-            .filter(
-              ([_, edge]) =>
-                edge.target === node && parentIssues.includes(edge.source)
-            )
+            .filter(([_, edge]) => edge.target === node && parentIssues.includes(edge.source))
             .map(([edgeId, _]) => edgeId);
           selectedEdges.value.push(...parentIssueEdges);
-          
+
           for (const issue of parentIssues) {
-            const issueDescendants = Graph.getAllDescendantsWithEdges(
-              props.computedGraphData,
-              issue
-            );
+            const issueDescendants = Graph.getAllDescendantsWithEdges(props.computedGraphData, issue);
 
             selectedNodes.value.push(...issueDescendants.nodes);
             selectedEdges.value.push(...issueDescendants.edges);
           }
         }
 
-        const { nodes: descendants, edges: descendantEdges } =
-          Graph.getAllDescendantsWithEdges(props.computedGraphData, node);
+        const { nodes: descendants, edges: descendantEdges } = Graph.getAllDescendantsWithEdges(
+          props.computedGraphData,
+          node,
+        );
         selectedNodes.value.push(...descendants);
         selectedEdges.value.push(...descendantEdges);
         return;
       }
     }
 
-    
     selectedNodes.value.push(rootEpicId);
 
-    
-    const { nodes: descendants, edges: descendantEdges } =
-      Graph.getAllDescendantsWithEdges(props.computedGraphData, rootEpicId);
+    const { nodes: descendants, edges: descendantEdges } = Graph.getAllDescendantsWithEdges(
+      props.computedGraphData,
+      rootEpicId,
+    );
 
-    
     selectedNodes.value.push(...descendants);
     selectedEdges.value.push(...descendantEdges);
   },
 
-  "node:dblclick": ({ node, event }) => {
+  'node:dblclick': ({ node, event }) => {
     event.preventDefault();
     event.stopPropagation();
 
@@ -134,19 +95,18 @@ const eventHandlers: EventHandlers = {
     tooltipVisible.value = true;
   },
 
-  "view:click": () => {
+  'view:click': () => {
     tooltipVisible.value = false;
   },
 };
 
 const getNodeRadius = (iconSize: number): number => {
-  
   return Math.round((30 / 28) * iconSize);
 };
 
 const initialConfigs = defineConfigs({
   view: {
-    autoPanAndZoomOnLoad: "fit-content",
+    autoPanAndZoomOnLoad: 'fit-content',
     fit: true,
     minZoomLevel: 0.05,
     maxZoomLevel: 10,
@@ -156,70 +116,57 @@ const initialConfigs = defineConfigs({
       positionFixedByClickWithAltKey: true,
       noAutoRestartSimulation: true,
       createSimulation: (d3, nodes, edges) => {
-        console.profile("forceLink");
+        console.profile('forceLink');
         const forceLink = d3
           .forceLink<ForceNodeDatum, ForceEdgeDatum>(edges)
           .id((d: { id: string }) => d.id)
           .distance((node: Node) => {
-            const sourceType =
-              props.computedGraphData.nodes[node.source.id].data.type;
-            const targetType =
-              props.computedGraphData.nodes[node.target.id].data.type;
+            const sourceType = props.computedGraphData.nodes[node.source.id].data.type;
+            const targetType = props.computedGraphData.nodes[node.target.id].data.type;
 
             const baseDistance = 80;
 
-            
-            
-            if (sourceType === "epic" && targetType === "issue")
-              return baseDistance + 50;
-            if (sourceType === "issue" && targetType === "mr")
-              return baseDistance + 50;
+            if (sourceType === 'epic' && targetType === 'issue') return baseDistance + 50;
+            if (sourceType === 'issue' && targetType === 'mr') return baseDistance + 50;
 
-            
             return baseDistance;
           })
-          .strength(0.3); 
-        console.profileEnd("forceLink");
+          .strength(0.3);
+        console.profileEnd('forceLink');
 
-        console.profile("forceSimulation");
+        console.profile('forceSimulation');
         const forceSimulation = d3
           .forceSimulation(nodes)
-          .force("edge", forceLink)
+          .force('edge', forceLink)
           .force(
-            "charge",
+            'charge',
             d3
               .forceManyBody()
               .strength((node: Node) => {
                 const nodeEdges = edges.filter(
                   (e) =>
                     (e.source as unknown as { id: string }).id === node.id ||
-                    (e.target as unknown as { id: string }).id === node.id
+                    (e.target as unknown as { id: string }).id === node.id,
                 );
                 const isDisconnected = nodeEdges.length === 0;
                 const nodeData = props.computedGraphData.nodes[node.id];
-                return nodeData?.data?.type === "epic"
-                  ? isDisconnected
-                    ? -1000
-                    : -700
-                  : isDisconnected
-                  ? -500
-                  : -300;
+                return nodeData?.data?.type === 'epic' ? (isDisconnected ? -1000 : -700) : isDisconnected ? -500 : -300;
               })
-              .distanceMax(1000)
+              .distanceMax(1000),
           )
           .force(
-            "collide",
+            'collide',
             d3
               .forceCollide()
               .radius((node: Node) => {
-                return node?.data?.type === "epic" ? 300 : 100;
+                return node?.data?.type === 'epic' ? 300 : 100;
               })
-              .strength(1)
+              .strength(1),
           )
-          .force("center", d3.forceCenter().strength(0.03))
+          .force('center', d3.forceCenter().strength(0.03))
           .stop()
           .tick(300);
-        console.profileEnd("forceSimulation");
+        console.profileEnd('forceSimulation');
         return forceSimulation;
       },
     }),
@@ -227,41 +174,41 @@ const initialConfigs = defineConfigs({
   node: {
     selectable: true,
     normal: {
-      type: "circle",
+      type: 'circle',
       radius: (node: Node) => getNodeRadius(node.data.iconSize),
       color: (node: Node) => {
         const type = node.data.type;
         const isDirectlyRelatedToUser = node.data.isDirectlyRelatedToUser;
         if (!isDirectlyRelatedToUser) {
-          return props.isDark ? "#4B5563" : "#9CA3AF";
+          return props.isDark ? '#4B5563' : '#9CA3AF';
         }
         switch (type) {
-          case "epic":
-            return props.isDark ? "#9333EA" : "#A855F7";
-          case "issue":
-            return props.isDark ? "#2563EB" : "#3B82F6";
-          case "mr":
-            return props.isDark ? "#16A34A" : "#22C55E";
+          case 'epic':
+            return props.isDark ? '#9333EA' : '#A855F7';
+          case 'issue':
+            return props.isDark ? '#2563EB' : '#3B82F6';
+          case 'mr':
+            return props.isDark ? '#16A34A' : '#22C55E';
           default:
-            return props.isDark ? "#4466cc" : "#6690ff";
+            return props.isDark ? '#4466cc' : '#6690ff';
         }
       },
       strokeWidth: 2,
-      strokeColor: "#000000",
+      strokeColor: '#000000',
     },
     hover: {
       radius: (node: Node) => getNodeRadius(node.data.iconSize) + 2,
       color: (node: Node) => {
         const type = node.data.type;
         switch (type) {
-          case "epic":
-            return props.isDark ? "#A855F7" : "#C084FC";
-          case "issue":
-            return props.isDark ? "#3B82F6" : "#60A5FA";
-          case "mr":
-            return props.isDark ? "#22C55E" : "#4ADE80";
+          case 'epic':
+            return props.isDark ? '#A855F7' : '#C084FC';
+          case 'issue':
+            return props.isDark ? '#3B82F6' : '#60A5FA';
+          case 'mr':
+            return props.isDark ? '#22C55E' : '#4ADE80';
           default:
-            return props.isDark ? "#6690ff" : "#88b2ff";
+            return props.isDark ? '#6690ff' : '#88b2ff';
         }
       },
     },
@@ -269,24 +216,23 @@ const initialConfigs = defineConfigs({
   edge: {
     normal: {
       width: numOfNodes.value > 1000 ? 4 : 8,
-      color: props.isDark ? "#4B5563" : "#e3e3e3",
+      color: props.isDark ? '#4B5563' : '#e3e3e3',
     },
     hover: {
       width: numOfNodes.value > 1000 ? 4 : 8,
       animate: true,
       color: (edge: Edge) => {
-        
         return props.isDark
           ? selectedEdges.value.includes(edge.id)
-            ? "#ff8000"
-            : "#ff8000"
+            ? '#ff8000'
+            : '#ff8000'
           : selectedEdges.value.includes(edge.id)
-          ? "#ffffff"
-          : "#b8bdc6";
+            ? '#ffffff'
+            : '#b8bdc6';
       },
     },
     gap: 6,
-    type: "curve",
+    type: 'curve',
   },
 });
 
@@ -321,20 +267,20 @@ const getNodeColor = (nodeId: string): string => {
   const type = props.computedGraphData.nodes[nodeId]?.data?.type;
 
   switch (type) {
-    case "epic":
-      return props.isDark ? "#9333EA" : "#A855F7";
-    case "issue":
-      return props.isDark ? "#2563EB" : "#3B82F6";
-    case "mr":
-      return props.isDark ? "#16A34A" : "#22C55E";
+    case 'epic':
+      return props.isDark ? '#9333EA' : '#A855F7';
+    case 'issue':
+      return props.isDark ? '#2563EB' : '#3B82F6';
+    case 'mr':
+      return props.isDark ? '#16A34A' : '#22C55E';
     default:
-      return props.isDark ? "#4466cc" : "#6690ff";
+      return props.isDark ? '#4466cc' : '#6690ff';
   }
 };
 
 const isTreeVisible = ref(true);
 
-const emit = defineEmits<(e: "graph-ready") => void>();
+const emit = defineEmits<(e: 'graph-ready') => void>();
 
 const NetworkGraphComponent = shallowRef<typeof VNetworkGraph | null>(null);
 
@@ -344,7 +290,7 @@ onMounted(async () => {
   NetworkGraphComponent.value = markRaw(VNetworkGraph);
 
   requestAnimationFrame(() => {
-    emit("graph-ready");
+    emit('graph-ready');
   });
 });
 </script>
@@ -352,26 +298,21 @@ onMounted(async () => {
 <template>
   <div class="h-full w-full network-graph">
     <component
-      v-if="NetworkGraphComponent"
       :is="NetworkGraphComponent"
+      v-if="NetworkGraphComponent"
       ref="graph"
+      v-model:selected-nodes="selectedNodes"
+      v-model:selected-edges="selectedEdges"
+      v-model:zoom-level="zoomLevel"
       class="h-full w-full"
       :nodes="computedGraphData.nodes"
       :edges="computedGraphData.edges"
       :configs="configs"
       :event-handlers="eventHandlers"
-      v-model:selected-nodes="selectedNodes"
-      v-model:selected-edges="selectedEdges"
-      v-model:zoom-level="zoomLevel"
     >
       <!-- Replace the node component -->
-      <template #override-node="{ nodeId, scale, config, ...slotProps }">
-        <circle
-          :r="config.radius"
-          :fill="config.color"
-          class="draggable selectable"
-          v-bind="slotProps"
-        />
+      <template #override-node="{ nodeId, scale: _scale, config, ...slotProps }">
+        <circle :r="config.radius" :fill="config.color" class="draggable selectable" v-bind="slotProps" />
         <svg
           xmlns="http://www.w3.org/2000/svg"
           :width="computedGraphData.nodes[nodeId].data.iconSize"
@@ -382,28 +323,23 @@ onMounted(async () => {
           preserveAspectRatio="xMidYMid meet"
           class="fill-white"
         >
-          <component
-            :is="iconMap[props.computedGraphData.nodes[nodeId].data.type]"
-          />
+          <component :is="iconMap[props.computedGraphData.nodes[nodeId].data.type]" />
         </svg>
-        <foreignObject 
-          width="200" 
-          height="30" 
+        <foreignObject
+          v-if="zoomLevel > 0.6"
+          width="200"
+          height="30"
           :x="-100"
           :y="config.radius + 5"
           style="pointer-events: none"
-          v-if="zoomLevel > 0.6"
         >
           <div
-            xmlns="http://www.w3.org/2000/svg"
+            xmlns="http://www.w3.org/1999/xhtml"
             class="px-2 py-0.5 rounded-full w-fit mx-auto text-center whitespace-nowrap dark:text-white"
             :class="{
-              'bg-purple-100/70 dark:bg-purple-950/90 text-base':
-                computedGraphData.nodes[nodeId].data.type === 'epic',
-              'bg-blue-100/70 dark:bg-blue-950/90 text-sm':
-                computedGraphData.nodes[nodeId].data.type === 'issue',
-              'bg-green-100/70 dark:bg-green-950/90 text-xs':
-                computedGraphData.nodes[nodeId].data.type === 'mr',
+              'bg-purple-100/70 dark:bg-purple-950/90 text-base': computedGraphData.nodes[nodeId].data.type === 'epic',
+              'bg-blue-100/70 dark:bg-blue-950/90 text-sm': computedGraphData.nodes[nodeId].data.type === 'issue',
+              'bg-green-100/70 dark:bg-green-950/90 text-xs': computedGraphData.nodes[nodeId].data.type === 'mr',
             }"
           >
             {{ props.computedGraphData.nodes[nodeId].data.name }}
@@ -433,18 +369,11 @@ onMounted(async () => {
         <ul class="py-1">
           <li>
             <a
-              :href="
-                Graph.getNodeData(props.computedGraphData, tooltipNode).url
-              "
+              :href="Graph.getNodeData(props.computedGraphData, tooltipNode).url"
               target="_blank"
               class="flex items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
-              <svg
-                class="w-4 h-4 mr-2"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   stroke-linecap="round"
                   stroke-linejoin="round"
@@ -453,30 +382,17 @@ onMounted(async () => {
                 />
               </svg>
               Open
-              {{
-                Graph.getNodeData(props.computedGraphData, tooltipNode)
-                  .displayName
-              }}
+              {{ Graph.getNodeData(props.computedGraphData, tooltipNode).displayName }}
             </a>
           </li>
 
           <li>
             <button
-              v-if="
-                Graph.getNodeData(props.computedGraphData, tooltipNode).type !==
-                'mr'
-              "
-              @click="
-                Graph.openAllDescendants(props.computedGraphData, tooltipNode)
-              "
+              v-if="Graph.getNodeData(props.computedGraphData, tooltipNode).type !== 'mr'"
               class="flex w-full items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              @click="Graph.openAllDescendants(props.computedGraphData, tooltipNode)"
             >
-              <svg
-                class="w-4 h-4 mr-2"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   stroke-linecap="round"
                   stroke-linejoin="round"
@@ -489,8 +405,8 @@ onMounted(async () => {
 
             <!-- Add collapsible section header -->
             <button
-              @click="isTreeVisible = !isTreeVisible"
               class="flex w-full items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 border-t border-neutral-200 dark:border-neutral-800"
+              @click="isTreeVisible = !isTreeVisible"
             >
               <svg
                 class="w-4 h-4 mr-2 transition-transform duration-200"
@@ -499,12 +415,7 @@ onMounted(async () => {
                 stroke="currentColor"
                 viewBox="0 0 24 24"
               >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M9 5l7 7-7 7"
-                />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
               </svg>
               View Tree
             </button>
@@ -512,46 +423,24 @@ onMounted(async () => {
             <!-- Update the tree container -->
             <div v-show="isTreeVisible" class="max-h-60 overflow-auto">
               <div
-                v-for="descendant in Graph.getAllDescendants(
-                  props.computedGraphData,
-                  tooltipNode
-                )"
+                v-for="descendant in Graph.getAllDescendants(props.computedGraphData, tooltipNode)"
+                v-show="isNodeVisible(descendant, tooltipNode)"
                 :key="descendant"
                 class="relative"
-                v-show="isNodeVisible(descendant, tooltipNode)"
               >
                 <div
                   class="flex items-center hover:bg-neutral-100 dark:hover:bg-neutral-800"
                   :style="{
-                    paddingLeft: `${
-                      Graph.getNodeDepth(
-                        props.computedGraphData,
-                        tooltipNode,
-                        descendant
-                      ) * 1.5
-                    }rem`,
+                    paddingLeft: `${Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) * 1.5}rem`,
                   }"
                 >
                   <!-- Tree line (vertical) -->
                   <div
-                    v-if="
-                      Graph.getNodeDepth(
-                        props.computedGraphData,
-                        tooltipNode,
-                        descendant
-                      ) > 1
-                    "
+                    v-if="Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) > 1"
                     class="absolute border-l-2 border-neutral-300 dark:border-neutral-800"
                     :style="{
                       left: `${
-                        (Graph.getNodeDepth(
-                          props.computedGraphData,
-                          tooltipNode,
-                          descendant
-                        ) -
-                          1) *
-                          1.5 +
-                        0.75
+                        (Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) - 1) * 1.5 + 0.75
                       }rem`,
                       top: '0',
                       height: '50%',
@@ -560,47 +449,24 @@ onMounted(async () => {
                   ></div>
                   <!-- Tree line (horizontal) -->
                   <div
-                    v-if="
-                      Graph.getNodeDepth(
-                        props.computedGraphData,
-                        tooltipNode,
-                        descendant
-                      ) > 1
-                    "
+                    v-if="Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) > 1"
                     class="absolute border-t-2 border-neutral-300 dark:border-neutral-800"
                     :style="{
                       left: `${
-                        (Graph.getNodeDepth(
-                          props.computedGraphData,
-                          tooltipNode,
-                          descendant
-                        ) -
-                          1) *
-                          1.5 +
-                        0.75
+                        (Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) - 1) * 1.5 + 0.75
                       }rem`,
                       width:
-                        Graph.getDirectChildren(
-                          props.computedGraphData,
-                          descendant
-                        ).length > 0
-                          ? '0.75rem'
-                          : '1.5rem',
+                        Graph.getDirectChildren(props.computedGraphData, descendant).length > 0 ? '0.75rem' : '1.5rem',
                       top: '50%',
                     }"
                   ></div>
 
                   <!-- Collapse toggle -->
                   <button
-                    v-if="
-                      Graph.getDirectChildren(
-                        props.computedGraphData,
-                        descendant
-                      ).length > 0
-                    "
-                    @click="toggleCollapse(descendant)"
+                    v-if="Graph.getDirectChildren(props.computedGraphData, descendant).length > 0"
                     class="w-6 h-6 flex items-center justify-center mr-1"
                     :style="{ color: getNodeColor(descendant) }"
+                    @click="toggleCollapse(descendant)"
                   >
                     <svg
                       class="w-5 h-5 transition-transform duration-200"
@@ -609,12 +475,7 @@ onMounted(async () => {
                       stroke="currentColor"
                       viewBox="0 0 24 24"
                     >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2.5"
-                        d="M9 5l7 7-7 7"
-                      />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                     </svg>
                   </button>
                   <div v-else class="w-6 h-6"></div>
@@ -625,27 +486,18 @@ onMounted(async () => {
                     :style="{ color: getNodeColor(descendant) }"
                   >
                     <component
-                      :is="
-                        iconMap[
-                          Graph.getNodeData(props.computedGraphData, descendant).type
-                        ]
-                      "
+                      :is="iconMap[Graph.getNodeData(props.computedGraphData, descendant).type]"
                       class="w-full h-full fill-current"
                     />
                   </div>
 
                   <!-- Update the link container to add right padding -->
                   <a
-                    :href="
-                      Graph.getNodeData(props.computedGraphData, descendant).url
-                    "
+                    :href="Graph.getNodeData(props.computedGraphData, descendant).url"
                     target="_blank"
                     class="flex-1 py-1.5 text-sm text-neutral-700 dark:text-neutral-200 pr-8"
                   >
-                    <span class="truncate">{{
-                      Graph.getNodeData(props.computedGraphData, descendant)
-                        .name
-                    }}</span>
+                    <span class="truncate">{{ Graph.getNodeData(props.computedGraphData, descendant).name }}</span>
                   </a>
                 </div>
               </div>

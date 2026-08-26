@@ -2,9 +2,9 @@
 // Audio files are lazy-loaded only when music is started to reduce initial bundle size
 
 // LocalStorage keys for persistence
-const MUSIC_PREF_KEY = "gitlab-wrapped-music-enabled";
-const MUSIC_TRACK_KEY = "gitlab-wrapped-current-track";
-const MUSIC_TIME_KEY = "gitlab-wrapped-track-time";
+const MUSIC_PREF_KEY = 'gitlab-wrapped-music-enabled';
+const MUSIC_TRACK_KEY = 'gitlab-wrapped-current-track';
+const MUSIC_TIME_KEY = 'gitlab-wrapped-track-time';
 
 // Lazy-loaded music tracks - only loaded when needed
 let musicTracks: string[] | null = null;
@@ -14,18 +14,18 @@ async function loadMusicTracks(): Promise<string[]> {
 
   // Dynamic imports - only load audio files when music is actually started
   const [arcadeBeat, loveMyConsole, soHappy, returnOf8bit] = await Promise.all([
-    import("../assets/8bit/arcade-beat-323176.mp3").then(m => m.default),
-    import("../assets/8bit/i-love-my-8-bit-game-console-301272.mp3").then(m => m.default),
-    import("../assets/8bit/so-happy-with-my-8-bit-game-301275.mp3").then(m => m.default),
-    import("../assets/8bit/the-return-of-the-8-bit-era-301292.mp3").then(m => m.default),
+    import('../assets/8bit/arcade-beat-323176.mp3').then((m) => m.default),
+    import('../assets/8bit/i-love-my-8-bit-game-console-301272.mp3').then((m) => m.default),
+    import('../assets/8bit/so-happy-with-my-8-bit-game-301275.mp3').then((m) => m.default),
+    import('../assets/8bit/the-return-of-the-8-bit-era-301292.mp3').then((m) => m.default),
   ]);
 
   // Convert absolute URLs to relative paths for astro-relative-links compatibility
-  musicTracks = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit].map(url => {
+  musicTracks = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit].map((url) => {
     const filename = url.split('/').pop();
     return `./_astro/${filename}`;
   });
-  
+
   return musicTracks;
 }
 
@@ -55,7 +55,7 @@ class AudioManager {
   loadPreference(): boolean | null {
     try {
       const pref = localStorage.getItem(MUSIC_PREF_KEY);
-      return pref !== null ? pref === "true" : null;
+      return pref !== null ? pref === 'true' : null;
     } catch {
       return null;
     }
@@ -87,7 +87,7 @@ class AudioManager {
       if (trackIndex !== null) {
         return {
           trackIndex: parseInt(trackIndex, 10),
-          time: time ? parseFloat(time) : 0
+          time: time ? parseFloat(time) : 0,
         };
       }
     } catch {
@@ -129,7 +129,7 @@ class AudioManager {
     }
 
     // When track ends, play the next one
-    this.audioElement.addEventListener("ended", () => {
+    this.audioElement.addEventListener('ended', () => {
       this.currentTrackIndex = (this.currentTrackIndex + 1) % tracks.length;
       if (this.audioElement) {
         this.audioElement.src = tracks[this.currentTrackIndex];

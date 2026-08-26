@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { icons as gitlabIcons } from './data';
 
 const icons = gitlabIcons;
@@ -29,11 +29,7 @@ interface Props {
 const props = defineProps<Props>();
 
 const hasActiveFilters = computed(() => {
-  return (
-    props.selectedMrTypes.length > 0 ||
-    props.showUserCreatedEpics ||
-    props.showUserCreatedIssues
-  );
+  return props.selectedMrTypes.length > 0 || props.showUserCreatedEpics || props.showUserCreatedIssues;
 });
 </script>
 
@@ -41,9 +37,9 @@ const hasActiveFilters = computed(() => {
   <div class="fixed top-20 right-4 z-40 flex flex-col gap-4">
     <!-- Legend Toggle Button (always visible) -->
     <button
-      @click="isLegendVisible = !isLegendVisible"
       class="ml-auto bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
       :class="{ 'rotate-180': !isLegendVisible }"
+      @click="isLegendVisible = !isLegendVisible"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -68,12 +64,11 @@ const hasActiveFilters = computed(() => {
       enter-from-class="translate-x-full opacity-0"
       leave-to-class="translate-x-full opacity-0"
     >
-      <div
-        v-show="isLegendVisible"
-        class="flex flex-col gap-4 w-[calc(100vw-2rem)] sm:w-auto max-w-sm"
-      >
+      <div v-show="isLegendVisible" class="flex flex-col gap-4 w-[calc(100vw-2rem)] sm:w-auto max-w-sm">
         <!-- Legend -->
-        <div class="bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4 overflow-x-auto">
+        <div
+          class="bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4 overflow-x-auto"
+        >
           <div class="flex items-center justify-between mb-3">
             <h3 class="text-sm font-semibold text-neutral-900 dark:text-white">Legend</h3>
           </div>
@@ -109,7 +104,7 @@ const hasActiveFilters = computed(() => {
                 <span class="text-sm text-neutral-700 dark:text-neutral-300">Merge Request</span>
               </div>
             </div>
-            
+
             <!-- Related -->
             <div class="flex items-center gap-2 min-w-max">
               <div class="flex items-center gap-2">
@@ -133,9 +128,7 @@ const hasActiveFilters = computed(() => {
           v-if="hasActiveFilters"
           class="bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4"
         >
-          <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">
-            Active Filters
-          </h3>
+          <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">Active Filters</h3>
           <div class="space-y-2">
             <!-- MR Types -->
             <div v-if="selectedMrTypes.length > 0" class="space-y-1">
@@ -152,10 +145,7 @@ const hasActiveFilters = computed(() => {
             </div>
 
             <!-- User Created Content -->
-            <div
-              v-if="showUserCreatedEpics || showUserCreatedIssues"
-              class="space-y-1"
-            >
+            <div v-if="showUserCreatedEpics || showUserCreatedIssues" class="space-y-1">
               <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400">User Created Content</span>
               <div class="flex flex-wrap gap-2">
                 <span

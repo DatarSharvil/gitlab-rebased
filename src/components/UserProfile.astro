@@ -1,6 +1,6 @@
 ---
-import UserInfo from "../../tmp/user_info.json";
-import { formatAvatarUrl } from "../shared/handleAvatarUrl";
+import UserInfo from '../../tmp/user_info.json';
+import { formatAvatarUrl } from '../shared/handleAvatarUrl';
 ---
 
 <div class="flex justify-center">
@@ -45,11 +45,7 @@ import { formatAvatarUrl } from "../shared/handleAvatarUrl";
           @{UserInfo.username}
         </a>
       </div>
-      {UserInfo.bio && (
-        <div class="mt-2 text-sm text-gray-600 dark:text-gray-300">
-          {UserInfo.bio}
-        </div>
-      )}
+      {UserInfo.bio && <div class="mt-2 text-sm text-gray-600 dark:text-gray-300">{UserInfo.bio}</div>}
     </div>
     <div class="py-2">
       <a
@@ -62,4 +58,4 @@ import { formatAvatarUrl } from "../shared/handleAvatarUrl";
       </a>
     </div>
   </div>
-</div> 
+</div>

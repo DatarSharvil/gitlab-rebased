@@ -43,7 +43,7 @@ flowchart LR
     classDef primary fill:#2D333B,stroke:#444,stroke-width:2px,color:white
     classDef secondary fill:#22272E,stroke:#444,stroke-width:2px,color:white
     classDef storage fill:#1C2128,stroke:#444,stroke-width:2px,color:white
-    
+
     class A,B primary
     class C,F,H secondary
     class D,E,G storage
@@ -59,22 +59,22 @@ A unique aspect of this project is being able to run everything locally. You can
 
 Setting up your own Wrapped should take no more than 5 minutes. We'll split this section into two sections:
 
-1. [Creating a *Public* GitLab Wrapped for your work account](#creating-a-public-gitlab-wrapped)
+1. [Creating a _Public_ GitLab Wrapped for your work account](#creating-a-public-gitlab-wrapped)
    - This is for open source organizations/projects like GitLab (GitLab employees), community members contributing via work accounts, etc.
    - For security reasons, it requires your work account to be **public** and a **personal account to be created**.
    - This is the **recommended** way to create a Wrapped for GitLab employees.
-2. [Creating a *Public* GitLab Wrapped for your personal account](#creating-a-public-gitlab-wrapped)
+2. [Creating a _Public_ GitLab Wrapped for your personal account](#creating-a-public-gitlab-wrapped)
    - This is for personal accounts such as community members contributing via personal account.
    - Requires a public email on your GitLab account.
-3. [Creating a *Private* GitLab Wrapped](#creating-a-private-gitlab-wrapped)
+3. [Creating a _Private_ GitLab Wrapped](#creating-a-private-gitlab-wrapped)
    - This is for private organizations/projects that do not want to expose their data to the public internet.
-   - This is an **optional** way to create a Wrapped. *Please use this only if you know what you are doing.*
+   - This is an **optional** way to create a Wrapped. _Please use this only if you know what you are doing._
 
 Please read the Instructions below carefully!
 
 There's also an [n8n workflow](https://n8n.io/workflows/12394-generate-your-gitlab-year-in-review-wrapped-report-automatically/) available that automates the fork and setup process if you prefer that approach.
 
-## Creating a *Public* GitLab Wrapped
+## Creating a _Public_ GitLab Wrapped
 
 If you are part of an open source organization/project (like being a GitLab employee), follow Step 1a.  
 If you are a community contributor working from your personal account, skip to Step 1b.
@@ -95,7 +95,7 @@ Here are the steps to create a new access token:
 
 You will still be creating the wrapped for your work or target account, but will be using the personal account's access token.
 
-> **Why?**  You risk exposing your organization's private data if use the *same* account as your access token since API calls are made with privileged access. Using a separate account is the best way to prevent this. See the [Security and Access Tokens](#security-and-access-tokens) section for more info.
+> **Why?** You risk exposing your organization's private data if use the _same_ account as your access token since API calls are made with privileged access. Using a separate account is the best way to prevent this. See the [Security and Access Tokens](#security-and-access-tokens) section for more info.
 
 ### Step 1b: Create a personal GitLab access token
 
@@ -107,7 +107,7 @@ Here are the steps to create a new access token:
 
 ### Step 2: Fork this Repository
 
-Next up, you'll want to [Fork](https://docs.gitlab.com/ee/user/project/repository/forking_workflow.html) this Repository! Forking enables you to run your own [CI/CD pipelines](https://docs.gitlab.com/ee/ci/pipelines/) to create your Wrapped. You can either fork it under your own account or organization account, so long as you are using your *personal* account's access token described in [Step 1a](#step-1a-create-a-separate-gitlab-account-and-access-token).
+Next up, you'll want to [Fork](https://docs.gitlab.com/ee/user/project/repository/forking_workflow.html) this Repository! Forking enables you to run your own [CI/CD pipelines](https://docs.gitlab.com/ee/ci/pipelines/) to create your Wrapped. You can either fork it under your own account or organization account, so long as you are using your _personal_ account's access token described in [Step 1a](#step-1a-create-a-separate-gitlab-account-and-access-token).
 
 ![forking](./doc/fork_screenshot.png){width=300}
 
@@ -128,7 +128,7 @@ Go to Settings -> CI/CD -> Variables under your forked repository and add the fo
 #### **Optional variables:**
 
 - `GITLAB_USERNAME`: This is the username of the account you are creating the Wrapped for. This can be any public GitLab account. You can set this Visible. If not specified, this is set to be the username of the account triggering the pipeline.
-- `GITLAB_YEAR`: This is the year you want to create the Wrapped for. It must be the full year (e.g. `2025`). This can also be Visible.  If not specified, this is the year when the pipeline is run.
+- `GITLAB_YEAR`: This is the year you want to create the Wrapped for. It must be the full year (e.g. `2025`). This can also be Visible. If not specified, this is the year when the pipeline is run.
 
 Here's some screenshots for reference:
 
@@ -161,13 +161,13 @@ Once the pipeline is complete, you can share your Wrapped by going to the URL un
 
 ![pages_url](./doc/pages_url.png){width=200}
 
-## Creating a *Private* GitLab Wrapped
+## Creating a _Private_ GitLab Wrapped
 
 If you'd like to get a wrapped, but don't want to share your data publicly with the internet, follow this section.
 
-Before proceeding, please read the general steps for creating a Wrapped above (Section 1: [Creating a *Public* GitLab Wrapped](#creating-a-public-gitlab-wrapped)).
+Before proceeding, please read the general steps for creating a Wrapped above (Section 1: [Creating a _Public_ GitLab Wrapped](#creating-a-public-gitlab-wrapped)).
 
-The key difference between this section and the previous section is that this section is assuming you are using *the same* account for your Wrapped as your access token. Approach this section with caution and use at your own risk.
+The key difference between this section and the previous section is that this section is assuming you are using _the same_ account for your Wrapped as your access token. Approach this section with caution and use at your own risk.
 
 There are different ways of controlling access to your Wrapped. You can view the sections below for more information.
 
@@ -199,9 +199,9 @@ Understanding how access tokens work is crucial for safely using GitLab Wrapped.
 flowchart LR
     A["🔑 Personal Account\nAccess Token"] -->|"Only Public\nData Access"| B["🤖 GitLab Wrapped"]
     B -->|"Fetches Data For"| C["👤 Target Account\n(Your Work Account)"]
-    
+
     D["❌ Work Account\nAccess Token"] -->|"Has Access to\nPrivate Data"| E["⚠️ Risk of Data\nExposure"]
-    
+
     style A fill:#2DA44E,stroke:#444,stroke-width:2px,color:white
     style B fill:#2D333B,stroke:#444,stroke-width:2px,color:white
     style C fill:#2D333B,stroke:#444,stroke-width:2px,color:white
@@ -235,7 +235,7 @@ If you get the following error, you have not checked the `Expand variable` flag 
 
 # Feedback & Issues
 
-If you have any feedback, please create an issue or submit a merge request! I'd love to hear your thoughts and ideas. If you ❤️  GitLab Wrapped, please give the project a star and follow me on [Twitter](https://x.com/michaelanglo_io) for updates!
+If you have any feedback, please create an issue or submit a merge request! I'd love to hear your thoughts and ideas. If you ❤️ GitLab Wrapped, please give the project a star and follow me on [Twitter](https://x.com/michaelanglo_io) for updates!
 
 # Contributing
 

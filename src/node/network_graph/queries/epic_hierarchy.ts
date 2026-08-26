@@ -1,4 +1,4 @@
-import { gql } from "graphql-request";
+import { gql } from 'graphql-request';
 
 export interface EpicHierarchyQuery {
   groupPath: string;
@@ -6,7 +6,7 @@ export interface EpicHierarchyQuery {
 }
 
 interface GroupFields {
-  visibility: "private" | "public";
+  visibility: 'private' | 'public';
   name: string;
   fullPath: string;
   id: string;
@@ -104,4 +104,4 @@ export const query = gql`
       }
     }
   }
-`; 
+`;

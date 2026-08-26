@@ -1,0 +1,7 @@
+public/
+tmp/
+dist/
+node_modules/
+.astro/
+pnpm-lock.yaml
+*.svg

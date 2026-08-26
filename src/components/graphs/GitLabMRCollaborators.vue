@@ -1,29 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, onUnmounted } from "vue";
-import VueApexCharts from "vue3-apexcharts";
-import type { z } from "zod";
-import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
-import { useDarkModeStore } from "../stores/darkMode";
-import { createPinia } from "pinia";
-import MergeRequestList from "../MergeRequestList.vue";
-import UserTitle from "../UserTitle.vue";
-import UserProfileTooltip from "../UserProfileTooltip.vue";
-import { formatAvatarUrl } from "../../shared/handleAvatarUrl";
-import type { userDetailsOutputSchema } from "../../node/user_info/user_details_etl";
+import { createPinia } from 'pinia';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import VueApexCharts from 'vue3-apexcharts';
+import type { z } from 'zod';
+import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import { formatAvatarUrl } from '../../shared/handleAvatarUrl';
+import MergeRequestList from '../MergeRequestList.vue';
+import { useDarkModeStore } from '../stores/darkMode';
+import UserProfileTooltip from '../UserProfileTooltip.vue';
+import UserTitle from '../UserTitle.vue';
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
 onMounted(() => {
   darkModeStore.init();
-  
+
   const handleResize = () => {
     isMobile.value = window.innerWidth < 640;
   };
 
   window.addEventListener('resize', handleResize);
-  handleResize(); 
+  handleResize();
 
-  
   onUnmounted(() => {
     window.removeEventListener('resize', handleResize);
   });
@@ -40,32 +39,29 @@ interface Props {
 
 const props = defineProps<Props>();
 
-type MRType = "assigned" | "reviewed" | "authored";
-type PublicMergeRequest = z.infer<
-  typeof mergeRequestsSchema
->["publicMergeRequests"][number];
+type MRType = 'assigned' | 'reviewed' | 'authored';
+type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
 
-const selectedType = ref<MRType>("authored");
+const selectedType = ref<MRType>('authored');
 const showDataLabels = ref(false);
 const includePrivate = ref(false);
 const includeGitLabBot = ref(false);
 const isMobile = ref(window.innerWidth < 640);
 
 const isGitLabBot = (username: string) => {
-  return username === "gitlab-bot";
+  return username === 'gitlab-bot';
 };
 
 const isUnknownUser = (username: string) => {
-  return username === "unknown";
+  return username === 'unknown';
 };
-
 
 // Add tooltip state
 const tooltipState = ref({
   show: false,
   x: 0,
   y: 0,
-  username: "",
+  username: '',
   userData: null as {
     bio: string | null;
     jobTitle: string | null;
@@ -114,30 +110,30 @@ const mergeRequests = computed(() => {
 // Update the description text based on the selected type
 const descriptionText = computed(() => {
   switch (selectedType.value) {
-    case "authored":
+    case 'authored':
       return `${totalCollaborators.value} people have contributed commits to merge requests you authored. 
       This shows everyone who committed directly to your MRs, helping you identify your closest code collaborators.`;
-    case "reviewed":
+    case 'reviewed':
       return `${totalCollaborators.value} people have authored or contributed to merge requests you reviewed. 
       This shows the developers whose code you've helped improve through code review.`;
-    case "assigned":
+    case 'assigned':
       return `${totalCollaborators.value} people have contributed to merge requests assigned to you. 
       This shows everyone who committed to MRs you were responsible for.`;
     default:
-      return "";
+      return '';
   }
 });
 
 const chartTitle = computed(() => {
   switch (selectedType.value) {
-    case "authored":
-      return "Top Contributors to Your MRs";
-    case "reviewed":
+    case 'authored':
+      return 'Top Contributors to Your MRs';
+    case 'reviewed':
       return "Top Developers You've Reviewed";
-    case "assigned":
-      return "Top Contributors to Assigned MRs";
+    case 'assigned':
+      return 'Top Contributors to Assigned MRs';
     default:
-      return "";
+      return '';
   }
 });
 
@@ -153,14 +149,14 @@ const collaboratorStats = computed(() => {
   >();
 
   for (const mr of mergeRequests.value) {
-    if (!("authorUsername" in mr)) continue;
+    if (!('authorUsername' in mr)) continue;
     const publicMr = mr as PublicMergeRequest;
-    
+
     if (!includeGitLabBot.value && isGitLabBot(publicMr.authorUsername)) continue;
     if (isUnknownUser(publicMr.authorUsername)) continue;
 
     // For reviewed MRs, count the author as a collaborator
-    if (selectedType.value === "reviewed") {
+    if (selectedType.value === 'reviewed') {
       const author = publicMr.authorUsername;
       if (author !== props.currentUser) {
         if (!collaboratorMap.has(author)) {
@@ -175,7 +171,7 @@ const collaboratorStats = computed(() => {
           // Count all commits in the MR for the author
           collaborator.commitCount += publicMr.commitCounts.reduce(
             (sum, count) => sum + (count.author === author ? count.numberOfCommits : 0),
-            0
+            0,
           );
           if (!collaborator.mergeRequests.includes(publicMr)) {
             collaborator.mergeRequests.push(publicMr);
@@ -185,11 +181,11 @@ const collaboratorStats = computed(() => {
     }
 
     // For authored/assigned MRs, count other committers
-    if (selectedType.value !== "reviewed") {
+    if (selectedType.value !== 'reviewed') {
       for (const commit of publicMr.commitCounts) {
         if (!includeGitLabBot.value && isGitLabBot(commit.author)) continue;
         if (isUnknownUser(commit.author)) continue;
-        
+
         if (commit.author !== publicMr.authorUsername && commit.author !== props.currentUser) {
           if (!collaboratorMap.has(commit.author)) {
             collaboratorMap.set(commit.author, {
@@ -220,7 +216,7 @@ const totalCollaborators = computed(() => {
   const uniqueCollaborators = new Set<string>();
 
   for (const mr of mergeRequests.value) {
-    if (!("authorUsername" in mr)) continue;
+    if (!('authorUsername' in mr)) continue;
     const publicMr = mr as PublicMergeRequest;
     if (!includeGitLabBot.value && isGitLabBot(publicMr.authorUsername)) continue;
     if (isUnknownUser(publicMr.authorUsername)) continue;
@@ -228,10 +224,7 @@ const totalCollaborators = computed(() => {
     for (const commit of publicMr.commitCounts) {
       if (!includeGitLabBot.value && isGitLabBot(commit.author)) continue;
       if (isUnknownUser(commit.author)) continue;
-      if (
-        commit.author !== publicMr.authorUsername &&
-        commit.author !== props.currentUser
-      ) {
+      if (commit.author !== publicMr.authorUsername && commit.author !== props.currentUser) {
         uniqueCollaborators.add(commit.author);
       }
     }
@@ -243,20 +236,20 @@ const totalCollaborators = computed(() => {
 // Bar chart options
 const barChartOptions = computed(() => ({
   chart: {
-    type: "bar" as const,
+    type: 'bar' as const,
     height: isMobile.value ? 250 : 350,
     toolbar: {
       show: false,
     },
-    background: "transparent",
-    foreColor: darkModeStore.isDark ? "#94a3b8" : "#475569",
+    background: 'transparent',
+    foreColor: darkModeStore.isDark ? '#94a3b8' : '#475569',
   },
   plotOptions: {
     bar: {
       horizontal: isMobile.value,
       borderRadius: 4,
       dataLabels: {
-        position: isMobile.value ? "center" : "top",
+        position: isMobile.value ? 'center' : 'top',
       },
     },
   },
@@ -264,14 +257,14 @@ const barChartOptions = computed(() => ({
     enabled: showDataLabels.value,
     formatter: (val: number) => `${val} commits`,
     style: {
-      colors: [darkModeStore.isDark ? "#94a3b8" : "#475569"],
+      colors: [darkModeStore.isDark ? '#94a3b8' : '#475569'],
       fontSize: isMobile.value ? '10px' : '12px',
     },
   },
   xaxis: {
     categories: collaboratorStats.value.map((c) => c.username),
     title: {
-      text: isMobile.value ? "" : "Number of Commits",
+      text: isMobile.value ? '' : 'Number of Commits',
     },
     labels: {
       style: {
@@ -281,7 +274,7 @@ const barChartOptions = computed(() => ({
   },
   yaxis: {
     title: {
-      text: isMobile.value ? "" : "Collaborator",
+      text: isMobile.value ? '' : 'Collaborator',
     },
     labels: {
       style: {
@@ -289,17 +282,17 @@ const barChartOptions = computed(() => ({
       },
     },
   },
-  colors: ["#3b82f6"],
+  colors: ['#3b82f6'],
   title: {
-    text: "Top Collaborators by Commits",
-    align: "center" as const,
+    text: 'Top Collaborators by Commits',
+    align: 'center' as const,
     style: {
-      fontSize: "18px",
-      color: darkModeStore.isDark ? "#94a3b8" : "#475569",
+      fontSize: '18px',
+      color: darkModeStore.isDark ? '#94a3b8' : '#475569',
     },
   },
   tooltip: {
-    theme: darkModeStore.isDark ? "dark" : "light",
+    theme: darkModeStore.isDark ? 'dark' : 'light',
     y: {
       formatter: (val: number) => `${val} commits`,
     },
@@ -309,7 +302,7 @@ const barChartOptions = computed(() => ({
 // Bar chart series data
 const barChartSeries = computed(() => [
   {
-    name: "Commits",
+    name: 'Commits',
     data: collaboratorStats.value.map((c) => c.commitCount),
   },
 ]);
@@ -329,28 +322,21 @@ const userDetailsMap = computed(() => {
 </script>
 
 <template>
-  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+  <div
+    class="p-4 sm:p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card"
+  >
     <div class="flex flex-col gap-4 mb-6">
-      <UserTitle
-        :currentUser="currentUser"
-        title="MR Collaborators"
-        :instanceUrl="instanceUrl"
-      />
+      <UserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
 
       <div class="flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-center">
         <!-- Data Labels Toggle -->
         <div class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              v-model="showDataLabels"
-              class="sr-only peer"
-            />
+            <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
             <div
               class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
             ></div>
-            <span
-              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
+            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Show Labels</span
             >
           </label>
@@ -359,33 +345,23 @@ const userDetailsMap = computed(() => {
         <!-- Privacy Toggle -->
         <div class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              v-model="includePrivate"
-              class="sr-only peer"
-            />
+            <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
             <div
               class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
             ></div>
-            <span
-              class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
+            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Include Private</span
             >
           </label>
         </div>
         <div class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              v-model="includeGitLabBot"
-              class="sr-only peer"
-            />
+            <input v-model="includeGitLabBot" type="checkbox" class="sr-only peer" />
             <div
               class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
             ></div>
           </label>
-          <span
-            class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
+          <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
             >Include GitLab Bot</span
           >
         </div>
@@ -395,13 +371,13 @@ const userDetailsMap = computed(() => {
         <button
           v-for="type in ['authored', 'reviewed', 'assigned']"
           :key="type"
-          @click="selectedType = type as MRType"
           :class="[
             'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap flex-1 sm:flex-auto focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
             selectedType === type
               ? 'bg-blue-500 text-white'
               : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
           ]"
+          @click="selectedType = type as MRType"
         >
           <span v-if="type === 'authored'">Your MRs</span>
           <span v-else-if="type === 'reviewed'">Reviewed MRs</span>
@@ -445,17 +421,16 @@ const userDetailsMap = computed(() => {
             class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
           />
           <div class="min-w-0 flex-1">
-            <p
-              class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate"
-            >
+            <p class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate">
               {{ truncate(collaborator.username, isMobile ? 15 : 20) }}
             </p>
             <p class="text-[10px] text-neutral-600 dark:text-neutral-400">
-              {{ collaborator.commitCount }} commits in
-              {{ collaborator.mergeRequests.length }} MRs
+              {{ collaborator.commitCount }} commits in {{ collaborator.mergeRequests.length }} MRs
             </p>
             <p class="text-[10px] text-neutral-600 dark:text-neutral-400 truncate">
-              {{ truncate(userDetailsMap.get(collaborator.username)?.organization || "Independent", isMobile ? 15 : 20) }}
+              {{
+                truncate(userDetailsMap.get(collaborator.username)?.organization || 'Independent', isMobile ? 15 : 20)
+              }}
             </p>
           </div>
         </div>
@@ -464,17 +439,14 @@ const userDetailsMap = computed(() => {
 
     <!-- Detailed List Section -->
     <div class="mt-6 sm:mt-8 space-y-4">
-      <div
-        v-for="collaborator in collaboratorStats"
-        :key="collaborator.username"
-      >
+      <div v-for="collaborator in collaboratorStats" :key="collaborator.username">
         <MergeRequestList
           :title="
             selectedType === 'reviewed'
               ? `MRs authored by ${collaborator.username}`
               : `MRs with contributions from ${collaborator.username}`
           "
-          :mergeRequests="collaborator.mergeRequests"
+          :merge-requests="collaborator.mergeRequests"
         />
       </div>
     </div>

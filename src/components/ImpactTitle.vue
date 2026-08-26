@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
 import { useDarkModeStore } from './stores/darkMode';
-import { createPinia } from 'pinia';
 
 const isVisible = ref(true);
 const isMobile = ref(false);
@@ -10,24 +10,24 @@ const toggleVisibility = () => {
   isVisible.value = !isVisible.value;
 };
 
-const pinia = createPinia()
-const darkModeStore = useDarkModeStore(pinia)
+const pinia = createPinia();
+const darkModeStore = useDarkModeStore(pinia);
 onMounted(() => {
-  darkModeStore.init()
-  
+  darkModeStore.init();
+
   const handleResize = () => {
     isMobile.value = window.innerWidth < 640;
   };
 
   window.addEventListener('resize', handleResize);
-  handleResize(); 
-})
+  handleResize();
+});
 
-const isDark = computed(() => darkModeStore.isDark)
+const isDark = computed(() => darkModeStore.isDark);
 
 const props = defineProps<{
-  year: string
-}>()
+  year: string;
+}>();
 </script>
 
 <template>
@@ -39,7 +39,7 @@ const props = defineProps<{
   >
     <div v-show="isVisible" class="impact-title-container">
       <div class="impact-title">
-        <div class="title-content" :class="{ 'dark': isDark, 'mobile': isMobile }">
+        <div class="title-content" :class="{ dark: isDark, mobile: isMobile }">
           <h1 class="flex flex-col items-center font-black tracking-tight" :class="isMobile ? 'text-3xl' : 'text-5xl'">
             <div class="flex items-center gap-2 sm:gap-4">
               <span class="bg-gradient-text">{{ props.year }}</span>
@@ -48,7 +48,7 @@ const props = defineProps<{
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   class="info-icon"
-                  :class="{ 'dark': isDark, 'mobile': isMobile }"
+                  :class="{ dark: isDark, mobile: isMobile }"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -57,7 +57,7 @@ const props = defineProps<{
                   <path d="M12 16v-4" stroke-width="2" stroke-linecap="round" />
                   <circle cx="12" cy="8" r="1" fill="currentColor" />
                 </svg>
-                <div class="tooltip-content" :class="{ 'dark': isDark, 'mobile': isMobile }">
+                <div class="tooltip-content" :class="{ dark: isDark, mobile: isMobile }">
                   <p>This graph visualizes how your work connects to other GitLab items.</p>
                   <ul>
                     <li>• Purple nodes are epics</li>
@@ -68,13 +68,15 @@ const props = defineProps<{
                 </div>
               </div>
             </div>
-            <span class="subtitle" :class="{ 'dark': isDark, 'mobile': isMobile }">This is how your work in {{ props.year }} relates to the bigger picture.</span>
+            <span class="subtitle" :class="{ dark: isDark, mobile: isMobile }"
+              >This is how your work in {{ props.year }} relates to the bigger picture.</span
+            >
           </h1>
           <!-- Toggle button -->
           <button
-            @click="toggleVisibility"
             class="absolute -right-3 -top-3 p-2 rounded-full transition-all duration-200 pointer-events-auto hover:rotate-90 transform"
             :class="isDark ? 'bg-neutral-800/30 hover:bg-neutral-800/50' : 'bg-white/30 hover:bg-white/50'"
+            @click="toggleVisibility"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -84,12 +86,7 @@ const props = defineProps<{
               viewBox="0 0 24 24"
               stroke="currentColor"
             >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M6 18L18 6M6 6l12 12"
-              />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
         </div>
@@ -106,9 +103,9 @@ const props = defineProps<{
   >
     <button
       v-show="!isVisible"
-      @click="toggleVisibility"
       class="fixed top-20 right-4 z-40 p-2 rounded-full transition-all duration-200"
       :class="isDark ? 'bg-neutral-800/30 hover:bg-neutral-800/50' : 'bg-white/30 hover:bg-white/50'"
+      @click="toggleVisibility"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -118,12 +115,7 @@ const props = defineProps<{
         viewBox="0 0 24 24"
         stroke="currentColor"
       >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M19 9l-7 7-7-7"
-        />
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
       </svg>
     </button>
   </Transition>
@@ -213,7 +205,7 @@ const props = defineProps<{
   color: #ffffff;
   opacity: 0.9;
   font-family: 'Inter', sans-serif;
-  font-weight: normal;  
+  font-weight: normal;
   line-height: 1.5;
 }
 
@@ -264,7 +256,7 @@ const props = defineProps<{
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 0.75rem;
-  box-shadow: 
+  box-shadow:
     0 4px 6px -1px rgba(0, 0, 0, 0.1),
     0 2px 4px -2px rgba(0, 0, 0, 0.1),
     0 0 0 1px rgba(255, 255, 255, 0.1);
@@ -289,7 +281,7 @@ const props = defineProps<{
   background: rgba(17, 24, 39, 0.4);
   border-color: rgba(255, 255, 255, 0.05);
   color: rgba(255, 255, 255, 0.9);
-  box-shadow: 
+  box-shadow:
     0 4px 6px -1px rgba(0, 0, 0, 0.2),
     0 2px 4px -2px rgba(0, 0, 0, 0.2),
     0 0 0 1px rgba(255, 255, 255, 0.05);
@@ -324,4 +316,4 @@ const props = defineProps<{
     background-position: 0% 50%;
   }
 }
-</style> 
+</style>

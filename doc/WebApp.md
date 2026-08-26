@@ -29,6 +29,7 @@ src/
 ## Components
 
 ### Core Components
+
 - `NavBar.astro`: Main navigation component
 - `Footer.astro`: Site footer
 - `UserProfile.astro`: User profile display
@@ -37,11 +38,13 @@ src/
 - `LastUpdated.astro`: Last update timestamp
 
 ### Data Visualization
+
 - You can find a lot of the graphs in the `src/components/graphs` directory
-- You can find a lot of the stats in the `src/components/stats` directory 
+- You can find a lot of the stats in the `src/components/stats` directory
 - The network graph under the "Impact" section is in `src/components/graphs/network`
 
 ### Title Components
+
 - `WrappedTitle.astro`: Main title component
 - `ImpactTitle.astro`/`.vue`: Impact section headers
 - `NavbarTitle.astro`: Navigation bar title
@@ -52,6 +55,7 @@ src/
 The web app includes automatic generation of assets during build:
 
 ### Open Graph Images
+
 - Generated using Satori and Resvg
 - Dimensions: 1200x630px
 - Custom gradient background
@@ -59,6 +63,7 @@ The web app includes automatic generation of assets during build:
 - Output: `wrapped.png`
 
 ### Favicons
+
 - Copied from `src/assets/favicons`
 - Automatically distributed to build directories
 
@@ -78,7 +83,7 @@ The build process happens in four main steps:
 
 The data flows through the app in three main stages:
 
-- First, the CLI tool generates JSON files containing your GitLab data (like merge requests and issues) and stores them in the `tmp` directory. 
+- First, the CLI tool generates JSON files containing your GitLab data (like merge requests and issues) and stores them in the `tmp` directory.
 
 - Next, during build time, Astro loads these files and transforms the data into a format that our components can easily use. This transformed data is cached to optimize the static site generation.
 
@@ -87,12 +92,14 @@ The data flows through the app in three main stages:
 ## Environment Variables
 
 Required for build:
+
 - `PUBLIC_GITLAB_YEAR`: Target year for statistics
 - `PUBLIC_GITLAB_USERNAME`: GitLab username
 
 ## Build Output
 
 The final build produces:
+
 - Static HTML pages
 - Hydrated Vue components
 - Processed CSS (Tailwind)

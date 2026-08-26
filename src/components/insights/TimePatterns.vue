@@ -1,21 +1,24 @@
 <script setup lang="ts">
-import { computed, ref, onMounted } from "vue";
-import VChart from "vue-echarts";
-import { use } from "echarts/core";
-import { CanvasRenderer } from "echarts/renderers";
-import { PieChart, BarChart } from "echarts/charts";
-import { TitleComponent, TooltipComponent, LegendComponent, GridComponent } from "echarts/components";
-import { gsap } from "gsap";
-import type { z } from "zod";
-import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
-import type { issuesSchema } from "../../node/issues/issue_etl";
-import type { epicsSchema } from "../../node/epics/epics_etl";
+import { BarChart, PieChart } from 'echarts/charts';
+import { GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
+import { gsap } from 'gsap';
+import { computed, onMounted, ref } from 'vue';
+import VChart from 'vue-echarts';
+import type { z } from 'zod';
+import type { epicsSchema } from '../../node/epics/epics_etl';
+import type { issuesSchema } from '../../node/issues/issue_etl';
+import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 
 use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent]);
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
+
+// `trigger: "axis"` hands the formatter one entry per series at the hovered index.
+type AxisTooltipParams = { dataIndex: number; value: number }[];
 
 const props = defineProps<{
   authoredMergeRequests: MergeRequests;
@@ -38,22 +41,26 @@ const hourlyData = computed(() => {
     hours[hour]++;
   };
 
-  [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests].forEach(mr => {
-    addHour(mr.createdAt);
-    addHour(mr.mergedAt);
-  });
+  [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests].forEach(
+    (mr) => {
+      addHour(mr.createdAt);
+      addHour(mr.mergedAt);
+    },
+  );
 
-  [...props.reviewedMergeRequests.publicMergeRequests, ...props.reviewedMergeRequests.privateMergeRequests].forEach(mr => {
-    addHour(mr.createdAt);
-  });
+  [...props.reviewedMergeRequests.publicMergeRequests, ...props.reviewedMergeRequests.privateMergeRequests].forEach(
+    (mr) => {
+      addHour(mr.createdAt);
+    },
+  );
 
-  [...props.issues.publicIssues, ...props.issues.privateIssues].forEach(issue => {
+  [...props.issues.publicIssues, ...props.issues.privateIssues].forEach((issue) => {
     addHour(issue.createdAt);
     addHour(issue.closedAt);
   });
 
   if (props.epics) {
-    [...props.epics.publicEpics, ...props.epics.privateEpics].forEach(epic => {
+    [...props.epics.publicEpics, ...props.epics.privateEpics].forEach((epic) => {
       addHour(epic.createdAt);
       addHour(epic.closedAt);
     });
@@ -71,7 +78,7 @@ const peakHour = computed(() => {
 
 // Format hour
 const formatHour = (hour: number) => {
-  const ampm = hour >= 12 ? "PM" : "AM";
+  const ampm = hour >= 12 ? 'PM' : 'AM';
   const h = hour % 12 || 12;
   return `${h}${ampm}`;
 };
@@ -81,14 +88,15 @@ const timeOfDayData = computed(() => {
   const morning = hourlyData.value.slice(6, 12).reduce((a, b) => a + b, 0);
   const afternoon = hourlyData.value.slice(12, 18).reduce((a, b) => a + b, 0);
   const evening = hourlyData.value.slice(18, 24).reduce((a, b) => a + b, 0);
-  const night = [...hourlyData.value.slice(0, 6), ...hourlyData.value.slice(0, 0)].reduce((a, b) => a + b, 0) +
-                hourlyData.value.slice(0, 6).reduce((a, b) => a + b, 0);
+  const night =
+    [...hourlyData.value.slice(0, 6), ...hourlyData.value.slice(0, 0)].reduce((a, b) => a + b, 0) +
+    hourlyData.value.slice(0, 6).reduce((a, b) => a + b, 0);
 
   return [
-    { name: "Morning (6AM-12PM)", value: morning, icon: "🌅" },
-    { name: "Afternoon (12PM-6PM)", value: afternoon, icon: "☀️" },
-    { name: "Evening (6PM-12AM)", value: evening, icon: "🌆" },
-    { name: "Night (12AM-6AM)", value: night, icon: "🌙" },
+    { name: 'Morning (6AM-12PM)', value: morning, icon: '🌅' },
+    { name: 'Afternoon (12PM-6PM)', value: afternoon, icon: '☀️' },
+    { name: 'Evening (6PM-12AM)', value: evening, icon: '🌆' },
+    { name: 'Night (12AM-6AM)', value: night, icon: '🌙' },
   ];
 });
 
@@ -101,67 +109,70 @@ const peakTimeLabel = computed(() => {
 // Chart options
 const chartOption = computed(() => ({
   tooltip: {
-    trigger: "axis",
-    backgroundColor: isDark.value ? "rgba(23, 23, 23, 0.95)" : "rgba(0, 0, 0, 0.8)",
-    borderColor: "transparent",
-    textStyle: { color: isDark.value ? "#e5e5e5" : "#fff" },
-    formatter: (params: any) => {
+    trigger: 'axis',
+    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(0, 0, 0, 0.8)',
+    borderColor: 'transparent',
+    textStyle: { color: isDark.value ? '#e5e5e5' : '#fff' },
+    formatter: (params: AxisTooltipParams) => {
       const hour = params[0].dataIndex;
       return `${formatHour(hour)}: ${params[0].value} contributions`;
-    }
+    },
   },
   grid: {
-    left: "3%",
-    right: "4%",
-    bottom: "3%",
-    top: "10%",
-    containLabel: true
+    left: '3%',
+    right: '4%',
+    bottom: '3%',
+    top: '10%',
+    containLabel: true,
   },
   xAxis: {
-    type: "category",
+    type: 'category',
     data: Array.from({ length: 24 }, (_, i) => formatHour(i)),
     axisLabel: {
-      color: isDark.value ? "#a3a3a3" : "#9ca3af",
+      color: isDark.value ? '#a3a3a3' : '#9ca3af',
       fontSize: 10,
-      interval: 3
+      interval: 3,
     },
     axisLine: { show: false },
-    axisTick: { show: false }
+    axisTick: { show: false },
   },
   yAxis: {
-    type: "value",
+    type: 'value',
     axisLabel: { show: false },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: {
-      lineStyle: { color: isDark.value ? "rgba(115, 115, 115, 0.2)" : "rgba(156, 163, 175, 0.1)" }
-    }
+      lineStyle: { color: isDark.value ? 'rgba(115, 115, 115, 0.2)' : 'rgba(156, 163, 175, 0.1)' },
+    },
   },
   series: [
     {
       data: hourlyData.value.map((value, index) => ({
         value,
         itemStyle: {
-          color: index === peakHour.value.hour
-            ? "#fc6d26" // GitLab orange for peak
-            : index >= 6 && index < 12
-              ? "#fca326" // Morning - light orange
-              : index >= 12 && index < 18
-                ? "#fc6d26" // Afternoon - GitLab orange
-                : index >= 18
-                  ? "#6b4fbb" // Evening - GitLab purple
-                  : isDark.value ? "#525252" : "#737373" // Night - gray (neutral-600/500)
-        }
+          color:
+            index === peakHour.value.hour
+              ? '#fc6d26' // GitLab orange for peak
+              : index >= 6 && index < 12
+                ? '#fca326' // Morning - light orange
+                : index >= 12 && index < 18
+                  ? '#fc6d26' // Afternoon - GitLab orange
+                  : index >= 18
+                    ? '#6b4fbb' // Evening - GitLab purple
+                    : isDark.value
+                      ? '#525252'
+                      : '#737373', // Night - gray (neutral-600/500)
+        },
       })),
-      type: "bar",
-      barWidth: "60%",
+      type: 'bar',
+      barWidth: '60%',
       itemStyle: {
-        borderRadius: [4, 4, 0, 0]
+        borderRadius: [4, 4, 0, 0],
       },
       animationDuration: 1500,
-      animationEasing: "elasticOut"
-    }
-  ]
+      animationEasing: 'elasticOut',
+    },
+  ],
 }));
 
 onMounted(() => {
@@ -178,7 +189,7 @@ onMounted(() => {
     gsap.fromTo(
       containerRef.value,
       { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.8, ease: "power2.out", delay: 0.2 }
+      { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.2 },
     );
   }
 });
@@ -187,21 +198,19 @@ onMounted(() => {
 <template>
   <div ref="containerRef" class="p-6 h-full flex flex-col">
     <div class="mb-4">
-      <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">
-        Peak Hours
-      </h2>
-      <p class="text-sm text-neutral-500 dark:text-neutral-400">
-        When you're most productive
-      </p>
+      <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Peak Hours</h2>
+      <p class="text-sm text-neutral-500 dark:text-neutral-400">When you're most productive</p>
     </div>
 
     <!-- Peak time highlight -->
-    <div class="flex items-center gap-4 mb-6 p-4 bg-gradient-to-r from-orange-500/10 to-amber-500/10 rounded-xl border border-orange-200 dark:border-orange-800">
+    <div
+      class="flex items-center gap-4 mb-6 p-4 bg-gradient-to-r from-orange-500/10 to-amber-500/10 rounded-xl border border-orange-200 dark:border-orange-800"
+    >
       <div class="text-4xl">{{ peakTimeLabel.icon }}</div>
       <div>
         <div class="text-sm text-neutral-500 dark:text-neutral-400">You're most active in the</div>
         <div class="text-lg font-bold text-neutral-900 dark:text-white">
-          {{ peakTimeLabel.name.split(" ")[0] }}
+          {{ peakTimeLabel.name.split(' ')[0] }}
         </div>
         <div class="text-xs text-neutral-500 dark:text-neutral-400">
           Peak at {{ formatHour(peakHour.hour) }} with {{ peakHour.count }} contributions

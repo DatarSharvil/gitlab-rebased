@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3';
-import GitLabCollaborationInsights from './GitLabCollaborationInsights.vue';
-import authoredMergeRequests from "../../../tmp/authored_merge_requests.json";
-import reviewedMergeRequests from "../../../tmp/reviewed_merge_requests.json";
-import userDetails from "../../../tmp/user_details.json";
 import type { z } from 'zod';
+import authoredMergeRequests from '../../../tmp/authored_merge_requests.json';
+import reviewedMergeRequests from '../../../tmp/reviewed_merge_requests.json';
+import userDetails from '../../../tmp/user_details.json';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import GitLabCollaborationInsights from './GitLabCollaborationInsights.vue';
 
 const meta = {
   title: 'Graphs/GitLabCollaborationInsights',
@@ -38,4 +38,4 @@ export const WithDifferentUser: Story = {
     reviewedMergeRequests: reviewedMergeRequests as unknown as z.infer<typeof mergeRequestsSchema>,
     userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
-}; 
+};

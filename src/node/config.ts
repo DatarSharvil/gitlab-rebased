@@ -1,19 +1,19 @@
-import { writeFile } from "node:fs/promises";
-import type { Logger } from "./logger";
-import path from "node:path";
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Logger } from './logger';
 
 export interface ETLConfig {
-	token: string;
-	instanceUrl: string;
-	username: string;
-	year: number;
-	outputPath: string;
-	projectPath: string;
+  token: string;
+  instanceUrl: string;
+  username: string;
+  year: number;
+  outputPath: string;
+  projectPath: string;
 }
 
 export const saveToDotEnv = async (config: ETLConfig, logger: Logger) => {
-  logger.info("Saving config to .env file");
-  let dotEnv = "";
+  logger.info('Saving config to .env file');
+  let dotEnv = '';
   const envObject = {
     PUBLIC_GITLAB_INSTANCE_URL: config.instanceUrl,
     PUBLIC_GITLAB_USERNAME: config.username,
@@ -25,7 +25,7 @@ export const saveToDotEnv = async (config: ETLConfig, logger: Logger) => {
   for (const [key, value] of Object.entries(envObject)) {
     dotEnv += `${key}=${value}\n`;
   }
-  
-  await writeFile(path.join(process.cwd(), ".env"), dotEnv);
-  logger.success("Config saved to .env file");
+
+  await writeFile(path.join(process.cwd(), '.env'), dotEnv);
+  logger.success('Config saved to .env file');
 };

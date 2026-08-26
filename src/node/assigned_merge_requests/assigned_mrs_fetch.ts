@@ -1,19 +1,19 @@
-import { gql } from "graphql-request";
-import type { MergeRequest } from "../merge_request/merge_request_fetch";
-import { mergeRequestDetailsFragment } from "../merge_request/merge_request_fetch";
+import { gql } from 'graphql-request';
+import type { MergeRequest } from '../merge_request/merge_request_fetch';
+import { mergeRequestDetailsFragment } from '../merge_request/merge_request_fetch';
 
 interface GitLabAssignedMRs {
-	user: {
-		assignedMergeRequests: {
-			nodes: MergeRequest[];
-		};
-	};
+  user: {
+    assignedMergeRequests: {
+      nodes: MergeRequest[];
+    };
+  };
 }
 
 const query = gql`
   ${mergeRequestDetailsFragment}
-  
-  query($username: String!, $startDate: Time!, $endDate: Time!) {
+
+  query ($username: String!, $startDate: Time!, $endDate: Time!) {
     user(username: $username) {
       assignedMergeRequests(mergedAfter: $startDate, mergedBefore: $endDate) {
         nodes {

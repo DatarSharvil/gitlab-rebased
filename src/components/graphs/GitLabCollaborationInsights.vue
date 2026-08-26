@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, type Ref } from "vue";
-import VueApexCharts from "vue3-apexcharts";
-import type { ApexOptions } from "apexcharts";
-import { formatAvatarUrl } from "../../shared/handleAvatarUrl";
-import UserProfileTooltip from "../UserProfileTooltip.vue";
-import { useDarkModeStore } from "../stores/darkMode";
-import { createPinia } from "pinia";
-import type { z } from "zod";
-import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
-import type { userDetailsOutputSchema } from "../../node/user_info/user_details_etl";
+import type { ApexOptions } from 'apexcharts';
+import { createPinia } from 'pinia';
+import { computed, onMounted, type Ref, ref } from 'vue';
+import VueApexCharts from 'vue3-apexcharts';
+import type { z } from 'zod';
+import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import { formatAvatarUrl } from '../../shared/handleAvatarUrl';
+import { useDarkModeStore } from '../stores/darkMode';
+import UserProfileTooltip from '../UserProfileTooltip.vue';
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -39,7 +39,7 @@ const tooltipState = ref({
   show: false,
   x: 0,
   y: 0,
-  username: "",
+  username: '',
   userData: null as {
     bio: string | null;
     jobTitle: string | null;
@@ -72,10 +72,7 @@ const hideTooltip = () => {
 };
 
 const userDetailsMap = computed(() => {
-  const map = new Map<
-    string,
-    { avatarUrl: string | undefined; organization: string | undefined }
-  >();
+  const map = new Map<string, { avatarUrl: string | undefined; organization: string | undefined }>();
   for (const user of props.userDetails.users) {
     map.set(user.username, {
       avatarUrl: user.avatarUrl === null ? undefined : user.avatarUrl,
@@ -142,33 +139,24 @@ const mutualReviewers: Ref<Reviewer[]> = computed(() => {
       };
     })
     .filter((stats) => stats.reviewsGiven > 0 || stats.reviewsReceived > 0)
-    .sort(
-      (a, b) =>
-        b.reviewsGiven +
-        b.reviewsReceived -
-        (a.reviewsGiven + a.reviewsReceived)
-    );
+    .sort((a, b) => b.reviewsGiven + b.reviewsReceived - (a.reviewsGiven + a.reviewsReceived));
 });
 
 const mutualReviewsChartOptions = computed(() => {
-  const maxGiven = Math.max(
-    ...mutualReviewers.value.map((r) => r.reviewsGiven)
-  );
-  const maxReceived = Math.max(
-    ...mutualReviewers.value.map((r) => r.reviewsReceived)
-  );
+  const maxGiven = Math.max(...mutualReviewers.value.map((r) => r.reviewsGiven));
+  const maxReceived = Math.max(...mutualReviewers.value.map((r) => r.reviewsReceived));
 
   return {
     chart: {
-      type: "scatter",
+      type: 'scatter',
       height: 350,
       toolbar: { show: false },
-      background: "transparent",
-      foreColor: darkModeStore.isDark ? "#94a3b8" : "#475569",
-      fontFamily: "inherit",
+      background: 'transparent',
+      foreColor: darkModeStore.isDark ? '#94a3b8' : '#475569',
+      fontFamily: 'inherit',
     },
     grid: {
-      borderColor: darkModeStore.isDark ? "#334155" : "#e2e8f0",
+      borderColor: darkModeStore.isDark ? '#334155' : '#e2e8f0',
       strokeDashArray: 4,
       xaxis: {
         lines: {
@@ -183,18 +171,18 @@ const mutualReviewsChartOptions = computed(() => {
     },
     xaxis: {
       title: {
-        text: "Reviews Given",
+        text: 'Reviews Given',
         style: {
-          fontSize: "14px",
+          fontSize: '14px',
           fontWeight: 500,
         },
       },
       tickAmount: 5,
       min: 0,
-      max: Math.min(maxGiven + 2, Math.ceil(maxGiven * 1.1)), 
+      max: Math.min(maxGiven + 2, Math.ceil(maxGiven * 1.1)),
       labels: {
         style: {
-          colors: darkModeStore.isDark ? "#94a3b8" : "#475569",
+          colors: darkModeStore.isDark ? '#94a3b8' : '#475569',
         },
       },
       axisBorder: {
@@ -206,27 +194,27 @@ const mutualReviewsChartOptions = computed(() => {
     },
     yaxis: {
       title: {
-        text: "Reviews Received",
+        text: 'Reviews Received',
         style: {
-          fontSize: "14px",
+          fontSize: '14px',
           fontWeight: 500,
         },
       },
       tickAmount: 5,
       min: 0,
-      max: Math.min(maxReceived + 2, Math.ceil(maxReceived * 1.1)), 
+      max: Math.min(maxReceived + 2, Math.ceil(maxReceived * 1.1)),
       labels: {
         style: {
-          colors: darkModeStore.isDark ? "#94a3b8" : "#475569",
+          colors: darkModeStore.isDark ? '#94a3b8' : '#475569',
         },
       },
     },
     tooltip: {
-      theme: darkModeStore.isDark ? "dark" : "light",
+      theme: darkModeStore.isDark ? 'dark' : 'light',
       custom: ({ dataPointIndex }: { dataPointIndex: number }) => {
         const data = mutualReviewers.value[dataPointIndex];
-        const bgClass = darkModeStore.isDark ? "bg-neutral-800" : "bg-white";
-        const textClass = darkModeStore.isDark ? "text-neutral-200" : "text-neutral-800";
+        const bgClass = darkModeStore.isDark ? 'bg-neutral-800' : 'bg-white';
+        const textClass = darkModeStore.isDark ? 'text-neutral-200' : 'text-neutral-800';
         return `
           <div class="p-2 ${bgClass} ${textClass}">
             <div class="font-bold">${data.username}</div>
@@ -239,31 +227,28 @@ const mutualReviewsChartOptions = computed(() => {
     },
     markers: {
       size: [8, 24],
-      colors: ["#3b82f6"],
-      strokeColors: darkModeStore.isDark ? "#1e293b" : "#ffffff",
+      colors: ['#3b82f6'],
+      strokeColors: darkModeStore.isDark ? '#1e293b' : '#ffffff',
       strokeWidth: 2,
     },
   } satisfies ApexOptions;
 });
 
 const mutualReviewsChartSeries = computed(() => {
-  const maxProjects = Math.max(
-    ...mutualReviewers.value.map((r) => r.projectCount)
-  );
+  const maxProjects = Math.max(...mutualReviewers.value.map((r) => r.projectCount));
   return [
     {
-      name: "Reviews",
+      name: 'Reviews',
       data: mutualReviewers.value.map((reviewer) => ({
         x: reviewer.reviewsGiven,
         y: reviewer.reviewsReceived,
-        size: 8 + (reviewer.projectCount / maxProjects) * 16, 
+        size: 8 + (reviewer.projectCount / maxProjects) * 16,
       })),
     },
   ];
 });
 
-const getAvatarUrl = (url: string | undefined | null) =>
-  formatAvatarUrl(url || "");
+const getAvatarUrl = (url: string | undefined | null) => formatAvatarUrl(url || '');
 
 const truncate = (text: string, maxLength: number) => {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
@@ -271,15 +256,13 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="p-8 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
-    <h2 class="text-2xl font-bold text-neutral-900 dark:text-white mb-4">
-      GitLab Review Network
-    </h2>
+  <div
+    class="p-8 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card"
+  >
+    <h2 class="text-2xl font-bold text-neutral-900 dark:text-white mb-4">GitLab Review Network</h2>
 
     <div class="space-y-6">
-      <div
-        class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800"
-      >
+      <div class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
         <VueApexCharts
           type="scatter"
           height="400"
@@ -305,13 +288,11 @@ const truncate = (text: string, maxLength: number) => {
               class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
             />
             <div class="min-w-0">
-              <p
-                class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate"
-              >
+              <p class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate">
                 {{ truncate(reviewer.username, 20) }}
               </p>
               <p class="text-[10px] text-neutral-600 dark:text-neutral-400 truncate">
-                {{ truncate(reviewer.organization || "Independent", 20) }}
+                {{ truncate(reviewer.organization || 'Independent', 20) }}
               </p>
             </div>
           </div>
@@ -324,9 +305,7 @@ const truncate = (text: string, maxLength: number) => {
           <summary
             class="flex items-center p-2 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
           >
-            <span class="font-bold dark:text-white truncate"
-              >Review Network Details</span
-            >
+            <span class="font-bold dark:text-white truncate">Review Network Details</span>
             <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0">
               ({{ mutualReviewers.length }} people)
             </span>
@@ -361,7 +340,7 @@ const truncate = (text: string, maxLength: number) => {
                     </a>
                     <span class="text-neutral-600 dark:text-neutral-400">•</span>
                     <span class="text-neutral-600 dark:text-neutral-400">{{
-                      reviewer.organization || "Independent"
+                      reviewer.organization || 'Independent'
                     }}</span>
                   </div>
                   <div class="mt-2 flex items-center gap-2">

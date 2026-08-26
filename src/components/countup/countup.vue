@@ -1,29 +1,29 @@
 <script lang="ts">
-export type { CountUp as ICountUp, CountUpOptions } from 'countup.js'
+export type { CountUp as ICountUp, CountUpOptions } from 'countup.js';
 export default {
-  name: 'CountUp'
-}
+  name: 'CountUp',
+};
 </script>
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { CountUp } from 'countup.js'
-import type { CountUpOptions } from 'countup.js'
-import { useRaf, type RafContext } from './utils'
+import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { CountUp } from 'countup.js';
+import type { CountUpOptions } from 'countup.js';
+import { useRaf, type RafContext } from './utils';
 
 const props = withDefaults(
   defineProps<{
-    endVal: number | string
-    startVal?: number | string
+    endVal: number | string;
+    startVal?: number | string;
     // animation duration (s)
-    duration?: number | string
-    decimalPlaces?: number
-    autoplay?: boolean
+    duration?: number | string;
+    decimalPlaces?: number;
+    autoplay?: boolean;
     // animation times，infinite loop if true
-    loop?: boolean | number
+    loop?: boolean | number;
     // delay (s) to animation
-    delay?: number
+    delay?: number;
     // countup.js original options
-    options?: CountUpOptions
+    options?: CountUpOptions;
   }>(),
   {
     startVal: 0,
@@ -33,102 +33,102 @@ const props = withDefaults(
     loop: false,
     delay: 0,
     ignorePart: undefined,
-    options: undefined
-  }
-)
+    options: undefined,
+  },
+);
 const emits = defineEmits<{
-  (event: 'init', countup: CountUp): void
-  (event: 'finished'): void
-}>()
+  (event: 'init', countup: CountUp): void;
+  (event: 'finished'): void;
+}>();
 
-let elRef = ref<HTMLElement>()
-let countUp = ref<CountUp>()
-let loopCount = 0
-const finished = ref(false)
-let rafCtx: RafContext
+let elRef = ref<HTMLElement>();
+let countUp = ref<CountUp>();
+let loopCount = 0;
+const finished = ref(false);
+let rafCtx: RafContext;
 
 function initCountUp() {
   if (!elRef.value) {
-    console.warn('[vue-countup-v3]', `elRef can't found`)
-    return
+    console.warn('[vue-countup-v3]', `elRef can't found`);
+    return;
   }
-  loopCount = 0
-  finished.value = false
-  const startVal = Number(props.startVal)
-  const endVal = Number(props.endVal)
-  const duration = Number(props.duration)
+  loopCount = 0;
+  finished.value = false;
+  const startVal = Number(props.startVal);
+  const endVal = Number(props.endVal);
+  const duration = Number(props.duration);
   countUp.value = new CountUp(elRef.value, endVal, {
     startVal,
     duration,
     decimalPlaces: props.decimalPlaces,
-    ...props.options
-  })
+    ...props.options,
+  });
   if (countUp.value.error) {
-    console.error('[vue-countup-v3]', countUp.value.error)
-    return
+    console.error('[vue-countup-v3]', countUp.value.error);
+    return;
   }
-  emits('init', countUp.value)
+  emits('init', countUp.value);
 }
 
 function startAnimation() {
   if (!countUp.value) {
-    initCountUp()
+    initCountUp();
   }
   // passing fn to start will override countup.js's options.onCompleteCallback)
-  countUp.value?.start(_loop)
-  loopCount++
+  countUp.value?.start(_loop);
+  loopCount++;
 
   function _loop() {
-    const isTruely = typeof props.loop === 'boolean' && props.loop
+    const isTruely = typeof props.loop === 'boolean' && props.loop;
     if (isTruely || (props.loop as number) > loopCount) {
       rafCtx = useRaf(() => {
-        countUp.value?.reset()
-        startAnimation()
-      }, props.delay)
+        countUp.value?.reset();
+        startAnimation();
+      }, props.delay);
     } else {
-      finished.value = true
+      finished.value = true;
     }
   }
 }
 
 function restart() {
-  rafCtx?.cancel()
-  initCountUp()
-  startAnimation()
+  rafCtx?.cancel();
+  initCountUp();
+  startAnimation();
 }
 
 // startVal or endVal change & autoplay: true, restart animattion
 watch([() => props.startVal, () => props.endVal], () => {
   if (props.autoplay) {
-    restart()
+    restart();
   }
-})
+});
 
 watch(finished, (flag) => {
   if (flag) {
     if (props.options?.onCompleteCallback) {
-      props.options.onCompleteCallback()
+      props.options.onCompleteCallback();
     }
-    emits('finished')
+    emits('finished');
   }
-})
+});
 
 onMounted(() => {
-  initCountUp()
+  initCountUp();
   if (props.autoplay) {
-    startAnimation()
+    startAnimation();
   }
-})
+});
 
 onUnmounted(() => {
-  rafCtx?.cancel()
-  countUp.value?.reset()
-})
+  rafCtx?.cancel();
+  countUp.value?.reset();
+});
 
 defineExpose({
   init: initCountUp,
-  restart
-})
+  restart,
+});
 </script>
 
 <template>

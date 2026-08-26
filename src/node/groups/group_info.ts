@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 export interface GroupInfoArgs {
   id: string | number;
@@ -15,7 +15,7 @@ export class GroupInfo {
   #groupIdNumber: number;
   #fullPath: string;
   #name: string;
-  #visibility: "private" | "internal" | "public";
+  #visibility: 'private' | 'internal' | 'public';
   #parentId: string | null;
   #ipRestrictionRanges: string[] | null;
   #shareWithGroupLock: boolean;
@@ -47,7 +47,7 @@ export class GroupInfo {
     return this.#name;
   }
 
-  get visibility(): "private" | "internal" | "public" {
+  get visibility(): 'private' | 'internal' | 'public' {
     return this.#visibility;
   }
 
@@ -55,33 +55,33 @@ export class GroupInfo {
     return this.#parentId;
   }
 
-  /** 
+  /**
    * IP restriction ranges for the group.
    */
   get ipRestrictionRanges(): string[] | null {
     return this.#ipRestrictionRanges;
   }
 
-  /** 
+  /**
    * Prevent sharing a project with another group within this group.
    */
   get shareWithGroupLock(): boolean {
     return this.#shareWithGroupLock;
   }
 
-  #handleVisibility(visibility: string): "private" | "internal" | "public" {
-    if (visibility === "private") {
-      return "private";
+  #handleVisibility(visibility: string): 'private' | 'internal' | 'public' {
+    if (visibility === 'private') {
+      return 'private';
     }
-    if (visibility === "internal") {
-      return "internal";
-    }
-
-    if (!["private", "internal", "public"].includes(visibility)) {
-      throw new Error("Invalid visibility");
+    if (visibility === 'internal') {
+      return 'internal';
     }
 
-    return "public";
+    if (!['private', 'internal', 'public'].includes(visibility)) {
+      throw new Error('Invalid visibility');
+    }
+
+    return 'public';
   }
 
   #handleId(id: string | number): [string, number] {
@@ -90,8 +90,8 @@ export class GroupInfo {
 
   #validateGroupId(groupId: string | null | undefined): string | null {
     if (groupId) {
-      if (!groupId.startsWith("gid://gitlab/Group/")) {
-        throw new Error("Invalid Group ID");
+      if (!groupId.startsWith('gid://gitlab/Group/')) {
+        throw new Error('Invalid Group ID');
       }
       return groupId;
     }
@@ -101,23 +101,23 @@ export class GroupInfo {
 }
 
 export const handleGroupGid = (id: string | number): [string, number] => {
-  if (typeof id === "number") {
+  if (typeof id === 'number') {
     return [`gid://gitlab/Group/${id}`, id];
   }
 
-  if (typeof id === "string") {
-    if (!id.startsWith("gid://gitlab/Group/")) {
+  if (typeof id === 'string') {
+    if (!id.startsWith('gid://gitlab/Group/')) {
       const number = Number(id);
       const isNumber = !Number.isNaN(number);
       if (isNumber) {
         return [`gid://gitlab/Group/${number}`, number];
       }
-      throw new Error("Invalid ID type");
+      throw new Error('Invalid ID type');
     }
-    return [id, Number(id.replace("gid://gitlab/Group/", ""))];
+    return [id, Number(id.replace('gid://gitlab/Group/', ''))];
   }
 
-  throw new Error("Invalid ID type");
+  throw new Error('Invalid ID type');
 };
 
 export const isGroupGid = (id: string): boolean => {
@@ -125,7 +125,7 @@ export const isGroupGid = (id: string): boolean => {
   if (isNumber) {
     return true;
   }
-  return id.startsWith("gid://gitlab/Group/");
+  return id.startsWith('gid://gitlab/Group/');
 };
 
 export const groupDetailsSchema = z.object({
@@ -133,7 +133,7 @@ export const groupDetailsSchema = z.object({
   name: z.string(),
   path: z.string(),
   description: z.string().nullable(),
-  visibility: z.enum(["private", "internal", "public"]),
+  visibility: z.enum(['private', 'internal', 'public']),
   share_with_group_lock: z.boolean().nullable(),
   require_two_factor_authentication: z.boolean(),
   two_factor_grace_period: z.number(),
@@ -152,4 +152,4 @@ export const groupDetailsSchema = z.object({
   created_at: z.string(),
   parent_id: z.number().nullable(),
   ip_restriction_ranges: z.array(z.string()).nullable(),
-}); 
+});

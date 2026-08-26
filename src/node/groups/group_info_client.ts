@@ -1,8 +1,8 @@
-import type { GitLabApiClient } from "../client";
-import type { ETLConfig } from "../config";
-import { loggableRef, type Logger } from "../logger";
-import { GroupInfo, handleGroupGid, type groupDetailsSchema } from "./group_info";
-import type { z } from "zod";
+import type { z } from 'zod';
+import type { GitLabApiClient } from '../client';
+import type { ETLConfig } from '../config';
+import { type Logger, loggableRef } from '../logger';
+import { GroupInfo, type groupDetailsSchema, handleGroupGid } from './group_info';
 
 export class GroupInfoClient {
   #groupIdToGroupInfo: Map<string, GroupInfo> = new Map();
@@ -23,7 +23,7 @@ export class GroupInfoClient {
     }
 
     this.logger.safe(`Fetching group info for ${gid}`);
-    const groupDetails = await this.fetchGroupDetails(gid, "gid");
+    const groupDetails = await this.fetchGroupDetails(gid, 'gid');
 
     if (!groupDetails) {
       this.logger.error(`Group not found: ${loggableRef(gid)}`);
@@ -57,7 +57,7 @@ export class GroupInfoClient {
     }
 
     this.logger.safe(`Fetching group info for ${fullPath}`);
-    const groupDetails = await this.fetchGroupDetails(fullPath, "fullPath");
+    const groupDetails = await this.fetchGroupDetails(fullPath, 'fullPath');
 
     if (!groupDetails) {
       this.logger.error(`Group not found: ${loggableRef(fullPath)}`);
@@ -74,13 +74,12 @@ export class GroupInfoClient {
       shareWithGroupLock: groupDetails.share_with_group_lock ?? false,
     });
 
-    this.#setGroupInfo({ 
-      groupId: `gid://gitlab/Group/${groupDetails.id}`, 
-      fullPath: groupDetails.full_path, 
-      groupInfo: newInfo 
+    this.#setGroupInfo({
+      groupId: `gid://gitlab/Group/${groupDetails.id}`,
+      fullPath: groupDetails.full_path,
+      groupInfo: newInfo,
     });
 
-    
     if (groupDetails.parent_id) {
       this.logger.safe(`Fetching parent group info for ${groupDetails.parent_id}`);
       await this.getGroupInfoByGroupId(groupDetails.parent_id);
@@ -91,20 +90,20 @@ export class GroupInfoClient {
 
   async fetchGroupDetails(
     input: string,
-    type: "fullPath" | "gid",
+    type: 'fullPath' | 'gid',
   ): Promise<z.infer<typeof groupDetailsSchema> | undefined> {
-    const urlEncoded = type === "fullPath" ? encodeURIComponent(input) : handleGroupGid(input)[1];
-    let groupDetails: z.infer<typeof groupDetailsSchema> | { message: "404 Group Not Found" } | undefined;
+    const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleGroupGid(input)[1];
+    let groupDetails: z.infer<typeof groupDetailsSchema> | { message: '404 Group Not Found' } | undefined;
     try {
-      groupDetails = await this.client.fetchRest<z.infer<typeof groupDetailsSchema> | { message: "404 Group Not Found" }>(
-        `${this.config.instanceUrl}/api/v4/groups/${urlEncoded}`,
-      );
+      groupDetails = await this.client.fetchRest<
+        z.infer<typeof groupDetailsSchema> | { message: '404 Group Not Found' }
+      >(`${this.config.instanceUrl}/api/v4/groups/${urlEncoded}`);
     } catch (error) {
       this.logger.error(`Error fetching group details for ${loggableRef(input)}: ${error}`);
       return undefined;
     }
 
-    if ("message" in groupDetails) {
+    if ('message' in groupDetails) {
       this.logger.error(`Group not found: ${loggableRef(input)}`);
       return undefined;
     }
@@ -112,47 +111,43 @@ export class GroupInfoClient {
     return groupDetails;
   }
 
-  async isGroupVisible(input: string | number, type: "fullPath" | "gid"): Promise<{ isVisible: boolean; reason: string }> {
-    const groupInfo = type === "fullPath" && typeof input === "string"
-      ? await this.getGroupInfoByFullPath(input)
-      : await this.getGroupInfoByGroupId(input);
+  async isGroupVisible(
+    input: string | number,
+    type: 'fullPath' | 'gid',
+  ): Promise<{ isVisible: boolean; reason: string }> {
+    const groupInfo =
+      type === 'fullPath' && typeof input === 'string'
+        ? await this.getGroupInfoByFullPath(input)
+        : await this.getGroupInfoByGroupId(input);
 
     if (!groupInfo) {
       this.logger.error(`Group not found: ${loggableRef(input)}`);
-      return { isVisible: false, reason: "Group not found" };
+      return { isVisible: false, reason: 'Group not found' };
     }
 
     if (groupInfo.ipRestrictionRanges !== null) {
-      return { isVisible: false, reason: "IP restriction ranges are not null" };
+      return { isVisible: false, reason: 'IP restriction ranges are not null' };
     }
 
     if (groupInfo.shareWithGroupLock) {
-      return { isVisible: false, reason: "Share with group lock is true" };
+      return { isVisible: false, reason: 'Share with group lock is true' };
     }
 
-    if (groupInfo.visibility !== "public") {
-      return { isVisible: false, reason: "Group is not public" };
+    if (groupInfo.visibility !== 'public') {
+      return { isVisible: false, reason: 'Group is not public' };
     }
 
     // If there's a parent, check its visibility and IP restrictions recursively
     if (groupInfo.parentId) {
-      return this.isGroupVisible(groupInfo.parentId, "gid");
+      return this.isGroupVisible(groupInfo.parentId, 'gid');
     }
 
-    return { isVisible: true, reason: "Group is public" };
+    return { isVisible: true, reason: 'Group is public' };
   }
 
-  #setGroupInfo({
-    groupId,
-    fullPath,
-    groupInfo,
-  }: {
-    groupId: string;
-    fullPath: string;
-    groupInfo: GroupInfo;
-  }) {
+  #setGroupInfo({ groupId, fullPath, groupInfo }: { groupId: string; fullPath: string; groupInfo: GroupInfo }) {
     const [gid] = handleGroupGid(groupId);
     this.#groupIdToGroupInfo.set(gid, groupInfo);
     this.#groupFullPathToGroupInfo.set(fullPath, groupInfo);
   }
-} 
+}

@@ -6,9 +6,7 @@
       >
         <div class="flex items-center">
           <span class="font-bold dark:text-white truncate">{{ title }}</span>
-          <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0"
-            >({{ issues.length }} Issues)</span
-          >
+          <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0">({{ issues.length }} Issues)</span>
         </div>
         <svg
           class="w-6 h-6 transition-transform group-open:rotate-180 text-neutral-700 dark:text-white"
@@ -16,15 +14,13 @@
           stroke="currentColor"
           viewBox="0 0 24 24"
         >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M19 9l-7 7-7-7"
-          />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
         </svg>
       </summary>
-      <div class="mt-1 p-2 space-y-4 overflow-hidden transition-[height] duration-300 ease-in-out" :class="{ 'h-0': !isOpen, 'h-auto': isOpen }">
+      <div
+        class="mt-1 p-2 space-y-4 overflow-hidden transition-[height] duration-300 ease-in-out"
+        :class="{ 'h-0': !isOpen, 'h-auto': isOpen }"
+      >
         <div
           v-for="issue in issues"
           :key="issue.webUrl"
@@ -52,21 +48,22 @@
               <span>{{ new Date(issue.createdAt).toLocaleDateString() }}</span>
               <span>•</span>
               <span class="flex items-center gap-1">
-                {{ issue.commentCounts.reduce((sum, count) => sum + count.numberOfComments, 0) }} comments
+                {{ issue.commentCounts.reduce((sum, count) => sum + count.numberOfComments, 0) }}
+                comments
               </span>
               <span v-if="issue.weight !== null">•</span>
-              <span v-if="issue.weight !== null" class="flex items-center gap-1">
-                Weight: {{ issue.weight }}
-              </span>
+              <span v-if="issue.weight !== null" class="flex items-center gap-1"> Weight: {{ issue.weight }} </span>
             </div>
           </div>
         </div>
         <div v-if="privateIssues && privateIssues.length > 0">
           <div class="p-4 bg-white dark:bg-neutral-800 rounded-lg">
-            <span class="text-neutral-600 dark:text-neutral-400">
-              {{ privateIssues.length }} private issues
-            </span>
-            <div v-for="issue in privateIssues" :key="issue.issueId" class="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+            <span class="text-neutral-600 dark:text-neutral-400"> {{ privateIssues.length }} private issues </span>
+            <div
+              v-for="issue in privateIssues"
+              :key="issue.issueId"
+              class="mt-2 text-sm text-neutral-500 dark:text-neutral-400"
+            >
               {{ issue.issueId }}
             </div>
           </div>
@@ -77,12 +74,12 @@
 </template>
 
 <script setup lang="ts">
-import type { issuesSchema } from "../node/issues/issue_etl";
-import type { z } from "zod";
 import { ref } from 'vue';
+import type { z } from 'zod';
+import type { issuesSchema } from '../node/issues/issue_etl';
 
-type Issue = z.infer<typeof issuesSchema>["publicIssues"][number];
-type PrivateIssue = z.infer<typeof issuesSchema>["privateIssues"][number];
+type Issue = z.infer<typeof issuesSchema>['publicIssues'][number];
+type PrivateIssue = z.infer<typeof issuesSchema>['privateIssues'][number];
 
 const isOpen = ref(false);
 const handleToggle = (e: Event) => {
@@ -98,4 +95,4 @@ defineProps<{
   issues: Issue[];
   privateIssues?: PrivateIssue[];
 }>();
-</script> 
+</script>

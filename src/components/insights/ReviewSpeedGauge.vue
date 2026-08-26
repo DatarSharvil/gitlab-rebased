@@ -1,18 +1,22 @@
 <script setup lang="ts">
-import { computed, ref, onMounted } from "vue";
-import VChart from "vue-echarts";
-import { use } from "echarts/core";
-import { CanvasRenderer } from "echarts/renderers";
-import { GaugeChart, BarChart } from "echarts/charts";
-import { TitleComponent, TooltipComponent, GridComponent } from "echarts/components";
-import { gsap } from "gsap";
-import type { z } from "zod";
-import { mean, median, mergeRequestDurationsInHours } from "../../utils/mergeRequestDurations";
-import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
+import { BarChart, GaugeChart } from 'echarts/charts';
+import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
+import { gsap } from 'gsap';
+import { computed, onMounted, ref } from 'vue';
+import VChart from 'vue-echarts';
+import type { z } from 'zod';
+import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import { mean, median, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
 
 use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
+
+// `trigger: "axis"` hands the formatter one entry per series at the hovered index.
+type AxisTooltipParams = { name: string; value: number }[];
+type BarLabelParams = { value: number };
 
 const props = defineProps<{
   authoredMergeRequests: MergeRequests;
@@ -40,8 +44,7 @@ const mergeTimeStats = computed(() => {
 
 const reviewsGiven = computed(
   () =>
-    props.reviewedMergeRequests.publicMergeRequests.length +
-    props.reviewedMergeRequests.privateMergeRequests.length
+    props.reviewedMergeRequests.publicMergeRequests.length + props.reviewedMergeRequests.privateMergeRequests.length,
 );
 
 // Format hours into human readable
@@ -57,32 +60,32 @@ const formatDuration = (hours: number) => {
 // Speed rating based on median merge time
 const speedRating = computed(() => {
   const hours = mergeTimeStats.value.median;
-  if (hours === 0) return { label: "N/A", color: "#9ca3af", score: 0 };
-  if (hours < 4) return { label: "Lightning", color: "#1aaa55", score: 95 };
-  if (hours < 12) return { label: "Fast", color: "#1f75cb", score: 80 };
-  if (hours < 24) return { label: "Quick", color: "#6b4fbb", score: 65 };
-  if (hours < 48) return { label: "Steady", color: "#fca326", score: 50 };
-  if (hours < 96) return { label: "Moderate", color: "#fc6d26", score: 35 };
-  return { label: "Thorough", color: "#e24329", score: 20 };
+  if (hours === 0) return { label: 'N/A', color: '#9ca3af', score: 0 };
+  if (hours < 4) return { label: 'Lightning', color: '#1aaa55', score: 95 };
+  if (hours < 12) return { label: 'Fast', color: '#1f75cb', score: 80 };
+  if (hours < 24) return { label: 'Quick', color: '#6b4fbb', score: 65 };
+  if (hours < 48) return { label: 'Steady', color: '#fca326', score: 50 };
+  if (hours < 96) return { label: 'Moderate', color: '#fc6d26', score: 35 };
+  return { label: 'Thorough', color: '#e24329', score: 20 };
 });
 
 // Gauge chart option
 const gaugeOption = computed(() => ({
   series: [
     {
-      type: "gauge",
+      type: 'gauge',
       startAngle: 180,
       endAngle: 0,
       min: 0,
       max: 100,
-      center: ["50%", "70%"],
-      radius: "100%",
+      center: ['50%', '70%'],
+      radius: '100%',
       splitNumber: 5,
       pointer: {
-        icon: "triangle",
-        length: "60%",
+        icon: 'triangle',
+        length: '60%',
         width: 10,
-        offsetCenter: [0, "-10%"],
+        offsetCenter: [0, '-10%'],
         itemStyle: {
           color: speedRating.value.color,
         },
@@ -91,11 +94,11 @@ const gaugeOption = computed(() => ({
         lineStyle: {
           width: 20,
           color: [
-            [0.2, "#e24329"],
-            [0.4, "#fc6d26"],
-            [0.6, "#fca326"],
-            [0.8, "#1f75cb"],
-            [1, "#1aaa55"],
+            [0.2, '#e24329'],
+            [0.4, '#fc6d26'],
+            [0.6, '#fca326'],
+            [0.8, '#1f75cb'],
+            [1, '#1aaa55'],
           ],
         },
       },
@@ -110,14 +113,14 @@ const gaugeOption = computed(() => ({
       },
       detail: {
         fontSize: 20,
-        fontWeight: "bold",
-        offsetCenter: [0, "20%"],
+        fontWeight: 'bold',
+        offsetCenter: [0, '20%'],
         formatter: () => speedRating.value.label,
         color: speedRating.value.color,
       },
       data: [{ value: speedRating.value.score }],
       animationDuration: 2000,
-      animationEasing: "elasticOut",
+      animationEasing: 'elasticOut',
     },
   ],
 }));
@@ -125,64 +128,64 @@ const gaugeOption = computed(() => ({
 // Breakdown bar chart
 const breakdownOption = computed(() => ({
   tooltip: {
-    trigger: "axis",
-    backgroundColor: isDark.value ? "rgba(23, 23, 23, 0.95)" : "rgba(0, 0, 0, 0.8)",
-    borderColor: "transparent",
-    textStyle: { color: isDark.value ? "#e5e5e5" : "#fff" },
-    formatter: (params: any) => {
+    trigger: 'axis',
+    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(0, 0, 0, 0.8)',
+    borderColor: 'transparent',
+    textStyle: { color: isDark.value ? '#e5e5e5' : '#fff' },
+    formatter: (params: AxisTooltipParams) => {
       return `${params[0].name}: ${formatDuration(params[0].value)}`;
     },
   },
   grid: {
-    left: "5%",
-    right: "5%",
-    top: "10%",
-    bottom: "10%",
+    left: '5%',
+    right: '5%',
+    top: '10%',
+    bottom: '10%',
     containLabel: true,
   },
   xAxis: {
-    type: "value",
+    type: 'value',
     show: false,
     max: Math.max(mergeTimeStats.value.slowest, 1),
   },
   yAxis: {
-    type: "category",
-    data: ["Fastest", "Median", "Average", "Slowest"],
-    axisLabel: { color: isDark.value ? "#a3a3a3" : "#9ca3af", fontSize: 11 },
+    type: 'category',
+    data: ['Fastest', 'Median', 'Average', 'Slowest'],
+    axisLabel: { color: isDark.value ? '#a3a3a3' : '#9ca3af', fontSize: 11 },
     axisLine: { show: false },
     axisTick: { show: false },
   },
   series: [
     {
-      type: "bar",
+      type: 'bar',
       data: [
         {
           value: mergeTimeStats.value.fastest,
-          itemStyle: { color: "#1aaa55", borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: '#1aaa55', borderRadius: [0, 4, 4, 0] },
         },
         {
           value: mergeTimeStats.value.median,
-          itemStyle: { color: "#1f75cb", borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: '#1f75cb', borderRadius: [0, 4, 4, 0] },
         },
         {
           value: mergeTimeStats.value.avg,
-          itemStyle: { color: "#6b4fbb", borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: '#6b4fbb', borderRadius: [0, 4, 4, 0] },
         },
         {
           value: mergeTimeStats.value.slowest,
-          itemStyle: { color: "#fc6d26", borderRadius: [0, 4, 4, 0] },
+          itemStyle: { color: '#fc6d26', borderRadius: [0, 4, 4, 0] },
         },
       ],
-      barWidth: "50%",
+      barWidth: '50%',
       label: {
         show: true,
-        position: "right",
-        formatter: (params: any) => formatDuration(params.value),
-        color: isDark.value ? "#a3a3a3" : "#9ca3af",
+        position: 'right',
+        formatter: (params: BarLabelParams) => formatDuration(params.value),
+        color: isDark.value ? '#a3a3a3' : '#9ca3af',
         fontSize: 11,
       },
       animationDuration: 1500,
-      animationEasing: "cubicOut",
+      animationEasing: 'cubicOut',
     },
   ],
 }));
@@ -201,7 +204,7 @@ onMounted(() => {
     gsap.fromTo(
       containerRef.value,
       { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.8, ease: "power2.out", delay: 0.6 }
+      { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.6 },
     );
   }
 });
@@ -210,12 +213,8 @@ onMounted(() => {
 <template>
   <div ref="containerRef" class="p-6 h-full">
     <div class="mb-4">
-      <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">
-        Merge Speed
-      </h2>
-      <p class="text-sm text-neutral-500 dark:text-neutral-400">
-        How fast your MRs get merged
-      </p>
+      <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Merge Speed</h2>
+      <p class="text-sm text-neutral-500 dark:text-neutral-400">How fast your MRs get merged</p>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -228,9 +227,7 @@ onMounted(() => {
           <div class="text-2xl font-bold text-neutral-900 dark:text-white">
             {{ formatDuration(mergeTimeStats.median) }}
           </div>
-          <div class="text-sm text-neutral-500 dark:text-neutral-400">
-            median time to merge
-          </div>
+          <div class="text-sm text-neutral-500 dark:text-neutral-400">median time to merge</div>
         </div>
       </div>
 

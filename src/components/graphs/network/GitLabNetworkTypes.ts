@@ -1,4 +1,4 @@
-import type { Node } from "v-network-graph";
+import type { Node } from 'v-network-graph';
 
 export type NodeType = 'epic' | 'issue' | 'mr';
 

@@ -1,31 +1,29 @@
 import type { Meta, StoryObj } from '@storybook/vue3';
-import GitLabStarredProjectsNetwork from './GitLabStarredProjectsNetwork.vue';
 import { ref } from 'vue';
 import type { z } from 'zod';
-import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import userDetails from '../../../tmp/user_details.json';
-
+import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import GitLabStarredProjectsNetwork from './GitLabStarredProjectsNetwork.vue';
 
 const meta = {
   title: 'Graphs/GitLabStarredProjectsNetwork',
   component: GitLabStarredProjectsNetwork,
   tags: ['autodocs'],
   argTypes: {
-    currentUser: { control: 'text' }
+    currentUser: { control: 'text' },
   },
   args: {
-    currentUser: 'current_user'
+    currentUser: 'current_user',
   },
   decorators: [
     () => ({
-      template: '<div class="p-8 bg-white dark:bg-gray-900"><story/></div>'
-    })
-  ]
+      template: '<div class="p-8 bg-white dark:bg-gray-900"><story/></div>',
+    }),
+  ],
 } satisfies Meta<typeof GitLabStarredProjectsNetwork>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
 
 export const Light: Story = {
   args: {
@@ -42,11 +40,10 @@ export const Light: Story = {
         <div class="bg-white">
           <story />
         </div>
-      `
-    })
-  ]
+      `,
+    }),
+  ],
 };
-
 
 export const Dark: Story = {
   args: {
@@ -63,7 +60,7 @@ export const Dark: Story = {
         <div class="dark bg-gray-900">
           <story />
         </div>
-      `
-    })
-  ]
-}; 
+      `,
+    }),
+  ],
+};

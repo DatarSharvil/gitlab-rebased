@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
-import VueApexCharts from "vue3-apexcharts";
-import { useDarkModeStore } from "../stores/darkMode";
-import { createPinia } from "pinia";
-import type { ApexOptions } from "apexcharts";
-import { formatAvatarUrl } from "../../shared/handleAvatarUrl";
-import UserProfileTooltip from "../UserProfileTooltip.vue";
-import type { z } from "zod";
-import type { userDetailsOutputSchema } from "../../node/user_info/user_details_etl";
+import type { ApexOptions } from 'apexcharts';
+import { createPinia } from 'pinia';
+import { computed, onMounted, ref } from 'vue';
+import VueApexCharts from 'vue3-apexcharts';
+import type { z } from 'zod';
+import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import { formatAvatarUrl } from '../../shared/handleAvatarUrl';
+import { useDarkModeStore } from '../stores/darkMode';
+import UserProfileTooltip from '../UserProfileTooltip.vue';
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -26,7 +26,7 @@ const tooltipState = ref({
   show: false,
   x: 0,
   y: 0,
-  username: "",
+  username: '',
   userData: null as {
     bio: string | null;
     jobTitle: string | null;
@@ -67,9 +67,7 @@ const usersWithCommonStars = computed(() => {
   return props.userDetails.users
     .filter((user) => user.username !== props.currentUser)
     .map((user) => {
-      const commonProjects = user.starredProjects.filter((p) =>
-        currentUserProjects.has(p.fullPath)
-      );
+      const commonProjects = user.starredProjects.filter((p) => currentUserProjects.has(p.fullPath));
 
       return {
         username: user.username,
@@ -86,9 +84,7 @@ const usersWithCommonStars = computed(() => {
 
 const uniqueProjects = computed(() => {
   const projects = new Set<string>();
-  const currentUser = props.userDetails.users.find(
-    (u) => u.username === props.currentUser
-  );
+  const currentUser = props.userDetails.users.find((u) => u.username === props.currentUser);
 
   if (currentUser) {
     for (const project of currentUser.starredProjects) {
@@ -111,14 +107,12 @@ const heatmapData = computed(() => {
 
   for (const username of users.value) {
     const user = props.userDetails.users.find((u) => u.username === username);
-    const userStars = new Set(
-      user?.starredProjects.map((p) => p.fullPath) ?? []
-    );
+    const userStars = new Set(user?.starredProjects.map((p) => p.fullPath) ?? []);
 
     const series = {
       name: username,
       data: projects.map((project) => ({
-        x: project.split("/").slice(-1)[0],
+        x: project.split('/').slice(-1)[0],
         y: userStars.has(project) ? 1 : 0,
       })),
     };
@@ -133,19 +127,18 @@ const heatmapOptions = computed(
   () =>
     ({
       chart: {
-        type: "heatmap",
+        type: 'heatmap',
         height: 450,
         toolbar: { show: false },
-        background: "transparent",
-        foreColor: darkModeStore.isDark ? "#94a3b8" : "#475569",
+        background: 'transparent',
+        foreColor: darkModeStore.isDark ? '#94a3b8' : '#475569',
         events: {
           mounted: (chart) => {
             const userIndex = users.value.indexOf(props.currentUser);
             if (userIndex !== -1) {
-              const rowElement =
-                chart.el.querySelectorAll(".apexcharts-series")[userIndex];
+              const rowElement = chart.el.querySelectorAll('.apexcharts-series')[userIndex];
               if (rowElement) {
-                rowElement.classList.add("current-user-row");
+                rowElement.classList.add('current-user-row');
               }
             }
           },
@@ -154,20 +147,19 @@ const heatmapOptions = computed(
       dataLabels: {
         enabled: false,
       },
-      colors: ["#3b82f6"],
+      colors: ['#3b82f6'],
       title: {
         text: `${usersWithCommonStars.value.length} Users with Common Starred Projects`,
-        align: "center",
+        align: 'center',
         style: {
-          fontSize: "18px",
-          color: darkModeStore.isDark ? "#94a3b8" : "#475569",
+          fontSize: '18px',
+          color: darkModeStore.isDark ? '#94a3b8' : '#475569',
         },
       },
       tooltip: {
-        theme: darkModeStore.isDark ? "dark" : "light",
+        theme: darkModeStore.isDark ? 'dark' : 'light',
         y: {
-          formatter: (val: number) =>
-            val === 1 ? "⭐ Starred" : "Not starred",
+          formatter: (val: number) => (val === 1 ? '⭐ Starred' : 'Not starred'),
         },
       },
       grid: {
@@ -180,7 +172,7 @@ const heatmapOptions = computed(
           trim: true,
           rotateAlways: true,
           style: {
-            colors: darkModeStore.isDark ? "#94a3b8" : "#475569",
+            colors: darkModeStore.isDark ? '#94a3b8' : '#475569',
           },
         },
       },
@@ -197,11 +189,11 @@ const heatmapOptions = computed(
               const userIndex = users.value.indexOf(props.currentUser);
               return index === userIndex
                 ? darkModeStore.isDark
-                  ? "#60a5fa"
-                  : "#2563eb"
+                  ? '#60a5fa'
+                  : '#2563eb'
                 : darkModeStore.isDark
-                ? "#94a3b8"
-                : "#475569";
+                  ? '#94a3b8'
+                  : '#475569';
             }),
           },
         },
@@ -215,26 +207,23 @@ const heatmapOptions = computed(
               {
                 from: 0,
                 to: 0,
-                color: darkModeStore.isDark ? "#1e293b" : "#f1f5f9",
-                name: "Not starred",
+                color: darkModeStore.isDark ? '#1e293b' : '#f1f5f9',
+                name: 'Not starred',
               },
               {
                 from: 1,
                 to: 1,
-                color: "#3b82f6",
-                name: "Starred",
+                color: '#3b82f6',
+                name: 'Starred',
               },
             ],
           },
         },
       },
-    } satisfies ApexOptions)
+    }) satisfies ApexOptions,
 );
 
-const users = computed(() => [
-  props.currentUser,
-  ...usersWithCommonStars.value.slice(0, 9).map((u) => u.username),
-]);
+const users = computed(() => [props.currentUser, ...usersWithCommonStars.value.slice(0, 9).map((u) => u.username)]);
 
 const truncate = (text: string, maxLength: number) => {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
@@ -242,27 +231,21 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card">
+  <div
+    class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card"
+  >
     <div class="space-y-6">
-      <h2 class="text-2xl font-bold text-neutral-900 dark:text-neutral-100">
-        Starred Projects
-      </h2>
+      <h2 class="text-2xl font-bold text-neutral-900 dark:text-neutral-100">Starred Projects</h2>
       <!-- Heatmap Chart -->
       <div
         class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto"
       >
-        <VueApexCharts
-          type="heatmap"
-          height="450"
-          :options="heatmapOptions"
-          :series="heatmapData"
-        />
+        <VueApexCharts type="heatmap" height="450" :options="heatmapOptions" :series="heatmapData" />
 
         <div class="-mt-5 px-2">
           <span class="text-sm text-neutral-600 dark:text-neutral-400">
             Out of all of your Merged Requests, Issues, and Epics,
-            {{ usersWithCommonStars.length }} people have starred the same
-            projects as you!
+            {{ usersWithCommonStars.length }} people have starred the same projects as you!
           </span>
         </div>
 
@@ -285,9 +268,7 @@ const truncate = (text: string, maxLength: number) => {
               class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
             />
             <div class="min-w-0">
-              <p
-                class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate"
-              >
+              <p class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate">
                 {{ truncate(user.username, 20) }}
               </p>
               <p class="text-[10px] text-neutral-600 dark:text-neutral-400">
@@ -304,9 +285,7 @@ const truncate = (text: string, maxLength: number) => {
           <summary
             class="flex items-center p-2 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
           >
-            <span class="font-bold dark:text-white truncate"
-              >Users with Common Interests</span
-            >
+            <span class="font-bold dark:text-white truncate">Users with Common Interests</span>
             <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0">
               ({{ usersWithCommonStars.length }} people)
             </span>
@@ -341,7 +320,7 @@ const truncate = (text: string, maxLength: number) => {
                     </a>
                     <span class="text-neutral-600 dark:text-neutral-400">•</span>
                     <span class="text-neutral-600 dark:text-neutral-400 truncate">{{
-                      user.organization || "Independent"
+                      user.organization || 'Independent'
                     }}</span>
                   </div>
                   <div class="mt-2 flex flex-wrap gap-2">
@@ -357,9 +336,7 @@ const truncate = (text: string, maxLength: number) => {
                     </span>
                   </div>
                   <div class="mt-2">
-                    <p class="text-sm text-neutral-600 dark:text-neutral-400">
-                      Common projects:
-                    </p>
+                    <p class="text-sm text-neutral-600 dark:text-neutral-400">Common projects:</p>
                     <div class="mt-1 flex flex-wrap gap-1">
                       <a
                         v-for="project in user.commonProjects.slice(0, 3)"

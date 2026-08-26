@@ -4,7 +4,6 @@ defineProps<{
   title: string;
   instanceUrl: string;
 }>();
-
 </script>
 
 <template>

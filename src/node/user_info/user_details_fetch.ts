@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 export const userDetailsQuery = `
   query Users($usernames: [String!]!) {
@@ -64,4 +64,4 @@ export const userDetailsSchema = z.object({
   }),
 });
 
-export type UserDetailsResponse = z.infer<typeof userDetailsSchema>; 
+export type UserDetailsResponse = z.infer<typeof userDetailsSchema>;

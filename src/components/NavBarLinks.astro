@@ -7,69 +7,88 @@ interface Props {
 const { currentPage, mobile = false } = Astro.props;
 
 const links = [
-  { href: "/", label: "Wrapped", icon: "sparkles" },
-  { href: "/overview", label: "Overview", icon: "home" },
-  { href: "/stats", label: "Stats", icon: "chart" },
-  { href: "/social", label: "Social", icon: "users" },
-  { href: "/code", label: "Code", icon: "code" },
-  { href: "/impact", label: "Impact", icon: "lightbulb" },
+  { href: '/', label: 'Wrapped', icon: 'sparkles' },
+  { href: '/overview', label: 'Overview', icon: 'home' },
+  { href: '/stats', label: 'Stats', icon: 'chart' },
+  { href: '/social', label: 'Social', icon: 'users' },
+  { href: '/code', label: 'Code', icon: 'code' },
+  { href: '/impact', label: 'Impact', icon: 'lightbulb' },
 ];
 
 const baseClass = mobile
-  ? "flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium rounded-full transition-all duration-200"
-  : "flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-full transition-all duration-200";
+  ? 'flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium rounded-full transition-all duration-200'
+  : 'flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-full transition-all duration-200';
 
 const activeClass = mobile
-  ? "bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400"
-  : "bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white";
+  ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400'
+  : 'bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white';
 
 const inactiveClass = mobile
-  ? "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white"
-  : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white";
+  ? 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white'
+  : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white';
 ---
 
-<div class={mobile ? "flex flex-col gap-1" : "flex items-center gap-1"}>
-  {links.map((link) => (
-    <a
-      href={link.href}
-      class:list={[
-        baseClass,
-        currentPage === link.href ? activeClass : inactiveClass,
-      ]}
-      aria-current={currentPage === link.href ? "page" : undefined}
-      data-astro-prefetch="hover"
-    >
-      {link.icon === "home" && (
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-        </svg>
-      )}
-      {link.icon === "users" && (
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-        </svg>
-      )}
-      {link.icon === "code" && (
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
-        </svg>
-      )}
-      {link.icon === "chart" && (
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-        </svg>
-      )}
-      {link.icon === "sparkles" && (
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
-        </svg>
-      )}
-      {link.icon === "lightbulb" && (
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-        </svg>
-      )}
-      <span>{link.label}</span>
-    </a>
-  ))}
+<div class={mobile ? 'flex flex-col gap-1' : 'flex items-center gap-1'}>
+  {
+    links.map((link) => (
+      <a
+        href={link.href}
+        class:list={[baseClass, currentPage === link.href ? activeClass : inactiveClass]}
+        aria-current={currentPage === link.href ? 'page' : undefined}
+        data-astro-prefetch="hover"
+      >
+        {link.icon === 'home' && (
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+            />
+          </svg>
+        )}
+        {link.icon === 'users' && (
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+            />
+          </svg>
+        )}
+        {link.icon === 'code' && (
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+        )}
+        {link.icon === 'chart' && (
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+            />
+          </svg>
+        )}
+        {link.icon === 'sparkles' && (
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"
+            />
+          </svg>
+        )}
+        {link.icon === 'lightbulb' && (
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"
+            />
+          </svg>
+        )}
+        <span>{link.label}</span>
+      </a>
+    ))
+  }
 </div>

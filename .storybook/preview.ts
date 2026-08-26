@@ -1,7 +1,7 @@
-import type { Preview } from "@storybook/vue3";
 import { withThemeByClassName } from '@storybook/addon-themes';
+import type { Preview } from '@storybook/vue3';
 
-import './tailwind.css'; 
+import './tailwind.css';
 
 const preview: Preview = {
   parameters: {
@@ -22,7 +22,5 @@ const preview: Preview = {
     }),
   ],
 };
-
-
 
 export default preview;

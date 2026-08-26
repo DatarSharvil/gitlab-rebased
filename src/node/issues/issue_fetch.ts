@@ -1,13 +1,13 @@
-import { gql } from "graphql-request";
+import { gql } from 'graphql-request';
 
 export const issueAuthoredQuery = gql`
   query IssuesAsAuthor($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
     issues(
-      authorUsername: $username,
-      first: 100,
-      after: $after,
-      createdAfter: $startDate,
-      createdBefore: $endDate,
+      authorUsername: $username
+      first: 100
+      after: $after
+      createdAfter: $startDate
+      createdBefore: $endDate
       updatedAfter: $startDate
     ) {
       pageInfo {
@@ -62,11 +62,11 @@ export const issueAuthoredQuery = gql`
 export const issueAssignedQuery = gql`
   query IssuesAsAssignee($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
     issues(
-      assigneeUsernames: [$username],
-      first: 100,
-      after: $after,
-      createdAfter: $startDate,
-      createdBefore: $endDate,
+      assigneeUsernames: [$username]
+      first: 100
+      after: $after
+      createdAfter: $startDate
+      createdBefore: $endDate
       updatedAfter: $startDate
     ) {
       pageInfo {
@@ -185,11 +185,11 @@ export interface Project {
   id: string;
   name: string;
   fullPath: string;
-  visibility: "public" | "private";
+  visibility: 'public' | 'private';
   group?: {
     id: string;
     fullPath: string;
-    visibility: "public" | "private";
+    visibility: 'public' | 'private';
   };
 }
 

@@ -1,4 +1,4 @@
-import { gql } from "graphql-request";
+import { gql } from 'graphql-request';
 
 export const userGroupsQuery = gql`
   query getUserGroups($username: String!, $after: String) {
@@ -47,7 +47,7 @@ export const groupParentQuery = gql`
 export interface GroupNode {
   id: string;
   fullPath: string;
-  visibility: "public" | "private";
+  visibility: 'public' | 'private';
 }
 
 export interface GroupMembership {
@@ -76,7 +76,7 @@ export interface GroupParentResponse {
   group: GroupNode & {
     parent?: GroupNode;
   };
-} 
+}
 
 export interface UserGroupsQueryVariables {
   username: string;

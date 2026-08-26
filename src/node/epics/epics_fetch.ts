@@ -1,14 +1,9 @@
-import { gql } from "graphql-request";
+import { gql } from 'graphql-request';
 
 export const epicAuthoredWorkItemsQuery = gql`
   query EpicsAsWorkItemAuthor($fullPath: ID!, $username: String!, $after: String) {
     group(fullPath: $fullPath) {
-      workItems(
-        types: [EPIC]
-        first: 100
-        after: $after
-        authorUsername: $username
-      ) {
+      workItems(types: [EPIC], first: 100, after: $after, authorUsername: $username) {
         pageInfo {
           hasNextPage
           endCursor
@@ -30,12 +25,7 @@ export const epicAuthoredWorkItemsQuery = gql`
 export const epicAssignedWorkItemsQuery = gql`
   query EpicsAsWorkItemAssignee($fullPath: ID!, $username: String!, $after: String) {
     group(fullPath: $fullPath) {
-      workItems(
-        types: [EPIC]
-        first: 100
-        after: $after
-        assigneeUsernames: [$username]
-      ) {
+      workItems(types: [EPIC], first: 100, after: $after, assigneeUsernames: [$username]) {
         pageInfo {
           hasNextPage
           endCursor
@@ -82,13 +72,13 @@ export const epicDetailsQuery = gql`
           closedIssuesTotal
           openedIssuesTotal
         }
-        title 
+        title
         webUrl
         confidential
         description
         participants {
           nodes {
-            username 
+            username
           }
         }
         healthStatus {
@@ -98,7 +88,7 @@ export const epicDetailsQuery = gql`
         }
         ancestors {
           nodes {
-            id 
+            id
             webUrl
             title
           }
@@ -235,7 +225,7 @@ export interface Epic {
   group: {
     id: string;
     fullPath: string;
-    visibility: "public" | "private";
+    visibility: 'public' | 'private';
   };
 }
 

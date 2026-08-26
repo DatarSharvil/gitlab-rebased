@@ -1,18 +1,14 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
-import GLNG from "./GitLabNetworkGraph.vue";
-import type {
-  Epic,
-  Issue,
-  MergeRequest,
-} from "../../../shared/GitLabNetworkSchema";
-import * as Graph from "./graph";
-import GLNGLegend from "./GitLabNetworkGraphLegend.vue";
-import { useDarkModeStore } from "../../stores/darkMode";
-import { createPinia } from "pinia";
-import TopLevelFilters, { type UpdateFiltersEvent } from "./filters/TopLevelFilters.vue";
-import { getFilteredData } from "./utils/filterUtils";
-import ImpactTitle from "../../ImpactTitle.vue";
+import { createPinia } from 'pinia';
+import { computed, onMounted, ref } from 'vue';
+import type { Epic, Issue, MergeRequest } from '../../../shared/GitLabNetworkSchema';
+import ImpactTitle from '../../ImpactTitle.vue';
+import { useDarkModeStore } from '../../stores/darkMode';
+import TopLevelFilters, { type UpdateFiltersEvent } from './filters/TopLevelFilters.vue';
+import GLNG from './GitLabNetworkGraph.vue';
+import GLNGLegend from './GitLabNetworkGraphLegend.vue';
+import * as Graph from './graph';
+import { getFilteredData } from './utils/filterUtils';
 
 interface Props {
   epics: Epic[];
@@ -30,7 +26,7 @@ const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
 onMounted(() => {
   darkModeStore.init();
-  
+
   const handleResize = () => {
     isMobile.value = window.innerWidth < 640;
     if (!isMobile.value) {
@@ -41,7 +37,7 @@ onMounted(() => {
   };
 
   window.addEventListener('resize', handleResize);
-  handleResize(); 
+  handleResize();
 });
 
 const selectedMrTypes = ref<string[]>(['Authored']);
@@ -61,33 +57,26 @@ const initialGraphData = Graph.computeGraphData({
   mergeRequests: props.mergeRequests,
 });
 
-
 // This hash allows us to re-render the graph when the filters change
-let hash = `${darkModeStore.isDark ? "dark" : "light"}-${crypto.randomUUID()}`;
+let hash = `${darkModeStore.isDark ? 'dark' : 'light'}-${crypto.randomUUID()}`;
 
 const computedGraphData = computed(() => {
   hash = crypto.randomUUID();
+  // eslint-disable-next-line vue/no-side-effects-in-computed-properties -- rewriting this needs the graph exercised by hand
   isGraphLoading.value = true;
 
-  const filteredData = getFilteredData(
-    props.epics,
-    props.issues,
-    props.mergeRequests,
-    initialGraphData,
-    {
-      selectedMrTypes: selectedMrTypes.value,
-      showUserCreatedEpics: showUserCreatedEpics.value,
-      showUserCreatedIssues: showUserCreatedIssues.value,
-      selectedEpics: selectedEpics.value,
-      selectedIssues: selectedIssues.value,
-      selectedMrs: selectedMrs.value,
-      selectedProjects: selectedProjects.value,
-    }
-  );
+  const filteredData = getFilteredData(props.epics, props.issues, props.mergeRequests, initialGraphData, {
+    selectedMrTypes: selectedMrTypes.value,
+    showUserCreatedEpics: showUserCreatedEpics.value,
+    showUserCreatedIssues: showUserCreatedIssues.value,
+    selectedEpics: selectedEpics.value,
+    selectedIssues: selectedIssues.value,
+    selectedMrs: selectedMrs.value,
+    selectedProjects: selectedProjects.value,
+  });
 
   return Graph.computeGraphData(filteredData);
 });
-
 
 const toggleFilters = () => {
   isFiltersVisible.value = !isFiltersVisible.value;
@@ -114,15 +103,15 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
   <div class="h-screen w-screen">
     <ImpactTitle :year="props.gitlabYear" />
     <GitLabNetworkGraph
-      :computedGraphData="computedGraphData"
       :key="hash"
-      :isDark="darkModeStore.isDark"
+      :computed-graph-data="computedGraphData"
+      :is-dark="darkModeStore.isDark"
       @graph-ready="onGraphReady"
     />
     <GitLabNetworkGraphLegend
-      :selectedMrTypes="selectedMrTypes"
-      :showUserCreatedEpics="showUserCreatedEpics"
-      :showUserCreatedIssues="showUserCreatedIssues"
+      :selected-mr-types="selectedMrTypes"
+      :show-user-created-epics="showUserCreatedEpics"
+      :show-user-created-issues="showUserCreatedIssues"
     />
     <!-- Loading Overlay -->
     <div
@@ -130,18 +119,16 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
       class="absolute inset-0 bg-white/80 dark:bg-neutral-900/80 z-50 flex items-center justify-center"
     >
       <div class="flex flex-col items-center gap-4">
-        <div
-          class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"
-        ></div>
+        <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"></div>
         <div class="text-neutral-700 dark:text-neutral-300">Loading graph...</div>
       </div>
     </div>
-    
+
     <!-- Filters Toggle Button -->
     <button
-      @click="toggleFilters"
       class="fixed top-20 left-4 z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
       :class="{ 'rotate-180': isFiltersVisible }"
+      @click="toggleFilters"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -173,8 +160,8 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
         <TopLevelFilters
           :epics="props.epics"
           :issues="props.issues"
-          :mergeRequests="props.mergeRequests"
-          :computedGraphData="computedGraphData"
+          :merge-requests="props.mergeRequests"
+          :computed-graph-data="computedGraphData"
           @update:filters="handleFilterUpdate"
         />
       </div>
@@ -186,7 +173,9 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
 /* Add smooth transitions for the filters panel */
 .filters-enter-active,
 .filters-leave-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 .filters-enter-from,

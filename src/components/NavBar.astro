@@ -1,16 +1,14 @@
 ---
-import NavbarTitle from "./NavbarTitle.astro";
-import NavBarLinks from "./NavBarLinks.astro";
-import NavbarUserProfile from "./NavbarUserProfile.astro";
-import DarkModeToggle from "./DarkModeToggle.astro";
-import MusicControl from "./MusicControl.vue";
+import DarkModeToggle from './DarkModeToggle.astro';
+import MusicControl from './MusicControl.vue';
+import NavBarLinks from './NavBarLinks.astro';
+import NavbarTitle from './NavbarTitle.astro';
+import NavbarUserProfile from './NavbarUserProfile.astro';
+
 const currentPage = Astro.props.currentPage;
 ---
 
-<nav
-  id="main-navbar"
-  class="fixed top-0 left-0 right-0 z-50"
->
+<nav id="main-navbar" class="fixed top-0 left-0 right-0 z-50">
   <div class="mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
       <!-- Logo and Title -->
@@ -43,7 +41,7 @@ const currentPage = Astro.props.currentPage;
         >
           <span class="sr-only">Open main menu</span>
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
           </svg>
         </button>
       </div>
@@ -73,42 +71,50 @@ const currentPage = Astro.props.currentPage;
 <style is:global>
   /* Navbar uses same fixed gradient as body - creates seamless blend */
   #main-navbar {
-    background: linear-gradient(
-      180deg,
-      rgba(252, 109, 38, 0.02) 0%,
-      rgba(107, 79, 187, 0.02) 50%,
-      var(--color-neutral-100, #ECECEF) 100%
-    ), var(--color-neutral-100, #ECECEF);
+    background:
+      linear-gradient(
+        180deg,
+        rgba(252, 109, 38, 0.02) 0%,
+        rgba(107, 79, 187, 0.02) 50%,
+        var(--color-neutral-100, #ececef) 100%
+      ),
+      var(--color-neutral-100, #ececef);
     background-attachment: fixed;
   }
 
   .dark #main-navbar {
-    background: linear-gradient(
-      180deg,
-      rgba(252, 109, 38, 0.03) 0%,
-      rgba(107, 79, 187, 0.03) 50%,
-      var(--color-neutral-925, #25232A) 100%
-    ), var(--color-neutral-925, #25232A);
+    background:
+      linear-gradient(
+        180deg,
+        rgba(252, 109, 38, 0.03) 0%,
+        rgba(107, 79, 187, 0.03) 50%,
+        var(--color-neutral-925, #25232a) 100%
+      ),
+      var(--color-neutral-925, #25232a);
     background-attachment: fixed;
   }
 
   .mobile-menu-bg {
-    background: linear-gradient(
-      180deg,
-      rgba(252, 109, 38, 0.02) 0%,
-      rgba(107, 79, 187, 0.02) 50%,
-      var(--color-neutral-100, #ECECEF) 100%
-    ), var(--color-neutral-100, #ECECEF);
+    background:
+      linear-gradient(
+        180deg,
+        rgba(252, 109, 38, 0.02) 0%,
+        rgba(107, 79, 187, 0.02) 50%,
+        var(--color-neutral-100, #ececef) 100%
+      ),
+      var(--color-neutral-100, #ececef);
     background-attachment: fixed;
   }
 
   .dark .mobile-menu-bg {
-    background: linear-gradient(
-      180deg,
-      rgba(252, 109, 38, 0.03) 0%,
-      rgba(107, 79, 187, 0.03) 50%,
-      var(--color-neutral-925, #25232A) 100%
-    ), var(--color-neutral-925, #25232A);
+    background:
+      linear-gradient(
+        180deg,
+        rgba(252, 109, 38, 0.03) 0%,
+        rgba(107, 79, 187, 0.03) 50%,
+        var(--color-neutral-925, #25232a) 100%
+      ),
+      var(--color-neutral-925, #25232a);
     background-attachment: fixed;
   }
 </style>

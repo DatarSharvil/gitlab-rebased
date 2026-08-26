@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from "vue";
-import { audioManager } from "../lib/audioManager";
+import { onMounted, onUnmounted, ref } from 'vue';
+import { audioManager } from '../lib/audioManager';
 
 const isPlaying = ref(false);
 const isLoading = ref(false);
@@ -44,11 +44,11 @@ onUnmounted(() => {
 
 <template>
   <button
-    @click="toggleMusic"
     :disabled="isLoading"
     class="p-2 rounded-full bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200 disabled:opacity-50 disabled:cursor-wait"
     :title="isLoading ? 'Loading...' : isPlaying ? 'Mute music' : 'Play music'"
     aria-label="Toggle music"
+    @click="toggleMusic"
   >
     <span v-if="isLoading" class="text-lg animate-pulse">⏳</span>
     <span v-else-if="isPlaying" class="text-lg">🔊</span>

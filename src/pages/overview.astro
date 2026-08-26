@@ -1,28 +1,27 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
-import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
-import issues from "../../tmp/issues.json";
-import epics from "../../tmp/epics.json";
-import userInfo from "../../tmp/user_info.json";
-import type { z } from "zod";
-import type { mergeRequestsSchema } from "../node/merge_request/merge_request_etl";
-import type { issuesSchema } from "../node/issues/issue_etl";
-import type { epicsSchema } from "../node/epics/epics_etl";
-import type { userInfoSchema } from "../node/user_info/user_etl";
-import NavBar from "../components/NavBar.astro";
-import Footer from "../components/Footer.astro";
-
+import type { z } from 'zod';
+import authoredMergeRequests from '../../tmp/authored_merge_requests.json';
+import epics from '../../tmp/epics.json';
+import issues from '../../tmp/issues.json';
+import reviewedMergeRequests from '../../tmp/reviewed_merge_requests.json';
+import userInfo from '../../tmp/user_info.json';
+import Footer from '../components/Footer.astro';
+import CollaboratorRadar from '../components/insights/CollaboratorRadar.vue';
 // Import insight components
-import ContributionHeatmap from "../components/insights/ContributionHeatmap.vue";
-import TimePatterns from "../components/insights/TimePatterns.vue";
-import ProductivityStreak from "../components/insights/ProductivityStreak.vue";
-import CollaboratorRadar from "../components/insights/CollaboratorRadar.vue";
-import LanguageTreemap from "../components/insights/LanguageTreemap.vue";
-import ReviewSpeedGauge from "../components/insights/ReviewSpeedGauge.vue";
-import WeekdayHeatmap from "../components/insights/WeekdayHeatmap.vue";
-import MonthlyMomentum from "../components/insights/MonthlyMomentum.vue";
-import WrappedTitle from "../components/WrappedTitle.astro";
+import ContributionHeatmap from '../components/insights/ContributionHeatmap.vue';
+import LanguageTreemap from '../components/insights/LanguageTreemap.vue';
+import MonthlyMomentum from '../components/insights/MonthlyMomentum.vue';
+import ProductivityStreak from '../components/insights/ProductivityStreak.vue';
+import ReviewSpeedGauge from '../components/insights/ReviewSpeedGauge.vue';
+import TimePatterns from '../components/insights/TimePatterns.vue';
+import WeekdayHeatmap from '../components/insights/WeekdayHeatmap.vue';
+import NavBar from '../components/NavBar.astro';
+import WrappedTitle from '../components/WrappedTitle.astro';
+import Layout from '../layouts/Layout.astro';
+import type { epicsSchema } from '../node/epics/epics_etl';
+import type { issuesSchema } from '../node/issues/issue_etl';
+import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
+import type { userInfoSchema } from '../node/user_info/user_etl';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
@@ -43,10 +42,8 @@ type UserInfo = z.infer<typeof userInfoSchema>;
       </div>
     </header>
 
-
     <!-- Main Content -->
     <main class="pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto space-y-8">
-
       <!-- Row 1: Contribution Heatmap (Full Width) -->
       <section class="insight-section">
         <ContributionHeatmap
@@ -131,7 +128,6 @@ type UserInfo = z.infer<typeof userInfoSchema>;
           reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
         />
       </section>
-
     </main>
 
     <Footer />
@@ -143,22 +139,26 @@ type UserInfo = z.infer<typeof userInfoSchema>;
     background-color: #fff;
     border-radius: 1rem;
     box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-    border: 1px solid var(--color-neutral-200, #DCDCDE);
+    border: 1px solid var(--color-neutral-200, #dcdcde);
     overflow: hidden;
     transition: all 0.3s ease;
   }
 
   .insight-section:hover {
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    box-shadow:
+      0 10px 15px -3px rgba(0, 0, 0, 0.1),
+      0 4px 6px -2px rgba(0, 0, 0, 0.05);
     transform: translateY(-2px);
   }
 
   :global(.dark) .insight-section {
-    background-color: var(--color-neutral-950, #18171E);
-    border-color: var(--color-neutral-800, #3A383F);
+    background-color: var(--color-neutral-950, #18171e);
+    border-color: var(--color-neutral-800, #3a383f);
   }
 
   :global(.dark) .insight-section:hover {
-    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+    box-shadow:
+      0 10px 15px -3px rgba(0, 0, 0, 0.3),
+      0 4px 6px -2px rgba(0, 0, 0, 0.2);
   }
 </style>

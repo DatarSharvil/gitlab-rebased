@@ -16,15 +16,13 @@
           stroke="currentColor"
           viewBox="0 0 24 24"
         >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M19 9l-7 7-7-7"
-          />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
         </svg>
       </summary>
-      <div class="mt-1 p-2 sm:p-3 space-y-3 sm:space-y-4 overflow-hidden transition-[height] duration-300 ease-in-out" :class="{ 'h-0': !isOpen, 'h-auto': isOpen }">
+      <div
+        class="mt-1 p-2 sm:p-3 space-y-3 sm:space-y-4 overflow-hidden transition-[height] duration-300 ease-in-out"
+        :class="{ 'h-0': !isOpen, 'h-auto': isOpen }"
+      >
         <div
           v-for="mr in mergeRequests"
           :key="mr.webUrl"
@@ -39,7 +37,9 @@
             >
               {{ mr.title }}
             </a>
-            <div class="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 items-center">
+            <div
+              class="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 items-center"
+            >
               <a
                 :href="`https://gitlab.com/${mr.authorUsername}`"
                 target="_blank"
@@ -64,13 +64,11 @@
 </template>
 
 <script setup lang="ts">
-import type { mergeRequestsSchema } from "../node/merge_request/merge_request_etl";
-import type { z } from "zod";
-import { ref, onMounted, onUnmounted } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
+import type { z } from 'zod';
+import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
 
-type MergeRequest = z.infer<
-  typeof mergeRequestsSchema
->["publicMergeRequests"][number];
+type MergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
 const isOpen = ref(false);
 const isMobile = ref(window.innerWidth < 640);
 
@@ -80,9 +78,8 @@ onMounted(() => {
   };
 
   window.addEventListener('resize', handleResize);
-  handleResize(); 
+  handleResize();
 
-  
   onUnmounted(() => {
     window.removeEventListener('resize', handleResize);
   });

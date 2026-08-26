@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3';
-import IssueEpicStats from './IssueEpicStats.vue';
 import { generateMockEpic, generateMockIssue } from '../graphs/testing/utils';
+import IssueEpicStats from './IssueEpicStats.vue';
 
 const meta = {
   title: 'Stats/IssueEpicStats',
@@ -80,4 +80,4 @@ export const FilteredByWeight: Story = {
     filterType: 'milestone',
     ...Default.args,
   },
-}; 
+};

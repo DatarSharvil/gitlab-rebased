@@ -1,22 +1,25 @@
-import type { Meta, StoryObj } from "@storybook/vue3";
-import GitLabNetworkGraphFilters from "./GitLabNetworkGraphFilters.vue";
-import { faker } from "@faker-js/faker";
-import networkGraphData from "../../../../tmp/network_graph.json";
-import type { MergeRequest } from "../../../shared/GitLabNetworkSchema";
-import type { Epic } from "../../../shared/GitLabNetworkSchema";
-import type { Issue } from "../../../shared/GitLabNetworkSchema";
+import { faker } from '@faker-js/faker';
+import type { Meta, StoryObj } from '@storybook/vue3';
+import { z } from 'zod';
+import networkGraphData from '../../../../tmp/network_graph.json';
+import {
+  networkGraphEpicSchema,
+  networkGraphIssueSchema,
+  networkGraphMRSchema,
+} from '../../../shared/GitLabNetworkSchema';
+import GitLabNetworkGraphFilters from './GitLabNetworkGraphFilters.vue';
 
 const meta = {
-  title: "Graphs/Network/GitLabNetworkGraphFilters",
+  title: 'Graphs/Network/GitLabNetworkGraphFilters',
   component: GitLabNetworkGraphFilters,
-  tags: ["autodocs"],
+  tags: ['autodocs'],
   parameters: {
-    layout: "centered",
+    layout: 'centered',
     backgrounds: {
-      default: "light",
+      default: 'light',
       values: [
-        { name: "light", value: "#ffffff" },
-        { name: "dark", value: "#1F1F3D" },
+        { name: 'light', value: '#ffffff' },
+        { name: 'dark', value: '#1F1F3D' },
       ],
     },
   },
@@ -36,16 +39,16 @@ const meta = {
   ],
   argTypes: {
     epics: {
-      control: "object",
-      description: "Array of Epic objects",
+      control: 'object',
+      description: 'Array of Epic objects',
     },
     issues: {
-      control: "object",
-      description: "Array of Issue objects",
+      control: 'object',
+      description: 'Array of Issue objects',
     },
     mergeRequests: {
-      control: "object",
-      description: "Array of MergeRequest objects",
+      control: 'object',
+      description: 'Array of MergeRequest objects',
     },
   },
 } satisfies Meta<typeof GitLabNetworkGraphFilters>;
@@ -58,22 +61,21 @@ const numIssues = 100;
 const numMergeRequests = 2000;
 
 const randomIssueType = () => {
-  return faker.helpers.arrayElement(["Authored", "Assigned", "NA"]);
+  return faker.helpers.arrayElement(['Authored', 'Assigned', 'NA']);
 };
-
 
 export const Default: Story = {
   args: {
-    gitlabYear: "2024",
+    gitlabYear: '2024',
     epics: Array.from({ length: numEpics }, (_, i) => ({
       id: `e${i + 1}`,
       title: faker.company.catchPhrase(),
       webUrl: faker.internet.url(),
       isDirectlyRelatedToUser: true,
       confidential: false,
-      groupVisibility: "public",
+      groupVisibility: 'public',
       isPrivate: faker.datatype.boolean(),
-      epicType: ["Authored"],
+      epicType: ['Authored'],
       iid: `${i + 1}`,
     })),
     issues: Array.from({ length: numIssues }, (_, i) => ({
@@ -83,11 +85,11 @@ export const Default: Story = {
       webUrl: faker.internet.url(),
       isDirectlyRelatedToUser: true,
       confidential: false,
-      projectGid: "gid://gitlab/Project/1",
-      projectFullPath: "gitlab-org/gitlab",
-      projectName: "GitLab",
-      projectVisibility: "public",
-      issueType: [randomIssueType()], 
+      projectGid: 'gid://gitlab/Project/1',
+      projectFullPath: 'gitlab-org/gitlab',
+      projectName: 'GitLab',
+      projectVisibility: 'public',
+      issueType: [randomIssueType()],
       iid: `${i + 1}`,
       isPrivate: faker.datatype.boolean(),
     })),
@@ -96,41 +98,33 @@ export const Default: Story = {
       return {
         id: `mr${i + 1}`,
         title: `${faker.git.commitMessage()}`,
-        issueIds: Array.from(
-          { length: numLinkedIssues },
-          () => `i${faker.number.int({ min: 1, max: numIssues })}`,
-        ),
+        issueIds: Array.from({ length: numLinkedIssues }, () => `i${faker.number.int({ min: 1, max: numIssues })}`),
         webUrl: faker.internet.url(),
         isDirectlyRelatedToUser: true,
-        projectGid: "gid://gitlab/Project/1",
-        projectFullPath: "gitlab-org/gitlab",
-        projectName: "GitLab",
-        projectVisibility: "public",
+        projectGid: 'gid://gitlab/Project/1',
+        projectFullPath: 'gitlab-org/gitlab',
+        projectName: 'GitLab',
+        projectVisibility: 'public',
         authorUsername: faker.person.fullName(),
         reviewerUsernames: [
-          ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () =>
-            faker.person.fullName(),
-          ),
+          ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
         ],
         mrType: [
           ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
-            faker.helpers.arrayElement(["Reviewed", "Authored"]),
+            faker.helpers.arrayElement(['Reviewed', 'Authored']),
           ),
         ],
         isPrivate: faker.datatype.boolean(),
       };
     }),
   },
-}; 
+};
 
 export const FromNetworkGraphJson: Story = {
   args: {
-    // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-    epics: ( networkGraphData as any ).epics as Epic[],
-    // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-    issues: ( networkGraphData as any ).issues as Issue[],
-    // biome-ignore lint/suspicious/noExplicitAny: <explanation>
-    mergeRequests: ( networkGraphData as any ).mergeRequests as MergeRequest[],
-    gitlabYear: "2024",
+    epics: z.array(networkGraphEpicSchema).parse(networkGraphData.epics),
+    issues: z.array(networkGraphIssueSchema).parse(networkGraphData.issues),
+    mergeRequests: z.array(networkGraphMRSchema).parse(networkGraphData.mergeRequests),
+    gitlabYear: '2024',
   },
 };
