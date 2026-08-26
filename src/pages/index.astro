@@ -1,21 +1,21 @@
 ---
-import type { z } from "zod";
-import assignedMergeRequests from "../../tmp/assigned_merge_requests.json";
-import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
-import epics from "../../tmp/epics.json";
-import issues from "../../tmp/issues.json";
-import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
-import userDetails from "../../tmp/user_details.json";
-import userInfo from "../../tmp/user_info.json";
-import Footer from "../components/Footer.astro";
-import NavBar from "../components/NavBar.astro";
-import GitLabWrappedStory from "../components/wrapped/GitLabWrappedStory.vue";
-import Layout from "../layouts/Layout.astro";
-import type { epicsSchema } from "../node/epics/epics_etl";
-import type { issuesSchema } from "../node/issues/issue_etl";
-import type { mergeRequestsSchema } from "../node/merge_request/merge_request_etl";
-import type { userDetailsOutputSchema } from "../node/user_info/user_details_etl";
-import type { userInfoSchema } from "../node/user_info/user_etl";
+import type { z } from 'zod';
+import assignedMergeRequests from '../../tmp/assigned_merge_requests.json';
+import authoredMergeRequests from '../../tmp/authored_merge_requests.json';
+import epics from '../../tmp/epics.json';
+import issues from '../../tmp/issues.json';
+import reviewedMergeRequests from '../../tmp/reviewed_merge_requests.json';
+import userDetails from '../../tmp/user_details.json';
+import userInfo from '../../tmp/user_info.json';
+import Footer from '../components/Footer.astro';
+import NavBar from '../components/NavBar.astro';
+import GitLabWrappedStory from '../components/wrapped/GitLabWrappedStory.vue';
+import Layout from '../layouts/Layout.astro';
+import type { epicsSchema } from '../node/epics/epics_etl';
+import type { issuesSchema } from '../node/issues/issue_etl';
+import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
+import type { userDetailsOutputSchema } from '../node/user_info/user_details_etl';
+import type { userInfoSchema } from '../node/user_info/user_etl';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
@@ -25,21 +25,21 @@ type UserDetails = z.infer<typeof userDetailsOutputSchema>;
 ---
 
 <Layout title="Your GitLab Wrapped">
-    <div id="container" class="min-h-screen">
-        <NavBar currentPage="/" />
+  <div id="container" class="min-h-screen">
+    <NavBar currentPage="/" />
 
-        <main class="pt-20">
-            <GitLabWrappedStory
-                client:only="vue"
-                authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-                reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-                assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
-                issues={issues as unknown as Issues}
-                epics={epics as unknown as Epics}
-                userInfo={userInfo as unknown as UserInfo}
-                userDetails={userDetails as unknown as UserDetails}
-                gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
-            />
-        </main>
-    </div>
+    <main class="pt-20">
+      <GitLabWrappedStory
+        client:only="vue"
+        authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+        reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+        assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
+        issues={issues as unknown as Issues}
+        epics={epics as unknown as Epics}
+        userInfo={userInfo as unknown as UserInfo}
+        userDetails={userDetails as unknown as UserDetails}
+        gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
+      />
+    </main>
+  </div>
 </Layout>

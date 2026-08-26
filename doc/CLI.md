@@ -28,9 +28,9 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <
 ### Token Requirements
 
 - The GitLab API token requires the following permissions:
-    - `read_api`: For accessing GitLab API
-    - `read_user`: For accessing user information
-    - `read_repository`: For accessing repository data
+  - `read_api`: For accessing GitLab API
+  - `read_user`: For accessing user information
+  - `read_repository`: For accessing repository data
 
 ### Output
 
@@ -191,11 +191,11 @@ When an item can be under a GitLab Group, we run permissions checks according to
 
 - Visibility is checked in [`group_info_client.ts`](src/node/groups/group_info_client.ts)
 - We validate the following:
-    - The group ID in question exists
-    - The group is `public` or not
-    - All parent groups are `public` or not
-    - There are no parent groups with `ip_restriction_ranges` populated
-    - There are no parent groups with `share_with_group_lock` populated
+  - The group ID in question exists
+  - The group is `public` or not
+  - All parent groups are `public` or not
+  - There are no parent groups with `ip_restriction_ranges` populated
+  - There are no parent groups with `share_with_group_lock` populated
 
 #### Project Validation
 
@@ -203,12 +203,12 @@ When an item can be under a GitLab Project, we run permissions checks according 
 
 - Visibility is checked in [`project_info_client.ts`](src/node/projects/project_info_client.ts)
 - We validate the following:
-    - The project ID in question exists
-    - The project is `public` or not
-    - All parent groups are `public` or not using the [Group Validation](#group-validation) logic
-    - The project has `repository_access_level` set to `enabled`
-    - The project has `merge_requests_access_level` set to `enabled`
-    - The project has `issues_access_level` set to `enabled`
+  - The project ID in question exists
+  - The project is `public` or not
+  - All parent groups are `public` or not using the [Group Validation](#group-validation) logic
+  - The project has `repository_access_level` set to `enabled`
+  - The project has `merge_requests_access_level` set to `enabled`
+  - The project has `issues_access_level` set to `enabled`
 
 #### Issues Validation
 

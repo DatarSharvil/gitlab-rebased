@@ -1,27 +1,27 @@
 ---
-import type { z } from "zod";
-import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
-import epics from "../../tmp/epics.json";
-import issues from "../../tmp/issues.json";
-import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
-import userInfo from "../../tmp/user_info.json";
-import Footer from "../components/Footer.astro";
-import CollaboratorRadar from "../components/insights/CollaboratorRadar.vue";
+import type { z } from 'zod';
+import authoredMergeRequests from '../../tmp/authored_merge_requests.json';
+import epics from '../../tmp/epics.json';
+import issues from '../../tmp/issues.json';
+import reviewedMergeRequests from '../../tmp/reviewed_merge_requests.json';
+import userInfo from '../../tmp/user_info.json';
+import Footer from '../components/Footer.astro';
+import CollaboratorRadar from '../components/insights/CollaboratorRadar.vue';
 // Import insight components
-import ContributionHeatmap from "../components/insights/ContributionHeatmap.vue";
-import LanguageTreemap from "../components/insights/LanguageTreemap.vue";
-import MonthlyMomentum from "../components/insights/MonthlyMomentum.vue";
-import ProductivityStreak from "../components/insights/ProductivityStreak.vue";
-import ReviewSpeedGauge from "../components/insights/ReviewSpeedGauge.vue";
-import TimePatterns from "../components/insights/TimePatterns.vue";
-import WeekdayHeatmap from "../components/insights/WeekdayHeatmap.vue";
-import NavBar from "../components/NavBar.astro";
-import WrappedTitle from "../components/WrappedTitle.astro";
-import Layout from "../layouts/Layout.astro";
-import type { epicsSchema } from "../node/epics/epics_etl";
-import type { issuesSchema } from "../node/issues/issue_etl";
-import type { mergeRequestsSchema } from "../node/merge_request/merge_request_etl";
-import type { userInfoSchema } from "../node/user_info/user_etl";
+import ContributionHeatmap from '../components/insights/ContributionHeatmap.vue';
+import LanguageTreemap from '../components/insights/LanguageTreemap.vue';
+import MonthlyMomentum from '../components/insights/MonthlyMomentum.vue';
+import ProductivityStreak from '../components/insights/ProductivityStreak.vue';
+import ReviewSpeedGauge from '../components/insights/ReviewSpeedGauge.vue';
+import TimePatterns from '../components/insights/TimePatterns.vue';
+import WeekdayHeatmap from '../components/insights/WeekdayHeatmap.vue';
+import NavBar from '../components/NavBar.astro';
+import WrappedTitle from '../components/WrappedTitle.astro';
+import Layout from '../layouts/Layout.astro';
+import type { epicsSchema } from '../node/epics/epics_etl';
+import type { issuesSchema } from '../node/issues/issue_etl';
+import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
+import type { userInfoSchema } from '../node/user_info/user_etl';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
@@ -30,135 +30,135 @@ type UserInfo = z.infer<typeof userInfoSchema>;
 ---
 
 <Layout title="Overview - GitLab Wrapped">
-    <div id="container" class="min-h-screen">
-        <NavBar currentPage="/overview" />
-        <!-- Hero Section -->
-        <header class="pt-24 pb-12 px-4 sm:px-6 lg:px-8">
-            <div class="max-w-4xl mx-auto">
-                <WrappedTitle />
-                <p class="mt-6 text-center text-lg md:text-xl text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
-                    Your year at GitLab, wrapped up nicely. Discover your contributions, collaborations, and impact.
-                </p>
-            </div>
-        </header>
+  <div id="container" class="min-h-screen">
+    <NavBar currentPage="/overview" />
+    <!-- Hero Section -->
+    <header class="pt-24 pb-12 px-4 sm:px-6 lg:px-8">
+      <div class="max-w-4xl mx-auto">
+        <WrappedTitle />
+        <p class="mt-6 text-center text-lg md:text-xl text-neutral-600 dark:text-neutral-400 max-w-2xl mx-auto">
+          Your year at GitLab, wrapped up nicely. Discover your contributions, collaborations, and impact.
+        </p>
+      </div>
+    </header>
 
-        <!-- Main Content -->
-        <main class="pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto space-y-8">
-            <!-- Row 1: Contribution Heatmap (Full Width) -->
-            <section class="insight-section">
-                <ContributionHeatmap
-                    client:only="vue"
-                    authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-                    reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-                    issues={issues as unknown as Issues}
-                    epics={epics as unknown as Epics}
-                    gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
-                />
-            </section>
+    <!-- Main Content -->
+    <main class="pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto space-y-8">
+      <!-- Row 1: Contribution Heatmap (Full Width) -->
+      <section class="insight-section">
+        <ContributionHeatmap
+          client:only="vue"
+          authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+          reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+          issues={issues as unknown as Issues}
+          epics={epics as unknown as Epics}
+          gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
+        />
+      </section>
 
-            <!-- Row 2: Streak + Time Patterns -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <section class="insight-section">
-                    <ProductivityStreak
-                        client:only="vue"
-                        authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-                        reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-                        issues={issues as unknown as Issues}
-                        epics={epics as unknown as Epics}
-                        gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
-                    />
-                </section>
-                <section class="insight-section">
-                    <TimePatterns
-                        client:only="vue"
-                        authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-                        reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-                        issues={issues as unknown as Issues}
-                        epics={epics as unknown as Epics}
-                    />
-                </section>
-            </div>
+      <!-- Row 2: Streak + Time Patterns -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section class="insight-section">
+          <ProductivityStreak
+            client:only="vue"
+            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+            reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+            issues={issues as unknown as Issues}
+            epics={epics as unknown as Epics}
+            gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
+          />
+        </section>
+        <section class="insight-section">
+          <TimePatterns
+            client:only="vue"
+            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+            reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+            issues={issues as unknown as Issues}
+            epics={epics as unknown as Epics}
+          />
+        </section>
+      </div>
 
-            <!-- Row 3: Weekday Heatmap + Monthly Momentum -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <section class="insight-section">
-                    <WeekdayHeatmap
-                        client:only="vue"
-                        authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-                        reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-                        issues={issues as unknown as Issues}
-                        epics={epics as unknown as Epics}
-                    />
-                </section>
-                <section class="insight-section">
-                    <MonthlyMomentum
-                        client:only="vue"
-                        authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-                        reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-                        issues={issues as unknown as Issues}
-                        epics={epics as unknown as Epics}
-                        gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
-                    />
-                </section>
-            </div>
+      <!-- Row 3: Weekday Heatmap + Monthly Momentum -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section class="insight-section">
+          <WeekdayHeatmap
+            client:only="vue"
+            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+            reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+            issues={issues as unknown as Issues}
+            epics={epics as unknown as Epics}
+          />
+        </section>
+        <section class="insight-section">
+          <MonthlyMomentum
+            client:only="vue"
+            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+            reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+            issues={issues as unknown as Issues}
+            epics={epics as unknown as Epics}
+            gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
+          />
+        </section>
+      </div>
 
-            <!-- Row 4: Collaborator Radar + Language Treemap -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <section class="insight-section">
-                    <CollaboratorRadar
-                        client:only="vue"
-                        authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-                        reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-                        userInfo={userInfo as unknown as UserInfo}
-                    />
-                </section>
-                <section class="insight-section">
-                    <LanguageTreemap
-                        client:only="vue"
-                        authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-                    />
-                </section>
-            </div>
+      <!-- Row 4: Collaborator Radar + Language Treemap -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <section class="insight-section">
+          <CollaboratorRadar
+            client:only="vue"
+            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+            reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+            userInfo={userInfo as unknown as UserInfo}
+          />
+        </section>
+        <section class="insight-section">
+          <LanguageTreemap
+            client:only="vue"
+            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+          />
+        </section>
+      </div>
 
-            <!-- Row 5: Review Speed Gauge -->
-            <section class="insight-section">
-                <ReviewSpeedGauge
-                    client:only="vue"
-                    authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-                    reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-                />
-            </section>
-        </main>
+      <!-- Row 5: Review Speed Gauge -->
+      <section class="insight-section">
+        <ReviewSpeedGauge
+          client:only="vue"
+          authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+          reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+        />
+      </section>
+    </main>
 
-        <Footer />
-    </div>
+    <Footer />
+  </div>
 </Layout>
 
 <style>
-    .insight-section {
-        background-color: #fff;
-        border-radius: 1rem;
-        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-        border: 1px solid var(--color-neutral-200, #dcdcde);
-        overflow: hidden;
-        transition: all 0.3s ease;
-    }
+  .insight-section {
+    background-color: #fff;
+    border-radius: 1rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    border: 1px solid var(--color-neutral-200, #dcdcde);
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
 
-    .insight-section:hover {
-        box-shadow:
-            0 10px 15px -3px rgba(0, 0, 0, 0.1),
-            0 4px 6px -2px rgba(0, 0, 0, 0.05);
-        transform: translateY(-2px);
-    }
+  .insight-section:hover {
+    box-shadow:
+      0 10px 15px -3px rgba(0, 0, 0, 0.1),
+      0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    transform: translateY(-2px);
+  }
 
-    :global(.dark) .insight-section {
-        background-color: var(--color-neutral-950, #18171e);
-        border-color: var(--color-neutral-800, #3a383f);
-    }
+  :global(.dark) .insight-section {
+    background-color: var(--color-neutral-950, #18171e);
+    border-color: var(--color-neutral-800, #3a383f);
+  }
 
-    :global(.dark) .insight-section:hover {
-        box-shadow:
-            0 10px 15px -3px rgba(0, 0, 0, 0.3),
-            0 4px 6px -2px rgba(0, 0, 0, 0.2);
-    }
+  :global(.dark) .insight-section:hover {
+    box-shadow:
+      0 10px 15px -3px rgba(0, 0, 0, 0.3),
+      0 4px 6px -2px rgba(0, 0, 0, 0.2);
+  }
 </style>

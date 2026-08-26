@@ -1,6 +1,6 @@
 packages:
-    - "."
+  - '.'
 
 onlyBuiltDependencies:
-    - esbuild
-    - sharp
+  - esbuild
+  - sharp

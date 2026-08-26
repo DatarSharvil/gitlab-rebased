@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from 'zod';
 
 export const userDetailsQuery = `
   query Users($usernames: [String!]!) {
@@ -31,37 +31,37 @@ export const userDetailsQuery = `
 `;
 
 export const userDetailsSchema = z.object({
-    users: z.object({
-        nodes: z.array(
+  users: z.object({
+    nodes: z.array(
+      z.object({
+        bio: z.string().nullable(),
+        avatarUrl: z.string(),
+        createdAt: z.string(),
+        starredProjects: z.object({
+          nodes: z.array(
             z.object({
-                bio: z.string().nullable(),
-                avatarUrl: z.string(),
-                createdAt: z.string(),
-                starredProjects: z.object({
-                    nodes: z.array(
-                        z.object({
-                            id: z.string(),
-                            name: z.string(),
-                            fullPath: z.string(),
-                            visibility: z.string(),
-                            group: z
-                                .object({
-                                    id: z.string(),
-                                    fullPath: z.string(),
-                                    visibility: z.string(),
-                                })
-                                .nullable(),
-                        }),
-                    ),
-                }),
-                username: z.string(),
-                groupCount: z.number(),
-                webPath: z.string(),
-                jobTitle: z.string().nullable(),
-                organization: z.string().nullable(),
+              id: z.string(),
+              name: z.string(),
+              fullPath: z.string(),
+              visibility: z.string(),
+              group: z
+                .object({
+                  id: z.string(),
+                  fullPath: z.string(),
+                  visibility: z.string(),
+                })
+                .nullable(),
             }),
-        ),
-    }),
+          ),
+        }),
+        username: z.string(),
+        groupCount: z.number(),
+        webPath: z.string(),
+        jobTitle: z.string().nullable(),
+        organization: z.string().nullable(),
+      }),
+    ),
+  }),
 });
 
 export type UserDetailsResponse = z.infer<typeof userDetailsSchema>;

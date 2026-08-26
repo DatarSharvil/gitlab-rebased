@@ -60,15 +60,15 @@ A unique aspect of this project is being able to run everything locally. You can
 Setting up your own Wrapped should take no more than 5 minutes. We'll split this section into two sections:
 
 1. [Creating a _Public_ GitLab Wrapped for your work account](#creating-a-public-gitlab-wrapped)
-    - This is for open source organizations/projects like GitLab (GitLab employees), community members contributing via work accounts, etc.
-    - For security reasons, it requires your work account to be **public** and a **personal account to be created**.
-    - This is the **recommended** way to create a Wrapped for GitLab employees.
+   - This is for open source organizations/projects like GitLab (GitLab employees), community members contributing via work accounts, etc.
+   - For security reasons, it requires your work account to be **public** and a **personal account to be created**.
+   - This is the **recommended** way to create a Wrapped for GitLab employees.
 2. [Creating a _Public_ GitLab Wrapped for your personal account](#creating-a-public-gitlab-wrapped)
-    - This is for personal accounts such as community members contributing via personal account.
-    - Requires a public email on your GitLab account.
+   - This is for personal accounts such as community members contributing via personal account.
+   - Requires a public email on your GitLab account.
 3. [Creating a _Private_ GitLab Wrapped](#creating-a-private-gitlab-wrapped)
-    - This is for private organizations/projects that do not want to expose their data to the public internet.
-    - This is an **optional** way to create a Wrapped. _Please use this only if you know what you are doing._
+   - This is for private organizations/projects that do not want to expose their data to the public internet.
+   - This is an **optional** way to create a Wrapped. _Please use this only if you know what you are doing._
 
 Please read the Instructions below carefully!
 
@@ -91,7 +91,7 @@ Here are the steps to create a new access token:
 - Log into your **personal** account
 - Go to Preferences -> Access Tokens
 - Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your wrapped, you should either revoke this new access token or set the expiry to a reasonable time-frame.
-    - https://gitlab.com/-/user_settings/personal_access_tokens?name=GitLab-wrapped-2025&description=GitLab+wrapped+2025&scopes=api,read_repository,read_api,read_user
+  - https://gitlab.com/-/user_settings/personal_access_tokens?name=GitLab-wrapped-2025&description=GitLab+wrapped+2025&scopes=api,read_repository,read_api,read_user
 
 You will still be creating the wrapped for your work or target account, but will be using the personal account's access token.
 

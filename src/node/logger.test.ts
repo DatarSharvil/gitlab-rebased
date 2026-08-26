@@ -1,40 +1,40 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { loggableRef } from "./logger";
+import { afterEach, describe, expect, it } from 'vitest';
+import { loggableRef } from './logger';
 
 const originalCI = process.env.CI;
 
 afterEach(() => {
-    if (originalCI === undefined) {
-        delete process.env.CI;
-    } else {
-        process.env.CI = originalCI;
-    }
+  if (originalCI === undefined) {
+    delete process.env.CI;
+  } else {
+    process.env.CI = originalCI;
+  }
 });
 
-describe("loggableRef", () => {
-    it("withholds a project path under CI", () => {
-        process.env.CI = "true";
+describe('loggableRef', () => {
+  it('withholds a project path under CI', () => {
+    process.env.CI = 'true';
 
-        expect(loggableRef("closed-group/closed-project")).toBe("<withheld>");
-    });
+    expect(loggableRef('closed-group/closed-project')).toBe('<withheld>');
+  });
 
-    it("keeps the path outside CI, where the log is the developer's own", () => {
-        delete process.env.CI;
+  it("keeps the path outside CI, where the log is the developer's own", () => {
+    delete process.env.CI;
 
-        expect(loggableRef("closed-group/closed-project")).toBe("closed-group/closed-project");
-    });
+    expect(loggableRef('closed-group/closed-project')).toBe('closed-group/closed-project');
+  });
 
-    it("withholds numeric and gid references too", () => {
-        process.env.CI = "true";
+  it('withholds numeric and gid references too', () => {
+    process.env.CI = 'true';
 
-        expect(loggableRef(42)).toBe("<withheld>");
-        expect(loggableRef("gid://gitlab/Group/7")).toBe("<withheld>");
-    });
+    expect(loggableRef(42)).toBe('<withheld>');
+    expect(loggableRef('gid://gitlab/Group/7')).toBe('<withheld>');
+  });
 
-    it("names the absence rather than printing undefined", () => {
-        delete process.env.CI;
+  it('names the absence rather than printing undefined', () => {
+    delete process.env.CI;
 
-        expect(loggableRef(undefined)).toBe("unknown");
-        expect(loggableRef(null)).toBe("unknown");
-    });
+    expect(loggableRef(undefined)).toBe('unknown');
+    expect(loggableRef(null)).toBe('unknown');
+  });
 });

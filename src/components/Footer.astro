@@ -1,78 +1,69 @@
 ---
-import LastUpdated from "./LastUpdated.astro";
+import LastUpdated from './LastUpdated.astro';
 ---
 
 <footer class="w-full py-5 border-t border-neutral-200 dark:border-neutral-800">
-    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col items-center gap-4">
-            <!-- Last Updated -->
-            <LastUpdated />
+  <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col items-center gap-4">
+      <!-- Last Updated -->
+      <LastUpdated />
 
-            <!-- Made with love -->
-            <div
-                class="flex flex-wrap items-center justify-center gap-2 text-sm text-neutral-600 dark:text-neutral-400"
-            >
-                <span>Made with</span>
-                <span class="text-red-500 animate-pulse">&#10084;</span>
-                <span>by</span>
-                <a
-                    href="https://michaelangelo.io"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                >
-                    Michael Angelo Rivera
-                </a>
-            </div>
+      <!-- Made with love -->
+      <div class="flex flex-wrap items-center justify-center gap-2 text-sm text-neutral-600 dark:text-neutral-400">
+        <span>Made with</span>
+        <span class="text-red-500 animate-pulse">&#10084;</span>
+        <span>by</span>
+        <a
+          href="https://michaelangelo.io"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+        >
+          Michael Angelo Rivera
+        </a>
+      </div>
 
-            <!-- GitLab link -->
-            <a
-                href="https://gitlab.com/michaelangelorivera/gitlab-wrapped"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 rounded-lg transition-colors"
-            >
-                <!-- GitLab Tanuki with sparkles -->
-                <svg class="w-5 h-5" viewBox="95 95 190 180" fill="none">
-                    <!-- Official GitLab Tanuki -->
-                    <path
-                        d="M265.26416,174.37243l-.2134-.55822-21.19899-55.30908c-.4236-1.08359-1.18542-1.99642-2.17699-2.62689-.98837-.63373-2.14749-.93253-3.32305-.87014-1.1689.06239-2.29195.48925-3.20809,1.21821-.90957.73554-1.56629,1.73047-1.87493,2.85346l-14.31327,43.80662h-57.90965l-14.31327-43.80662c-.30864-1.12299-.96536-2.11791-1.87493-2.85346-.91614-.72895-2.03911-1.15582-3.20809-1.21821-1.17548-.06239-2.33468.23641-3.32297.87014-.99166.63047-1.75348,1.5433-2.17707,2.62689l-21.19891,55.31237-.21348.55493c-6.28158,16.38521-.92929,34.90803,13.05891,45.48782.02621.01641.04922.03611.07552.05582l.18719.14119,32.29094,24.17392,15.97151,12.09024,9.71951,7.34871c2.34117,1.77316,5.57877,1.77316,7.92002,0l9.71943-7.34871,15.96822-12.09024,32.48142-24.31511c.02958-.02299.05588-.04269.08538-.06568,13.97834-10.57977,19.32735-29.09604,13.04905-45.47796Z"
-                        fill="#E24329"></path>
-                    <path
-                        d="M265.26416,174.37243l-.2134-.55822c-10.5174,2.16062-20.20405,6.6099-28.49844,12.81593-.1346.0985-25.20497,19.05805-46.55171,35.19699,15.84998,11.98517,29.6477,22.40405,29.6477,22.40405l32.48142-24.31511c.02958-.02299.05588-.04269.08538-.06568,13.97834-10.57977,19.32735-29.09604,13.04905-45.47796Z"
-                        fill="#FC6D26"></path>
-                    <path
-                        d="M160.34962,244.23117l15.97151,12.09024,9.71951,7.34871c2.34117,1.77316,5.57877,1.77316,7.92002,0l9.71943-7.34871,15.96822-12.09024s-13.79772-10.41888-29.6477-22.40405c-15.85327,11.98517-29.65099,22.40405-29.65099,22.40405Z"
-                        fill="#FCA326"></path>
-                    <path
-                        d="M143.44561,186.63014c-8.29111-6.20274-17.97446-10.65531-28.49507-12.81264l-.21348.55493c-6.28158,16.38521-.92929,34.90803,13.05891,45.48782.02621.01641.04922.03611.07552.05582l.18719.14119,32.29094,24.17392s13.79772-10.41888,29.65099-22.40405c-21.34673-16.13894-46.42031-35.09848-46.55499-35.19699Z"
-                        fill="#FC6D26"></path>
-                    <!-- Sparkle effects -->
-                    <path d="M270,130 L273,140 L283,143 L273,146 L270,156 L267,146 L257,143 L267,140 Z" fill="#FCA326"
-                    ></path>
-                    <path
-                        d="M120,145 L122,150 L127,152 L122,154 L120,159 L118,154 L113,152 L118,150 Z"
-                        fill="#FFB84D"
-                        opacity="0.8"></path>
-                    <path
-                        d="M255,235 L257,242 L264,244 L257,246 L255,253 L253,246 L246,244 L253,242 Z"
-                        fill="#FCA326"
-                        opacity="0.9"></path>
-                </svg>
-                View Source on GitLab
-                <svg
-                    class="w-4 h-4 text-neutral-400"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    stroke-width="2"
-                >
-                    <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-                </svg>
-            </a>
-        </div>
+      <!-- GitLab link -->
+      <a
+        href="https://gitlab.com/michaelangelorivera/gitlab-wrapped"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 rounded-lg transition-colors"
+      >
+        <!-- GitLab Tanuki with sparkles -->
+        <svg class="w-5 h-5" viewBox="95 95 190 180" fill="none">
+          <!-- Official GitLab Tanuki -->
+          <path
+            d="M265.26416,174.37243l-.2134-.55822-21.19899-55.30908c-.4236-1.08359-1.18542-1.99642-2.17699-2.62689-.98837-.63373-2.14749-.93253-3.32305-.87014-1.1689.06239-2.29195.48925-3.20809,1.21821-.90957.73554-1.56629,1.73047-1.87493,2.85346l-14.31327,43.80662h-57.90965l-14.31327-43.80662c-.30864-1.12299-.96536-2.11791-1.87493-2.85346-.91614-.72895-2.03911-1.15582-3.20809-1.21821-1.17548-.06239-2.33468.23641-3.32297.87014-.99166.63047-1.75348,1.5433-2.17707,2.62689l-21.19891,55.31237-.21348.55493c-6.28158,16.38521-.92929,34.90803,13.05891,45.48782.02621.01641.04922.03611.07552.05582l.18719.14119,32.29094,24.17392,15.97151,12.09024,9.71951,7.34871c2.34117,1.77316,5.57877,1.77316,7.92002,0l9.71943-7.34871,15.96822-12.09024,32.48142-24.31511c.02958-.02299.05588-.04269.08538-.06568,13.97834-10.57977,19.32735-29.09604,13.04905-45.47796Z"
+            fill="#E24329"></path>
+          <path
+            d="M265.26416,174.37243l-.2134-.55822c-10.5174,2.16062-20.20405,6.6099-28.49844,12.81593-.1346.0985-25.20497,19.05805-46.55171,35.19699,15.84998,11.98517,29.6477,22.40405,29.6477,22.40405l32.48142-24.31511c.02958-.02299.05588-.04269.08538-.06568,13.97834-10.57977,19.32735-29.09604,13.04905-45.47796Z"
+            fill="#FC6D26"></path>
+          <path
+            d="M160.34962,244.23117l15.97151,12.09024,9.71951,7.34871c2.34117,1.77316,5.57877,1.77316,7.92002,0l9.71943-7.34871,15.96822-12.09024s-13.79772-10.41888-29.6477-22.40405c-15.85327,11.98517-29.65099,22.40405-29.65099,22.40405Z"
+            fill="#FCA326"></path>
+          <path
+            d="M143.44561,186.63014c-8.29111-6.20274-17.97446-10.65531-28.49507-12.81264l-.21348.55493c-6.28158,16.38521-.92929,34.90803,13.05891,45.48782.02621.01641.04922.03611.07552.05582l.18719.14119,32.29094,24.17392s13.79772-10.41888,29.65099-22.40405c-21.34673-16.13894-46.42031-35.09848-46.55499-35.19699Z"
+            fill="#FC6D26"></path>
+          <!-- Sparkle effects -->
+          <path d="M270,130 L273,140 L283,143 L273,146 L270,156 L267,146 L257,143 L267,140 Z" fill="#FCA326"></path>
+          <path
+            d="M120,145 L122,150 L127,152 L122,154 L120,159 L118,154 L113,152 L118,150 Z"
+            fill="#FFB84D"
+            opacity="0.8"></path>
+          <path
+            d="M255,235 L257,242 L264,244 L257,246 L255,253 L253,246 L246,244 L253,242 Z"
+            fill="#FCA326"
+            opacity="0.9"></path>
+        </svg>
+        View Source on GitLab
+        <svg class="w-4 h-4 text-neutral-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+        </svg>
+      </a>
     </div>
+  </div>
 </footer>

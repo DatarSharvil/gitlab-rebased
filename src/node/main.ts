@@ -1,64 +1,64 @@
-import chalk from "chalk";
-import { Command } from "commander";
-import figlet from "figlet";
-import { pastel } from "gradient-string";
-import { GitLabApiClient } from "./client";
-import { type ETLConfig, saveToDotEnv } from "./config";
-import { GitLabETL } from "./etl";
-import { logger } from "./logger";
+import chalk from 'chalk';
+import { Command } from 'commander';
+import figlet from 'figlet';
+import { pastel } from 'gradient-string';
+import { GitLabApiClient } from './client';
+import { type ETLConfig, saveToDotEnv } from './config';
+import { GitLabETL } from './etl';
+import { logger } from './logger';
 
 const program = new Command();
 
 console.log(
-    pastel.multiline(
-        figlet.textSync("GitLab Wrapped", {
-            font: "Standard",
-            horizontalLayout: "full",
-        }),
-    ),
+  pastel.multiline(
+    figlet.textSync('GitLab Wrapped', {
+      font: 'Standard',
+      horizontalLayout: 'full',
+    }),
+  ),
 );
-logger.pastel("Your year on GitLab, wrapped up nicely 🎁\n");
+logger.pastel('Your year on GitLab, wrapped up nicely 🎁\n');
 
 const programOptions = {
-    USER_NAME: "username",
-    INSTANCE: "instanceUrl",
-    YEAR: "year",
-    OUTPUT: "outputPath",
-    TOKEN: "token",
+  USER_NAME: 'username',
+  INSTANCE: 'instanceUrl',
+  YEAR: 'year',
+  OUTPUT: 'outputPath',
+  TOKEN: 'token',
 } satisfies Record<string, keyof ETLConfig>;
 
 program
-    .name("gitlab-wrapped")
-    .description("CLI to fetch GitLab Statistics")
-    .version("0.0.1")
-    .requiredOption(`-u, --${programOptions.USER_NAME} <username>`, "GitLab username to fetch stats for")
-    .option(`-i, --${programOptions.INSTANCE} <instance>`, "GitLab instance to fetch stats for", "https://gitlab.com")
-    .option(
-        `-y, --${programOptions.YEAR} <year>`,
-        "Year to fetch stats for",
-        (value) => value?.trim() || new Date().getFullYear().toString(),
-        new Date().getFullYear().toString(),
-    )
-    .option(`-o, --${programOptions.OUTPUT} <path>`, "Output path for stats JSON", "tmp")
-    .option(
-        `-t, --${programOptions.TOKEN} <token>`,
-        "GitLab API token",
-        process.env.GITLAB_ACCESS_TOKEN || process.env.GITLAB_TOKEN,
-    );
+  .name('gitlab-wrapped')
+  .description('CLI to fetch GitLab Statistics')
+  .version('0.0.1')
+  .requiredOption(`-u, --${programOptions.USER_NAME} <username>`, 'GitLab username to fetch stats for')
+  .option(`-i, --${programOptions.INSTANCE} <instance>`, 'GitLab instance to fetch stats for', 'https://gitlab.com')
+  .option(
+    `-y, --${programOptions.YEAR} <year>`,
+    'Year to fetch stats for',
+    (value) => value?.trim() || new Date().getFullYear().toString(),
+    new Date().getFullYear().toString(),
+  )
+  .option(`-o, --${programOptions.OUTPUT} <path>`, 'Output path for stats JSON', 'tmp')
+  .option(
+    `-t, --${programOptions.TOKEN} <token>`,
+    'GitLab API token',
+    process.env.GITLAB_ACCESS_TOKEN || process.env.GITLAB_TOKEN,
+  );
 
 program.parse();
 
 const options = program.opts<ETLConfig>();
 
 if (!options.token) {
-    console.error("Error: GitLab API token is required. Set GITLAB_TOKEN environment variable or use --token option.");
-    process.exit(1);
+  console.error('Error: GitLab API token is required. Set GITLAB_TOKEN environment variable or use --token option.');
+  process.exit(1);
 }
 
 logger.info(
-    `Fetching stats for ${chalk.green(options.username)} on ${chalk.green(
-        options.instanceUrl,
-    )} for ${chalk.green(options.year)}`,
+  `Fetching stats for ${chalk.green(options.username)} on ${chalk.green(
+    options.instanceUrl,
+  )} for ${chalk.green(options.year)}`,
 );
 
 logger.info(`Output is saved to ${chalk.green(options.outputPath)}`);

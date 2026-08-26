@@ -1,10 +1,10 @@
-import { defineConfig } from "vite";
-import svgLoader from "vite-svg-loader";
+import { defineConfig } from 'vite';
+import svgLoader from 'vite-svg-loader';
 
 export default defineConfig({
-    plugins: [
-        svgLoader({
-            defaultImport: "component",
-        }),
-    ],
+  plugins: [
+    svgLoader({
+      defaultImport: 'component',
+    }),
+  ],
 });

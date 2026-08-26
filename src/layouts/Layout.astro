@@ -1,5 +1,5 @@
 ---
-import { ClientRouter } from "astro:transitions";
+import { ClientRouter } from 'astro:transitions';
 
 const year = import.meta.env.PUBLIC_GITLAB_YEAR;
 const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
@@ -7,393 +7,393 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
 
 <!doctype html>
 <html lang="en">
-    <head>
-        <ClientRouter fallback="animate" />
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width" />
-        <!-- Favicons -->
-        <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-        <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
-        <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
+  <head>
+    <ClientRouter fallback="animate" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <!-- Favicons -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
 
-        <!-- DNS Prefetch & Preconnect for external resources -->
-        <link rel="dns-prefetch" href="https://secure.gravatar.com" />
-        <link rel="dns-prefetch" href="https://gitlab.com" />
-        <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
-        <link rel="preconnect" href="https://secure.gravatar.com" crossorigin />
+    <!-- DNS Prefetch & Preconnect for external resources -->
+    <link rel="dns-prefetch" href="https://secure.gravatar.com" />
+    <link rel="dns-prefetch" href="https://gitlab.com" />
+    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
+    <link rel="preconnect" href="https://secure.gravatar.com" crossorigin />
 
-        <!-- Manifest -->
-        <meta name="theme-color" content="#FC6D26" />
+    <!-- Manifest -->
+    <meta name="theme-color" content="#FC6D26" />
 
-        <!-- Generator -->
-        <meta name="generator" content={Astro.generator} />
+    <!-- Generator -->
+    <meta name="generator" content={Astro.generator} />
 
-        <!-- Title -->
-        <title>GitLab Wrapped {year} - @{username}</title>
+    <!-- Title -->
+    <title>GitLab Wrapped {year} - @{username}</title>
 
-        <!-- Open Graph / Social Media Meta Tags -->
-        <meta property="og:type" content="website" />
-        <meta property="og:title" content={`GitLab Wrapped ${year} - @${username}`} />
-        <meta
-            property="og:description"
-            content={`Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`}
-        />
-        <meta property="og:image" content="/wrapped.png" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
+    <!-- Open Graph / Social Media Meta Tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={`GitLab Wrapped ${year} - @${username}`} />
+    <meta
+      property="og:description"
+      content={`Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`}
+    />
+    <meta property="og:image" content="/wrapped.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
-        <!-- Twitter Card Meta Tags -->
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content={`GitLab Wrapped ${year} - @${username}`} />
-        <meta
-            name="twitter:description"
-            content={`Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`}
-        />
-        <meta name="twitter:image" content="/wrapped.png" />
+    <!-- Twitter Card Meta Tags -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={`GitLab Wrapped ${year} - @${username}`} />
+    <meta
+      name="twitter:description"
+      content={`Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`}
+    />
+    <meta name="twitter:image" content="/wrapped.png" />
 
-        <script is:inline>
-            // Check for dark mode preference - runs immediately to prevent flash
-            (function () {
-                function applyTheme() {
-                    const theme = localStorage.getItem("theme");
-                    if (theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-                        document.documentElement.classList.add("dark");
-                    } else {
-                        document.documentElement.classList.remove("dark");
-                    }
-                }
+    <script is:inline>
+      // Check for dark mode preference - runs immediately to prevent flash
+      (function () {
+        function applyTheme() {
+          const theme = localStorage.getItem('theme');
+          if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        }
 
-                // Apply on initial load
-                applyTheme();
+        // Apply on initial load
+        applyTheme();
 
-                // Re-apply after Astro view transitions (before swap to prevent flash)
-                document.addEventListener("astro:before-swap", (e) => {
-                    const theme = localStorage.getItem("theme");
-                    if (theme === "dark" || (!theme && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-                        e.newDocument.documentElement.classList.add("dark");
-                    }
-                });
-                document.addEventListener("astro:after-swap", applyTheme);
-            })();
-        </script>
-    </head>
-    <body class="text-neutral-900 dark:text-neutral-50 antialiased">
-        <!-- Page loading indicator -->
-        <div id="page-loading-bar" transition:persist></div>
+        // Re-apply after Astro view transitions (before swap to prevent flash)
+        document.addEventListener('astro:before-swap', (e) => {
+          const theme = localStorage.getItem('theme');
+          if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            e.newDocument.documentElement.classList.add('dark');
+          }
+        });
+        document.addEventListener('astro:after-swap', applyTheme);
+      })();
+    </script>
+  </head>
+  <body class="text-neutral-900 dark:text-neutral-50 antialiased">
+    <!-- Page loading indicator -->
+    <div id="page-loading-bar" transition:persist></div>
 
-        <slot />
-        <!-- Defer non-critical Flowbite - loads after page is interactive -->
-        <script is:inline defer src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
-        <script>
-            // Initialize Flowbite
-            document.addEventListener("astro:page-load", () => {
-                // @ts-ignore
-                if (window.initFlowbite) window.initFlowbite();
-            });
-        </script>
-        <script is:inline>
-            // Page transitions setup - only add listeners once
-            (function () {
-                if (window.__transitionsInitialized) return;
-                window.__transitionsInitialized = true;
+    <slot />
+    <!-- Defer non-critical Flowbite - loads after page is interactive -->
+    <script is:inline defer src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
+    <script>
+      // Initialize Flowbite
+      document.addEventListener('astro:page-load', () => {
+        // @ts-ignore
+        if (window.initFlowbite) window.initFlowbite();
+      });
+    </script>
+    <script is:inline>
+      // Page transitions setup - only add listeners once
+      (function () {
+        if (window.__transitionsInitialized) return;
+        window.__transitionsInitialized = true;
 
-                // Loading bar
-                document.addEventListener("astro:before-preparation", () => {
-                    const bar = document.getElementById("page-loading-bar");
-                    if (bar) {
-                        bar.classList.remove("complete");
-                        bar.classList.add("loading");
-                    }
-                });
+        // Loading bar
+        document.addEventListener('astro:before-preparation', () => {
+          const bar = document.getElementById('page-loading-bar');
+          if (bar) {
+            bar.classList.remove('complete');
+            bar.classList.add('loading');
+          }
+        });
 
-                document.addEventListener("astro:after-swap", () => {
-                    const bar = document.getElementById("page-loading-bar");
-                    if (bar) {
-                        bar.classList.remove("loading");
-                        bar.classList.add("complete");
-                        setTimeout(() => bar.classList.remove("complete"), 400);
-                    }
+        document.addEventListener('astro:after-swap', () => {
+          const bar = document.getElementById('page-loading-bar');
+          if (bar) {
+            bar.classList.remove('loading');
+            bar.classList.add('complete');
+            setTimeout(() => bar.classList.remove('complete'), 400);
+          }
 
-                    // Scroll to top on page change
-                    window.scrollTo({ top: 0, behavior: "instant" });
-                });
-            })();
-        </script>
-    </body>
+          // Scroll to top on page change
+          window.scrollTo({ top: 0, behavior: 'instant' });
+        });
+      })();
+    </script>
+  </body>
 </html>
 
 <style is:global>
-    @import "tailwindcss";
-    @import "../styles/fonts.css";
+  @import 'tailwindcss';
+  @import '../styles/fonts.css';
 
-    /* Tailwind v4 dark mode configuration */
-    @custom-variant dark (&:where(.dark, .dark *));
+  /* Tailwind v4 dark mode configuration */
+  @custom-variant dark (&:where(.dark, .dark *));
 
-    /* GitLab Pajamas Neutral Colors - Override Tailwind defaults */
-    /* New GitLab Panel UI: outer/navbar is lighter, inner cards are darker in dark mode */
-    /* Border color: neutral-200 (#DCDCDE) for light mode, neutral-800 (#3A383F) for dark mode */
-    @theme {
-        --color-neutral-50: #fbfafd;
-        --color-neutral-100: #ececef;
-        --color-neutral-200: #dcdcde;
-        --color-neutral-300: #bfbfc3;
-        --color-neutral-400: #a4a3a8;
-        --color-neutral-500: #89888d;
-        --color-neutral-600: #737278;
-        --color-neutral-700: #4c4b51;
-        --color-neutral-800: #3a383f;
-        --color-neutral-900: #28272d;
-        --color-neutral-925: #25232a;
-        --color-neutral-950: #18171e;
-    }
+  /* GitLab Pajamas Neutral Colors - Override Tailwind defaults */
+  /* New GitLab Panel UI: outer/navbar is lighter, inner cards are darker in dark mode */
+  /* Border color: neutral-200 (#DCDCDE) for light mode, neutral-800 (#3A383F) for dark mode */
+  @theme {
+    --color-neutral-50: #fbfafd;
+    --color-neutral-100: #ececef;
+    --color-neutral-200: #dcdcde;
+    --color-neutral-300: #bfbfc3;
+    --color-neutral-400: #a4a3a8;
+    --color-neutral-500: #89888d;
+    --color-neutral-600: #737278;
+    --color-neutral-700: #4c4b51;
+    --color-neutral-800: #3a383f;
+    --color-neutral-900: #28272d;
+    --color-neutral-925: #25232a;
+    --color-neutral-950: #18171e;
+  }
 
-    html,
-    body {
-        @apply m-0 p-0 w-full h-full min-h-screen overflow-x-hidden;
-        font-family:
-            "GitLab Sans",
-            -apple-system,
-            BlinkMacSystemFont,
-            "Segoe UI",
-            Roboto,
-            "Noto Sans",
-            Ubuntu,
-            Cantarell,
-            "Helvetica Neue",
-            sans-serif;
-    }
+  html,
+  body {
+    @apply m-0 p-0 w-full h-full min-h-screen overflow-x-hidden;
+    font-family:
+      'GitLab Sans',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      Roboto,
+      'Noto Sans',
+      Ubuntu,
+      Cantarell,
+      'Helvetica Neue',
+      sans-serif;
+  }
 
-    /* GitLab Panel UI background colors with subtle gradient */
-    /* Light mode: outer/body is light gray, cards are white */
-    /* Dark mode: outer/body is lighter (#25232A), cards are darker (#18171E) */
-    body {
-        background: linear-gradient(
-            180deg,
-            rgba(252, 109, 38, 0.02) 0%,
-            rgba(107, 79, 187, 0.02) 50%,
-            var(--color-neutral-100, #ececef) 100%
-        );
-        background-color: var(--color-neutral-100, #ececef);
-        background-attachment: fixed;
-    }
+  /* GitLab Panel UI background colors with subtle gradient */
+  /* Light mode: outer/body is light gray, cards are white */
+  /* Dark mode: outer/body is lighter (#25232A), cards are darker (#18171E) */
+  body {
+    background: linear-gradient(
+      180deg,
+      rgba(252, 109, 38, 0.02) 0%,
+      rgba(107, 79, 187, 0.02) 50%,
+      var(--color-neutral-100, #ececef) 100%
+    );
+    background-color: var(--color-neutral-100, #ececef);
+    background-attachment: fixed;
+  }
 
-    .dark body,
-    body.dark,
-    html.dark body {
-        background: linear-gradient(
-            180deg,
-            rgba(252, 109, 38, 0.03) 0%,
-            rgba(107, 79, 187, 0.03) 50%,
-            var(--color-neutral-925, #25232a) 100%
-        );
-        background-color: var(--color-neutral-925, #25232a);
-        background-attachment: fixed;
-    }
+  .dark body,
+  body.dark,
+  html.dark body {
+    background: linear-gradient(
+      180deg,
+      rgba(252, 109, 38, 0.03) 0%,
+      rgba(107, 79, 187, 0.03) 50%,
+      var(--color-neutral-925, #25232a) 100%
+    );
+    background-color: var(--color-neutral-925, #25232a);
+    background-attachment: fixed;
+  }
 
-    /* Custom scrollbar styling */
-    ::-webkit-scrollbar {
-        width: 8px;
-        height: 8px;
-    }
+  /* Custom scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
 
-    ::-webkit-scrollbar-track {
-        @apply bg-neutral-50 dark:bg-neutral-900;
-    }
+  ::-webkit-scrollbar-track {
+    @apply bg-neutral-50 dark:bg-neutral-900;
+  }
 
-    ::-webkit-scrollbar-thumb {
-        @apply bg-neutral-300 dark:bg-neutral-700 rounded-full;
-    }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-neutral-300 dark:bg-neutral-700 rounded-full;
+  }
 
-    ::-webkit-scrollbar-thumb:hover {
-        @apply bg-neutral-400 dark:bg-neutral-600;
-    }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-neutral-400 dark:bg-neutral-600;
+  }
 
-    /* Selection styling */
-    ::selection {
-        @apply bg-blue-500/30;
-    }
+  /* Selection styling */
+  ::selection {
+    @apply bg-blue-500/30;
+  }
 
-    /* Focus styles */
-    :focus-visible {
-        @apply outline-none ring-2 ring-blue-500 ring-offset-2 ring-offset-white dark:ring-offset-neutral-950;
-    }
+  /* Focus styles */
+  :focus-visible {
+    @apply outline-none ring-2 ring-blue-500 ring-offset-2 ring-offset-white dark:ring-offset-neutral-950;
+  }
 
-    /* Vue Multiselect global styles for light/dark mode */
-    .multiselect {
-        background: #fff !important;
-        border-color: #dcdcde !important;
-    }
+  /* Vue Multiselect global styles for light/dark mode */
+  .multiselect {
+    background: #fff !important;
+    border-color: #dcdcde !important;
+  }
 
-    .dark .multiselect {
-        background: #18171e !important;
-        border-color: #3a383f !important;
-    }
+  .dark .multiselect {
+    background: #18171e !important;
+    border-color: #3a383f !important;
+  }
 
-    .multiselect__tags {
-        background: #fff !important;
-        border-color: #dcdcde !important;
-    }
+  .multiselect__tags {
+    background: #fff !important;
+    border-color: #dcdcde !important;
+  }
 
-    .dark .multiselect__tags {
-        background: #18171e !important;
-        border-color: #3a383f !important;
-    }
+  .dark .multiselect__tags {
+    background: #18171e !important;
+    border-color: #3a383f !important;
+  }
 
-    .multiselect__input,
-    .multiselect__single {
-        background: #fff !important;
-        color: #28272d !important;
-    }
+  .multiselect__input,
+  .multiselect__single {
+    background: #fff !important;
+    color: #28272d !important;
+  }
 
-    .dark .multiselect__input,
-    .dark .multiselect__single {
-        background: #18171e !important;
-        color: #ececef !important;
-    }
+  .dark .multiselect__input,
+  .dark .multiselect__single {
+    background: #18171e !important;
+    color: #ececef !important;
+  }
 
-    .multiselect__content-wrapper {
-        background: #fff !important;
-        border-color: #dcdcde !important;
-    }
+  .multiselect__content-wrapper {
+    background: #fff !important;
+    border-color: #dcdcde !important;
+  }
 
-    .dark .multiselect__content-wrapper {
-        background: #18171e !important;
-        border-color: #3a383f !important;
-    }
+  .dark .multiselect__content-wrapper {
+    background: #18171e !important;
+    border-color: #3a383f !important;
+  }
 
-    .multiselect__option {
-        background: #fff !important;
-        color: #28272d !important;
-    }
+  .multiselect__option {
+    background: #fff !important;
+    color: #28272d !important;
+  }
 
-    .dark .multiselect__option {
-        background: #18171e !important;
-        color: #ececef !important;
-    }
+  .dark .multiselect__option {
+    background: #18171e !important;
+    color: #ececef !important;
+  }
 
-    .multiselect__option--highlight {
-        background: #4ade80 !important;
-        color: #fff !important;
-    }
+  .multiselect__option--highlight {
+    background: #4ade80 !important;
+    color: #fff !important;
+  }
 
-    .dark .multiselect__option--highlight {
-        background: #4ade80 !important;
-        color: #fff !important;
-    }
+  .dark .multiselect__option--highlight {
+    background: #4ade80 !important;
+    color: #fff !important;
+  }
 
-    .multiselect__option--selected {
-        background: #3b82f6 !important;
-        color: #fff !important;
-    }
+  .multiselect__option--selected {
+    background: #3b82f6 !important;
+    color: #fff !important;
+  }
 
-    .dark .multiselect__option--selected {
-        background: #3b82f6 !important;
-        color: #fff !important;
-    }
+  .dark .multiselect__option--selected {
+    background: #3b82f6 !important;
+    color: #fff !important;
+  }
 
-    .multiselect__option--selected.multiselect__option--highlight {
-        background: #2563eb !important;
-        color: #fff !important;
-    }
+  .multiselect__option--selected.multiselect__option--highlight {
+    background: #2563eb !important;
+    color: #fff !important;
+  }
 
-    .multiselect__placeholder {
-        color: #737278 !important;
-    }
+  .multiselect__placeholder {
+    color: #737278 !important;
+  }
 
-    .dark .multiselect__placeholder {
-        color: #a4a3a8 !important;
-    }
+  .dark .multiselect__placeholder {
+    color: #a4a3a8 !important;
+  }
 
-    .multiselect__spinner {
-        background: #fff !important;
-    }
+  .multiselect__spinner {
+    background: #fff !important;
+  }
 
-    .dark .multiselect__spinner {
-        background: #18171e !important;
-    }
+  .dark .multiselect__spinner {
+    background: #18171e !important;
+  }
 
-    .multiselect__tag {
-        background: #3b82f6 !important;
-        color: #fff !important;
-    }
+  .multiselect__tag {
+    background: #3b82f6 !important;
+    color: #fff !important;
+  }
 
-    .multiselect__tag-icon:hover {
-        background: #2563eb !important;
-    }
+  .multiselect__tag-icon:hover {
+    background: #2563eb !important;
+  }
 
-    .multiselect__tag-icon::after {
-        color: #fff !important;
-    }
+  .multiselect__tag-icon::after {
+    color: #fff !important;
+  }
 
-    /* ===== View Transitions ===== */
+  /* ===== View Transitions ===== */
 
-    /* Page loading indicator */
-    #page-loading-bar {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 2px;
-        background: linear-gradient(90deg, #fc6d26, #fca326, #e24329);
-        transform: scaleX(0);
-        transform-origin: left;
-        z-index: 9999;
-        opacity: 0;
-        transition:
-            transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-            opacity 0.15s ease;
-    }
+  /* Page loading indicator */
+  #page-loading-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, #fc6d26, #fca326, #e24329);
+    transform: scaleX(0);
+    transform-origin: left;
+    z-index: 9999;
+    opacity: 0;
+    transition:
+      transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.15s ease;
+  }
 
-    #page-loading-bar.loading {
-        opacity: 1;
-        transform: scaleX(0.6);
-    }
+  #page-loading-bar.loading {
+    opacity: 1;
+    transform: scaleX(0.6);
+  }
 
-    #page-loading-bar.complete {
-        transform: scaleX(1);
-        opacity: 0;
-        transition:
-            transform 0.1s ease-out,
-            opacity 0.2s ease 0.15s;
-    }
+  #page-loading-bar.complete {
+    transform: scaleX(1);
+    opacity: 0;
+    transition:
+      transform 0.1s ease-out,
+      opacity 0.2s ease 0.15s;
+  }
 
-    /*
+  /*
 	 * View Transition: Simple crossfade only on root
 	 * Keeping it minimal to avoid conflicts with Vue hydration
 	 * and heavy data-loading components
 	 */
-    ::view-transition-old(root) {
-        animation: 150ms cubic-bezier(0.4, 0, 1, 1) both fade-out;
-    }
+  ::view-transition-old(root) {
+    animation: 150ms cubic-bezier(0.4, 0, 1, 1) both fade-out;
+  }
 
+  ::view-transition-new(root) {
+    animation: 200ms cubic-bezier(0, 0, 0.2, 1) 100ms both fade-in;
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Respect reduced motion preferences */
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
     ::view-transition-new(root) {
-        animation: 200ms cubic-bezier(0, 0, 0.2, 1) 100ms both fade-in;
+      animation: none !important;
     }
 
-    @keyframes fade-out {
-        to {
-            opacity: 0;
-        }
+    #page-loading-bar {
+      display: none;
     }
-
-    @keyframes fade-in {
-        from {
-            opacity: 0;
-        }
-    }
-
-    /* Respect reduced motion preferences */
-    @media (prefers-reduced-motion: reduce) {
-        ::view-transition-old(root),
-        ::view-transition-new(root) {
-            animation: none !important;
-        }
-
-        #page-loading-bar {
-            display: none;
-        }
-    }
+  }
 </style>

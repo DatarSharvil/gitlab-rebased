@@ -1,52 +1,46 @@
 {
-    "$schema": "https://biomejs.dev/schemas/2.5.10/schema.json",
-    "vcs": {
-        "enabled": false,
-        "clientKind": "git",
-        "useIgnoreFile": false
-    },
-    "files": {
-        "ignoreUnknown": false,
-        "includes": [
-            "**",
-            "!**/public",
-            "!**/tmp",
-            "!**/dist",
-            "!**/node_modules",
-            "!**/.git",
-            "!**/.astro",
-            "!**/*.svg"
-        ]
-    },
-    "formatter": { "enabled": false },
-    "assist": { "actions": { "source": { "organizeImports": "on" } } },
-    "linter": {
-        "enabled": true,
+  "$schema": "https://biomejs.dev/schemas/2.5.10/schema.json",
+  "vcs": {
+    "enabled": false,
+    "clientKind": "git",
+    "useIgnoreFile": false
+  },
+  "files": {
+    "ignoreUnknown": false,
+    "includes": ["**", "!**/public", "!**/tmp", "!**/dist", "!**/node_modules", "!**/.git", "!**/.astro", "!**/*.svg"]
+  },
+  "formatter": { "enabled": false },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "correctness": {
+        "noUnusedImports": {
+          "fix": "safe",
+          "level": "error"
+        }
+      },
+      "suspicious": {
+        "noExplicitAny": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.astro", "**/*.vue"],
+      "linter": {
         "rules": {
-            "preset": "recommended",
-            "correctness": {
-                "noUnusedImports": {
-                    "fix": "safe",
-                    "level": "error"
-                }
-            }
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off"
+          },
+          "style": {
+            "useConst": "off",
+            "useImportType": "off"
+          }
         }
-    },
-    "overrides": [
-        {
-            "includes": ["**/*.astro", "**/*.vue"],
-            "linter": {
-                "rules": {
-                    "correctness": {
-                        "noUnusedImports": "off",
-                        "noUnusedVariables": "off"
-                    },
-                    "style": {
-                        "useConst": "off",
-                        "useImportType": "off"
-                    }
-                }
-            }
-        }
-    ]
+      }
+    }
+  ]
 }

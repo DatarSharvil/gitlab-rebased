@@ -1,14 +1,14 @@
 {
-    "extends": "../../tsconfig.json",
-    "include": ["./**/*"],
-    "exclude": [],
-    "compilerOptions": {
-        "module": "ES2022",
-        "moduleResolution": "bundler",
-        "target": "ES2022",
-        "lib": ["ES2022"],
-        "types": ["node"],
-        "allowJs": false,
-        "noEmit": true
-    }
+  "extends": "../../tsconfig.json",
+  "include": ["./**/*"],
+  "exclude": [],
+  "compilerOptions": {
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "allowJs": false,
+    "noEmit": true
+  }
 }
