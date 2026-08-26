@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getDayDateRanges, getMonthDateRanges } from "./dates";
 
-/**
- * These ranges decide which days of the year get queried at all, so a one-day
- * shift silently drops a day of the user's activity and pulls in one from the
- * year before. The suite sets TZ per-case because that shift only appeared away
- * from UTC, and CI runs in UTC.
- */
-
 const withTimeZone = <T>(tz: string, run: () => T): T => {
 	const original = process.env.TZ;
 	process.env.TZ = tz;

@@ -8,20 +8,6 @@ import {
 } from "./merge_request_etl";
 import type { AdditionalMRInfo, GitLabMRs, MergeRequest } from "./merge_request_fetch";
 
-/**
- * The publishability invariant, for merge requests.
- *
- * > A record in a public bucket carries no field whose raw API value indicates
- * > restricted visibility, and no field sourced from an object whose visibility
- * > was never checked.
- *
- * Merge requests carry no `confidential` raw fact yet — it is absent from the
- * query, the interface and the classifier — so this suite pins the half that
- * does exist: the public bucket is reachable only through the classifier's
- * verdict, and a project or group that is not public keeps a record out of it.
- */
-
-/** Exposes the abstract processor's protected transform step. */
 class TestableMergeRequestETLProcessor extends MergeRequestETLProcessor {
 	protected get queryType() {
 		return { query: "", property: "authoredMergeRequests", mrType: "Authored" as const };

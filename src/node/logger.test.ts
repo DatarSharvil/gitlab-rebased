@@ -1,13 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { loggableRef } from "./logger";
 
-/**
- * A CI job log on a public project is world-readable, and this tool is designed
- * to be forked and run in one. Anything interpolated into a log line is
- * therefore published, so the identifiers that name a user's work are withheld
- * there.
- */
-
 const originalCI = process.env.CI;
 
 afterEach(() => {

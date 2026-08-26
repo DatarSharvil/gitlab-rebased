@@ -46,18 +46,6 @@ export class Logger {
 
 export const logger = new Logger();
 
-/**
- * Render a project, group or merge request reference for a log line.
- *
- * A CI job log is readable by anyone who can read the project, and this tool is
- * designed to be forked and run in public projects. A path names work the reader
- * may not be entitled to see, so it is withheld under CI. Locally it is the
- * whole point of the log line, so it is kept.
- *
- * Use this rather than `Logger#safe` whenever the line reports a failure:
- * `safe` withholds the entire message, which would leave a CI run with no
- * evidence that anything went wrong.
- */
 export const loggableRef = (ref: string | number | null | undefined): string => {
 	if (process.env.CI) {
 		return "<withheld>";

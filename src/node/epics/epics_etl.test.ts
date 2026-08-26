@@ -4,15 +4,6 @@ import { collectStrings, permissiveDependencies } from "../testing/etl_harness";
 import { EpicETLProcessor, type EpicWithType, type epicsSchema, isEpicPrivate, publicEpicSchema } from "./epics_etl";
 import type { Epic } from "./epics_fetch";
 
-/**
- * The publishability invariant, for epics.
- *
- * > A record in a public bucket carries no field whose raw API value indicates
- * > restricted visibility, and no field sourced from an object whose visibility
- * > was never checked.
- */
-
-/** Exposes the processor's protected transform step. */
 class TestableEpicETLProcessor extends EpicETLProcessor {
 	runTransform(epics: EpicWithType[]) {
 		return this.transform(epics);
@@ -91,7 +82,6 @@ describe("publicEpicSchema", () => {
 	});
 
 	it("rejects an ancestor carrying a title or URL", () => {
-		// Ancestors are foreign objects. Only the id is publishable.
 		const result = publicEpicSchema.safeParse({
 			...aPublishedPublicEpic(),
 			ancestors: [{ id: "gid://gitlab/Epic/9", title: "An ancestor epic title", webUrl: "https://example.com" }],
@@ -153,7 +143,6 @@ describe("EpicETLProcessor.transform", () => {
 		const { publicEpics } = await transform([withAncestors]);
 
 		expect(publicEpics).toHaveLength(1);
-		// The id survives; the network graph draws the parent edge from it.
 		expect(publicEpics[0].ancestors).toEqual([{ id: "gid://gitlab/Epic/9" }]);
 
 		const published = collectStrings(publicEpics);

@@ -1,11 +1,3 @@
-/**
- * A related issue from the REST API.
- *
- * Nothing validates this response, so the shape here is an assertion rather than
- * a guarantee. `project_id` is optional for that reason: the API can return an
- * issue without one, and a type claiming otherwise turns that into a crash at
- * the first arithmetic rather than a check at the boundary.
- */
 export interface GitLabRelatedIssue {
 	confidential: boolean;
 	id: number;

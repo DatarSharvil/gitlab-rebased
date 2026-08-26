@@ -58,13 +58,6 @@ const baseEpicSchema = z
 	})
 	.extend({ ...epicStatisticsSchema.shape });
 
-/**
- * A published epic.
- *
- * `private`, `confidential` and `groupVisibility` are the enforcement, not the
- * payload: raw API facts narrowed to literals, so a record that is not
- * publishable cannot be built here without the compiler refusing it.
- */
 export const publicEpicSchema = baseEpicSchema
 	.extend({
 		private: z.literal(false),
@@ -79,19 +72,11 @@ export const publicEpicSchema = baseEpicSchema
 		groupFullPath: z.string(),
 		authorUsername: z.string(),
 		participantUsernames: z.array(z.string()),
-		/**
-		 * Ancestor epics are foreign objects with no verdict of their own, so
-		 * nothing here can vouch for their titles or URLs. Only the id survives —
-		 * the network graph needs it to draw the parent edge.
-		 */
 		ancestors: z.array(
 			z
 				.object({
 					id: z.string(),
 				})
-				// .strict() does not recurse, so the nested object needs its own. Without
-				// it Zod would quietly strip a stray ancestor title instead of failing
-				// the run, and a processor bug would go unnoticed.
 				.strict(),
 		),
 		labels: z.array(z.string()),
@@ -154,7 +139,6 @@ export class EpicETLProcessor extends ETLProcessor<
 		try {
 			const queue = new PQueue({ concurrency: 5 });
 
-			
 			const fetchAuthoredEpics = async (groupPath: string) => {
 				let hasNextPage = true;
 				let cursor: string | null = null;
@@ -178,7 +162,6 @@ export class EpicETLProcessor extends ETLProcessor<
 				}
 			};
 
-			
 			const fetchAssignedEpics = async (groupPath: string) => {
 				let hasNextPage = true;
 				let cursor: string | null = null;
@@ -202,7 +185,6 @@ export class EpicETLProcessor extends ETLProcessor<
 				}
 			};
 
-			
 			const publicGroups = incomingData.groups.filter((group) => group.visibility === "public");
 
 			for (const group of publicGroups) {
@@ -256,7 +238,6 @@ export class EpicETLProcessor extends ETLProcessor<
 			const { isPrivate, reason } = await this.#isEpicPrivate(epic);
 			const epicStats = getEpicStatistics(epic);
 
-			/** Everything both buckets carry: counts and dates, never content. */
 			const sharedProperties = {
 				epicTypes: epic.epicTypes,
 				id: epic.id,
@@ -281,11 +262,6 @@ export class EpicETLProcessor extends ETLProcessor<
 				continue;
 			}
 
-			/**
-			 * The classifier said publishable. These guards read the same raw facts
-			 * back off the API response, which is what lets the compiler agree, and
-			 * they fail closed if the classifier and the raw facts ever disagree.
-			 */
 			if (epic.confidential || epic.group.visibility !== "public") {
 				this.logger.safe(`Marking epic ${epic.id} as private: raw visibility facts`);
 				redact();
@@ -404,7 +380,6 @@ export class EpicETLProcessor extends ETLProcessor<
 	}
 }
 
-
 /**
  * Reusable method for both the ETL and the network graph.
  * TODO: Move to a shared location.
@@ -417,8 +392,6 @@ export const isEpicPrivate = async (
 	groupInfoClient: GroupInfoClient,
 ) => {
   if (epic.epicConfidential) return { isPrivate: true, reason: "confidential" };
-  // No group means no visibility to check, so there is nothing to clear the epic
-  // for publication. Fail closed, matching isIssuePrivate's "No project" branch.
   if (!epic.epicGroupId) return { isPrivate: true, reason: "No group" };
   const groupVisibility = await groupInfoClient.isGroupVisible(epic.epicGroupId, "gid");
   if (!groupVisibility.isVisible) {

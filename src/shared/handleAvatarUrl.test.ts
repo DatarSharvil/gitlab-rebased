@@ -15,9 +15,6 @@ describe("formatAvatarUrl", () => {
 	});
 
 	it("leaves a self-hosted absolute URL alone", () => {
-		// The reported defect: a self-hosted instance returns an absolute URL, and
-		// the browser call sites pass no instanceUrl, so it used to be concatenated
-		// onto gitlab.com.
 		const absolute = "https://gitlab.example.com/uploads/-/system/user/avatar/666/avatar.png";
 
 		expect(formatAvatarUrl(absolute)).toBe(absolute);

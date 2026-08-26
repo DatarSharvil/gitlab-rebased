@@ -35,13 +35,6 @@ const baseIssueSchema = z
 	})
 	.extend({ ...issueStatisticsSchema.shape });
 
-/**
- * A published issue.
- *
- * The first four fields are the enforcement, not the payload: raw API facts
- * narrowed to literals, so a record that is not publishable cannot be built here
- * without the compiler refusing it.
- */
 export const publicIssueSchema = baseIssueSchema
 	.extend({
 		private: z.literal(false),
@@ -112,14 +105,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 		let cursor: string | null = null;
 		const query = type === "Authored" ? issueAuthoredQuery : issueAssignedQuery;
 
-		// Bound both ends. With only a lower bound, a report generated for an
-		// earlier year pulled in every issue created since — so the year in the
-		// title and the year in the numbers disagreed.
-		//
-		// Full timestamps, not bare dates. `createdBefore` compares against an
-		// instant, and a bare "2026-12-31" is midnight — which would have excluded
-		// almost everything created on the last day of the year, reintroducing the
-		// off-by-one this change exists to remove.
 		const year = Number(this.config.year);
 		const startDate = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0)).toISOString();
 		const endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999)).toISOString();
@@ -164,7 +149,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 			}
 		}
 
-		
 		const notes = await this.#fetchIssueNotes(issue);
 		const issueWithDetails: IssueWithType = {
 			...issue,
@@ -238,7 +222,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 			const { isPrivate, reason } = await this.#isIssuePrivate(issue);
 			const issueStats = getIssueStatistics(issue);
 
-			/** Everything both buckets carry: counts and dates, never content. */
 			const sharedProperties = {
 				issueTypes: issue.issueTypes,
 				issueId: issue.id,
@@ -267,13 +250,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 				continue;
 			}
 
-			/**
-			 * The classifier said publishable. These guards read the same raw facts
-			 * back off the API response, which is what lets the compiler agree:
-			 * `publicIssueSchema` demands literals, and nothing but a guard can
-			 * narrow `boolean` to `false`. They are also the fail-closed backstop if
-			 * the classifier and the raw facts ever disagree.
-			 */
 			const group = project.group;
 			if (issue.confidential || project.visibility !== "public" || (group && group.visibility !== "public")) {
 				this.logger.safe(`Marking issue ${project.fullPath} ${issue.id} as private: raw visibility facts`);
@@ -295,11 +271,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 				projectVisibility: project.visibility,
 				projectGroupId: group?.id,
 				projectGroupFullPath: group?.fullPath,
-				// The guard above already proved this, but TypeScript cannot narrow a
-				// property of an optional object, so the literal has to be earned here.
 				projectGroupVisibility: group && group.visibility === "public" ? group.visibility : null,
-				// "unknown" is this codebase's sentinel for an absent author, as in
-				// issue_statistics.ts and merge_request_statistics.ts.
 				authorUsername: issue.author?.username ?? "unknown",
 				assigneeUsernames: issue.assignees?.nodes.map((assignee) => assignee.username) ?? [],
 				labels: issue.labels.nodes.map((label) => label.title),

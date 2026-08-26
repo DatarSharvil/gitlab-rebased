@@ -135,9 +135,6 @@ const busiestMonth = computed(() => {
   };
 });
 
-// Same population as the Overview panel quotes its median over, so the two
-// figures describe the same merge requests. Private work is included: this is
-// the user own summary, and a duration is an aggregate, not content.
 const mrCycleTimes = computed(() => mergeRequestDurationsInHours(props.authoredMergeRequests));
 const averageMRCycleTime = computed(() => Math.round(mean(mrCycleTimes.value)));
 
@@ -319,8 +316,6 @@ const prevSlide = () => {
 
 // Progress bar auto-advance (optional - can be disabled)
 // const SLIDE_DURATION = 8000; // 8 seconds per slide
-
-
 
 watch(activeIndex, () => {
   if (autoAdvanceInterval.value) {

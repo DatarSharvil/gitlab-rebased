@@ -4,19 +4,6 @@ import { collectStrings, permissiveDependencies } from "../testing/etl_harness";
 import { IssueETLProcessor, type IssueWithType, type issuesSchema, publicIssueSchema } from "./issue_etl";
 import type { Issue, Project } from "./issue_fetch";
 
-/**
- * The publishability invariant, for issues.
- *
- * > A record in a public bucket carries no field whose raw API value indicates
- * > restricted visibility, and no field sourced from an object whose visibility
- * > was never checked.
- *
- * The suite asserts the invariant twice over: once against the schema, which is
- * what enforces it, and once against the processor, which is what has to obey
- * it.
- */
-
-/** Exposes the processor's protected transform step. */
 class TestableIssueETLProcessor extends IssueETLProcessor {
 	runTransform(issues: IssueWithType[]) {
 		return this.transform(issues);
@@ -121,8 +108,6 @@ describe("publicIssueSchema", () => {
 	});
 
 	it("carries no field sourced from an object whose visibility was never checked", () => {
-		// A linked epic and a blocking issue are foreign objects with no verdict of
-		// their own. No schema can vouch for them, so the fields must not exist.
 		const shape = Object.keys(publicIssueSchema.shape);
 		expect(shape).not.toContain("epicTitle");
 		expect(shape).not.toContain("epicConfidential");
@@ -195,15 +180,11 @@ describe("IssueETLProcessor.transform", () => {
 		const { publicIssues } = await transform([blocked]);
 
 		expect(publicIssues).toHaveLength(1);
-		// The boolean the UI actually reads survives; the title does not.
 		expect(publicIssues[0].hasBlockingIssues).toBe(true);
 		expect(collectStrings(publicIssues)).not.toContain("A blocking issue title");
 	});
 
 	it("names an absent author rather than publishing nothing for it", async () => {
-		// The API omits `author` for a deleted user. `authorUsername` is not
-		// optional, so without a fallback the record fails validation and takes the
-		// whole run with it.
 		const { publicIssues } = await transform([anIssue({ author: undefined })]);
 
 		expect(publicIssues).toHaveLength(1);

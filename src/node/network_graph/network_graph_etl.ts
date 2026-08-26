@@ -142,9 +142,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 			}
 			const uniqueIssueIds = new Set(mrMapItem.issueIds);
 			for (const issue of mr.issues) {
-				// The same builder the branch above uses. This previously added a
-				// *project* gid, which matches no issue node, so every edge added here
-				// was dropped when the graph was drawn.
 				uniqueIssueIds.add(issueNodeGid(issue));
 			}
 			mrMapItem.issueIds = Array.from(uniqueIssueIds);
@@ -294,8 +291,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 
 		const issues = Array.from(uniqueIssues.values());
 
-		// One unusable record is not worth failing the run for: this graph is
-		// supplementary, and the other eight processors have already finished.
 		const { byProjectGid, skipped } = groupRelatedIssuesByProject(issues);
 		for (const issue of skipped) {
 			this.logger.safe(`Skipping related issue ${issue.id}: no project id in the API response`);
@@ -547,10 +542,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 						title: issue.title,
 						epicId: issue.epicId ?? undefined,
 						webUrl: issue.webUrl,
-						// Carry the flag the record actually arrived with. Hardcoding it
-						// here would hand the downstream classifier a value the API never
-						// said, and the classifier is the only thing standing between this
-						// map and published output.
 						confidential: issue.confidential,
 						linkedIssueIds: [],
 						projectGid: issue.projectId,

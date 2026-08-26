@@ -1,14 +1,3 @@
-/*
- * GitLab Sans, bundled from the @gitlab/fonts package.
- *
- * These were previously loaded from gitlab-org.gitlab.io. That path moved, and
- * because a stylesheet 404 is silent, every deployed site fell back to system
- * fonts without anything failing. Bundling removes the runtime dependency on a
- * URL this project does not control.
- *
- * GitLab Sans is a variable font built on Inter, so one file covers the whole
- * weight range and `font-weight` is declared as a span rather than a value.
- */
 @font-face {
 	font-family: "GitLab Sans";
 	src: url("@gitlab/fonts/gitlab-sans/GitLabSans.woff2") format("woff2");
