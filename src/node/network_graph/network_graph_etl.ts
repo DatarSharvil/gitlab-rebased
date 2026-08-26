@@ -18,6 +18,7 @@ import {
 import { AUTHORED_MRS_FILENAME } from "../authored_merge_requests/authored_mrs_etl";
 import { ETLProcessor } from "../etl_processor";
 import { loggableRef } from "../logger";
+import { groupRelatedIssuesByProject, issueNodeGid } from "./related_issue_grouping";
 import {
 	isMergeRequestPrivate,
 	type mergeRequestsSchema,
@@ -126,7 +127,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 					// GID format
 					id: mr.mr.id,
 					title: mr.mr.title,
-					issueIds: mr.issues.map((issue) => `gid://gitlab/Issue/${issue.id.toString()}`),
+					issueIds: mr.issues.map(issueNodeGid),
 					webUrl: mr.mr.webUrl,
 					projectGid: mr.projectGid,
 					projectFullPath: mr.mr.projectFullPath,
@@ -141,10 +142,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 			}
 			const uniqueIssueIds = new Set(mrMapItem.issueIds);
 			for (const issue of mr.issues) {
-				// Issue gids, matching the branch above. This previously added a
+				// The same builder the branch above uses. This previously added a
 				// *project* gid, which matches no issue node, so every edge added here
 				// was dropped when the graph was drawn.
-				uniqueIssueIds.add(`gid://gitlab/Issue/${issue.id.toString()}`);
+				uniqueIssueIds.add(issueNodeGid(issue));
 			}
 			mrMapItem.issueIds = Array.from(uniqueIssueIds);
 			this.#mergeRequestMap.set(mr.mr.id, mrMapItem);
@@ -293,19 +294,14 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 
 		const issues = Array.from(uniqueIssues.values());
 
-		for (const issue of issues) {
-			// Grouping is by project, so an issue the API returned without one cannot
-			// be placed. Skip it rather than failing the run: this whole graph is
-			// supplementary, and one unusable record is not worth the other nine
-			// processors' output.
-			if (issue.project_id === null || issue.project_id === undefined) {
-				this.logger.safe(`Skipping related issue ${issue.id}: no project id in the API response`);
-				continue;
-			}
-			const projectGID = handleProjectGid(issue.project_id)[0];
-			const existingIssues = projectGIDToIssues.get(projectGID) ?? [];
-			existingIssues.push(issue);
-			projectGIDToIssues.set(projectGID, existingIssues);
+		// One unusable record is not worth failing the run for: this graph is
+		// supplementary, and the other eight processors have already finished.
+		const { byProjectGid, skipped } = groupRelatedIssuesByProject(issues);
+		for (const issue of skipped) {
+			this.logger.safe(`Skipping related issue ${issue.id}: no project id in the API response`);
+		}
+		for (const [projectGid, projectIssues] of byProjectGid) {
+			projectGIDToIssues.set(projectGid, projectIssues);
 		}
 
 		const queue = new PQueue({ concurrency: 5 });
