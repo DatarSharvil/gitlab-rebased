@@ -9,7 +9,6 @@ export function generateMockEpic(createdAt: string, openedIssues: number, closed
     groupId: "group-123",
     groupFullPath: "group/subgroup",
     groupVisibility: "public" as const,
-    // A published record proves these as literals, not as booleans.
     private: false as const,
     createdAt,
     updatedAt: null,
@@ -59,7 +58,6 @@ export function generateMockIssue(createdAt: string, openedIssues: number, _: nu
     projectGroupId: "group-123",
     projectGroupFullPath: "group/subgroup",
     projectGroupVisibility: "public" as const,
-    // A published record proves these as literals, not as booleans.
     private: false as const,
     createdAt,
     updatedAt: null,

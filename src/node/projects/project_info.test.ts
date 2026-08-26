@@ -15,8 +15,6 @@ describe("handleProjectGid", () => {
 	});
 
 	it("rejects a blank string rather than treating it as project 0", () => {
-		// Number("") and Number(" ") are both 0, so these used to produce a
-		// confident-looking gid pointing at a project that does not exist.
 		expect(() => handleProjectGid("")).toThrow();
 		expect(() => handleProjectGid("   ")).toThrow();
 	});

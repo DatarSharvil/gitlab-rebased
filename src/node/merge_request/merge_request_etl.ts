@@ -35,18 +35,6 @@ const basePropertiesSchema = z.object({
   milestone: z.string().optional().nullable(),
 });
 
-/**
- * A published merge request.
- *
- * `private` is narrowed to a literal so the branch that builds this record has
- * to be the classifier's verdict and nothing else — a record cannot be assembled
- * here off the back of some other condition.
- *
- * Unlike issues and epics this schema asserts no raw API fact, because merge
- * requests do not currently carry one: `confidential` is absent from the MR
- * query, the interface and the classifier alike. Supplying that fact is tracked
- * separately; until it lands, MRs rest on the verdict alone.
- */
 export const publicMergeRequestSchema = basePropertiesSchema
 	.extend({ ...mergeRequestStatisticsSchema.shape })
 	.extend({
@@ -99,15 +87,6 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 		mrType: "Reviewed" | "Authored" | "Assigned";
 	};
 
-	/**
-	 * Flatten the per-day query responses into one list, keeping the first
-	 * occurrence of each merge request.
-	 *
-	 * The `Set` that used to guard this was created and read but never written to,
-	 * so the filter passed everything through. Day windows do not overlap today,
-	 * which is why nothing was visibly double-counted — but this is the only thing
-	 * between a widened window and every downstream metric counting twice.
-	 */
 	#uniqueMergeRequests(dailyData: GitLabMRs[]): MergeRequest[] {
 		const seen = new Set<string>();
 		const unique: MergeRequest[] = [];
@@ -276,15 +255,12 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 			await pQueue.onIdle();
 			this.logger.info(`Fetched ${dailyData.length} days of MRs`);
 
-			
 			const combinedMergeRequests = this.#uniqueMergeRequests(dailyData);
 
-			
 			const mrsByProject = this.#groupMRsByProject(combinedMergeRequests);
 			const additionalInfo = new Map<string, AdditionalMRInfo>();
 			const additionalInfoQueue = new PQueue({ concurrency: 5 });
 
-			
 			const batchSize = 10;
 			for (const [projectPath, iids] of mrsByProject.entries()) {
 				
@@ -315,7 +291,6 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 
 			await additionalInfoQueue.onIdle();
 
-			
 			const detailsQueue = new PQueue({ concurrency: 5 });
 			for (const mr of combinedMergeRequests) {
 				detailsQueue.add(async () => {

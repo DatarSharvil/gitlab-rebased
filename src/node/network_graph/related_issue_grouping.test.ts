@@ -19,8 +19,6 @@ describe("groupRelatedIssuesByProject", () => {
 	});
 
 	it("skips an issue with no project id instead of throwing", () => {
-		// This used to throw out of a processor with no try/catch, ending the run
-		// after every other processor had finished its work.
 		const issues = [relatedIssue(1, 100), relatedIssue(2, undefined), relatedIssue(3, null)];
 
 		expect(() => groupRelatedIssuesByProject(issues)).not.toThrow();
@@ -47,9 +45,6 @@ describe("groupRelatedIssuesByProject", () => {
 
 describe("issueNodeGid", () => {
 	it("builds an Issue gid, not a Project one", () => {
-		// The two sites that build these disagreed: one produced an Issue gid and
-		// the other a Project gid, so edges from the second pointed at nodes that do
-		// not exist and were dropped when the graph was drawn.
 		expect(issueNodeGid({ id: 42 })).toBe("gid://gitlab/Issue/42");
 		expect(issueNodeGid({ id: 42 })).not.toContain("Project");
 	});

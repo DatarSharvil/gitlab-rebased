@@ -4,7 +4,6 @@ import { mean, median, mergeRequestDurationsInHours } from "./mergeRequestDurati
 const mr = (createdAt: string | null, mergedAt: string | null) => ({ createdAt, mergedAt });
 
 const set = (publicMergeRequests: unknown[], privateMergeRequests: unknown[] = []) =>
-	// The function reads only the two timestamps, so records are partial.
 	({ publicMergeRequests, privateMergeRequests }) as never;
 
 describe("mergeRequestDurationsInHours", () => {
@@ -23,8 +22,6 @@ describe("mergeRequestDurationsInHours", () => {
 	});
 
 	it("keeps merge requests that took longer than a month", () => {
-		// A 30-day cap used to drop these silently, so the count under-reported and
-		// anyone with long-running work saw a figure computed on a subset.
 		const durations = mergeRequestDurationsInHours(set([mr("2026-01-01T00:00:00Z", "2026-04-01T00:00:00Z")]));
 
 		expect(durations).toHaveLength(1);
@@ -38,8 +35,6 @@ describe("mergeRequestDurationsInHours", () => {
 	});
 
 	it("keeps a merge request merged in the same instant it was opened", () => {
-		// Zero is a real duration. Dropping it would understate the count and pull
-		// the mean up — the same mistake the removed 30-day cap made at the far end.
 		const durations = mergeRequestDurationsInHours(set([mr("2026-03-01T00:00:00Z", "2026-03-01T00:00:00Z")]));
 
 		expect(durations).toEqual([0]);
@@ -84,8 +79,6 @@ describe("mean", () => {
 	});
 
 	it("is not dragged by outliers the way a median is not", () => {
-		// Kept as a reminder of why the two figures differ: this is the whole
-		// explanation for a mean of 286 hours beside a median of 2.
 		expect(mean([1, 2, 3, 1000])).toBeGreaterThan(median([1, 2, 3, 1000]));
 	});
 

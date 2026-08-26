@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-
 const webUrlSchema = z.string().url();
 
 const epicSchemaSharedFields = z
@@ -30,7 +29,6 @@ export const publicNetworkGraphEpicSchema = publicEpicSchemaFields.extend({
 	isPrivate: z.literal(false),
 });
 
-
 export const networkGraphEpicSchema = z.discriminatedUnion("isPrivate", [
 	
 	privateNetworkGraphEpicSchema,
@@ -38,10 +36,6 @@ export const networkGraphEpicSchema = z.discriminatedUnion("isPrivate", [
 	publicNetworkGraphEpicSchema,
 ]);
 
-// .strict(), like the epic fields above: a private node that arrives carrying a
-// title or a URL must fail the run, not be quietly stripped of it. Stripping
-// would keep the content out of published output but let the processor bug that
-// put it there ship unnoticed.
 const issueSchemaSharedFields = z
 	.object({
 		isDirectlyRelatedToUser: z.boolean(),
@@ -76,7 +70,6 @@ export const networkGraphIssueSchema = z.discriminatedUnion("isPrivate", [
 	publicNetworkGraphIssueSchema,
 	privateNetworkGraphIssueSchema,
 ]);
-
 
 const mergeRequestSchemaSharedFields = z
 	.object({
@@ -114,33 +107,11 @@ export const networkGraphMRSchema = z.discriminatedUnion("isPrivate", [
   privateNetWorkGraphMRSchema,
 ]);
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export const networkGraphInputSchema = z.object({
 	epics: z.array(networkGraphEpicSchema),
 	issues: z.array(networkGraphIssueSchema),
 	mergeRequests: z.array(networkGraphMRSchema),
 });
-
 
 export type Epic = z.infer<typeof networkGraphEpicSchema>;
 export type Issue = z.infer<typeof networkGraphIssueSchema>;

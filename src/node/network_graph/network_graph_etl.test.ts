@@ -9,19 +9,6 @@ import { isIssuePrivate } from "../issues/issue_etl";
 import { permissiveDependencies } from "../testing/etl_harness";
 import { gitLabNetworkSchema } from "./network_graph_etl";
 
-/**
- * The publishability invariant, for the network graph.
- *
- * > A record in a public bucket carries no field whose raw API value indicates
- * > restricted visibility, and no field sourced from an object whose visibility
- * > was never checked.
- *
- * The graph's node types are a discriminated union on `isPrivate`, so here the
- * invariant reads: a private node carries an id and its edges, and nothing a
- * reader could not already see. The suite pins that at the schema, which is what
- * `ETLProcessor.validate()` enforces before anything is written.
- */
-
 const aPrivateIssueNode = () => ({
 	id: "gid://gitlab/Issue/100",
 	isPrivate: true as const,
@@ -96,9 +83,6 @@ describe("private network graph nodes", () => {
 	});
 
 	it("are not rescued by the union picking the public branch instead", () => {
-		// A private node carrying a title must not validate as *anything*. The
-		// discriminant is `isPrivate`, so the union has no public branch to fall
-		// back to.
 		const result = networkGraphIssueSchema.safeParse({
 			...aPrivateIssueNode(),
 			title: "A confidential issue title",
@@ -109,8 +93,6 @@ describe("private network graph nodes", () => {
 
 describe("gitLabNetworkSchema", () => {
 	it("fails the whole graph when one private node carries content", () => {
-		// This is the schema ETLProcessor.validate() runs, so a failure here is the
-		// run throwing before load() writes anything.
 		const result = gitLabNetworkSchema.safeParse({
 			epics: [],
 			issues: [{ ...aPrivateIssueNode(), title: "A confidential issue title" }],
@@ -122,9 +104,6 @@ describe("gitLabNetworkSchema", () => {
 
 describe("isIssuePrivate", () => {
 	it("marks a confidential issue private even in a fully public project", async () => {
-		// The graph feeds this classifier a `confidential` flag copied from records
-		// it ingests. This is the contract that makes copying the real flag rather
-		// than a hardcoded one load-bearing.
 		const { projectInfoClient, groupInfoClient } = permissiveDependencies();
 
 		const verdict = await isIssuePrivate(

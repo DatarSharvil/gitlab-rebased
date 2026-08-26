@@ -22,17 +22,6 @@ const props = defineProps<{
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = ref(false);
 
-// Calculate time to merge for authored MRs
-/**
- * Time from opening to merge for the user's authored merge requests.
- *
- * There used to be a `< 720` hour filter here described as removing outliers. It
- * was doing something else: silently excluding every merge request that took
- * over a month, so "MRs merged" under-reported and anyone with long-running work
- * saw a figure computed on a subset of it. A median needs no outlier protection —
- * resisting outliers is what a median is — so the cap is gone and the count is
- * now every merged merge request.
- */
 const mergeTimeStats = computed(() => {
   const mergeTimes = mergeRequestDurationsInHours(props.authoredMergeRequests);
 
@@ -49,17 +38,6 @@ const mergeTimeStats = computed(() => {
   };
 });
 
-// Calculate review turnaround (time from MR creation to first review)
-/**
- * How many merge requests the user reviewed.
- *
- * This panel used to sit next to an "avg review time" figure computed as half
- * the time from opening to merge, capped at a week, falling back to the current
- * clock for anything unmerged — so it changed between page loads and bore no
- * relation to how long a review took. There is no review timestamp in the data
- * the CLI collects, so the figure has been removed rather than estimated. The
- * count is real.
- */
 const reviewsGiven = computed(
   () =>
     props.reviewedMergeRequests.publicMergeRequests.length +

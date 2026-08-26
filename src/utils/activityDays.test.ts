@@ -12,7 +12,6 @@ const sources = (overrides: Partial<ActivitySources> = {}): ActivitySources =>
 		issues: noIssues,
 		epics: noEpics,
 		...overrides,
-		// The suite only exercises the timestamp fields, so records are partial.
 	}) as unknown as ActivitySources;
 
 const mr = (createdAt: string | null, mergedAt: string | null = null) => ({ createdAt, mergedAt });
@@ -50,8 +49,6 @@ describe("activityDays", () => {
 	});
 
 	it("excludes days outside the reported year", () => {
-		// A merge request opened in December and merged in January belongs to one
-		// year at each end, not to both at both.
 		const spanning = sources({
 			authoredMergeRequests: {
 				publicMergeRequests: [mr("2025-12-30T10:00:00Z", "2026-01-05T10:00:00Z")],
@@ -79,7 +76,6 @@ describe("activityDays", () => {
 		});
 
 		expect(activeDayCount(busy, 2026)).toBe(1);
-		// Weight accumulates even though the day count does not.
 		expect(activityDays(busy, 2026).get("2026-06-01")).toBe(2 + 2 + 1);
 	});
 

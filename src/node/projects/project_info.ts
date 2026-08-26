@@ -136,7 +136,6 @@ export class ProjectInfo {
 	}
 }
 
-
 export const handleProjectGid = (id: string | number): [string, number] => {
 	if (typeof id === "number") {
 		return [`gid://gitlab/Project/${id}`, id];
@@ -146,8 +145,6 @@ export const handleProjectGid = (id: string | number): [string, number] => {
 		return [id, Number(id.replace("gid://gitlab/Project/", ""))];
 	}
 
-	// `Number("")` and `Number(" ")` are both 0, so a blank string would otherwise
-	// yield a confident-looking gid for project 0. Require a whole number.
 	const parsed = Number(id);
 	if (id.trim() !== "" && Number.isInteger(parsed)) {
 		return [`gid://gitlab/Project/${parsed}`, parsed];
