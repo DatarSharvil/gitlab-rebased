@@ -99,6 +99,32 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 		mrType: "Reviewed" | "Authored" | "Assigned";
 	};
 
+	/**
+	 * Flatten the per-day query responses into one list, keeping the first
+	 * occurrence of each merge request.
+	 *
+	 * The `Set` that used to guard this was created and read but never written to,
+	 * so the filter passed everything through. Day windows do not overlap today,
+	 * which is why nothing was visibly double-counted — but this is the only thing
+	 * between a widened window and every downstream metric counting twice.
+	 */
+	#uniqueMergeRequests(dailyData: GitLabMRs[]): MergeRequest[] {
+		const seen = new Set<string>();
+		const unique: MergeRequest[] = [];
+
+		for (const day of dailyData) {
+			for (const mr of day.user[this.queryType.property].nodes) {
+				if (seen.has(mr.id)) {
+					continue;
+				}
+				seen.add(mr.id);
+				unique.push(mr);
+			}
+		}
+
+		return unique;
+	}
+
 	#groupMRsByProject(mrs: MergeRequest[]): Map<string, string[]> {
 		const mrsByProject = new Map<string, string[]>();
 
@@ -251,10 +277,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 			this.logger.info(`Fetched ${dailyData.length} days of MRs`);
 
 			
-			const deduplicatedMergeRequests = new Set<string>();
-			const combinedMergeRequests = dailyData.flatMap((data) =>
-				data.user[this.queryType.property].nodes.filter((mr) => !deduplicatedMergeRequests.has(mr.id)),
-			);
+			const combinedMergeRequests = this.#uniqueMergeRequests(dailyData);
 
 			
 			const mrsByProject = this.#groupMRsByProject(combinedMergeRequests);
@@ -326,10 +349,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 		mergeRequests: GitLabMRs[];
 		additionalInfo: Map<string, AdditionalMRInfo>;
 	}): Promise<z.infer<typeof mergeRequestsSchema>> {
-		const deduplicatedMergeRequests = new Set<string>();
-		const combinedMergeRequests = data.mergeRequests.flatMap((dailyData) =>
-			dailyData.user[this.queryType.property].nodes.filter((mr) => !deduplicatedMergeRequests.has(mr.id)),
-		);
+		const combinedMergeRequests = this.#uniqueMergeRequests(data.mergeRequests);
 		this.logger.info(`Found ${combinedMergeRequests.length} MRs`);
 
 		const publicMergeRequests: z.infer<typeof publicMergeRequestSchema>[] = [];

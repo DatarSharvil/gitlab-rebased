@@ -7,6 +7,7 @@ import type { z } from "zod";
 import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
 import type { issuesSchema } from "../../node/issues/issue_etl";
 import type { epicsSchema } from "../../node/epics/epics_etl";
+import { activityDays } from "../../utils/activityDays";
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
@@ -25,61 +26,12 @@ const isVisible = ref(false);
 const isDark = ref(false);
 
 // Aggregate all contributions by date
-const contributionData = computed(() => {
-  const dateMap = new Map<string, number>();
-
-  // Add authored MRs (by created date)
-  [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests].forEach(mr => {
-    if (mr.createdAt) {
-      const date = mr.createdAt.split("T")[0];
-      dateMap.set(date, (dateMap.get(date) || 0) + 2);
-    }
-    if (mr.mergedAt) {
-      const date = mr.mergedAt.split("T")[0];
-      dateMap.set(date, (dateMap.get(date) || 0) + 3);
-    }
-  });
-
-  // Add reviewed MRs
-  [...props.reviewedMergeRequests.publicMergeRequests, ...props.reviewedMergeRequests.privateMergeRequests].forEach(mr => {
-    if (mr.createdAt) {
-      const date = mr.createdAt.split("T")[0];
-      dateMap.set(date, (dateMap.get(date) || 0) + 1);
-    }
-  });
-
-  // Add issues
-  [...props.issues.publicIssues, ...props.issues.privateIssues].forEach(issue => {
-    if (issue.createdAt) {
-      const date = issue.createdAt.split("T")[0];
-      dateMap.set(date, (dateMap.get(date) || 0) + 1);
-    }
-    if (issue.closedAt) {
-      const date = issue.closedAt.split("T")[0];
-      dateMap.set(date, (dateMap.get(date) || 0) + 2);
-    }
-  });
-
-  // Add epics (if available)
-  if (props.epics) {
-    [...props.epics.publicEpics, ...props.epics.privateEpics].forEach(epic => {
-      if (epic.createdAt) {
-        const date = epic.createdAt.split("T")[0];
-        dateMap.set(date, (dateMap.get(date) || 0) + 2);
-      }
-      if (epic.closedAt) {
-        const date = epic.closedAt.split("T")[0];
-        dateMap.set(date, (dateMap.get(date) || 0) + 3);
-      }
-    });
-  }
-
-  // Convert to array format expected by vue3-calendar-heatmap
-  return Array.from(dateMap.entries()).map(([date, count]) => ({
+const contributionData = computed(() =>
+  Array.from(activityDays(props, props.gitlabYear).entries()).map(([date, count]) => ({
     date,
     count
-  }));
-});
+  }))
+);
 
 // Calculate stats
 const totalContributions = computed(() => contributionData.value.reduce((sum, d) => sum + d.count, 0));

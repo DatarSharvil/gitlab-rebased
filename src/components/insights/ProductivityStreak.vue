@@ -5,6 +5,7 @@ import type { z } from "zod";
 import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
 import type { issuesSchema } from "../../node/issues/issue_etl";
 import type { epicsSchema } from "../../node/epics/epics_etl";
+import { activityDays, daysInYear } from "../../utils/activityDays";
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
@@ -23,32 +24,7 @@ const animatedStreak = ref(0);
 const animatedCurrent = ref(0);
 
 // Get all active dates
-const activeDates = computed(() => {
-  const dates = new Set<string>();
-
-  [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests].forEach(mr => {
-    if (mr.createdAt) dates.add(mr.createdAt.split("T")[0]);
-    if (mr.mergedAt) dates.add(mr.mergedAt.split("T")[0]);
-  });
-
-  [...props.reviewedMergeRequests.publicMergeRequests, ...props.reviewedMergeRequests.privateMergeRequests].forEach(mr => {
-    if (mr.createdAt) dates.add(mr.createdAt.split("T")[0]);
-  });
-
-  [...props.issues.publicIssues, ...props.issues.privateIssues].forEach(issue => {
-    if (issue.createdAt) dates.add(issue.createdAt.split("T")[0]);
-    if (issue.closedAt) dates.add(issue.closedAt.split("T")[0]);
-  });
-
-  if (props.epics) {
-    [...props.epics.publicEpics, ...props.epics.privateEpics].forEach(epic => {
-      if (epic.createdAt) dates.add(epic.createdAt.split("T")[0]);
-      if (epic.closedAt) dates.add(epic.closedAt.split("T")[0]);
-    });
-  }
-
-  return Array.from(dates).sort();
-});
+const activeDates = computed(() => Array.from(activityDays(props, props.gitlabYear).keys()).sort());
 
 // Calculate longest streak
 const longestStreak = computed(() => {
@@ -129,8 +105,7 @@ const busiestDay = computed(() => {
 // Calculate consistency (percentage of days active in the year)
 const consistency = computed(() => {
   const totalDays = activeDates.value.length;
-  const daysInYear = 365;
-  const percent = Math.round((totalDays / daysInYear) * 100);
+  const percent = Math.round((totalDays / daysInYear(props.gitlabYear)) * 100);
   return { totalDays, percent };
 });
 

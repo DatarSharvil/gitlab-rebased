@@ -15,6 +15,8 @@ import type { mergeRequestsSchema } from "../../node/merge_request/merge_request
 import type { issuesSchema } from "../../node/issues/issue_etl";
 import type { epicsSchema } from "../../node/epics/epics_etl";
 import type { userInfoSchema } from "../../node/user_info/user_etl";
+import { activeDayCount, daysInYear } from "../../utils/activityDays";
+import { mean, mergeRequestDurationsInHours } from "../../utils/mergeRequestDurations";
 import type { userDetailsOutputSchema } from "../../node/user_info/user_details_etl";
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
@@ -110,16 +112,10 @@ const topLanguages = computed(() => {
     .slice(0, 6);
 });
 
-const activeDays = computed(() => {
-  const days = new Set<string>();
-  props.authoredMergeRequests.publicMergeRequests.forEach(mr => {
-    if (mr.mergedAt) days.add(mr.mergedAt.split("T")[0]);
-  });
-  props.reviewedMergeRequests.publicMergeRequests.forEach(mr => {
-    if (mr.mergedAt) days.add(mr.mergedAt.split("T")[0]);
-  });
-  return days.size;
-});
+const activeDays = computed(() => activeDayCount(props, props.gitlabYear));
+const activeDaysPercent = computed(() =>
+  Math.round((activeDays.value / daysInYear(props.gitlabYear)) * 100)
+);
 
 const busiestMonth = computed(() => {
   const monthMap = new Map<string, number>();
@@ -139,12 +135,11 @@ const busiestMonth = computed(() => {
   };
 });
 
-const averageMRCycleTime = computed(() => {
-  const mrs = props.authoredMergeRequests.publicMergeRequests.filter(mr => mr.reviewDurationSeconds > 0);
-  if (mrs.length === 0) return 0;
-  const total = mrs.reduce((sum, mr) => sum + mr.reviewDurationSeconds, 0);
-  return Math.round(total / mrs.length / 3600); // Convert to hours
-});
+// Same population as the Overview panel quotes its median over, so the two
+// figures describe the same merge requests. Private work is included: this is
+// the user own summary, and a duration is an aggregate, not content.
+const mrCycleTimes = computed(() => mergeRequestDurationsInHours(props.authoredMergeRequests));
+const averageMRCycleTime = computed(() => Math.round(mean(mrCycleTimes.value)));
 
 const mostActiveProject = computed(() => {
   const projectMap = new Map<string, number>();
@@ -655,12 +650,12 @@ const extensionToLanguage: Record<string, string> = {
             <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="activeDays">0</div>
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">days this year</p>
             <p class="animate-in mt-6 text-white/70 text-xl">
-              That's {{ Math.round(activeDays / 365 * 100) }}% of the year!
+              That's {{ activeDaysPercent }}% of the year!
             </p>
             <div class="animate-in mt-8 w-full max-w-md h-4 bg-white/20 rounded-full overflow-hidden">
               <div
                 class="h-full bg-white rounded-full transition-all duration-1000"
-                :style="{ width: `${Math.round(activeDays / 365 * 100)}%` }"
+                :style="{ width: `${activeDaysPercent}%` }"
               />
             </div>
           </div>
@@ -842,7 +837,7 @@ const extensionToLanguage: Record<string, string> = {
               From opening to merging ⚡
             </p>
             <p class="animate-in mt-4 text-white/50 text-sm">
-              (Based on {{ props.authoredMergeRequests.publicMergeRequests.filter(mr => mr.reviewDurationSeconds > 0).length }} merged MRs)
+              (Based on {{ mrCycleTimes.length }} merged MRs)
             </p>
           </div>
         </div>

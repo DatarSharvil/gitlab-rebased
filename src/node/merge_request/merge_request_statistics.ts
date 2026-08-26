@@ -89,7 +89,17 @@ export function getMergeRequestStatistics(mr: MergeRequest): z.infer<typeof merg
 	}
 
 	return {
-		reviewDurationSeconds: Math.round((new Date(mr.mergedAt).getTime() - new Date(mr.createdAt).getTime()) / 1000),
+		/**
+		 * Time from opening to merge, in seconds. Zero for a merge request that has
+		 * not merged: `new Date(null).getTime()` is 0, so the arithmetic used to
+		 * return a large negative number that consumers then averaged.
+		 *
+		 * Named "review duration" but measures the full open-to-merge lifetime, so
+		 * treat it as such when presenting it.
+		 */
+		reviewDurationSeconds: mr.mergedAt
+			? Math.round((new Date(mr.mergedAt).getTime() - new Date(mr.createdAt).getTime()) / 1000)
+			: 0,
 		totalLinesAdded,
 		totalLinesDeleted,
 		fileTypeCounts: Array.from(fileCountsMap.entries()).map(([extension, count]) => ({

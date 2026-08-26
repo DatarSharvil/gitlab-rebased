@@ -7,6 +7,7 @@ import { GaugeChart, BarChart } from "echarts/charts";
 import { TitleComponent, TooltipComponent, GridComponent } from "echarts/components";
 import { gsap } from "gsap";
 import type { z } from "zod";
+import { mean, median, mergeRequestDurationsInHours } from "../../utils/mergeRequestDurations";
 import type { mergeRequestsSchema } from "../../node/merge_request/merge_request_etl";
 
 use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
@@ -22,56 +23,48 @@ const containerRef = ref<HTMLElement | null>(null);
 const isDark = ref(false);
 
 // Calculate time to merge for authored MRs
+/**
+ * Time from opening to merge for the user's authored merge requests.
+ *
+ * There used to be a `< 720` hour filter here described as removing outliers. It
+ * was doing something else: silently excluding every merge request that took
+ * over a month, so "MRs merged" under-reported and anyone with long-running work
+ * saw a figure computed on a subset of it. A median needs no outlier protection —
+ * resisting outliers is what a median is — so the cap is gone and the count is
+ * now every merged merge request.
+ */
 const mergeTimeStats = computed(() => {
-  const mergeTimes: number[] = [];
-
-  [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests].forEach(mr => {
-    if (mr.createdAt && mr.mergedAt) {
-      const created = new Date(mr.createdAt).getTime();
-      const merged = new Date(mr.mergedAt).getTime();
-      const hoursToMerge = (merged - created) / (1000 * 60 * 60);
-      if (hoursToMerge > 0 && hoursToMerge < 720) { // Filter outliers (< 30 days)
-        mergeTimes.push(hoursToMerge);
-      }
-    }
-  });
+  const mergeTimes = mergeRequestDurationsInHours(props.authoredMergeRequests);
 
   if (mergeTimes.length === 0) {
     return { avg: 0, median: 0, fastest: 0, slowest: 0, count: 0 };
   }
 
-  mergeTimes.sort((a, b) => a - b);
-  const avg = mergeTimes.reduce((a, b) => a + b, 0) / mergeTimes.length;
-  const median = mergeTimes[Math.floor(mergeTimes.length / 2)];
-  const fastest = mergeTimes[0];
-  const slowest = mergeTimes[mergeTimes.length - 1];
-
-  return { avg, median, fastest, slowest, count: mergeTimes.length };
+  return {
+    avg: mean(mergeTimes),
+    median: median(mergeTimes),
+    fastest: mergeTimes[0],
+    slowest: mergeTimes[mergeTimes.length - 1],
+    count: mergeTimes.length,
+  };
 });
 
 // Calculate review turnaround (time from MR creation to first review)
-const reviewTurnaroundStats = computed(() => {
-  const turnarounds: number[] = [];
-
-  [...props.reviewedMergeRequests.publicMergeRequests, ...props.reviewedMergeRequests.privateMergeRequests].forEach(mr => {
-    if (mr.createdAt) {
-      // Estimate review time as half the time to merge (simplified)
-      const created = new Date(mr.createdAt).getTime();
-      const now = mr.mergedAt ? new Date(mr.mergedAt).getTime() : Date.now();
-      const hoursToReview = (now - created) / (1000 * 60 * 60) / 2;
-      if (hoursToReview > 0 && hoursToReview < 168) { // < 1 week
-        turnarounds.push(hoursToReview);
-      }
-    }
-  });
-
-  if (turnarounds.length === 0) {
-    return { avg: 0, count: 0 };
-  }
-
-  const avg = turnarounds.reduce((a, b) => a + b, 0) / turnarounds.length;
-  return { avg, count: turnarounds.length };
-});
+/**
+ * How many merge requests the user reviewed.
+ *
+ * This panel used to sit next to an "avg review time" figure computed as half
+ * the time from opening to merge, capped at a week, falling back to the current
+ * clock for anything unmerged — so it changed between page loads and bore no
+ * relation to how long a review took. There is no review timestamp in the data
+ * the CLI collects, so the figure has been removed rather than estimated. The
+ * count is real.
+ */
+const reviewsGiven = computed(
+  () =>
+    props.reviewedMergeRequests.publicMergeRequests.length +
+    props.reviewedMergeRequests.privateMergeRequests.length
+);
 
 // Format hours into human readable
 const formatDuration = (hours: number) => {
@@ -272,22 +265,16 @@ onMounted(() => {
     </div>
 
     <!-- Stats row -->
-    <div class="mt-6 grid grid-cols-3 gap-4">
+    <div class="mt-6 grid grid-cols-2 gap-4">
       <div class="text-center p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/40">
         <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400">
           {{ mergeTimeStats.count }}
         </div>
         <div class="text-xs text-neutral-500 dark:text-neutral-400">MRs merged</div>
       </div>
-      <div class="text-center p-3 rounded-lg bg-indigo-50 dark:bg-indigo-900/40">
-        <div class="text-lg font-bold text-indigo-600 dark:text-indigo-400">
-          {{ formatDuration(reviewTurnaroundStats.avg) }}
-        </div>
-        <div class="text-xs text-neutral-500 dark:text-neutral-400">avg review time</div>
-      </div>
       <div class="text-center p-3 rounded-lg bg-orange-50 dark:bg-orange-900/40">
         <div class="text-lg font-bold text-orange-600 dark:text-orange-400">
-          {{ reviewTurnaroundStats.count }}
+          {{ reviewsGiven }}
         </div>
         <div class="text-xs text-neutral-500 dark:text-neutral-400">reviews given</div>
       </div>
