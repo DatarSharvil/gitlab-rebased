@@ -12,8 +12,14 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
  * not: one excluded private work and applied no cap, the other included private
  * work and silently dropped anything over 30 days.
  *
- * A merge request that has not merged has no duration and is absent, rather than
- * contributing a zero that would drag an average down.
+ * A merge request that has not merged has no duration and is absent — that is
+ * the only exclusion. One merged in the same instant it was opened has a
+ * duration of zero, which is a real answer and is included; dropping it would
+ * understate the count and pull the mean up, which is the mistake the removed
+ * 30-day cap was making at the other end of the range.
+ *
+ * A negative duration would mean the API reported a merge before the opening it
+ * belongs to. There is nothing sensible to do with that, so it is excluded.
  */
 export const mergeRequestDurationsInHours = (mergeRequests: MergeRequests): number[] => {
 	const durations: number[] = [];
@@ -23,7 +29,7 @@ export const mergeRequestDurationsInHours = (mergeRequests: MergeRequests): numb
 			continue;
 		}
 		const hours = (new Date(mr.mergedAt).getTime() - new Date(mr.createdAt).getTime()) / (1000 * 60 * 60);
-		if (hours > 0) {
+		if (hours >= 0) {
 			durations.push(hours);
 		}
 	}

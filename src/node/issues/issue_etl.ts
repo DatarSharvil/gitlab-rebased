@@ -115,9 +115,14 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 		// Bound both ends. With only a lower bound, a report generated for an
 		// earlier year pulled in every issue created since — so the year in the
 		// title and the year in the numbers disagreed.
+		//
+		// Full timestamps, not bare dates. `createdBefore` compares against an
+		// instant, and a bare "2026-12-31" is midnight — which would have excluded
+		// almost everything created on the last day of the year, reintroducing the
+		// off-by-one this change exists to remove.
 		const year = Number(this.config.year);
-		const startDate = new Date(Date.UTC(year, 0, 1)).toISOString().split("T")[0];
-		const endDate = new Date(Date.UTC(year, 11, 31)).toISOString().split("T")[0];
+		const startDate = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0)).toISOString();
+		const endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999)).toISOString();
 
 		while (hasNextPage) {
 			const response: GitLabIssues = await this.client.fetchGql<GitLabIssues>(query, {

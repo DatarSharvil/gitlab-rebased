@@ -37,6 +37,20 @@ describe("mergeRequestDurationsInHours", () => {
 		expect(durations).toEqual([]);
 	});
 
+	it("keeps a merge request merged in the same instant it was opened", () => {
+		// Zero is a real duration. Dropping it would understate the count and pull
+		// the mean up — the same mistake the removed 30-day cap made at the far end.
+		const durations = mergeRequestDurationsInHours(set([mr("2026-03-01T00:00:00Z", "2026-03-01T00:00:00Z")]));
+
+		expect(durations).toEqual([0]);
+	});
+
+	it("omits a merge recorded before the opening it belongs to", () => {
+		const durations = mergeRequestDurationsInHours(set([mr("2026-03-02T00:00:00Z", "2026-03-01T00:00:00Z")]));
+
+		expect(durations).toEqual([]);
+	});
+
 	it("returns durations in ascending order", () => {
 		const durations = mergeRequestDurationsInHours(
 			set([
