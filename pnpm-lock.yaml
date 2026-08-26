@@ -59,9 +59,6 @@ importers:
       gsap:
         specifier: ^3.15.0
         version: 3.15.0
-      lodash:
-        specifier: ^4.18.1
-        version: 4.18.1
       marked:
         specifier: 17.0.1
         version: 17.0.1
@@ -93,8 +90,8 @@ importers:
         specifier: ^3.5.0
         version: 3.5.0
       vue3-apexcharts:
-        specifier: ^1.11.1
-        version: 1.11.1(apexcharts@5.3.6)(vue@3.5.41(typescript@5.9.3))
+        specifier: 1.10.0
+        version: 1.10.0(apexcharts@5.3.6)(vue@3.5.41(typescript@5.9.3))
       vue3-calendar-heatmap:
         specifier: ^2.0.5
         version: 2.0.5(tippy.js@6.3.7)(vue@3.5.41(typescript@5.9.3))
@@ -141,9 +138,6 @@ importers:
       '@storybook/vue3-vite':
         specifier: 10.0.8
         version: 10.0.8(esbuild@0.28.2)(rollup@4.63.0)(storybook@10.0.8(@testing-library/dom@10.4.0)(prettier@2.8.8)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vite@7.2.4(@types/node@24.13.3)(jiti@2.7.0)(less@4.2.1)(lightningcss@1.32.0)(terser@5.37.0)(tsx@4.23.12)(yaml@2.6.1)))(vite@7.2.4(@types/node@24.13.3)(jiti@2.7.0)(less@4.2.1)(lightningcss@1.32.0)(terser@5.37.0)(tsx@4.23.12)(yaml@2.6.1))(vue@3.5.41(typescript@5.9.3))
-      '@types/lodash':
-        specifier: ^4.17.25
-        version: 4.17.25
       '@types/node':
         specifier: ^24.13.3
         version: 24.13.3
@@ -1666,9 +1660,6 @@ packages:
 
   '@types/hast@3.0.5':
     resolution: {integrity: sha512-rp/ezSWaD1m44dPKICGhiskI13nVr7qTloFwDa/IYkhhf5nzwP+zIQcIJh3WIFSBOy/H1PzB40jPjMDksN4F+g==}
-
-  '@types/lodash@4.17.25':
-    resolution: {integrity: sha512-+K1NIO8I+F9/wNulfVvu23QYd0Pe9/OCqRrim4NoYIf1VoEDL90Ve4ClzpyqBLc7NpGGWRvYNCKZ1BE/Jpf8dQ==}
 
   '@types/mdast@4.0.4':
     resolution: {integrity: sha512-kGaNbPh1k7AFzgpud/gMdvIm5xuECykRR+JnWKQno9TAXVa6WIVCGTPvYGekIDL4uwCZQSYbUxNBSb1aUo79oA==}
@@ -4037,10 +4028,10 @@ packages:
     peerDependencies:
       typescript: '>=5.0.0'
 
-  vue3-apexcharts@1.11.1:
-    resolution: {integrity: sha512-MbN3vg8bMG19wc0Lm1HkeQvODgLm56DgpIxtNUO0xpf/JCzYWVGE4jzXp2JISzy2s3Kul1yOxNQUYsLvKQ5L9g==}
+  vue3-apexcharts@1.10.0:
+    resolution: {integrity: sha512-sBma2In4rU5n/JBrv8KVb8if+IoY019Dse2yRDD/eRU1WGZHK07zuy9erefKzbJ7T3wP9+Jsy9bH6Vdjy85HZg==}
     peerDependencies:
-      apexcharts: '>=5.10.0'
+      apexcharts: '>=4.0.0'
       vue: '>=3.0.0'
 
   vue3-calendar-heatmap@2.0.5:
@@ -5424,8 +5415,6 @@ snapshots:
   '@types/hast@3.0.5':
     dependencies:
       '@types/unist': 3.0.3
-
-  '@types/lodash@4.17.25': {}
 
   '@types/mdast@4.0.4':
     dependencies:
@@ -8223,7 +8212,7 @@ snapshots:
       '@vue/language-core': 3.1.5(typescript@5.9.3)
       typescript: 5.9.3
 
-  vue3-apexcharts@1.11.1(apexcharts@5.3.6)(vue@3.5.41(typescript@5.9.3)):
+  vue3-apexcharts@1.10.0(apexcharts@5.3.6)(vue@3.5.41(typescript@5.9.3)):
     dependencies:
       apexcharts: 5.3.6
       vue: 3.5.41(typescript@5.9.3)
