@@ -112,13 +112,19 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 		let cursor: string | null = null;
 		const query = type === "Authored" ? issueAuthoredQuery : issueAssignedQuery;
 
-		const startDate = new Date(this.config.year).toISOString().split("T")[0]
+		// Bound both ends. With only a lower bound, a report generated for an
+		// earlier year pulled in every issue created since — so the year in the
+		// title and the year in the numbers disagreed.
+		const year = Number(this.config.year);
+		const startDate = new Date(Date.UTC(year, 0, 1)).toISOString().split("T")[0];
+		const endDate = new Date(Date.UTC(year, 11, 31)).toISOString().split("T")[0];
 
 		while (hasNextPage) {
 			const response: GitLabIssues = await this.client.fetchGql<GitLabIssues>(query, {
 				username: this.config.username,
 				after: cursor,
 				startDate,
+				endDate,
 			});
 
 			for (const issue of response.issues.nodes) {

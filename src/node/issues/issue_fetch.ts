@@ -1,12 +1,13 @@
 import { gql } from "graphql-request";
 
 export const issueAuthoredQuery = gql`
-  query IssuesAsAuthor($username: String!, $after: String, $startDate: Time!) {
+  query IssuesAsAuthor($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
     issues(
       authorUsername: $username,
       first: 100,
       after: $after,
       createdAfter: $startDate,
+      createdBefore: $endDate,
       updatedAfter: $startDate
     ) {
       pageInfo {
@@ -59,12 +60,13 @@ export const issueAuthoredQuery = gql`
 `;
 
 export const issueAssignedQuery = gql`
-  query IssuesAsAssignee($username: String!, $after: String, $startDate: Time!) {
+  query IssuesAsAssignee($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
     issues(
       assigneeUsernames: [$username],
       first: 100,
       after: $after,
       createdAfter: $startDate,
+      createdBefore: $endDate,
       updatedAfter: $startDate
     ) {
       pageInfo {
