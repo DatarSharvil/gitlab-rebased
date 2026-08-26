@@ -1,10 +1,33 @@
 image: node:24-alpine
-pages:
+stages:
+- verify
+- test
+.node:
   before_script:
   - corepack enable
   - corepack prepare pnpm@10.23.0 --activate
   - pnpm config set store-dir .pnpm-store
   - pnpm install
+  cache:
+    key:
+      files:
+      - pnpm-lock.yaml
+    paths:
+    - ".pnpm-store"
+# Runs before `pages`, so output is never published from a commit that fails it.
+# Needs no token and no API access: it reads nothing outside src/.
+unit-tests:
+  extends: ".node"
+  stage: verify
+  script:
+  - pnpm compile:cli
+  - pnpm test
+  rules:
+  - if: "$CI_PIPELINE_SOURCE == \"merge_request_event\""
+  - if: "$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH"
+pages:
+  extends: ".node"
+  stage: test
   script:
   - pnpm compile:cli
   - pnpm cli:run -u ${GITLAB_USERNAME:-$GITLAB_USER_LOGIN} -y ${GITLAB_YEAR:-''}
@@ -15,12 +38,6 @@ pages:
   - echo "final assets located at public/"
   - ls -la public/**/
   - 'echo -e "\033[1;32m✨ Your GitLab Wrapped is available at: https://$CI_PROJECT_NAMESPACE.gitlab.io/$CI_PROJECT_NAME\033[0m"'
-  cache:
-    key:
-      files:
-      - pnpm-lock.yaml
-    paths:
-    - ".pnpm-store"
   artifacts:
     paths:
     - public/**/*
@@ -35,8 +52,6 @@ pages:
   - if: "$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH"
   variables:
     GITLAB_TOKEN: "$GITLAB_ACCESS_TOKEN"
-stages:
-- test
 sast:
   stage: test
 include:

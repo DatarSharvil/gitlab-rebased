@@ -1,0 +1,77 @@
+# Context
+
+Vocabulary for working on GitLab Rebased. These words appear in schemas, commit
+messages, decision records and review comments, and they mean one thing each.
+
+## What the tool is
+
+GitLab Rebased builds a personal year-in-review from a GitLab user's activity.
+Users **fork** the project, set CI/CD variables, and run a pipeline: a Node CLI
+queries the GitLab API, Astro builds a static site, GitLab Pages serves it.
+
+The fork-and-run model is load-bearing. A change that only works inside
+`gitlab-org` breaks every user, and a pipeline running in someone else's
+namespace is the product rather than a detail of how it is shipped.
+
+## Publishing vocabulary
+
+The CLI reads with a token that can see more than the internet can, and writes
+files that get published. These five words separate what may be written from what
+may not.
+
+**Raw fact** — a field taken directly from a GitLab API response, such as
+`confidential` or `projectVisibility`. No CLI flag or local computation stands
+between the API and its value. Public schemas assert over raw facts.
+
+**Verdict** — a computed privacy classification, such as the `isPrivate` returned
+by `isIssuePrivate`. A verdict is derived, so it is the kind of thing that can be
+derived differently. It is never the only thing a public schema asserts.
+
+**Private aggregate** — a scalar derived from work the user can see but must not
+publish: a count, a duration, a total. Private aggregates are a feature, not a
+leak. They are the reason a token with private read access earns its keep, and
+roughly thirty component call sites deliberately merge the public and private
+buckets to compute them.
+
+**Private content** — a string or an identity originating in non-public work: a
+title, a description, a URL, a milestone name, a collaborator's username. Never
+published, regardless of any client-side toggle. The distinction from a private
+aggregate is the whole game: *a private record's statistics are scalars; a public
+record's are itemised.*
+
+```
+private:  commentCount: z.number()          // an aggregate
+public:   commentCounts: [{author, count}]  // itemised content
+```
+
+**Publishable** — satisfies the invariant:
+
+> A record in a public bucket carries no field whose raw API value indicates
+> restricted visibility, and no field sourced from an object whose visibility was
+> never checked.
+
+## Two consequences people get wrong
+
+**"Not rendered" is not "not published."** Astro passes props to `client:only`
+islands as serialised attributes in the HTML. A field guarded in a template is
+still in the page for anyone reading source. The only field that is not exposed
+is the field that was never written.
+
+**A CI job log is published too.** Job logs on a public project are readable by
+anyone who can read the project, and this tool is designed to be forked into one.
+Interpolating a project or group path into a log line publishes it. `logger.safe`
+exists for this: it is withheld entirely under CI.
+
+## Build and verify
+
+```
+pnpm compile:cli    # tsc over src/node
+pnpm test           # vitest — the publishability invariant suites live here
+pnpm lint:fix       # biome
+pnpm compile:vue    # vue-tsc
+pnpm astro:build
+```
+
+Run them in that order; CI runs the same commands. `compile:vue` and
+`astro:build` read `tmp/*.json`, which the CLI produces, so they need a CLI run
+(or fabricated fixtures) before they will resolve their imports.

@@ -58,8 +58,18 @@ const baseEpicSchema = z
 	})
 	.extend({ ...epicStatisticsSchema.shape });
 
+/**
+ * A published epic.
+ *
+ * `private`, `confidential` and `groupVisibility` are the enforcement, not the
+ * payload: raw API facts narrowed to literals, so a record that is not
+ * publishable cannot be built here without the compiler refusing it.
+ */
 export const publicEpicSchema = baseEpicSchema
 	.extend({
+		private: z.literal(false),
+		confidential: z.literal(false),
+		groupVisibility: z.literal("public"),
 		id: z.string(),
 		iid: z.string(),
 		title: z.string(),
@@ -67,15 +77,22 @@ export const publicEpicSchema = baseEpicSchema
 		webUrl: z.string(),
 		groupId: z.string(),
 		groupFullPath: z.string(),
-		groupVisibility: z.literal("public"),
 		authorUsername: z.string(),
 		participantUsernames: z.array(z.string()),
+		/**
+		 * Ancestor epics are foreign objects with no verdict of their own, so
+		 * nothing here can vouch for their titles or URLs. Only the id survives —
+		 * the network graph needs it to draw the parent edge.
+		 */
 		ancestors: z.array(
-			z.object({
-				id: z.string(),
-				webUrl: z.string(),
-				title: z.string(),
-			}),
+			z
+				.object({
+					id: z.string(),
+				})
+				// .strict() does not recurse, so the nested object needs its own. Without
+				// it Zod would quietly strip a stray ancestor title instead of failing
+				// the run, and a processor bug would go unnoticed.
+				.strict(),
 		),
 		labels: z.array(z.string()),
 	})
@@ -111,7 +128,7 @@ function getEpicStatistics(epic: Epic) {
 	};
 }
 
-type EpicWithType = Epic & {
+export type EpicWithType = Epic & {
 	epicType: "Authored" | "Assigned";
 };
 
@@ -237,42 +254,61 @@ export class EpicETLProcessor extends ETLProcessor<
         continue;
       }
 			const { isPrivate, reason } = await this.#isEpicPrivate(epic);
-			if (isPrivate) {
-				this.logger.safe(`Marking epic ${epic.id} as private: ${reason}`);
-			}
 			const epicStats = getEpicStatistics(epic);
-			const baseProperties = {
+
+			/** Everything both buckets carry: counts and dates, never content. */
+			const sharedProperties = {
 				epicTypes: epic.epicTypes,
 				id: epic.id,
 				groupId: epic.group.id,
-				private: isPrivate,
 				createdAt: epic.createdAt,
 				updatedAt: epic.updatedAt,
 				closedAt: epic.closedAt,
 				state: epic.state,
-				confidential: epic.confidential,
 				...epicStats,
-			} satisfies z.infer<typeof baseEpicSchema>;
+			};
+
+			const redact = () =>
+				privateEpics.push({
+					...sharedProperties,
+					private: true,
+					confidential: epic.confidential,
+				} satisfies z.infer<typeof privateEpicSchema>);
 
 			if (isPrivate) {
-				privateEpics.push(baseProperties);
-			} else {
-				publicEpics.push({
-					...baseProperties,
-					id: epic.id,
-					iid: epic.iid,
-					title: epic.title,
-					description: epic.description,
-					webUrl: epic.webUrl,
-					groupId: epic.group.id,
-					groupFullPath: epic.group.fullPath,
-					groupVisibility: epic.group.visibility,
-					authorUsername: epic.author.username,
-					participantUsernames: epic.participants.nodes.map((participant) => participant.username),
-					ancestors: epic.ancestors.nodes,
-					labels: epic.labels?.nodes.map((label) => label.title) ?? [],
-				} as z.infer<typeof publicEpicSchema>);
+				this.logger.safe(`Marking epic ${epic.id} as private: ${reason}`);
+				redact();
+				continue;
 			}
+
+			/**
+			 * The classifier said publishable. These guards read the same raw facts
+			 * back off the API response, which is what lets the compiler agree, and
+			 * they fail closed if the classifier and the raw facts ever disagree.
+			 */
+			if (epic.confidential || epic.group.visibility !== "public") {
+				this.logger.safe(`Marking epic ${epic.id} as private: raw visibility facts`);
+				redact();
+				continue;
+			}
+
+			publicEpics.push({
+				...sharedProperties,
+				private: isPrivate,
+				confidential: epic.confidential,
+				id: epic.id,
+				iid: epic.iid,
+				title: epic.title,
+				description: epic.description,
+				webUrl: epic.webUrl,
+				groupId: epic.group.id,
+				groupFullPath: epic.group.fullPath,
+				groupVisibility: epic.group.visibility,
+				authorUsername: epic.author.username,
+				participantUsernames: epic.participants.nodes.map((participant) => participant.username),
+				ancestors: epic.ancestors.nodes.map((ancestor) => ({ id: ancestor.id })),
+				labels: epic.labels?.nodes.map((label) => label.title) ?? [],
+			});
 		}
 
 		return {
@@ -358,18 +394,14 @@ export class EpicETLProcessor extends ETLProcessor<
 	}
 
 	async #isEpicPrivate(epic: Epic): Promise<{ isPrivate: boolean; reason: string }> {
-    const { isPrivate, reason } = await isEpicPrivate({
-      epicGroupId: epic.group.id,
-      epicConfidential: epic.confidential,
-    }, this.groupInfoClient);
-
-    if (this.config.unsafeMode) {
-      this.logger.warning(`UNSAFE MODE IS ENABLED. MARKED EPIC ${epic.id} AS PUBLIC`);
-      return { isPrivate: false, reason: "unsafe mode" };
-    }
-
-    return { isPrivate, reason };
-  }
+		return isEpicPrivate(
+			{
+				epicGroupId: epic.group.id,
+				epicConfidential: epic.confidential,
+			},
+			this.groupInfoClient,
+		);
+	}
 }
 
 
@@ -385,7 +417,9 @@ export const isEpicPrivate = async (
 	groupInfoClient: GroupInfoClient,
 ) => {
   if (epic.epicConfidential) return { isPrivate: true, reason: "confidential" };
-  if (!epic.epicGroupId) return { isPrivate: false, reason: "No group" };
+  // No group means no visibility to check, so there is nothing to clear the epic
+  // for publication. Fail closed, matching isIssuePrivate's "No project" branch.
+  if (!epic.epicGroupId) return { isPrivate: true, reason: "No group" };
   const groupVisibility = await groupInfoClient.isGroupVisible(epic.epicGroupId, "gid");
   if (!groupVisibility.isVisible) {
     return { isPrivate: true, reason: "group visibility" };

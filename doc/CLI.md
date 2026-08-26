@@ -22,7 +22,6 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <
 - `-y, --year`: Year to fetch stats for (defaults to current year)
 - `-i, --instance`: GitLab instance URL (defaults to https://gitlab.com)
 - `-o, --output`: Output path for stats JSON (defaults to "tmp")
-- `--unsafeMode`: Skips data validation (defaults to false)
 
 ### Token Requirements
 - The GitLab API token requires the following permissions:
@@ -178,7 +177,7 @@ This is so that the API calls are made as the **public** user, *and not the user
 
 ### Handling Access Levels
 
-For Data Summarization, we separate the data into public and private. Public is data that is accessible to the internet, and private can be both internal/members only/confidential/etc.
+For Data Summarization, we separate the data into public and private. Public is data that is accessible to the internet, and private can be both internal/members only/confidential/etc. Private records are reduced to aggregates — counts, durations, dates — before anything is written. Note that the site's `includePrivate` toggle controls what is *displayed*, not what is published.
 
 The Wrapped CLI tries to handle data access levels as closely and best as possible according to the following documentation:
 
@@ -216,6 +215,7 @@ Additionally, we validate the following:
 
 Merge Requests use both the [Group Validation](#group-validation) and [Project Validation](#project-validation) logic.
 Additionally, we validate the following:
-- The MR is not confidential
 - The `merge_requests_access_level` is set to `enabled`
+
+Merge request confidentiality is **not** checked: the field is not requested from the API, so an MR relies on its project and group settings alone.
 
