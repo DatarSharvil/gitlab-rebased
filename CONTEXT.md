@@ -36,8 +36,8 @@ buckets to compute them.
 **Private content** — a string or an identity originating in non-public work: a
 title, a description, a URL, a milestone name, a collaborator's username. Never
 published, regardless of any client-side toggle. The distinction from a private
-aggregate is the whole game: *a private record's statistics are scalars; a public
-record's are itemised.*
+aggregate is the whole game: _a private record's statistics are scalars; a public
+record's are itemised._
 
 ```
 private:  commentCount: z.number()          // an aggregate

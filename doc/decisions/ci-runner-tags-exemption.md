@@ -12,11 +12,11 @@ CI configuration:
 
 ```yaml
 include:
-  - template: 'Workflows/MergeRequest-Pipelines.gitlab-ci.yml'
+    - template: "Workflows/MergeRequest-Pipelines.gitlab-ci.yml"
 
 default:
-  tags:
-    - gitlab-org
+    tags:
+        - gitlab-org
 ```
 
 The `gitlab-org` tag selects GitLab's internal cost-optimised runners.

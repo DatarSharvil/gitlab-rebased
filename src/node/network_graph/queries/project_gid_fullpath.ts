@@ -1,21 +1,21 @@
 export type ProjectGidFullpathQuery = {
-  projectGids: string[];
+    projectGids: string[];
 };
 
 export type ProjectGidFullpathQueryResponse = {
-  projects: {
-    nodes: {
-      id: string;
-      visibility: "public" | "private";
-      fullPath: string;
-      name: string;
-      group?: {
-        fullPath: string;
-        id: string;
-        visibility: "public" | "private";
-      };
-    }[];
-  };
+    projects: {
+        nodes: {
+            id: string;
+            visibility: "public" | "private";
+            fullPath: string;
+            name: string;
+            group?: {
+                fullPath: string;
+                id: string;
+                visibility: "public" | "private";
+            };
+        }[];
+    };
 };
 
 export const projectGidFullpathQuery = `

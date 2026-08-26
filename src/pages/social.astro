@@ -1,95 +1,91 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import GitLabSocialNetwork from "../components/graphs/GitLabSocialNetwork.vue";
-import GitLabStarredProjectsNetwork from "../components/graphs/GitLabStarredProjectsNetwork.vue";
-import GitLabMRCollaborators from "../components/graphs/GitLabMRCollaborators.vue";
-import GitLabMRReviewCollaborations from "../components/graphs/GitLabMRReviewCollaborations.vue";
+import type { z } from "zod";
 import assignMergeRequests from "../../tmp/assigned_merge_requests.json";
 import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
-import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
 import epics from "../../tmp/epics.json";
 import issues from "../../tmp/issues.json";
-import type { z } from "zod";
-import type { mergeRequestsSchema } from "../node/merge_request/merge_request_etl";
+import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
+import userDetails from "../../tmp/user_details.json";
+import Footer from "../components/Footer.astro";
+import GitLabMRCollaborators from "../components/graphs/GitLabMRCollaborators.vue";
+import GitLabMRReviewCollaborations from "../components/graphs/GitLabMRReviewCollaborations.vue";
+import GitLabSocialNetwork from "../components/graphs/GitLabSocialNetwork.vue";
+import GitLabStarredProjectsNetwork from "../components/graphs/GitLabStarredProjectsNetwork.vue";
+import NavBar from "../components/NavBar.astro";
+import Layout from "../layouts/Layout.astro";
 import type { epicsSchema } from "../node/epics/epics_etl";
 import type { issuesSchema } from "../node/issues/issue_etl";
-import NavBar from "../components/NavBar.astro";
-import Footer from "../components/Footer.astro";
+import type { mergeRequestsSchema } from "../node/merge_request/merge_request_etl";
 import type { userDetailsOutputSchema } from "../node/user_info/user_details_etl";
-import userDetails from "../../tmp/user_details.json";
 ---
 
 <Layout>
-  <div id="container" class="min-h-screen">
-    <NavBar currentPage="/social" />
+    <div id="container" class="min-h-screen">
+        <NavBar currentPage="/social" />
 
-    <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
-      <!-- Page Header -->
-      <header class="mb-8">
-        <div class="flex items-center gap-3 mb-2">
-          <div class="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-            <svg class="w-6 h-6 text-purple-600 dark:text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-          </div>
-          <h1 class="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white">
-            Social & Collaboration
-          </h1>
-        </div>
-        <p class="text-neutral-600 dark:text-neutral-400 max-w-2xl">
-          Explore your collaboration network, see who you've worked with, and discover your social footprint across GitLab.
-        </p>
-      </header>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <GitLabSocialNetwork
-          client:only="vue"
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          assignedMergeRequests={assignMergeRequests as z.infer<
-            typeof mergeRequestsSchema
-          >}
-          authoredMergeRequests={authoredMergeRequests as z.infer<
-            typeof mergeRequestsSchema
-          >}
-          reviewedMergeRequests={reviewedMergeRequests as z.infer<
-            typeof mergeRequestsSchema
-          >}
-          epics={epics as z.infer<typeof epicsSchema>}
-          issues={issues as z.infer<typeof issuesSchema>}
-          userDetails={userDetails as z.infer<typeof userDetailsOutputSchema>}
-        />
-        <GitLabStarredProjectsNetwork
-          client:only="vue"
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          userDetails={userDetails as z.infer<typeof userDetailsOutputSchema>}
-        />
-        <GitLabMRCollaborators
-          client:only="vue"
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          assignedMergeRequests={assignMergeRequests as z.infer<
-            typeof mergeRequestsSchema
-          >}
-          authoredMergeRequests={authoredMergeRequests as z.infer<
-            typeof mergeRequestsSchema
-          >}
-          reviewedMergeRequests={reviewedMergeRequests as z.infer<
-            typeof mergeRequestsSchema
-          >}
-          userDetails={userDetails as z.infer<typeof userDetailsOutputSchema>}
-        />
-        <GitLabMRReviewCollaborations
-          client:only="vue"
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          reviewedMergeRequests={reviewedMergeRequests as z.infer<
-            typeof mergeRequestsSchema
-          >}
-        />
-      </div>
-    </main>
+        <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
+            <!-- Page Header -->
+            <header class="mb-8">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                        <svg
+                            class="w-6 h-6 text-purple-600 dark:text-purple-400"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                            ></path>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white">
+                        Social & Collaboration
+                    </h1>
+                </div>
+                <p class="text-neutral-600 dark:text-neutral-400 max-w-2xl">
+                    Explore your collaboration network, see who you've worked with, and discover your social footprint
+                    across GitLab.
+                </p>
+            </header>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <GitLabSocialNetwork
+                    client:only="vue"
+                    currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+                    instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+                    assignedMergeRequests={assignMergeRequests as z.infer<typeof mergeRequestsSchema>}
+                    authoredMergeRequests={authoredMergeRequests as z.infer<typeof mergeRequestsSchema>}
+                    reviewedMergeRequests={reviewedMergeRequests as z.infer<typeof mergeRequestsSchema>}
+                    epics={epics as z.infer<typeof epicsSchema>}
+                    issues={issues as z.infer<typeof issuesSchema>}
+                    userDetails={userDetails as z.infer<typeof userDetailsOutputSchema>}
+                />
+                <GitLabStarredProjectsNetwork
+                    client:only="vue"
+                    currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+                    userDetails={userDetails as z.infer<typeof userDetailsOutputSchema>}
+                />
+                <GitLabMRCollaborators
+                    client:only="vue"
+                    currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+                    instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+                    assignedMergeRequests={assignMergeRequests as z.infer<typeof mergeRequestsSchema>}
+                    authoredMergeRequests={authoredMergeRequests as z.infer<typeof mergeRequestsSchema>}
+                    reviewedMergeRequests={reviewedMergeRequests as z.infer<typeof mergeRequestsSchema>}
+                    userDetails={userDetails as z.infer<typeof userDetailsOutputSchema>}
+                />
+                <GitLabMRReviewCollaborations
+                    client:only="vue"
+                    currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+                    instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+                    reviewedMergeRequests={reviewedMergeRequests as z.infer<typeof mergeRequestsSchema>}
+                />
+            </div>
+        </main>
 
-    <Footer />
-  </div>
+        <Footer />
+    </div>
 </Layout>
-

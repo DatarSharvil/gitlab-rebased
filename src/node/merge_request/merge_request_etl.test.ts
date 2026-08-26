@@ -1,178 +1,174 @@
 import { describe, expect, it, vi } from "vitest";
 import type { z } from "zod";
 import { collectStrings, permissiveDependencies } from "../testing/etl_harness";
-import {
-	MergeRequestETLProcessor,
-	type mergeRequestsSchema,
-	publicMergeRequestSchema,
-} from "./merge_request_etl";
+import { MergeRequestETLProcessor, type mergeRequestsSchema, publicMergeRequestSchema } from "./merge_request_etl";
 import type { AdditionalMRInfo, GitLabMRs, MergeRequest } from "./merge_request_fetch";
 
 class TestableMergeRequestETLProcessor extends MergeRequestETLProcessor {
-	protected get queryType() {
-		return { query: "", property: "authoredMergeRequests", mrType: "Authored" as const };
-	}
+    protected get queryType() {
+        return { query: "", property: "authoredMergeRequests", mrType: "Authored" as const };
+    }
 
-	runTransform(data: { mergeRequests: GitLabMRs[]; additionalInfo: Map<string, AdditionalMRInfo> }) {
-		return this.transform(data);
-	}
+    runTransform(data: { mergeRequests: GitLabMRs[]; additionalInfo: Map<string, AdditionalMRInfo> }) {
+        return this.transform(data);
+    }
 }
 
 const aMergeRequest = (overrides: Partial<MergeRequest> = {}): MergeRequest => ({
-	id: "gid://gitlab/MergeRequest/100",
-	iid: "1",
-	title: "An ordinary merge request title",
-	webUrl: "https://gitlab.example.com/open-group/open-project/-/merge_requests/1",
-	state: "merged",
-	createdAt: "2026-03-01T00:00:00Z",
-	mergedAt: "2026-03-02T00:00:00Z",
-	diffStats: [],
-	project: {
-		name: "Open Project",
-		visibility: "public",
-		fullPath: "open-group/open-project",
-		id: "gid://gitlab/Project/1",
-	},
-	author: { username: "author" },
-	reviewers: { nodes: [] },
-	notes: { nodes: [] },
-	commits: { nodes: [] },
-	pipelines: { nodes: [] },
-	...overrides,
+    id: "gid://gitlab/MergeRequest/100",
+    iid: "1",
+    title: "An ordinary merge request title",
+    webUrl: "https://gitlab.example.com/open-group/open-project/-/merge_requests/1",
+    state: "merged",
+    createdAt: "2026-03-01T00:00:00Z",
+    mergedAt: "2026-03-02T00:00:00Z",
+    diffStats: [],
+    project: {
+        name: "Open Project",
+        visibility: "public",
+        fullPath: "open-group/open-project",
+        id: "gid://gitlab/Project/1",
+    },
+    author: { username: "author" },
+    reviewers: { nodes: [] },
+    notes: { nodes: [] },
+    commits: { nodes: [] },
+    pipelines: { nodes: [] },
+    ...overrides,
 });
 
 const aPublishedPublicMergeRequest = (): z.infer<typeof publicMergeRequestSchema> => ({
-	mrType: "Authored",
-	mrId: "gid://gitlab/MergeRequest/100",
-	projectId: "gid://gitlab/Project/1",
-	private: false,
-	createdAt: "2026-03-01T00:00:00Z",
-	mergedAt: "2026-03-02T00:00:00Z",
-	milestone: null,
-	reviewDurationSeconds: 0,
-	totalLinesAdded: 0,
-	totalLinesDeleted: 0,
-	fileTypeCounts: [],
-	commentCounts: [],
-	commitCounts: [],
-	pipelineCount: 0,
-	jobCount: 0,
-	pipelineDuration: 0,
-	pipelineCoverage: 0,
-	jobDuration: 0,
-	jobStatusCounts: [],
-	id: "gid://gitlab/MergeRequest/100",
-	iid: "1",
-	title: "An ordinary merge request title",
-	webUrl: "https://gitlab.example.com/open-group/open-project/-/merge_requests/1",
-	state: "merged",
-	projectName: "Open Project",
-	projectFullPath: "open-group/open-project",
-	projectGroupId: null,
-	projectGroupFullPath: null,
-	diffStats: [],
-	authorUsername: "author",
-	reviewerUsernames: [],
-	labels: [],
+    mrType: "Authored",
+    mrId: "gid://gitlab/MergeRequest/100",
+    projectId: "gid://gitlab/Project/1",
+    private: false,
+    createdAt: "2026-03-01T00:00:00Z",
+    mergedAt: "2026-03-02T00:00:00Z",
+    milestone: null,
+    reviewDurationSeconds: 0,
+    totalLinesAdded: 0,
+    totalLinesDeleted: 0,
+    fileTypeCounts: [],
+    commentCounts: [],
+    commitCounts: [],
+    pipelineCount: 0,
+    jobCount: 0,
+    pipelineDuration: 0,
+    pipelineCoverage: 0,
+    jobDuration: 0,
+    jobStatusCounts: [],
+    id: "gid://gitlab/MergeRequest/100",
+    iid: "1",
+    title: "An ordinary merge request title",
+    webUrl: "https://gitlab.example.com/open-group/open-project/-/merge_requests/1",
+    state: "merged",
+    projectName: "Open Project",
+    projectFullPath: "open-group/open-project",
+    projectGroupId: null,
+    projectGroupFullPath: null,
+    diffStats: [],
+    authorUsername: "author",
+    reviewerUsernames: [],
+    labels: [],
 });
 
 const transform = (
-	mergeRequests: MergeRequest[],
-	dependencies = permissiveDependencies(),
+    mergeRequests: MergeRequest[],
+    dependencies = permissiveDependencies(),
 ): Promise<z.infer<typeof mergeRequestsSchema>> => {
-	const processor = new TestableMergeRequestETLProcessor(dependencies);
-	return processor.runTransform({
-		mergeRequests: [{ user: { authoredMergeRequests: { nodes: mergeRequests } } }],
-		additionalInfo: new Map(),
-	});
+    const processor = new TestableMergeRequestETLProcessor(dependencies);
+    return processor.runTransform({
+        mergeRequests: [{ user: { authoredMergeRequests: { nodes: mergeRequests } } }],
+        additionalInfo: new Map(),
+    });
 };
 
 describe("publicMergeRequestSchema", () => {
-	it("accepts a record the classifier cleared", () => {
-		expect(publicMergeRequestSchema.safeParse(aPublishedPublicMergeRequest()).success).toBe(true);
-	});
+    it("accepts a record the classifier cleared", () => {
+        expect(publicMergeRequestSchema.safeParse(aPublishedPublicMergeRequest()).success).toBe(true);
+    });
 
-	it("rejects a record the classifier marked private", () => {
-		expect(publicMergeRequestSchema.safeParse({ ...aPublishedPublicMergeRequest(), private: true }).success).toBe(
-			false,
-		);
-	});
+    it("rejects a record the classifier marked private", () => {
+        expect(publicMergeRequestSchema.safeParse({ ...aPublishedPublicMergeRequest(), private: true }).success).toBe(
+            false,
+        );
+    });
 });
 
 describe("MergeRequestETLProcessor.transform", () => {
-	it("publishes an ordinary merge request from a public project", async () => {
-		const { publicMergeRequests, privateMergeRequests } = await transform([aMergeRequest()]);
+    it("publishes an ordinary merge request from a public project", async () => {
+        const { publicMergeRequests, privateMergeRequests } = await transform([aMergeRequest()]);
 
-		expect(privateMergeRequests).toHaveLength(0);
-		expect(publicMergeRequests).toHaveLength(1);
-		expect(publicMergeRequests[0].title).toBe("An ordinary merge request title");
-	});
+        expect(privateMergeRequests).toHaveLength(0);
+        expect(publicMergeRequests).toHaveLength(1);
+        expect(publicMergeRequests[0].title).toBe("An ordinary merge request title");
+    });
 
-	it("redacts a merge request whose project is not public", async () => {
-		const dependencies = permissiveDependencies();
-		vi.spyOn(dependencies.projectInfoClient, "projectPublicSettings").mockResolvedValue({
-			projectPublic: false,
-			mrsPublic: false,
-			issuesPublic: false,
-		});
+    it("redacts a merge request whose project is not public", async () => {
+        const dependencies = permissiveDependencies();
+        vi.spyOn(dependencies.projectInfoClient, "projectPublicSettings").mockResolvedValue({
+            projectPublic: false,
+            mrsPublic: false,
+            issuesPublic: false,
+        });
 
-		const restricted = aMergeRequest({
-			title: "A restricted merge request title",
-			webUrl: "https://gitlab.example.com/closed-group/closed-project/-/merge_requests/1",
-		});
+        const restricted = aMergeRequest({
+            title: "A restricted merge request title",
+            webUrl: "https://gitlab.example.com/closed-group/closed-project/-/merge_requests/1",
+        });
 
-		const { publicMergeRequests, privateMergeRequests } = await transform([restricted], dependencies);
+        const { publicMergeRequests, privateMergeRequests } = await transform([restricted], dependencies);
 
-		expect(publicMergeRequests).toHaveLength(0);
-		expect(privateMergeRequests).toHaveLength(1);
+        expect(publicMergeRequests).toHaveLength(0);
+        expect(privateMergeRequests).toHaveLength(1);
 
-		const published = collectStrings(publicMergeRequests);
-		expect(published).not.toContain("A restricted merge request title");
-		expect(published).not.toContain("https://gitlab.example.com/closed-group/closed-project/-/merge_requests/1");
-	});
+        const published = collectStrings(publicMergeRequests);
+        expect(published).not.toContain("A restricted merge request title");
+        expect(published).not.toContain("https://gitlab.example.com/closed-group/closed-project/-/merge_requests/1");
+    });
 
-	it("redacts a merge request whose project has merge requests disabled", async () => {
-		const dependencies = permissiveDependencies();
-		vi.spyOn(dependencies.projectInfoClient, "projectPublicSettings").mockResolvedValue({
-			projectPublic: true,
-			mrsPublic: false,
-			issuesPublic: true,
-		});
+    it("redacts a merge request whose project has merge requests disabled", async () => {
+        const dependencies = permissiveDependencies();
+        vi.spyOn(dependencies.projectInfoClient, "projectPublicSettings").mockResolvedValue({
+            projectPublic: true,
+            mrsPublic: false,
+            issuesPublic: true,
+        });
 
-		const { publicMergeRequests, privateMergeRequests } = await transform([aMergeRequest()], dependencies);
+        const { publicMergeRequests, privateMergeRequests } = await transform([aMergeRequest()], dependencies);
 
-		expect(publicMergeRequests).toHaveLength(0);
-		expect(privateMergeRequests).toHaveLength(1);
-	});
+        expect(publicMergeRequests).toHaveLength(0);
+        expect(privateMergeRequests).toHaveLength(1);
+    });
 
-	it("redacts a merge request whose group is not visible", async () => {
-		const dependencies = permissiveDependencies();
-		vi.spyOn(dependencies.groupInfoClient, "isGroupVisible").mockResolvedValue({
-			isVisible: false,
-			reason: "Group is not public",
-		});
+    it("redacts a merge request whose group is not visible", async () => {
+        const dependencies = permissiveDependencies();
+        vi.spyOn(dependencies.groupInfoClient, "isGroupVisible").mockResolvedValue({
+            isVisible: false,
+            reason: "Group is not public",
+        });
 
-		const inClosedGroup = aMergeRequest({
-			project: {
-				name: "Open Project",
-				visibility: "public",
-				fullPath: "closed-group/open-project",
-				id: "gid://gitlab/Project/1",
-				group: { fullPath: "closed-group", id: "gid://gitlab/Group/1", visibility: "private" },
-			},
-		});
+        const inClosedGroup = aMergeRequest({
+            project: {
+                name: "Open Project",
+                visibility: "public",
+                fullPath: "closed-group/open-project",
+                id: "gid://gitlab/Project/1",
+                group: { fullPath: "closed-group", id: "gid://gitlab/Group/1", visibility: "private" },
+            },
+        });
 
-		const { publicMergeRequests, privateMergeRequests } = await transform([inClosedGroup], dependencies);
+        const { publicMergeRequests, privateMergeRequests } = await transform([inClosedGroup], dependencies);
 
-		expect(publicMergeRequests).toHaveLength(0);
-		expect(privateMergeRequests).toHaveLength(1);
-	});
+        expect(publicMergeRequests).toHaveLength(0);
+        expect(privateMergeRequests).toHaveLength(1);
+    });
 
-	it("produces output the public schema accepts", async () => {
-		const { publicMergeRequests } = await transform([aMergeRequest()]);
+    it("produces output the public schema accepts", async () => {
+        const { publicMergeRequests } = await transform([aMergeRequest()]);
 
-		for (const mergeRequest of publicMergeRequests) {
-			expect(publicMergeRequestSchema.safeParse(mergeRequest).success).toBe(true);
-		}
-	});
+        for (const mergeRequest of publicMergeRequests) {
+            expect(publicMergeRequestSchema.safeParse(mergeRequest).success).toBe(true);
+        }
+    });
 });

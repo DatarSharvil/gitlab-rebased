@@ -1,98 +1,106 @@
 ---
-import Layout from "../layouts/Layout.astro";
-import MergeRequestSpline from "../components/graphs/MergeRequestSpline.vue";
-import IssueEpicSpline from "../components/graphs/IssueEpicSpline.vue";
-import IssueEpicStats from "../components/stats/IssueEpicStats.vue";
+import type { z } from "zod";
+import { epicsSchema } from "../../src/node/epics/epics_etl";
+import { issuesSchema } from "../../src/node/issues/issue_etl";
+import { mergeRequestsSchema } from "../../src/node/merge_request/merge_request_etl";
 import assignedMergeRequests from "../../tmp/assigned_merge_requests.json";
 import authoredMergeRequests from "../../tmp/authored_merge_requests.json";
-import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
-import issues from "../../tmp/issues.json";
 import epics from "../../tmp/epics.json";
-import MergeRequestStats from "../components/stats/MergeRequestStats.vue";
+import issues from "../../tmp/issues.json";
+import reviewedMergeRequests from "../../tmp/reviewed_merge_requests.json";
 import Footer from "../components/Footer.astro";
-import type { z } from "zod";
-import { mergeRequestsSchema } from "../../src/node/merge_request/merge_request_etl";
-import { issuesSchema } from "../../src/node/issues/issue_etl";
-import { epicsSchema } from "../../src/node/epics/epics_etl";
 import IssueCycleTimeAnalytics from "../components/graphs/IssueCycleTimeAnalytics.vue";
+import IssueEpicSpline from "../components/graphs/IssueEpicSpline.vue";
 import MergeRequestCycleTimeAnalytics from "../components/graphs/MergeRequestCycleTimeAnalytics.vue";
+import MergeRequestSpline from "../components/graphs/MergeRequestSpline.vue";
 import NavBar from "../components/NavBar.astro";
+import IssueEpicStats from "../components/stats/IssueEpicStats.vue";
+import MergeRequestStats from "../components/stats/MergeRequestStats.vue";
+import Layout from "../layouts/Layout.astro";
+
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
 ---
 
 <Layout>
-  <div id="container" class="min-h-screen">
-    <NavBar currentPage="/stats" />
+    <div id="container" class="min-h-screen">
+        <NavBar currentPage="/stats" />
 
-    <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
-      <!-- Page Header -->
-      <header class="mb-8">
-        <div class="flex items-center gap-3 mb-2">
-          <div class="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
-            <svg class="w-6 h-6 text-orange-600 dark:text-orange-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
-          </div>
-          <h1 class="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white">
-            Your Stats
-          </h1>
-        </div>
-        <p class="text-neutral-600 dark:text-neutral-400 max-w-2xl">
-          See your merge requests, issues, and epics stats.
-        </p>
-      </header>
+        <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
+            <!-- Page Header -->
+            <header class="mb-8">
+                <div class="flex items-center gap-3 mb-2">
+                    <div class="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
+                        <svg
+                            class="w-6 h-6 text-orange-600 dark:text-orange-400"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                            ></path>
+                        </svg>
+                    </div>
+                    <h1 class="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white">Your Stats</h1>
+                </div>
+                <p class="text-neutral-600 dark:text-neutral-400 max-w-2xl">
+                    See your merge requests, issues, and epics stats.
+                </p>
+            </header>
 
-      <!-- Stats Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <MergeRequestStats
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
-          authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-        />
-        <MergeRequestSpline
-          client:only="vue"
-          assignedMRs={assignedMergeRequests as unknown as MergeRequests}
-          authoredMRs={authoredMergeRequests as unknown as MergeRequests}
-          reviewedMRs={reviewedMergeRequests as unknown as MergeRequests}
-        />
-        <IssueEpicStats
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          issues={issues as unknown as Issues}
-          epics={epics as unknown as Epics}
-        />
-        <IssueEpicSpline
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          issues={issues as unknown as Issues}
-          epics={epics as unknown as Epics}
-        />
-        <IssueCycleTimeAnalytics
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          issues={issues as unknown as Issues}
-          epics={epics as unknown as Epics}
-        />
-        <MergeRequestCycleTimeAnalytics
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
-          authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-        />
-      </div>
-    </main>
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <MergeRequestStats
+                    client:only="vue"
+                    instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+                    currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+                    assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
+                    authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+                    reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+                />
+                <MergeRequestSpline
+                    client:only="vue"
+                    assignedMRs={assignedMergeRequests as unknown as MergeRequests}
+                    authoredMRs={authoredMergeRequests as unknown as MergeRequests}
+                    reviewedMRs={reviewedMergeRequests as unknown as MergeRequests}
+                />
+                <IssueEpicStats
+                    client:only="vue"
+                    instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+                    currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+                    issues={issues as unknown as Issues}
+                    epics={epics as unknown as Epics}
+                />
+                <IssueEpicSpline
+                    client:only="vue"
+                    instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+                    currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+                    issues={issues as unknown as Issues}
+                    epics={epics as unknown as Epics}
+                />
+                <IssueCycleTimeAnalytics
+                    client:only="vue"
+                    instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+                    currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+                    issues={issues as unknown as Issues}
+                    epics={epics as unknown as Epics}
+                />
+                <MergeRequestCycleTimeAnalytics
+                    client:only="vue"
+                    instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+                    currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
+                    assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
+                    authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+                    reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+                />
+            </div>
+        </main>
 
-    <Footer />
-  </div>
+        <Footer />
+    </div>
 </Layout>
-
