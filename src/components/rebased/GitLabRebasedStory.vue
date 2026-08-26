@@ -255,7 +255,7 @@ const slides = computed(() => [
 
 const linkedInShareUrl = computed(() => {
   const currentUrl = encodeURIComponent(window.location.href);
-  const title = encodeURIComponent(`My GitLab Wrapped ${props.gitlabYear}`);
+  const title = encodeURIComponent(`My GitLab Rebased ${props.gitlabYear}`);
   return `https://www.linkedin.com/sharing/share-offsite/?url=${currentUrl}&title=${title}`;
 });
 
@@ -414,7 +414,7 @@ const extensionToLanguage: Record<string, string> = {
     >
       <div class="bg-neutral-900 rounded-2xl p-8 max-w-md mx-4 text-center border border-neutral-800">
         <div class="text-6xl mb-4">🎵</div>
-        <h2 class="text-2xl font-bold text-white mb-2">Ready for your Wrapped?</h2>
+        <h2 class="text-2xl font-bold text-white mb-2">Ready for your GitLab Rebased?</h2>
         <p class="text-neutral-400 mb-6">This experience is best with sound. Enable 8-bit music?</p>
         <div class="flex gap-3 justify-center">
           <button
@@ -434,7 +434,7 @@ const extensionToLanguage: Record<string, string> = {
     </div>
   </Transition>
 
-  <div class="wrapped-container h-screen w-full overflow-hidden bg-black relative">
+  <div class="rebased-container h-screen w-full overflow-hidden bg-black relative">
     <!-- Progress indicators -->
     <div class="absolute top-4 left-4 right-4 z-30 flex gap-1">
       <div
@@ -506,11 +506,10 @@ const extensionToLanguage: Record<string, string> = {
               <!-- GitLab text -->
               <span class="text-5xl md:text-7xl font-black tracking-tight text-white"> GitLab </span>
 
-              <!-- Wrapped + Tanuki + Year -->
+              <!-- Rebased + Tanuki + Year -->
               <div class="flex items-center gap-2 md:gap-4">
-                <span class="text-5xl md:text-7xl font-black tracking-tight text-white"> Wrapped </span>
+                <span class="text-5xl md:text-7xl font-black tracking-tight text-white"> Rebased </span>
 
-                <!-- Floating Tanuki icon with wrapped ribbon - white theme -->
                 <svg class="tanuki-icon w-16 h-16 md:w-20 md:h-20" viewBox="95 95 190 180" fill="none">
                   <!-- Official GitLab Tanuki in white -->
                   <path
@@ -1036,7 +1035,7 @@ const extensionToLanguage: Record<string, string> = {
               </a>
             </div>
             <p class="animate-in mt-8 text-white/50 text-sm">
-              GitLab Wrapped {{ gitlabYear }} • @{{ userInfo.username }}
+              GitLab Rebased {{ gitlabYear }} • @{{ userInfo.username }}
             </p>
           </div>
         </div>
@@ -1053,7 +1052,7 @@ const extensionToLanguage: Record<string, string> = {
 </template>
 
 <style scoped>
-.wrapped-container {
+.rebased-container {
   touch-action: pan-y;
   user-select: none;
 }

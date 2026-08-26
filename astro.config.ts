@@ -74,7 +74,7 @@ export default defineConfig({
                   },
                   {
                     type: 'div',
-                    key: 'wrapped-title',
+                    key: 'rebased-title',
                     props: {
                       style: {
                         fontSize: '120px',
@@ -86,7 +86,7 @@ export default defineConfig({
                         gap: '20px',
                         alignItems: 'center',
                       },
-                      children: ['Wrapped ', year],
+                      children: ['Rebased ', year],
                     },
                   },
                   {
@@ -177,10 +177,10 @@ const createDirectories = async () => {
 };
 
 const handleOGImage = async (username: string, year: string, pngBuffer: Buffer) => {
-  console.log(`Generating wrapped.png for ${username}/${year} in ${buildAssetsDir}/wrapped.png`);
-  await sharp(pngBuffer).resize(1200, 630).toFile(`${buildAssetsDir}/wrapped.png`);
-  await copyFile(`${buildAssetsDir}/wrapped.png`, `${publicDir}/wrapped.png`);
-  console.log('✅ Wrapped.png generated');
+  console.log(`Generating rebased.png for ${username}/${year} in ${buildAssetsDir}/rebased.png`);
+  await sharp(pngBuffer).resize(1200, 630).toFile(`${buildAssetsDir}/rebased.png`);
+  await copyFile(`${buildAssetsDir}/rebased.png`, `${publicDir}/rebased.png`);
+  console.log('✅ Rebased.png generated');
 };
 
 const handleFavicons = async () => {

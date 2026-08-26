@@ -1,12 +1,12 @@
-# GitLab Wrapped 🎁
+# GitLab Rebased ✨
 
-> Your year at GitLab, wrapped up nicely!
+> Your year at GitLab, rebased.
 
-![GitLab Wrapped](./doc/wrapped_preview.png){width=1000}
+![GitLab Rebased](./doc/rebased_preview.png){width=1000}
 
-![GitLab Wrapped](./doc/wrapped_1.png){width=325} ![GitLab Wrapped](./doc/wrapped_2.png){width=325}
+![GitLab Rebased](./doc/rebased_1.png){width=325} ![GitLab Rebased](./doc/rebased_2.png){width=325}
 
-GitLab Wrapped is an easy way to export and visualize your year at GitLab. To see it in action, check out https://michaelangelorivera.gitlab.io/gitlab-wrapped.
+GitLab Rebased is an easy way to export and visualize your year at GitLab.
 
 Getting started is easy! All you need to do is fork this repository and set up some environment variables.
 
@@ -16,24 +16,24 @@ To get started, see the [Getting Started](#getting-started) section.
 
 ## How it Works
 
-Wrapped is comprised of 3 key components:
+GitLab Rebased is comprised of 3 key components:
 
-1. The [GitLab Wrapped CLI](./doc/CLI.md#gitlab-wrapped-cli)
-2. The [GitLab Wrapped Web App](./doc/WebApp.md#gitlab-wrapped-web-app)
+1. The [GitLab Rebased CLI](./doc/CLI.md#gitlab-rebased-cli)
+2. The [GitLab Rebased Web App](./doc/WebApp.md#gitlab-rebased-web-app)
 3. [GitLab Pages](https://docs.gitlab.com/ee/user/project/pages/) (for deployment)
 
-What you'll get with GitLab Wrapped:
+What you'll get with GitLab Rebased:
 
-- A personal website for your Wrapped to share
+- A personal website for your GitLab Rebased to share
 - A summary of your year at GitLab, including your top MRs, commenters, issues, and more
-- A generated Open Graph image for your Wrapped (available at `<your_website>/wrapped.png`)
+- A generated Open Graph image for your GitLab Rebased (available at `<your_website>/rebased.png`)
 
 Here's a quick overview of how the two components work together:
 
 ```mermaid
 flowchart LR
     A(("🍴 Fork Project")) --> B(("⚡ Run Pipeline"))
-    B --> C["🤖 GitLab Wrapped CLI"]
+    B --> C["🤖 GitLab Rebased CLI"]
     C <-->|"API Calls"| D[("🌐 GitLab API")]
     C --> E[("📁 JSON Files")]
     E --> F["🚀 Astro Build"]
@@ -49,51 +49,51 @@ flowchart LR
     class D,E,G storage
 ```
 
-Located under [`src/node`](./src/node), the CLI is a Node.js based command-line tool responsible for fetching data, some summarization, and exporting the data. When you run the pipeline, we compile the CLI fresh from the source code and run it based off of your configured Environment Variables. It includes a rate limiter, access level validation, schema validation, and more. You can find more details in the [GitLab Wrapped CLI](./doc/CLI.md#gitlab-wrapped-cli) section.
+Located under [`src/node`](./src/node), the CLI is a Node.js based command-line tool responsible for fetching data, some summarization, and exporting the data. When you run the pipeline, we compile the CLI fresh from the source code and run it based off of your configured Environment Variables. It includes a rate limiter, access level validation, schema validation, and more. You can find more details in the [GitLab Rebased CLI](./doc/CLI.md#gitlab-rebased-cli) section.
 
-The Web App is a Static Web application located under [`src/pages`](./src/pages) and [`src/components`](./src/components). It's build with Astro for static compilation and Vue.js for interactivity. The Web App requires the data exported by the CLI. You can find more details in the [GitLab Wrapped Web App](./doc/WebApp.md#gitlab-wrapped-web-app) section.
+The Web App is a Static Web application located under [`src/pages`](./src/pages) and [`src/components`](./src/components). It's build with Astro for static compilation and Vue.js for interactivity. The Web App requires the data exported by the CLI. You can find more details in the [GitLab Rebased Web App](./doc/WebApp.md#gitlab-rebased-web-app) section.
 
 A unique aspect of this project is being able to run everything locally. You can clone this repository, install the dependencies, and run the same commands as the pipeline to generate your own build assets. This is useful if you'd like to make any custom changes or deploy the build assets to your own domain (not hosted by GitLab Pages).
 
 # Getting Started
 
-Setting up your own Wrapped should take no more than 5 minutes. We'll split this section into two sections:
+Setting up your own GitLab Rebased should take no more than 5 minutes. We'll split this section into two sections:
 
-1. [Creating a _Public_ GitLab Wrapped for your work account](#creating-a-public-gitlab-wrapped)
+1. [Creating a _Public_ GitLab Rebased for your work account](#creating-a-public-gitlab-rebased)
    - This is for open source organizations/projects like GitLab (GitLab employees), community members contributing via work accounts, etc.
    - For security reasons, it requires your work account to be **public** and a **personal account to be created**.
-   - This is the **recommended** way to create a Wrapped for GitLab employees.
-2. [Creating a _Public_ GitLab Wrapped for your personal account](#creating-a-public-gitlab-wrapped)
+   - This is the **recommended** way for GitLab employees.
+2. [Creating a _Public_ GitLab Rebased for your personal account](#creating-a-public-gitlab-rebased)
    - This is for personal accounts such as community members contributing via personal account.
    - Requires a public email on your GitLab account.
-3. [Creating a _Private_ GitLab Wrapped](#creating-a-private-gitlab-wrapped)
+3. [Creating a _Private_ GitLab Rebased](#creating-a-private-gitlab-rebased)
    - This is for private organizations/projects that do not want to expose their data to the public internet.
-   - This is an **optional** way to create a Wrapped. _Please use this only if you know what you are doing._
+   - This is **optional**. _Please use this only if you know what you are doing._
 
 Please read the Instructions below carefully!
 
 There's also an [n8n workflow](https://n8n.io/workflows/12394-generate-your-gitlab-year-in-review-wrapped-report-automatically/) available that automates the fork and setup process if you prefer that approach.
 
-## Creating a _Public_ GitLab Wrapped
+## Creating a _Public_ GitLab Rebased
 
 If you are part of an open source organization/project (like being a GitLab employee), follow Step 1a.  
 If you are a community contributor working from your personal account, skip to Step 1b.
 
 ### Step 1a: Create a **separate** GitLab account and Access Token
 
-> **Important**: Don't use your work account's access token, as it could expose private repositories, confidential issues, or internal merge requests in your wrapped statistics.
+> **Important**: Don't use your work account's access token, as it could expose private repositories, confidential issues, or internal merge requests in your Rebased statistics.
 
-GitLab Wrapped requires a GitLab access token. For security purposes, we recommend creating a **separate and personal** GitLab account for your Wrapped and using that account's access token. Make sure that this personal account has no access to your organization's private data. Please read the [Security and Access Tokens](#security-and-access-tokens) section for more information.
+GitLab Rebased requires a GitLab access token. For security purposes, we recommend creating a **separate and personal** GitLab account and using that account's access token. Make sure that this personal account has no access to your organization's private data. Please read the [Security and Access Tokens](#security-and-access-tokens) section for more information.
 
 Here are the steps to create a new access token:
 
 - Log out of your work account
 - Log into your **personal** account
 - Go to Preferences -> Access Tokens
-- Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your wrapped, you should either revoke this new access token or set the expiry to a reasonable time-frame.
-  - https://gitlab.com/-/user_settings/personal_access_tokens?name=GitLab-wrapped-2025&description=GitLab+wrapped+2025&scopes=api,read_repository,read_api,read_user
+- Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your GitLab Rebased, you should either revoke this new access token or set the expiry to a reasonable time-frame.
+  - https://gitlab.com/-/user_settings/personal_access_tokens?name=GitLab-rebased-2025&description=GitLab+rebased+2025&scopes=api,read_repository,read_api,read_user
 
-You will still be creating the wrapped for your work or target account, but will be using the personal account's access token.
+You will still be creating the GitLab Rebased for your work or target account, but will be using the personal account's access token.
 
 > **Why?** You risk exposing your organization's private data if use the _same_ account as your access token since API calls are made with privileged access. Using a separate account is the best way to prevent this. See the [Security and Access Tokens](#security-and-access-tokens) section for more info.
 
@@ -103,11 +103,11 @@ Here are the steps to create a new access token:
 
 - Login to your personal Gitlab account
 - Go to Preferences -> Access Tokens
-- Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your wrapped, you should either revoke this new access token or set the expiry to a reasonable time-frame.
+- Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your GitLab Rebased, you should either revoke this new access token or set the expiry to a reasonable time-frame.
 
 ### Step 2: Fork this Repository
 
-Next up, you'll want to [Fork](https://docs.gitlab.com/ee/user/project/repository/forking_workflow.html) this Repository! Forking enables you to run your own [CI/CD pipelines](https://docs.gitlab.com/ee/ci/pipelines/) to create your Wrapped. You can either fork it under your own account or organization account, so long as you are using your _personal_ account's access token described in [Step 1a](#step-1a-create-a-separate-gitlab-account-and-access-token).
+Next up, you'll want to [Fork](https://docs.gitlab.com/ee/user/project/repository/forking_workflow.html) this Repository! Forking enables you to run your own [CI/CD pipelines](https://docs.gitlab.com/ee/ci/pipelines/) to create your GitLab Rebased. You can either fork it under your own account or organization account, so long as you are using your _personal_ account's access token described in [Step 1a](#step-1a-create-a-separate-gitlab-account-and-access-token).
 
 ![forking](./doc/fork_screenshot.png){width=300}
 
@@ -117,7 +117,7 @@ Ensure you create the fork under your username's namespace. It should look somet
 
 ### Step 3: Setup Environment Variables
 
-GitLab Wrapped requires 3 environment variables to be configured before you run the [GitLab Pages](https://docs.gitlab.com/ee/user/project/pages/) pipeline.
+GitLab Rebased requires 3 environment variables to be configured before you run the [GitLab Pages](https://docs.gitlab.com/ee/user/project/pages/) pipeline.
 
 Go to Settings -> CI/CD -> Variables under your forked repository and add the following variables:
 
@@ -127,8 +127,8 @@ Go to Settings -> CI/CD -> Variables under your forked repository and add the fo
 
 #### **Optional variables:**
 
-- `GITLAB_USERNAME`: This is the username of the account you are creating the Wrapped for. This can be any public GitLab account. You can set this Visible. If not specified, this is set to be the username of the account triggering the pipeline.
-- `GITLAB_YEAR`: This is the year you want to create the Wrapped for. It must be the full year (e.g. `2025`). This can also be Visible. If not specified, this is the year when the pipeline is run.
+- `GITLAB_USERNAME`: This is the username of the account you are creating the GitLab Rebased for. This can be any public GitLab account. You can set this Visible. If not specified, this is set to be the username of the account triggering the pipeline.
+- `GITLAB_YEAR`: This is the year you want to create the GitLab Rebased for. It must be the full year (e.g. `2025`). This can also be Visible. If not specified, this is the year when the pipeline is run.
 
 Here's some screenshots for reference:
 
@@ -148,36 +148,36 @@ You don't need to set any other variables, just click "New Pipeline". You can op
 
 ![run_pipeline](./doc/run_pipeline.png){width=500}
 
-You can then watch GitLab Wrapped build and deploy to your GitLab Pages by going to the `pages` job!
+You can then watch GitLab Rebased build and deploy to your GitLab Pages by going to the `pages` job!
 
 ![pages_job](./doc/pages_job.png){width=500}
 
-### Step 6: Share your GitLab Wrapped 🎁
+### Step 6: Share your GitLab Rebased ✨
 
-Once the pipeline is complete, you can share your Wrapped by going to the URL under the `pages` job.
+Once the pipeline is complete, you can share your GitLab Rebased by going to the URL under the `pages` job.
 
-- You can also view your Wrapped url at `https://<your-gitlab-username>.gitlab.io/gitlab-wrapped`!
-- You can also find your Wrapped url in the `Pages` section of your repository's settings or on right sidebar of your repository.
+- The URL is `https://<your-gitlab-username>.gitlab.io/gitlab-rebased`.
+- You can also find it in the `Pages` section of your repository's settings or on the right sidebar of your repository.
 
 ![pages_url](./doc/pages_url.png){width=200}
 
-## Creating a _Private_ GitLab Wrapped
+## Creating a _Private_ GitLab Rebased
 
-If you'd like to get a wrapped, but don't want to share your data publicly with the internet, follow this section.
+If you'd like to get a GitLab Rebased, but don't want to share your data publicly with the internet, follow this section.
 
-Before proceeding, please read the general steps for creating a Wrapped above (Section 1: [Creating a _Public_ GitLab Wrapped](#creating-a-public-gitlab-wrapped)).
+Before proceeding, please read the general steps above (Section 1: [Creating a _Public_ GitLab Rebased](#creating-a-public-gitlab-rebased)).
 
-The key difference between this section and the previous section is that this section is assuming you are using _the same_ account for your Wrapped as your access token. Approach this section with caution and use at your own risk.
+The key difference between this section and the previous section is that this section is assuming you are using _the same_ account for your GitLab Rebased as your access token. Approach this section with caution and use at your own risk.
 
-There are different ways of controlling access to your Wrapped. You can view the sections below for more information.
+There are different ways of controlling access to your GitLab Rebased. You can view the sections below for more information.
 
-**Important Note**: If you're using the same account as your access token, the [GitLab Wrapped CLI](./doc/CLI.md#gitlab-wrapped-cli) separates and marks private data as such. This validation is done according to the data that comes back from the instance server. For more information on how the CLI handles access levels, see the [CLI Security](./doc/CLI.md#cli-security) section.
+**Important Note**: If you're using the same account as your access token, the [GitLab Rebased CLI](./doc/CLI.md#gitlab-rebased-cli) separates and marks private data as such. This validation is done according to the data that comes back from the instance server. For more information on how the CLI handles access levels, see the [CLI Security](./doc/CLI.md#cli-security) section.
 
 This separation cannot be turned off.
 
 ### Controlling Access through GitLab Pages
 
-Before creating your Wrapped, and after you've forked the repository, go to General Settings -> Visibility, project features, permissions -> `Pages` and ensure that Pages is enabled. Then you can set the visibility of your Pages to "Only Project Members".
+Before creating your GitLab Rebased, and after you've forked the repository, go to General Settings -> Visibility, project features, permissions -> `Pages` and ensure that Pages is enabled. Then you can set the visibility of your Pages to "Only Project Members".
 
 ![pages_visibility](./doc/pages_visibility.png){width=300}
 
@@ -193,11 +193,11 @@ are removed; setting them now has no effect.
 
 ## Security and Access Tokens
 
-Understanding how access tokens work is crucial for safely using GitLab Wrapped. Here's a visual explanation of how the system works:
+Understanding how access tokens work is crucial for safely using GitLab Rebased. Here's a visual explanation of how the system works:
 
 ```mermaid
 flowchart LR
-    A["🔑 Personal Account\nAccess Token"] -->|"Only Public\nData Access"| B["🤖 GitLab Wrapped"]
+    A["🔑 Personal Account\nAccess Token"] -->|"Only Public\nData Access"| B["🤖 GitLab Rebased"]
     B -->|"Fetches Data For"| C["👤 Target Account\n(Your Work Account)"]
 
     D["❌ Work Account\nAccess Token"] -->|"Has Access to\nPrivate Data"| E["⚠️ Risk of Data\nExposure"]
@@ -216,16 +216,16 @@ flowchart LR
 
 ### Example Setup
 
-- Work Account: `@sarah-gitlab` (account you want to create the wrapped for)
+- Work Account: `@sarah-gitlab` (account you want to create the GitLab Rebased for)
 - Personal Account: `@sarah-personal` (account whose token you'll use)
 
 In this case, you would:
 
 1. Create the access token under `@sarah-personal`
-2. Configure the wrapped to generate stats for `@sarah-gitlab`
+2. Configure GitLab Rebased to generate stats for `@sarah-gitlab`
 3. Since `@sarah-personal` only has public access, there's no risk of exposing private data
 
-> **Important**: Don't use your work account's access token, as it could expose private repositories, confidential issues, or internal merge requests in your wrapped statistics.
+> **Important**: Don't use your work account's access token, as it could expose private repositories, confidential issues, or internal merge requests in your Rebased statistics.
 
 # Troubleshooting
 
@@ -235,11 +235,11 @@ If you get the following error, you have not checked the `Expand variable` flag 
 
 # Feedback & Issues
 
-If you have any feedback, please create an issue or submit a merge request! I'd love to hear your thoughts and ideas. If you ❤️ GitLab Wrapped, please give the project a star and follow me on [Twitter](https://x.com/michaelanglo_io) for updates!
+If you have any feedback, please create an issue or submit a merge request! If you ❤️ GitLab Rebased, please give the project a star.
 
 # Contributing
 
-If you'd like to contribute to GitLab Wrapped, please see the [CONTRIBUTING.md](./CONTRIBUTING.md) file.
+If you'd like to contribute to GitLab Rebased, please see the [CONTRIBUTING.md](./CONTRIBUTING.md) file.
 
 # License
 

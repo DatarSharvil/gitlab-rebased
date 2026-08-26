@@ -9,7 +9,7 @@ import userDetails from '../../tmp/user_details.json';
 import userInfo from '../../tmp/user_info.json';
 import Footer from '../components/Footer.astro';
 import NavBar from '../components/NavBar.astro';
-import GitLabWrappedStory from '../components/wrapped/GitLabWrappedStory.vue';
+import GitLabRebasedStory from '../components/rebased/GitLabRebasedStory.vue';
 import Layout from '../layouts/Layout.astro';
 import type { epicsSchema } from '../node/epics/epics_etl';
 import type { issuesSchema } from '../node/issues/issue_etl';
@@ -24,12 +24,12 @@ type UserInfo = z.infer<typeof userInfoSchema>;
 type UserDetails = z.infer<typeof userDetailsOutputSchema>;
 ---
 
-<Layout title="Your GitLab Wrapped">
+<Layout>
   <div id="container" class="min-h-screen">
     <NavBar currentPage="/" />
 
     <main class="pt-20">
-      <GitLabWrappedStory
+      <GitLabRebasedStory
         client:only="vue"
         authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
         reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}

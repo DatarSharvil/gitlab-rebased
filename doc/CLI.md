@@ -1,4 +1,4 @@
-# GitLab Wrapped CLI
+# GitLab Rebased CLI
 
 A command-line interface tool that generates statistics and insights about a GitLab user's activity over a specified year.
 
@@ -183,7 +183,7 @@ This is so that the API calls are made as the **public** user, _and not the user
 
 For Data Summarization, we separate the data into public and private. Public is data that is accessible to the internet, and private can be both internal/members only/confidential/etc. Private records are reduced to aggregates — counts, durations, dates — before anything is written. Note that the site's `includePrivate` toggle controls what is _displayed_, not what is published.
 
-The Wrapped CLI tries to handle data access levels as closely and best as possible according to the following documentation:
+The Rebased CLI tries to handle data access levels as closely and best as possible according to the following documentation:
 
 #### Group Validation
 

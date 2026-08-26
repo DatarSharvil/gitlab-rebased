@@ -1,6 +1,6 @@
-# GitLab Wrapped Web App
+# GitLab Rebased Web App
 
-The GitLab Wrapped Web App is a static web application built with Astro and Vue.js that visualizes GitLab user statistics and activity data.
+The GitLab Rebased Web App is a static web application built with Astro and Vue.js that visualizes GitLab user statistics and activity data.
 
 ## Technical Stack
 
@@ -45,7 +45,7 @@ src/
 
 ### Title Components
 
-- `WrappedTitle.astro`: Main title component
+- `RebasedTitle.astro`: Main title component
 - `ImpactTitle.astro`/`.vue`: Impact section headers
 - `NavbarTitle.astro`: Navigation bar title
 - `UserTitle.vue`: User section headers
@@ -60,7 +60,7 @@ The web app includes automatic generation of assets during build:
 - Dimensions: 1200x630px
 - Custom gradient background
 - Dynamic text with username and year
-- Output: `wrapped.png`
+- Output: `rebased.png`
 
 ### Favicons
 

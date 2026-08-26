@@ -45,9 +45,6 @@ available at [https://contributor-covenant.org/version/1/1/0/](https://contribut
 ## About this project
 
 GitLab Rebased generates a personal "year in review" from your GitLab activity.
-It began life as [GitLab Wrapped](https://gitlab.com/michaelangelorivera/gitlab-wrapped),
-a community project created by [Michael Angelo Rivera](https://michaelangelo.io/),
-and is now maintained by GitLab.
 
 It has three parts:
 
