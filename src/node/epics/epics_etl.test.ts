@@ -1,0 +1,171 @@
+import { describe, expect, it } from "vitest";
+import type { z } from "zod";
+import { collectStrings, permissiveDependencies } from "../testing/etl_harness";
+import { EpicETLProcessor, type EpicWithType, type epicsSchema, isEpicPrivate, publicEpicSchema } from "./epics_etl";
+import type { Epic } from "./epics_fetch";
+
+/**
+ * The publishability invariant, for epics.
+ *
+ * > A record in a public bucket carries no field whose raw API value indicates
+ * > restricted visibility, and no field sourced from an object whose visibility
+ * > was never checked.
+ */
+
+/** Exposes the processor's protected transform step. */
+class TestableEpicETLProcessor extends EpicETLProcessor {
+	runTransform(epics: EpicWithType[]) {
+		return this.transform(epics);
+	}
+}
+
+const anEpic = (overrides: Partial<Epic> = {}): Epic => ({
+	id: "gid://gitlab/Epic/100",
+	iid: "1",
+	createdAt: "2026-03-01T00:00:00Z",
+	updatedAt: "2026-03-02T00:00:00Z",
+	closedAt: null,
+	author: { username: "author" },
+	state: "opened",
+	descendantCounts: { closedEpics: 0, closedIssues: 0, openedEpics: 0, openedIssues: 0 },
+	descendantWeightSum: { closedIssuesTotal: "0", openedIssuesTotal: "0" },
+	title: "An ordinary epic title",
+	webUrl: "https://gitlab.example.com/groups/open-group/-/epics/1",
+	confidential: false,
+	description: "An ordinary epic description",
+	participants: { nodes: [] },
+	healthStatus: null,
+	labels: { nodes: [] },
+	notes: { nodes: [] },
+	ancestors: { nodes: [] },
+	group: { id: "gid://gitlab/Group/1", fullPath: "open-group", visibility: "public" },
+	...overrides,
+});
+
+const aPublishedPublicEpic = (): z.infer<typeof publicEpicSchema> => ({
+	epicTypes: ["Authored"],
+	id: "gid://gitlab/Epic/100",
+	groupId: "gid://gitlab/Group/1",
+	private: false,
+	createdAt: "2026-03-01T00:00:00Z",
+	updatedAt: "2026-03-02T00:00:00Z",
+	closedAt: null,
+	state: "opened",
+	confidential: false,
+	commentCounts: [],
+	descendantCounts: { closedEpics: 0, closedIssues: 0, openedEpics: 0, openedIssues: 0 },
+	descendantWeightSum: { closedIssuesTotal: 0, openedIssuesTotal: 0 },
+	healthStatus: null,
+	iid: "1",
+	title: "An ordinary epic title",
+	description: "An ordinary epic description",
+	webUrl: "https://gitlab.example.com/groups/open-group/-/epics/1",
+	groupFullPath: "open-group",
+	groupVisibility: "public",
+	authorUsername: "author",
+	participantUsernames: [],
+	ancestors: [],
+	labels: [],
+});
+
+const transform = (epics: Epic[]): Promise<z.infer<typeof epicsSchema>> => {
+	const processor = new TestableEpicETLProcessor(permissiveDependencies());
+	return processor.runTransform(epics.map((epic) => ({ ...epic, epicType: "Authored" as const })));
+};
+
+describe("publicEpicSchema", () => {
+	it("accepts a record whose raw facts are all public", () => {
+		expect(publicEpicSchema.safeParse(aPublishedPublicEpic()).success).toBe(true);
+	});
+
+	it("rejects a record whose confidential flag is set", () => {
+		expect(publicEpicSchema.safeParse({ ...aPublishedPublicEpic(), confidential: true }).success).toBe(false);
+	});
+
+	it("rejects a record whose group is not public", () => {
+		expect(publicEpicSchema.safeParse({ ...aPublishedPublicEpic(), groupVisibility: "private" }).success).toBe(false);
+	});
+
+	it("rejects a record the classifier marked private", () => {
+		expect(publicEpicSchema.safeParse({ ...aPublishedPublicEpic(), private: true }).success).toBe(false);
+	});
+
+	it("rejects an ancestor carrying a title or URL", () => {
+		// Ancestors are foreign objects. Only the id is publishable.
+		const result = publicEpicSchema.safeParse({
+			...aPublishedPublicEpic(),
+			ancestors: [{ id: "gid://gitlab/Epic/9", title: "An ancestor epic title", webUrl: "https://example.com" }],
+		});
+		expect(result.success).toBe(false);
+	});
+});
+
+describe("isEpicPrivate", () => {
+	it("fails closed when the epic has no group to check", async () => {
+		const { groupInfoClient } = permissiveDependencies();
+
+		const verdict = await isEpicPrivate({ epicGroupId: null, epicConfidential: false }, groupInfoClient);
+
+		expect(verdict.isPrivate).toBe(true);
+	});
+});
+
+describe("EpicETLProcessor.transform", () => {
+	it("publishes an ordinary epic from a public group", async () => {
+		const { publicEpics, privateEpics } = await transform([anEpic()]);
+
+		expect(privateEpics).toHaveLength(0);
+		expect(publicEpics).toHaveLength(1);
+		expect(publicEpics[0].title).toBe("An ordinary epic title");
+	});
+
+	it("redacts a confidential epic even when its group is public", async () => {
+		const confidential = anEpic({
+			id: "gid://gitlab/Epic/200",
+			title: "A confidential epic title",
+			description: "A confidential epic description",
+			confidential: true,
+		});
+
+		const { publicEpics, privateEpics } = await transform([confidential]);
+
+		expect(publicEpics).toHaveLength(0);
+		expect(privateEpics).toHaveLength(1);
+
+		const published = collectStrings(publicEpics);
+		expect(published).not.toContain("A confidential epic title");
+		expect(published).not.toContain("A confidential epic description");
+	});
+
+	it("keeps ancestor epic titles and URLs out of published output", async () => {
+		const withAncestors = anEpic({
+			ancestors: {
+				nodes: [
+					{
+						id: "gid://gitlab/Epic/9",
+						title: "An ancestor epic title",
+						webUrl: "https://gitlab.example.com/groups/closed-group/-/epics/9",
+					},
+				],
+			},
+		});
+
+		const { publicEpics } = await transform([withAncestors]);
+
+		expect(publicEpics).toHaveLength(1);
+		// The id survives; the network graph draws the parent edge from it.
+		expect(publicEpics[0].ancestors).toEqual([{ id: "gid://gitlab/Epic/9" }]);
+
+		const published = collectStrings(publicEpics);
+		expect(published).not.toContain("An ancestor epic title");
+		expect(published).not.toContain("https://gitlab.example.com/groups/closed-group/-/epics/9");
+	});
+
+	it("produces output the public schema accepts", async () => {
+		const { publicEpics } = await transform([anEpic()]);
+
+		for (const epic of publicEpics) {
+			expect(publicEpicSchema.safeParse(epic).success).toBe(true);
+		}
+	});
+});

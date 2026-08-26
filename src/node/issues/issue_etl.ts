@@ -35,8 +35,19 @@ const baseIssueSchema = z
 	})
 	.extend({ ...issueStatisticsSchema.shape });
 
+/**
+ * A published issue.
+ *
+ * The first four fields are the enforcement, not the payload: raw API facts
+ * narrowed to literals, so a record that is not publishable cannot be built here
+ * without the compiler refusing it.
+ */
 export const publicIssueSchema = baseIssueSchema
 	.extend({
+		private: z.literal(false),
+		confidential: z.literal(false),
+		projectVisibility: z.literal("public"),
+		projectGroupVisibility: z.literal("public").optional().nullable(),
 		id: z.string(),
 		iid: z.string(),
 		title: z.string(),
@@ -44,23 +55,13 @@ export const publicIssueSchema = baseIssueSchema
 		webUrl: z.string(),
 		projectName: z.string(),
 		projectFullPath: z.string(),
-		projectVisibility: z.literal("public"),
 		projectId: z.string(),
 		projectGroupId: z.string().optional().nullable(),
 		projectGroupFullPath: z.string().optional().nullable(),
-		projectGroupVisibility: z.literal("public").optional().nullable(),
 		authorUsername: z.string(),
 		assigneeUsernames: z.array(z.string()),
 		labels: z.array(z.string()),
 		epicId: z.string().optional().nullable(),
-		epicTitle: z.string().optional().nullable(),
-		epicConfidential: z.boolean().optional().nullable(),
-		blockedByIssues: z.array(
-			z.object({
-				id: z.string(),
-				title: z.string(),
-			}),
-		),
 	})
 	.strict();
 
@@ -71,7 +72,7 @@ export const issuesSchema = z.object({
 	privateIssues: z.array(privateIssueSchema),
 });
 
-type IssueWithType = Issue & {
+export type IssueWithType = Issue & {
 	issueType: "Authored" | "Assigned";
 };
 
@@ -217,60 +218,82 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 		const uniqueIssuesWithTypes = this.#uniqueIssuesWithTypes(data);
 
 		for (const issue of uniqueIssuesWithTypes) {
-			if (!issue.project) {
+			const project = issue.project;
+			if (!project) {
 				this.logger.error(`Missing project information for issue ${issue.id}`);
 				continue;
 			}
 
 			const { isPrivate, reason } = await this.#isIssuePrivate(issue);
-			if (isPrivate) {
-				this.logger.safe(`Marking issue ${issue.project.fullPath} ${issue.id} as private: ${reason}`);
-			}
-
 			const issueStats = getIssueStatistics(issue);
-			const baseProperties = {
+
+			/** Everything both buckets carry: counts and dates, never content. */
+			const sharedProperties = {
 				issueTypes: issue.issueTypes,
 				issueId: issue.id,
-				projectId: issue.project.id,
-				private: isPrivate,
+				projectId: project.id,
 				createdAt: issue.createdAt,
 				updatedAt: issue.updatedAt,
 				closedAt: issue.closedAt,
-				confidential: issue.confidential,
 				weight: issue.weight,
 				state: issue.state,
 				hasBlockingIssues: issue.blockedByIssues.nodes.length > 0,
 				hasEpic: !!issue.epic,
 				milestone: issue.milestone?.title ?? null,
 				...issueStats,
-			} satisfies z.infer<typeof baseIssueSchema>;
+			};
 
-			if (issue.project.visibility === "public") {
-				publicIssues.push({
-					...baseProperties,
-					id: issue.id,
-					iid: issue.iid,
-					title: issue.title,
-					description: issue.description,
-					webUrl: issue.webUrl,
-					projectId: issue.project.id,
-					projectName: issue.project.name,
-					projectFullPath: issue.project.fullPath,
-					projectVisibility: issue.project.visibility,
-					projectGroupId: issue.project.group?.id,
-					projectGroupFullPath: issue.project.group?.fullPath,
-					projectGroupVisibility: issue.project.group?.visibility,
-					authorUsername: issue.author?.username,
-					assigneeUsernames: issue.assignees?.nodes.map((assignee) => assignee.username) ?? [],
-					labels: issue.labels.nodes.map((label) => label.title),
-					epicId: issue.epic?.id,
-					epicTitle: issue.epic?.title,
-					epicConfidential: issue.epic?.confidential,
-					blockedByIssues: issue.blockedByIssues.nodes,
-				} as z.infer<typeof publicIssueSchema>);
-			} else {
-				privateIssues.push(baseProperties);
+			const redact = () =>
+				privateIssues.push({
+					...sharedProperties,
+					private: true,
+					confidential: issue.confidential,
+				} satisfies z.infer<typeof privateIssueSchema>);
+
+			if (isPrivate) {
+				this.logger.safe(`Marking issue ${project.fullPath} ${issue.id} as private: ${reason}`);
+				redact();
+				continue;
 			}
+
+			/**
+			 * The classifier said publishable. These guards read the same raw facts
+			 * back off the API response, which is what lets the compiler agree:
+			 * `publicIssueSchema` demands literals, and nothing but a guard can
+			 * narrow `boolean` to `false`. They are also the fail-closed backstop if
+			 * the classifier and the raw facts ever disagree.
+			 */
+			const group = project.group;
+			if (issue.confidential || project.visibility !== "public" || (group && group.visibility !== "public")) {
+				this.logger.safe(`Marking issue ${project.fullPath} ${issue.id} as private: raw visibility facts`);
+				redact();
+				continue;
+			}
+
+			publicIssues.push({
+				...sharedProperties,
+				private: isPrivate,
+				confidential: issue.confidential,
+				id: issue.id,
+				iid: issue.iid,
+				title: issue.title,
+				description: issue.description,
+				webUrl: issue.webUrl,
+				projectName: project.name,
+				projectFullPath: project.fullPath,
+				projectVisibility: project.visibility,
+				projectGroupId: group?.id,
+				projectGroupFullPath: group?.fullPath,
+				// The guard above already proved this, but TypeScript cannot narrow a
+				// property of an optional object, so the literal has to be earned here.
+				projectGroupVisibility: group && group.visibility === "public" ? group.visibility : null,
+				// "unknown" is this codebase's sentinel for an absent author, as in
+				// issue_statistics.ts and merge_request_statistics.ts.
+				authorUsername: issue.author?.username ?? "unknown",
+				assigneeUsernames: issue.assignees?.nodes.map((assignee) => assignee.username) ?? [],
+				labels: issue.labels.nodes.map((label) => label.title),
+				epicId: issue.epic?.id,
+			});
 		}
 
 		return {
@@ -280,7 +303,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 	}
 
 	async #isIssuePrivate(issue: Issue & { project?: Project }): Promise<{ isPrivate: boolean; reason: string }> {
-		const { isPrivate, reason } = await isIssuePrivate(
+		return isIssuePrivate(
 			{
 				projectPath: issue.project?.fullPath,
 				groupPath: issue.project?.group?.fullPath,
@@ -289,13 +312,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 			this.projectInfoClient,
 			this.groupInfoClient,
 		);
-
-		if (this.config.unsafeMode) {
-			this.logger.warning(`UNSAFE MODE IS ENABLED. MARKED ISSUE ${issue.id} AS PUBLIC`);
-			return { isPrivate: false, reason: "unsafe mode" };
-		}
-
-		return { isPrivate, reason };
 	}
 }
 

@@ -265,7 +265,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 							...baseProperties,
 							epicGroupFullPath: issue.epic?.group?.fullPath,
 							epicIid: issue.epic?.iid,
-							groupVisibility: issue.epic?.group?.visibility as "public",
+							groupVisibility: issue.epic.group.visibility,
 							groupFullPath: issue.epic?.group?.fullPath,
 						});
 					}
@@ -479,7 +479,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 						projectGid: handleProjectGid(issueInfo.projectId)[0],
 						projectFullPath: issueInfo.fullPath,
 						projectName: project.fullPath,
-						confidential: issue.confidential as false,
+						confidential: issue.confidential,
 						iid: issueInfo.iid,
 						issueType: ["NA"],
 					});
@@ -539,7 +539,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 						title: issue.title,
 						epicId: issue.epicId ?? undefined,
 						webUrl: issue.webUrl,
-						confidential: false,
+						// Carry the flag the record actually arrived with. Hardcoding it
+						// here would hand the downstream classifier a value the API never
+						// said, and the classifier is the only thing standing between this
+						// map and published output.
+						confidential: issue.confidential,
 						linkedIssueIds: [],
 						projectGid: issue.projectId,
 						projectFullPath: issue.projectFullPath,
@@ -606,24 +610,17 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 	}
 
 	async #isEpicPrivate(epic: EpicMapItem): Promise<{ isPrivate: boolean; reason: string }> {
-		const { isPrivate, reason } = await isEpicPrivate(
+		return isEpicPrivate(
 			{
 				epicGroupId: epic.groupId,
 				epicConfidential: epic.confidential,
 			},
 			this.groupInfoClient,
 		);
-
-		if (this.config.unsafeMode) {
-			this.logger.warning(`UNSAFE MODE IS ENABLED. MARKED EPIC ${epic.id} AS PUBLIC`);
-			return { isPrivate: false, reason: "unsafe mode" };
-		}
-
-		return { isPrivate, reason };
 	}
 
 	async #isIssuePrivate(issue: IssueMapItem): Promise<{ isPrivate: boolean; reason: string }> {
-		const { isPrivate, reason } = await isIssuePrivate(
+		return isIssuePrivate(
 			{
 				projectPath: issue.projectFullPath,
 				groupPath: issue.projectGroupFullPath,
@@ -632,17 +629,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 			this.projectInfoClient,
 			this.groupInfoClient,
 		);
-
-		if (this.config.unsafeMode) {
-			this.logger.warning(`UNSAFE MODE IS ENABLED. MARKED ISSUE ${issue.id} AS PUBLIC`);
-			return { isPrivate: false, reason: "unsafe mode" };
-		}
-
-		return { isPrivate, reason };
 	}
 
 	async #isMRPrivate(mr: MRMapItem): Promise<{ isPrivate: boolean; reason: string }> {
-		const { isPrivate, reason } = await isMergeRequestPrivate(
+		return isMergeRequestPrivate(
 			{
 				projectFullPath: mr.projectFullPath,
 				groupFullPath: mr.projectGroupFullPath,
@@ -650,13 +640,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 			this.projectInfoClient,
 			this.groupInfoClient,
 		);
-
-		if (this.config.unsafeMode) {
-			this.logger.warning(`UNSAFE MODE IS ENABLED. MARKED MR ${mr.id} AS PUBLIC`);
-			return { isPrivate: false, reason: "unsafe mode" };
-		}
-
-		return { isPrivate, reason };
 	}
 
 	async #processEpicitems(epicItems: EpicMapItem[]): Promise<z.infer<typeof networkGraphEpicSchema>[]> {

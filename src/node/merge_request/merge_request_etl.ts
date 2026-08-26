@@ -34,9 +34,22 @@ const basePropertiesSchema = z.object({
   milestone: z.string().optional().nullable(),
 });
 
+/**
+ * A published merge request.
+ *
+ * `private` is narrowed to a literal so the branch that builds this record has
+ * to be the classifier's verdict and nothing else — a record cannot be assembled
+ * here off the back of some other condition.
+ *
+ * Unlike issues and epics this schema asserts no raw API fact, because merge
+ * requests do not currently carry one: `confidential` is absent from the MR
+ * query, the interface and the classifier alike. Supplying that fact is tracked
+ * separately; until it lands, MRs rest on the verdict alone.
+ */
 export const publicMergeRequestSchema = basePropertiesSchema
 	.extend({ ...mergeRequestStatisticsSchema.shape })
 	.extend({
+		private: z.literal(false),
 		id: z.string(),
 		iid: z.string(),
 		title: z.string(),
@@ -324,17 +337,13 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 		for (const mr of combinedMergeRequests) {
 			const mrStats = getMergeRequestStatistics(mr);
 			const { isPrivate, reason } = await this.#isMRPrivate(mr);
-			if (isPrivate) {
-				this.logger.safe(`Marking MR ${mr.project.fullPath}!${mr.iid} as private: ${reason}`);
-			}
-			const baseProperties = {
+			const sharedProperties = {
 				mrType: this.queryType.mrType,
 				createdAt: mr.createdAt,
 				mergedAt: mr.mergedAt,
-				private: isPrivate,
 				mrId: mr.id,
 				projectId: mr.project.id,
-			} satisfies z.infer<typeof basePropertiesSchema>;
+			};
 
 			const mrStatsProperties = {
 				commentCounts: mrStats.commentCounts,
@@ -354,30 +363,34 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 			const additionalMRInfo = data.additionalInfo.get(`${mr.project.fullPath}:${mr.iid}`);
 
 			if (isPrivate) {
+				this.logger.safe(`Marking MR ${mr.project.fullPath}!${mr.iid} as private: ${reason}`);
 				privateMergeRequests.push({
-					...baseProperties,
+					...sharedProperties,
 					...mrStatsProperties,
-				} as z.infer<typeof privateMergeRequestSchema>);
-			} else {
-				publicMergeRequests.push({
-					...baseProperties,
-					...mrStatsProperties,
-					id: mr.id,
-					iid: mr.iid,
-					projectId: mr.project.id,
-					authorUsername: mr.author.username,
-					diffStats: mr.diffStats,
-					projectName: mr.project.name,
-					projectFullPath: mr.project.fullPath,
-					projectGroupFullPath: mr.project.group?.fullPath,
-					title: mr.title,
-					webUrl: mr.webUrl,
-					state: mr.state,
-					reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
-					labels: additionalMRInfo?.labels.nodes.map((label) => label.title),
-					milestone: additionalMRInfo?.milestone?.title,
-				} as z.infer<typeof publicMergeRequestSchema>);
+					private: true,
+				} satisfies z.infer<typeof privateMergeRequestSchema>);
+				continue;
 			}
+
+			publicMergeRequests.push({
+				...sharedProperties,
+				...mrStatsProperties,
+				private: isPrivate,
+				id: mr.id,
+				iid: mr.iid,
+				projectId: mr.project.id,
+				authorUsername: mr.author.username,
+				diffStats: mr.diffStats,
+				projectName: mr.project.name,
+				projectFullPath: mr.project.fullPath,
+				projectGroupFullPath: mr.project.group?.fullPath,
+				title: mr.title,
+				webUrl: mr.webUrl,
+				state: mr.state,
+				reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
+				labels: additionalMRInfo?.labels.nodes.map((label) => label.title),
+				milestone: additionalMRInfo?.milestone?.title,
+			});
 		}
 
 		return {
@@ -387,7 +400,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 	}
 
 	async #isMRPrivate(mr: MergeRequest): Promise<{ isPrivate: boolean; reason: string }> {
-		const { isPrivate, reason } = await isMergeRequestPrivate(
+		return isMergeRequestPrivate(
 			{
 				projectFullPath: mr.project.fullPath,
 				groupFullPath: mr.project.group?.fullPath,
@@ -395,13 +408,6 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 			this.projectInfoClient,
 			this.groupInfoClient,
 		);
-
-		if (this.config.unsafeMode) {
-			this.logger.warning(`UNSAFE MODE IS ENABLED. MARKED MR ${mr.id} AS PUBLIC`);
-			return { isPrivate: false, reason: "unsafe mode" };
-		}
-
-		return { isPrivate, reason };
 	}
 }
 

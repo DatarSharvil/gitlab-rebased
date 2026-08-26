@@ -9,7 +9,6 @@ export interface ETLConfig {
 	year: number;
 	outputPath: string;
 	projectPath: string;
-	unsafeMode: boolean;
 }
 
 export const saveToDotEnv = async (config: ETLConfig, logger: Logger) => {

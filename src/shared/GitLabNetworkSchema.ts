@@ -38,15 +38,21 @@ export const networkGraphEpicSchema = z.discriminatedUnion("isPrivate", [
 	publicNetworkGraphEpicSchema,
 ]);
 
-const issueSchemaSharedFields = z.object({
-	isDirectlyRelatedToUser: z.boolean(),
-	id: z.string(),
-	epicId: z.string().optional(),
-	projectGid: z.string(),
-	projectGroupId: z.string().optional().nullable(),
-	issueType: z.array(z.union([z.literal("Authored"), z.literal("Assigned"), z.literal("NA")])),
-	linkedIssueIds: z.array(z.string()).optional(),
-});
+// .strict(), like the epic fields above: a private node that arrives carrying a
+// title or a URL must fail the run, not be quietly stripped of it. Stripping
+// would keep the content out of published output but let the processor bug that
+// put it there ship unnoticed.
+const issueSchemaSharedFields = z
+	.object({
+		isDirectlyRelatedToUser: z.boolean(),
+		id: z.string(),
+		epicId: z.string().optional(),
+		projectGid: z.string(),
+		projectGroupId: z.string().optional().nullable(),
+		issueType: z.array(z.union([z.literal("Authored"), z.literal("Assigned"), z.literal("NA")])),
+		linkedIssueIds: z.array(z.string()).optional(),
+	})
+	.strict();
 
 export const publicIssueSchemaFields = issueSchemaSharedFields.extend({
 	iid: z.string(),
@@ -72,16 +78,20 @@ export const networkGraphIssueSchema = z.discriminatedUnion("isPrivate", [
 ]);
 
 
-const mergeRequestSchemaSharedFields = z.object({
-  isDirectlyRelatedToUser: z.boolean(), 
-  id: z.string(),
-  issueIds: z.array(z.string()),
-  projectGid: z.string(),
-  projectGroupId: z.string().optional().nullable(), 
-  authorUsername: z.string(),
-  reviewerUsernames: z.array(z.string()),
-  mrType: z.array(z.union([z.literal("Reviewed"), z.literal("Authored"), z.literal("Assigned"), z.literal("Unrelated")]))
-});
+const mergeRequestSchemaSharedFields = z
+	.object({
+		isDirectlyRelatedToUser: z.boolean(),
+		id: z.string(),
+		issueIds: z.array(z.string()),
+		projectGid: z.string(),
+		projectGroupId: z.string().optional().nullable(),
+		authorUsername: z.string(),
+		reviewerUsernames: z.array(z.string()),
+		mrType: z.array(
+			z.union([z.literal("Reviewed"), z.literal("Authored"), z.literal("Assigned"), z.literal("Unrelated")]),
+		),
+	})
+	.strict();
 
 export const publicMRSchemaFields = mergeRequestSchemaSharedFields.extend({
   title: z.string(),

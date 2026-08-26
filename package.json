@@ -11,6 +11,8 @@
     "astro": "astro",
     "compile:cli": "tsc -p src/node/tsconfig.json --noEmit",
     "compile:vue": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "cli:run": "tsx src/node/main.ts",
     "lint:fix": "biome check --write",
     "storybook": "storybook dev -p 6006",

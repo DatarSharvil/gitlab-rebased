@@ -1,0 +1,221 @@
+import { describe, expect, it } from "vitest";
+import type { z } from "zod";
+import { collectStrings, permissiveDependencies } from "../testing/etl_harness";
+import { IssueETLProcessor, type IssueWithType, type issuesSchema, publicIssueSchema } from "./issue_etl";
+import type { Issue, Project } from "./issue_fetch";
+
+/**
+ * The publishability invariant, for issues.
+ *
+ * > A record in a public bucket carries no field whose raw API value indicates
+ * > restricted visibility, and no field sourced from an object whose visibility
+ * > was never checked.
+ *
+ * The suite asserts the invariant twice over: once against the schema, which is
+ * what enforces it, and once against the processor, which is what has to obey
+ * it.
+ */
+
+/** Exposes the processor's protected transform step. */
+class TestableIssueETLProcessor extends IssueETLProcessor {
+	runTransform(issues: IssueWithType[]) {
+		return this.transform(issues);
+	}
+}
+
+const publicProject: Project = {
+	id: "gid://gitlab/Project/1",
+	name: "Open Project",
+	fullPath: "open-group/open-project",
+	visibility: "public",
+};
+
+const anIssue = (overrides: Partial<Issue> = {}): Issue => ({
+	id: "gid://gitlab/Issue/100",
+	iid: "1",
+	title: "An ordinary issue title",
+	description: "An ordinary issue description",
+	webUrl: "https://gitlab.example.com/open-group/open-project/-/issues/1",
+	createdAt: "2026-03-01T00:00:00Z",
+	updatedAt: "2026-03-02T00:00:00Z",
+	closedAt: null,
+	state: "opened",
+	confidential: false,
+	weight: null,
+	projectId: "gid://gitlab/Project/1",
+	blockedByIssues: { nodes: [] },
+	labels: { nodes: [] },
+	notes: { nodes: [] },
+	project: publicProject,
+	author: { username: "author" },
+	assignees: { nodes: [] },
+	...overrides,
+});
+
+const aPublishedPublicIssue = (): z.infer<typeof publicIssueSchema> => ({
+	issueTypes: ["Authored"],
+	issueId: "gid://gitlab/Issue/100",
+	projectId: "gid://gitlab/Project/1",
+	private: false,
+	createdAt: "2026-03-01T00:00:00Z",
+	updatedAt: "2026-03-02T00:00:00Z",
+	closedAt: null,
+	confidential: false,
+	weight: null,
+	state: "opened",
+	hasBlockingIssues: false,
+	hasEpic: false,
+	milestone: null,
+	commentCounts: [],
+	id: "gid://gitlab/Issue/100",
+	iid: "1",
+	title: "An ordinary issue title",
+	description: "An ordinary issue description",
+	webUrl: "https://gitlab.example.com/open-group/open-project/-/issues/1",
+	projectName: "Open Project",
+	projectFullPath: "open-group/open-project",
+	projectVisibility: "public",
+	projectGroupId: null,
+	projectGroupFullPath: null,
+	projectGroupVisibility: null,
+	authorUsername: "author",
+	assigneeUsernames: [],
+	labels: [],
+	epicId: null,
+});
+
+const transform = (issues: Issue[]): Promise<z.infer<typeof issuesSchema>> => {
+	const processor = new TestableIssueETLProcessor(permissiveDependencies());
+	return processor.runTransform(
+		issues.map((issue) => ({ ...issue, issueType: "Authored" as const })),
+	);
+};
+
+describe("publicIssueSchema", () => {
+	it("accepts a record whose raw facts are all public", () => {
+		expect(publicIssueSchema.safeParse(aPublishedPublicIssue()).success).toBe(true);
+	});
+
+	it("rejects a record whose confidential flag is set", () => {
+		const result = publicIssueSchema.safeParse({ ...aPublishedPublicIssue(), confidential: true });
+		expect(result.success).toBe(false);
+	});
+
+	it("rejects a record whose project is not public", () => {
+		const result = publicIssueSchema.safeParse({ ...aPublishedPublicIssue(), projectVisibility: "private" });
+		expect(result.success).toBe(false);
+	});
+
+	it("rejects a record whose project group is not public", () => {
+		const result = publicIssueSchema.safeParse({
+			...aPublishedPublicIssue(),
+			projectGroupFullPath: "closed-group",
+			projectGroupVisibility: "private",
+		});
+		expect(result.success).toBe(false);
+	});
+
+	it("rejects a record the classifier marked private", () => {
+		const result = publicIssueSchema.safeParse({ ...aPublishedPublicIssue(), private: true });
+		expect(result.success).toBe(false);
+	});
+
+	it("carries no field sourced from an object whose visibility was never checked", () => {
+		// A linked epic and a blocking issue are foreign objects with no verdict of
+		// their own. No schema can vouch for them, so the fields must not exist.
+		const shape = Object.keys(publicIssueSchema.shape);
+		expect(shape).not.toContain("epicTitle");
+		expect(shape).not.toContain("epicConfidential");
+		expect(shape).not.toContain("blockedByIssues");
+	});
+});
+
+describe("IssueETLProcessor.transform", () => {
+	it("publishes an ordinary issue from a public project", async () => {
+		const { publicIssues, privateIssues } = await transform([anIssue()]);
+
+		expect(privateIssues).toHaveLength(0);
+		expect(publicIssues).toHaveLength(1);
+		expect(publicIssues[0].title).toBe("An ordinary issue title");
+	});
+
+	it("redacts a confidential issue even when its project is public", async () => {
+		const confidential = anIssue({
+			id: "gid://gitlab/Issue/200",
+			title: "A confidential issue title",
+			description: "A confidential issue description",
+			confidential: true,
+		});
+
+		const { publicIssues, privateIssues } = await transform([confidential]);
+
+		expect(publicIssues).toHaveLength(0);
+		expect(privateIssues).toHaveLength(1);
+		expect(privateIssues[0].issueId).toBe("gid://gitlab/Issue/200");
+	});
+
+	it("leaks no confidential content into the public bucket", async () => {
+		const confidential = anIssue({
+			id: "gid://gitlab/Issue/200",
+			title: "A confidential issue title",
+			description: "A confidential issue description",
+			webUrl: "https://gitlab.example.com/open-group/open-project/-/issues/2",
+			confidential: true,
+		});
+
+		const { publicIssues } = await transform([anIssue(), confidential]);
+
+		const published = collectStrings(publicIssues);
+		expect(published).not.toContain("A confidential issue title");
+		expect(published).not.toContain("A confidential issue description");
+		expect(published).not.toContain("https://gitlab.example.com/open-group/open-project/-/issues/2");
+	});
+
+	it("keeps the linked epic's title out of published output", async () => {
+		const withEpic = anIssue({
+			epic: {
+				id: "gid://gitlab/Epic/9",
+				title: "A parent epic title",
+				confidential: true,
+			},
+		});
+
+		const { publicIssues } = await transform([withEpic]);
+
+		expect(publicIssues).toHaveLength(1);
+		expect(publicIssues[0].hasEpic).toBe(true);
+		expect(collectStrings(publicIssues)).not.toContain("A parent epic title");
+	});
+
+	it("keeps a blocking issue's title out of published output", async () => {
+		const blocked = anIssue({
+			blockedByIssues: { nodes: [{ id: "gid://gitlab/Issue/300", title: "A blocking issue title" }] },
+		});
+
+		const { publicIssues } = await transform([blocked]);
+
+		expect(publicIssues).toHaveLength(1);
+		// The boolean the UI actually reads survives; the title does not.
+		expect(publicIssues[0].hasBlockingIssues).toBe(true);
+		expect(collectStrings(publicIssues)).not.toContain("A blocking issue title");
+	});
+
+	it("names an absent author rather than publishing nothing for it", async () => {
+		// The API omits `author` for a deleted user. `authorUsername` is not
+		// optional, so without a fallback the record fails validation and takes the
+		// whole run with it.
+		const { publicIssues } = await transform([anIssue({ author: undefined })]);
+
+		expect(publicIssues).toHaveLength(1);
+		expect(publicIssues[0].authorUsername).toBe("unknown");
+		expect(publicIssueSchema.safeParse(publicIssues[0]).success).toBe(true);
+	});
+
+	it("produces output the public schema accepts", async () => {
+		const { publicIssues } = await transform([anIssue()]);
+
+		for (const issue of publicIssues) {
+			expect(publicIssueSchema.safeParse(issue).success).toBe(true);
+		}
+	});
+});

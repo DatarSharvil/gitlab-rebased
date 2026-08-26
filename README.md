@@ -171,9 +171,9 @@ The key difference between this section and the previous section is that this se
 
 There are different ways of controlling access to your Wrapped. You can view the sections below for more information.
 
-**Important Note**: If you're using the same account as your access token, the [GitLab Wrapped CLI](./doc/CLI.md#gitlab-wrapped-cli) will still, by default, separate and mark private data as such. This validation is done according to the data that comes back from the instance server. This is not foolproof and should not be used as a security measure. For more information on how the CLI handles access levels, see the [CLI Security](./doc/CLI.md#cli-security) section.
+**Important Note**: If you're using the same account as your access token, the [GitLab Wrapped CLI](./doc/CLI.md#gitlab-wrapped-cli) separates and marks private data as such. This validation is done according to the data that comes back from the instance server. For more information on how the CLI handles access levels, see the [CLI Security](./doc/CLI.md#cli-security) section.
 
-If you wish to disable this validation, see the [Unsafe Mode](#unsafe-mode) section.
+This separation cannot be turned off.
 
 ### Controlling Access through GitLab Pages
 
@@ -185,24 +185,12 @@ Before creating your Wrapped, and after you've forked the repository, go to Gene
 
 If you're using the same access token as your target GitLab account, you should additionally set the visibility of your project's CI/CD to "Only Project Members".
 
-### Unsafe Mode
+### Unsafe Mode (removed)
 
-You can also set the visibility of your Wrapped to "Unsafe" by setting the `GITLAB_UNSAFE_MODE` environment variable to `true`. This tells the [GitLab Wrapped CLI](./doc/CLI.md#gitlab-wrapped-cli) to not [validate access levels](./doc/CLI.md#handling-access-levels) and instead mark all data as public.
+The `GITLAB_UNSAFE_MODE` variable and `--unsafeMode` flag skipped [access level
+validation](./doc/CLI.md#handling-access-levels) and marked all data public. Both
+are removed; setting them now has no effect.
 
-Some examples of data that would be marked as public:
-
-- issue `#123` is confidential
-- MR `!123` is under a project with MR visibility set to `private` or `internal`
-
-This is not recommended for a public Wrapped since it can expose private data.
-
-If you wish to use this mode, please ensure you have the following settings:
-
-- CD/CD Visibility set to Project Members only (since confidential data can be logged)
-- Pages Visibility set to Project Members only
-- Project visibility set to Private
-
-I am not responsible for any data that is exposed due to this mode. Please use at your own risk.
 ## Security and Access Tokens
 
 Understanding how access tokens work is crucial for safely using GitLab Wrapped. Here's a visual explanation of how the system works:
