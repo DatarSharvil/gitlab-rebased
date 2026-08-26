@@ -2,9 +2,9 @@
 // Audio files are lazy-loaded only when music is started to reduce initial bundle size
 
 // LocalStorage keys for persistence
-const MUSIC_PREF_KEY = 'gitlab-wrapped-music-enabled';
-const MUSIC_TRACK_KEY = 'gitlab-wrapped-current-track';
-const MUSIC_TIME_KEY = 'gitlab-wrapped-track-time';
+const MUSIC_PREF_KEY = 'gitlab-rebased-music-enabled';
+const MUSIC_TRACK_KEY = 'gitlab-rebased-current-track';
+const MUSIC_TIME_KEY = 'gitlab-rebased-track-time';
 
 // Lazy-loaded music tracks - only loaded when needed
 let musicTracks: string[] | null = null;

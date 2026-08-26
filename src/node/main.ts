@@ -12,13 +12,13 @@ const program = new Command();
 
 console.log(
   pastel.multiline(
-    figlet.textSync('GitLab Wrapped', {
+    figlet.textSync('GitLab Rebased', {
       font: 'Standard',
       horizontalLayout: 'full',
     }),
   ),
 );
-logger.pastel('Your year on GitLab, wrapped up nicely 🎁\n');
+logger.pastel('Your year at GitLab, rebased ✨\n');
 
 const programOptions = {
   USER_NAME: 'username',
@@ -29,7 +29,7 @@ const programOptions = {
 } satisfies Record<string, keyof ETLConfig>;
 
 program
-  .name('gitlab-wrapped')
+  .name('gitlab-rebased')
   .description('CLI to fetch GitLab Statistics')
   .version('0.0.1')
   .requiredOption(`-u, --${programOptions.USER_NAME} <username>`, 'GitLab username to fetch stats for')

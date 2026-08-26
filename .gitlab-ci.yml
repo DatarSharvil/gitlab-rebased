@@ -37,7 +37,7 @@ pages:
     - pnpm astro:build
     - echo "final assets located at public/"
     - ls -la public/**/
-    - 'echo -e "\033[1;32m✨ Your GitLab Wrapped is available at: https://$CI_PROJECT_NAMESPACE.gitlab.io/$CI_PROJECT_NAME\033[0m"'
+    - 'echo -e "\033[1;32m✨ Your GitLab Rebased is available at: https://$CI_PROJECT_NAMESPACE.gitlab.io/$CI_PROJECT_NAME\033[0m"'
   artifacts:
     paths:
       - public/**/*
@@ -47,7 +47,7 @@ pages:
       - public/favicon-16x16.png
       - public/favicon-32x32.png
       - public/favicon.ico
-      - public/wrapped.png
+      - public/rebased.png
   rules:
     - if: '$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH'
 sast:

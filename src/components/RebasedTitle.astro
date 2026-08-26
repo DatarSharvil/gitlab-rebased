@@ -2,14 +2,14 @@
 const year = import.meta.env.PUBLIC_GITLAB_YEAR;
 ---
 
-<div class="wrapped-title flex flex-col items-center text-center">
+<div class="rebased-title flex flex-col items-center text-center">
   <h1 class="flex flex-col items-center gap-1">
     <!-- GitLab text -->
     <span class="gitlab-text text-4xl md:text-6xl font-black tracking-tight"> GitLab </span>
 
-    <!-- Wrapped + Tanuki + Year -->
+    <!-- Rebased + Tanuki + Year -->
     <div class="flex items-center gap-2 md:gap-4">
-      <span class="wrapped-text text-4xl md:text-6xl font-black tracking-tight"> Wrapped </span>
+      <span class="rebased-text text-4xl md:text-6xl font-black tracking-tight"> Rebased </span>
 
       <!-- Floating Tanuki icon with sparkles -->
       <svg class="tanuki-icon w-14 h-14 md:w-20 md:h-20" viewBox="95 95 190 180" fill="none">
@@ -55,7 +55,7 @@ const year = import.meta.env.PUBLIC_GITLAB_YEAR;
     animation: gradient-shift 4s ease infinite;
   }
 
-  .wrapped-text {
+  .rebased-text {
     background: linear-gradient(135deg, #fc6d26 0%, #fca326 50%, #e24329 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -110,14 +110,14 @@ const year = import.meta.env.PUBLIC_GITLAB_YEAR;
   }
 
   /* Add subtle glow on hover */
-  .wrapped-title:hover .tanuki-icon {
+  .rebased-title:hover .tanuki-icon {
     filter: drop-shadow(0 6px 20px rgba(252, 109, 38, 0.5));
     animation: float 2s ease-in-out infinite;
   }
 
-  .wrapped-title:hover .gitlab-text,
-  .wrapped-title:hover .wrapped-text,
-  .wrapped-title:hover .year-text {
+  .rebased-title:hover .gitlab-text,
+  .rebased-title:hover .rebased-text,
+  .rebased-title:hover .year-text {
     animation-duration: 2s;
   }
 </style>

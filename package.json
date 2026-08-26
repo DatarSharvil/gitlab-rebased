@@ -1,7 +1,6 @@
 {
-  "name": "gitlab-wrapped",
+  "name": "gitlab-rebased",
   "description": "A tool for visualizing GitLab data",
-  "publisher": "Michael Angelo Rivera",
   "type": "module",
   "version": "2.0.0",
   "packageManager": "pnpm@10.23.0",
