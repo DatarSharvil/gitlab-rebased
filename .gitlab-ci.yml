@@ -60,6 +60,8 @@ pages:
       - public/favicon.ico
       - public/rebased.png
   rules:
+    - if: '$CI_PROJECT_ID == "85606680"'
+      when: never
     - if: '$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH'
 # Scanners are for maintainers of the canonical project. A fork is a product
 # run, and its findings are viewable on Ultimate only.
