@@ -67,6 +67,7 @@ include:
   - template: Jobs/SAST.gitlab-ci.yml
     rules: &canonical-only
       - if: '$CI_PROJECT_ID == "85606680"'
+      - if: '$CI_MERGE_REQUEST_PROJECT_ID == "85606680"'
   - template: Jobs/Dependency-Scanning.gitlab-ci.yml
     rules: *canonical-only
   - template: Jobs/Secret-Detection.gitlab-ci.yml
