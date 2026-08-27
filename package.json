@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "cli:run": "tsx src/node/main.ts",
+    "fixtures:generate": "tsx src/node/fixtures/generate.ts",
     "lint:fix": "biome check --write && eslint --fix --max-warnings 0 && prettier --write .",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",

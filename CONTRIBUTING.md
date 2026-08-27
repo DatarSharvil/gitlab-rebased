@@ -75,7 +75,7 @@ corepack prepare pnpm@10.23.0 --activate
 pnpm install
 ```
 
-To generate data you need a GitLab access token exported as `GITLAB_ACCESS_TOKEN`.
+To generate your own data you need a GitLab access token exported as `GITLAB_ACCESS_TOKEN`.
 Only read scopes are required — the CLI performs no writes.
 
 ```sh
@@ -83,7 +83,17 @@ pnpm cli:run -u <your-username> -y <year>   # writes JSON into tmp/
 pnpm astro:dev                              # serve the site from that JSON
 ```
 
+For everything except changing the ETL itself, generated fixtures are enough and need no
+token:
+
+```sh
+pnpm fixtures:generate                      # writes the same JSON into tmp/, plus a matching .env
+pnpm astro:dev
+```
+
 ## Before you open a merge request
+
+`compile:vue` and `astro:build` both read `tmp/`, so run one of the two commands above first.
 
 ```sh
 pnpm compile:cli    # typecheck the CLI
