@@ -1,78 +1,239 @@
-import { GraphQLClient } from 'graphql-request';
+import { ClientError, GraphQLClient } from 'graphql-request';
+import { z } from 'zod';
 import type { Logger } from './logger';
 
-interface RateLimitState {
-  requestCount: number;
-  windowStart: number;
+export interface Connection<TNode> {
+  nodes: TNode[];
+  pageInfo: {
+    hasNextPage: boolean;
+    endCursor: string | null;
+  };
 }
 
-export class GitLabApiClient {
-  readonly #token: string;
-  readonly #instanceUrl: string;
-  readonly #logger: Logger;
-  readonly #gqlClient: GraphQLClient;
-  readonly #rateLimitState: RateLimitState = {
-    requestCount: 0,
-    windowStart: Date.now(),
+const connectionShape = z.object({
+  nodes: z.array(z.unknown()),
+  pageInfo: z.object({
+    hasNextPage: z.boolean(),
+    endCursor: z.string().nullable(),
+  }),
+});
+
+export interface GitLabTransport {
+  gql<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T>;
+  rest<T>(url: string, signal: AbortSignal): Promise<T>;
+}
+
+export class ApiRequestError extends Error {
+  readonly status: number | undefined;
+  readonly retryAfterMs: number | undefined;
+
+  constructor(message: string, options: { status?: number; retryAfterMs?: number; cause?: unknown } = {}) {
+    super(message, { cause: options.cause });
+    this.name = 'ApiRequestError';
+    this.status = options.status;
+    this.retryAfterMs = options.retryAfterMs;
+  }
+}
+
+// GitLab.com's rate-limit window is 60 seconds, so a longer Retry-After is not the server asking.
+const RETRY_AFTER_CAP_MS = 60_000;
+
+const retryAfterMs = (headers: Headers): number | undefined => {
+  const seconds = Number(headers.get('retry-after'));
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    return undefined;
+  }
+  return Math.min(seconds * 1000, RETRY_AFTER_CAP_MS);
+};
+
+const withResponseStatus = (error: unknown): unknown =>
+  error instanceof ClientError
+    ? new ApiRequestError(error.message, {
+        status: error.response.status,
+        retryAfterMs: retryAfterMs(error.response.headers),
+        cause: error,
+      })
+    : error;
+
+const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
+  const gqlClient = new GraphQLClient(`${instanceUrl}/api/graphql`, {
+    headers: {
+      'PRIVATE-TOKEN': token,
+    },
+  });
+
+  return {
+    async gql<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> {
+      try {
+        return await gqlClient.request<T>({ document: query, variables, signal });
+      } catch (error) {
+        throw withResponseStatus(error);
+      }
+    },
+
+    async rest<T>(url: string, signal: AbortSignal): Promise<T> {
+      const response = await fetch(url, {
+        headers: {
+          'PRIVATE-TOKEN': token,
+        },
+        signal,
+      });
+
+      if (!response.ok) {
+        throw new ApiRequestError(`Failed to fetch REST API: ${response.status} ${response.statusText}`, {
+          status: response.status,
+          retryAfterMs: retryAfterMs(response.headers),
+        });
+      }
+
+      return response.json() as Promise<T>;
+    },
   };
+};
 
-  // More conservative rate limit to avoid hitting GitLab's actual limits
-  // Reduced from 1500 to 800 to account for concurrent requests and other API usage
-  static readonly RATE_LIMIT = 800;
-  static readonly RATE_LIMIT_WINDOW_MS = 60 * 1000;
+class Semaphore {
+  #held = 0;
+  readonly #waiting: (() => void)[] = [];
+  readonly #limit: number;
 
-  static readonly MAX_ATTEMPTS = 5; // Increased from 3 to 5
-  static readonly BASE_DELAY_MS = 1000; // Base delay for exponential backoff
-  static readonly MAX_DELAY_MS = 30000; // Maximum delay (30 seconds)
+  constructor(limit: number) {
+    this.#limit = limit;
+  }
 
-  constructor(token: string, instanceUrl: string, logger: Logger) {
-    this.#token = token;
-    this.#instanceUrl = instanceUrl;
+  async run<T>(task: () => Promise<T>): Promise<T> {
+    if (this.#held < this.#limit) {
+      this.#held++;
+    } else {
+      await new Promise<void>((resolve) => this.#waiting.push(resolve));
+    }
+
+    try {
+      return await task();
+    } finally {
+      // Hand the slot straight to the next waiter. Decrementing instead lets a caller
+      // arriving before that waiter resumes take the same slot.
+      const next = this.#waiting.shift();
+      if (next) {
+        next();
+      } else {
+        this.#held--;
+      }
+    }
+  }
+}
+
+const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+export class GitLabApiClient {
+  readonly #logger: Logger;
+  readonly #transport: GitLabTransport;
+  readonly #semaphore: Semaphore;
+
+  static readonly CONCURRENCY = 10;
+
+  // Twelve times the slowest real success measured, so this only ever catches a hang.
+  static readonly REQUEST_TIMEOUT_MS = 60_000;
+
+  static readonly MAX_ATTEMPTS = 5;
+  static readonly BASE_DELAY_MS = 1000;
+  static readonly MAX_DELAY_MS = 30000;
+  static readonly MAX_PAGES = 1000;
+
+  static readonly RETRYABLE_STATUSES = [429, 502, 503, 504];
+  static readonly RETRYABLE_MESSAGES = ['timeout', 'connection', 'network', 'terminated', 'abort', '502', '503', '504'];
+
+  constructor(token: string, instanceUrl: string, logger: Logger, transport?: GitLabTransport) {
     this.#logger = logger;
-    this.#gqlClient = new GraphQLClient(`${this.#instanceUrl}/api/graphql`, {
-      headers: {
-        'PRIVATE-TOKEN': this.#token,
-      },
-    });
+    this.#transport = transport ?? httpTransport(token, instanceUrl);
+    this.#semaphore = new Semaphore(GitLabApiClient.CONCURRENCY);
   }
 
-  async #checkRateLimit(): Promise<void> {
-    const now = Date.now();
+  fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
+    return this.#fetch('GQL', (signal) => this.#transport.gql<T>(graphqlQuery, variables, signal));
+  }
 
-    if (now - this.#rateLimitState.windowStart >= GitLabApiClient.RATE_LIMIT_WINDOW_MS) {
-      this.#rateLimitState.requestCount = 0;
-      this.#rateLimitState.windowStart = now;
-      return;
+  fetchRest<T>(url: string): Promise<T> {
+    return this.#fetch('REST API', (signal) => this.#transport.rest<T>(url, signal));
+  }
+
+  /**
+   * Yields every node of a paginated connection, terminating on `hasNextPage === false` and on
+   * nothing else. A connection with no `pageInfo` throws rather than passing for a complete
+   * first page, which is how a server truncating a response goes unnoticed.
+   */
+  async *walkConnection<TResponse, TNode>(
+    graphqlQuery: string,
+    variables: Record<string, unknown>,
+    selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
+  ): AsyncGenerator<TNode> {
+    let cursor: string | null = null;
+
+    for (let page = 1; ; page++) {
+      if (page > GitLabApiClient.MAX_PAGES) {
+        throw new Error(
+          `Connection walk exceeded ${GitLabApiClient.MAX_PAGES} pages without the server reporting hasNextPage: false`,
+        );
+      }
+
+      const response = await this.fetchGql<TResponse>(graphqlQuery, { ...variables, after: cursor });
+      const connection = selectConnection(response);
+      if (!connection) {
+        return;
+      }
+
+      const shape = connectionShape.safeParse(connection);
+      if (!shape.success) {
+        throw new Error('Connection is not walkable: it must have nodes and pageInfo { hasNextPage, endCursor }', {
+          cause: shape.error,
+        });
+      }
+
+      yield* connection.nodes;
+
+      if (!shape.data.pageInfo.hasNextPage) {
+        return;
+      }
+      cursor = shape.data.pageInfo.endCursor;
+    }
+  }
+
+  async #fetch<T>(label: string, request: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    let attempts = 0;
+    let lastError: unknown;
+
+    while (attempts < GitLabApiClient.MAX_ATTEMPTS) {
+      try {
+        return await this.#semaphore.run(() => request(AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS)));
+      } catch (error) {
+        attempts++;
+        lastError = error;
+
+        this.#logger.error(
+          `Failed to fetch ${label} (attempt ${attempts}/${GitLabApiClient.MAX_ATTEMPTS}): ${errorMessage(error)}`,
+        );
+
+        if (attempts >= GitLabApiClient.MAX_ATTEMPTS) {
+          break;
+        }
+
+        if (!this.#isRetryable(error)) {
+          this.#logger.error('Error is not retryable, skipping remaining attempts');
+          break;
+        }
+
+        const delay = this.#retryDelay(error, attempts - 1);
+        this.#logger.info(`Retrying after ${Math.round(delay)}ms...`);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
     }
 
-    if (this.#rateLimitState.requestCount >= GitLabApiClient.RATE_LIMIT) {
-      this.#logger.info(
-        `Rate limit reached (${this.#rateLimitState.requestCount}/${GitLabApiClient.RATE_LIMIT}). Waiting for ${GitLabApiClient.RATE_LIMIT_WINDOW_MS}ms before retrying.`,
-      );
-      const waitTime = GitLabApiClient.RATE_LIMIT_WINDOW_MS - (now - this.#rateLimitState.windowStart);
-      await new Promise((resolve) => setTimeout(resolve, waitTime));
-      this.#rateLimitState.requestCount = 0;
-      this.#rateLimitState.windowStart = Date.now();
-      return;
-    }
-
-    this.#rateLimitState.requestCount++;
+    throw new Error(`Failed to fetch ${label} after ${attempts} attempts`, { cause: lastError });
   }
 
-  // Add jitter to prevent thundering herd problem
-  #addJitter(delay: number): number {
-    return delay + Math.random() * 1000;
-  }
-
-  // Calculate exponential backoff delay with jitter
-  #calculateBackoffDelay(attempt: number, isRateLimit: boolean = false): number {
-    const baseDelay = isRateLimit ? GitLabApiClient.BASE_DELAY_MS * 5 : GitLabApiClient.BASE_DELAY_MS;
-    const exponentialDelay = Math.min(baseDelay * 2 ** attempt, GitLabApiClient.MAX_DELAY_MS);
-    return this.#addJitter(exponentialDelay);
-  }
-
-  // Check if error is likely a rate limit error
   #isRateLimitError(error: unknown): boolean {
+    if (error instanceof ApiRequestError && error.status === 429) {
+      return true;
+    }
     if (error instanceof Error) {
       const message = error.message.toLowerCase();
       return (
@@ -85,10 +246,11 @@ export class GitLabApiClient {
     return false;
   }
 
-  static readonly RETRYABLE_MESSAGES = ['timeout', 'connection', 'network', 'terminated', 'abort', '502', '503', '504'];
-
-  // Check if error is likely a server error that should be retried
-  #isRetryableError(error: unknown): boolean {
+  #isRetryable(error: unknown): boolean {
+    const status = error instanceof ApiRequestError ? error.status : undefined;
+    if (status !== undefined && GitLabApiClient.RETRYABLE_STATUSES.includes(status)) {
+      return true;
+    }
     if (error instanceof Error) {
       const message = error.message.toLowerCase();
       const messageMatch = GitLabApiClient.RETRYABLE_MESSAGES.some((term) => message.includes(term));
@@ -97,89 +259,15 @@ export class GitLabApiClient {
     return false;
   }
 
-  async fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
-    await this.#checkRateLimit();
-    let attempts = 0;
-    while (attempts < GitLabApiClient.MAX_ATTEMPTS) {
-      try {
-        return await this.#fetchGql(graphqlQuery, variables);
-      } catch (error) {
-        attempts++;
-        const isRateLimit = this.#isRateLimitError(error);
-        const isRetryable = this.#isRetryableError(error);
-
-        this.#logger.error(
-          `Failed to fetch GQL (attempt ${attempts}/${GitLabApiClient.MAX_ATTEMPTS}): ${error instanceof Error ? error.message : String(error)}`,
-        );
-
-        if (attempts >= GitLabApiClient.MAX_ATTEMPTS) {
-          break;
-        }
-
-        // Don't retry if it's not a retryable error
-        if (!isRetryable) {
-          this.#logger.error('Error is not retryable, skipping remaining attempts');
-          break;
-        }
-
-        const delay = this.#calculateBackoffDelay(attempts - 1, isRateLimit);
-        this.#logger.info(`Retrying after ${Math.round(delay)}ms...`);
-        await new Promise((resolve) => setTimeout(resolve, delay));
-      }
+  #retryDelay(error: unknown, attempt: number): number {
+    if (error instanceof ApiRequestError && error.retryAfterMs !== undefined) {
+      return error.retryAfterMs;
     }
 
-    throw new Error(`Failed to fetch GQL after ${attempts} attempts`);
-  }
+    const baseDelay = this.#isRateLimitError(error) ? GitLabApiClient.BASE_DELAY_MS * 5 : GitLabApiClient.BASE_DELAY_MS;
+    const exponentialDelay = Math.min(baseDelay * 2 ** attempt, GitLabApiClient.MAX_DELAY_MS);
 
-  #fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
-    return this.#gqlClient.request(graphqlQuery, variables);
-  }
-
-  async fetchRest<T>(url: string): Promise<T> {
-    await this.#checkRateLimit();
-    let attempts = 0;
-    while (attempts < GitLabApiClient.MAX_ATTEMPTS) {
-      try {
-        return await this.#fetchRest(url);
-      } catch (error) {
-        attempts++;
-        const isRateLimit = this.#isRateLimitError(error);
-        const isRetryable = this.#isRetryableError(error);
-
-        this.#logger.error(
-          `Failed to fetch REST API (attempt ${attempts}/${GitLabApiClient.MAX_ATTEMPTS}): ${error instanceof Error ? error.message : String(error)}`,
-        );
-
-        if (attempts >= GitLabApiClient.MAX_ATTEMPTS) {
-          break;
-        }
-
-        // Don't retry if it's not a retryable error
-        if (!isRetryable) {
-          this.#logger.error('Error is not retryable, skipping remaining attempts');
-          break;
-        }
-
-        const delay = this.#calculateBackoffDelay(attempts - 1, isRateLimit);
-        this.#logger.info(`Retrying after ${Math.round(delay)}ms...`);
-        await new Promise((resolve) => setTimeout(resolve, delay));
-      }
-    }
-
-    throw new Error(`Failed to fetch REST API after ${attempts} attempts`);
-  }
-
-  async #fetchRest<T>(url: string): Promise<T> {
-    const response = await fetch(url, {
-      headers: {
-        'PRIVATE-TOKEN': this.#token,
-      },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch REST API: ${response.status} ${response.statusText}`);
-    }
-
-    return response.json() as Promise<T>;
+    // Jitter, so concurrent retries do not re-collide.
+    return exponentialDelay + Math.random() * 1000;
   }
 }

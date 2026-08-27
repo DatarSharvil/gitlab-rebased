@@ -101,28 +101,20 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   }
 
   async #fetchIssues(type: 'Authored' | 'Assigned', queue: PQueue) {
-    let hasNextPage = true;
-    let cursor: string | null = null;
     const query = type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery;
 
     const year = Number(this.config.year);
     const startDate = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0)).toISOString();
     const endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999)).toISOString();
 
-    while (hasNextPage) {
-      const response: GitLabIssues = await this.client.fetchGql<GitLabIssues>(query, {
-        username: this.config.username,
-        after: cursor,
-        startDate,
-        endDate,
-      });
+    const issues = this.client.walkConnection<GitLabIssues, Issue>(
+      query,
+      { username: this.config.username, startDate, endDate },
+      (response) => response.issues,
+    );
 
-      for (const issue of response.issues.nodes) {
-        queue.add(() => this.#processIssue(issue, type));
-      }
-
-      hasNextPage = response.issues.pageInfo.hasNextPage;
-      cursor = response.issues.pageInfo.endCursor;
+    for await (const issue of issues) {
+      queue.add(() => this.#processIssue(issue, type));
     }
   }
 
@@ -165,27 +157,21 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   }
 
   async #fetchIssueNotes(issue: Issue): Promise<IssueNote[]> {
+    this.logger.info(`Fetching notes for issue ${issue.id}`);
     const allNotes: IssueNote[] = [];
-    let hasNextPage = true;
-    let page = 1;
-    let cursor: string | null = null;
 
-    while (hasNextPage) {
-      try {
-        this.logger.info(`Fetching notes for issue ${issue.id} (page ${page})`);
-        const response: IssueNotesResponse = await this.client.fetchGql<IssueNotesResponse>(issueNotesQuery, {
-          id: issue.id,
-          after: cursor,
-        });
+    try {
+      const notes = this.client.walkConnection<IssueNotesResponse, IssueNote>(
+        issueNotesQuery,
+        { id: issue.id },
+        (response) => response.issue.notes,
+      );
 
-        allNotes.push(...response.issue.notes.nodes);
-        hasNextPage = response.issue.notes.pageInfo.hasNextPage;
-        cursor = response.issue.notes.pageInfo.endCursor;
-        page++;
-      } catch (error) {
-        this.logger.error(`Failed to fetch notes for issue ${issue.id}: ${error}`);
-        break;
+      for await (const note of notes) {
+        allNotes.push(note);
       }
+    } catch (error) {
+      this.logger.error(`Failed to fetch notes for issue ${issue.id}: ${error}`);
     }
 
     return allNotes;
