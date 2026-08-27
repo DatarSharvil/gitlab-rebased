@@ -5,5 +5,9 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
     exclude: ['node_modules', 'dist', 'public', 'tmp', '.astro'],
+    coverage: {
+      reporter: ['text', 'cobertura'],
+      reportsDirectory: 'tmp/coverage',
+    },
   },
 });
