@@ -10,6 +10,9 @@ import svgLoader from 'vite-svg-loader';
 
 const buildAssetsDir = 'tmp/assets';
 const publicDir = 'public';
+// Subset of @gitlab/fonts GitLabSans.woff2, instanced at wght 900 and converted to TrueType.
+// satori cannot read woff2, so the packaged font cannot be used directly.
+const ogFontPath = './src/assets/fonts/GitLabSans-Black.ttf';
 
 // https://astro.build/config
 export default defineConfig({
@@ -30,16 +33,7 @@ export default defineConfig({
             throw new Error('Year or username is not set');
           }
 
-          // Fetch Roboto font from Google Fonts
-          const fontResponse = await fetch('https://fonts.googleapis.com/css2?family=Roboto:wght@900&display=swap');
-          const fontCSS = await fontResponse.text();
-          const fontUrl = fontCSS.match(/src: url\((.+)\) format\('(woff2|truetype)'\)/)?.[1];
-
-          if (!fontUrl) {
-            throw new Error('Could not find font URL in CSS');
-          }
-
-          const fontData = await fetch(fontUrl).then((res) => res.arrayBuffer());
+          const fontData = await fs.readFile(ogFontPath);
 
           const svg = await satori(
             {
@@ -110,7 +104,7 @@ export default defineConfig({
               height: 630,
               fonts: [
                 {
-                  name: 'Roboto',
+                  name: 'GitLab Sans',
                   data: fontData,
                   weight: 900,
                   style: 'normal',
