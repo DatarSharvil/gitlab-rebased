@@ -34,9 +34,9 @@ finds no matching runner and hangs until it times out. Adopting the standard
 would therefore break every user of the project on the first pipeline run, which
 is the opposite of what the standard exists to achieve.
 
-The same reasoning applies to `Workflows/MergeRequest-Pipelines.gitlab-ci.yml`,
-which changes which refs produce pipelines. Forks depend on the default-branch
-pipeline, so that template is also not adopted.
+`Workflows/MergeRequest-Pipelines.gitlab-ci.yml` is not included either, for an
+unrelated reason: the template is deprecated and its own notice says to define
+`workflow:rules` manually, which `.gitlab-ci.yml` now does.
 
 ## What we do instead
 
