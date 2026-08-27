@@ -8,7 +8,7 @@
 
 GitLab Rebased is an easy way to export and visualize your year at GitLab.
 
-Getting started is easy! All you need to do is fork this repository and set up some environment variables.
+Getting started is easy! All you need to do is fork this repository and set one CI/CD variable.
 
 To get started, see the [Getting Started](#getting-started) section.
 
@@ -57,181 +57,79 @@ A unique aspect of this project is being able to run everything locally. You can
 
 # Getting Started
 
-Setting up your own GitLab Rebased should take no more than 5 minutes. We'll split this section into two sections:
+Four steps, about five minutes.
 
-1. [Creating a _Public_ GitLab Rebased for your work account](#creating-a-public-gitlab-rebased)
-   - This is for open source organizations/projects like GitLab (GitLab employees), community members contributing via work accounts, etc.
-   - For security reasons, it requires your work account to be **public** and a **personal account to be created**.
-   - This is the **recommended** way for GitLab employees.
-2. [Creating a _Public_ GitLab Rebased for your personal account](#creating-a-public-gitlab-rebased)
-   - This is for personal accounts such as community members contributing via personal account.
-   - Requires a public email on your GitLab account.
-3. [Creating a _Private_ GitLab Rebased](#creating-a-private-gitlab-rebased)
-   - This is for private organizations/projects that do not want to expose their data to the public internet.
-   - This is **optional**. _Please use this only if you know what you are doing._
+## Step 1: Create a read-only access token
 
-Please read the Instructions below carefully!
+Create the token on **the account you want the Rebased for**. The CLI checks that the token's
+owner matches that account and stops if it does not.
 
-There's also an [n8n workflow](https://n8n.io/workflows/12394-generate-your-gitlab-year-in-review-wrapped-report-automatically/) available that automates the fork and setup process if you prefer that approach.
+[Create the token](https://gitlab.com/-/user_settings/personal_access_tokens?name=gitlab-rebased&scopes=read_api):
+pick **Legacy token**, not fine-grained, and an expiry of 30 days or less. The link preselects
+`read_api`, the only scope needed. Revoke the token once your Rebased is built.
 
-## Creating a _Public_ GitLab Rebased
+## Step 2: Fork this project
 
-If you are part of an open source organization/project (like being a GitLab employee), follow Step 1a.  
-If you are a community contributor working from your personal account, skip to Step 1b.
+[Fork](https://docs.gitlab.com/user/project/repository/forking_workflow/) this project into your
+own namespace. Your fork is what runs the pipeline and hosts your site.
 
-### Step 1a: Create a **separate** GitLab account and Access Token
+## Step 3: Add the token as a CI/CD variable
 
-> **Important**: Don't use your work account's access token, as it could expose private repositories, confidential issues, or internal merge requests in your Rebased statistics.
+In your fork, go to **Settings -> CI/CD -> Variables** and add one variable:
 
-GitLab Rebased requires a GitLab access token. For security purposes, we recommend creating a **separate and personal** GitLab account and using that account's access token. Make sure that this personal account has no access to your organization's private data. Please read the [Security and Access Tokens](#security-and-access-tokens) section for more information.
+| Field      | Value                 |
+| ---------- | --------------------- |
+| Key        | `GITLAB_TOKEN`        |
+| Value      | the token from step 1 |
+| Visibility | **Masked and hidden** |
 
-Here are the steps to create a new access token:
+Two variables are optional:
 
-- Log out of your work account
-- Log into your **personal** account
-- Go to Preferences -> Access Tokens
-- Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your GitLab Rebased, you should either revoke this new access token or set the expiry to a reasonable time-frame.
-  - https://gitlab.com/-/user_settings/personal_access_tokens?name=GitLab-rebased-2025&description=GitLab+rebased+2025&scopes=api,read_repository,read_api,read_user
+- `GITLAB_USERNAME`: the account to report on. Defaults to whoever runs the pipeline.
+- `GITLAB_YEAR`: a four-digit year, for example `2026`. Defaults to the year the pipeline runs.
 
-You will still be creating the GitLab Rebased for your work or target account, but will be using the personal account's access token.
+## Step 4: Run the pipeline
 
-> **Why?** You risk exposing your organization's private data if use the _same_ account as your access token since API calls are made with privileged access. Using a separate account is the best way to prevent this. See the [Security and Access Tokens](#security-and-access-tokens) section for more info.
+Go to **Build -> Pipelines -> New pipeline** and run it on your default branch. The `pages` job
+fetches your data, builds the site and deploys it. It usually takes around ten minutes.
 
-### Step 1b: Create a personal GitLab access token
+## Share your GitLab Rebased ✨
 
-Here are the steps to create a new access token:
-
-- Login to your personal Gitlab account
-- Go to Preferences -> Access Tokens
-- Create a new access token with the following scopes: `api`, `read_repository`, `read_api`, `read_user`. After creating your GitLab Rebased, you should either revoke this new access token or set the expiry to a reasonable time-frame.
-
-### Step 2: Fork this Repository
-
-Next up, you'll want to [Fork](https://docs.gitlab.com/ee/user/project/repository/forking_workflow.html) this Repository! Forking enables you to run your own [CI/CD pipelines](https://docs.gitlab.com/ee/ci/pipelines/) to create your GitLab Rebased. You can either fork it under your own account or organization account, so long as you are using your _personal_ account's access token described in [Step 1a](#step-1a-create-a-separate-gitlab-account-and-access-token).
-
-![forking](./doc/fork_screenshot.png){width=300}
-
-Ensure you create the fork under your username's namespace. It should look something like this:
-
-![forking](./doc/fork_screenshot2.png){width=600}
-
-### Step 3: Setup Environment Variables
-
-GitLab Rebased requires 3 environment variables to be configured before you run the [GitLab Pages](https://docs.gitlab.com/ee/user/project/pages/) pipeline.
-
-Go to Settings -> CI/CD -> Variables under your forked repository and add the following variables:
-
-#### **You must check the "Protect variable" flags for this variable:**
-
-- `GITLAB_TOKEN`: This is the access token you created in [Step 1a](#step-1a-create-a-separate-gitlab-account-and-access-token) or [Step 1b](#step-1b-create-a-personal-gitlab-access-token). Again, **ensure** that this access token is made under your **personal** account so that you are only reading public data! Ensure you set the variable to **Masked and hidden** so that it is not exposed.
-
-#### **Optional variables:**
-
-- `GITLAB_USERNAME`: This is the username of the account you are creating the GitLab Rebased for. This can be any public GitLab account. You can set this Visible. If not specified, this is set to be the username of the account triggering the pipeline.
-- `GITLAB_YEAR`: This is the year you want to create the GitLab Rebased for. It must be the full year (e.g. `2025`). This can also be Visible. If not specified, this is the year when the pipeline is run.
-
-Here's some screenshots for reference:
-
-![gitlab_username](./doc/ci_cd_username.png){width=200 height=200} ![gitlab_year](./doc/ci_cd_year.png){width=200 height=200} ![gitlab_access_token](./doc/ci_cd_access_token.png){width=200 height=200} ![ci_cd_variables](./doc/ci_cd_vars.png){width=200 height=200}
-
-### Step 4: Ensure Pages is Enabled
-
-Go to General Settings -> Visibility, project features, permissions -> `Pages` and ensure that Pages is enabled. Also ensure you have "Everyone With Access" set if you'd like to share it with the public.
-
-![pages_enabled](./doc/gitlab_pages.png){width=300}
-
-### Step 5: Run the Pipeline
-
-Once you've set up the variables, you can run the pipeline by going to Build -> Pipelines -> "New Pipeline".
-
-You don't need to set any other variables, just click "New Pipeline". You can optionally override the variables if you'd like.
-
-![run_pipeline](./doc/run_pipeline.png){width=500}
-
-You can then watch GitLab Rebased build and deploy to your GitLab Pages by going to the `pages` job!
-
-![pages_job](./doc/pages_job.png){width=500}
-
-### Step 6: Share your GitLab Rebased ✨
-
-Once the pipeline is complete, you can share your GitLab Rebased by going to the URL under the `pages` job.
-
-- The URL is `https://<your-gitlab-username>.gitlab.io/gitlab-rebased`.
-- You can also find it in the `Pages` section of your repository's settings or on the right sidebar of your repository.
+The `pages` job prints your URL when it finishes. You can also find it under **Deploy -> Pages**,
+or through the **GitLab Pages** link on your project's overview page.
 
 ![pages_url](./doc/pages_url.png){width=200}
 
-## Creating a _Private_ GitLab Rebased
+GitLab gives each Pages site its own domain, so the URL is not one you can guess from your
+username.
 
-If you'd like to get a GitLab Rebased, but don't want to share your data publicly with the internet, follow this section.
+## Keeping your GitLab Rebased private
 
-Before proceeding, please read the general steps above (Section 1: [Creating a _Public_ GitLab Rebased](#creating-a-public-gitlab-rebased)).
-
-The key difference between this section and the previous section is that this section is assuming you are using _the same_ account for your GitLab Rebased as your access token. Approach this section with caution and use at your own risk.
-
-There are different ways of controlling access to your GitLab Rebased. You can view the sections below for more information.
-
-**Important Note**: If you're using the same account as your access token, the [GitLab Rebased CLI](./doc/CLI.md#gitlab-rebased-cli) separates and marks private data as such. This validation is done according to the data that comes back from the instance server. For more information on how the CLI handles access levels, see the [CLI Security](./doc/CLI.md#cli-security) section.
-
-This separation cannot be turned off.
-
-### Controlling Access through GitLab Pages
-
-Before creating your GitLab Rebased, and after you've forked the repository, go to General Settings -> Visibility, project features, permissions -> `Pages` and ensure that Pages is enabled. Then you can set the visibility of your Pages to "Only Project Members".
+Your Rebased is public by default. To restrict it, go to
+**Settings -> General -> Visibility, project features, permissions -> Pages** and choose
+**Only Project Members**.
 
 ![pages_visibility](./doc/pages_visibility.png){width=300}
 
-### Controlling CI/CD Visibility Access
+Job logs are visible to everyone who can see the project, so set **CI/CD** to **Only Project
+Members** in the same place if that matters to you.
 
-If you're using the same access token as your target GitLab account, you should additionally set the visibility of your project's CI/CD to "Only Project Members".
+## What your token can see
 
-### Unsafe Mode (removed)
+The token is read-only: the CLI performs no writes and needs no scope beyond `read_api`.
 
-The `GITLAB_UNSAFE_MODE` variable and `--unsafeMode` flag skipped [access level
-validation](./doc/CLI.md#handling-access-levels) and marked all data public. Both
-are removed; setting them now has no effect.
-
-## Security and Access Tokens
-
-Understanding how access tokens work is crucial for safely using GitLab Rebased. Here's a visual explanation of how the system works:
-
-```mermaid
-flowchart LR
-    A["🔑 Personal Account\nAccess Token"] -->|"Only Public\nData Access"| B["🤖 GitLab Rebased"]
-    B -->|"Fetches Data For"| C["👤 Target Account\n(Your Work Account)"]
-
-    D["❌ Work Account\nAccess Token"] -->|"Has Access to\nPrivate Data"| E["⚠️ Risk of Data\nExposure"]
-
-    style A fill:#2DA44E,stroke:#444,stroke-width:2px,color:white
-    style B fill:#2D333B,stroke:#444,stroke-width:2px,color:white
-    style C fill:#2D333B,stroke:#444,stroke-width:2px,color:white
-    style D fill:#CF222E,stroke:#444,stroke-width:2px,color:white
-    style E fill:#CF222E,stroke:#444,stroke-width:2px,color:white
-```
-
-### Why Use a Separate Access Token?
-
-1. **Data Privacy**: When you use your work account's access token, the API calls have access to all private data your account can see. This risks accidentally exposing confidential information.
-2. **Access Control**: The personal account token only needs read-only permissions and can only see public data, making it a safer choice.
-
-### Example Setup
-
-- Work Account: `@sarah-gitlab` (account you want to create the GitLab Rebased for)
-- Personal Account: `@sarah-personal` (account whose token you'll use)
-
-In this case, you would:
-
-1. Create the access token under `@sarah-personal`
-2. Configure GitLab Rebased to generate stats for `@sarah-gitlab`
-3. Since `@sarah-personal` only has public access, there's no risk of exposing private data
-
-> **Important**: Don't use your work account's access token, as it could expose private repositories, confidential issues, or internal merge requests in your Rebased statistics.
+Whatever the token can reach that is not public — confidential issues, private projects, internal
+merge requests — is reduced to counts, durations and dates before anything is written to the site.
+If a record cannot be reduced, the build fails rather than publishing it. This cannot be turned
+off; see [Handling Access Levels](./doc/CLI.md#handling-access-levels) for the detail.
 
 # Troubleshooting
 
-If you get the following error, you have not checked the `Expand variable` flag in your CI/CD variable settings:
+**`Error: GitLab API token is required`** — the `GITLAB_TOKEN` variable is not reaching the job.
+Check that it is set on your fork, and if you ticked **Protect variable**, that you are running
+the pipeline on a protected branch.
 
-![Variable not expanded](./doc/variable_not_expanded.png)
+**`RangeError: Invalid time value`** — `GITLAB_YEAR` is not a four-digit year.
 
 # Feedback & Issues
 

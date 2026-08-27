@@ -79,7 +79,7 @@ pages:
     - pnpm astro:build
     - echo "final assets located at public/"
     - ls -la public/**/
-    - 'echo -e "\033[1;32m✨ Your GitLab Rebased is available at: https://$CI_PROJECT_NAMESPACE.gitlab.io/$CI_PROJECT_NAME\033[0m"'
+    - 'echo -e "\033[1;32m✨ Your GitLab Rebased is available at: $CI_PAGES_URL\033[0m"'
   artifacts:
     paths:
       - public/**/*

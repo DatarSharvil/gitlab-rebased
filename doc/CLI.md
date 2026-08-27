@@ -27,10 +27,7 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <
 
 ### Token Requirements
 
-- The GitLab API token requires the following permissions:
-  - `read_api`: For accessing GitLab API
-  - `read_user`: For accessing user information
-  - `read_repository`: For accessing repository data
+- `read_api` is the only scope required. The CLI performs no writes.
 
 ### Output
 
@@ -170,14 +167,15 @@ The processors handle:
 
 ## Rate Limiting
 
-We handle rate limiting according to [GitLab.com's Rate Limits](https://docs.gitlab.com/ee/user/gitlab_com/index.html#gitlabcom-specific-rate-limits).
-We set the rate threshold to 1500 requests per minute, under the 2000 limit for concurrency reasons.
+The CLI keeps at most 10 requests in flight and gives each one a 60 second timeout. It does not model
+[GitLab.com's rate limits](https://docs.gitlab.com/ee/user/gitlab_com/index.html#gitlabcom-specific-rate-limits),
+it reacts to them: a `429` is retried after the `Retry-After` the server asks for.
 
 ## CLI Security
 
-It is _strongly_ recommended you use an _alternative_ (public) user's access token. This can be a done by creating a new personal user account in your GitLab instance and setting their profile to public.
-
-This is so that the API calls are made as the **public** user, _and not the user you are querying._ Using an alternative token can prevent you from **accidentally exposing your organization's private data.** See the [Security and Access Tokens](../README.md#security-and-access-tokens) section for more info.
+The token belongs to the user being reported on, and the CLI refuses to run if it does not. Every
+record the token can reach is therefore classified before it is written; see
+[Handling Access Levels](#handling-access-levels).
 
 ### Handling Access Levels
 

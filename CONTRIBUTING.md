@@ -75,7 +75,7 @@ corepack prepare pnpm@10.23.0 --activate
 pnpm install
 ```
 
-To generate your own data you need a GitLab access token exported as `GITLAB_ACCESS_TOKEN`.
+To generate your own data you need a GitLab access token exported as `GITLAB_TOKEN`.
 Only read scopes are required — the CLI performs no writes.
 
 ```sh
