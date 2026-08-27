@@ -129,7 +129,7 @@ describe('walkConnection', () => {
     expect(requests).toBe(GitLabApiClient.MAX_PAGES);
   });
 
-  it('yields nothing when the connection itself is absent, which the schema allows', async () => {
+  it('yields nothing when the connection is absent on the first page, which the schema allows', async () => {
     const client = clientWith(<T>(): Promise<T> => Promise.resolve({ things: null } as T));
 
     const nodes = await collect(
@@ -137,5 +137,27 @@ describe('walkConnection', () => {
     );
 
     expect(nodes).toEqual([]);
+  });
+
+  it('throws when the connection is absent on a later page, which contradicts the page before it', async () => {
+    let requests = 0;
+    const client = clientWith(<T>(): Promise<T> => {
+      requests++;
+      return Promise.resolve((requests === 1 ? { things: page([1, 2], true) } : { things: null }) as T);
+    });
+
+    await expect(
+      collect(
+        client.walkConnection<{ things: Connection<Numbered> | null }, Numbered>('query {}', {}, (r) => r.things),
+      ),
+    ).rejects.toThrow(/vanished on page 2/);
+  });
+
+  it('throws when a page promises more but gives no cursor to follow, rather than refetching page one', async () => {
+    const client = clientWith(<T>(): Promise<T> => Promise.resolve({ things: page([1], true, null) } as T));
+
+    await expect(
+      collect(client.walkConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things)),
+    ).rejects.toThrow(/cannot advance/);
   });
 });

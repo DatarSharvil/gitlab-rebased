@@ -158,8 +158,9 @@ export class GitLabApiClient {
 
   /**
    * Yields every node of a paginated connection, terminating on `hasNextPage === false` and on
-   * nothing else. A connection with no `pageInfo` throws rather than passing for a complete
-   * first page, which is how a server truncating a response goes unnoticed.
+   * nothing else. Everything that would end a walk early instead throws, because a short answer
+   * is indistinguishable from a complete one: a connection with no `pageInfo`, a connection that
+   * vanishes after a page promised more, and `hasNextPage: true` with no cursor to follow.
    */
   async *walkConnection<TResponse, TNode>(
     graphqlQuery: string,
@@ -178,6 +179,11 @@ export class GitLabApiClient {
       const response = await this.fetchGql<TResponse>(graphqlQuery, { ...variables, after: cursor });
       const connection = selectConnection(response);
       if (!connection) {
+        // Absent on page one is a nullable field with no data. Absent later contradicts the
+        // hasNextPage that got us here.
+        if (page > 1) {
+          throw new Error(`Connection vanished on page ${page}, after page ${page - 1} reported hasNextPage: true`);
+        }
         return;
       }
 
@@ -190,10 +196,16 @@ export class GitLabApiClient {
 
       yield* connection.nodes;
 
-      if (!shape.data.pageInfo.hasNextPage) {
+      const { hasNextPage, endCursor } = shape.data.pageInfo;
+      if (!hasNextPage) {
         return;
       }
-      cursor = shape.data.pageInfo.endCursor;
+      if (endCursor === null) {
+        throw new Error(
+          `Connection reported hasNextPage on page ${page} with no endCursor, so the walk cannot advance`,
+        );
+      }
+      cursor = endCursor;
     }
   }
 
