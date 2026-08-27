@@ -65,6 +65,9 @@ pages:
 # run, and its findings are viewable on Ultimate only.
 include:
   - template: Jobs/SAST.gitlab-ci.yml
+    # Literals: `variables:` is out of scope when include rules are evaluated.
+    # The second rule is undocumented for `include:` and is the only one a fork
+    # merge request matches — check here first if scanners vanish from those.
     rules: &canonical-only
       - if: '$CI_PROJECT_ID == "85606680"'
       - if: '$CI_MERGE_REQUEST_PROJECT_ID == "85606680"'
