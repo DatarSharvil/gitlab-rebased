@@ -1,7 +1,12 @@
-# One pipeline per push: a merge request pipeline when an MR is open, a branch
-# pipeline otherwise. The scanners follow via AST_ENABLE_MR_PIPELINES — without
-# it their only matching rule is `$CI_COMMIT_BRANCH`, so the dedupe alone would
-# delete every scan on a branch with an open MR.
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+    rules: &canonical-only
+      - if: '$CI_PROJECT_ID == "85606680"'
+      - if: '$CI_MERGE_REQUEST_PROJECT_ID == "85606680"'
+  - template: Jobs/Dependency-Scanning.gitlab-ci.yml
+    rules: *canonical-only
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+    rules: *canonical-only
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -16,33 +21,58 @@ default:
 stages:
   - verify
   - test
+  - build
+  - pages
 .node:
   before_script:
     - corepack enable
     - corepack prepare pnpm@10.23.0 --activate
-    - pnpm config set store-dir .pnpm-store
     - pnpm install --frozen-lockfile
-  cache:
-    key:
-      files:
-        - pnpm-lock.yaml
-    paths:
-      - '.pnpm-store'
-# Runs before `pages`, so output is never published from a commit that fails it.
-# Needs no token and no API access: it reads nothing outside src/.
+lint:
+  extends: '.node'
+  stage: verify
+  script:
+    - pnpm lint
 unit-tests:
   extends: '.node'
   stage: verify
   script:
+    - pnpm test --coverage --reporter=default --reporter=junit --outputFile=tmp/junit.xml
+  coverage: '/^All files\s+\|\s+([\d.]+)/'
+  artifacts:
+    when: always
+    reports:
+      junit: tmp/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: tmp/coverage/cobertura-coverage.xml
+typecheck:
+  extends: '.node'
+  stage: verify
+  script:
     - pnpm compile:cli
-    - pnpm test
+    - pnpm fixtures:generate
+    - pnpm astro sync
+    - pnpm compile:vue
+build:
+  extends: '.node'
+  stage: build
+  needs: []
+  script:
+    - pnpm fixtures:generate
+    - pnpm astro sync
+    - pnpm astro:build
+  artifacts:
+    paths:
+      - public/
+    expire_in: 1 week
+  rules: *canonical-only
 pages:
   extends: '.node'
-  stage: test
+  stage: pages
   script:
     - pnpm compile:cli
     - pnpm cli:run -u ${GITLAB_USERNAME:-$GITLAB_USER_LOGIN} -y ${GITLAB_YEAR:-''}
-    # we compile vue after cli because the CLI outputs json we need
     - pnpm astro sync
     - pnpm compile:vue
     - pnpm astro:build
@@ -62,18 +92,4 @@ pages:
   rules:
     - if: '$CI_PROJECT_ID == "85606680"'
       when: never
-    - if: '$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH'
-# Scanners are for maintainers of the canonical project. A fork is a product
-# run, and its findings are viewable on Ultimate only.
-include:
-  - template: Jobs/SAST.gitlab-ci.yml
-    # Literals: `variables:` is out of scope when include rules are evaluated.
-    # The second rule is undocumented for `include:` and is the only one a fork
-    # merge request matches — check here first if scanners vanish from those.
-    rules: &canonical-only
-      - if: '$CI_PROJECT_ID == "85606680"'
-      - if: '$CI_MERGE_REQUEST_PROJECT_ID == "85606680"'
-  - template: Jobs/Dependency-Scanning.gitlab-ci.yml
-    rules: *canonical-only
-  - template: Jobs/Secret-Detection.gitlab-ci.yml
-    rules: *canonical-only
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
