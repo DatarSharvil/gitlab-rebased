@@ -19,9 +19,6 @@ const props = defineProps<{
 
 type MRType = 'assigned' | 'reviewed' | 'authored';
 type MergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
-type PrivateMergeRequest = z.infer<typeof mergeRequestsSchema>['privateMergeRequests'][number];
-
-const isPublicMergeRequest = (mr: MergeRequest | PrivateMergeRequest): mr is MergeRequest => 'projectName' in mr;
 
 const selectedType = ref<MRType>('authored');
 const includePrivate = ref(false);
@@ -62,18 +59,9 @@ const hasPrivateMRs = computed(() => {
 
 const currentStats = computed(() => {
   const statsMap = {
-    assigned: props.assignedMergeRequests as unknown as {
-      publicMergeRequests: MergeRequest[];
-      privateMergeRequests: PrivateMergeRequest[];
-    },
-    reviewed: props.reviewedMergeRequests as unknown as {
-      publicMergeRequests: MergeRequest[];
-      privateMergeRequests: PrivateMergeRequest[];
-    },
-    authored: props.authoredMergeRequests as unknown as {
-      publicMergeRequests: MergeRequest[];
-      privateMergeRequests: PrivateMergeRequest[];
-    },
+    assigned: props.assignedMergeRequests,
+    reviewed: props.reviewedMergeRequests,
+    authored: props.authoredMergeRequests,
   };
   return statsMap[selectedType.value];
 });
@@ -136,7 +124,7 @@ const filterOptions = computed(() => {
 });
 
 const reviewTimeStats = computed(() => {
-  return calculateReviewTimeStats(mergeRequests.value as MergeRequest[], timeMetric.value);
+  return calculateReviewTimeStats(mergeRequests.value, timeMetric.value);
 });
 
 const stats = computed(() => ({
@@ -154,7 +142,7 @@ const projectMergeRequests = computed(() => {
   const projectMap = new Map<string, MergeRequest[]>();
 
   for (const mr of mergeRequests.value) {
-    if (!isPublicMergeRequest(mr)) {
+    if (mr.private) {
       continue;
     }
     const existing = projectMap.get(mr.projectId);
@@ -169,7 +157,7 @@ const projectMergeRequests = computed(() => {
 });
 
 const privateSummary = computed(() => {
-  const privateMergeRequests = mergeRequests.value.filter((mr) => !isPublicMergeRequest(mr));
+  const privateMergeRequests = mergeRequests.value.filter((mr) => mr.private);
 
   return {
     count: privateMergeRequests.length,

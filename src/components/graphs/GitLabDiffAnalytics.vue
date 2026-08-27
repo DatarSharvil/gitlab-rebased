@@ -58,19 +58,11 @@ const projectOptions = computed(() => {
   return Array.from(options).sort();
 });
 
-type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
-type PrivateMergeRequest = z.infer<typeof mergeRequestsSchema>['privateMergeRequests'][number];
-type MergeRequest = PublicMergeRequest | PrivateMergeRequest;
-
-const hasDiffStats = (mr: MergeRequest): mr is PublicMergeRequest => {
-  return 'diffStats' in mr && Array.isArray(mr.diffStats);
-};
-
 const fileTypeStats = computed(() => {
   const stats = new Map<string, { count: number; additions: number; deletions: number }>();
 
   for (const mr of mergeRequests.value) {
-    if (!hasDiffStats(mr)) continue;
+    if (mr.private) continue;
     for (const fileType of mr.fileTypeCounts) {
       const ext = fileType.extension || '_no extension';
       const current = stats.get(ext) ?? {
@@ -205,7 +197,7 @@ const totalImpact = computed(() => {
   let deletions = 0;
 
   for (const mr of mergeRequests.value) {
-    if (!hasDiffStats(mr)) continue;
+    if (mr.private) continue;
     for (const diff of mr.diffStats) {
       additions += diff.additions;
       deletions += diff.deletions;

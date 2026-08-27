@@ -4,7 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import VAC from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
-import type { issuesSchema, publicIssueSchema } from '../../node/issues/issue_etl';
+import type { issuesSchema } from '../../node/issues/issue_etl';
 import { useDarkModeStore } from '../stores/darkMode';
 import UserTitle from '../UserTitle.vue';
 
@@ -67,25 +67,23 @@ const processedData = computed(() => {
     .filter((item) => item.closedAt && calculateCycleTime(item.createdAt, item.closedAt))
     .map((item) => {
       const cycleTime = calculateCycleTime(item.createdAt, item.closedAt) || 0;
-      const isIssue = 'hasEpic' in item;
-      const isPublic = 'title' in item;
 
       const dataPoint: DataPoint = {
         date: new Date(item.closedAt || ''),
         cycleTime,
         metadata: {
           id: 'id' in item ? item.id : item.issueId,
-          title: isPublic ? (item as z.infer<typeof publicIssueSchema>).title : 'Private Item',
-          url: isPublic ? (item as z.infer<typeof publicIssueSchema>).webUrl : undefined,
+          title: item.private ? 'Private Item' : item.title,
+          url: item.private ? undefined : item.webUrl,
           createdAt: new Date(item.createdAt).toLocaleDateString(),
           closedAt: new Date(item.closedAt || '').toLocaleDateString(),
           state: item.state,
           isPrivate: item.private,
-          ...(isIssue
+          ...('hasEpic' in item
             ? {
-                weight: (item as z.infer<typeof publicIssueSchema>).weight,
-                projectName: isPublic ? (item as z.infer<typeof publicIssueSchema>).projectName : undefined,
-                hasEpic: (item as z.infer<typeof publicIssueSchema>).hasEpic,
+                weight: item.weight,
+                projectName: item.private ? undefined : item.projectName,
+                hasEpic: item.hasEpic,
               }
             : {}),
         },
@@ -550,17 +548,29 @@ const shortestCycleTimeItem = computed(() => {
           }}
         </span>
         for
-        <a :href="shortestCycleTimeItem?.metadata.url" target="_blank" class="text-blue-500 hover:text-blue-600">
-          {{ shortestCycleTimeItem?.metadata.title }}
+        <a
+          v-if="shortestCycleTimeItem?.metadata.url"
+          :href="shortestCycleTimeItem.metadata.url"
+          target="_blank"
+          class="text-blue-500 hover:text-blue-600"
+        >
+          {{ shortestCycleTimeItem.metadata.title }}
         </a>
+        <span v-else>{{ shortestCycleTimeItem?.metadata.title }}</span>
       </p>
       <p>
         The longest cycle time was
         <span class="font-bold"> {{ longestCycleTime.toFixed(1) }} {{ timeUnit }} </span>
         for
-        <a :href="longestCycleTimeItem?.metadata.url" target="_blank" class="text-blue-500 hover:text-blue-600">
-          {{ longestCycleTimeItem?.metadata.title }}
+        <a
+          v-if="longestCycleTimeItem?.metadata.url"
+          :href="longestCycleTimeItem.metadata.url"
+          target="_blank"
+          class="text-blue-500 hover:text-blue-600"
+        >
+          {{ longestCycleTimeItem.metadata.title }}
         </a>
+        <span v-else>{{ longestCycleTimeItem?.metadata.title }}</span>
       </p>
     </div>
   </div>

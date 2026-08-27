@@ -17,8 +17,11 @@ onMounted(() => {
 
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
-type Issue = z.infer<typeof publicIssueSchema>;
-type Epic = z.infer<typeof publicEpicSchema>;
+type PublicIssue = z.infer<typeof publicIssueSchema>;
+type PublicEpic = z.infer<typeof publicEpicSchema>;
+type Issue = PublicIssue | Issues['privateIssues'][number];
+type Epic = PublicEpic | Epics['privateEpics'][number];
+type Item = Issue | Epic;
 
 const props = defineProps<{
   instanceUrl: string;
@@ -48,19 +51,7 @@ const processMonthlyData = (
   assignmentType: 'Assigned' | 'Authored',
 ) => {
   const monthlyData = new Array(12).fill(0);
-  let itemsToProcess = includePrivate
-    ? itemType.value === 'issues'
-      ? [
-          ...filterByAssignmentType((items as Issues).publicIssues, assignmentType),
-          ...filterByAssignmentType((items as Issues).privateIssues as Issue[], assignmentType),
-        ]
-      : [
-          ...filterByAssignmentType((items as Epics).publicEpics, assignmentType),
-          ...filterByAssignmentType((items as Epics).privateEpics as Epic[], assignmentType),
-        ]
-    : itemType.value === 'issues'
-      ? filterByAssignmentType((items as Issues).publicIssues, assignmentType)
-      : filterByAssignmentType((items as Epics).publicEpics, assignmentType);
+  const itemsToProcess = itemsForAssignment(items, includePrivate, assignmentType);
 
   for (const item of itemsToProcess) {
     const month = new Date(item.createdAt).getMonth();
@@ -83,19 +74,7 @@ const processMilestoneData = (
   assignmentType: 'Assigned' | 'Authored',
 ) => {
   const milestoneMap = new Map<string, number>();
-  const itemsToProcess = includePrivate
-    ? itemType.value === 'issues'
-      ? [
-          ...filterByAssignmentType((items as Issues).publicIssues, assignmentType),
-          ...filterByAssignmentType((items as Issues).privateIssues as Issue[], assignmentType),
-        ]
-      : [
-          ...filterByAssignmentType((items as Epics).publicEpics, assignmentType),
-          ...filterByAssignmentType((items as Epics).privateEpics as Epic[], assignmentType),
-        ]
-    : itemType.value === 'issues'
-      ? filterByAssignmentType((items as Issues).publicIssues, assignmentType)
-      : filterByAssignmentType((items as Epics).publicEpics, assignmentType);
+  const itemsToProcess = itemsForAssignment(items, includePrivate, assignmentType);
 
   for (const item of itemsToProcess) {
     if ('milestone' in item && item.milestone) {
@@ -131,19 +110,7 @@ const processWeightData = (
   assignmentType: 'Assigned' | 'Authored',
 ) => {
   const weightMap = new Map<number, number>();
-  const itemsToProcess = includePrivate
-    ? itemType.value === 'issues'
-      ? [
-          ...filterByAssignmentType((items as Issues).publicIssues, assignmentType),
-          ...filterByAssignmentType((items as Issues).privateIssues as Issue[], assignmentType),
-        ]
-      : [
-          ...filterByAssignmentType((items as Epics).publicEpics, assignmentType),
-          ...filterByAssignmentType((items as Epics).privateEpics as Epic[], assignmentType),
-        ]
-    : itemType.value === 'issues'
-      ? filterByAssignmentType((items as Issues).publicIssues, assignmentType)
-      : filterByAssignmentType((items as Epics).publicEpics, assignmentType);
+  const itemsToProcess = itemsForAssignment(items, includePrivate, assignmentType);
 
   for (const item of itemsToProcess) {
     if ('weight' in item && item.weight !== null) {
@@ -163,16 +130,16 @@ const processWeightData = (
   return Array.from(weightMap.entries()).sort((a, b) => a[0] - b[0]);
 };
 
-function isIssue(item: Issue | Epic): item is Issue {
+function isIssue(item: Item): item is Issue {
   return 'issueTypes' in item;
 }
 
-function isEpic(item: Issue | Epic): item is Epic {
+function isEpic(item: Item): item is Epic {
   return 'epicTypes' in item;
 }
 
-const filterByAssignmentType = (items: (Issue | Epic)[], assignmentType: 'Assigned' | 'Authored') => {
-  const newItems: (Issue | Epic)[] = [];
+const filterByAssignmentType = (items: Item[], assignmentType: 'Assigned' | 'Authored') => {
+  const newItems: Item[] = [];
   for (const item of items) {
     if (isIssue(item) && item.issueTypes.includes(assignmentType)) {
       newItems.push(item);
@@ -182,6 +149,18 @@ const filterByAssignmentType = (items: (Issue | Epic)[], assignmentType: 'Assign
     }
   }
   return newItems;
+};
+
+const itemsForAssignment = (
+  items: Issues | Epics,
+  includePrivate: boolean,
+  assignmentType: 'Assigned' | 'Authored',
+): Item[] => {
+  const source: Item[] =
+    'publicIssues' in items
+      ? [...items.publicIssues, ...(includePrivate ? items.privateIssues : [])]
+      : [...items.publicEpics, ...(includePrivate ? items.privateEpics : [])];
+  return filterByAssignmentType(source, assignmentType);
 };
 
 const monthlyData = computed(() => {
@@ -430,7 +409,7 @@ const milestoneWithMostItems = computed(() => {
 });
 
 const issueWithMostComments = computed(() => {
-  const issueWithMostComments = props.issues.publicIssues.reduce<[Issue | undefined, number]>(
+  const issueWithMostComments = props.issues.publicIssues.reduce<[PublicIssue | undefined, number]>(
     (acc, curr) => {
       const count = curr.commentCounts.reduce((sum, comment) => sum + comment.numberOfComments, 0);
       if (!acc.length || count > acc[1]) {
@@ -444,7 +423,7 @@ const issueWithMostComments = computed(() => {
 });
 
 const epicWithMostComments = computed(() => {
-  const epicWithMostComments = props.epics.publicEpics.reduce<[Epic | undefined, number]>(
+  const epicWithMostComments = props.epics.publicEpics.reduce<[PublicEpic | undefined, number]>(
     (acc, curr) => {
       const count = curr.commentCounts.reduce((sum, comment) => sum + comment.numberOfComments, 0);
       if (!acc.length || count > acc[1]) {

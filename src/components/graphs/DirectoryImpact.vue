@@ -7,14 +7,6 @@ import type { mergeRequestsSchema } from '../../node/merge_request/merge_request
 import { useDarkModeStore } from '../stores/darkMode';
 import { formatNumber } from '../utils';
 
-type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
-type PrivateMergeRequest = z.infer<typeof mergeRequestsSchema>['privateMergeRequests'][number];
-type MergeRequest = PublicMergeRequest | PrivateMergeRequest;
-
-const hasDiffStats = (mr: MergeRequest): mr is PublicMergeRequest => {
-  return 'diffStats' in mr && Array.isArray(mr.diffStats);
-};
-
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
 const isMobile = ref(window.innerWidth < 640);
@@ -82,7 +74,7 @@ const directoryStats = computed(() => {
   const stats = new Map<string, { count: number; additions: number; deletions: number }>();
 
   for (const mr of mergeRequests.value) {
-    if (!hasDiffStats(mr)) continue;
+    if (mr.private) continue;
     for (const diff of mr.diffStats) {
       const path = diff.path;
       const directory = path.split('/').slice(0, -1).join('/') || '/';
@@ -166,7 +158,7 @@ const rootDirectoryStats = computed(() => {
   };
 
   for (const mr of mergeRequests.value) {
-    if (!hasDiffStats(mr)) continue;
+    if (mr.private) continue;
     for (const diff of mr.diffStats) {
       const directory = diff.path.split('/').slice(0, -1).join('/') || '/';
       if (directory === '/') {

@@ -58,7 +58,7 @@ export const publicIssueSchema = baseIssueSchema
   })
   .strict();
 
-const privateIssueSchema = baseIssueSchema.strict();
+const privateIssueSchema = baseIssueSchema.extend({ private: z.literal(true) }).strict();
 
 export const issuesSchema = z.object({
   publicIssues: z.array(publicIssueSchema),

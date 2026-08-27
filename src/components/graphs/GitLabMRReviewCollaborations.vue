@@ -58,25 +58,24 @@ const projectCollaborationStats = computed(() => {
   >();
 
   for (const mr of mergeRequests.value) {
-    if (!('authorUsername' in mr)) continue;
-    const publicMr = mr as PublicMergeRequest;
+    if (mr.private) continue;
 
-    if (!includeGitLabBot.value && isGitLabBot(publicMr.authorUsername)) continue;
-    if (isUnknownUser(publicMr.authorUsername)) continue;
+    if (!includeGitLabBot.value && isGitLabBot(mr.authorUsername)) continue;
+    if (isUnknownUser(mr.authorUsername)) continue;
 
     const mrCollaborators = new Map<string, number>();
 
-    if (publicMr.authorUsername !== props.currentUser) {
+    if (mr.authorUsername !== props.currentUser) {
       mrCollaborators.set(
-        publicMr.authorUsername,
-        publicMr.commitCounts.reduce(
-          (sum, count) => sum + (count.author === publicMr.authorUsername ? count.numberOfCommits : 0),
+        mr.authorUsername,
+        mr.commitCounts.reduce(
+          (sum, count) => sum + (count.author === mr.authorUsername ? count.numberOfCommits : 0),
           0,
         ),
       );
     }
 
-    for (const commit of publicMr.commitCounts) {
+    for (const commit of mr.commitCounts) {
       if (!includeGitLabBot.value && isGitLabBot(commit.author)) continue;
       if (isUnknownUser(commit.author)) continue;
       if (commit.author !== props.currentUser) {
@@ -84,18 +83,18 @@ const projectCollaborationStats = computed(() => {
       }
     }
 
-    if (!projectStats.has(publicMr.projectId)) {
-      projectStats.set(publicMr.projectId, {
-        projectName: publicMr.projectName,
-        projectFullPath: publicMr.projectFullPath,
+    if (!projectStats.has(mr.projectId)) {
+      projectStats.set(mr.projectId, {
+        projectName: mr.projectName,
+        projectFullPath: mr.projectFullPath,
         mergeRequests: [],
       });
     }
 
-    const project = projectStats.get(publicMr.projectId);
+    const project = projectStats.get(mr.projectId);
     if (project) {
       project.mergeRequests.push({
-        mr: publicMr,
+        mr: mr,
         collaborators: Array.from(mrCollaborators.entries()).map(([username, commitCount]) => ({
           username,
           commitCount,

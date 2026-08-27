@@ -21,8 +21,13 @@ function capitalizeType(type: IssueType): ItemType {
   return (type.charAt(0).toUpperCase() + type.slice(1)) as ItemType;
 }
 
-type Issue = z.infer<typeof issuesSchema>['publicIssues'][number];
-type Epic = z.infer<typeof epicsSchema>['publicEpics'][number];
+type PublicIssue = z.infer<typeof issuesSchema>['publicIssues'][number];
+type PrivateIssue = z.infer<typeof issuesSchema>['privateIssues'][number];
+type PublicEpic = z.infer<typeof epicsSchema>['publicEpics'][number];
+type PrivateEpic = z.infer<typeof epicsSchema>['privateEpics'][number];
+type Issue = PublicIssue | PrivateIssue;
+type Epic = PublicEpic | PrivateEpic;
+type Item = Issue | Epic;
 
 interface Props {
   selectedType?: IssueType;
@@ -56,40 +61,36 @@ const handleItemToggle = (open: boolean) => {
 const hasPrivateItems = computed(() => {
   const type = capitalizeType(selectedType.value);
   if (selectedItemType.value === 'issues') {
-    return (props.issues.privateIssues as Issue[]).some((issue) => issue.issueTypes.includes(type));
+    return props.issues.privateIssues.some((issue) => issue.issueTypes.includes(type));
   }
-  return (props.epics.privateEpics as Epic[]).some((epic) => epic.epicTypes.includes(type));
+  return props.epics.privateEpics.some((epic) => epic.epicTypes.includes(type));
 });
 
-const currentStats = computed(() => {
+const currentStats = computed<Item[]>(() => {
   const type = capitalizeType(selectedType.value);
   if (selectedItemType.value === 'issues') {
-    const publicItems = (props.issues.publicIssues as Issue[]).filter((issue) => issue.issueTypes.includes(type));
+    const publicItems = props.issues.publicIssues.filter((issue) => issue.issueTypes.includes(type));
     const privateItems = includePrivate.value
-      ? (props.issues.privateIssues as Issue[]).filter((issue) => issue.issueTypes.includes(type))
+      ? props.issues.privateIssues.filter((issue) => issue.issueTypes.includes(type))
       : [];
     return [...publicItems, ...privateItems];
   }
-  const publicItems = (props.epics.publicEpics as Epic[]).filter((epic) => epic.epicTypes.includes(type));
+  const publicItems = props.epics.publicEpics.filter((epic) => epic.epicTypes.includes(type));
   const privateItems = includePrivate.value
-    ? (props.epics.privateEpics as Epic[]).filter((epic) => epic.epicTypes.includes(type))
+    ? props.epics.privateEpics.filter((epic) => epic.epicTypes.includes(type))
     : [];
   return [...publicItems, ...privateItems];
 });
 
-function isIssue(item: Issue | Epic): item is Issue {
+function isIssue(item: Item): item is Issue {
   return 'issueTypes' in item;
-}
-
-function isEpic(item: Issue | Epic): item is Epic {
-  return 'epicTypes' in item;
 }
 
 const items = computed(() => {
   const stats = currentStats.value;
   if (!selectedFilter.value) return stats;
 
-  return stats.filter((item: Issue | Epic) => {
+  return stats.filter((item: Item) => {
     if (filterType.value === 'weight') {
       if (!isIssue(item)) return false;
       return item.weight === Number.parseInt(selectedFilter.value, 10);
@@ -155,41 +156,33 @@ const filterOptions = computed(() => {
 const stats = computed(() => {
   const totalItems = items.value.length;
   const commentCounts = items.value.reduce(
-    (acc: number, item: Issue | Epic) =>
+    (acc: number, item: Item) =>
       acc + item.commentCounts.reduce((sum: number, count) => sum + count.numberOfComments, 0),
     0,
   );
 
-  const stateCount = items.value.reduce((acc: Record<string, number>, item: Issue | Epic) => {
+  const stateCount = items.value.reduce((acc: Record<string, number>, item: Item) => {
     acc[item.state] = (acc[item.state] || 0) + 1;
     return acc;
   }, {});
 
-  const blockingIssuesCount = items.value.filter(
-    (item: Issue | Epic) => isIssue(item) && item.hasBlockingIssues,
-  ).length;
+  const blockingIssuesCount = items.value.filter((item: Item) => isIssue(item) && item.hasBlockingIssues).length;
 
-  const projectsCount = new Set(
-    items.value.map((item: Issue | Epic) => (isIssue(item) ? item.projectId : item.groupId)),
-  ).size;
+  const projectsCount = new Set(items.value.map((item: Item) => (isIssue(item) ? item.projectId : item.groupId))).size;
 
-  const labels = items.value.reduce((acc: Record<string, number>, item: Issue | Epic) => {
-    if (isIssue(item) && item.labels) {
-      for (const label of item.labels) {
-        acc[label] = (acc[label] || 0) + 1;
-      }
+  const labels = items.value.reduce((acc: Record<string, number>, item: Item) => {
+    if (item.private) {
+      return acc;
     }
-    if (isEpic(item) && item.labels) {
-      for (const label of item.labels) {
-        acc[label] = (acc[label] || 0) + 1;
-      }
+    for (const label of item.labels) {
+      acc[label] = (acc[label] || 0) + 1;
     }
     return acc;
   }, {});
 
   const totalWeight =
     selectedItemType.value === 'issues'
-      ? items.value.reduce((acc: number, item: Issue | Epic) => acc + (isIssue(item) ? item.weight || 0 : 0), 0)
+      ? items.value.reduce((acc: number, item: Item) => acc + (isIssue(item) ? item.weight || 0 : 0), 0)
       : null;
 
   return {
@@ -210,11 +203,11 @@ const topLabels = computed(() => {
 });
 
 const groupedItems = computed(() => {
-  const grouped = items.value.reduce((acc: Record<string, (Issue | Epic)[]>, item) => {
-    const key = isIssue(item) ? item.projectFullPath : item.groupFullPath;
-    if (!key) {
+  const grouped = items.value.reduce((acc: Record<string, (PublicIssue | PublicEpic)[]>, item) => {
+    if (item.private) {
       return acc;
     }
+    const key = isIssue(item) ? item.projectFullPath : item.groupFullPath;
     if (!acc[key]) {
       acc[key] = [];
     }
@@ -230,9 +223,7 @@ const groupedItems = computed(() => {
     }));
 });
 
-const privateItemCount = computed(
-  () => items.value.filter((item) => (isIssue(item) ? !item.projectFullPath : !item.groupFullPath)).length,
-);
+const privateItemCount = computed(() => items.value.filter((item) => item.private).length);
 </script>
 
 <template>
