@@ -1,4 +1,18 @@
-image: node:24-alpine
+# One pipeline per push: a merge request pipeline when an MR is open, a branch
+# pipeline otherwise. The scanners follow via AST_ENABLE_MR_PIPELINES — without
+# it their only matching rule is `$CI_COMMIT_BRANCH`, so the dedupe alone would
+# delete every scan on a branch with an open MR.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+variables:
+  AST_ENABLE_MR_PIPELINES: 'true'
+default:
+  image: node:24-alpine
+  interruptible: true
 stages:
   - verify
   - test
@@ -7,7 +21,7 @@ stages:
     - corepack enable
     - corepack prepare pnpm@10.23.0 --activate
     - pnpm config set store-dir .pnpm-store
-    - pnpm install
+    - pnpm install --frozen-lockfile
   cache:
     key:
       files:
@@ -22,9 +36,6 @@ unit-tests:
   script:
     - pnpm compile:cli
     - pnpm test
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH'
 pages:
   extends: '.node'
   stage: test
@@ -50,9 +61,13 @@ pages:
       - public/rebased.png
   rules:
     - if: '$CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH'
-sast:
-  stage: test
+# Scanners are for maintainers of the canonical project. A fork is a product
+# run, and its findings are viewable on Ultimate only.
 include:
-  - template: Security/SAST.gitlab-ci.yml
-  - template: Security/Dependency-Scanning.gitlab-ci.yml
-  - template: Security/Secret-Detection.gitlab-ci.yml
+  - template: Jobs/SAST.gitlab-ci.yml
+    rules: &canonical-only
+      - if: '$CI_PROJECT_PATH == "gitlab-org/gitlab-rebased"'
+  - template: Jobs/Dependency-Scanning.gitlab-ci.yml
+    rules: *canonical-only
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+    rules: *canonical-only
