@@ -162,7 +162,7 @@ export interface MergeRequest {
   webUrl: string;
   state: 'merged' | 'closed';
   createdAt: string;
-  mergedAt: string;
+  mergedAt: string | null;
   diffStats: DiffStats[];
   project: {
     name: string;
