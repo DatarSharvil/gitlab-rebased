@@ -20,7 +20,11 @@ import {
   mergeRequestNotesQuery,
   mergeRequestPipelinesQuery,
 } from './merge_request_fetch';
-import { getMergeRequestStatistics, mergeRequestStatisticsSchema } from './merge_request_statistics';
+import {
+  getMergeRequestStatistics,
+  mergeRequestAggregateStatisticsSchema,
+  mergeRequestItemisedStatisticsSchema,
+} from './merge_request_statistics';
 
 const basePropertiesSchema = z.object({
   mrType: z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned')]),
@@ -29,13 +33,14 @@ const basePropertiesSchema = z.object({
   private: z.boolean(),
   createdAt: z.string(),
   mergedAt: z.string().nullable().optional(),
-  milestone: z.string().optional().nullable(),
 });
 
 export const publicMergeRequestSchema = basePropertiesSchema
-  .extend({ ...mergeRequestStatisticsSchema.shape })
+  .extend({ ...mergeRequestAggregateStatisticsSchema.shape })
+  .extend({ ...mergeRequestItemisedStatisticsSchema.shape })
   .extend({
     private: z.literal(false),
+    milestone: z.string().optional().nullable(),
     id: z.string(),
     iid: z.string(),
     title: z.string(),
@@ -59,8 +64,8 @@ export const publicMergeRequestSchema = basePropertiesSchema
   })
   .strict();
 
-const privateMergeRequestSchema = basePropertiesSchema
-  .extend({ ...mergeRequestStatisticsSchema.shape })
+export const privateMergeRequestSchema = basePropertiesSchema
+  .extend({ ...mergeRequestAggregateStatisticsSchema.shape })
   .extend({ private: z.literal(true) })
   .strict();
 
@@ -256,28 +261,13 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
         projectId: mr.project.id,
       };
 
-      const mrStatsProperties = {
-        commentCounts: mrStats.commentCounts,
-        commitCounts: mrStats.commitCounts,
-        reviewDurationSeconds: mrStats.reviewDurationSeconds,
-        totalLinesAdded: mrStats.totalLinesAdded,
-        totalLinesDeleted: mrStats.totalLinesDeleted,
-        fileTypeCounts: mrStats.fileTypeCounts,
-        pipelineCount: mrStats.pipelineCount,
-        pipelineDuration: mrStats.pipelineDuration,
-        pipelineCoverage: mrStats.pipelineCoverage,
-        jobCount: mrStats.jobCount,
-        jobDuration: mrStats.jobDuration,
-        jobStatusCounts: mrStats.jobStatusCounts,
-      } satisfies z.infer<typeof mergeRequestStatisticsSchema>;
-
       const additionalMRInfo = data.additionalInfo.get(`${mr.project.fullPath}:${mr.iid}`);
 
       if (isPrivate) {
         this.logger.safe(`Marking MR ${mr.project.fullPath}!${mr.iid} as private: ${reason}`);
         privateMergeRequests.push({
           ...sharedProperties,
-          ...mrStatsProperties,
+          ...mrStats.aggregate,
           private: true,
         } satisfies z.infer<typeof privateMergeRequestSchema>);
         continue;
@@ -285,7 +275,8 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 
       publicMergeRequests.push({
         ...sharedProperties,
-        ...mrStatsProperties,
+        ...mrStats.aggregate,
+        ...mrStats.itemised,
         private: isPrivate,
         id: mr.id,
         iid: mr.iid,

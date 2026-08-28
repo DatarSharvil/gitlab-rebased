@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
-import { EpicETLProcessor, type EpicWithType, type epicsSchema, isEpicPrivate, publicEpicSchema } from './epics_etl';
+import {
+  EpicETLProcessor,
+  type EpicWithType,
+  type epicsSchema,
+  isEpicPrivate,
+  privateEpicSchema,
+  publicEpicSchema,
+} from './epics_etl';
 import type { Epic } from './epics_fetch';
 
 class TestableEpicETLProcessor extends EpicETLProcessor {
@@ -43,6 +50,7 @@ const aPublishedPublicEpic = (): z.infer<typeof publicEpicSchema> => ({
   closedAt: null,
   state: 'opened',
   confidential: false,
+  commentCount: 0,
   commentCounts: [],
   descendantCounts: { closedEpics: 0, closedIssues: 0, openedEpics: 0, openedIssues: 0 },
   descendantWeightSum: { closedIssuesTotal: 0, openedIssuesTotal: 0 },
@@ -150,11 +158,69 @@ describe('EpicETLProcessor.transform', () => {
     expect(published).not.toContain('https://gitlab.example.com/groups/closed-group/-/epics/9');
   });
 
+  it('counts a redacted epic\u2019s comments without naming who wrote them', async () => {
+    const confidential = anEpic({
+      confidential: true,
+      notes: {
+        nodes: [
+          {
+            id: 'gid://gitlab/Note/1',
+            author: { username: 'a-colleague' },
+            body: '',
+            createdAt: '2026-03-01T00:00:00Z',
+          },
+          {
+            id: 'gid://gitlab/Note/2',
+            author: { username: 'another-colleague' },
+            body: '',
+            createdAt: '2026-03-01T00:00:00Z',
+          },
+        ],
+      },
+    });
+
+    const { privateEpics } = await transform([confidential]);
+
+    expect(privateEpics[0].commentCount).toBe(2);
+    expect(collectStrings(privateEpics)).not.toContain('a-colleague');
+    expect(collectStrings(privateEpics)).not.toContain('another-colleague');
+  });
+
   it('produces output the public schema accepts', async () => {
     const { publicEpics } = await transform([anEpic()]);
 
     for (const epic of publicEpics) {
       expect(publicEpicSchema.safeParse(epic).success).toBe(true);
     }
+  });
+});
+
+describe('privateEpicSchema', () => {
+  const aRedactedEpic = () => ({
+    epicTypes: ['Authored' as const],
+    id: 'gid://gitlab/Epic/100',
+    groupId: 'gid://gitlab/Group/1',
+    private: true as const,
+    createdAt: '2026-03-01T00:00:00Z',
+    updatedAt: null,
+    closedAt: null,
+    state: 'opened',
+    confidential: true,
+    commentCount: 0,
+    descendantCounts: { closedEpics: 0, closedIssues: 0, openedEpics: 0, openedIssues: 0 },
+    descendantWeightSum: { closedIssuesTotal: 0, openedIssuesTotal: 0 },
+    healthStatus: null,
+  });
+
+  it('accepts the shape the processor builds', () => {
+    expect(privateEpicSchema.safeParse(aRedactedEpic()).success).toBe(true);
+  });
+
+  it('rejects comment counts itemised by author', () => {
+    const result = privateEpicSchema.safeParse({
+      ...aRedactedEpic(),
+      commentCounts: [{ author: 'a-colleague', numberOfComments: 3 }],
+    });
+    expect(result.success).toBe(false);
   });
 });

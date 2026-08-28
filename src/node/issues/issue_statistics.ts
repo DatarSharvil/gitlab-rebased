@@ -1,7 +1,11 @@
 import { z } from 'zod';
 import type { Issue } from './issue_fetch';
 
-export const issueStatisticsSchema = z.object({
+export const issueAggregateStatisticsSchema = z.object({
+  commentCount: z.number(),
+});
+
+export const issueItemisedStatisticsSchema = z.object({
   commentCounts: z.array(
     z.object({
       author: z.string(),
@@ -10,7 +14,12 @@ export const issueStatisticsSchema = z.object({
   ),
 });
 
-export function getIssueStatistics(issue: Issue): z.infer<typeof issueStatisticsSchema> {
+export interface IssueStatistics {
+  aggregate: z.infer<typeof issueAggregateStatisticsSchema>;
+  itemised: z.infer<typeof issueItemisedStatisticsSchema>;
+}
+
+export function getIssueStatistics(issue: Issue): IssueStatistics {
   const comments = issue.notes?.nodes ?? [];
 
   const unknownUser = 'unknown';
@@ -22,9 +31,14 @@ export function getIssueStatistics(issue: Issue): z.infer<typeof issueStatistics
   }
 
   return {
-    commentCounts: Array.from(userCommentCountMap.entries()).map(([username, count]) => ({
-      author: username,
-      numberOfComments: count,
-    })),
+    aggregate: {
+      commentCount: comments.length,
+    },
+    itemised: {
+      commentCounts: Array.from(userCommentCountMap.entries()).map(([username, count]) => ({
+        author: username,
+        numberOfComments: count,
+      })),
+    },
   };
 }

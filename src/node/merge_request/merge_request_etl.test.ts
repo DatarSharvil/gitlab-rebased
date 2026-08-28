@@ -3,7 +3,12 @@ import type { z } from 'zod';
 import { GitLabApiClient } from '../client';
 import { errorChain } from '../logger';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
-import { MergeRequestETLProcessor, type mergeRequestsSchema, publicMergeRequestSchema } from './merge_request_etl';
+import {
+  MergeRequestETLProcessor,
+  type mergeRequestsSchema,
+  privateMergeRequestSchema,
+  publicMergeRequestSchema,
+} from './merge_request_etl';
 import {
   type AdditionalMRInfo,
   additionalMRInfoQuery,
@@ -57,13 +62,14 @@ const aPublishedPublicMergeRequest = (): z.infer<typeof publicMergeRequestSchema
   reviewDurationSeconds: 0,
   totalLinesAdded: 0,
   totalLinesDeleted: 0,
+  commentCount: 0,
+  commitCount: 0,
   fileTypeCounts: [],
   commentCounts: [],
   commitCounts: [],
   pipelineCount: 0,
   jobCount: 0,
   pipelineDuration: 0,
-  pipelineCoverage: 0,
   jobDuration: 0,
   jobStatusCounts: [],
   id: 'gid://gitlab/MergeRequest/100',
@@ -173,6 +179,56 @@ describe('MergeRequestETLProcessor.transform', () => {
     expect(privateMergeRequests).toHaveLength(1);
   });
 
+  it('counts a redacted merge request\u2019s comments and commits without naming who made them', async () => {
+    const dependencies = permissiveDependencies();
+    vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
+      projectPublic: false,
+      mrsPublic: false,
+      issuesPublic: false,
+    });
+
+    const restricted = aMergeRequest({
+      notes: {
+        nodes: [
+          { author: { username: 'a-colleague', name: 'A Colleague' } },
+          { author: { username: 'a-colleague', name: 'A Colleague' } },
+        ],
+      },
+      commits: { nodes: [{ author: { username: 'another-colleague' } }] },
+    });
+
+    const { privateMergeRequests } = await transform([restricted], dependencies);
+
+    expect(privateMergeRequests[0].commentCount).toBe(2);
+    expect(privateMergeRequests[0].commitCount).toBe(1);
+
+    const published = collectStrings(privateMergeRequests);
+    expect(published).not.toContain('a-colleague');
+    expect(published).not.toContain('another-colleague');
+  });
+
+  it('agrees with its own itemised counts on a published record', async () => {
+    const busy = aMergeRequest({
+      notes: {
+        nodes: [
+          { author: { username: 'one', name: 'One' } },
+          { author: { username: 'one', name: 'One' } },
+          { author: { username: 'two', name: 'Two' } },
+          { author: undefined },
+        ],
+      },
+      commits: { nodes: [{ author: { username: 'one' } }, { author: { username: 'two' } }] },
+    });
+
+    const { publicMergeRequests } = await transform([busy]);
+    const [mr] = publicMergeRequests;
+
+    expect(mr.commentCount).toBe(mr.commentCounts.reduce((sum, c) => sum + c.numberOfComments, 0));
+    expect(mr.commitCount).toBe(mr.commitCounts.reduce((sum, c) => sum + c.numberOfCommits, 0));
+    expect(mr.commentCount).toBe(4);
+    expect(mr.commitCount).toBe(2);
+  });
+
   it('produces output the public schema accepts', async () => {
     const { publicMergeRequests } = await transform([aMergeRequest()]);
 
@@ -264,5 +320,42 @@ describe('when a merge request detail walk fails', () => {
 
     expect(error).toBeInstanceOf(Error);
     expect(errorChain(error).join('\n')).toMatch(/403 Forbidden/);
+  });
+});
+
+describe('privateMergeRequestSchema', () => {
+  const aRedactedMergeRequest = () => ({
+    mrType: 'Authored' as const,
+    mrId: 'gid://gitlab/MergeRequest/100',
+    projectId: 'gid://gitlab/Project/1',
+    private: true as const,
+    createdAt: '2026-03-01T00:00:00Z',
+    mergedAt: '2026-03-02T00:00:00Z',
+    reviewDurationSeconds: 0,
+    totalLinesAdded: 0,
+    totalLinesDeleted: 0,
+    commentCount: 0,
+    commitCount: 0,
+    pipelineCount: 0,
+    jobCount: 0,
+    pipelineDuration: 0,
+    jobDuration: 0,
+    jobStatusCounts: [],
+  });
+
+  it('accepts the shape the processor builds', () => {
+    expect(privateMergeRequestSchema.safeParse(aRedactedMergeRequest()).success).toBe(true);
+  });
+
+  it('rejects statistics itemised by author, file or milestone', () => {
+    for (const content of [
+      { commentCounts: [{ author: 'a-colleague', numberOfComments: 3 }] },
+      { commitCounts: [{ author: 'a-colleague', numberOfCommits: 3 }] },
+      { fileTypeCounts: [{ extension: '.rb', count: 3 }] },
+      { milestone: 'A restricted milestone title' },
+    ]) {
+      const result = privateMergeRequestSchema.safeParse({ ...aRedactedMergeRequest(), ...content });
+      expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
+    }
   });
 });

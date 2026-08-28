@@ -155,11 +155,7 @@ const filterOptions = computed(() => {
 
 const stats = computed(() => {
   const totalItems = items.value.length;
-  const commentCounts = items.value.reduce(
-    (acc: number, item: Item) =>
-      acc + item.commentCounts.reduce((sum: number, count) => sum + count.numberOfComments, 0),
-    0,
-  );
+  const commentCounts = items.value.reduce((acc: number, item: Item) => acc + item.commentCount, 0);
 
   const stateCount = items.value.reduce((acc: Record<string, number>, item: Item) => {
     acc[item.state] = (acc[item.state] || 0) + 1;

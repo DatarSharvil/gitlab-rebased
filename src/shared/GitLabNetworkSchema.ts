@@ -77,8 +77,6 @@ const mergeRequestSchemaSharedFields = z
     issueIds: z.array(z.string()),
     projectGid: z.string(),
     projectGroupId: z.string().optional().nullable(),
-    authorUsername: z.string(),
-    reviewerUsernames: z.array(z.string()),
     mrType: z.array(
       z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned'), z.literal('Unrelated')]),
     ),
@@ -92,6 +90,8 @@ export const publicMRSchemaFields = mergeRequestSchemaSharedFields.extend({
   projectName: z.string(),
   projectGroupId: z.string().optional().nullable(),
   projectGroupFullPath: z.string().optional().nullable(),
+  authorUsername: z.string(),
+  reviewerUsernames: z.array(z.string()),
 });
 export const publicNetworkGraphMRSchema = publicMRSchemaFields.extend({
   isPrivate: z.literal(false),

@@ -17,13 +17,8 @@ import {
   epicNotesQuery,
 } from './epics_fetch';
 
-const epicStatisticsSchema = z.object({
-  commentCounts: z.array(
-    z.object({
-      author: z.string(),
-      numberOfComments: z.number(),
-    }),
-  ),
+const epicAggregateStatisticsSchema = z.object({
+  commentCount: z.number(),
   descendantCounts: z.object({
     closedEpics: z.number(),
     closedIssues: z.number(),
@@ -43,6 +38,15 @@ const epicStatisticsSchema = z.object({
     .nullable(),
 });
 
+const epicItemisedStatisticsSchema = z.object({
+  commentCounts: z.array(
+    z.object({
+      author: z.string(),
+      numberOfComments: z.number(),
+    }),
+  ),
+});
+
 const baseEpicSchema = z
   .object({
     epicTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
@@ -55,9 +59,10 @@ const baseEpicSchema = z
     state: z.string(),
     confidential: z.boolean(),
   })
-  .extend({ ...epicStatisticsSchema.shape });
+  .extend({ ...epicAggregateStatisticsSchema.shape });
 
 export const publicEpicSchema = baseEpicSchema
+  .extend({ ...epicItemisedStatisticsSchema.shape })
   .extend({
     private: z.literal(false),
     confidential: z.literal(false),
@@ -82,33 +87,40 @@ export const publicEpicSchema = baseEpicSchema
   })
   .strict();
 
-const privateEpicSchema = baseEpicSchema.extend({ private: z.literal(true) }).strict();
+export const privateEpicSchema = baseEpicSchema.extend({ private: z.literal(true) }).strict();
 
 export const epicsSchema = z.object({
   publicEpics: z.array(publicEpicSchema),
   privateEpics: z.array(privateEpicSchema),
 });
 
-function getEpicStatistics(epic: Epic) {
+function getEpicStatistics(epic: Epic): {
+  aggregate: z.infer<typeof epicAggregateStatisticsSchema>;
+  itemised: z.infer<typeof epicItemisedStatisticsSchema>;
+} {
+  const notes = epic.notes?.nodes ?? [];
   const commentCounts = new Map<string, number>();
-  if (epic.notes) {
-    for (const note of epic.notes.nodes) {
-      const username = note.author.username;
-      commentCounts.set(username, (commentCounts.get(username) || 0) + 1);
-    }
+  for (const note of notes) {
+    const username = note.author.username;
+    commentCounts.set(username, (commentCounts.get(username) || 0) + 1);
   }
 
   return {
-    commentCounts: Array.from(commentCounts.entries()).map(([author, count]) => ({
-      author,
-      numberOfComments: count,
-    })),
-    descendantCounts: epic.descendantCounts,
-    descendantWeightSum: {
-      closedIssuesTotal: Number(epic.descendantWeightSum.closedIssuesTotal),
-      openedIssuesTotal: Number(epic.descendantWeightSum.openedIssuesTotal),
+    aggregate: {
+      commentCount: notes.length,
+      descendantCounts: epic.descendantCounts,
+      descendantWeightSum: {
+        closedIssuesTotal: Number(epic.descendantWeightSum.closedIssuesTotal),
+        openedIssuesTotal: Number(epic.descendantWeightSum.openedIssuesTotal),
+      },
+      healthStatus: epic.healthStatus,
     },
-    healthStatus: epic.healthStatus,
+    itemised: {
+      commentCounts: Array.from(commentCounts.entries()).map(([author, count]) => ({
+        author,
+        numberOfComments: count,
+      })),
+    },
   };
 }
 
@@ -195,7 +207,7 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
         updatedAt: epic.updatedAt,
         closedAt: epic.closedAt,
         state: epic.state,
-        ...epicStats,
+        ...epicStats.aggregate,
       };
 
       const redact = () =>
@@ -219,6 +231,7 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
 
       publicEpics.push({
         ...sharedProperties,
+        ...epicStats.itemised,
         private: isPrivate,
         confidential: epic.confidential,
         id: epic.id,

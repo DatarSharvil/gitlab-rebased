@@ -697,8 +697,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
           isDirectlyRelatedToUser: mr.isDirectlyRelatedToUser,
           projectGid: mr.projectGid,
           issueIds: mr.issueIds,
-          authorUsername: mr.authorUsername,
-          reviewerUsernames: mr.reviewerUsernames,
           mrType: mr.mrType,
           projectGroupId: mr.projectGroupId,
         } satisfies z.infer<typeof privateNetWorkGraphMRSchema>);

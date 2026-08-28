@@ -2,10 +2,25 @@ import { extname } from 'node:path';
 import { z } from 'zod';
 import type { MergeRequest } from './merge_request_fetch';
 
-export const mergeRequestStatisticsSchema = z.object({
+export const mergeRequestAggregateStatisticsSchema = z.object({
   reviewDurationSeconds: z.number(),
   totalLinesAdded: z.number(),
   totalLinesDeleted: z.number(),
+  commentCount: z.number(),
+  commitCount: z.number(),
+  pipelineCount: z.number(),
+  jobCount: z.number(),
+  pipelineDuration: z.number(),
+  jobDuration: z.number(),
+  jobStatusCounts: z.array(
+    z.object({
+      status: z.string(),
+      count: z.number(),
+    }),
+  ),
+});
+
+export const mergeRequestItemisedStatisticsSchema = z.object({
   fileTypeCounts: z.array(
     z.object({
       extension: z.string(),
@@ -24,20 +39,14 @@ export const mergeRequestStatisticsSchema = z.object({
       numberOfCommits: z.number(),
     }),
   ),
-  pipelineCount: z.number(),
-  jobCount: z.number(),
-  pipelineDuration: z.number(),
-  pipelineCoverage: z.number(),
-  jobDuration: z.number(),
-  jobStatusCounts: z.array(
-    z.object({
-      status: z.string(),
-      count: z.number(),
-    }),
-  ),
 });
 
-export function getMergeRequestStatistics(mr: MergeRequest): z.infer<typeof mergeRequestStatisticsSchema> {
+export interface MergeRequestStatistics {
+  aggregate: z.infer<typeof mergeRequestAggregateStatisticsSchema>;
+  itemised: z.infer<typeof mergeRequestItemisedStatisticsSchema>;
+}
+
+export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatistics {
   const { diffStats } = mr;
   const unknownUser = 'unknown';
 
@@ -70,7 +79,6 @@ export function getMergeRequestStatistics(mr: MergeRequest): z.infer<typeof merg
 
   let pipelineCount = 0;
   let pipelineDuration = 0;
-  let pipelineCoverage = 0;
   let jobCount = 0;
   let jobDuration = 0;
   const jobStatusCounts = new Map<string, number>();
@@ -79,7 +87,6 @@ export function getMergeRequestStatistics(mr: MergeRequest): z.infer<typeof merg
     for (const pipeline of mr.pipelines.nodes) {
       pipelineCount++;
       pipelineDuration += pipeline.duration;
-      pipelineCoverage += pipeline.coverage;
       for (const job of pipeline.jobs.nodes) {
         jobCount++;
         jobDuration += job.duration;
@@ -89,31 +96,36 @@ export function getMergeRequestStatistics(mr: MergeRequest): z.infer<typeof merg
   }
 
   return {
-    reviewDurationSeconds: mr.mergedAt
-      ? Math.round((new Date(mr.mergedAt).getTime() - new Date(mr.createdAt).getTime()) / 1000)
-      : 0,
-    totalLinesAdded,
-    totalLinesDeleted,
-    fileTypeCounts: Array.from(fileCountsMap.entries()).map(([extension, count]) => ({
-      extension,
-      count,
-    })),
-    commentCounts: Array.from(userCommentCountMap.entries()).map(([username, count]) => ({
-      author: username,
-      numberOfComments: count,
-    })),
-    commitCounts: Array.from(userCommitCountMap.entries()).map(([username, count]) => ({
-      author: username,
-      numberOfCommits: count,
-    })),
-    pipelineCount,
-    pipelineDuration,
-    pipelineCoverage: pipelineCount > 0 ? pipelineCoverage / pipelineCount : 0,
-    jobCount,
-    jobDuration,
-    jobStatusCounts: Array.from(jobStatusCounts.entries()).map(([status, count]) => ({
-      status,
-      count,
-    })),
+    aggregate: {
+      reviewDurationSeconds: mr.mergedAt
+        ? Math.round((new Date(mr.mergedAt).getTime() - new Date(mr.createdAt).getTime()) / 1000)
+        : 0,
+      totalLinesAdded,
+      totalLinesDeleted,
+      commentCount: mr.notes?.nodes.length ?? 0,
+      commitCount: mr.commits?.nodes.length ?? 0,
+      pipelineCount,
+      pipelineDuration,
+      jobCount,
+      jobDuration,
+      jobStatusCounts: Array.from(jobStatusCounts.entries()).map(([status, count]) => ({
+        status,
+        count,
+      })),
+    },
+    itemised: {
+      fileTypeCounts: Array.from(fileCountsMap.entries()).map(([extension, count]) => ({
+        extension,
+        count,
+      })),
+      commentCounts: Array.from(userCommentCountMap.entries()).map(([username, count]) => ({
+        author: username,
+        numberOfComments: count,
+      })),
+      commitCounts: Array.from(userCommitCountMap.entries()).map(([username, count]) => ({
+        author: username,
+        numberOfCommits: count,
+      })),
+    },
   };
 }
