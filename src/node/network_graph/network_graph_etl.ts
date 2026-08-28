@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import PQueue from 'p-queue';
 import { z } from 'zod';
 import {
   networkGraphEpicSchema,
@@ -21,7 +20,6 @@ import { type epicsSchema as epicsProcessorSchema, isEpicPrivate } from '../epic
 import { ETLProcessor } from '../etl_processor';
 import type { GroupInfo } from '../groups/group_info';
 import { isIssuePrivate, type issuesSchema as issuesProcessorSchema } from '../issues/issue_etl';
-import { loggableRef } from '../logger';
 import {
   isMergeRequestPrivate,
   type mergeRequestsSchema,
@@ -88,7 +86,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     return gitLabNetworkSchema;
   }
 
-  protected async extract(): Promise<{ error: Error } | { data: z.infer<typeof gitLabNetworkSchema> }> {
+  protected async extract(): Promise<z.infer<typeof gitLabNetworkSchema>> {
     const relatedIssues = await this.#getRelatedIssuesForMRs();
     this.#saveRelatedMRIssues(relatedIssues);
     const issues = await this.#getInitialIssuesAndEpics(relatedIssues);
@@ -106,11 +104,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     this.logger.info(`Processed ${this.#epicMap.size} epics`);
 
     return {
-      data: {
-        epics: await this.#processEpicitems(Array.from(this.#epicMap.values())),
-        issues: await this.#processIssueItems(Array.from(this.#issueMap.values())),
-        mergeRequests: await this.#processMRItems(Array.from(this.#mergeRequestMap.values())),
-      },
+      epics: await this.#processEpicitems(Array.from(this.#epicMap.values())),
+      issues: await this.#processIssueItems(Array.from(this.#issueMap.values())),
+      mergeRequests: await this.#processMRItems(Array.from(this.#mergeRequestMap.values())),
     };
   }
 
@@ -185,7 +181,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
       }
     }
 
-    const queue = new PQueue({ concurrency: 5 });
     const reviewedMRResults: MRRelatedIssues[] = [];
     const authoredMRResults: MRRelatedIssues[] = [];
     const assignedMRResults: MRRelatedIssues[] = [];
@@ -194,39 +189,32 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     const projectGidsToFullPaths = new Map<string, string>();
     // Process each MR
     await Promise.all(
-      Array.from(uniqueMRMap.values()).map(({ mr, mrType }) =>
-        queue.add(async () => {
-          try {
-            // Extract project ID from the GitLab project ID format "gid://gitlab/Project/123"
-            const [projectGid, projectNumber] = handleProjectGid(mr.projectId);
+      Array.from(uniqueMRMap.values()).map(async ({ mr, mrType }) => {
+        // Project ID arrives as "gid://gitlab/Project/123".
+        const [projectGid, projectNumber] = handleProjectGid(mr.projectId);
 
-            const url = `${this.config.instanceUrl}/api/v4/projects/${projectNumber}/merge_requests/${mr.iid}/related_issues`;
-            // Make REST API call to get related issues
-            const issues = await this.client.fetchRest<GitLabRelatedIssuesAPIResponse>(url);
-            const mrResult = {
-              mr: mr,
-              mrType,
-              projectGid,
-              issues: issues,
-            };
-            if (mrType.includes('Reviewed')) {
-              reviewedMRResults.push(mrResult);
-            }
-            if (mrType.includes('Authored')) {
-              authoredMRResults.push(mrResult);
-            }
-            if (mrType.includes('Assigned')) {
-              assignedMRResults.push(mrResult);
-            }
-            issueCount += issues.length;
-            projectCount.add(projectGid);
-            projectGidsToFullPaths.set(projectGid, mr.projectFullPath);
-            this.logger.info(`Found ${issues.length} related issues for MR ${mr.id}`);
-          } catch (error) {
-            this.logger.error(`Error fetching related issues for MR ${mr.id}: ${error}`);
-          }
-        }),
-      ),
+        const url = `${this.config.instanceUrl}/api/v4/projects/${projectNumber}/merge_requests/${mr.iid}/related_issues`;
+        const issues = await this.client.fetchRest<GitLabRelatedIssuesAPIResponse>(url);
+        const mrResult = {
+          mr: mr,
+          mrType,
+          projectGid,
+          issues: issues,
+        };
+        if (mrType.includes('Reviewed')) {
+          reviewedMRResults.push(mrResult);
+        }
+        if (mrType.includes('Authored')) {
+          authoredMRResults.push(mrResult);
+        }
+        if (mrType.includes('Assigned')) {
+          assignedMRResults.push(mrResult);
+        }
+        issueCount += issues.length;
+        projectCount.add(projectGid);
+        projectGidsToFullPaths.set(projectGid, mr.projectFullPath);
+        this.logger.info(`Found ${issues.length} related issues for MR ${mr.id}`);
+      }),
     );
 
     this.logger.info(
@@ -301,43 +289,42 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
       projectGIDToIssues.set(projectGid, projectIssues);
     }
 
-    const queue = new PQueue({ concurrency: 5 });
-
     const projectIssueEpicResults: ProjectIssueEpicResponse[] = [];
-
     let issueCount = 0;
 
+    // Batched so a project with many related issues does not ask for them all at once.
+    const issueBatchSize = 100;
+    const chunk = (arr: GitLabRelatedIssue[], size: number) => {
+      const chunks = [];
+      for (let i = 0; i < arr.length; i += size) {
+        chunks.push(arr.slice(i, i + size));
+      }
+      return chunks;
+    };
+
+    const batches: { projectGID: string; projectFullPath: string; issueBatch: GitLabRelatedIssue[] }[] = [];
     for (const [projectGID, issues] of projectGIDToIssues) {
       const project = await this.projectInfoClient.getProjectInfoByProjectId(projectGID);
       if (!project?.fullPath) {
         this.logger.info(`Skipping project ${projectGID} because it does not exist`);
         continue;
       }
-      /**
-       * We limit by 100 issues per project to avoid scanning too much data
-       */
-      const issueBatchSize = 100;
-      const chunk = (arr: GitLabRelatedIssue[], size: number) => {
-        const chunks = [];
-        for (let i = 0; i < arr.length; i += size) {
-          chunks.push(arr.slice(i, i + size));
-        }
-        return chunks;
-      };
-      const issueBatches = chunk(issues, issueBatchSize);
-      for (const issueBatch of issueBatches) {
-        queue.add(async () => {
-          const data = await this.client.fetchGql<ProjectIssueEpicResponse>(projectIssueEpicQueryString, {
-            projectFullPath: project.fullPath,
-            iids: issueBatch.map((issue) => issue.iid.toString()),
-          } satisfies ProjectIssueEpicQuery);
-          this.logger.info(`Fetched ${issueBatch.length} issues for project ${projectGID}`);
-          projectIssueEpicResults.push(data);
-          issueCount += issueBatch.length;
-        });
+      for (const issueBatch of chunk(issues, issueBatchSize)) {
+        batches.push({ projectGID, projectFullPath: project.fullPath, issueBatch });
       }
-      await queue.onIdle();
     }
+
+    await Promise.all(
+      batches.map(async ({ projectGID, projectFullPath, issueBatch }) => {
+        const data = await this.client.fetchGql<ProjectIssueEpicResponse>(projectIssueEpicQueryString, {
+          projectFullPath,
+          iids: issueBatch.map((issue) => issue.iid.toString()),
+        } satisfies ProjectIssueEpicQuery);
+        this.logger.info(`Fetched ${issueBatch.length} issues for project ${projectGID}`);
+        projectIssueEpicResults.push(data);
+        issueCount += issueBatch.length;
+      }),
+    );
 
     this.logger.info(`Found ${issueCount} issues in ${projectIssueEpicResults.length} projects`);
     return projectIssueEpicResults;
@@ -346,7 +333,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
   async #getInitialEpicsAndParents(
     issuesWithEpics: IssueWithEpic[],
   ): Promise<(EpicIssueFields & { epicId: string })[]> {
-    const queue = new PQueue({ concurrency: 5 });
     const processedEpics = new Set<string>();
     const epicIssuesMap = new Map<string, EpicIssueFields & { epicId: string }>();
 
@@ -356,66 +342,56 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
         return;
       }
 
-      try {
-        const epicData = await this.client.fetchGql<EpicHierarchyResponse>(epicHierarchyQuery, {
-          groupPath,
-          epicIid,
-        } satisfies EpicHierarchyQuery);
+      const epicData = await this.client.fetchGql<EpicHierarchyResponse>(epicHierarchyQuery, {
+        groupPath,
+        epicIid,
+      } satisfies EpicHierarchyQuery);
 
-        const epic = epicData.group.epic;
+      const epic = epicData.group.epic;
 
-        // Process the epic and all its ancestors
-        const allEpics = [epic, ...epic.ancestors.nodes];
-        for (const epicNode of allEpics) {
-          if (processedEpics.has(`${epicNode.group.fullPath}/${epicNode.iid}`)) {
-            continue;
-          }
-
-          // Save the epic
-          this.#epicMap.set(epicNode.id, {
-            isDirectlyRelatedToUser: true,
-            id: epicNode.id,
-            title: epicNode.title,
-            webUrl: epicNode.webUrl,
-            groupId: epicNode.group.id,
-            groupFullPath: epicNode.group.fullPath,
-            confidential: epicNode.confidential,
-            // If this epic has a parent (next item in ancestors array), set the parentId
-            parentId: allEpics[allEpics.indexOf(epicNode) + 1]?.id,
-            epicType: ['NA'],
-            iid: epicNode.iid,
-          });
-          for (const issue of epicNode.issues.nodes) {
-            epicIssuesMap.set(issue.id, {
-              ...issue,
-              epicId: epicNode.id,
-            });
-          }
-
-          processedEpics.add(`${epicNode.group.fullPath}/${epicNode.iid}`);
+      // Process the epic and all its ancestors
+      const allEpics = [epic, ...epic.ancestors.nodes];
+      for (const epicNode of allEpics) {
+        if (processedEpics.has(`${epicNode.group.fullPath}/${epicNode.iid}`)) {
+          continue;
         }
-        this.logger.info(`Processed ${epic.id} and ${epic?.ancestors?.nodes?.length ?? 0} epics`);
-      } catch (error) {
-        this.logger.error(`Error fetching epic ${loggableRef(groupPath)}/${epicIid}: ${error}`);
+
+        // Save the epic
+        this.#epicMap.set(epicNode.id, {
+          isDirectlyRelatedToUser: true,
+          id: epicNode.id,
+          title: epicNode.title,
+          webUrl: epicNode.webUrl,
+          groupId: epicNode.group.id,
+          groupFullPath: epicNode.group.fullPath,
+          confidential: epicNode.confidential,
+          // If this epic has a parent (next item in ancestors array), set the parentId
+          parentId: allEpics[allEpics.indexOf(epicNode) + 1]?.id,
+          epicType: ['NA'],
+          iid: epicNode.iid,
+        });
+        for (const issue of epicNode.issues.nodes) {
+          epicIssuesMap.set(issue.id, {
+            ...issue,
+            epicId: epicNode.id,
+          });
+        }
+
+        processedEpics.add(`${epicNode.group.fullPath}/${epicNode.iid}`);
       }
+      this.logger.info(`Processed ${epic.id} and ${epic?.ancestors?.nodes?.length ?? 0} epics`);
     };
 
-    // Process all epics from the issue map that have epic IDs
-    for (const issue of issuesWithEpics) {
-      if (issue.epicId) {
-        queue.add(() => processEpicAndAncestors(issue.epicGroupFullPath, issue.epicIid));
-      }
-    }
+    await Promise.all(
+      issuesWithEpics
+        .filter((issue) => issue.epicId)
+        .map((issue) => processEpicAndAncestors(issue.epicGroupFullPath, issue.epicIid)),
+    );
 
-    await queue.onIdle();
     return Array.from(epicIssuesMap.values());
   }
 
   async #getMRsForIssues(issuesFromEpics: (EpicIssueFields & { epicId: string })[]) {
-    // find missing any missing projectGids
-
-    const queue = new PQueue({ concurrency: 20 });
-
     const uniqueIssues = new Map<
       string,
       { iid: string; fullPath: string; projectId: string; epicId: string | undefined }
@@ -450,8 +426,8 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 
     this.logger.info(`Found ${uniqueIssues.size} issues to fetch MRs for`);
 
-    for (const [_, issueInfo] of uniqueIssues) {
-      queue.add(async () => {
+    await Promise.all(
+      Array.from(uniqueIssues.values()).map(async (issueInfo) => {
         const {
           project: { issue },
         } = await this.client.fetchGql<IssueToMRsResponse>(issueToMRsQuery, {
@@ -509,104 +485,99 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
             });
           }
         }
-      });
-    }
-    await queue.onIdle();
+      }),
+    );
   }
 
   async #addAuthoredAndAssignedIssuesAndEpics() {
-    try {
-      // Read the issues.json and epics.json files
-      const issuesData = JSON.parse(await readFile(`${this.config.outputPath}/issues.json`, 'utf-8')) as z.infer<
-        typeof issuesProcessorSchema
-      >;
-      const epicsData = JSON.parse(await readFile(`${this.config.outputPath}/epics.json`, 'utf-8')) as z.infer<
-        typeof epicsProcessorSchema
-      >;
+    // Read the issues.json and epics.json files
+    const issuesData = JSON.parse(await readFile(`${this.config.outputPath}/issues.json`, 'utf-8')) as z.infer<
+      typeof issuesProcessorSchema
+    >;
+    const epicsData = JSON.parse(await readFile(`${this.config.outputPath}/epics.json`, 'utf-8')) as z.infer<
+      typeof epicsProcessorSchema
+    >;
 
-      // Process public issues
-      for (const issue of issuesData.publicIssues) {
-        if (this.#issueMap.has(issue.id)) {
-          this.logger.info(`Issue assigned/authored by user: ${issue.id} found in network graph, updating issue type`);
-          // Update existing issue with type information
-          const existingIssue = this.#issueMap.get(issue.id);
-          if (existingIssue) {
-            existingIssue.issueType = issue.issueTypes;
-            existingIssue.isDirectlyRelatedToUser = true;
-            this.#issueMap.set(issue.id, existingIssue);
-          }
-        } else {
-          // Add new issue
-          this.#issueMap.set(issue.id, {
-            isDirectlyRelatedToUser: true,
-            id: issue.id,
-            iid: issue.iid,
-            title: issue.title,
-            epicId: issue.epicId ?? undefined,
-            webUrl: issue.webUrl,
-            confidential: issue.confidential,
-            linkedIssueIds: [],
-            projectGid: issue.projectId,
-            projectFullPath: issue.projectFullPath,
-            projectName: issue.projectName,
-            projectGroupId: issue.projectGroupId,
-            projectGroupFullPath: issue.projectGroupFullPath,
-            issueType: issue.issueTypes || ['NA'],
-          });
+    // Process public issues
+    for (const issue of issuesData.publicIssues) {
+      if (this.#issueMap.has(issue.id)) {
+        this.logger.info(`Issue assigned/authored by user: ${issue.id} found in network graph, updating issue type`);
+        // Update existing issue with type information
+        const existingIssue = this.#issueMap.get(issue.id);
+        if (existingIssue) {
+          existingIssue.issueType = issue.issueTypes;
+          existingIssue.isDirectlyRelatedToUser = true;
+          this.#issueMap.set(issue.id, existingIssue);
+        }
+      } else {
+        // Add new issue
+        this.#issueMap.set(issue.id, {
+          isDirectlyRelatedToUser: true,
+          id: issue.id,
+          iid: issue.iid,
+          title: issue.title,
+          epicId: issue.epicId ?? undefined,
+          webUrl: issue.webUrl,
+          confidential: issue.confidential,
+          linkedIssueIds: [],
+          projectGid: issue.projectId,
+          projectFullPath: issue.projectFullPath,
+          projectName: issue.projectName,
+          projectGroupId: issue.projectGroupId,
+          projectGroupFullPath: issue.projectGroupFullPath,
+          issueType: issue.issueTypes || ['NA'],
+        });
+      }
+    }
+
+    // Process public epics
+    for (const epic of epicsData.publicEpics) {
+      if (this.#epicMap.has(epic.id)) {
+        this.logger.info(`Epic assigned/authored by user: ${epic.id} found in network graph, updating epic type`);
+        // Update existing epic with type information
+        const existingEpic = this.#epicMap.get(epic.id);
+        if (existingEpic) {
+          existingEpic.epicType = epic.epicTypes;
+          existingEpic.isDirectlyRelatedToUser = true;
+          this.#epicMap.set(epic.id, existingEpic);
+        }
+      } else {
+        // Add new epic
+        this.#epicMap.set(epic.id, {
+          isDirectlyRelatedToUser: true,
+          id: epic.id,
+          title: epic.title,
+          webUrl: epic.webUrl,
+          parentId: epic.ancestors?.[0]?.id,
+          groupId: epic.groupId,
+          groupFullPath: epic.groupFullPath,
+          epicType: epic.epicTypes || ['NA'],
+          confidential: epic.confidential,
+          iid: epic.iid,
+        });
+      }
+    }
+
+    // Update MRs that are related to the newly added issues/epics
+    for (const [mrId, mr] of this.#mergeRequestMap.entries()) {
+      const relatedIssues = mr.issueIds;
+      let isDirectlyRelated = mr.isDirectlyRelatedToUser;
+
+      // Check if any of the related issues are authored/assigned by the user
+      for (const issueId of relatedIssues) {
+        const issue = this.#issueMap.get(issueId);
+        if (issue?.isDirectlyRelatedToUser) {
+          isDirectlyRelated = true;
+          break;
         }
       }
 
-      // Process public epics
-      for (const epic of epicsData.publicEpics) {
-        if (this.#epicMap.has(epic.id)) {
-          this.logger.info(`Epic assigned/authored by user: ${epic.id} found in network graph, updating epic type`);
-          // Update existing epic with type information
-          const existingEpic = this.#epicMap.get(epic.id);
-          if (existingEpic) {
-            existingEpic.epicType = epic.epicTypes;
-            existingEpic.isDirectlyRelatedToUser = true;
-            this.#epicMap.set(epic.id, existingEpic);
-          }
-        } else {
-          // Add new epic
-          this.#epicMap.set(epic.id, {
-            isDirectlyRelatedToUser: true,
-            id: epic.id,
-            title: epic.title,
-            webUrl: epic.webUrl,
-            parentId: epic.ancestors?.[0]?.id,
-            groupId: epic.groupId,
-            groupFullPath: epic.groupFullPath,
-            epicType: epic.epicTypes || ['NA'],
-            confidential: epic.confidential,
-            iid: epic.iid,
-          });
-        }
+      // Update MR if it's now directly related
+      if (isDirectlyRelated && !mr.isDirectlyRelatedToUser) {
+        this.logger.info(`MR assigned/authored by user: ${mrId} found in network graph, updating MR type`);
+        mr.isDirectlyRelatedToUser = true;
+        this.#mergeRequestMap.set(mrId, mr);
       }
-
-      // Update MRs that are related to the newly added issues/epics
-      for (const [mrId, mr] of this.#mergeRequestMap.entries()) {
-        const relatedIssues = mr.issueIds;
-        let isDirectlyRelated = mr.isDirectlyRelatedToUser;
-
-        // Check if any of the related issues are authored/assigned by the user
-        for (const issueId of relatedIssues) {
-          const issue = this.#issueMap.get(issueId);
-          if (issue?.isDirectlyRelatedToUser) {
-            isDirectlyRelated = true;
-            break;
-          }
-        }
-
-        // Update MR if it's now directly related
-        if (isDirectlyRelated && !mr.isDirectlyRelatedToUser) {
-          this.logger.info(`MR assigned/authored by user: ${mrId} found in network graph, updating MR type`);
-          mr.isDirectlyRelatedToUser = true;
-          this.#mergeRequestMap.set(mrId, mr);
-        }
-      }
-    } catch (error) {
-      this.logger.error(`Error adding authored/assigned issues and epics: ${error}`);
     }
   }
 

@@ -1,21 +1,16 @@
 import { gql } from 'graphql-request';
-import type { MergeRequest } from '../merge_request/merge_request_fetch';
 import { mergeRequestDetailsFragment } from '../merge_request/merge_request_fetch';
-
-interface GitLabAuthoredMRs {
-  user: {
-    authoredMergeRequests: {
-      nodes: MergeRequest[];
-    };
-  };
-}
 
 const query = gql`
   ${mergeRequestDetailsFragment}
 
-  query ($username: String!, $startDate: Time!, $endDate: Time!) {
+  query ($username: String!, $startDate: Time!, $endDate: Time!, $after: String) {
     user(username: $username) {
-      authoredMergeRequests(mergedAfter: $startDate, mergedBefore: $endDate) {
+      authoredMergeRequests(mergedAfter: $startDate, mergedBefore: $endDate, first: 100, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
         nodes {
           ...MergeRequestDetails
         }
@@ -24,5 +19,4 @@ const query = gql`
   }
 `;
 
-export type { GitLabAuthoredMRs, MergeRequest };
 export { query };

@@ -37,42 +37,34 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     this.groupInfoClient = groupInfoClient;
   }
 
-  async process(incomingData: TIncomingData): Promise<TProcessedData | undefined> {
+  async process(incomingData: TIncomingData): Promise<TProcessedData> {
     this.logger.info(`Starting ETL process for ${this.getProcessorName()}`);
 
-    const result = await this.extract(incomingData);
-    if ('error' in result) {
-      this.logger.error(`Error processing ${this.getProcessorName()}: ${result.error.message}`);
-      return;
+    try {
+      const validatedData = this.validate(await this.transform(await this.extract(incomingData)));
+      await this.load(validatedData);
+      return validatedData;
+    } catch (error) {
+      throw new Error(`Failed to process ${this.getProcessorName()}`, { cause: error });
     }
-
-    const transformedData = await this.transform(result.data);
-    const validatedData = await this.validate(transformedData);
-    if ('error' in validatedData) {
-      this.logger.error(`Error validating ${this.getProcessorName()}: ${validatedData.error.message}`);
-      throw validatedData.error;
-    }
-    await this.load(validatedData.data);
-    return validatedData.data;
   }
 
   protected abstract getProcessorName(): string;
   protected abstract getSchema(): z.ZodObject;
-  protected abstract extract(incomingData: TIncomingData): Promise<{ error: Error } | { data: TRawData }>;
+  protected abstract extract(incomingData: TIncomingData): Promise<TRawData>;
   protected abstract transform(data: TRawData): Promise<TProcessedData>;
-  protected async validate(data: TProcessedData): Promise<{ error: Error } | { data: TProcessedData }> {
+  protected validate(data: TProcessedData): TProcessedData {
     this.logger.info(`Validating ${this.getProcessorName()} data`);
     const result = this.getSchema().safeParse(data);
     if (!result.success) {
-      this.logger.error(`Validation failed for ${this.getProcessorName()} data`);
-      return { error: result.error };
+      throw new Error(`Validation failed for ${this.getProcessorName()} data`, { cause: result.error });
     }
     this.logger.success(`Validation passed for ${this.getProcessorName()} data`);
-    return { data: result.data as TProcessedData };
+    return result.data as TProcessedData;
   }
 
   protected async load(data: TProcessedData): Promise<void> {
-    const outputPath = path.join(process.cwd(), this.config.outputPath);
+    const outputPath = path.resolve(this.config.outputPath);
     if (this.saveToDisk) {
       await writeFile(path.join(outputPath, `${this.getProcessorName()}.json`), JSON.stringify(data, null, 2));
       this.logger.success(`Saved ${this.getProcessorName()} data to ${outputPath}`);

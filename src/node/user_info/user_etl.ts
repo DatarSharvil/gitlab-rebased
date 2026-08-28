@@ -1,8 +1,6 @@
-import PQueue from 'p-queue';
 import { z } from 'zod';
 import { formatAvatarUrl } from '../../shared/handleAvatarUrl';
 import { ETLProcessor } from '../etl_processor';
-import { loggableRef } from '../logger';
 import { type GitLabUserDetails, query } from '../user_info/user_fetch';
 
 const userProjectSchema = z.object({
@@ -47,69 +45,48 @@ export class UserETLProcessor extends ETLProcessor<GitLabUserDetails, z.infer<ty
     return userInfoSchema;
   }
 
-  protected async extract(): Promise<{ error: Error } | { data: GitLabUserDetails }> {
-    try {
-      const result = await this.client.fetchGql<GitLabUserDetails>(query, {
-        username: this.config.username,
-      });
-      return { data: result };
-    } catch (error) {
-      return {
-        error: error instanceof Error ? error : new Error(String(error)),
-      };
-    }
+  protected async extract(): Promise<GitLabUserDetails> {
+    return this.client.fetchGql<GitLabUserDetails>(query, {
+      username: this.config.username,
+    });
   }
 
   protected async transform(data: GitLabUserDetails): Promise<z.infer<typeof userInfoSchema>> {
-    const queue = new PQueue({ concurrency: 5 });
-    const userProjectsData: ProjectData[] = [];
-
-    for (const project of data.user.projectMemberships.nodes) {
-      if (
+    const memberships = data.user.projectMemberships.nodes.filter(
+      (project) =>
         project.accessLevel.stringValue === 'OWNER' ||
         project.accessLevel.stringValue === 'MAINTAINER' ||
-        project.accessLevel.stringValue === 'DEVELOPER'
-      ) {
-        queue.add(async () => {
-          try {
-            const projectInfo = await this.projectInfoClient.projectPublicSettings(
-              project.project.fullPath,
-              'fullPath',
-            );
-            if (!projectInfo.projectPublic) {
-              return;
-            }
+        project.accessLevel.stringValue === 'DEVELOPER',
+    );
 
-            if (project.project.group) {
-              const groupVisibility = await this.groupInfoClient.isGroupVisible(
-                project.project.group.fullPath,
-                'fullPath',
-              );
-              if (!groupVisibility.isVisible) {
-                return;
-              }
-            }
+    const userProjectsData: ProjectData[] = [];
 
-            userProjectsData.push({
-              projectName: project.project.name,
-              projectPath: project.project.fullPath,
-              visibility: 'public' as const,
-              commitCount: project.project.statistics?.commitCount ?? 0,
-              accessLevel: project.accessLevel.stringValue as 'OWNER' | 'MAINTAINER' | 'DEVELOPER',
-              groupVisibility: project.project.group?.visibility as 'public' | undefined,
-              groupName: project.project.group?.name ?? null,
-              groupPath: project.project.group?.fullPath ?? null,
-            });
-          } catch (error) {
-            this.logger.error(
-              `Failed to check visibility for project ${loggableRef(project.project.fullPath)}: ${error}`,
-            );
+    await Promise.all(
+      memberships.map(async (project) => {
+        const projectInfo = await this.projectInfoClient.projectPublicSettings(project.project.fullPath, 'fullPath');
+        if (!projectInfo.projectPublic) {
+          return;
+        }
+
+        if (project.project.group) {
+          const groupVisibility = await this.groupInfoClient.isGroupVisible(project.project.group.fullPath, 'fullPath');
+          if (!groupVisibility.isVisible) {
+            return;
           }
-        });
-      }
-    }
+        }
 
-    await queue.onIdle();
+        userProjectsData.push({
+          projectName: project.project.name,
+          projectPath: project.project.fullPath,
+          visibility: 'public' as const,
+          commitCount: project.project.statistics?.commitCount ?? 0,
+          accessLevel: project.accessLevel.stringValue as 'OWNER' | 'MAINTAINER' | 'DEVELOPER',
+          groupVisibility: project.project.group?.visibility as 'public' | undefined,
+          groupName: project.project.group?.name ?? null,
+          groupPath: project.project.group?.fullPath ?? null,
+        });
+      }),
+    );
 
     return {
       username: data.user.username,

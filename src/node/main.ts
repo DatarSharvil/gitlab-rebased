@@ -5,7 +5,7 @@ import { pastel } from 'gradient-string';
 import { GitLabApiClient } from './client';
 import { type ETLConfig, saveToDotEnv } from './config';
 import { GitLabETL } from './etl';
-import { logger } from './logger';
+import { errorChain, logger } from './logger';
 import { verifyToken } from './token';
 
 const program = new Command();
@@ -76,4 +76,11 @@ const etl = new GitLabETL(client, logger, options);
 // This allows Astro to read the .env file for build time variables
 await saveToDotEnv(options, logger);
 
-await etl.run();
+try {
+  await etl.run();
+} catch (error) {
+  for (const line of errorChain(error)) {
+    logger.error(line);
+  }
+  process.exit(1);
+}
