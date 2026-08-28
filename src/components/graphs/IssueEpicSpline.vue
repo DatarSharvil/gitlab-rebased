@@ -24,8 +24,6 @@ type Epic = PublicEpic | Epics['privateEpics'][number];
 type Item = Issue | Epic;
 
 const props = defineProps<{
-  instanceUrl: string;
-  currentUser: string;
   issues: Issues;
   epics: Epics;
 }>();

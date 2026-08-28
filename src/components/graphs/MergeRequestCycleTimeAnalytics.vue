@@ -18,7 +18,6 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 
 const props = defineProps<{
   instanceUrl: string;
-  currentUser: string;
   assignedMergeRequests: MergeRequests;
   authoredMergeRequests: MergeRequests;
   reviewedMergeRequests: MergeRequests;

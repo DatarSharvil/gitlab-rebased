@@ -8,7 +8,6 @@ import type { userDetailsOutputSchema } from '../../node/user_info/user_details_
 import MergeRequestList from '../MergeRequestList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import UserAvatar from '../UserAvatar.vue';
-import UserProfileTooltip from '../UserProfileTooltip.vue';
 import UserTitle from '../UserTitle.vue';
 
 const pinia = createPinia();
@@ -44,7 +43,6 @@ type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeReques
 
 const selectedType = ref<MRType>('authored');
 const showDataLabels = ref(false);
-const includePrivate = ref(false);
 const includeGitLabBot = ref(false);
 const isMobile = ref(window.innerWidth < 640);
 
@@ -56,41 +54,6 @@ const isUnknownUser = (username: string) => {
   return username === 'unknown';
 };
 
-// Add tooltip state
-const tooltipState = ref({
-  show: false,
-  x: 0,
-  y: 0,
-  username: '',
-  userData: null as {
-    bio: string | null;
-    jobTitle: string | null;
-    organization: string | null;
-    createdAt: string;
-    groupCount: number | null;
-    avatarUrl: string | null;
-    starredProjects: Array<{
-      name: string;
-      fullPath: string;
-    }>;
-  } | null,
-});
-
-// Handle tooltip visibility
-const showTooltip = (event: MouseEvent, username: string) => {
-  tooltipState.value = {
-    show: true,
-    x: event.clientX,
-    y: event.clientY,
-    username,
-    userData: null, // You'll need to fetch this data
-  };
-};
-
-const hideTooltip = () => {
-  tooltipState.value.show = false;
-};
-
 const currentStats = computed(() => {
   const statsMap = {
     assigned: props.assignedMergeRequests,
@@ -100,12 +63,7 @@ const currentStats = computed(() => {
   return statsMap[selectedType.value];
 });
 
-const mergeRequests = computed(() => {
-  const stats = currentStats.value;
-  return includePrivate.value
-    ? [...stats.publicMergeRequests, ...stats.privateMergeRequests]
-    : stats.publicMergeRequests;
-});
+const mergeRequests = computed(() => currentStats.value.publicMergeRequests);
 
 // Update the description text based on the selected type
 const descriptionText = computed(() => {
@@ -149,8 +107,6 @@ const collaboratorStats = computed(() => {
   >();
 
   for (const mr of mergeRequests.value) {
-    if (mr.private) continue;
-
     if (!includeGitLabBot.value && isGitLabBot(mr.authorUsername)) continue;
     if (isUnknownUser(mr.authorUsername)) continue;
 
@@ -215,7 +171,6 @@ const totalCollaborators = computed(() => {
   const uniqueCollaborators = new Set<string>();
 
   for (const mr of mergeRequests.value) {
-    if (mr.private) continue;
     if (!includeGitLabBot.value && isGitLabBot(mr.authorUsername)) continue;
     if (isUnknownUser(mr.authorUsername)) continue;
 
@@ -338,18 +293,6 @@ const userDetailsMap = computed(() => {
           </label>
         </div>
 
-        <!-- Privacy Toggle -->
-        <div class="flex items-center w-full sm:w-auto">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Include Private</span
-            >
-          </label>
-        </div>
         <div class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="includeGitLabBot" type="checkbox" class="sr-only peer" />
@@ -404,8 +347,6 @@ const userDetailsMap = computed(() => {
           v-for="collaborator in collaboratorStats"
           :key="collaborator.username"
           class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-500 transition-colors"
-          @mouseenter="showTooltip($event, collaborator.username)"
-          @mouseleave="hideTooltip"
         >
           <UserAvatar
             :username="collaborator.username"
@@ -442,15 +383,5 @@ const userDetailsMap = computed(() => {
         />
       </div>
     </div>
-
-    <!-- User Profile Tooltip -->
-    <UserProfileTooltip
-      v-if="tooltipState.userData"
-      :show="tooltipState.show"
-      :x="tooltipState.x"
-      :y="tooltipState.y"
-      :username="tooltipState.username"
-      v-bind="tooltipState.userData"
-    />
   </div>
 </template>

@@ -14,6 +14,9 @@ export const isOExtension = (extension: string) => {
   return extension === 'o_extension';
 };
 
+// Naive -s. Every caller passes a literal that takes it.
+export const pluralize = (count: number, singular: string): string => `${count} ${singular}${count === 1 ? '' : 's'}`;
+
 export const languageMap: Record<string, { name: string; color: string }> = {
   '.js': { name: 'JavaScript', color: '#f7df1e' },
   '.ts': { name: 'TypeScript', color: '#3178c6' },

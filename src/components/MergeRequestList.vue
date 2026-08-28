@@ -58,32 +58,23 @@
             </div>
           </div>
         </div>
+        <div v-if="privateMergeRequests?.length" class="p-3 sm:p-4 bg-white dark:bg-neutral-800 rounded-lg">
+          <span class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">{{ privateLabel }}</span>
+        </div>
       </div>
     </details>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
+import { pluralize } from './utils';
 
 type MergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
+type PrivateMergeRequest = z.infer<typeof mergeRequestsSchema>['privateMergeRequests'][number];
 const isOpen = ref(false);
-const isMobile = ref(window.innerWidth < 640);
-
-onMounted(() => {
-  const handleResize = () => {
-    isMobile.value = window.innerWidth < 640;
-  };
-
-  window.addEventListener('resize', handleResize);
-  handleResize();
-
-  onUnmounted(() => {
-    window.removeEventListener('resize', handleResize);
-  });
-});
 
 const handleToggle = (e: Event) => {
   const details = e.target as HTMLDetailsElement;
@@ -93,8 +84,12 @@ const handleToggle = (e: Event) => {
 
 const emit = defineEmits(['toggle']);
 
-defineProps<{
+const props = defineProps<{
   title: string;
   mergeRequests: MergeRequest[];
+  privateMergeRequests?: PrivateMergeRequest[];
 }>();
+
+// A redacted record carries aggregates only, so a count is all there is to show.
+const privateLabel = computed(() => pluralize(props.privateMergeRequests?.length ?? 0, 'private merge request'));
 </script>
