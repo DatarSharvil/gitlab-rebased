@@ -7,18 +7,20 @@ type Epics = z.infer<typeof epicsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 
-const mockStatistics = {
-  reviewDurationSeconds: 3600,
-  fileTypeCounts: [{ extension: 'ts', count: 1 }],
-  commentCounts: [{ author: 'mock-user', numberOfComments: 1 }],
-  commitCounts: [{ author: 'mock-user', numberOfCommits: 1 }],
-  pipelineCount: 1,
-  pipelineDuration: 300,
-  pipelineCoverage: 85.5,
-  jobCount: 2,
-  jobDuration: 600,
-  jobStatusCounts: [{ status: 'success', count: 2 }],
-};
+function mockStatistics() {
+  return {
+    reviewDurationSeconds: 3600,
+    fileTypeCounts: [{ extension: 'ts', count: 1 }],
+    commentCounts: [{ author: 'mock-user', numberOfComments: 1 }],
+    commitCounts: [{ author: 'mock-user', numberOfCommits: 1 }],
+    pipelineCount: 1,
+    pipelineDuration: 300,
+    pipelineCoverage: 85.5,
+    jobCount: 2,
+    jobDuration: 600,
+    jobStatusCounts: [{ status: 'success', count: 2 }],
+  };
+}
 
 export function generateMockMergeRequest(
   date: string,
@@ -27,7 +29,7 @@ export function generateMockMergeRequest(
   milestone?: string,
 ): MergeRequests['publicMergeRequests'][number] {
   return {
-    ...mockStatistics,
+    ...mockStatistics(),
     mrType: 'Authored',
     mrId: `mock-${date}`,
     projectId: '1',
@@ -57,7 +59,7 @@ export function generateMockPrivateMergeRequest(
   deleted: number,
 ): MergeRequests['privateMergeRequests'][number] {
   return {
-    ...mockStatistics,
+    ...mockStatistics(),
     mrType: 'Authored',
     mrId: `mock-private-${date}`,
     projectId: '2',
