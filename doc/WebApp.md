@@ -32,7 +32,7 @@ src/
 
 - `NavBar.astro`: Main navigation component
 - `Footer.astro`: Site footer
-- `UserProfile.astro`: User profile display
+- `NavbarUserProfile.astro`: User profile display
 - `DarkModeToggle.astro`: Theme switcher
 - `CalculationTooltip.vue`: Information tooltips
 - `LastUpdated.astro`: Last update timestamp

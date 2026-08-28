@@ -22,7 +22,6 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
     <!-- DNS Prefetch & Preconnect for external resources -->
     <link rel="dns-prefetch" href="https://secure.gravatar.com" />
     <link rel="dns-prefetch" href="https://gitlab.com" />
-    <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com" />
     <link rel="preconnect" href="https://secure.gravatar.com" crossorigin />
 
     <!-- Manifest -->
@@ -85,15 +84,6 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
     <div id="page-loading-bar" transition:persist></div>
 
     <slot />
-    <!-- Defer non-critical Flowbite - loads after page is interactive -->
-    <script is:inline defer src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
-    <script>
-      // Initialize Flowbite
-      document.addEventListener('astro:page-load', () => {
-        // @ts-ignore
-        if (window.initFlowbite) window.initFlowbite();
-      });
-    </script>
     <script is:inline>
       // Page transitions setup - only add listeners once
       (function () {
