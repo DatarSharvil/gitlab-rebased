@@ -1,4 +1,4 @@
-import { ClientError, GraphQLClient } from 'graphql-request';
+import { analyzeDocument, ClientError, GraphQLClient } from 'graphql-request';
 import { z } from 'zod';
 import type { Logger } from './logger';
 
@@ -23,15 +23,25 @@ export interface GitLabTransport {
   rest<T>(url: string, signal: AbortSignal): Promise<T>;
 }
 
+export interface GraphQLErrorDetail {
+  message: string;
+  extensions: Record<string, unknown>;
+}
+
 export class ApiRequestError extends Error {
   readonly status: number | undefined;
   readonly retryAfterMs: number | undefined;
+  readonly graphQLErrors: GraphQLErrorDetail[];
 
-  constructor(message: string, options: { status?: number; retryAfterMs?: number; cause?: unknown } = {}) {
-    super(message, { cause: options.cause });
+  constructor(
+    message: string,
+    options: { status?: number; retryAfterMs?: number; graphQLErrors?: GraphQLErrorDetail[] } = {},
+  ) {
+    super(message);
     this.name = 'ApiRequestError';
     this.status = options.status;
     this.retryAfterMs = options.retryAfterMs;
+    this.graphQLErrors = options.graphQLErrors ?? [];
   }
 }
 
@@ -46,14 +56,47 @@ const retryAfterMs = (headers: Headers): number | undefined => {
   return Math.min(seconds * 1000, RETRY_AFTER_CAP_MS);
 };
 
-const withResponseStatus = (error: unknown): unknown =>
-  error instanceof ClientError
-    ? new ApiRequestError(error.message, {
-        status: error.response.status,
-        retryAfterMs: retryAfterMs(error.response.headers),
-        cause: error,
-      })
-    : error;
+// An allowlist, not a serialisation: `extensions` is a free-form map the server fills.
+const extensionSummary = (extensions: Record<string, unknown>): string => {
+  const text = (key: string): string => {
+    const value = extensions[key];
+    return typeof value === 'string' ? value : '';
+  };
+
+  const field = [text('typeName'), text('fieldName')].filter((part) => part !== '').join('.');
+  const summary = [text('code'), field].filter((part) => part !== '').join(' ');
+
+  return summary === '' ? '' : ` [${summary}]`;
+};
+
+// Uncapped, so the length depends on our own query's field count and never on the data, and an
+// instance missing three fields names all three at once instead of one per run.
+const graphQLErrorMessage = (errors: GraphQLErrorDetail[], status: number): string =>
+  errors.length === 0
+    ? `GraphQL Error (Code: ${status})`
+    : errors.map((error) => `${error.message}${extensionSummary(error.extensions)}`).join('; ');
+
+/**
+ * `ClientError.message` is the whole GraphQL response serialised — `data` and `body` beside
+ * `errors` — and every consumer of a failed request prints it. So the message is rebuilt from
+ * `errors[]` alone and the `ClientError` is not kept as `cause`, which would print it anyway.
+ */
+export const withResponseStatus = (error: unknown): unknown => {
+  if (!(error instanceof ClientError)) {
+    return error;
+  }
+
+  const graphQLErrors = (error.response.errors ?? []).map((graphQLError) => ({
+    message: String(graphQLError.message),
+    extensions: { ...graphQLError.extensions },
+  }));
+
+  return new ApiRequestError(graphQLErrorMessage(graphQLErrors, error.response.status), {
+    status: error.response.status,
+    retryAfterMs: retryAfterMs(error.response.headers),
+    graphQLErrors,
+  });
+};
 
 const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
   const gqlClient = new GraphQLClient(`${instanceUrl}/api/graphql`, {
@@ -124,6 +167,13 @@ class Semaphore {
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+// Names the failing request out of our own query text, which is the diagnostic the response
+// dump used to supply incidentally.
+const gqlLabel = (graphqlQuery: string): string => {
+  const { operationName } = analyzeDocument(graphqlQuery);
+  return operationName === undefined ? 'GQL' : `GQL (${operationName})`;
+};
+
 export class GitLabApiClient {
   readonly #logger: Logger;
   readonly #transport: GitLabTransport;
@@ -149,7 +199,7 @@ export class GitLabApiClient {
   }
 
   fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
-    return this.#fetch('GQL', (signal) => this.#transport.gql<T>(graphqlQuery, variables, signal));
+    return this.#fetch(gqlLabel(graphqlQuery), (signal) => this.#transport.gql<T>(graphqlQuery, variables, signal));
   }
 
   fetchRest<T>(url: string): Promise<T> {

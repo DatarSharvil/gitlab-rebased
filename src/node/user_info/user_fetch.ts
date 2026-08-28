@@ -45,7 +45,7 @@ interface GitLabUserDetails {
 }
 
 const query = `
-  query($username: String!) {
+  query UserProfile($username: String!) {
     user(username: $username) {
       id
       username
