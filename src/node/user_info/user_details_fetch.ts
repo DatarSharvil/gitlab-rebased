@@ -35,7 +35,7 @@ export const userDetailsSchema = z.object({
     nodes: z.array(
       z.object({
         bio: z.string().nullable(),
-        avatarUrl: z.string(),
+        avatarUrl: z.string().nullable(),
         createdAt: z.string(),
         starredProjects: z.object({
           nodes: z.array(

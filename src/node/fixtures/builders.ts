@@ -488,7 +488,9 @@ const buildUserDetails = (world: FixtureWorld): z.infer<typeof userDetailsOutput
   users: [world.username, ...world.collaborators].map((username) => ({
     username,
     bio: faker.datatype.boolean({ probability: 0.6 }) ? faker.person.bio() : null,
-    avatarUrl: `${world.instanceUrl}/uploads/-/system/user/avatar/${faker.number.int({ min: 2, max: 9999 })}/avatar.png`,
+    avatarUrl: faker.datatype.boolean({ probability: 0.2 })
+      ? null
+      : `${world.instanceUrl}/uploads/-/system/user/avatar/${faker.number.int({ min: 2, max: 9999 })}/avatar.png`,
     createdAt: `${world.year - faker.number.int({ min: 1, max: 9 })}-06-02T11:04:00Z`,
     groupCount: faker.number.int({ min: 0, max: 12 }),
     webPath: `/${username}`,

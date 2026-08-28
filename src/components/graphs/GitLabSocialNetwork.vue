@@ -8,8 +8,8 @@ import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
-import { formatAvatarUrl } from '../../shared/handleAvatarUrl';
 import { useDarkModeStore } from '../stores/darkMode';
+import UserAvatar from '../UserAvatar.vue';
 import UserProfileTooltip from '../UserProfileTooltip.vue';
 import UserTitle from '../UserTitle.vue';
 
@@ -452,15 +452,7 @@ const groupedInteractions = computed(() => {
           @mouseenter="showTooltip($event, stat.username)"
           @mouseleave="hideTooltip"
         >
-          <img
-            :src="formatAvatarUrl(stat.avatarUrl) ?? ''"
-            :alt="stat.username"
-            width="24"
-            height="24"
-            loading="lazy"
-            decoding="async"
-            class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
-          />
+          <UserAvatar :username="stat.username" :avatar-url="stat.avatarUrl" :size="24" />
           <div class="min-w-0 flex-1">
             <p class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate">
               {{ truncate(stat.username, 20) }}
@@ -502,15 +494,7 @@ const groupedInteractions = computed(() => {
             @mouseleave="hideTooltip"
           >
             <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <img
-                :src="formatAvatarUrl(user.avatarUrl) ?? ''"
-                :alt="user.username"
-                width="40"
-                height="40"
-                loading="lazy"
-                decoding="async"
-                class="w-10 h-10 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
-              />
+              <UserAvatar :username="user.username" :avatar-url="user.avatarUrl" :size="40" />
               <div class="flex-1 min-w-0">
                 <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
                   <a

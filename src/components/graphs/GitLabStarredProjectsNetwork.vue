@@ -5,8 +5,8 @@ import { computed, onMounted, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
-import { formatAvatarUrl } from '../../shared/handleAvatarUrl';
 import { useDarkModeStore } from '../stores/darkMode';
+import UserAvatar from '../UserAvatar.vue';
 import UserProfileTooltip from '../UserProfileTooltip.vue';
 
 const pinia = createPinia();
@@ -258,15 +258,7 @@ const truncate = (text: string, maxLength: number) => {
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
           >
-            <img
-              :src="formatAvatarUrl(user.avatarUrl) ?? ''"
-              :alt="user.username"
-              width="24"
-              height="24"
-              loading="lazy"
-              decoding="async"
-              class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
-            />
+            <UserAvatar :username="user.username" :avatar-url="user.avatarUrl" :size="24" />
             <div class="min-w-0">
               <p class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate">
                 {{ truncate(user.username, 20) }}
@@ -299,15 +291,7 @@ const truncate = (text: string, maxLength: number) => {
               @mouseleave="hideTooltip"
             >
               <div class="flex items-start gap-3">
-                <img
-                  :src="formatAvatarUrl(user.avatarUrl) ?? ''"
-                  :alt="user.username"
-                  width="40"
-                  height="40"
-                  loading="lazy"
-                  decoding="async"
-                  class="w-10 h-10 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600 flex-shrink-0"
-                />
+                <UserAvatar :username="user.username" :avatar-url="user.avatarUrl" :size="40" class="flex-shrink-0" />
                 <div class="flex-1 min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
                     <a

@@ -5,9 +5,9 @@ import VueApexCharts from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
-import { formatAvatarUrl } from '../../shared/handleAvatarUrl';
 import MergeRequestList from '../MergeRequestList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
+import UserAvatar from '../UserAvatar.vue';
 import UserProfileTooltip from '../UserProfileTooltip.vue';
 import UserTitle from '../UserTitle.vue';
 
@@ -409,14 +409,10 @@ const userDetailsMap = computed(() => {
           @mouseenter="showTooltip($event, collaborator.username)"
           @mouseleave="hideTooltip"
         >
-          <img
-            :src="formatAvatarUrl(userDetailsMap.get(collaborator.username)?.avatarUrl) ?? ''"
-            :alt="collaborator.username"
-            width="24"
-            height="24"
-            loading="lazy"
-            decoding="async"
-            class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
+          <UserAvatar
+            :username="collaborator.username"
+            :avatar-url="userDetailsMap.get(collaborator.username)?.avatarUrl"
+            :size="24"
           />
           <div class="min-w-0 flex-1">
             <p class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate">
