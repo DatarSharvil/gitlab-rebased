@@ -98,7 +98,7 @@ function getEpicStatistics(epic: Epic): {
   aggregate: z.infer<typeof epicAggregateStatisticsSchema>;
   itemised: z.infer<typeof epicItemisedStatisticsSchema>;
 } {
-  const notes = epic.notes?.nodes ?? [];
+  const notes = (epic.notes?.nodes ?? []).filter((note) => !note.internal);
   const commentCounts = new Map<string, number>();
   for (const note of notes) {
     const username = note.author.username;

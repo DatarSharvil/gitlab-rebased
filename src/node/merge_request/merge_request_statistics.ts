@@ -50,12 +50,12 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
   const { diffStats } = mr;
   const unknownUser = 'unknown';
 
+  const comments = (mr.notes?.nodes ?? []).filter((note) => !note.internal);
+
   const userCommentCountMap = new Map<string, number>();
-  if (mr.notes) {
-    for (const comment of mr.notes.nodes) {
-      const username = comment.author?.username ?? unknownUser;
-      userCommentCountMap.set(username ?? unknownUser, (userCommentCountMap.get(username ?? unknownUser) || 0) + 1);
-    }
+  for (const comment of comments) {
+    const username = comment.author?.username ?? unknownUser;
+    userCommentCountMap.set(username ?? unknownUser, (userCommentCountMap.get(username ?? unknownUser) || 0) + 1);
   }
 
   const userCommitCountMap = new Map<string, number>();
@@ -102,7 +102,7 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
         : 0,
       totalLinesAdded,
       totalLinesDeleted,
-      commentCount: mr.notes?.nodes.length ?? 0,
+      commentCount: comments.length,
       commitCount: mr.commits?.nodes.length ?? 0,
       pipelineCount,
       pipelineDuration,

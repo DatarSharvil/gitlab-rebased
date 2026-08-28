@@ -47,6 +47,7 @@ export const mergeRequestNotesQuery = gql`
             endCursor
           }
           nodes {
+            internal
             author {
               username
               name
@@ -131,6 +132,7 @@ export interface DiffStats {
 }
 
 export interface MRNote {
+  internal: boolean;
   author?: {
     username: string | null;
     name: string | null;

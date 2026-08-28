@@ -9,7 +9,7 @@ import {
   privateIssueSchema,
   publicIssueSchema,
 } from './issue_etl';
-import type { Issue, Project } from './issue_fetch';
+import { type Issue, issueNotesQuery, type Project } from './issue_fetch';
 
 class TestableIssueETLProcessor extends IssueETLProcessor {
   runTransform(issues: IssueWithType[]) {
@@ -233,12 +233,14 @@ describe('IssueETLProcessor.transform', () => {
         nodes: [
           {
             id: 'gid://gitlab/Note/1',
+            internal: false,
             author: { username: 'a-colleague' },
             body: '',
             createdAt: '2026-03-01T00:00:00Z',
           },
           {
             id: 'gid://gitlab/Note/2',
+            internal: false,
             author: { username: 'another-colleague' },
             body: '',
             createdAt: '2026-03-01T00:00:00Z',
@@ -252,6 +254,40 @@ describe('IssueETLProcessor.transform', () => {
     expect(privateIssues[0].commentCount).toBe(2);
     expect(collectStrings(privateIssues)).not.toContain('a-colleague');
     expect(collectStrings(privateIssues)).not.toContain('another-colleague');
+  });
+
+  it('leaves a member-only note out of a published record entirely', async () => {
+    const discussed = anIssue({
+      notes: {
+        nodes: [
+          {
+            id: 'gid://gitlab/Note/1',
+            internal: false,
+            author: { username: 'a-public-commenter' },
+            body: '',
+            createdAt: '2026-03-01T00:00:00Z',
+          },
+          {
+            id: 'gid://gitlab/Note/2',
+            internal: true,
+            author: { username: 'a-member' },
+            body: '',
+            createdAt: '2026-03-01T00:00:00Z',
+          },
+        ],
+      },
+    });
+
+    const { publicIssues } = await transform([discussed]);
+    const [issue] = publicIssues;
+
+    expect(issue.commentCount).toBe(1);
+    expect(issue.commentCounts).toEqual([{ author: 'a-public-commenter', numberOfComments: 1 }]);
+    expect(collectStrings(publicIssues)).not.toContain('a-member');
+  });
+
+  it('asks the API which notes are internal', () => {
+    expect(issueNotesQuery).toMatch(/\binternal\b/);
   });
 
   it('redacts an issue whose project cannot be resolved instead of dropping it', async () => {

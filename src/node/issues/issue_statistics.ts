@@ -20,7 +20,7 @@ export interface IssueStatistics {
 }
 
 export function getIssueStatistics(issue: Issue): IssueStatistics {
-  const comments = issue.notes?.nodes ?? [];
+  const comments = (issue.notes?.nodes ?? []).filter((note) => !note.internal);
 
   const unknownUser = 'unknown';
   const userCommentCountMap = new Map<string, number>();
