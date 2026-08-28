@@ -142,6 +142,7 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
     reviewers: { nodes: reviewers.map((username) => ({ username })) },
     notes: {
       nodes: times(faker.number.int({ min: 0, max: 18 }), () => ({
+        internal: faker.datatype.boolean({ probability: 0.02 }),
         author: { username: faker.helpers.arrayElement(commenters), name: null },
       })),
     },

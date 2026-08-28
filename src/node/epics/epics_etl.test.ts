@@ -9,7 +9,7 @@ import {
   privateEpicSchema,
   publicEpicSchema,
 } from './epics_etl';
-import type { Epic } from './epics_fetch';
+import { type Epic, epicNotesQuery } from './epics_fetch';
 
 class TestableEpicETLProcessor extends EpicETLProcessor {
   runTransform(epics: EpicWithType[]) {
@@ -165,12 +165,14 @@ describe('EpicETLProcessor.transform', () => {
         nodes: [
           {
             id: 'gid://gitlab/Note/1',
+            internal: false,
             author: { username: 'a-colleague' },
             body: '',
             createdAt: '2026-03-01T00:00:00Z',
           },
           {
             id: 'gid://gitlab/Note/2',
+            internal: false,
             author: { username: 'another-colleague' },
             body: '',
             createdAt: '2026-03-01T00:00:00Z',
@@ -184,6 +186,40 @@ describe('EpicETLProcessor.transform', () => {
     expect(privateEpics[0].commentCount).toBe(2);
     expect(collectStrings(privateEpics)).not.toContain('a-colleague');
     expect(collectStrings(privateEpics)).not.toContain('another-colleague');
+  });
+
+  it('leaves a member-only note out of a published record entirely', async () => {
+    const discussed = anEpic({
+      notes: {
+        nodes: [
+          {
+            id: 'gid://gitlab/Note/1',
+            internal: false,
+            author: { username: 'a-public-commenter' },
+            body: '',
+            createdAt: '2026-03-01T00:00:00Z',
+          },
+          {
+            id: 'gid://gitlab/Note/2',
+            internal: true,
+            author: { username: 'a-member' },
+            body: '',
+            createdAt: '2026-03-01T00:00:00Z',
+          },
+        ],
+      },
+    });
+
+    const { publicEpics } = await transform([discussed]);
+    const [epic] = publicEpics;
+
+    expect(epic.commentCount).toBe(1);
+    expect(epic.commentCounts).toEqual([{ author: 'a-public-commenter', numberOfComments: 1 }]);
+    expect(collectStrings(publicEpics)).not.toContain('a-member');
+  });
+
+  it('asks the API which notes are internal', () => {
+    expect(epicNotesQuery).toMatch(/\binternal\b/);
   });
 
   it('produces output the public schema accepts', async () => {

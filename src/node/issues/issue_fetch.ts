@@ -128,6 +128,7 @@ export const issueNotesQuery = gql`
         }
         nodes {
           id
+          internal
           author {
             username
           }
@@ -174,6 +175,7 @@ export interface IssueEpic {
 
 export interface IssueNote {
   id: string;
+  internal: boolean;
   author: {
     username: string;
   };

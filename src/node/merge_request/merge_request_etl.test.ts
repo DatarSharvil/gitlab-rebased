@@ -190,8 +190,8 @@ describe('MergeRequestETLProcessor.transform', () => {
     const restricted = aMergeRequest({
       notes: {
         nodes: [
-          { author: { username: 'a-colleague', name: 'A Colleague' } },
-          { author: { username: 'a-colleague', name: 'A Colleague' } },
+          { internal: false, author: { username: 'a-colleague', name: 'A Colleague' } },
+          { internal: false, author: { username: 'a-colleague', name: 'A Colleague' } },
         ],
       },
       commits: { nodes: [{ author: { username: 'another-colleague' } }] },
@@ -211,10 +211,11 @@ describe('MergeRequestETLProcessor.transform', () => {
     const busy = aMergeRequest({
       notes: {
         nodes: [
-          { author: { username: 'one', name: 'One' } },
-          { author: { username: 'one', name: 'One' } },
-          { author: { username: 'two', name: 'Two' } },
-          { author: undefined },
+          { internal: false, author: { username: 'one', name: 'One' } },
+          { internal: false, author: { username: 'one', name: 'One' } },
+          { internal: false, author: { username: 'two', name: 'Two' } },
+          { internal: true, author: { username: 'a-member', name: 'A Member' } },
+          { internal: false, author: undefined },
         ],
       },
       commits: { nodes: [{ author: { username: 'one' } }, { author: { username: 'two' } }] },
@@ -229,12 +230,56 @@ describe('MergeRequestETLProcessor.transform', () => {
     expect(mr.commitCount).toBe(2);
   });
 
+  it('leaves a member-only note out of a published record entirely', async () => {
+    const discussed = aMergeRequest({
+      notes: {
+        nodes: [
+          { internal: false, author: { username: 'a-public-commenter', name: 'A Public Commenter' } },
+          { internal: true, author: { username: 'a-member', name: 'A Member' } },
+        ],
+      },
+    });
+
+    const { publicMergeRequests } = await transform([discussed]);
+    const [mr] = publicMergeRequests;
+
+    expect(mr.commentCount).toBe(1);
+    expect(mr.commentCounts).toEqual([{ author: 'a-public-commenter', numberOfComments: 1 }]);
+    expect(collectStrings(publicMergeRequests)).not.toContain('a-member');
+  });
+
+  it('leaves a member-only note out of a redacted record too', async () => {
+    const dependencies = permissiveDependencies();
+    vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
+      projectPublic: false,
+      mrsPublic: false,
+      issuesPublic: false,
+    });
+
+    const discussed = aMergeRequest({
+      notes: {
+        nodes: [
+          { internal: false, author: { username: 'a-colleague', name: 'A Colleague' } },
+          { internal: true, author: { username: 'a-member', name: 'A Member' } },
+        ],
+      },
+    });
+
+    const { privateMergeRequests } = await transform([discussed], dependencies);
+
+    expect(privateMergeRequests[0].commentCount).toBe(1);
+  });
+
   it('produces output the public schema accepts', async () => {
     const { publicMergeRequests } = await transform([aMergeRequest()]);
 
     for (const mergeRequest of publicMergeRequests) {
       expect(publicMergeRequestSchema.safeParse(mergeRequest).success).toBe(true);
     }
+  });
+
+  it('asks the API which notes are internal', () => {
+    expect(mergeRequestNotesQuery).toMatch(/\binternal\b/);
   });
 });
 

@@ -114,6 +114,7 @@ export const epicNotesQuery = gql`
           }
           nodes {
             id
+            internal
             author {
               username
             }
@@ -150,6 +151,7 @@ export interface EpicWorkItemsResponse {
 
 export interface EpicNote {
   id: string;
+  internal: boolean;
   author: {
     username: string;
   };
