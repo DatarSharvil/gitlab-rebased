@@ -1,9 +1,6 @@
-import PQueue from 'p-queue';
 import { z } from 'zod';
-import { getDayDateRanges, getMonthDateRanges } from '../dates';
 import { ETLProcessor } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
-import { loggableRef } from '../logger';
 import type { ProjectInfoClient } from '../projects/project_info_client';
 import type {
   AdditionalMRInfo,
@@ -73,7 +70,7 @@ export const mergeRequestsSchema = z.object({
 });
 
 export abstract class MergeRequestETLProcessor extends ETLProcessor<
-  { mergeRequests: GitLabMRs[]; additionalInfo: Map<string, AdditionalMRInfo> },
+  { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },
   z.infer<typeof mergeRequestsSchema>
 > {
   protected getProcessorName(): string {
@@ -89,23 +86,6 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     property: string;
     mrType: 'Reviewed' | 'Authored' | 'Assigned';
   };
-
-  #uniqueMergeRequests(dailyData: GitLabMRs[]): MergeRequest[] {
-    const seen = new Set<string>();
-    const unique: MergeRequest[] = [];
-
-    for (const day of dailyData) {
-      for (const mr of day.user[this.queryType.property].nodes) {
-        if (seen.has(mr.id)) {
-          continue;
-        }
-        seen.add(mr.id);
-        unique.push(mr);
-      }
-    }
-
-    return unique;
-  }
 
   #groupMRsByProject(mrs: MergeRequest[]): Map<string, string[]> {
     const mrsByProject = new Map<string, string[]>();
@@ -128,18 +108,14 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     this.logger.safe(`Fetching notes for MR ${projectPath}!${iid}`);
     const allNotes: MRNote[] = [];
 
-    try {
-      const notes = this.client.walkConnection<MergeRequestNotesResponse, MRNote>(
-        mergeRequestNotesQuery,
-        { fullPath: projectPath, iid },
-        (response) => response.project.mergeRequest.notes,
-      );
+    const notes = this.client.walkConnection<MergeRequestNotesResponse, MRNote>(
+      mergeRequestNotesQuery,
+      { fullPath: projectPath, iid },
+      (response) => response.project.mergeRequest.notes,
+    );
 
-      for await (const note of notes) {
-        allNotes.push(note);
-      }
-    } catch (error) {
-      this.logger.error(`Failed to fetch notes for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
+    for await (const note of notes) {
+      allNotes.push(note);
     }
 
     return allNotes;
@@ -149,18 +125,14 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     this.logger.safe(`Fetching commits for MR ${projectPath}!${iid}`);
     const allCommits: MRCommit[] = [];
 
-    try {
-      const commits = this.client.walkConnection<MergeRequestCommitsResponse, MRCommit>(
-        mergeRequestCommitsQuery,
-        { fullPath: projectPath, iid },
-        (response) => response.project.mergeRequest.commits,
-      );
+    const commits = this.client.walkConnection<MergeRequestCommitsResponse, MRCommit>(
+      mergeRequestCommitsQuery,
+      { fullPath: projectPath, iid },
+      (response) => response.project.mergeRequest.commits,
+    );
 
-      for await (const commit of commits) {
-        allCommits.push(commit);
-      }
-    } catch (error) {
-      this.logger.error(`Failed to fetch commits for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
+    for await (const commit of commits) {
+      allCommits.push(commit);
     }
 
     return allCommits;
@@ -170,133 +142,105 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     this.logger.safe(`Fetching pipelines for MR ${projectPath}!${iid}`);
     const allPipelines: MRPipeline[] = [];
 
-    try {
-      const pipelines = this.client.walkConnection<MergeRequestPipelinesResponse, MRPipeline>(
-        mergeRequestPipelinesQuery,
-        { fullPath: projectPath, iid },
-        (response) => response.project.mergeRequest.pipelines,
-      );
+    const pipelines = this.client.walkConnection<MergeRequestPipelinesResponse, MRPipeline>(
+      mergeRequestPipelinesQuery,
+      { fullPath: projectPath, iid },
+      (response) => response.project.mergeRequest.pipelines,
+    );
 
-      for await (const pipeline of pipelines) {
-        allPipelines.push(pipeline);
-      }
-    } catch (error) {
-      this.logger.error(`Failed to fetch pipelines for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
+    for await (const pipeline of pipelines) {
+      allPipelines.push(pipeline);
     }
 
     return allPipelines;
   }
 
-  protected async extract(): Promise<
-    { error: Error } | { data: { mergeRequests: GitLabMRs[]; additionalInfo: Map<string, AdditionalMRInfo> } }
-  > {
-    try {
-      const dateRanges = getMonthDateRanges(this.config.year);
-      const months = [
-        'january',
-        'february',
-        'march',
-        'april',
-        'may',
-        'june',
-        'july',
-        'august',
-        'september',
-        'october',
-        'november',
-        'december',
-      ];
-      const dayDateRanges = months.flatMap((_, i) => getDayDateRanges(this.config.year, i));
-      this.logger.info(`Fetching MRs for ${dateRanges.length} months and ${dayDateRanges.length} days`);
-      const dailyData: GitLabMRs[] = new Array(dayDateRanges.length);
-      const pQueue = new PQueue({ concurrency: 10 });
+  protected async extract(): Promise<{ mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> }> {
+    const year = Number(this.config.year);
+    const startDate = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0)).toISOString();
+    const endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999)).toISOString();
 
-      dayDateRanges.map((range, i) =>
-        pQueue.add(async () => {
-          this.logger.info(`Fetching MRs for ${range.start} for user ${this.config.username}`);
-          const data = await this.client.fetchGql<GitLabMRs>(this.queryType.query, {
-            username: this.config.username,
-            startDate: range.start,
-            endDate: range.end,
-          });
-          dailyData[i] = data;
-          this.logger.info(`Found ${data.user[this.queryType.property].nodes.length} MRs`);
-        }),
-      );
+    const mergeRequests = await this.#fetchMergeRequests(startDate, endDate);
+    this.logger.info(`Found ${mergeRequests.length} ${this.queryType.mrType} MRs`);
 
-      await pQueue.onIdle();
-      this.logger.info(`Fetched ${dailyData.length} days of MRs`);
+    const additionalInfo = await this.#fetchAdditionalInfo(mergeRequests);
+    await this.#attachDetails(mergeRequests);
 
-      const combinedMergeRequests = this.#uniqueMergeRequests(dailyData);
+    return { mergeRequests, additionalInfo };
+  }
 
-      const mrsByProject = this.#groupMRsByProject(combinedMergeRequests);
-      const additionalInfo = new Map<string, AdditionalMRInfo>();
-      const additionalInfoQueue = new PQueue({ concurrency: 5 });
+  async #fetchMergeRequests(startDate: string, endDate: string): Promise<MergeRequest[]> {
+    const seen = new Set<string>();
+    const mergeRequests: MergeRequest[] = [];
 
-      const batchSize = 10;
-      for (const [projectPath, iids] of mrsByProject.entries()) {
-        for (let i = 0; i < iids.length; i += batchSize) {
-          const batchIids = iids.slice(i, i + batchSize);
+    const walk = this.client.walkConnection<GitLabMRs, MergeRequest>(
+      this.queryType.query,
+      { username: this.config.username, startDate, endDate },
+      (response) => response.user[this.queryType.property],
+    );
 
-          additionalInfoQueue.add(async () => {
-            try {
-              const response = await this.client.fetchGql<AdditionalMRInfoResponse>(additionalMRInfoQuery, {
-                fullPath: projectPath,
-                iids: batchIids,
-              });
+    for await (const mr of walk) {
+      // A cursor walk over a window that is still being written can repeat a node across pages.
+      if (!seen.has(mr.id)) {
+        seen.add(mr.id);
+        mergeRequests.push(mr);
+      }
+    }
 
-              for (const node of response.project.mergeRequests.nodes) {
-                additionalInfo.set(`${projectPath}:${node.iid}`, {
-                  labels: node.labels,
-                  milestone: node.milestone,
-                });
-              }
-            } catch (error) {
-              this.logger.error(
-                `Failed to fetch additional info for MRs ${batchIids.join(', ')} in ${loggableRef(projectPath)}: ${error instanceof Error ? error.message : String(error)}`,
-              );
-            }
+    return mergeRequests;
+  }
+
+  async #fetchAdditionalInfo(mergeRequests: MergeRequest[]): Promise<Map<string, AdditionalMRInfo>> {
+    const additionalInfo = new Map<string, AdditionalMRInfo>();
+    const batchSize = 10;
+    const batches: { projectPath: string; iids: string[] }[] = [];
+
+    for (const [projectPath, iids] of this.#groupMRsByProject(mergeRequests)) {
+      for (let i = 0; i < iids.length; i += batchSize) {
+        batches.push({ projectPath, iids: iids.slice(i, i + batchSize) });
+      }
+    }
+
+    await Promise.all(
+      batches.map(async ({ projectPath, iids }) => {
+        const response = await this.client.fetchGql<AdditionalMRInfoResponse>(additionalMRInfoQuery, {
+          fullPath: projectPath,
+          iids,
+        });
+
+        for (const node of response.project.mergeRequests.nodes) {
+          additionalInfo.set(`${projectPath}:${node.iid}`, {
+            labels: node.labels,
+            milestone: node.milestone,
           });
         }
-      }
+      }),
+    );
 
-      await additionalInfoQueue.onIdle();
+    return additionalInfo;
+  }
 
-      const detailsQueue = new PQueue({ concurrency: 5 });
-      for (const mr of combinedMergeRequests) {
-        detailsQueue.add(async () => {
-          try {
-            const [notes, commits, pipelines] = await Promise.all([
-              this.#fetchMRNotes(mr.project.fullPath, mr.iid),
-              this.#fetchMRCommits(mr.project.fullPath, mr.iid),
-              this.#fetchMRPipelines(mr.project.fullPath, mr.iid),
-            ]);
+  async #attachDetails(mergeRequests: MergeRequest[]): Promise<void> {
+    await Promise.all(
+      mergeRequests.map(async (mr) => {
+        const [notes, commits, pipelines] = await Promise.all([
+          this.#fetchMRNotes(mr.project.fullPath, mr.iid),
+          this.#fetchMRCommits(mr.project.fullPath, mr.iid),
+          this.#fetchMRPipelines(mr.project.fullPath, mr.iid),
+        ]);
 
-            mr.notes = { nodes: notes };
-            mr.commits = { nodes: commits };
-            mr.pipelines = { nodes: pipelines };
-          } catch (error) {
-            this.logger.error(`Failed to fetch details for MR ${loggableRef(mr.project.fullPath)}!${mr.iid}: ${error}`);
-          }
-        });
-      }
-
-      await detailsQueue.onIdle();
-
-      return { data: { mergeRequests: dailyData, additionalInfo } };
-    } catch (error) {
-      return {
-        error: error instanceof Error ? error : new Error(String(error)),
-      };
-    }
+        mr.notes = { nodes: notes };
+        mr.commits = { nodes: commits };
+        mr.pipelines = { nodes: pipelines };
+      }),
+    );
   }
 
   protected async transform(data: {
-    mergeRequests: GitLabMRs[];
+    mergeRequests: MergeRequest[];
     additionalInfo: Map<string, AdditionalMRInfo>;
   }): Promise<z.infer<typeof mergeRequestsSchema>> {
-    const combinedMergeRequests = this.#uniqueMergeRequests(data.mergeRequests);
-    this.logger.info(`Found ${combinedMergeRequests.length} MRs`);
+    const combinedMergeRequests = data.mergeRequests;
 
     const publicMergeRequests: z.infer<typeof publicMergeRequestSchema>[] = [];
     const privateMergeRequests: z.infer<typeof privateMergeRequestSchema>[] = [];

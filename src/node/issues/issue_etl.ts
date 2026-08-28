@@ -1,8 +1,8 @@
-import PQueue from 'p-queue';
 import { z } from 'zod';
 import { ETLProcessor } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
 import type { ProjectInfoClient } from '../projects/project_info_client';
+import { singleFlight } from '../single_flight';
 import {
   type GitLabIssues,
   type Issue,
@@ -81,26 +81,25 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   #allAuthoredIssues: Map<string, IssueWithType> = new Map();
   #allAssignedIssues: Map<string, IssueWithType> = new Map();
   #projectCache: Map<string, Project> = new Map();
+  #fetchingProject = singleFlight<Project | undefined>();
 
-  protected async extract(): Promise<{ error: Error } | { data: IssueWithType[] }> {
-    try {
-      const queue = new PQueue({ concurrency: 5 });
-
-      await Promise.all([this.#fetchIssues('Authored', queue), this.#fetchIssues('Assigned', queue)]);
-
-      await queue.onIdle();
-
-      return {
-        data: [...this.#allAuthoredIssues.values(), ...this.#allAssignedIssues.values()],
-      };
-    } catch (error) {
-      return {
-        error: error instanceof Error ? error : new Error(String(error)),
-      };
-    }
+  async #fetchProject(projectId: string): Promise<Project | undefined> {
+    return this.#fetchingProject(projectId, async () => {
+      this.logger.info(`Fetching project details for ${projectId}`);
+      const response = await this.client.fetchGql<ProjectResponse>(projectDetailsQuery, {
+        ids: [`gid://gitlab/Project/${projectId}`],
+      });
+      return response.projects.nodes[0];
+    });
   }
 
-  async #fetchIssues(type: 'Authored' | 'Assigned', queue: PQueue) {
+  protected async extract(): Promise<IssueWithType[]> {
+    await Promise.all([this.#fetchIssues('Authored'), this.#fetchIssues('Assigned')]);
+
+    return [...this.#allAuthoredIssues.values(), ...this.#allAssignedIssues.values()];
+  }
+
+  async #fetchIssues(type: 'Authored' | 'Assigned') {
     const query = type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery;
 
     const year = Number(this.config.year);
@@ -113,32 +112,25 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
       (response) => response.issues,
     );
 
+    const processing: Promise<void>[] = [];
     for await (const issue of issues) {
-      queue.add(() => this.#processIssue(issue, type));
+      processing.push(this.#processIssue(issue, type));
     }
+
+    await Promise.all(processing);
   }
 
   async #processIssue(issue: Issue, type: 'Authored' | 'Assigned') {
     this.logger.info(`Processing issue ${issue.id} of type ${type}`);
 
     if (!this.#projectCache.has(issue.projectId)) {
-      const projectGid = `gid://gitlab/Project/${issue.projectId}`;
-      try {
-        this.logger.info(`Fetching project details for ${issue.projectId}`);
-        const response = await this.client.fetchGql<ProjectResponse>(projectDetailsQuery, {
-          ids: [projectGid],
-        });
-        const project = response.projects.nodes[0];
-        if (project) {
-          this.#projectCache.set(issue.projectId, project);
-        } else {
-          this.logger.error(`No project found for ID ${issue.projectId}`);
-          return;
-        }
-      } catch (error) {
-        this.logger.error(`Failed to fetch project details for ${issue.projectId}: ${error}`);
+      const project = await this.#fetchProject(issue.projectId);
+      if (!project) {
+        // Dropped here: it never reaches transform(), so it appears in neither output list.
+        this.logger.error(`No project found for ID ${issue.projectId}`);
         return;
       }
+      this.#projectCache.set(issue.projectId, project);
     }
 
     const notes = await this.#fetchIssueNotes(issue);
@@ -160,18 +152,14 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     this.logger.info(`Fetching notes for issue ${issue.id}`);
     const allNotes: IssueNote[] = [];
 
-    try {
-      const notes = this.client.walkConnection<IssueNotesResponse, IssueNote>(
-        issueNotesQuery,
-        { id: issue.id },
-        (response) => response.issue.notes,
-      );
+    const notes = this.client.walkConnection<IssueNotesResponse, IssueNote>(
+      issueNotesQuery,
+      { id: issue.id },
+      (response) => response.issue.notes,
+    );
 
-      for await (const note of notes) {
-        allNotes.push(note);
-      }
-    } catch (error) {
-      this.logger.error(`Failed to fetch notes for issue ${issue.id}: ${error}`);
+    for await (const note of notes) {
+      allNotes.push(note);
     }
 
     return allNotes;

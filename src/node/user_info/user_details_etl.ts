@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import PQueue from 'p-queue';
 import { z } from 'zod';
 import { AUTHORED_MRS_FILENAME } from '../authored_merge_requests/authored_mrs_etl';
 import type { epicsSchema } from '../epics/epics_etl';
@@ -104,63 +103,39 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     return uniqueUsernames;
   }
 
-  protected async extract(): Promise<{ error: Error } | { data: UserDetailsData }> {
-    try {
-      const uniqueUsernames = await this.#collectUniqueUsernames();
-      this.logger.info(`Found ${uniqueUsernames.size} unique usernames`);
+  protected async extract(): Promise<UserDetailsData> {
+    const uniqueUsernames = await this.#collectUniqueUsernames();
+    this.logger.info(`Found ${uniqueUsernames.size} unique usernames`);
 
-      const usernamesArray = Array.from(uniqueUsernames).sort();
+    const usernamesArray = Array.from(uniqueUsernames).sort();
+    const batchSize = 10;
+    const batches: string[][] = [];
+    for (let i = 0; i < usernamesArray.length; i += batchSize) {
+      batches.push(usernamesArray.slice(i, i + batchSize));
+    }
 
-      const batchSize = 10;
-      const batches = [];
-      for (let i = 0; i < usernamesArray.length; i += batchSize) {
-        batches.push(usernamesArray.slice(i, i + batchSize));
-      }
-
-      const queue = new PQueue({ concurrency: 5 });
-      const responses: UserDetailsResponse[] = [];
-
-      for (const batch of batches) {
+    const responses = await Promise.all(
+      batches.map((batch) => {
         this.logger.safe(`Fetching user details for batch: ${batch.join(', ')}`);
-        queue.add(async () => {
-          try {
-            const response = await this.client.fetchGql<UserDetailsResponse>(userDetailsQuery, {
-              usernames: batch,
-            });
-            responses.push(response);
-          } catch (error) {
-            this.logger.error(`Failed to fetch user details for batch: ${error}`);
-          }
-        });
-      }
+        return this.client.fetchGql<UserDetailsResponse>(userDetailsQuery, { usernames: batch });
+      }),
+    );
 
-      await queue.onIdle();
-
-      const combinedResponse: UserDetailsResponse = {
+    return {
+      usernames: uniqueUsernames,
+      details: {
         users: {
           nodes: responses.flatMap((response) => response.users.nodes),
         },
-      };
-
-      return {
-        data: {
-          usernames: uniqueUsernames,
-          details: combinedResponse,
-        },
-      };
-    } catch (error) {
-      return {
-        error: error instanceof Error ? error : new Error(String(error)),
-      };
-    }
+      },
+    };
   }
 
   protected async transform(data: UserDetailsData): Promise<z.infer<typeof userDetailsOutputSchema>> {
-    const queue = new PQueue({ concurrency: 5 });
     const users: z.infer<typeof userDetailsOutputSchema>['users'] = [];
 
-    for (const user of data.details.users.nodes) {
-      queue.add(async () => {
+    await Promise.all(
+      data.details.users.nodes.map(async (user) => {
         const starredProjects = await Promise.all(
           user.starredProjects.nodes.map(async (project) => {
             if (project.visibility !== 'public') {
@@ -199,15 +174,10 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
           webPath: user.webPath,
           jobTitle: user.jobTitle,
           organization: user.organization,
-          starredProjects:
-            starredProjects.length > 0
-              ? starredProjects.filter((p): p is z.infer<typeof starredProjectSchema> => p !== null)
-              : [],
+          starredProjects: starredProjects.filter((p): p is z.infer<typeof starredProjectSchema> => p !== null),
         });
-      });
-    }
-
-    await queue.onIdle();
+      }),
+    );
 
     return {
       users,

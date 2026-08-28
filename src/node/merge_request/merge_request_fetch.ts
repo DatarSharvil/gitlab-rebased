@@ -1,4 +1,5 @@
 import { gql } from 'graphql-request';
+import type { Connection } from '../client';
 
 export const mergeRequestDetailsFragment = gql`
   fragment MergeRequestDetails on MergeRequest {
@@ -257,10 +258,5 @@ export interface AdditionalMRInfoResponse {
 }
 
 export interface GitLabMRs {
-  user: Record<
-    string,
-    {
-      nodes: MergeRequest[];
-    }
-  >;
+  user: Record<string, Connection<MergeRequest>>;
 }

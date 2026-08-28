@@ -1,15 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
+import { GitLabApiClient } from '../client';
+import { errorChain } from '../logger';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
 import { MergeRequestETLProcessor, type mergeRequestsSchema, publicMergeRequestSchema } from './merge_request_etl';
-import type { AdditionalMRInfo, GitLabMRs, MergeRequest } from './merge_request_fetch';
+import {
+  type AdditionalMRInfo,
+  additionalMRInfoQuery,
+  type MergeRequest,
+  mergeRequestCommitsQuery,
+  mergeRequestNotesQuery,
+  mergeRequestPipelinesQuery,
+} from './merge_request_fetch';
 
 class TestableMergeRequestETLProcessor extends MergeRequestETLProcessor {
   protected get queryType() {
     return { query: '', property: 'authoredMergeRequests', mrType: 'Authored' as const };
   }
 
-  runTransform(data: { mergeRequests: GitLabMRs[]; additionalInfo: Map<string, AdditionalMRInfo> }) {
+  runTransform(data: { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> }) {
     return this.transform(data);
   }
 }
@@ -78,7 +87,7 @@ const transform = (
 ): Promise<z.infer<typeof mergeRequestsSchema>> => {
   const processor = new TestableMergeRequestETLProcessor(dependencies);
   return processor.runTransform({
-    mergeRequests: [{ user: { authoredMergeRequests: { nodes: mergeRequests } } }],
+    mergeRequests,
     additionalInfo: new Map(),
   });
 };
@@ -170,5 +179,90 @@ describe('MergeRequestETLProcessor.transform', () => {
     for (const mergeRequest of publicMergeRequests) {
       expect(publicMergeRequestSchema.safeParse(mergeRequest).success).toBe(true);
     }
+  });
+});
+
+const LIST_QUERY = 'query { authoredMergeRequests }';
+
+class ExtractableMergeRequestETLProcessor extends MergeRequestETLProcessor {
+  protected get queryType() {
+    return { query: LIST_QUERY, property: 'authoredMergeRequests', mrType: 'Authored' as const };
+  }
+
+  runExtract() {
+    return this.extract();
+  }
+}
+
+const emptyConnection = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } };
+
+/**
+ * 100 / 100 / 97, the shape #46 measured: a year of merge requests that the unpaginated query
+ * answered with 100 records, HTTP 200 and no error.
+ */
+const pagesOf = (sizes: number[]) => {
+  let next = 1;
+  return sizes.map((size, index) => ({
+    nodes: Array.from({ length: size }, () =>
+      aMergeRequest({ id: `gid://gitlab/MergeRequest/${next++}`, iid: String(next) }),
+    ),
+    pageInfo: { hasNextPage: index < sizes.length - 1, endCursor: `cursor-${index}` },
+  }));
+};
+
+const extractWith = (sizes: number[], failOn?: string) => {
+  const pages = pagesOf(sizes);
+  const dependencies = permissiveDependencies();
+  let listRequests = 0;
+
+  const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+    gql: <T>(query: string): Promise<T> => {
+      if (query === LIST_QUERY) {
+        return Promise.resolve({ user: { authoredMergeRequests: pages[listRequests++] } } as T);
+      }
+      if (query === additionalMRInfoQuery) {
+        return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
+      }
+      if (failOn !== undefined && query === failOn) {
+        return Promise.reject(new Error('403 Forbidden'));
+      }
+      return Promise.resolve({
+        project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection } },
+      } as T);
+    },
+    rest: () => Promise.reject(new Error('no REST call expected')),
+  });
+
+  return new ExtractableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
+};
+
+describe('fetching merge requests', () => {
+  it('collects every page, not just the first', async () => {
+    const { mergeRequests } = await extractWith([100, 100, 97]);
+
+    expect(mergeRequests).toHaveLength(297);
+    expect(new Set(mergeRequests.map((mr) => mr.id)).size).toBe(297);
+  });
+
+  it('collects a single short page without asking for another', async () => {
+    const { mergeRequests } = await extractWith([41]);
+
+    expect(mergeRequests).toHaveLength(41);
+  });
+});
+
+describe('when a merge request detail walk fails', () => {
+  it.each([
+    ['notes', mergeRequestNotesQuery],
+    ['commits', mergeRequestCommitsQuery],
+    ['pipelines', mergeRequestPipelinesQuery],
+  ])('fails the run rather than returning a merge request with no %s', async (_label, query) => {
+    const error = await extractWith([1], query).then(
+      () => null,
+      (thrown: unknown) => thrown,
+    );
+
+    expect(error).toBeInstanceOf(Error);
+    expect(errorChain(error).join('\n')).toMatch(/403 Forbidden/);
   });
 });

@@ -1,4 +1,3 @@
-import PQueue from 'p-queue';
 import { z } from 'zod';
 import { ETLProcessor } from '../etl_processor';
 import { groupsSchema } from '../groups/group_etl';
@@ -129,40 +128,31 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
   #allAuthoredEpics: Map<string, EpicWithType> = new Map();
   #allAssignedEpics: Map<string, EpicWithType> = new Map();
 
-  protected async extract(incomingData: unknown): Promise<{ error: Error } | { data: EpicWithType[] }> {
-    try {
-      const groups = groupsSchema.parse(incomingData);
-      const queue = new PQueue({ concurrency: 5 });
+  protected async extract(incomingData: unknown): Promise<EpicWithType[]> {
+    const groups = groupsSchema.parse(incomingData);
 
-      const fetchEpics = async (groupPath: string, epicType: 'Authored' | 'Assigned') => {
-        const workItems = this.client.walkConnection<EpicWorkItemsResponse, EpicWorkItem>(
-          epicType === 'Authored' ? epicAuthoredWorkItemsQuery : epicAssignedWorkItemsQuery,
-          { fullPath: groupPath, username: this.config.username },
-          (response) => response.group.workItems,
-        );
+    const fetchEpics = async (groupPath: string, epicType: 'Authored' | 'Assigned') => {
+      const workItems = this.client.walkConnection<EpicWorkItemsResponse, EpicWorkItem>(
+        epicType === 'Authored' ? epicAuthoredWorkItemsQuery : epicAssignedWorkItemsQuery,
+        { fullPath: groupPath, username: this.config.username },
+        (response) => response.group.workItems,
+      );
 
-        for await (const workItem of workItems) {
-          queue.add(() => this.#queueEpicDetails(workItem, groupPath, epicType));
-        }
-      };
-
-      const publicGroups = groups.groups.filter((group) => group.visibility === 'public');
-
-      for (const group of publicGroups) {
-        queue.add(() => fetchEpics(group.fullPath, 'Authored'));
-        queue.add(() => fetchEpics(group.fullPath, 'Assigned'));
+      const pending: Promise<void>[] = [];
+      for await (const workItem of workItems) {
+        pending.push(this.#collectEpicDetails(workItem, groupPath, epicType));
       }
 
-      await queue.onIdle();
+      await Promise.all(pending);
+    };
 
-      return {
-        data: [...this.#allAuthoredEpics.values(), ...this.#allAssignedEpics.values()],
-      };
-    } catch (error) {
-      return {
-        error: error instanceof Error ? error : new Error(String(error)),
-      };
-    }
+    const publicGroups = groups.groups.filter((group) => group.visibility === 'public');
+
+    await Promise.all(
+      publicGroups.flatMap((group) => [fetchEpics(group.fullPath, 'Authored'), fetchEpics(group.fullPath, 'Assigned')]),
+    );
+
+    return [...this.#allAuthoredEpics.values(), ...this.#allAssignedEpics.values()];
   }
 
   #uniqueEpicsWithTypes(epics: EpicWithType[]) {
@@ -252,53 +242,25 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
     };
   }
 
-  async #queueEpicDetails(workItem: EpicWorkItem, groupPath: string, epicType: 'Authored' | 'Assigned') {
-    const epic = await this.#fetchEpicDetails({
-      workItem,
-      groupPath,
-      epicType,
-    });
-    if (!epic) {
-      this.logger.error(`Something went wrong fetching epic details for ${workItem.id}`);
-      return;
-    }
-
-    if (epicType === 'Authored') {
-      this.#allAuthoredEpics.set(epic.id, epic);
-    } else {
-      this.#allAssignedEpics.set(epic.id, epic);
-    }
-  }
-
-  async #fetchEpicDetails({
-    workItem,
-    groupPath,
-    epicType,
-  }: {
-    workItem: EpicWorkItem;
-    groupPath: string;
-    epicType: 'Authored' | 'Assigned';
-  }): Promise<EpicWithType | undefined> {
+  async #collectEpicDetails(workItem: EpicWorkItem, groupPath: string, epicType: 'Authored' | 'Assigned') {
     this.logger.info(`Fetching epic details for ${workItem.id}`);
 
-    try {
-      const response = await this.client.fetchGql<EpicDetailsResponse>(epicDetailsQuery, {
-        fullPath: groupPath,
-        iid: workItem.iid,
-      });
+    const response = await this.client.fetchGql<EpicDetailsResponse>(epicDetailsQuery, {
+      fullPath: groupPath,
+      iid: workItem.iid,
+    });
 
-      const epic = response.group.epic;
+    const epic = response.group.epic;
+    const epicWithNotes: EpicWithType = {
+      ...epic,
+      notes: { nodes: await this.#fetchEpicNotes(epic, groupPath) },
+      epicType,
+    };
 
-      const notes = await this.#fetchEpicNotes(epic, groupPath);
-      const epicWithNotes: EpicWithType = {
-        ...epic,
-        notes: { nodes: notes },
-        epicType,
-      };
-
-      return epicWithNotes;
-    } catch (error) {
-      this.logger.error(`Failed to fetch epic details for ${workItem.id}: ${error}`);
+    if (epicType === 'Authored') {
+      this.#allAuthoredEpics.set(epic.id, epicWithNotes);
+    } else {
+      this.#allAssignedEpics.set(epic.id, epicWithNotes);
     }
   }
 
@@ -306,18 +268,14 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
     this.logger.info(`Fetching epic notes for ${epic.group.id} / ${epic.id}`);
     const allNotes: EpicNote[] = [];
 
-    try {
-      const notes = this.client.walkConnection<EpicNotesResponse, EpicNote>(
-        epicNotesQuery,
-        { fullPath: groupPath, iid: epic.iid },
-        (response) => response.group.epic.notes,
-      );
+    const notes = this.client.walkConnection<EpicNotesResponse, EpicNote>(
+      epicNotesQuery,
+      { fullPath: groupPath, iid: epic.iid },
+      (response) => response.group.epic.notes,
+    );
 
-      for await (const note of notes) {
-        allNotes.push(note);
-      }
-    } catch (error) {
-      this.logger.error(`Failed to fetch notes for epic ${epic.iid}: ${error}`);
+    for await (const note of notes) {
+      allNotes.push(note);
     }
 
     return allNotes;

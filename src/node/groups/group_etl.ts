@@ -1,4 +1,3 @@
-import PQueue from 'p-queue';
 import { z } from 'zod';
 import { ETLProcessor } from '../etl_processor';
 import { type GroupMembership, type GroupNode, type UserGroupsResponse, userGroupsQuery } from './group_fetch';
@@ -31,70 +30,56 @@ export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof gr
     return visibility === 'internal' ? 'private' : visibility;
   }
 
-  protected async extract(): Promise<{ error: Error } | { data: GroupData }> {
-    try {
-      const allGroups = new Set<GroupNode>();
-      const processedPaths = new Set<string>();
-      const queue = new PQueue({ concurrency: 5 });
+  protected async extract(): Promise<GroupData> {
+    const allGroups = new Set<GroupNode>();
+    const processedPaths = new Set<string>();
 
-      const addGroup = (group: GroupNode) => {
-        if (!processedPaths.has(group.fullPath)) {
-          processedPaths.add(group.fullPath);
-          allGroups.add(group);
-        }
-      };
+    const addGroup = (group: GroupNode) => {
+      if (!processedPaths.has(group.fullPath)) {
+        processedPaths.add(group.fullPath);
+        allGroups.add(group);
+      }
+    };
 
-      const fetchGroupInfo = async (input: string) => {
-        const isGid = isGroupGid(input);
-
-        if (processedPaths.has(input)) {
-          this.logger.info(`Already processed ${input}, skipping`);
-          return;
-        }
-
-        const groupInfo = isGid
-          ? await this.groupInfoClient.getGroupInfoByGroupId(input)
-          : await this.groupInfoClient.getGroupInfoByFullPath(input);
-        if (!groupInfo) {
-          return;
-        }
-
-        addGroup({
-          id: groupInfo.groupId,
-          fullPath: groupInfo.fullPath,
-          visibility: this.#convertVisibility(groupInfo.visibility),
-        });
-        if (!groupInfo.parentId) {
-          return;
-        }
-
-        queue.add(() => fetchGroupInfo(groupInfo.parentId as string));
-      };
-
-      const memberships = this.client.walkConnection<UserGroupsResponse, GroupMembership>(
-        userGroupsQuery,
-        { username: this.config.username },
-        (response) => response.user.groupMemberships,
-      );
-
-      for await (const membership of memberships) {
-        const { group } = membership;
-
-        queue.add(() => fetchGroupInfo(group.fullPath));
+    // Walks up the parent chain, so it recurses rather than iterating a known list.
+    const fetchGroupInfo = async (input: string): Promise<void> => {
+      if (processedPaths.has(input)) {
+        this.logger.info(`Already processed ${input}, skipping`);
+        return;
       }
 
-      await queue.onIdle();
+      const groupInfo = isGroupGid(input)
+        ? await this.groupInfoClient.getGroupInfoByGroupId(input)
+        : await this.groupInfoClient.getGroupInfoByFullPath(input);
+      if (!groupInfo) {
+        return;
+      }
 
-      return {
-        data: {
-          groups: Array.from(allGroups),
-        },
-      };
-    } catch (error) {
-      return {
-        error: error instanceof Error ? error : new Error(String(error)),
-      };
+      addGroup({
+        id: groupInfo.groupId,
+        fullPath: groupInfo.fullPath,
+        visibility: this.#convertVisibility(groupInfo.visibility),
+      });
+
+      if (groupInfo.parentId) {
+        await fetchGroupInfo(groupInfo.parentId);
+      }
+    };
+
+    const memberships = this.client.walkConnection<UserGroupsResponse, GroupMembership>(
+      userGroupsQuery,
+      { username: this.config.username },
+      (response) => response.user.groupMemberships,
+    );
+
+    const pending: Promise<void>[] = [];
+    for await (const membership of memberships) {
+      pending.push(fetchGroupInfo(membership.group.fullPath));
     }
+
+    await Promise.all(pending);
+
+    return { groups: Array.from(allGroups) };
   }
 
   protected async transform(data: GroupData): Promise<z.infer<typeof groupsSchema>> {
