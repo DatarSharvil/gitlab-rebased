@@ -1,12 +1,25 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+let shimDir = '';
+
+beforeAll(() => {
+  shimDir = mkdtempSync(join(tmpdir(), 'rebased-pnpm-'));
+  const shim = join(shimDir, 'pnpm');
+  writeFileSync(shim, '#!/bin/sh\nfor a in "$@"; do printf \'%s\\0\' "$a"; done\n');
+  chmodSync(shim, 0o755);
+});
+
+afterAll(() => {
+  if (shimDir) rmSync(shimDir, { recursive: true, force: true });
+});
 
 async function cliRunStep(): Promise<string> {
   const ci = await readFile(join(repoRoot, '.gitlab-ci.yml'), 'utf8');
@@ -26,13 +39,8 @@ async function cliRunStep(): Promise<string> {
  * the next.
  */
 function argvFrom(step: string, env: Record<string, string>): string[] {
-  const bin = mkdtempSync(join(tmpdir(), 'rebased-pnpm-'));
-  const shim = join(bin, 'pnpm');
-  writeFileSync(shim, '#!/bin/sh\nfor a in "$@"; do printf \'%s\\0\' "$a"; done\n');
-  chmodSync(shim, 0o755);
-
   const result = spawnSync('sh', ['-c', step], {
-    env: { PATH: `${bin}:${process.env.PATH}`, ...env },
+    env: { PATH: `${shimDir}:${process.env.PATH}`, ...env },
     encoding: 'utf8',
   });
 
