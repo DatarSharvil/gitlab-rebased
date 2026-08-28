@@ -1,6 +1,7 @@
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import { type Logger, loggableRef } from '../logger';
+import { singleFlight } from '../single_flight';
 import { handleProjectGid, ProjectInfo } from './project_info';
 import {
   type ProjectDetailsFetch,
@@ -13,6 +14,8 @@ import {
 } from './project_info_fetch';
 
 export class ProjectInfoClient {
+  #fetching = singleFlight<ProjectInfo | undefined>();
+
   #projectIdToProjectInfo: Map<string, ProjectInfo> = new Map();
 
   #projectFullPathToProjectInfo: Map<string, ProjectInfo> = new Map();
@@ -31,6 +34,10 @@ export class ProjectInfoClient {
       return projectInfo;
     }
 
+    return this.#fetching(gid, () => this.#fetchProjectInfoByProjectId(gid, projectId));
+  }
+
+  async #fetchProjectInfoByProjectId(gid: string, projectId: string | number): Promise<ProjectInfo | undefined> {
     this.logger.safe(`Fetching project info for ${projectId}`);
     const [fetchedProjectInfo, projectDetails] = await Promise.all([
       this.client.fetchGql<ProjectDetailsGidResponse>(projectDetailsGidQuery, {
@@ -70,6 +77,10 @@ export class ProjectInfoClient {
       return projectInfo;
     }
 
+    return this.#fetching(fullPath, () => this.#fetchProjectInfoByFullPath(fullPath));
+  }
+
+  async #fetchProjectInfoByFullPath(fullPath: string): Promise<ProjectInfo | undefined> {
     this.logger.safe(`Fetching project info for ${fullPath}`);
     const [fetchedProjectInfo, projectDetails] = await Promise.all([
       this.client.fetchGql<ProjectDetailsFullPathResponse>(projectDetailsFullPathQuery, {

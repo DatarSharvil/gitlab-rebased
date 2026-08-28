@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ETLProcessor } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
 import type { ProjectInfoClient } from '../projects/project_info_client';
+import { singleFlight } from '../single_flight';
 import {
   type GitLabIssues,
   type Issue,
@@ -80,6 +81,17 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   #allAuthoredIssues: Map<string, IssueWithType> = new Map();
   #allAssignedIssues: Map<string, IssueWithType> = new Map();
   #projectCache: Map<string, Project> = new Map();
+  #fetchingProject = singleFlight<Project | undefined>();
+
+  async #fetchProject(projectId: string): Promise<Project | undefined> {
+    return this.#fetchingProject(projectId, async () => {
+      this.logger.info(`Fetching project details for ${projectId}`);
+      const response = await this.client.fetchGql<ProjectResponse>(projectDetailsQuery, {
+        ids: [`gid://gitlab/Project/${projectId}`],
+      });
+      return response.projects.nodes[0];
+    });
+  }
 
   protected async extract(): Promise<IssueWithType[]> {
     await Promise.all([this.#fetchIssues('Authored'), this.#fetchIssues('Assigned')]);
@@ -112,14 +124,9 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     this.logger.info(`Processing issue ${issue.id} of type ${type}`);
 
     if (!this.#projectCache.has(issue.projectId)) {
-      this.logger.info(`Fetching project details for ${issue.projectId}`);
-      const response = await this.client.fetchGql<ProjectResponse>(projectDetailsQuery, {
-        ids: [`gid://gitlab/Project/${issue.projectId}`],
-      });
-
-      const project = response.projects.nodes[0];
+      const project = await this.#fetchProject(issue.projectId);
       if (!project) {
-        // The issue is visible but its project is not; transform() redacts it on the missing project.
+        // Dropped here: it never reaches transform(), so it appears in neither output list.
         this.logger.error(`No project found for ID ${issue.projectId}`);
         return;
       }

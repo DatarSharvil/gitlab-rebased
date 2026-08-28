@@ -2,9 +2,12 @@ import type { z } from 'zod';
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import { type Logger, loggableRef } from '../logger';
+import { singleFlight } from '../single_flight';
 import { GroupInfo, type groupDetailsSchema, handleGroupGid } from './group_info';
 
 export class GroupInfoClient {
+  #fetching = singleFlight<GroupInfo | undefined>();
+
   #groupIdToGroupInfo: Map<string, GroupInfo> = new Map();
   #groupFullPathToGroupInfo: Map<string, GroupInfo> = new Map();
 
@@ -22,6 +25,10 @@ export class GroupInfoClient {
       return groupInfo;
     }
 
+    return this.#fetching(gid, () => this.#fetchGroupInfoByGroupId(gid));
+  }
+
+  async #fetchGroupInfoByGroupId(gid: string): Promise<GroupInfo | undefined> {
     this.logger.safe(`Fetching group info for ${gid}`);
     const groupDetails = await this.fetchGroupDetails(gid, 'gid');
 
@@ -56,6 +63,10 @@ export class GroupInfoClient {
       return groupInfo;
     }
 
+    return this.#fetching(fullPath, () => this.#fetchGroupInfoByFullPath(fullPath));
+  }
+
+  async #fetchGroupInfoByFullPath(fullPath: string): Promise<GroupInfo | undefined> {
     this.logger.safe(`Fetching group info for ${fullPath}`);
     const groupDetails = await this.fetchGroupDetails(fullPath, 'fullPath');
 
