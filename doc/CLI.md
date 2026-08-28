@@ -21,7 +21,7 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <
 ### Optional Arguments
 
 - `-t, --token`: GitLab API token (defaults to GITLAB_TOKEN environment variable)
-- `-y, --year`: Year to fetch stats for (defaults to current year)
+- `-y, --year`: Four-digit year to fetch stats for (defaults to current year)
 - `-i, --instance`: GitLab instance URL (defaults to https://gitlab.com)
 - `-o, --output`: Output path for stats JSON (defaults to "tmp")
 

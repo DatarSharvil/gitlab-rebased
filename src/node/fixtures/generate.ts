@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Command } from 'commander';
 import type { z } from 'zod';
-import { saveToDotEnv } from '../config';
+import { parseYear, saveToDotEnv } from '../config';
 import { epicsSchema } from '../epics/epics_etl';
 import { issuesSchema } from '../issues/issue_etl';
 import { logger } from '../logger';
@@ -32,7 +32,12 @@ const program = new Command()
   .description('Generate a schema-validated fixture dataset so the site can typecheck and build without a token')
   .option('-u, --username <username>', 'Username the fixture user is generated for', DEFAULT_USERNAME)
   .option('-i, --instanceUrl <instance>', 'GitLab instance the fixture URLs point at', 'https://gitlab.com')
-  .option('-y, --year <year>', 'Year the fixture activity falls in', new Date().getFullYear().toString())
+  .option(
+    '-y, --year <year>',
+    'Four-digit year the fixture activity falls in',
+    (value) => parseYear(value),
+    new Date().getFullYear(),
+  )
   .option('-o, --outputPath <path>', 'Directory the fixture JSON is written to', 'tmp')
   .option(
     '-s, --seed <seed>',
@@ -44,7 +49,7 @@ const program = new Command()
 const options = program.opts<{
   username: string;
   instanceUrl: string;
-  year: string;
+  year: number;
   outputPath: string;
   seed: string;
 }>();
@@ -58,7 +63,7 @@ const numeric = (flag: string, raw: string): number => {
   return value;
 };
 
-const year = numeric('year', options.year);
+const year = options.year;
 const seed = numeric('seed', options.seed);
 
 const world = buildWorld({ year, username: options.username, instanceUrl: options.instanceUrl, seed });
