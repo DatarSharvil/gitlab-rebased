@@ -15,6 +15,7 @@ workflow:
     - if: '$CI_COMMIT_BRANCH'
 variables:
   AST_ENABLE_MR_PIPELINES: 'true'
+  ASTRO_TELEMETRY_DISABLED: '1'
 default:
   image: node:24-alpine
   interruptible: true
