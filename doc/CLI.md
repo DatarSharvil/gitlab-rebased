@@ -223,5 +223,3 @@ Merge Requests use both the [Group Validation](#group-validation) and [Project V
 Additionally, we validate the following:
 
 - The `merge_requests_access_level` is set to `enabled`
-
-Merge request confidentiality is **not** checked: the field is not requested from the API, so an MR relies on its project and group settings alone.
