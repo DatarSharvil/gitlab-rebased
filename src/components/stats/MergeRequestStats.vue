@@ -171,7 +171,7 @@ const projectCount = computed(() => new Set(mergeRequests.value.map((mr) => mr.p
 
 <template>
   <div
-    class="gl-card p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card hover:shadow-gl-card-hover transition-shadow duration-300 flex flex-col"
+    class="gl-card p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-col"
   >
     <div class="flex flex-col gap-4">
       <UserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />

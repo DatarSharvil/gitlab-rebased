@@ -224,7 +224,7 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
 
 <template>
   <div
-    class="gl-card p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card hover:shadow-gl-card-hover transition-shadow duration-300 flex flex-col min-h-0 h-full"
+    class="gl-card p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-col min-h-0 h-full"
   >
     <div class="flex-none space-y-6">
       <div class="flex flex-col gap-4">

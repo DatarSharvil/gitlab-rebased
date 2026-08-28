@@ -107,9 +107,7 @@ const fileTypeStats = computed(() => {
 </script>
 
 <template>
-  <div
-    class="p-4 sm:p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card"
-  >
+  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
     <div class="space-y-3 sm:space-y-4">
       <UserTitle title="Top Languages" :current-user="currentUser" :instance-url="instanceUrl" />
       <div class="flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">

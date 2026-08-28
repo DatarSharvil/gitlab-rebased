@@ -244,9 +244,7 @@ const mrsWithoutMilestone = computed(() => currentMRs.value.publicMergeRequests.
 </script>
 
 <template>
-  <div
-    class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card"
-  >
+  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
     <div class="flex flex-col gap-4 mb-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">Code Impact Timeline</h2>
       <div class="flex flex-wrap gap-4 items-center">
