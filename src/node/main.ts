@@ -3,7 +3,7 @@ import { Command } from 'commander';
 import figlet from 'figlet';
 import { pastel } from 'gradient-string';
 import { GitLabApiClient } from './client';
-import { type ETLConfig, saveToDotEnv } from './config';
+import { type ETLConfig, parseYear, saveToDotEnv } from './config';
 import { GitLabETL } from './etl';
 import { errorChain, logger } from './logger';
 import { verifyToken } from './token';
@@ -36,9 +36,9 @@ program
   .option(`-i, --${programOptions.INSTANCE} <instance>`, 'GitLab instance to fetch stats for', 'https://gitlab.com')
   .option(
     `-y, --${programOptions.YEAR} <year>`,
-    'Year to fetch stats for',
-    (value) => value?.trim() || new Date().getFullYear().toString(),
-    new Date().getFullYear().toString(),
+    'Four-digit year to fetch stats for',
+    (value) => parseYear(value, 'GITLAB_YEAR'),
+    new Date().getFullYear(),
   )
   .option(`-o, --${programOptions.OUTPUT} <path>`, 'Output path for stats JSON', 'tmp')
   .option(`-t, --${programOptions.TOKEN} <token>`, 'GitLab API token', process.env.GITLAB_TOKEN);

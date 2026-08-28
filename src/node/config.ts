@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { InvalidArgumentError } from 'commander';
 import type { Logger } from './logger';
 
 export interface ETLConfig {
@@ -10,6 +11,22 @@ export interface ETLConfig {
   outputPath: string;
   projectPath: string;
 }
+
+/**
+ * Four digits with no leading zero, not any finite number: `Date.UTC` maps 0-99 onto 1900-1999,
+ * so `25`, `0` and `0025` alike silently report on 1925 or 1900 instead of failing.
+ */
+export const parseYear = (raw: string, ciVariable?: string): number => {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return new Date().getFullYear();
+  }
+  if (!/^[1-9]\d{3}$/.test(trimmed)) {
+    const inCI = ciVariable ? ` In CI this is the ${ciVariable} variable.` : '';
+    throw new InvalidArgumentError(`Give a four-digit year, for example ${new Date().getFullYear()}.${inCI}`);
+  }
+  return Number(trimmed);
+};
 
 export const saveToDotEnv = async (config: ETLConfig, logger: Logger) => {
   logger.info('Saving config to .env file');

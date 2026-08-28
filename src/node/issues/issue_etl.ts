@@ -108,7 +108,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   async #fetchIssues(type: 'Authored' | 'Assigned') {
     const query = type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery;
 
-    const year = Number(this.config.year);
+    const { year } = this.config;
     const startDate = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0)).toISOString();
     const endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999)).toISOString();
 

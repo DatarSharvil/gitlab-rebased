@@ -129,8 +129,6 @@ off; see [Handling Access Levels](./doc/CLI.md#handling-access-levels) for the d
 Check that it is set on your fork, and if you ticked **Protect variable**, that you are running
 the pipeline on a protected branch.
 
-**`RangeError: Invalid time value`** — `GITLAB_YEAR` is not a four-digit year.
-
 # Feedback & Issues
 
 If you have any feedback, please create an issue or submit a merge request! If you ❤️ GitLab Rebased, please give the project a star.
