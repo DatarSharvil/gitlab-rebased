@@ -21,6 +21,15 @@ describe('html', () => {
   it('returns a literal-only template unchanged', () => {
     expect(html`<br />`).toBe('<br />');
   });
+
+  it('rejects a value with no meaningful string form', () => {
+    const optionalField = undefined as string | undefined;
+
+    // @ts-expect-error An optional field is the likely misuse, and it must not reach a tooltip as
+    // the text "undefined". Widening the tag's values back to `unknown[]` makes this suppression
+    // unused, which fails compile:vue.
+    expect(html`${optionalField}`).toBe('undefined');
+  });
 });
 
 describe('cycleTimeTooltip', () => {
