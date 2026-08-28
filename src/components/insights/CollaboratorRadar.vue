@@ -48,31 +48,27 @@ const collaboratorScores = computed(() => {
     }
   });
 
-  // Co-authored work (both public and private have commitCounts)
-  [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests].forEach(
-    (mr) => {
-      mr.commitCounts.forEach((commit) => {
-        if (commit.author !== props.userInfo.username && commit.author !== 'gitlab-bot') {
-          const existing = scores.get(commit.author) || { reviews: 0, coauthored: 0, comments: 0 };
-          existing.coauthored += commit.numberOfCommits;
-          scores.set(commit.author, existing);
-        }
-      });
-    },
-  );
+  // Co-authored work (only public MRs itemise their commits by author)
+  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+    mr.commitCounts.forEach((commit) => {
+      if (commit.author !== props.userInfo.username && commit.author !== 'gitlab-bot') {
+        const existing = scores.get(commit.author) || { reviews: 0, coauthored: 0, comments: 0 };
+        existing.coauthored += commit.numberOfCommits;
+        scores.set(commit.author, existing);
+      }
+    });
+  });
 
-  // Comments exchanged (both public and private have commentCounts)
-  [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests].forEach(
-    (mr) => {
-      mr.commentCounts.forEach((comment) => {
-        if (comment.author !== props.userInfo.username && comment.author !== 'gitlab-bot') {
-          const existing = scores.get(comment.author) || { reviews: 0, coauthored: 0, comments: 0 };
-          existing.comments += comment.numberOfComments;
-          scores.set(comment.author, existing);
-        }
-      });
-    },
-  );
+  // Comments exchanged (only public MRs itemise their comments by author)
+  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+    mr.commentCounts.forEach((comment) => {
+      if (comment.author !== props.userInfo.username && comment.author !== 'gitlab-bot') {
+        const existing = scores.get(comment.author) || { reviews: 0, coauthored: 0, comments: 0 };
+        existing.comments += comment.numberOfComments;
+        scores.set(comment.author, existing);
+      }
+    });
+  });
 
   return scores;
 });

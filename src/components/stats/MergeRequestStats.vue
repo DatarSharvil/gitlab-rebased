@@ -76,7 +76,7 @@ const mergeRequests = computed(() => {
 
   return mrs.filter((mr) => {
     if (filterType.value === 'milestone') {
-      return mr.milestone === selectedFilter.value;
+      return !mr.private && mr.milestone === selectedFilter.value;
     }
     if (!mr.mergedAt) return false;
     const month = new Date(mr.mergedAt).toLocaleString('default', {
@@ -91,7 +91,9 @@ const filterOptions = computed(() => {
   const mrs = [...stats.publicMergeRequests, ...stats.privateMergeRequests];
 
   if (filterType.value === 'milestone') {
-    return Array.from(new Set(mrs.map((mr) => mr.milestone).filter((m): m is string => Boolean(m))));
+    return Array.from(
+      new Set(stats.publicMergeRequests.map((mr) => mr.milestone).filter((m): m is string => Boolean(m))),
+    );
   }
 
   return Array.from(
@@ -132,10 +134,7 @@ const stats = computed(() => ({
   reviewTime: reviewTimeStats.value,
   totalAdditions: mergeRequests.value.reduce((acc, mr) => acc + mr.totalLinesAdded, 0),
   totalDeletions: mergeRequests.value.reduce((acc, mr) => acc + mr.totalLinesDeleted, 0),
-  totalCommits: mergeRequests.value.reduce(
-    (acc, mr) => acc + mr.commitCounts.reduce((sum, count) => sum + count.numberOfCommits, 0),
-    0,
-  ),
+  totalCommits: mergeRequests.value.reduce((acc, mr) => acc + mr.commitCount, 0),
 }));
 
 const projectMergeRequests = computed(() => {
@@ -163,10 +162,7 @@ const privateSummary = computed(() => {
     count: privateMergeRequests.length,
     projectCount: new Set(privateMergeRequests.map((mr) => mr.projectId)).size,
     linesChanged: privateMergeRequests.reduce((total, mr) => total + mr.totalLinesAdded + mr.totalLinesDeleted, 0),
-    commits: privateMergeRequests.reduce(
-      (total, mr) => total + mr.commitCounts.reduce((sum, count) => sum + count.numberOfCommits, 0),
-      0,
-    ),
+    commits: privateMergeRequests.reduce((total, mr) => total + mr.commitCount, 0),
   };
 });
 

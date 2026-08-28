@@ -35,8 +35,6 @@ const aPrivateMRNode = () => ({
   isDirectlyRelatedToUser: true,
   projectGid: 'gid://gitlab/Project/1',
   issueIds: [],
-  authorUsername: 'author',
-  reviewerUsernames: [],
   mrType: ['Unrelated' as const],
   projectGroupId: null,
 });
@@ -71,11 +69,13 @@ describe('private network graph nodes', () => {
     }
   });
 
-  it('reject a merge request node carrying a title, URL or project path', () => {
+  it('reject a merge request node carrying a title, URL, project path or username', () => {
     for (const content of [
       { title: 'A restricted merge request title' },
       { webUrl: 'https://gitlab.example.com/closed-group/closed-project/-/merge_requests/1' },
       { projectFullPath: 'closed-group/closed-project' },
+      { authorUsername: 'a-colleague' },
+      { reviewerUsernames: ['a-colleague'] },
     ]) {
       const result = privateNetWorkGraphMRSchema.safeParse({ ...aPrivateMRNode(), ...content });
       expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);

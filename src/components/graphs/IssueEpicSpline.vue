@@ -58,10 +58,7 @@ const processMonthlyData = (
     if (mode === 'count') {
       monthlyData[month]++;
     } else {
-      monthlyData[month] += item.commentCounts.reduce(
-        (sum: number, count: { numberOfComments: number }) => sum + count.numberOfComments,
-        0,
-      );
+      monthlyData[month] += item.commentCount;
     }
   }
   return monthlyData;
@@ -79,16 +76,7 @@ const processMilestoneData = (
   for (const item of itemsToProcess) {
     if ('milestone' in item && item.milestone) {
       const currentValue = milestoneMap.get(item.milestone) || 0;
-      milestoneMap.set(
-        item.milestone,
-        currentValue +
-          (mode === 'count'
-            ? 1
-            : item.commentCounts.reduce(
-                (sum: number, count: { numberOfComments: number }) => sum + count.numberOfComments,
-                0,
-              )),
-      );
+      milestoneMap.set(item.milestone, currentValue + (mode === 'count' ? 1 : item.commentCount));
     }
   }
   return Array.from(milestoneMap.entries()).sort((a, b) => {
@@ -115,16 +103,7 @@ const processWeightData = (
   for (const item of itemsToProcess) {
     if ('weight' in item && item.weight !== null) {
       const currentValue = weightMap.get(item.weight) || 0;
-      weightMap.set(
-        item.weight,
-        currentValue +
-          (mode === 'count'
-            ? 1
-            : item.commentCounts.reduce(
-                (sum: number, count: { numberOfComments: number }) => sum + count.numberOfComments,
-                0,
-              )),
-      );
+      weightMap.set(item.weight, currentValue + (mode === 'count' ? 1 : item.commentCount));
     }
   }
   return Array.from(weightMap.entries()).sort((a, b) => a[0] - b[0]);
@@ -411,7 +390,7 @@ const milestoneWithMostItems = computed(() => {
 const issueWithMostComments = computed(() => {
   const issueWithMostComments = props.issues.publicIssues.reduce<[PublicIssue | undefined, number]>(
     (acc, curr) => {
-      const count = curr.commentCounts.reduce((sum, comment) => sum + comment.numberOfComments, 0);
+      const count = curr.commentCount;
       if (!acc.length || count > acc[1]) {
         return [curr, count];
       }
@@ -425,7 +404,7 @@ const issueWithMostComments = computed(() => {
 const epicWithMostComments = computed(() => {
   const epicWithMostComments = props.epics.publicEpics.reduce<[PublicEpic | undefined, number]>(
     (acc, curr) => {
-      const count = curr.commentCounts.reduce((sum, comment) => sum + comment.numberOfComments, 0);
+      const count = curr.commentCount;
       if (!acc.length || count > acc[1]) {
         return [curr, count];
       }

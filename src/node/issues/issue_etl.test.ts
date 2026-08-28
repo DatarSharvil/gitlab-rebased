@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
-import { IssueETLProcessor, type IssueWithType, type issuesSchema, publicIssueSchema } from './issue_etl';
+import {
+  IssueETLProcessor,
+  type IssueWithType,
+  type issuesSchema,
+  PRIVATE_MILESTONE,
+  privateIssueSchema,
+  publicIssueSchema,
+} from './issue_etl';
 import type { Issue, Project } from './issue_fetch';
 
 class TestableIssueETLProcessor extends IssueETLProcessor {
@@ -29,7 +36,8 @@ const anIssue = (overrides: Partial<Issue> = {}): Issue => ({
   state: 'opened',
   confidential: false,
   weight: null,
-  projectId: 'gid://gitlab/Project/1',
+  // The API returns a bare database id here, which is why #fetchProject builds the GID from it.
+  projectId: '1',
   blockedByIssues: { nodes: [] },
   labels: { nodes: [] },
   notes: { nodes: [] },
@@ -52,6 +60,7 @@ const aPublishedPublicIssue = (): z.infer<typeof publicIssueSchema> => ({
   state: 'opened',
   hasBlockingIssues: false,
   hasEpic: false,
+  commentCount: 0,
   milestone: null,
   commentCounts: [],
   id: 'gid://gitlab/Issue/100',
@@ -196,5 +205,98 @@ describe('IssueETLProcessor.transform', () => {
     for (const issue of publicIssues) {
       expect(publicIssueSchema.safeParse(issue).success).toBe(true);
     }
+  });
+
+  it('buckets a redacted milestone rather than publishing its title', async () => {
+    const confidential = anIssue({
+      confidential: true,
+      milestone: { title: 'A confidential milestone title' },
+    });
+
+    const { privateIssues } = await transform([confidential]);
+
+    expect(privateIssues).toHaveLength(1);
+    expect(privateIssues[0].milestone).toBe(PRIVATE_MILESTONE);
+    expect(collectStrings(privateIssues)).not.toContain('A confidential milestone title');
+  });
+
+  it('leaves a redacted issue with no milestone at null rather than inventing a bucket', async () => {
+    const { privateIssues } = await transform([anIssue({ confidential: true, milestone: null })]);
+
+    expect(privateIssues[0].milestone).toBeNull();
+  });
+
+  it('counts a redacted issue\u2019s comments without naming who wrote them', async () => {
+    const confidential = anIssue({
+      confidential: true,
+      notes: {
+        nodes: [
+          {
+            id: 'gid://gitlab/Note/1',
+            author: { username: 'a-colleague' },
+            body: '',
+            createdAt: '2026-03-01T00:00:00Z',
+          },
+          {
+            id: 'gid://gitlab/Note/2',
+            author: { username: 'another-colleague' },
+            body: '',
+            createdAt: '2026-03-01T00:00:00Z',
+          },
+        ],
+      },
+    });
+
+    const { privateIssues } = await transform([confidential]);
+
+    expect(privateIssues[0].commentCount).toBe(2);
+    expect(collectStrings(privateIssues)).not.toContain('a-colleague');
+    expect(collectStrings(privateIssues)).not.toContain('another-colleague');
+  });
+
+  it('redacts an issue whose project cannot be resolved instead of dropping it', async () => {
+    const { publicIssues, privateIssues } = await transform([anIssue({ project: undefined })]);
+
+    expect(publicIssues).toHaveLength(0);
+    expect(privateIssues).toHaveLength(1);
+    expect(privateIssues[0].projectId).toBe('gid://gitlab/Project/1');
+    expect(collectStrings(privateIssues)).not.toContain('An ordinary issue title');
+  });
+});
+
+describe('privateIssueSchema', () => {
+  const aRedactedIssue = () => ({
+    issueTypes: ['Authored' as const],
+    issueId: 'gid://gitlab/Issue/100',
+    projectId: 'gid://gitlab/Project/1',
+    private: true as const,
+    createdAt: '2026-03-01T00:00:00Z',
+    updatedAt: null,
+    closedAt: null,
+    confidential: true,
+    weight: null,
+    state: 'opened',
+    hasBlockingIssues: false,
+    hasEpic: false,
+    commentCount: 0,
+    milestone: null,
+  });
+
+  it('accepts the shape the processor builds', () => {
+    expect(privateIssueSchema.safeParse(aRedactedIssue()).success).toBe(true);
+    expect(privateIssueSchema.safeParse({ ...aRedactedIssue(), milestone: PRIVATE_MILESTONE }).success).toBe(true);
+  });
+
+  it('rejects a milestone that is not the bucket', () => {
+    const result = privateIssueSchema.safeParse({ ...aRedactedIssue(), milestone: '17.6' });
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects comment counts itemised by author', () => {
+    const result = privateIssueSchema.safeParse({
+      ...aRedactedIssue(),
+      commentCounts: [{ author: 'a-colleague', numberOfComments: 3 }],
+    });
+    expect(result.success).toBe(false);
   });
 });

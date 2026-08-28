@@ -1,24 +1,30 @@
 import type { z } from 'zod';
 import type { epicsSchema } from '../../../node/epics/epics_etl';
-import type { issuesSchema } from '../../../node/issues/issue_etl';
+import { type issuesSchema, PRIVATE_MILESTONE } from '../../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../../node/merge_request/merge_request_etl';
 
 type Epics = z.infer<typeof epicsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 
-function mockStatistics() {
+function mockAggregateStatistics() {
   return {
     reviewDurationSeconds: 3600,
-    fileTypeCounts: [{ extension: 'ts', count: 1 }],
-    commentCounts: [{ author: 'mock-user', numberOfComments: 1 }],
-    commitCounts: [{ author: 'mock-user', numberOfCommits: 1 }],
+    commentCount: 1,
+    commitCount: 1,
     pipelineCount: 1,
     pipelineDuration: 300,
-    pipelineCoverage: 85.5,
     jobCount: 2,
     jobDuration: 600,
     jobStatusCounts: [{ status: 'success', count: 2 }],
+  };
+}
+
+function mockItemisedStatistics() {
+  return {
+    fileTypeCounts: [{ extension: 'ts', count: 1 }],
+    commentCounts: [{ author: 'mock-user', numberOfComments: 1 }],
+    commitCounts: [{ author: 'mock-user', numberOfCommits: 1 }],
   };
 }
 
@@ -29,7 +35,8 @@ export function generateMockMergeRequest(
   milestone?: string,
 ): MergeRequests['publicMergeRequests'][number] {
   return {
-    ...mockStatistics(),
+    ...mockAggregateStatistics(),
+    ...mockItemisedStatistics(),
     mrType: 'Authored',
     mrId: `mock-${date}`,
     projectId: '1',
@@ -59,14 +66,13 @@ export function generateMockPrivateMergeRequest(
   deleted: number,
 ): MergeRequests['privateMergeRequests'][number] {
   return {
-    ...mockStatistics(),
+    ...mockAggregateStatistics(),
     mrType: 'Authored',
     mrId: `mock-private-${date}`,
     projectId: '2',
     private: true,
     createdAt: date,
     mergedAt: date,
-    milestone: null,
     totalLinesAdded: added,
     totalLinesDeleted: deleted,
   };
@@ -97,6 +103,7 @@ export function generateMockEpic(
     participantUsernames: ['user1', 'user2'],
     ancestors: [],
     labels: ['mock-label'],
+    commentCount: 5,
     commentCounts: [
       {
         author: 'user1',
@@ -136,12 +143,7 @@ export function generateMockPrivateEpic(
     closedAt: null,
     state: 'opened',
     confidential: false,
-    commentCounts: [
-      {
-        author: 'user1',
-        numberOfComments: 5,
-      },
-    ],
+    commentCount: 5,
     descendantCounts: {
       closedEpics: 0,
       closedIssues: closedIssues,
@@ -186,6 +188,7 @@ export function generateMockIssue(createdAt: string): Issues['publicIssues'][num
     assigneeUsernames: ['user1', 'user2'],
     labels: ['mock-label'],
     epicId: 'epic-123',
+    commentCount: 5,
     commentCounts: [
       {
         author: 'user1',
@@ -209,12 +212,7 @@ export function generateMockPrivateIssue(createdAt: string): Issues['privateIssu
     state: 'opened',
     hasBlockingIssues: false,
     hasEpic: true,
-    milestone: null,
-    commentCounts: [
-      {
-        author: 'user1',
-        numberOfComments: 5,
-      },
-    ],
+    milestone: PRIVATE_MILESTONE,
+    commentCount: 5,
   };
 }

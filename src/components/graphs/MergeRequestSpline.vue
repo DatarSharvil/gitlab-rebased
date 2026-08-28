@@ -73,7 +73,7 @@ const processMilestoneData = (
   for (const mr of mrsToProcess) {
     if (sortMode.value === 'merged' && !mr.mergedAt) continue;
 
-    if ('milestone' in mr && typeof mr.milestone === 'string' && mr.milestone) {
+    if (!mr.private && mr.milestone) {
       const currentValue = milestoneMap.get(mr.milestone) || 0;
       milestoneMap.set(mr.milestone, currentValue + (mode === 'count' ? 1 : mr.totalLinesAdded + mr.totalLinesDeleted));
     }
@@ -105,13 +105,13 @@ const milestoneData = computed(() => ({
 const mrsWithoutMilestone = computed(() => {
   const mrsWithoutMilestone = {
     publicAssigned: props.assignedMRs.publicMergeRequests.filter((mr) => !mr.milestone),
-    privateAssigned: props.assignedMRs.privateMergeRequests.filter((mr) => !mr.milestone),
+    privateAssigned: props.assignedMRs.privateMergeRequests,
 
     publicAuthored: props.authoredMRs.publicMergeRequests.filter((mr) => !mr.milestone),
-    privateAuthored: props.authoredMRs.privateMergeRequests.filter((mr) => !mr.milestone),
+    privateAuthored: props.authoredMRs.privateMergeRequests,
 
     publicReviewed: props.reviewedMRs.publicMergeRequests.filter((mr) => !mr.milestone),
-    privateReviewed: props.reviewedMRs.privateMergeRequests.filter((mr) => !mr.milestone),
+    privateReviewed: props.reviewedMRs.privateMergeRequests,
   };
   return {
     mrsWithoutMilestone,

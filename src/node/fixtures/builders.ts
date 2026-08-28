@@ -7,7 +7,7 @@ import type {
   networkGraphMRSchema,
 } from '../../shared/GitLabNetworkSchema';
 import type { epicsSchema, publicEpicSchema } from '../epics/epics_etl';
-import type { issuesSchema, publicIssueSchema } from '../issues/issue_etl';
+import { type issuesSchema, PRIVATE_MILESTONE, type publicIssueSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import type { MergeRequest } from '../merge_request/merge_request_fetch';
 import { getMergeRequestStatistics } from '../merge_request/merge_request_statistics';
@@ -176,13 +176,14 @@ const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count
     const shared = { mrType, mrId: mr.id, projectId: project.gid, createdAt: mr.createdAt, mergedAt: mr.mergedAt };
 
     if (faker.datatype.boolean({ probability: PRIVATE_SHARE })) {
-      privateMergeRequests.push({ ...shared, ...statistics, private: true });
+      privateMergeRequests.push({ ...shared, ...statistics.aggregate, private: true });
       continue;
     }
 
     publicMergeRequests.push({
       ...shared,
-      ...statistics,
+      ...statistics.aggregate,
+      ...statistics.itemised,
       private: false,
       id: mr.id,
       iid: mr.iid,
@@ -203,11 +204,17 @@ const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count
   return { publicMergeRequests, privateMergeRequests };
 };
 
-const commentCounts = (world: FixtureWorld): { author: string; numberOfComments: number }[] =>
-  pickCollaborators(world, 5).map((author) => ({
+const comments = (world: FixtureWorld) => {
+  const commentCounts = pickCollaborators(world, 5).map((author) => ({
     author,
     numberOfComments: faker.number.int({ min: 1, max: 12 }),
   }));
+
+  return {
+    commentCounts,
+    commentCount: commentCounts.reduce((total, entry) => total + entry.numberOfComments, 0),
+  };
+};
 
 const buildEpics = (world: FixtureWorld, ids: Ids, count: number): Epics => {
   const publicEpics: PublicEpic[] = [];
@@ -220,6 +227,7 @@ const buildEpics = (world: FixtureWorld, ids: Ids, count: number): Epics => {
     const createdAt = activityTimestamp(world.year);
     const closed = faker.datatype.boolean({ probability: 0.45 });
     const epicTypes = faker.helpers.arrayElements(['Authored', 'Assigned'] as const, { min: 1, max: 2 });
+    const { commentCounts, commentCount } = comments(world);
     const shared = {
       epicTypes,
       id: gid,
@@ -228,7 +236,7 @@ const buildEpics = (world: FixtureWorld, ids: Ids, count: number): Epics => {
       updatedAt: laterTimestamp(createdAt, 60 * 24),
       closedAt: closed ? laterTimestamp(createdAt, 120 * 24) : null,
       state: closed ? 'closed' : 'opened',
-      commentCounts: commentCounts(world),
+      commentCount,
       descendantCounts: {
         closedEpics: faker.number.int({ min: 0, max: 4 }),
         closedIssues: faker.number.int({ min: 0, max: 30 }),
@@ -255,6 +263,7 @@ const buildEpics = (world: FixtureWorld, ids: Ids, count: number): Epics => {
 
     publicEpics.push({
       ...shared,
+      commentCounts,
       private: false,
       confidential: false,
       groupVisibility: 'public',
@@ -287,6 +296,8 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
     const epicId =
       epicIds.length > 0 && faker.datatype.boolean({ probability: 0.4 }) ? faker.helpers.arrayElement(epicIds) : null;
     const issueTypes = faker.helpers.arrayElements(['Authored', 'Assigned'] as const, { min: 1, max: 2 });
+    const { commentCounts, commentCount } = comments(world);
+    const milestone = pickMilestone();
     const shared = {
       issueTypes,
       issueId: gid,
@@ -298,7 +309,7 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
       state: closed ? 'closed' : 'opened',
       hasBlockingIssues: faker.datatype.boolean({ probability: 0.25 }),
       hasEpic: epicId !== null,
-      commentCounts: commentCounts(world),
+      commentCount,
     };
 
     if (faker.datatype.boolean({ probability: PRIVATE_SHARE })) {
@@ -306,13 +317,15 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
         ...shared,
         private: true,
         confidential: faker.datatype.boolean({ probability: 0.35 }),
-        milestone: null,
+        milestone: milestone ? PRIVATE_MILESTONE : null,
       });
       continue;
     }
 
     publicIssues.push({
       ...shared,
+      commentCounts,
+      milestone,
       private: false,
       confidential: false,
       projectVisibility: 'public',
@@ -334,7 +347,6 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
         : pickCollaborators(world, 3),
       labels: pickLabels(),
       epicId,
-      milestone: pickMilestone(),
     });
   }
 
@@ -414,19 +426,14 @@ const buildNetworkGraph = (
       projectName: mr.projectName,
       projectGroupFullPath: mr.projectGroupFullPath,
     })),
-    ...set.privateMergeRequests.map((mr) => {
-      const { author, reviewers } = participants(world, mr.mrType);
-      return {
-        isPrivate: true as const,
-        isDirectlyRelatedToUser: true,
-        id: mr.mrId,
-        issueIds: faker.helpers.arrayElements(issueIds, { min: 0, max: 2 }),
-        projectGid: mr.projectId,
-        authorUsername: author,
-        reviewerUsernames: reviewers,
-        mrType: [mr.mrType],
-      };
-    }),
+    ...set.privateMergeRequests.map((mr) => ({
+      isPrivate: true as const,
+      isDirectlyRelatedToUser: true,
+      id: mr.mrId,
+      issueIds: faker.helpers.arrayElements(issueIds, { min: 0, max: 2 }),
+      projectGid: mr.projectId,
+      mrType: [mr.mrType],
+    })),
   ]);
 
   // Second-degree neighbours: work the user never touched, reachable only through

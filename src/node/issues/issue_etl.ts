@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ETLProcessor } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
+import { loggableRef } from '../logger';
 import type { ProjectInfoClient } from '../projects/project_info_client';
 import { singleFlight } from '../single_flight';
 import {
@@ -15,7 +16,9 @@ import {
   type ProjectResponse,
   projectDetailsQuery,
 } from './issue_fetch';
-import { getIssueStatistics, issueStatisticsSchema } from './issue_statistics';
+import { getIssueStatistics, issueAggregateStatisticsSchema, issueItemisedStatisticsSchema } from './issue_statistics';
+
+export const PRIVATE_MILESTONE = 'Private milestone';
 
 const baseIssueSchema = z
   .object({
@@ -31,13 +34,14 @@ const baseIssueSchema = z
     state: z.string(),
     hasBlockingIssues: z.boolean(),
     hasEpic: z.boolean(),
-    milestone: z.string().nullable(),
   })
-  .extend({ ...issueStatisticsSchema.shape });
+  .extend({ ...issueAggregateStatisticsSchema.shape });
 
 export const publicIssueSchema = baseIssueSchema
+  .extend({ ...issueItemisedStatisticsSchema.shape })
   .extend({
     private: z.literal(false),
+    milestone: z.string().nullable(),
     confidential: z.literal(false),
     projectVisibility: z.literal('public'),
     projectGroupVisibility: z.literal('public').optional().nullable(),
@@ -58,7 +62,9 @@ export const publicIssueSchema = baseIssueSchema
   })
   .strict();
 
-const privateIssueSchema = baseIssueSchema.extend({ private: z.literal(true) }).strict();
+export const privateIssueSchema = baseIssueSchema
+  .extend({ private: z.literal(true), milestone: z.literal(PRIVATE_MILESTONE).nullable() })
+  .strict();
 
 export const issuesSchema = z.object({
   publicIssues: z.array(publicIssueSchema),
@@ -125,12 +131,11 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 
     if (!this.#projectCache.has(issue.projectId)) {
       const project = await this.#fetchProject(issue.projectId);
-      if (!project) {
-        // Dropped here: it never reaches transform(), so it appears in neither output list.
-        this.logger.error(`No project found for ID ${issue.projectId}`);
-        return;
+      if (project) {
+        this.#projectCache.set(issue.projectId, project);
+      } else {
+        this.logger.warning(`No project found for ID ${loggableRef(issue.projectId)}; redacting the issue`);
       }
-      this.#projectCache.set(issue.projectId, project);
     }
 
     const notes = await this.#fetchIssueNotes(issue);
@@ -188,18 +193,13 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 
     for (const issue of uniqueIssuesWithTypes) {
       const project = issue.project;
-      if (!project) {
-        this.logger.error(`Missing project information for issue ${issue.id}`);
-        continue;
-      }
-
       const { isPrivate, reason } = await this.#isIssuePrivate(issue);
       const issueStats = getIssueStatistics(issue);
 
       const sharedProperties = {
         issueTypes: issue.issueTypes,
         issueId: issue.id,
-        projectId: project.id,
+        projectId: project?.id ?? `gid://gitlab/Project/${issue.projectId}`,
         createdAt: issue.createdAt,
         updatedAt: issue.updatedAt,
         closedAt: issue.closedAt,
@@ -207,8 +207,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
         state: issue.state,
         hasBlockingIssues: issue.blockedByIssues.nodes.length > 0,
         hasEpic: !!issue.epic,
-        milestone: issue.milestone?.title ?? null,
-        ...issueStats,
+        ...issueStats.aggregate,
       };
 
       const redact = () =>
@@ -216,10 +215,12 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
           ...sharedProperties,
           private: true,
           confidential: issue.confidential,
+          milestone: issue.milestone ? PRIVATE_MILESTONE : null,
         } satisfies z.infer<typeof privateIssueSchema>);
 
-      if (isPrivate) {
-        this.logger.safe(`Marking issue ${project.fullPath} ${issue.id} as private: ${reason}`);
+      // `isIssuePrivate` already fails closed on a missing project; the redundant test narrows it below.
+      if (isPrivate || !project) {
+        this.logger.safe(`Marking issue ${loggableRef(project?.fullPath)} ${issue.id} as private: ${reason}`);
         redact();
         continue;
       }
@@ -233,8 +234,10 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 
       publicIssues.push({
         ...sharedProperties,
+        ...issueStats.itemised,
         private: isPrivate,
         confidential: issue.confidential,
+        milestone: issue.milestone?.title ?? null,
         id: issue.id,
         iid: issue.iid,
         title: issue.title,
