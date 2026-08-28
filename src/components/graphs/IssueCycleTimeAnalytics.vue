@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import { useDarkModeStore } from '../stores/darkMode';
+import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
 import UserTitle from '../UserTitle.vue';
 
 const VueApexCharts = VAC as typeof VAC;
@@ -207,29 +208,22 @@ const chartOptions = computed(() => ({
   tooltip: {
     theme: darkModeStore.isDark ? 'dark' : 'light',
     custom: ({ seriesIndex, dataPointIndex }: { seriesIndex: number; dataPointIndex: number }) => {
-      const bgClass = darkModeStore.isDark ? 'bg-neutral-800' : 'bg-white';
-      const textClass = darkModeStore.isDark ? 'text-neutral-200' : 'text-neutral-600';
       if (seriesIndex === 0) {
         const point = processedData.value.individual[dataPointIndex];
-        return `
-          <div class="px-3 py-2 ${bgClass} rounded shadow-lg">
-            <div class="text-sm ${textClass}">
-              ${point.metadata.title}<br>Cycle Time: ${point.cycleTime.toFixed(1)} ${timeUnit.value}
-              <br><span class="text-xs italic">Click to see details</span>
-            </div>
-          </div>
-        `;
+        return cycleTimeTooltip({
+          title: point.metadata.title,
+          cycleTime: point.cycleTime,
+          timeUnit: timeUnit.value,
+          isDark: darkModeStore.isDark,
+        });
       }
 
       const point = processedData.value.movingAverage[dataPointIndex];
-      return `
-        <div class="px-3 py-2 ${bgClass} rounded shadow-lg">
-          <div class="text-sm ${textClass}">
-            7-day Average: ${point.cycleTime.toFixed(1)} ${timeUnit.value}
-            <br><span class="text-xs italic">Click to see details</span>
-          </div>
-        </div>
-      `;
+      return averageCycleTimeTooltip({
+        average: point.cycleTime,
+        timeUnit: timeUnit.value,
+        isDark: darkModeStore.isDark,
+      });
     },
     shared: false,
     intersect: true,
