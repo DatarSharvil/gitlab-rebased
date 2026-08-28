@@ -268,9 +268,7 @@ const shortestCycleTimeItem = computed(() => {
 </script>
 
 <template>
-  <div
-    class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card"
-  >
+  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
     <div class="flex flex-col gap-4 mb-6">
       <UserTitle
         :title="`${itemType === 'issues' ? 'Issue' : 'Epic'} Cycle Time`"

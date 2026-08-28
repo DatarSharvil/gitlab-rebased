@@ -166,7 +166,7 @@ watch(
 </template>
 
 <style scoped>
-@import 'tailwindcss';
+@reference 'tailwindcss';
 
 /* Reuse the same multiselect styles from TopLevelFilters */
 :deep(.multiselect) {

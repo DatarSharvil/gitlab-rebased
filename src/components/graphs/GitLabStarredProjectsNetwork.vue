@@ -231,9 +231,7 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div
-    class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-gl-card"
-  >
+  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
     <div class="space-y-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-neutral-100">Starred Projects</h2>
       <!-- Heatmap Chart -->
