@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { languageName } from './utils';
+import { languageName, pluralize } from './utils';
+
+describe('pluralize', () => {
+  it('drops the -s for exactly one', () => {
+    expect(pluralize(1, 'private merge request')).toBe('1 private merge request');
+    expect(pluralize(1, 'private issue')).toBe('1 private issue');
+  });
+
+  it('keeps the -s for none and for many', () => {
+    expect(pluralize(0, 'private merge request')).toBe('0 private merge requests');
+    expect(pluralize(9, 'private merge request')).toBe('9 private merge requests');
+  });
+});
 
 describe('languageName', () => {
   it('names a mapped extension', () => {

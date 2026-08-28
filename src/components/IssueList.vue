@@ -58,7 +58,9 @@
         </div>
         <div v-if="privateIssues && privateIssues.length > 0">
           <div class="p-4 bg-white dark:bg-neutral-800 rounded-lg">
-            <span class="text-neutral-600 dark:text-neutral-400"> {{ privateIssues.length }} private issues </span>
+            <span class="text-neutral-600 dark:text-neutral-400">{{
+              pluralize(privateIssues.length, 'private issue')
+            }}</span>
             <div
               v-for="issue in privateIssues"
               :key="issue.issueId"
@@ -77,6 +79,7 @@
 import { ref } from 'vue';
 import type { z } from 'zod';
 import type { issuesSchema } from '../node/issues/issue_etl';
+import { pluralize } from './utils';
 
 type Issue = z.infer<typeof issuesSchema>['publicIssues'][number];
 type PrivateIssue = z.infer<typeof issuesSchema>['privateIssues'][number];

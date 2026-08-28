@@ -76,13 +76,7 @@ type Epics = z.infer<typeof epicsSchema>;
           issues={issues as unknown as Issues}
           epics={epics as unknown as Epics}
         />
-        <IssueEpicSpline
-          client:only="vue"
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          issues={issues as unknown as Issues}
-          epics={epics as unknown as Epics}
-        />
+        <IssueEpicSpline client:only="vue" issues={issues as unknown as Issues} epics={epics as unknown as Epics} />
         <IssueCycleTimeAnalytics
           client:only="vue"
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
@@ -93,7 +87,6 @@ type Epics = z.infer<typeof epicsSchema>;
         <MergeRequestCycleTimeAnalytics
           client:only="vue"
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
           authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
           reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
