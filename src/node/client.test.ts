@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { type Connection, GitLabApiClient, type GitLabTransport } from './client';
-import { Logger } from './logger';
+import { readdirSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { analyzeDocument, ClientError, type GraphQLResponse } from 'graphql-request';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiRequestError, type Connection, GitLabApiClient, type GitLabTransport, withResponseStatus } from './client';
+import { errorChain, Logger } from './logger';
+import { collectStrings } from './testing/etl_harness';
 
 class SilentLogger extends Logger {
   override info(): void {}
@@ -17,7 +21,19 @@ const unusedRest = () => Promise.reject(new Error('no REST call expected'));
 const clientWith = (gql: GitLabTransport['gql']) =>
   new GitLabApiClient('test-token', 'https://gitlab.example.com', new SilentLogger(), { gql, rest: unusedRest });
 
-const tick = () => new Promise((resolve) => setImmediate(resolve));
+const tick = () => new Promise((done) => setImmediate(done));
+
+// The query modules, which hold every document the CLI sends and nothing with an import side
+// effect. A fragment interpolated into a document makes the raw source unparseable, so these are
+// imported rather than read as text.
+const queryModulePaths = (dir = 'src/node'): string[] =>
+  readdirSync(dir).flatMap((entry) => {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) {
+      return queryModulePaths(path);
+    }
+    return /(_fetch|queries\/[a-z_]+)\.ts$/.test(path) ? [path] : [];
+  });
 
 describe('request concurrency', () => {
   it(`never has more than ${GitLabApiClient.CONCURRENCY} requests in flight`, async () => {
@@ -159,5 +175,251 @@ describe('walkConnection', () => {
     await expect(
       collect(client.walkConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things)),
     ).rejects.toThrow(/cannot advance/);
+  });
+});
+
+interface CapturedResponse {
+  status: number;
+  body: string;
+  data?: unknown;
+  errors?: { message: string; extensions?: Record<string, unknown> }[];
+}
+
+const clientErrorFrom = (response: CapturedResponse): ClientError =>
+  new ClientError({ headers: new Headers(), ...response } as unknown as GraphQLResponse, {
+    query: 'query IssuesAsAuthor($username: String!) { issues(authorUsername: $username) { nodes { title } } }',
+    variables: { username: 'someone' },
+  });
+
+// Captured from https://salsa.debian.org and https://gitlab.gnome.org: the unmodified
+// issueAuthoredQuery against a Community Edition instance, HTTP 200 with three errors and no data.
+const ceValidationErrors = [
+  {
+    message: "Field 'weight' doesn't exist on type 'Issue'",
+    locations: [{ line: 26, column: 9 }],
+    path: ['query IssuesAsAuthor', 'issues', 'nodes', 'weight'],
+    extensions: { code: 'undefinedField', typeName: 'Issue', fieldName: 'weight' },
+  },
+  {
+    message: "Field 'epic' doesn't exist on type 'Issue'",
+    locations: [{ line: 39, column: 9 }],
+    path: ['query IssuesAsAuthor', 'issues', 'nodes', 'epic'],
+    extensions: { code: 'undefinedField', typeName: 'Issue', fieldName: 'epic' },
+  },
+  {
+    message: "Field 'blockedByIssues' doesn't exist on type 'Issue'",
+    locations: [{ line: 44, column: 9 }],
+    path: ['query IssuesAsAuthor', 'issues', 'nodes', 'blockedByIssues'],
+    extensions: { code: 'undefinedField', typeName: 'Issue', fieldName: 'blockedByIssues' },
+  },
+];
+
+const ceValidationResponse: CapturedResponse = {
+  status: 200,
+  errors: ceValidationErrors,
+  body: JSON.stringify({ errors: ceValidationErrors }),
+};
+
+// The shape GitLab returns when one field raises and its siblings resolve: HTTP 200 carrying
+// `errors` and `data` together, the error itself with no `extensions` at all. Captured against
+// gitlab.com; the records are stand-ins so the assertions below have known needles.
+const partialResolutionResponse = (title: string): CapturedResponse => {
+  const data = {
+    issues: {
+      nodes: [
+        {
+          iid: '4181',
+          title,
+          description: 'Board deck attached, please do not circulate outside the working group.',
+          confidential: true,
+        },
+      ],
+    },
+    runners: null,
+  };
+  const errors = [
+    {
+      message:
+        "The resource that you are attempting to access does not exist or you don't have permission to perform this action",
+      locations: [{ line: 13, column: 5 }],
+      path: ['runners'],
+    },
+  ];
+
+  return { status: 200, data, errors, body: JSON.stringify({ data, errors }) };
+};
+
+// A non-2xx whose body is not GraphQL JSON. `runRequest` then builds the ClientError from
+// `{ status, headers, body }` alone, so there is no `errors` array to report from.
+const proxyFailureResponse: CapturedResponse = {
+  status: 502,
+  body: '<!DOCTYPE html>\n<html>\n<head><title>502 Bad Gateway</title></head>\n<body>502 Bad Gateway</body>\n</html>',
+};
+
+const asApiRequestError = (error: unknown): ApiRequestError => {
+  expect(error).toBeInstanceOf(ApiRequestError);
+  return error as ApiRequestError;
+};
+
+describe('withResponseStatus', () => {
+  it('reports every GraphQL error with its extensions, so one run names all of a schema gap', () => {
+    const error = asApiRequestError(withResponseStatus(clientErrorFrom(ceValidationResponse)));
+
+    expect(error.message).toBe(
+      "Field 'weight' doesn't exist on type 'Issue' [undefinedField Issue.weight]; " +
+        "Field 'epic' doesn't exist on type 'Issue' [undefinedField Issue.epic]; " +
+        "Field 'blockedByIssues' doesn't exist on type 'Issue' [undefinedField Issue.blockedByIssues]",
+    );
+    expect(error.graphQLErrors.map((graphQLError) => graphQLError.extensions)).toEqual([
+      { code: 'undefinedField', typeName: 'Issue', fieldName: 'weight' },
+      { code: 'undefinedField', typeName: 'Issue', fieldName: 'epic' },
+      { code: 'undefinedField', typeName: 'Issue', fieldName: 'blockedByIssues' },
+    ]);
+    expect(error.status).toBe(200);
+  });
+
+  it('keeps no part of the response out of errors[], including the records that did resolve', () => {
+    const response = partialResolutionResponse('Investigate the acquisition timeline');
+    const error = asApiRequestError(withResponseStatus(clientErrorFrom(response)));
+
+    for (const value of collectStrings(response.data)) {
+      expect(error.message).not.toContain(value);
+    }
+    expect(error.message).not.toContain(response.body);
+    expect(error.message).not.toContain('"data"');
+    expect(error.message).not.toContain('"body"');
+    expect(error.message).not.toContain('$username');
+    expect(error.message).toBe(
+      "The resource that you are attempting to access does not exist or you don't have permission to perform this action",
+    );
+    expect(error.graphQLErrors).toEqual([{ message: error.message, extensions: {} }]);
+  });
+
+  it('reports the status alone when the response carries no errors to report', () => {
+    const error = asApiRequestError(withResponseStatus(clientErrorFrom(proxyFailureResponse)));
+
+    expect(error.message).toBe('GraphQL Error (Code: 502)');
+    expect(error.graphQLErrors).toEqual([]);
+    expect(error.status).toBe(502);
+  });
+
+  it('does not link the ClientError as a cause, which would print the response again', () => {
+    const error = asApiRequestError(
+      withResponseStatus(clientErrorFrom(partialResolutionResponse('Investigate the acquisition timeline'))),
+    );
+
+    expect(error.cause).toBeUndefined();
+    expect(errorChain(error)).toHaveLength(1);
+  });
+
+  it('passes anything that is not a ClientError through untouched', () => {
+    const error = new Error('fetch failed');
+
+    expect(withResponseStatus(error)).toBe(error);
+  });
+});
+
+describe('retry classification', () => {
+  const attemptsFor = async (response: CapturedResponse): Promise<number> => {
+    let attempts = 0;
+    const client = clientWith(() => {
+      attempts++;
+      return Promise.reject(withResponseStatus(clientErrorFrom(response)));
+    });
+
+    await expect(client.fetchGql('query Probe { __typename }', {})).rejects.toThrow(/after \d+ attempts/);
+    return attempts;
+  };
+
+  it('counts attempts from the failure, not from the text of the records fetched', async () => {
+    expect(await attemptsFor(partialResolutionResponse('Newest twenty issues'))).toBe(1);
+    expect(await attemptsFor(partialResolutionResponse('Fix the network timeout in the runner'))).toBe(1);
+  });
+});
+
+describe('request labels', () => {
+  const labelFrom = async (query: string): Promise<string> => {
+    const client = clientWith(() => Promise.reject(new ApiRequestError('Invalid token', { status: 401 })));
+
+    return await client
+      .fetchGql(query, {})
+      .then(() => '')
+      .catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
+  };
+
+  it('names the operation that failed, which the query text supplies for free', async () => {
+    expect(
+      await labelFrom('query IssuesAsAuthor($username: String!) { issues(authorUsername: $username) { count } }'),
+    ).toBe('Failed to fetch GQL (IssuesAsAuthor) after 1 attempts');
+  });
+
+  it('falls back to the bare label when a document has no name to report', async () => {
+    expect(await labelFrom('{ __typename }')).toBe('Failed to fetch GQL after 1 attempts');
+  });
+
+  // The fallback above is why an anonymous document costs a diagnostic rather than breaking a run,
+  // which is how four of them went unnoticed.
+  it('has a name to report for every document the CLI can send', async () => {
+    const documents = queryModulePaths();
+    const anonymous: string[] = [];
+
+    for (const path of documents) {
+      const module: Record<string, unknown> = await import(resolve(path));
+      for (const [name, value] of Object.entries(module)) {
+        if (typeof value !== 'string' || !/\b(query|mutation)\s*[\w(]/.test(value)) {
+          continue;
+        }
+        if (analyzeDocument(value).operationName === undefined) {
+          anonymous.push(`${path} ${name}`);
+        }
+      }
+    }
+
+    expect(documents.length).toBeGreaterThan(0);
+    expect(anonymous).toEqual([]);
+  });
+});
+
+describe('the client the CLI actually builds', () => {
+  const gitlabResponds = (response: CapturedResponse) =>
+    vi.fn(() =>
+      Promise.resolve(
+        new Response(response.body, {
+          status: response.status,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    );
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('redacts on the transport it builds for itself, not only on the injected one', async () => {
+    const response = partialResolutionResponse('Investigate the acquisition timeline');
+    const fetchStub = gitlabResponds(response);
+    vi.stubGlobal('fetch', fetchStub);
+
+    const client = new GitLabApiClient('glpat-notarealtoken', 'https://gitlab.example.com', new SilentLogger());
+
+    const error = await client
+      .fetchGql('query IssuesAsAuthor($username: String!) { issues(authorUsername: $username) { count } }', {
+        username: 'someone',
+      })
+      .then(() => new Error('the request should have failed'))
+      .catch((caught: unknown) => caught);
+
+    expect(fetchStub).toHaveBeenCalledOnce();
+    for (const line of errorChain(error)) {
+      for (const value of collectStrings(response.data)) {
+        expect(line).not.toContain(value);
+      }
+      expect(line).not.toContain('glpat-notarealtoken');
+      expect(line).not.toContain('"body"');
+    }
+    expect(errorChain(error)).toEqual([
+      'Failed to fetch GQL (IssuesAsAuthor) after 1 attempts',
+      "  caused by: The resource that you are attempting to access does not exist or you don't have permission to perform this action",
+    ]);
   });
 });

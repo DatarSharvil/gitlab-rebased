@@ -4,7 +4,7 @@ import { mergeRequestDetailsFragment } from '../merge_request/merge_request_fetc
 const query = gql`
   ${mergeRequestDetailsFragment}
 
-  query ($username: String!, $startDate: Time!, $endDate: Time!, $after: String) {
+  query AssignedMergeRequests($username: String!, $startDate: Time!, $endDate: Time!, $after: String) {
     user(username: $username) {
       assignedMergeRequests(mergedAfter: $startDate, mergedBefore: $endDate, first: 100, after: $after) {
         pageInfo {
