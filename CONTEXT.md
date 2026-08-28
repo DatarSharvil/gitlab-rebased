@@ -67,13 +67,14 @@ visible while withholding the path.
 ## Build and verify
 
 ```
-pnpm compile:cli    # tsc over src/node
-pnpm test           # vitest — the publishability invariant suites live here
-pnpm lint:fix       # biome
-pnpm compile:vue    # vue-tsc
+pnpm fixtures:generate                # writes tmp/*.json with no token
+pnpm lint                             # biome, eslint, prettier --check
+pnpm test                             # vitest — the publishability invariant suites live here
+pnpm compile:cli                      # tsc over src/node
+pnpm astro sync && pnpm compile:vue   # vue-tsc
 pnpm astro:build
 ```
 
-Run them in that order; CI runs the same commands. `compile:vue` and
-`astro:build` read `tmp/*.json`, which the CLI produces, so they need a CLI run
-(or fabricated fixtures) before they will resolve their imports.
+Run all of them; CI runs the same commands. `compile:vue` and `astro:build` read
+`tmp/*.json`, so they need `fixtures:generate` or a real CLI run before they will
+resolve their imports.

@@ -93,17 +93,17 @@ pnpm astro:dev
 
 ## Before you open a merge request
 
-`compile:vue` and `astro:build` both read `tmp/`, so run one of the two commands above first.
-
 ```sh
-pnpm compile:cli    # typecheck the CLI
-pnpm compile:vue    # typecheck the Vue components
-pnpm lint:fix       # biome, autofixes what it can
-pnpm astro:build    # verify the site builds
+pnpm fixtures:generate                # compile:vue and astro:build read tmp/
+pnpm lint                             # pnpm lint:fix first to autofix what it can
+pnpm test
+pnpm compile:cli                      # typecheck the CLI
+pnpm astro sync && pnpm compile:vue   # typecheck the Vue components
+pnpm astro:build                      # verify the site builds
 ```
 
-Run all four. The pipeline runs the same commands in the same order, so a failure
-locally is a failure in CI.
+Run all of them. The pipeline runs these same commands, so a failure locally is a
+failure in CI.
 
 ## Working on data handling
 
@@ -129,8 +129,9 @@ Concretely, when adding or changing a processor:
 
 ## Style
 
-Formatting and linting are handled by [Biome](https://biomejs.dev/) — run `pnpm lint:fix`
-and take what it gives you. Don't hand-format.
+[Prettier](https://prettier.io/) formats, [Biome](https://biomejs.dev/) lints, and
+eslint-plugin-vue lints Vue templates — `pnpm lint:fix` runs all three. Take what it
+gives you; don't hand-format.
 
 ## Commits and merge requests
 
