@@ -3,7 +3,7 @@ import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
 import VAC from 'vue3-apexcharts';
 import type { z } from 'zod';
-import type { mergeRequestsSchema, publicMergeRequestSchema } from '../../node/merge_request/merge_request_etl';
+import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import { useDarkModeStore } from '../stores/darkMode';
 
 const VueApexCharts = VAC;
@@ -80,27 +80,26 @@ const processedData = computed(() => {
     .filter((item) => item.mergedAt && item.mergedAt !== null && calculateCycleTime(item.createdAt, item.mergedAt))
     .map((item) => {
       const cycleTime = calculateCycleTime(item.createdAt, item.mergedAt) || 0;
-      const isPublic = 'title' in item;
 
       const dataPoint: DataPoint = {
         date: new Date(item.mergedAt || ''),
         cycleTime,
         metadata: {
           id: item.mrId,
-          title: isPublic ? (item as z.infer<typeof publicMergeRequestSchema>).title : 'Private MR',
-          url: isPublic ? (item as z.infer<typeof publicMergeRequestSchema>).webUrl : undefined,
+          title: item.private ? 'Private MR' : item.title,
+          url: item.private ? undefined : item.webUrl,
           createdAt: new Date(item.createdAt).toLocaleDateString(),
           mergedAt: new Date(item.mergedAt || '').toLocaleDateString(),
           state: 'merged',
           isPrivate: item.private,
-          ...(isPublic
-            ? {
-                projectName: (item as z.infer<typeof publicMergeRequestSchema>).projectName,
-                authorUsername: (item as z.infer<typeof publicMergeRequestSchema>).authorUsername,
-                reviewerUsernames: (item as z.infer<typeof publicMergeRequestSchema>).reviewerUsernames,
-                labels: (item as z.infer<typeof publicMergeRequestSchema>).labels,
-              }
-            : {}),
+          ...(item.private
+            ? {}
+            : {
+                projectName: item.projectName,
+                authorUsername: item.authorUsername,
+                reviewerUsernames: item.reviewerUsernames,
+                labels: item.labels,
+              }),
         },
       };
       return dataPoint;
@@ -584,9 +583,15 @@ const longestCycleTimeItem = computed(() => {
         The longest cycle time was
         <span class="font-bold"> {{ longestCycleTime.toFixed(1) }} {{ timeUnit }} </span>
         for
-        <a :href="longestCycleTimeItem?.metadata.url" target="_blank" class="text-blue-500 hover:text-blue-600">
-          {{ longestCycleTimeItem?.metadata.title }}
+        <a
+          v-if="longestCycleTimeItem?.metadata.url"
+          :href="longestCycleTimeItem.metadata.url"
+          target="_blank"
+          class="text-blue-500 hover:text-blue-600"
+        >
+          {{ longestCycleTimeItem.metadata.title }}
         </a>
+        <span v-else>{{ longestCycleTimeItem?.metadata.title }}</span>
       </p>
     </div>
   </div>

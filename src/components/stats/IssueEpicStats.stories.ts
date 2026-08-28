@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3';
-import { generateMockEpic, generateMockIssue } from '../graphs/testing/utils';
+import {
+  generateMockEpic,
+  generateMockIssue,
+  generateMockPrivateEpic,
+  generateMockPrivateIssue,
+} from '../graphs/testing/utils';
 import IssueEpicStats from './IssueEpicStats.vue';
 
 const meta = {
@@ -41,15 +46,11 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   args: {
     issues: {
-      privateIssues: [],
-      publicIssues: [
-        generateMockIssue('2024-01-01', 1, 0),
-        generateMockIssue('2024-01-02', 1, 0),
-        generateMockIssue('2024-01-03', 1, 0),
-      ],
+      privateIssues: [generateMockPrivateIssue('2024-01-04')],
+      publicIssues: [generateMockIssue('2024-01-01'), generateMockIssue('2024-01-02'), generateMockIssue('2024-01-03')],
     },
     epics: {
-      privateEpics: [],
+      privateEpics: [generateMockPrivateEpic('2024-01-04', 1, 0)],
       publicEpics: [
         generateMockEpic('2024-01-01', 1, 0),
         generateMockEpic('2024-01-02', 1, 0),

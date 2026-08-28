@@ -83,7 +83,7 @@ export const publicEpicSchema = baseEpicSchema
   })
   .strict();
 
-const privateEpicSchema = baseEpicSchema.strict();
+const privateEpicSchema = baseEpicSchema.extend({ private: z.literal(true) }).strict();
 
 export const epicsSchema = z.object({
   publicEpics: z.array(publicEpicSchema),

@@ -62,7 +62,10 @@ export const publicMergeRequestSchema = basePropertiesSchema
   })
   .strict();
 
-const privateMergeRequestSchema = basePropertiesSchema.extend({ ...mergeRequestStatisticsSchema.shape }).strict();
+const privateMergeRequestSchema = basePropertiesSchema
+  .extend({ ...mergeRequestStatisticsSchema.shape })
+  .extend({ private: z.literal(true) })
+  .strict();
 
 export const mergeRequestsSchema = z.object({
   publicMergeRequests: z.array(publicMergeRequestSchema),

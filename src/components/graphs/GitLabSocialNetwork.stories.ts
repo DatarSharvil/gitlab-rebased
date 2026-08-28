@@ -3,7 +3,12 @@ import type { z } from 'zod';
 import userDetails from '../../../tmp/user_details.json';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import GitLabSocialNetwork from './GitLabSocialNetwork.vue';
-import { generateMockEpic, generateMockIssue } from './testing/utils';
+import {
+  generateMockEpic,
+  generateMockIssue,
+  generateMockPrivateEpic,
+  generateMockPrivateIssue,
+} from './testing/utils';
 
 const meta = {
   title: 'Graphs/GitLabSocialNetwork',
@@ -30,16 +35,16 @@ export const Default: Story = {
         generateMockEpic('2024-01-03T00:00:00Z', 150, 80),
         generateMockEpic('2024-01-04T00:00:00Z', 300, 100),
       ],
-      privateEpics: [generateMockEpic('2024-01-05T00:00:00Z', 120, 60)],
+      privateEpics: [generateMockPrivateEpic('2024-01-05T00:00:00Z', 120, 60)],
     },
     issues: {
       publicIssues: [
-        generateMockIssue('2024-01-01T00:00:00Z', 100, 50),
-        generateMockIssue('2024-01-02T00:00:00Z', 200, 30),
-        generateMockIssue('2024-01-03T00:00:00Z', 150, 80),
-        generateMockIssue('2024-01-04T00:00:00Z', 300, 100),
+        generateMockIssue('2024-01-01T00:00:00Z'),
+        generateMockIssue('2024-01-02T00:00:00Z'),
+        generateMockIssue('2024-01-03T00:00:00Z'),
+        generateMockIssue('2024-01-04T00:00:00Z'),
       ],
-      privateIssues: [generateMockIssue('2024-01-05T00:00:00Z', 120, 60)],
+      privateIssues: [generateMockPrivateIssue('2024-01-05T00:00:00Z')],
     },
     currentUser: 'michaelangeloio',
     assignedMergeRequests: {

@@ -149,15 +149,14 @@ const collaboratorStats = computed(() => {
   >();
 
   for (const mr of mergeRequests.value) {
-    if (!('authorUsername' in mr)) continue;
-    const publicMr = mr as PublicMergeRequest;
+    if (mr.private) continue;
 
-    if (!includeGitLabBot.value && isGitLabBot(publicMr.authorUsername)) continue;
-    if (isUnknownUser(publicMr.authorUsername)) continue;
+    if (!includeGitLabBot.value && isGitLabBot(mr.authorUsername)) continue;
+    if (isUnknownUser(mr.authorUsername)) continue;
 
     // For reviewed MRs, count the author as a collaborator
     if (selectedType.value === 'reviewed') {
-      const author = publicMr.authorUsername;
+      const author = mr.authorUsername;
       if (author !== props.currentUser) {
         if (!collaboratorMap.has(author)) {
           collaboratorMap.set(author, {
@@ -169,12 +168,12 @@ const collaboratorStats = computed(() => {
         const collaborator = collaboratorMap.get(author);
         if (collaborator) {
           // Count all commits in the MR for the author
-          collaborator.commitCount += publicMr.commitCounts.reduce(
+          collaborator.commitCount += mr.commitCounts.reduce(
             (sum, count) => sum + (count.author === author ? count.numberOfCommits : 0),
             0,
           );
-          if (!collaborator.mergeRequests.includes(publicMr)) {
-            collaborator.mergeRequests.push(publicMr);
+          if (!collaborator.mergeRequests.includes(mr)) {
+            collaborator.mergeRequests.push(mr);
           }
         }
       }
@@ -182,11 +181,11 @@ const collaboratorStats = computed(() => {
 
     // For authored/assigned MRs, count other committers
     if (selectedType.value !== 'reviewed') {
-      for (const commit of publicMr.commitCounts) {
+      for (const commit of mr.commitCounts) {
         if (!includeGitLabBot.value && isGitLabBot(commit.author)) continue;
         if (isUnknownUser(commit.author)) continue;
 
-        if (commit.author !== publicMr.authorUsername && commit.author !== props.currentUser) {
+        if (commit.author !== mr.authorUsername && commit.author !== props.currentUser) {
           if (!collaboratorMap.has(commit.author)) {
             collaboratorMap.set(commit.author, {
               username: commit.author,
@@ -197,8 +196,8 @@ const collaboratorStats = computed(() => {
           const collaborator = collaboratorMap.get(commit.author);
           if (collaborator) {
             collaborator.commitCount += commit.numberOfCommits;
-            if (!collaborator.mergeRequests.includes(publicMr)) {
-              collaborator.mergeRequests.push(publicMr);
+            if (!collaborator.mergeRequests.includes(mr)) {
+              collaborator.mergeRequests.push(mr);
             }
           }
         }
@@ -216,15 +215,14 @@ const totalCollaborators = computed(() => {
   const uniqueCollaborators = new Set<string>();
 
   for (const mr of mergeRequests.value) {
-    if (!('authorUsername' in mr)) continue;
-    const publicMr = mr as PublicMergeRequest;
-    if (!includeGitLabBot.value && isGitLabBot(publicMr.authorUsername)) continue;
-    if (isUnknownUser(publicMr.authorUsername)) continue;
+    if (mr.private) continue;
+    if (!includeGitLabBot.value && isGitLabBot(mr.authorUsername)) continue;
+    if (isUnknownUser(mr.authorUsername)) continue;
 
-    for (const commit of publicMr.commitCounts) {
+    for (const commit of mr.commitCounts) {
       if (!includeGitLabBot.value && isGitLabBot(commit.author)) continue;
       if (isUnknownUser(commit.author)) continue;
-      if (commit.author !== publicMr.authorUsername && commit.author !== props.currentUser) {
+      if (commit.author !== mr.authorUsername && commit.author !== props.currentUser) {
         uniqueCollaborators.add(commit.author);
       }
     }

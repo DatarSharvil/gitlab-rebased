@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
 
-type MergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
+type MergeRequests = z.infer<typeof mergeRequestsSchema>;
+type MergeRequest = MergeRequests['publicMergeRequests'][number] | MergeRequests['privateMergeRequests'][number];
 
 export function calculateReviewTimeStats(mergeRequests: MergeRequest[], metric: 'median' | 'average'): number {
   if (mergeRequests.length === 0) return 0;
