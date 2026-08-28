@@ -107,10 +107,3 @@ const tooltipStyle = computed(() => {
     </div>
   </Transition>
 </template>
-
-<style>
-.prose p {
-  margin-top: 0.5em;
-  margin-bottom: 0.5em;
-}
-</style>

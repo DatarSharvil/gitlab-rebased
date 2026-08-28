@@ -7,7 +7,7 @@ import type { mergeRequestsSchema } from '../../node/merge_request/merge_request
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CountUp from '../countup/countup.vue';
 import { useDarkModeStore } from '../stores/darkMode';
-import { languageMap } from '../utils';
+import { languageMap, languageName } from '../utils';
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -86,7 +86,7 @@ const fileTypeStats = computed(() => {
     .map(([ext, data]) => ({
       extension: ext,
       ...data,
-      language: languageMap[ext]?.name || ext.slice(1) || 'Other',
+      language: languageName(ext),
       color: languageMap[ext]?.color || '#808080',
     }))
     .sort((a, b) => b.count - a.count);
