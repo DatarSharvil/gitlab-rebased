@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
+import { instanceAvatarUrl } from '../../shared/handleAvatarUrl';
 import { AUTHORED_MRS_FILENAME } from '../authored_merge_requests/authored_mrs_etl';
 import type { epicsSchema } from '../epics/epics_etl';
 import { ETLProcessor } from '../etl_processor';
@@ -20,7 +21,7 @@ export const userDetailsOutputSchema = z.object({
     z.object({
       username: z.string(),
       bio: z.string().nullable(),
-      avatarUrl: z.string(),
+      avatarUrl: z.string().nullable(),
       createdAt: z.string(),
       groupCount: z.number().nullable(),
       webPath: z.string(),
@@ -168,7 +169,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
         users.push({
           username: user.username,
           bio: user.bio,
-          avatarUrl: user.avatarUrl,
+          avatarUrl: instanceAvatarUrl(user.avatarUrl, this.config.instanceUrl),
           createdAt: user.createdAt,
           groupCount: user.groupCount,
           webPath: user.webPath,

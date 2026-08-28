@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatAvatarUrl } from '../shared/handleAvatarUrl';
+import UserAvatar from './UserAvatar.vue';
 
 interface Props {
   username: string;
@@ -53,16 +53,7 @@ const tooltipStyle = computed(() => {
       <div class="space-y-3">
         <!-- Basic Info -->
         <div class="flex items-start gap-3">
-          <img
-            v-if="avatarUrl"
-            :src="formatAvatarUrl(avatarUrl) ?? ''"
-            :alt="username"
-            width="48"
-            height="48"
-            loading="lazy"
-            decoding="async"
-            class="w-12 h-12 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
-          />
+          <UserAvatar :username="username" :avatar-url="avatarUrl" :size="48" />
           <div class="space-y-1 min-w-0">
             <h3 class="font-medium text-neutral-900 dark:text-white">@{{ username }}</h3>
             <div v-if="organization || jobTitle" class="text-neutral-600 dark:text-neutral-400">

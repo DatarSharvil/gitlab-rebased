@@ -6,8 +6,8 @@ import VueApexCharts from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
-import { formatAvatarUrl } from '../../shared/handleAvatarUrl';
 import { useDarkModeStore } from '../stores/darkMode';
+import UserAvatar from '../UserAvatar.vue';
 import UserProfileTooltip from '../UserProfileTooltip.vue';
 
 const pinia = createPinia();
@@ -248,8 +248,6 @@ const mutualReviewsChartSeries = computed(() => {
   ];
 });
 
-const getAvatarUrl = (url: string | undefined | null) => formatAvatarUrl(url || '');
-
 const truncate = (text: string, maxLength: number) => {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 };
@@ -278,15 +276,7 @@ const truncate = (text: string, maxLength: number) => {
             @mouseenter="showTooltip($event, reviewer.username)"
             @mouseleave="hideTooltip"
           >
-            <img
-              :src="getAvatarUrl(reviewer.avatarUrl) ?? ''"
-              :alt="reviewer.username"
-              width="24"
-              height="24"
-              loading="lazy"
-              decoding="async"
-              class="w-6 h-6 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
-            />
+            <UserAvatar :username="reviewer.username" :avatar-url="reviewer.avatarUrl" :size="24" />
             <div class="min-w-0">
               <p class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate">
                 {{ truncate(reviewer.username, 20) }}
@@ -319,15 +309,7 @@ const truncate = (text: string, maxLength: number) => {
               @mouseleave="hideTooltip"
             >
               <div class="flex items-center gap-3">
-                <img
-                  :src="getAvatarUrl(reviewer.avatarUrl) ?? ''"
-                  :alt="reviewer.username"
-                  width="40"
-                  height="40"
-                  loading="lazy"
-                  decoding="async"
-                  class="w-10 h-10 rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600"
-                />
+                <UserAvatar :username="reviewer.username" :avatar-url="reviewer.avatarUrl" :size="40" />
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2">
                     <a
