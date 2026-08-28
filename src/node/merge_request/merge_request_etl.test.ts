@@ -1,9 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { GitLabApiClient } from '../client';
+import { errorChain } from '../logger';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
 import { MergeRequestETLProcessor, type mergeRequestsSchema, publicMergeRequestSchema } from './merge_request_etl';
-import { type AdditionalMRInfo, additionalMRInfoQuery, type MergeRequest } from './merge_request_fetch';
+import {
+  type AdditionalMRInfo,
+  additionalMRInfoQuery,
+  type MergeRequest,
+  mergeRequestCommitsQuery,
+  mergeRequestNotesQuery,
+  mergeRequestPipelinesQuery,
+} from './merge_request_fetch';
 
 class TestableMergeRequestETLProcessor extends MergeRequestETLProcessor {
   protected get queryType() {
@@ -202,7 +210,7 @@ const pagesOf = (sizes: number[]) => {
   }));
 };
 
-const extractWith = (sizes: number[]) => {
+const extractWith = (sizes: number[], failOn?: string) => {
   const pages = pagesOf(sizes);
   const dependencies = permissiveDependencies();
   let listRequests = 0;
@@ -214,6 +222,9 @@ const extractWith = (sizes: number[]) => {
       }
       if (query === additionalMRInfoQuery) {
         return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
+      }
+      if (failOn !== undefined && query === failOn) {
+        return Promise.reject(new Error('403 Forbidden'));
       }
       return Promise.resolve({
         project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection } },
@@ -237,5 +248,21 @@ describe('fetching merge requests', () => {
     const { mergeRequests } = await extractWith([41]);
 
     expect(mergeRequests).toHaveLength(41);
+  });
+});
+
+describe('when a merge request detail walk fails', () => {
+  it.each([
+    ['notes', mergeRequestNotesQuery],
+    ['commits', mergeRequestCommitsQuery],
+    ['pipelines', mergeRequestPipelinesQuery],
+  ])('fails the run rather than returning a merge request with no %s', async (_label, query) => {
+    const error = await extractWith([1], query).then(
+      () => null,
+      (thrown: unknown) => thrown,
+    );
+
+    expect(error).toBeInstanceOf(Error);
+    expect(errorChain(error).join('\n')).toMatch(/403 Forbidden/);
   });
 });

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { ETLProcessor } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
-import { loggableRef } from '../logger';
 import type { ProjectInfoClient } from '../projects/project_info_client';
 import type {
   AdditionalMRInfo,
@@ -109,18 +108,14 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     this.logger.safe(`Fetching notes for MR ${projectPath}!${iid}`);
     const allNotes: MRNote[] = [];
 
-    try {
-      const notes = this.client.walkConnection<MergeRequestNotesResponse, MRNote>(
-        mergeRequestNotesQuery,
-        { fullPath: projectPath, iid },
-        (response) => response.project.mergeRequest.notes,
-      );
+    const notes = this.client.walkConnection<MergeRequestNotesResponse, MRNote>(
+      mergeRequestNotesQuery,
+      { fullPath: projectPath, iid },
+      (response) => response.project.mergeRequest.notes,
+    );
 
-      for await (const note of notes) {
-        allNotes.push(note);
-      }
-    } catch (error) {
-      this.logger.error(`Failed to fetch notes for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
+    for await (const note of notes) {
+      allNotes.push(note);
     }
 
     return allNotes;
@@ -130,18 +125,14 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     this.logger.safe(`Fetching commits for MR ${projectPath}!${iid}`);
     const allCommits: MRCommit[] = [];
 
-    try {
-      const commits = this.client.walkConnection<MergeRequestCommitsResponse, MRCommit>(
-        mergeRequestCommitsQuery,
-        { fullPath: projectPath, iid },
-        (response) => response.project.mergeRequest.commits,
-      );
+    const commits = this.client.walkConnection<MergeRequestCommitsResponse, MRCommit>(
+      mergeRequestCommitsQuery,
+      { fullPath: projectPath, iid },
+      (response) => response.project.mergeRequest.commits,
+    );
 
-      for await (const commit of commits) {
-        allCommits.push(commit);
-      }
-    } catch (error) {
-      this.logger.error(`Failed to fetch commits for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
+    for await (const commit of commits) {
+      allCommits.push(commit);
     }
 
     return allCommits;
@@ -151,18 +142,14 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     this.logger.safe(`Fetching pipelines for MR ${projectPath}!${iid}`);
     const allPipelines: MRPipeline[] = [];
 
-    try {
-      const pipelines = this.client.walkConnection<MergeRequestPipelinesResponse, MRPipeline>(
-        mergeRequestPipelinesQuery,
-        { fullPath: projectPath, iid },
-        (response) => response.project.mergeRequest.pipelines,
-      );
+    const pipelines = this.client.walkConnection<MergeRequestPipelinesResponse, MRPipeline>(
+      mergeRequestPipelinesQuery,
+      { fullPath: projectPath, iid },
+      (response) => response.project.mergeRequest.pipelines,
+    );
 
-      for await (const pipeline of pipelines) {
-        allPipelines.push(pipeline);
-      }
-    } catch (error) {
-      this.logger.error(`Failed to fetch pipelines for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
+    for await (const pipeline of pipelines) {
+      allPipelines.push(pipeline);
     }
 
     return allPipelines;
