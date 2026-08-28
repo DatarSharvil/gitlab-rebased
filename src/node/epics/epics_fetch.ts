@@ -165,7 +165,7 @@ export interface EpicNotesResponse {
           hasNextPage: boolean;
           endCursor: string;
         };
-        nodes?: EpicNote[];
+        nodes: EpicNote[];
       } | null;
     };
   };

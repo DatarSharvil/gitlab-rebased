@@ -134,57 +134,23 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
       const groups = groupsSchema.parse(incomingData);
       const queue = new PQueue({ concurrency: 5 });
 
-      const fetchAuthoredEpics = async (groupPath: string) => {
-        let hasNextPage = true;
-        let cursor: string | null = null;
+      const fetchEpics = async (groupPath: string, epicType: 'Authored' | 'Assigned') => {
+        const workItems = this.client.walkConnection<EpicWorkItemsResponse, EpicWorkItem>(
+          epicType === 'Authored' ? epicAuthoredWorkItemsQuery : epicAssignedWorkItemsQuery,
+          { fullPath: groupPath, username: this.config.username },
+          (response) => response.group.workItems,
+        );
 
-        while (hasNextPage) {
-          const response: EpicWorkItemsResponse = await this.client.fetchGql<EpicWorkItemsResponse>(
-            epicAuthoredWorkItemsQuery,
-            {
-              fullPath: groupPath,
-              username: this.config.username,
-              after: cursor,
-            },
-          );
-
-          for (const workItem of response.group.workItems?.nodes ?? []) {
-            queue.add(() => this.#queueEpicDetails(workItem, groupPath, 'Authored'));
-          }
-
-          hasNextPage = response.group.workItems?.pageInfo.hasNextPage ?? false;
-          cursor = response.group.workItems?.pageInfo.endCursor ?? null;
-        }
-      };
-
-      const fetchAssignedEpics = async (groupPath: string) => {
-        let hasNextPage = true;
-        let cursor: string | null = null;
-
-        while (hasNextPage) {
-          const response: EpicWorkItemsResponse = await this.client.fetchGql<EpicWorkItemsResponse>(
-            epicAssignedWorkItemsQuery,
-            {
-              fullPath: groupPath,
-              username: this.config.username,
-              after: cursor,
-            },
-          );
-
-          for (const workItem of response.group.workItems?.nodes ?? []) {
-            queue.add(() => this.#queueEpicDetails(workItem, groupPath, 'Assigned'));
-          }
-
-          hasNextPage = response.group.workItems?.pageInfo.hasNextPage ?? false;
-          cursor = response.group.workItems?.pageInfo.endCursor ?? null;
+        for await (const workItem of workItems) {
+          queue.add(() => this.#queueEpicDetails(workItem, groupPath, epicType));
         }
       };
 
       const publicGroups = groups.groups.filter((group) => group.visibility === 'public');
 
       for (const group of publicGroups) {
-        queue.add(() => fetchAuthoredEpics(group.fullPath));
-        queue.add(() => fetchAssignedEpics(group.fullPath));
+        queue.add(() => fetchEpics(group.fullPath, 'Authored'));
+        queue.add(() => fetchEpics(group.fullPath, 'Assigned'));
       }
 
       await queue.onIdle();
@@ -339,24 +305,19 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
   async #fetchEpicNotes(epic: Epic, groupPath: string): Promise<EpicNote[]> {
     this.logger.info(`Fetching epic notes for ${epic.group.id} / ${epic.id}`);
     const allNotes: EpicNote[] = [];
-    let hasNextPage = true;
-    let cursor: string | null = null;
 
-    while (hasNextPage) {
-      try {
-        const response: EpicNotesResponse = await this.client.fetchGql<EpicNotesResponse>(epicNotesQuery, {
-          fullPath: groupPath,
-          iid: epic.iid,
-          after: cursor,
-        });
+    try {
+      const notes = this.client.walkConnection<EpicNotesResponse, EpicNote>(
+        epicNotesQuery,
+        { fullPath: groupPath, iid: epic.iid },
+        (response) => response.group.epic.notes,
+      );
 
-        allNotes.push(...(response.group.epic.notes?.nodes ?? []));
-        hasNextPage = response.group.epic.notes?.pageInfo.hasNextPage ?? false;
-        cursor = response.group.epic.notes?.pageInfo.endCursor ?? null;
-      } catch (error) {
-        this.logger.error(`Failed to fetch notes for epic ${epic.iid}: ${error}`);
-        break;
+      for await (const note of notes) {
+        allNotes.push(note);
       }
+    } catch (error) {
+      this.logger.error(`Failed to fetch notes for epic ${epic.iid}: ${error}`);
     }
 
     return allNotes;

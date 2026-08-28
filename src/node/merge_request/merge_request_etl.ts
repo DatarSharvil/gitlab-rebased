@@ -122,94 +122,63 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
   }
 
   async #fetchMRNotes(projectPath: string, iid: string): Promise<MRNote[]> {
+    this.logger.safe(`Fetching notes for MR ${projectPath}!${iid}`);
     const allNotes: MRNote[] = [];
-    let hasNextPage = true;
-    let page = 1;
-    let cursor: string | null = null;
 
-    while (hasNextPage) {
-      try {
-        this.logger.safe(`Fetching notes for MR ${projectPath}!${iid}, page ${page}`);
-        const response: MergeRequestNotesResponse = await this.client.fetchGql<MergeRequestNotesResponse>(
-          mergeRequestNotesQuery,
-          {
-            fullPath: projectPath,
-            iid,
-            after: cursor,
-          },
-        );
+    try {
+      const notes = this.client.walkConnection<MergeRequestNotesResponse, MRNote>(
+        mergeRequestNotesQuery,
+        { fullPath: projectPath, iid },
+        (response) => response.project.mergeRequest.notes,
+      );
 
-        allNotes.push(...response.project.mergeRequest.notes.nodes);
-        hasNextPage = response.project.mergeRequest.notes.pageInfo.hasNextPage;
-        cursor = response.project.mergeRequest.notes.pageInfo.endCursor;
-        page++;
-      } catch (error) {
-        this.logger.error(`Failed to fetch notes for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
-        break;
+      for await (const note of notes) {
+        allNotes.push(note);
       }
+    } catch (error) {
+      this.logger.error(`Failed to fetch notes for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
     }
 
     return allNotes;
   }
 
   async #fetchMRCommits(projectPath: string, iid: string): Promise<MRCommit[]> {
+    this.logger.safe(`Fetching commits for MR ${projectPath}!${iid}`);
     const allCommits: MRCommit[] = [];
-    let hasNextPage = true;
-    let page = 1;
-    let cursor: string | null = null;
 
-    while (hasNextPage) {
-      try {
-        this.logger.safe(`Fetching commits for MR ${projectPath}!${iid}, page ${page}`);
+    try {
+      const commits = this.client.walkConnection<MergeRequestCommitsResponse, MRCommit>(
+        mergeRequestCommitsQuery,
+        { fullPath: projectPath, iid },
+        (response) => response.project.mergeRequest.commits,
+      );
 
-        const response: MergeRequestCommitsResponse = await this.client.fetchGql<MergeRequestCommitsResponse>(
-          mergeRequestCommitsQuery,
-          {
-            fullPath: projectPath,
-            iid,
-            after: cursor,
-          },
-        );
-
-        allCommits.push(...response.project.mergeRequest.commits.nodes);
-        hasNextPage = response.project.mergeRequest.commits.pageInfo.hasNextPage;
-        cursor = response.project.mergeRequest.commits.pageInfo.endCursor;
-        page++;
-      } catch (error) {
-        this.logger.error(`Failed to fetch commits for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
-        break;
+      for await (const commit of commits) {
+        allCommits.push(commit);
       }
+    } catch (error) {
+      this.logger.error(`Failed to fetch commits for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
     }
 
     return allCommits;
   }
 
   async #fetchMRPipelines(projectPath: string, iid: string): Promise<MRPipeline[]> {
+    this.logger.safe(`Fetching pipelines for MR ${projectPath}!${iid}`);
     const allPipelines: MRPipeline[] = [];
-    let hasNextPage = true;
-    let page = 1;
-    let cursor: string | null = null;
 
-    while (hasNextPage) {
-      try {
-        this.logger.safe(`Fetching pipelines for MR ${projectPath}!${iid}, page ${page}`);
-        const response: MergeRequestPipelinesResponse = await this.client.fetchGql<MergeRequestPipelinesResponse>(
-          mergeRequestPipelinesQuery,
-          {
-            fullPath: projectPath,
-            iid,
-            after: cursor,
-          },
-        );
+    try {
+      const pipelines = this.client.walkConnection<MergeRequestPipelinesResponse, MRPipeline>(
+        mergeRequestPipelinesQuery,
+        { fullPath: projectPath, iid },
+        (response) => response.project.mergeRequest.pipelines,
+      );
 
-        allPipelines.push(...response.project.mergeRequest.pipelines.nodes);
-        hasNextPage = response.project.mergeRequest.pipelines.pageInfo.hasNextPage;
-        cursor = response.project.mergeRequest.pipelines.pageInfo.endCursor;
-        page++;
-      } catch (error) {
-        this.logger.error(`Failed to fetch pipelines for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
-        break;
+      for await (const pipeline of pipelines) {
+        allPipelines.push(pipeline);
       }
+    } catch (error) {
+      this.logger.error(`Failed to fetch pipelines for MR ${loggableRef(projectPath)}!${iid}: ${error}`);
     }
 
     return allPipelines;

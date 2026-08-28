@@ -77,8 +77,3 @@ export interface GroupParentResponse {
     parent?: GroupNode;
   };
 }
-
-export interface UserGroupsQueryVariables {
-  username: string;
-  after?: string;
-}
