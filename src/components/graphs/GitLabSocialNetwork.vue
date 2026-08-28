@@ -34,7 +34,6 @@ onMounted(() => {
 });
 
 interface Props {
-  assignedMergeRequests: z.infer<typeof mergeRequestsSchema>;
   authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
   reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
   epics: z.infer<typeof epicsSchema>;

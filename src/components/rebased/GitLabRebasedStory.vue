@@ -13,7 +13,6 @@ import { audioManager } from '../../lib/audioManager';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
-import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { userInfoSchema } from '../../node/user_info/user_etl';
 import { activeDayCount, daysInYear } from '../../utils/activityDays';
 import { mean, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
@@ -22,16 +21,13 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
 type UserInfo = z.infer<typeof userInfoSchema>;
-type UserDetails = z.infer<typeof userDetailsOutputSchema>;
 
 const props = defineProps<{
   authoredMergeRequests: MergeRequests;
   reviewedMergeRequests: MergeRequests;
-  assignedMergeRequests: MergeRequests;
   issues: Issues;
   epics: Epics;
   userInfo: UserInfo;
-  userDetails: UserDetails;
   gitlabYear: string;
 }>();
 

@@ -1,11 +1,8 @@
 ---
 import type { z } from 'zod';
 import assignedStats from '../../tmp/assigned_merge_requests.json';
-import assignedMergeRequests from '../../tmp/assigned_merge_requests.json';
 import authoredStats from '../../tmp/authored_merge_requests.json';
-import authoredMergeRequests from '../../tmp/authored_merge_requests.json';
 import reviewedStats from '../../tmp/reviewed_merge_requests.json';
-import reviewedMergeRequests from '../../tmp/reviewed_merge_requests.json';
 import Footer from '../components/Footer.astro';
 import DirectoryImpact from '../components/graphs/DirectoryImpact.vue';
 import GitLabCodeImpactTimeline from '../components/graphs/GitLabCodeImpactTimeline.vue';
@@ -75,9 +72,9 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
         />
         <GitLabCodeImpactTimeline
           client:only="vue"
-          authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-          assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
+          authoredMergeRequests={authoredStats as unknown as MergeRequests}
+          reviewedMergeRequests={reviewedStats as unknown as MergeRequests}
+          assignedMergeRequests={assignedStats as unknown as MergeRequests}
         />
       </div>
     </main>

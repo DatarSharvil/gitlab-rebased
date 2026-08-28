@@ -94,7 +94,6 @@ type UserInfo = z.infer<typeof userInfoSchema>;
           <MonthlyMomentum
             client:only="vue"
             authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-            reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
             issues={issues as unknown as Issues}
             epics={epics as unknown as Epics}
             gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
