@@ -19,7 +19,6 @@ type Epics = z.infer<typeof epicsSchema>;
 
 const props = defineProps<{
   authoredMergeRequests: MergeRequests;
-  reviewedMergeRequests: MergeRequests;
   issues: Issues;
   epics?: Epics;
   gitlabYear: string;

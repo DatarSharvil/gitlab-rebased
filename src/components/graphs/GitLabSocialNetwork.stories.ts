@@ -47,10 +47,6 @@ export const Default: Story = {
       privateIssues: [generateMockPrivateIssue('2024-01-05T00:00:00Z')],
     },
     currentUser: 'michaelangeloio',
-    assignedMergeRequests: {
-      publicMergeRequests: [],
-      privateMergeRequests: [],
-    },
     authoredMergeRequests: {
       publicMergeRequests: [],
       privateMergeRequests: [],
@@ -67,10 +63,6 @@ export const MergeRequestsOnly: Story = {
   args: {
     instanceUrl: 'https://gitlab.com',
     currentUser: 'michaelangeloio',
-    assignedMergeRequests: {
-      publicMergeRequests: [],
-      privateMergeRequests: [],
-    },
     authoredMergeRequests: {
       publicMergeRequests: [],
       privateMergeRequests: [],
@@ -109,10 +101,6 @@ export const TopAuthors: Story = {
     issues: {
       publicIssues: [],
       privateIssues: [],
-    },
-    assignedMergeRequests: {
-      publicMergeRequests: [],
-      privateMergeRequests: [],
     },
     authoredMergeRequests: {
       publicMergeRequests: [],

@@ -54,7 +54,6 @@ import type { userDetailsOutputSchema } from '../node/user_info/user_details_etl
           client:only="vue"
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          assignedMergeRequests={assignMergeRequests as z.infer<typeof mergeRequestsSchema>}
           authoredMergeRequests={authoredMergeRequests as z.infer<typeof mergeRequestsSchema>}
           reviewedMergeRequests={reviewedMergeRequests as z.infer<typeof mergeRequestsSchema>}
           epics={epics as z.infer<typeof epicsSchema>}

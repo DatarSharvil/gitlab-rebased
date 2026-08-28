@@ -78,6 +78,10 @@ pages:
     - pnpm astro sync
     - pnpm compile:vue
     - pnpm astro:build
+    # GitLab Pages does not compress on the fly, it serves a .br or .gz sibling if one is present.
+    - apk add --no-cache brotli gzip
+    - find public -type f -regex '.*\.\(htm\|html\|xml\|txt\|text\|js\|css\|svg\|json\)$' -exec gzip -f -k {} \;
+    - find public -type f -regex '.*\.\(htm\|html\|xml\|txt\|text\|js\|css\|svg\|json\)$' -exec brotli -f -k -q 5 {} \;
     - echo "final assets located at public/"
     - ls -la public/**/
     - 'echo -e "\033[1;32m✨ Your GitLab Rebased is available at: $CI_PAGES_URL\033[0m"'
