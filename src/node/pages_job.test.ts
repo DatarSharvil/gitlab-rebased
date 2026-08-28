@@ -54,9 +54,13 @@ describe('the pages job', () => {
     expect(flagValue(argv, '-i', '--instanceUrl')).toBe('https://gitlab.example.com');
   });
 
-  it('keeps the username when the instance URL is empty', async () => {
+  it('gives every flag its own value when the instance URL is empty', async () => {
     const argv = argvFrom(await cliRunStep(), { CI_SERVER_URL: '', GITLAB_USER_LOGIN: 'alice' });
 
-    expect(flagValue(argv, '-u', '--username')).toBe('alice');
+    // The shell drops an unquoted empty word, and commander then reads the next flag as this
+    // flag's value. Asserting on the username instead passes: the argv is only wrong to commander.
+    const consumesNextFlag = argv.filter((arg, at) => arg.startsWith('-') && argv[at + 1]?.startsWith('-'));
+
+    expect(consumesNextFlag).toEqual([]);
   });
 });
