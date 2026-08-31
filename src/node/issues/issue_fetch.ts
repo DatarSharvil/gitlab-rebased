@@ -1,9 +1,10 @@
 import { gql } from 'graphql-request';
+import type { InstanceCapabilities } from '../capabilities/capabilities_etl';
 
-export const issueAuthoredQuery = gql`
-  query IssuesAsAuthor($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
+const issueQuery = (operationName: string, subjectFilter: string, capabilities: InstanceCapabilities): string => gql`
+  query ${operationName}($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
     issues(
-      authorUsername: $username
+      ${subjectFilter}
       first: 100
       after: $after
       createdAfter: $startDate
@@ -24,7 +25,6 @@ export const issueAuthoredQuery = gql`
         closedAt
         state
         confidential
-        weight
         projectId
         milestone {
           title
@@ -37,16 +37,25 @@ export const issueAuthoredQuery = gql`
             username
           }
         }
-        epic {
+        ${capabilities.issueWeight ? 'weight' : ''}
+        ${
+          capabilities.epics
+            ? `epic {
           id
           title
           confidential
+        }`
+            : ''
         }
-        blockedByIssues {
+        ${
+          capabilities.issueBlocking
+            ? `blockedByIssues {
           nodes {
             id
             title
           }
+        }`
+            : ''
         }
         labels {
           nodes {
@@ -58,63 +67,11 @@ export const issueAuthoredQuery = gql`
   }
 `;
 
-export const issueAssignedQuery = gql`
-  query IssuesAsAssignee($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
-    issues(
-      assigneeUsernames: [$username]
-      first: 100
-      after: $after
-      createdAfter: $startDate
-      createdBefore: $endDate
-      updatedAfter: $startDate
-    ) {
-      pageInfo {
-        hasNextPage
-        endCursor
-      }
-      nodes {
-        id
-        iid
-        title
-        webUrl
-        createdAt
-        updatedAt
-        closedAt
-        state
-        confidential
-        weight
-        projectId
-        milestone {
-          title
-        }
-        author {
-          username
-        }
-        assignees {
-          nodes {
-            username
-          }
-        }
-        epic {
-          id
-          title
-          confidential
-        }
-        blockedByIssues {
-          nodes {
-            id
-            title
-          }
-        }
-        labels {
-          nodes {
-            title
-          }
-        }
-      }
-    }
-  }
-`;
+export const issueAuthoredQuery = (capabilities: InstanceCapabilities): string =>
+  issueQuery('IssuesAsAuthor', 'authorUsername: $username', capabilities);
+
+export const issueAssignedQuery = (capabilities: InstanceCapabilities): string =>
+  issueQuery('IssuesAsAssignee', 'assigneeUsernames: [$username]', capabilities);
 
 export const issueNotesQuery = gql`
   query IssueNotes($id: IssueID!, $after: String) {
@@ -203,13 +160,15 @@ export interface Issue {
   closedAt: string | null;
   state: string;
   confidential: boolean;
-  weight: number | null;
   projectId: string;
   milestone?: {
     title: string;
   } | null;
+  // Optional because the query only selects these where the instance has them, so every read
+  // has to say what it means on an instance that does not.
+  weight?: number | null;
   epic?: IssueEpic;
-  blockedByIssues: {
+  blockedByIssues?: {
     nodes: BlockedByIssue[];
   };
   labels: {

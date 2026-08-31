@@ -6,6 +6,7 @@ import type {
   networkGraphIssueSchema,
   networkGraphMRSchema,
 } from '../../shared/GitLabNetworkSchema';
+import { EVERY_CAPABILITY, type InstanceCapabilities } from '../capabilities/capabilities_etl';
 import type { epicsSchema, publicEpicSchema } from '../epics/epics_etl';
 import { type issuesSchema, PRIVATE_MILESTONE, type publicIssueSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
@@ -38,6 +39,7 @@ type NetworkGraph = z.infer<typeof networkGraphInputSchema>;
 type MrType = 'Authored' | 'Reviewed' | 'Assigned';
 
 export type FixtureBundle = {
+  instance_capabilities: InstanceCapabilities;
   user_info: z.infer<typeof userInfoSchema>;
   epics: Epics;
   issues: Issues;
@@ -511,6 +513,9 @@ export const buildFixtures = (world: FixtureWorld): FixtureBundle => {
   const assigned = buildMergeRequests(world, ids, 'Assigned', VOLUMES.assignedMergeRequests);
 
   return {
+    // The fixture world is a gitlab.com world, so it answers for everything. Nothing here can
+    // render the unavailable state; that needs a fixture world without epics.
+    instance_capabilities: EVERY_CAPABILITY,
     user_info: buildUserInfo(world),
     epics,
     issues,

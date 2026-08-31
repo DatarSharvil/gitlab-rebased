@@ -186,6 +186,20 @@ describe('IssueETLProcessor.transform', () => {
     expect(collectStrings(publicIssues)).not.toContain('A blocking issue title');
   });
 
+  // An instance without the enterprise fields sends none of them back. Before the capability
+  // probe the run died here, on `blockedByIssues.nodes` of undefined, four processors in.
+  it('publishes an issue from an instance that answers for none of the enterprise fields', async () => {
+    const fromCommunityEdition = anIssue({ weight: undefined, blockedByIssues: undefined, epic: undefined });
+
+    const { publicIssues } = await transform([fromCommunityEdition]);
+
+    expect(publicIssues).toHaveLength(1);
+    expect(publicIssues[0].weight).toBeNull();
+    expect(publicIssues[0].hasBlockingIssues).toBe(false);
+    expect(publicIssues[0].hasEpic).toBe(false);
+    expect(publicIssueSchema.safeParse(publicIssues[0]).success).toBe(true);
+  });
+
   it('names an absent author rather than publishing nothing for it', async () => {
     const { publicIssues } = await transform([anIssue({ author: undefined })]);
 

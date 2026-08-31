@@ -1,0 +1,214 @@
+import { analyzeDocument } from 'graphql-request';
+import { describe, expect, it } from 'vitest';
+import { ApiRequestError, GitLabApiClient, type GitLabTransport } from '../client';
+import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
+import { query as projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
+import { permissiveDependencies } from '../testing/etl_harness';
+import {
+  CapabilityETLProcessor,
+  EVERY_CAPABILITY,
+  fieldIsAbsent,
+  type InstanceCapabilities,
+  instanceCapabilitiesSchema,
+  NO_CAPABILITY,
+} from './capabilities_etl';
+import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
+
+/**
+ * What salsa.debian.org, gitlab.gnome.org, invent.kde.org and gitlab.freedesktop.org all
+ * return for an enterprise field: HTTP 200, no `data`, and the type and field in `extensions`
+ * rather than only in the prose.
+ */
+const undefinedFieldError = (typeName: string, fieldName: string): ApiRequestError =>
+  new ApiRequestError(
+    `Field '${fieldName}' doesn't exist on type '${typeName}' [undefinedField ${typeName}.${fieldName}]`,
+    {
+      status: 200,
+      graphQLErrors: [
+        {
+          message: `Field '${fieldName}' doesn't exist on type '${typeName}'`,
+          extensions: { code: 'undefinedField', typeName, fieldName },
+        },
+      ],
+    },
+  );
+
+// Keyed off the document the caller actually sends, not off the probe's own table, so a probe
+// that names a different field than it claims gets the wrong answer and the assertion fails.
+const ENTERPRISE_FIELDS = [
+  { marker: 'weight', typeName: 'Issue', fieldName: 'weight' },
+  { marker: 'blockedByIssues', typeName: 'Issue', fieldName: 'blockedByIssues' },
+  { marker: 'group(fullPath: "")', typeName: 'Group', fieldName: 'epic' },
+  { marker: 'epic {', typeName: 'Issue', fieldName: 'epic' },
+];
+
+const communityEdition: GitLabTransport['gql'] = <T>(document: string): Promise<T> => {
+  const absent = ENTERPRISE_FIELDS.find((field) => document.includes(field.marker));
+  return absent ? Promise.reject(undefinedFieldError(absent.typeName, absent.fieldName)) : Promise.resolve({} as T);
+};
+
+const enterpriseEdition: GitLabTransport['gql'] = <T>(): Promise<T> => Promise.resolve({} as T);
+
+const unusedRest = () => Promise.reject(new Error('no REST call expected'));
+
+const probeAgainst = (gql: GitLabTransport['gql']): Promise<InstanceCapabilities> => {
+  const dependencies = permissiveDependencies();
+  const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+    gql,
+    rest: unusedRest,
+  });
+
+  return new CapabilityETLProcessor({ ...dependencies, client }).process(undefined);
+};
+
+describe('asking the instance what it can answer', () => {
+  it('reports every capability on an instance that answers every field', async () => {
+    expect(await probeAgainst(enterpriseEdition)).toEqual(EVERY_CAPABILITY);
+  });
+
+  it('reports no capability on an instance that rejects the enterprise fields', async () => {
+    expect(await probeAgainst(communityEdition)).toEqual(NO_CAPABILITY);
+  });
+
+  it('needs both the issue and the group half before it claims epics', async () => {
+    const withoutGroupEpic: GitLabTransport['gql'] = <T>(document: string): Promise<T> =>
+      document.includes('group(fullPath: "")')
+        ? Promise.reject(undefinedFieldError('Group', 'epic'))
+        : Promise.resolve({} as T);
+
+    expect(await probeAgainst(withoutGroupEpic)).toEqual({ ...EVERY_CAPABILITY, epics: false });
+  });
+
+  it('costs one request per field, because the validator caps its error list at five', async () => {
+    const documents: string[] = [];
+    await probeAgainst(<T>(document: string): Promise<T> => {
+      documents.push(document);
+      return Promise.resolve({} as T);
+    });
+
+    expect(documents).toHaveLength(4);
+    expect(documents.every((document) => analyzeDocument(document).operationName !== undefined)).toBe(true);
+  });
+
+  it('writes what it found to instance_capabilities.json', () => {
+    expect(instanceCapabilitiesSchema.safeParse(EVERY_CAPABILITY).success).toBe(true);
+    // `.strict()`, so a field nobody declared cannot ride out to a published site.
+    expect(instanceCapabilitiesSchema.safeParse({ ...EVERY_CAPABILITY, epicColour: 'red' }).success).toBe(false);
+  });
+});
+
+describe('a probe that could not reach the instance', () => {
+  const rejectsWith = (error: unknown): Promise<InstanceCapabilities> =>
+    probeAgainst(<T>(): Promise<T> => Promise.reject(error));
+
+  // Answering `false` here would drop every epic from a report over one bad request, and the
+  // run would succeed while saying the instance cannot do epics.
+  it('throws rather than reporting the field absent, on an expired token', async () => {
+    await expect(rejectsWith(new ApiRequestError('Invalid token', { status: 401 }))).rejects.toThrow(
+      'Failed to process instance_capabilities',
+    );
+  });
+
+  // What gitlab.com answers an unfiltered `issues` query: a real GraphQL error, no `extensions`
+  // at all. Reading "no code" as "field absent" would turn every EE instance into a CE one.
+  it('throws rather than reporting the field absent, on a GraphQL error carrying no code', async () => {
+    await expect(
+      rejectsWith(
+        new ApiRequestError('You must provide at least one filter argument for this query', {
+          status: 200,
+          graphQLErrors: [{ message: 'You must provide at least one filter argument for this query', extensions: {} }],
+        }),
+      ),
+    ).rejects.toThrow('Failed to process instance_capabilities');
+  });
+
+  it('throws rather than reporting the field absent, on a server error carrying no extensions', async () => {
+    await expect(
+      rejectsWith(
+        new ApiRequestError('GraphQL Error (Code: 500)', {
+          status: 500,
+          graphQLErrors: [{ message: 'Internal server error', extensions: {} }],
+        }),
+      ),
+    ).rejects.toThrow('Failed to process instance_capabilities');
+  });
+});
+
+describe('reading the validator rejection', () => {
+  const wrapped = (error: unknown) =>
+    new Error('Failed to fetch GQL (ProbeIssueWeight) after 1 attempts', { cause: error });
+  const weight = { document: issueWeightProbe, typeName: 'Issue', fieldName: 'weight' };
+
+  it('finds the rejection one cause down, where a non-retryable failure leaves it', () => {
+    expect(fieldIsAbsent(wrapped(undefinedFieldError('Issue', 'weight')), weight)).toBe(true);
+  });
+
+  it('does not answer for one field from another field being absent', () => {
+    expect(fieldIsAbsent(wrapped(undefinedFieldError('Issue', 'blockedByIssues')), weight)).toBe(false);
+    expect(fieldIsAbsent(wrapped(undefinedFieldError('Group', 'weight')), weight)).toBe(false);
+  });
+
+  it('does not read a rejection that carries no structured cause', () => {
+    expect(fieldIsAbsent(new Error("Field 'weight' doesn't exist on type 'Issue'"), weight)).toBe(false);
+  });
+});
+
+describe('emitting the query the instance can answer', () => {
+  const ENTERPRISE_SELECTIONS = ['weight', 'epic', 'blockedByIssues'];
+
+  const builders: [string, (capabilities: InstanceCapabilities) => string][] = [
+    ['issueAuthoredQuery', issueAuthoredQuery],
+    ['issueAssignedQuery', issueAssignedQuery],
+    ['projectIssueEpicQuery', projectIssueEpicQuery],
+  ];
+
+  it.each(builders)('%s keeps the enterprise fields when the instance has them', (_name, build) => {
+    const document = build(EVERY_CAPABILITY);
+    const present = ENTERPRISE_SELECTIONS.filter((field) => document.includes(field));
+
+    expect(present.length).toBeGreaterThan(0);
+    expect(analyzeDocument(document).operationName).toBeDefined();
+  });
+
+  it.each(builders)('%s asks for nothing the community edition rejects', (_name, build) => {
+    const document = build(NO_CAPABILITY);
+
+    expect(ENTERPRISE_SELECTIONS.filter((field) => document.includes(field))).toEqual([]);
+    expect(analyzeDocument(document).operationName).toBeDefined();
+  });
+
+  it.each(builders)('%s is still a document the community edition accepts', async (_name, build) => {
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', permissiveDependencies().logger, {
+      gql: communityEdition,
+      rest: unusedRest,
+    });
+
+    await expect(client.fetchGql(build(NO_CAPABILITY), {})).resolves.toEqual({});
+  });
+
+  it('drops hasEpic and hasParent, which nothing read and which cost two of the five errors', () => {
+    for (const capabilities of [EVERY_CAPABILITY, NO_CAPABILITY]) {
+      expect(projectIssueEpicQuery(capabilities)).not.toContain('hasEpic');
+      expect(projectIssueEpicQuery(capabilities)).not.toContain('hasParent');
+    }
+  });
+});
+
+describe('the probe documents themselves', () => {
+  const probes = [issueWeightProbe, issueEpicProbe, issueBlockingProbe, groupEpicProbe];
+
+  it('name one enterprise field each, so a five-error cap can never truncate the answer', () => {
+    for (const document of probes) {
+      const named = ENTERPRISE_FIELDS.filter((field) => document.includes(field.marker));
+      expect(named).toHaveLength(1);
+    }
+  });
+
+  it('fetch nothing on an instance that has the field', () => {
+    for (const document of probes.slice(0, 3)) {
+      expect(document).toContain('first: 0');
+    }
+    // No group has the empty path, so the epic selection never resolves.
+    expect(groupEpicProbe).toContain('group(fullPath: "")');
+  });
+});

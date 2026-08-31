@@ -1,4 +1,5 @@
 import { gql } from 'graphql-request';
+import type { InstanceCapabilities } from '../../capabilities/capabilities_etl';
 
 export type ProjectIssueEpicQuery = {
   projectFullPath: string;
@@ -9,8 +10,6 @@ export type IssueAndEpic = {
   confidential: boolean;
   id: string;
   iid: string;
-  hasEpic: boolean;
-  hasParent: boolean;
   title: string;
   webUrl: string;
   epic?: {
@@ -46,7 +45,7 @@ export interface ProjectIssueEpicResponse {
 /**
  * We limit by project so that we can reduce the amount of data scanned
  */
-export const query = gql`
+export const query = (capabilities: InstanceCapabilities): string => gql`
   query projectIssueEpic($projectFullPath: ID!, $iids: [String!]) {
     project(fullPath: $projectFullPath) {
       id
@@ -63,11 +62,11 @@ export const query = gql`
           confidential
           id
           iid
-          hasEpic
-          hasParent
           title
           webUrl
-          epic {
+          ${
+            capabilities.epics
+              ? `epic {
             id
             iid
             title
@@ -77,6 +76,8 @@ export const query = gql`
               visibility
               id
             }
+          }`
+              : ''
           }
         }
       }
