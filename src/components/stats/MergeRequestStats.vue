@@ -340,7 +340,12 @@ const projectCount = computed(() => new Set(mergeRequests.value.map((mr) => mr.p
         }"
       >
         <div v-for="[projectId, mrs] in projectMergeRequests" :key="projectId">
-          <MergeRequestList :title="mrs[0].projectName" :merge-requests="mrs" @toggle="handleMRItemOpen" />
+          <MergeRequestList
+            :title="mrs[0].projectName"
+            :instance-url="props.instanceUrl"
+            :merge-requests="mrs"
+            @toggle="handleMRItemOpen"
+          />
         </div>
 
         <div v-if="privateSummary.count > 0" class="border border-neutral-200 dark:border-neutral-800">

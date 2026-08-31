@@ -25,6 +25,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {
+    instanceUrl: 'https://gitlab.com',
     assignedMRs: assignedMergeRequests as z.infer<typeof mergeRequestsSchema>,
     authoredMRs: authoredMergeRequests as z.infer<typeof mergeRequestsSchema>,
     reviewedMRs: reviewedMergeRequests as z.infer<typeof mergeRequestsSchema>,
@@ -37,6 +38,7 @@ export const DarkMode: Story = {
     darkMode: true,
   },
   args: {
+    instanceUrl: 'https://gitlab.com',
     assignedMRs: assignedMergeRequests as z.infer<typeof mergeRequestsSchema>,
     authoredMRs: authoredMergeRequests as z.infer<typeof mergeRequestsSchema>,
     reviewedMRs: reviewedMergeRequests as z.infer<typeof mergeRequestsSchema>,
@@ -45,6 +47,7 @@ export const DarkMode: Story = {
 
 export const RealData: Story = {
   args: {
+    instanceUrl: 'https://gitlab.com',
     assignedMRs: assignedMergeRequests as z.infer<typeof mergeRequestsSchema>,
     authoredMRs: authoredMergeRequests as z.infer<typeof mergeRequestsSchema>,
     reviewedMRs: reviewedMergeRequests as z.infer<typeof mergeRequestsSchema>,

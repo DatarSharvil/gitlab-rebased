@@ -28,6 +28,7 @@ type Story = StoryObj<typeof meta>;
 export const Light: Story = {
   args: {
     currentUser: 'michaelangeloio',
+    instanceUrl: 'https://gitlab.com',
     userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
   decorators: [
@@ -48,6 +49,7 @@ export const Light: Story = {
 export const Dark: Story = {
   args: {
     currentUser: 'michaelangeloio',
+    instanceUrl: 'https://gitlab.com',
     userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
   decorators: [

@@ -21,7 +21,7 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
 
     <!-- DNS Prefetch & Preconnect for external resources -->
     <link rel="dns-prefetch" href="https://secure.gravatar.com" />
-    <link rel="dns-prefetch" href="https://gitlab.com" />
+    <link rel="dns-prefetch" href={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL} />
     <link rel="preconnect" href="https://secure.gravatar.com" crossorigin />
 
     <!-- Manifest -->

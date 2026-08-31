@@ -37,7 +37,7 @@
             </a>
             <div class="mt-2 text-sm text-neutral-600 dark:text-neutral-300 flex items-center gap-4">
               <a
-                :href="`https://gitlab.com/${issue.authorUsername}`"
+                :href="`${instanceUrl}/${issue.authorUsername}`"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline"
@@ -93,6 +93,7 @@ const emit = defineEmits(['toggle']);
 
 const props = defineProps<{
   title: string;
+  instanceUrl: string;
   issues: Issue[];
   privateIssues?: PrivateIssue[];
 }>();

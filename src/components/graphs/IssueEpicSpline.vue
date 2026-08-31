@@ -24,6 +24,7 @@ type Epic = PublicEpic | Epics['privateEpics'][number];
 type Item = Issue | Epic;
 
 const props = defineProps<{
+  instanceUrl: string;
   issues: Issues;
   epics: Epics;
 }>();
@@ -636,6 +637,7 @@ const epicWithMostComments = computed(() => {
           itemsWithoutMilestone.itemsWithoutMilestone.privateAssigned.length
         "
         title="Assigned Issues Without Milestone"
+        :instance-url="props.instanceUrl"
         :issues="itemsWithoutMilestone.itemsWithoutMilestone.publicAssigned"
         :private-issues="itemsWithoutMilestone.itemsWithoutMilestone.privateAssigned"
       />
@@ -645,6 +647,7 @@ const epicWithMostComments = computed(() => {
           itemsWithoutMilestone.itemsWithoutMilestone.privateAuthored.length
         "
         title="Authored Issues Without Milestone"
+        :instance-url="props.instanceUrl"
         :issues="itemsWithoutMilestone.itemsWithoutMilestone.publicAuthored"
         :private-issues="itemsWithoutMilestone.itemsWithoutMilestone.privateAuthored"
       />

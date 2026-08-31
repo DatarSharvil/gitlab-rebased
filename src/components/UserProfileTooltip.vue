@@ -4,6 +4,7 @@ import UserAvatar from './UserAvatar.vue';
 
 interface Props {
   username: string;
+  instanceUrl: string;
   bio?: string | null;
   jobTitle?: string | null;
   organization?: string | null;
@@ -81,7 +82,7 @@ const tooltipStyle = computed(() => {
           <ul class="space-y-1">
             <li v-for="project in starredProjects.slice(0, 3)" :key="project.fullPath">
               <a
-                :href="`https://gitlab.com/${project.fullPath}`"
+                :href="`${instanceUrl}/${project.fullPath}`"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline"

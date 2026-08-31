@@ -495,7 +495,7 @@ const groupedInteractions = computed(() => {
               <div class="flex-1 min-w-0">
                 <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
                   <a
-                    :href="`https://gitlab.com/${user.username}`"
+                    :href="`${instanceUrl}/${user.username}`"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline font-medium"
@@ -534,6 +534,7 @@ const groupedInteractions = computed(() => {
       :x="tooltipState.x"
       :y="tooltipState.y"
       :username="tooltipState.username"
+      :instance-url="instanceUrl"
       v-bind="tooltipState.userData"
     />
   </div>
