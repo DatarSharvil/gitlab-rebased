@@ -15,7 +15,6 @@ import type { userDetailsOutputSchema } from '../user_info/user_details_etl';
 import type { userInfoSchema } from '../user_info/user_etl';
 import {
   activityTimestamp,
-  description,
   earlierTimestamp,
   type FixtureProject,
   type FixtureWorld,
@@ -270,7 +269,6 @@ const buildEpics = (world: FixtureWorld, ids: Ids, count: number): Epics => {
       groupVisibility: 'public',
       iid,
       title: title(),
-      description: description(),
       webUrl: `${world.instanceUrl}/groups/${group.fullPath}/-/epics/${iid}`,
       groupFullPath: group.fullPath,
       authorUsername: epicTypes.includes('Authored') ? world.username : faker.helpers.arrayElement(world.collaborators),
@@ -334,7 +332,6 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
       id: gid,
       iid,
       title: title(),
-      description: description(),
       webUrl: `${world.instanceUrl}/${project.fullPath}/-/issues/${iid}`,
       projectName: project.name,
       projectFullPath: project.fullPath,

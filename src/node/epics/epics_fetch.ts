@@ -75,7 +75,6 @@ export const epicDetailsQuery = gql`
         title
         webUrl
         confidential
-        description
         participants {
           nodes {
             username
@@ -202,7 +201,6 @@ export interface Epic {
   title: string;
   webUrl: string;
   confidential: boolean;
-  description: string | null;
   participants: {
     nodes: {
       username: string;

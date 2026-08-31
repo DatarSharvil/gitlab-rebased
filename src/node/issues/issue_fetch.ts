@@ -18,7 +18,6 @@ export const issueAuthoredQuery = gql`
         id
         iid
         title
-        description
         webUrl
         createdAt
         updatedAt
@@ -77,7 +76,6 @@ export const issueAssignedQuery = gql`
         id
         iid
         title
-        description
         webUrl
         createdAt
         updatedAt
@@ -199,7 +197,6 @@ export interface Issue {
   id: string;
   iid: string;
   title: string;
-  description: string | null;
   webUrl: string;
   createdAt: string;
   updatedAt: string | null;

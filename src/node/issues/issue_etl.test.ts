@@ -28,7 +28,6 @@ const anIssue = (overrides: Partial<Issue> = {}): Issue => ({
   id: 'gid://gitlab/Issue/100',
   iid: '1',
   title: 'An ordinary issue title',
-  description: 'An ordinary issue description',
   webUrl: 'https://gitlab.example.com/open-group/open-project/-/issues/1',
   createdAt: '2026-03-01T00:00:00Z',
   updatedAt: '2026-03-02T00:00:00Z',
@@ -66,7 +65,6 @@ const aPublishedPublicIssue = (): z.infer<typeof publicIssueSchema> => ({
   id: 'gid://gitlab/Issue/100',
   iid: '1',
   title: 'An ordinary issue title',
-  description: 'An ordinary issue description',
   webUrl: 'https://gitlab.example.com/open-group/open-project/-/issues/1',
   projectName: 'Open Project',
   projectFullPath: 'open-group/open-project',
@@ -135,7 +133,6 @@ describe('IssueETLProcessor.transform', () => {
     const confidential = anIssue({
       id: 'gid://gitlab/Issue/200',
       title: 'A confidential issue title',
-      description: 'A confidential issue description',
       confidential: true,
     });
 
@@ -150,7 +147,6 @@ describe('IssueETLProcessor.transform', () => {
     const confidential = anIssue({
       id: 'gid://gitlab/Issue/200',
       title: 'A confidential issue title',
-      description: 'A confidential issue description',
       webUrl: 'https://gitlab.example.com/open-group/open-project/-/issues/2',
       confidential: true,
     });
@@ -159,7 +155,6 @@ describe('IssueETLProcessor.transform', () => {
 
     const published = collectStrings(publicIssues);
     expect(published).not.toContain('A confidential issue title');
-    expect(published).not.toContain('A confidential issue description');
     expect(published).not.toContain('https://gitlab.example.com/open-group/open-project/-/issues/2');
   });
 
