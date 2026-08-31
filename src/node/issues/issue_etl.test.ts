@@ -248,6 +248,18 @@ describe('IssueETLProcessor.transform', () => {
     }
   });
 
+  // The redacted branch is built by spreading a shared object, and TypeScript runs no
+  // excess-property check through a spread. A key the redacted schema does not declare
+  // reaches this record with `compile:cli` green, and its `satisfies` cannot see it.
+  it('produces redacted output the redacted schema accepts', async () => {
+    const { privateIssues } = await transform([anIssue({ confidential: true })]);
+
+    expect(privateIssues).toHaveLength(1);
+    for (const issue of privateIssues) {
+      expect(privateIssueSchema.safeParse(issue).success).toBe(true);
+    }
+  });
+
   it('buckets a redacted milestone rather than publishing its title', async () => {
     const confidential = anIssue({
       confidential: true,

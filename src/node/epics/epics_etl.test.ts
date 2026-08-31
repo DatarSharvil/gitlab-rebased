@@ -226,6 +226,18 @@ describe('EpicETLProcessor.transform', () => {
       expect(publicEpicSchema.safeParse(epic).success).toBe(true);
     }
   });
+
+  // The redacted branch is built by spreading a shared object, and TypeScript runs no
+  // excess-property check through a spread. A key the redacted schema does not declare
+  // reaches this record with `compile:cli` green, and its `satisfies` cannot see it.
+  it('produces redacted output the redacted schema accepts', async () => {
+    const { privateEpics } = await transform([anEpic({ confidential: true })]);
+
+    expect(privateEpics).toHaveLength(1);
+    for (const epic of privateEpics) {
+      expect(privateEpicSchema.safeParse(epic).success).toBe(true);
+    }
+  });
 });
 
 describe('privateEpicSchema', () => {
