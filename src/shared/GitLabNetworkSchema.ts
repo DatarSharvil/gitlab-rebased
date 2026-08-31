@@ -6,7 +6,6 @@ const epicSchemaSharedFields = z
     isDirectlyRelatedToUser: z.boolean(),
     id: z.string(),
     parentId: z.string().optional(),
-    groupId: z.string().optional(),
     epicType: z.array(z.union([z.literal('Authored'), z.literal('Assigned'), z.literal('NA')])),
   })
   .strict();
@@ -14,9 +13,7 @@ const epicSchemaSharedFields = z
 export const publicEpicSchemaFields = epicSchemaSharedFields
   .extend({
     title: z.string(),
-    iid: z.string(),
     webUrl: httpUrlSchema,
-    groupFullPath: z.string().optional(),
   })
   .strict();
 
@@ -40,19 +37,14 @@ const issueSchemaSharedFields = z
     id: z.string(),
     epicId: z.string().optional(),
     projectGid: z.string(),
-    projectGroupId: z.string().optional().nullable(),
     issueType: z.array(z.union([z.literal('Authored'), z.literal('Assigned'), z.literal('NA')])),
   })
   .strict();
 
 export const publicIssueSchemaFields = issueSchemaSharedFields.extend({
-  iid: z.string(),
   title: z.string(),
   webUrl: httpUrlSchema,
   projectFullPath: z.string(),
-  projectName: z.string(),
-  projectGroupId: z.string().optional().nullable(),
-  projectGroupFullPath: z.string().optional().nullable(),
   linkedIssueIds: z.array(z.string()).optional(),
 });
 
@@ -75,7 +67,6 @@ const mergeRequestSchemaSharedFields = z
     id: z.string(),
     issueIds: z.array(z.string()),
     projectGid: z.string(),
-    projectGroupId: z.string().optional().nullable(),
     mrType: z.array(
       z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned'), z.literal('Unrelated')]),
     ),
@@ -86,11 +77,6 @@ export const publicMRSchemaFields = mergeRequestSchemaSharedFields.extend({
   title: z.string(),
   webUrl: httpUrlSchema,
   projectFullPath: z.string(),
-  projectName: z.string(),
-  projectGroupId: z.string().optional().nullable(),
-  projectGroupFullPath: z.string().optional().nullable(),
-  authorUsername: z.string(),
-  reviewerUsernames: z.array(z.string()),
 });
 export const publicNetworkGraphMRSchema = publicMRSchemaFields.extend({
   isPrivate: z.literal(false),

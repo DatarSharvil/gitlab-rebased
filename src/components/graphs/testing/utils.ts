@@ -44,11 +44,9 @@ export function generateMockMergeRequest(
     private: false,
     createdAt: date,
     mergedAt: date,
-    id: `mock-${date}`,
     iid: '1',
     title: 'Mock MR',
     webUrl: 'https://gitlab.com/mock',
-    state: 'merged',
     projectName: 'Mock Project',
     projectFullPath: 'mock/project',
     authorUsername: 'mock-user',
@@ -69,7 +67,6 @@ export function generateMockPrivateMergeRequest(
 ): MergeRequests['privateMergeRequests'][number] {
   return {
     ...mockAggregateStatistics(),
-    mrType: 'Authored',
     mrId: `mock-private-${date}`,
     projectId: '2',
     private: true,
@@ -81,23 +78,16 @@ export function generateMockPrivateMergeRequest(
   };
 }
 
-export function generateMockEpic(
-  createdAt: string,
-  openedIssues: number,
-  closedIssues: number,
-): Epics['publicEpics'][number] {
+export function generateMockEpic(createdAt: string): Epics['publicEpics'][number] {
   return {
     epicTypes: ['Authored'],
     id: Math.random().toString(),
-    iid: Math.random().toString(),
     title: 'Mock Epic',
     webUrl: 'https://gitlab.com/group/epic',
     groupId: 'group-123',
     groupFullPath: 'group/subgroup',
-    groupVisibility: 'public',
     private: false,
     createdAt,
-    updatedAt: null,
     closedAt: null,
     state: 'opened',
     confidential: false,
@@ -112,51 +102,19 @@ export function generateMockEpic(
         numberOfComments: 5,
       },
     ],
-    descendantCounts: {
-      closedEpics: 0,
-      closedIssues: closedIssues,
-      openedEpics: 0,
-      openedIssues: openedIssues,
-    },
-    descendantWeightSum: {
-      closedIssuesTotal: closedIssues * 2,
-      openedIssuesTotal: openedIssues * 2,
-    },
-    healthStatus: {
-      issuesAtRisk: 0,
-      issuesOnTrack: openedIssues,
-      issuesNeedingAttention: 0,
-    },
   };
 }
 
-export function generateMockPrivateEpic(
-  createdAt: string,
-  openedIssues: number,
-  closedIssues: number,
-): Epics['privateEpics'][number] {
+export function generateMockPrivateEpic(createdAt: string): Epics['privateEpics'][number] {
   return {
     epicTypes: ['Authored'],
     id: Math.random().toString(),
     groupId: 'group-123',
     private: true,
     createdAt,
-    updatedAt: null,
     closedAt: null,
     state: 'opened',
-    confidential: false,
     commentCount: 5,
-    descendantCounts: {
-      closedEpics: 0,
-      closedIssues: closedIssues,
-      openedEpics: 0,
-      openedIssues: openedIssues,
-    },
-    descendantWeightSum: {
-      closedIssuesTotal: closedIssues * 2,
-      openedIssuesTotal: openedIssues * 2,
-    },
-    healthStatus: null,
   };
 }
 
@@ -165,19 +123,14 @@ export function generateMockIssue(createdAt: string): Issues['publicIssues'][num
     issueTypes: ['Authored'],
     id: Math.random().toString(),
     iid: Math.random().toString(),
-    issueId: Math.random().toString(),
     title: 'Mock Issue',
     webUrl: 'https://gitlab.com/group/issue',
     projectId: 'project-123',
     projectName: 'Mock Project',
     projectFullPath: 'group/project',
-    projectVisibility: 'public',
-    projectGroupId: 'group-123',
     projectGroupFullPath: 'group/subgroup',
-    projectGroupVisibility: 'public',
     private: false,
     createdAt,
-    updatedAt: null,
     closedAt: null,
     confidential: false,
     weight: 2,
@@ -206,9 +159,7 @@ export function generateMockPrivateIssue(createdAt: string): Issues['privateIssu
     projectId: 'project-123',
     private: true,
     createdAt,
-    updatedAt: null,
     closedAt: null,
-    confidential: false,
     weight: 2,
     state: 'opened',
     hasBlockingIssues: false,

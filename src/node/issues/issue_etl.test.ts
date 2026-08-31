@@ -34,7 +34,6 @@ const anIssue = (overrides: Partial<Issue> = {}): Issue => ({
   title: 'An ordinary issue title',
   webUrl: 'https://gitlab.example.com/open-group/open-project/-/issues/1',
   createdAt: '2026-03-01T00:00:00Z',
-  updatedAt: '2026-03-02T00:00:00Z',
   closedAt: null,
   state: 'opened',
   confidential: false,
@@ -52,11 +51,9 @@ const anIssue = (overrides: Partial<Issue> = {}): Issue => ({
 
 const aPublishedPublicIssue = (): z.infer<typeof publicIssueSchema> => ({
   issueTypes: ['Authored'],
-  issueId: 'gid://gitlab/Issue/100',
   projectId: 'gid://gitlab/Project/1',
   private: false,
   createdAt: '2026-03-01T00:00:00Z',
-  updatedAt: '2026-03-02T00:00:00Z',
   closedAt: null,
   confidential: false,
   weight: null,
@@ -66,18 +63,15 @@ const aPublishedPublicIssue = (): z.infer<typeof publicIssueSchema> => ({
   commentCount: 0,
   milestone: null,
   commentCounts: [],
-  id: 'gid://gitlab/Issue/100',
   iid: '1',
+  projectGroupFullPath: null,
+  assigneeUsernames: [],
+  id: 'gid://gitlab/Issue/100',
   title: 'An ordinary issue title',
   webUrl: 'https://gitlab.example.com/open-group/open-project/-/issues/1',
   projectName: 'Open Project',
   projectFullPath: 'open-group/open-project',
-  projectVisibility: 'public',
-  projectGroupId: null,
-  projectGroupFullPath: null,
-  projectGroupVisibility: null,
   authorUsername: 'author',
-  assigneeUsernames: [],
   labels: [],
   epicId: null,
 });
@@ -103,20 +97,6 @@ describe('publicIssueSchema', () => {
 
   it('rejects a record whose confidential flag is set', () => {
     const result = publicIssueSchema.safeParse({ ...aPublishedPublicIssue(), confidential: true });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects a record whose project is not public', () => {
-    const result = publicIssueSchema.safeParse({ ...aPublishedPublicIssue(), projectVisibility: 'private' });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects a record whose project group is not public', () => {
-    const result = publicIssueSchema.safeParse({
-      ...aPublishedPublicIssue(),
-      projectGroupFullPath: 'closed-group',
-      projectGroupVisibility: 'private',
-    });
     expect(result.success).toBe(false);
   });
 
@@ -154,6 +134,45 @@ describe('IssueETLProcessor.transform', () => {
     expect(publicIssues).toHaveLength(0);
     expect(privateIssues).toHaveLength(1);
     expect(privateIssues[0].issueId).toBe('gid://gitlab/Issue/200');
+  });
+
+  it('redacts an issue whose project is not public, even when the classifier says it is', async () => {
+    // The stubbed classifier answers public for everything, so the raw-facts branch of `transform`
+    // is the only thing that can redact here.
+    const closedProject = anIssue({
+      id: 'gid://gitlab/Issue/300',
+      title: 'An issue in a closed project',
+      project: { ...publicProject, fullPath: 'closed-group/closed-project', visibility: 'private' },
+    });
+
+    const { publicIssues, privateIssues } = await transform([closedProject]);
+
+    expect(publicIssues).toHaveLength(0);
+    expect(privateIssues).toHaveLength(1);
+
+    const published = collectStrings(publicIssues);
+    expect(published).not.toContain('An issue in a closed project');
+    expect(published).not.toContain('closed-group/closed-project');
+  });
+
+  it('redacts an issue whose project group is not public, even when the classifier says it is', async () => {
+    const closedGroup = anIssue({
+      id: 'gid://gitlab/Issue/301',
+      title: 'An issue in a closed group',
+      project: {
+        ...publicProject,
+        group: { id: 'gid://gitlab/Group/2', fullPath: 'closed-group', visibility: 'private' },
+      },
+    });
+
+    const { publicIssues, privateIssues } = await transform([closedGroup]);
+
+    expect(publicIssues).toHaveLength(0);
+    expect(privateIssues).toHaveLength(1);
+
+    const published = collectStrings(publicIssues);
+    expect(published).not.toContain('An issue in a closed group');
+    expect(published).not.toContain('closed-group');
   });
 
   it('leaks no confidential content into the public bucket', async () => {
@@ -311,9 +330,7 @@ describe('privateIssueSchema', () => {
     projectId: 'gid://gitlab/Project/1',
     private: true as const,
     createdAt: '2026-03-01T00:00:00Z',
-    updatedAt: null,
     closedAt: null,
-    confidential: true,
     weight: null,
     state: 'opened',
     hasBlockingIssues: false,

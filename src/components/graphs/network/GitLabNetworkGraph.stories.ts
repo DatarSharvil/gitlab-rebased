@@ -4,6 +4,9 @@ import type { Meta, StoryObj } from '@storybook/vue3';
 import { z } from 'zod';
 import networkGraphData from '../../../../tmp/network_graph.json';
 import {
+  type Epic,
+  type Issue,
+  type MergeRequest,
   networkGraphEpicSchema,
   networkGraphIssueSchema,
   networkGraphMRSchema,
@@ -62,7 +65,6 @@ export const Default: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '1',
         },
         {
           id: '2',
@@ -71,7 +73,6 @@ export const Default: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '2',
         },
       ],
       issues: [
@@ -84,8 +85,6 @@ export const Default: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '1',
           isPrivate: faker.datatype.boolean(),
         },
         {
@@ -98,8 +97,6 @@ export const Default: Story = {
           isPrivate: faker.datatype.boolean(),
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '2',
         },
         {
           id: '3',
@@ -110,8 +107,6 @@ export const Default: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '3',
           isPrivate: faker.datatype.boolean(),
         },
       ],
@@ -124,9 +119,6 @@ export const Default: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          authorUsername: 'michaelangeloio',
-          reviewerUsernames: ['elwyn-gitlab', 'seth-gitlab', 'some-other-user'],
           mrType: ['Reviewed', 'Authored'],
           isPrivate: faker.datatype.boolean(),
         },
@@ -138,10 +130,7 @@ export const Default: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: 'michaelangeloio',
-          reviewerUsernames: ['elwyn-gitlab', 'seth-gitlab', 'some-other-user'],
           mrType: ['Reviewed', 'Authored'],
         },
         {
@@ -152,12 +141,7 @@ export const Default: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          projectGroupId: 'gid://gitlab/Group/1',
-          projectGroupFullPath: 'gitlab-org/gitlab',
-          authorUsername: 'michaelangeloio',
-          reviewerUsernames: ['elwyn-gitlab', 'seth-gitlab', 'some-other-user'],
           mrType: ['Reviewed', 'Authored'],
         },
       ],
@@ -191,7 +175,6 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '1',
         },
         {
           id: '2',
@@ -200,7 +183,6 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '2',
         },
         {
           id: '3',
@@ -209,7 +191,6 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '3',
         },
       ],
       issues: [
@@ -222,8 +203,6 @@ export const Complex: Story = {
           isPrivate: faker.datatype.boolean(),
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '1',
           issueType: ['Authored'],
         },
         {
@@ -236,8 +215,6 @@ export const Complex: Story = {
           issueType: ['Authored'],
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '2',
         },
         {
           id: '3',
@@ -248,8 +225,6 @@ export const Complex: Story = {
           isPrivate: faker.datatype.boolean(),
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '3',
           issueType: ['Authored'],
         },
         {
@@ -260,8 +235,6 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '4',
           issueType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
         },
@@ -273,8 +246,6 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '5',
           issueType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
         },
@@ -288,10 +259,7 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: 'michaelangeloio',
-          reviewerUsernames: ['elwyn-gitlab', 'seth-gitlab', 'some-other-user'],
           mrType: ['Reviewed', 'Authored'],
         },
         {
@@ -302,10 +270,7 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: 'michaelangeloio',
-          reviewerUsernames: ['elwyn-gitlab', 'seth-gitlab', 'some-other-user'],
           mrType: ['Reviewed', 'Authored'],
         },
         {
@@ -316,10 +281,7 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: 'michaelangeloio',
-          reviewerUsernames: ['elwyn-gitlab', 'seth-gitlab', 'some-other-user'],
           mrType: ['Reviewed', 'Authored'],
         },
         {
@@ -330,10 +292,7 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: 'michaelangeloio',
-          reviewerUsernames: ['elwyn-gitlab', 'seth-gitlab', 'some-other-user'],
           mrType: ['Reviewed', 'Authored'],
         },
         {
@@ -344,10 +303,7 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: 'michaelangeloio',
-          reviewerUsernames: ['elwyn-gitlab', 'seth-gitlab', 'some-other-user'],
           mrType: ['Reviewed', 'Authored'],
         },
         {
@@ -358,10 +314,7 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: 'michaelangeloio',
-          reviewerUsernames: ['elwyn-gitlab', 'seth-gitlab', 'some-other-user'],
           mrType: ['Reviewed', 'Authored'],
         },
         {
@@ -372,10 +325,7 @@ export const Complex: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: 'michaelangeloio',
-          reviewerUsernames: ['elwyn-gitlab', 'seth-gitlab', 'some-other-user'],
           mrType: ['Reviewed', 'Authored'],
         },
       ],
@@ -391,16 +341,15 @@ export const UltraComplex: Story = {
   args: {
     isDark: false,
     computedGraphData: computeGraphData({
-      epics: Array.from({ length: numEpics }, (_, i) => ({
+      epics: Array.from({ length: numEpics }, (_, i): Epic => ({
         id: `e${i + 1}`,
         title: faker.company.catchPhrase(),
         webUrl: faker.internet.url(),
         isDirectlyRelatedToUser: true,
         epicType: ['Authored'],
         isPrivate: faker.datatype.boolean(),
-        iid: `${i + 1}`,
       })),
-      issues: Array.from({ length: numIssues }, (_, i) => ({
+      issues: Array.from({ length: numIssues }, (_, i): Issue => ({
         id: `i${i + 1}`,
         title: faker.hacker.phrase(),
         epicId: `e${Math.min(numEpics, Math.ceil(Math.random() ** 2 * numEpics))}`,
@@ -410,11 +359,8 @@ export const UltraComplex: Story = {
         isPrivate: faker.datatype.boolean(),
         projectGid: 'gid://gitlab/Project/1',
         projectFullPath: 'gitlab-org/gitlab',
-        projectName: 'GitLab',
-
-        iid: `${i + 1}`,
       })),
-      mergeRequests: Array.from({ length: numMergeRequests }, (_, i) => {
+      mergeRequests: Array.from({ length: numMergeRequests }, (_, i): MergeRequest => {
         const numLinkedIssues = Math.random() < 0.8 ? 1 : 2;
         return {
           id: `mr${i + 1}`,
@@ -424,12 +370,6 @@ export const UltraComplex: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -454,7 +394,6 @@ export const WithEpicHierarchy: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '1',
         },
         {
           id: '2',
@@ -464,7 +403,6 @@ export const WithEpicHierarchy: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '2',
         },
         {
           id: '3',
@@ -474,7 +412,6 @@ export const WithEpicHierarchy: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '3',
         },
         {
           id: '4',
@@ -484,7 +421,6 @@ export const WithEpicHierarchy: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '1',
         },
       ],
       issues: [
@@ -497,8 +433,6 @@ export const WithEpicHierarchy: Story = {
           isPrivate: faker.datatype.boolean(),
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '1',
           issueType: ['Authored'],
         },
         {
@@ -509,8 +443,6 @@ export const WithEpicHierarchy: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '1',
           issueType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
         },
@@ -522,8 +454,6 @@ export const WithEpicHierarchy: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '1',
           issueType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
         },
@@ -535,8 +465,6 @@ export const WithEpicHierarchy: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '1',
           issueType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
         },
@@ -550,12 +478,7 @@ export const WithEpicHierarchy: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -571,12 +494,7 @@ export const WithEpicHierarchy: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -592,12 +510,7 @@ export const WithEpicHierarchy: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -622,7 +535,6 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '1',
         },
         {
           id: '2',
@@ -631,7 +543,6 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '2',
         },
       ],
       issues: [
@@ -644,8 +555,6 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '1',
           issueType: ['Authored'],
           isPrivate: false,
         },
@@ -658,8 +567,6 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '2',
           issueType: ['Assigned'],
           isPrivate: false,
         },
@@ -672,8 +579,6 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '3',
           issueType: ['Assigned'],
           isPrivate: false,
         },
@@ -686,8 +591,6 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '4',
           issueType: ['Authored'],
           isPrivate: false,
         },
@@ -700,8 +603,6 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '5',
           issueType: ['Authored'],
           isPrivate: false,
         },
@@ -715,12 +616,7 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -736,12 +632,7 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -757,12 +648,7 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -778,12 +664,7 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -799,12 +680,7 @@ export const WithLinkedIssues: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -829,7 +705,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           epicType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
-          iid: '1',
         },
         {
           id: '2',
@@ -839,7 +714,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           isPrivate: faker.datatype.boolean(),
           epicType: ['Assigned'],
-          iid: '2',
         },
         {
           id: '3',
@@ -849,7 +723,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           isPrivate: faker.datatype.boolean(),
           epicType: ['Assigned'],
-          iid: '3',
         },
         {
           id: '4',
@@ -859,7 +732,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           isPrivate: faker.datatype.boolean(),
           epicType: ['Assigned'],
-          iid: '4',
         },
         {
           id: '5',
@@ -869,7 +741,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           isPrivate: faker.datatype.boolean(),
           epicType: ['Assigned'],
-          iid: '5',
         },
       ],
       issues: [
@@ -883,8 +754,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '1',
           isPrivate: false,
         },
         {
@@ -897,8 +766,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '2',
           isPrivate: false,
         },
         {
@@ -911,8 +778,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '3',
           isPrivate: false,
         },
         {
@@ -925,8 +790,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '4',
           isPrivate: false,
         },
         {
@@ -939,8 +802,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '4',
           isPrivate: false,
         },
         {
@@ -953,8 +814,6 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '5',
           isPrivate: false,
         },
       ],
@@ -967,12 +826,7 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -988,12 +842,7 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -1009,12 +858,7 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -1030,12 +874,7 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -1050,12 +889,7 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -1070,12 +904,7 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -1091,12 +920,7 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
           isPrivate: faker.datatype.boolean(),
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -1111,12 +935,7 @@ export const ComplexWithRelationships: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: [
             ...Array.from({ length: Math.floor(Math.random() * 3) + 1 }, () =>
               faker.helpers.arrayElement(['Reviewed', 'Authored']),
@@ -1141,7 +960,6 @@ export const isDirectlyRelatedToUser: Story = {
           isDirectlyRelatedToUser: true,
           isPrivate: faker.datatype.boolean(),
           epicType: ['Authored'],
-          iid: '1',
         },
       ],
       issues: [
@@ -1154,8 +972,6 @@ export const isDirectlyRelatedToUser: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '1',
           isPrivate: faker.datatype.boolean(),
         },
         {
@@ -1167,8 +983,6 @@ export const isDirectlyRelatedToUser: Story = {
           isDirectlyRelatedToUser: false,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
-          iid: '2',
           isPrivate: faker.datatype.boolean(),
         },
       ],
@@ -1181,12 +995,7 @@ export const isDirectlyRelatedToUser: Story = {
           isDirectlyRelatedToUser: true,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
         },
@@ -1198,12 +1007,7 @@ export const isDirectlyRelatedToUser: Story = {
           isDirectlyRelatedToUser: false,
           projectGid: 'gid://gitlab/Project/1',
           projectFullPath: 'gitlab-org/gitlab',
-          projectName: 'GitLab',
 
-          authorUsername: faker.person.fullName(),
-          reviewerUsernames: [
-            ...Array.from({ length: Math.floor(Math.random() * 5) + 1 }, () => faker.person.fullName()),
-          ],
           mrType: ['Authored'],
           isPrivate: faker.datatype.boolean(),
         },

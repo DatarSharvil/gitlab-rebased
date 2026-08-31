@@ -24,13 +24,10 @@ import { getIssueStatistics, issueAggregateStatisticsSchema, issueItemisedStatis
 const baseIssueSchema = z
   .object({
     issueTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
-    issueId: z.string(),
     projectId: z.string(),
     private: z.boolean(),
     createdAt: z.string(),
-    updatedAt: z.string().nullable(),
     closedAt: z.string().nullable(),
-    confidential: z.boolean(),
     weight: z.number().nullable(),
     state: z.string(),
     hasBlockingIssues: z.boolean(),
@@ -43,27 +40,28 @@ export const publicIssueSchema = baseIssueSchema
   .extend({
     private: z.literal(false),
     milestone: z.string().nullable(),
+    // Nothing renders these five. They are read back off disk: `network_graph_etl` needs `iid` to
+    // fetch an issue's merge requests, `confidential` and `projectGroupFullPath` to decide whether
+    // a graph node is private, and `epicId` to draw the epic edge; `user_details_etl` needs
+    // `assigneeUsernames` to seed the collaborator profile fetch.
     confidential: z.literal(false),
-    projectVisibility: z.literal('public'),
-    projectGroupVisibility: z.literal('public').optional().nullable(),
-    id: z.string(),
     iid: z.string(),
+    projectGroupFullPath: z.string().optional().nullable(),
+    epicId: z.string().optional().nullable(),
+    assigneeUsernames: z.array(z.string()),
+    id: z.string(),
     title: z.string(),
     webUrl: httpUrlSchema,
     projectName: z.string(),
     projectFullPath: z.string(),
     projectId: z.string(),
-    projectGroupId: z.string().optional().nullable(),
-    projectGroupFullPath: z.string().optional().nullable(),
     authorUsername: z.string(),
-    assigneeUsernames: z.array(z.string()),
     labels: z.array(z.string()),
-    epicId: z.string().optional().nullable(),
   })
   .strict();
 
 export const privateIssueSchema = baseIssueSchema
-  .extend({ private: z.literal(true), milestone: z.literal(PRIVATE_MILESTONE).nullable() })
+  .extend({ private: z.literal(true), issueId: z.string(), milestone: z.literal(PRIVATE_MILESTONE).nullable() })
   .strict();
 
 export const issuesSchema = z.object({
@@ -205,10 +203,8 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 
       const sharedProperties = {
         issueTypes: issue.issueTypes,
-        issueId: issue.id,
         projectId: project?.id ?? `gid://gitlab/Project/${issue.projectId}`,
         createdAt: issue.createdAt,
-        updatedAt: issue.updatedAt,
         closedAt: issue.closedAt,
         // An instance that cannot answer for a field says nothing about the issue, so these read
         // the same as a genuine absence. `instance_capabilities.json` carries the difference.
@@ -223,7 +219,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
         privateIssues.push({
           ...sharedProperties,
           private: true,
-          confidential: issue.confidential,
+          issueId: issue.id,
           milestone: issue.milestone ? PRIVATE_MILESTONE : null,
         } satisfies z.infer<typeof privateIssueSchema>);
 
@@ -245,22 +241,19 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
         ...sharedProperties,
         ...issueStats.itemised,
         private: isPrivate,
-        confidential: issue.confidential,
         milestone: issue.milestone?.title ?? null,
-        id: issue.id,
+        confidential: issue.confidential,
         iid: issue.iid,
+        projectGroupFullPath: group?.fullPath,
+        epicId: issue.epic?.id,
+        id: issue.id,
         title: issue.title,
         webUrl: issue.webUrl,
         projectName: project.name,
         projectFullPath: project.fullPath,
-        projectVisibility: project.visibility,
-        projectGroupId: group?.id,
-        projectGroupFullPath: group?.fullPath,
-        projectGroupVisibility: group && group.visibility === 'public' ? group.visibility : null,
         authorUsername: issue.author?.username ?? 'unknown',
         assigneeUsernames: issue.assignees?.nodes.map((assignee) => assignee.username) ?? [],
         labels: issue.labels.nodes.map((label) => label.title),
-        epicId: issue.epic?.id,
       });
     }
 

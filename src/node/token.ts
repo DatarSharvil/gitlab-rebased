@@ -27,9 +27,8 @@ const accessLevelProbeSchema = z.object({
 });
 
 /**
- * The same connection shape as `user_fetch.ts`, deliberately: GitLab filters unauthorized nodes
- * after paginating, so narrowing this to `first: 1` returns an empty page for a token that in
- * fact has memberships it cannot read.
+ * Unpaginated deliberately: GitLab filters unauthorized nodes after paginating, so narrowing this
+ * to `first: 1` returns an empty page for a token that in fact has memberships it cannot read.
  */
 const ACCESS_LEVEL_PROBE = `
   query($username: String!) {

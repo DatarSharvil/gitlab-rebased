@@ -29,7 +29,6 @@ import {
 } from './merge_request_statistics';
 
 const basePropertiesSchema = z.object({
-  mrType: z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned')]),
   mrId: z.string(),
   projectId: z.string(),
   private: z.boolean(),
@@ -43,15 +42,16 @@ export const publicMergeRequestSchema = basePropertiesSchema
   .extend({
     private: z.literal(false),
     milestone: z.string().optional().nullable(),
-    id: z.string(),
+    // Nothing renders these three. `network_graph_etl` reads them back off disk: `iid` to fetch a
+    // merge request's related issues, `mrType` to type its graph node, and `projectGroupFullPath`
+    // to decide whether that node is private.
     iid: z.string(),
+    mrType: z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned')]),
+    projectGroupFullPath: z.string().optional().nullable(),
     title: z.string(),
     webUrl: httpUrlSchema,
-    state: z.string(),
     projectName: z.string(),
     projectFullPath: z.string(),
-    projectGroupId: z.string().optional().nullable(),
-    projectGroupFullPath: z.string().optional().nullable(),
     projectId: z.string(),
     diffStats: z.array(
       z.object({
@@ -256,7 +256,6 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
       const mrStats = getMergeRequestStatistics(mr);
       const { isPrivate, reason } = await this.#isMRPrivate(mr);
       const sharedProperties = {
-        mrType: this.queryType.mrType,
         createdAt: mr.createdAt,
         mergedAt: mr.mergedAt,
         mrId: mr.id,
@@ -281,17 +280,16 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
         ...mrStats.aggregate,
         ...mrStats.itemised,
         private: isPrivate,
-        id: mr.id,
         iid: mr.iid,
+        mrType: this.queryType.mrType,
+        projectGroupFullPath: mr.project.group?.fullPath,
         projectId: mr.project.id,
         authorUsername: mr.author.username,
         diffStats: mr.diffStats,
         projectName: mr.project.name,
         projectFullPath: mr.project.fullPath,
-        projectGroupFullPath: mr.project.group?.fullPath,
         title: mr.title,
         webUrl: mr.webUrl,
-        state: mr.state,
         reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
         labels: additionalMRInfo?.labels.nodes.map((label) => label.title),
         milestone: additionalMRInfo?.milestone?.title,

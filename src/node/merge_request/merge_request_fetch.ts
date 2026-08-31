@@ -12,7 +12,6 @@ export const mergeRequestDetailsFragment = gql`
     iid
     title
     webUrl
-    state
     createdAt
     mergedAt
     diffStats {
@@ -163,7 +162,6 @@ export interface MergeRequest {
   iid: string;
   title: string;
   webUrl: string;
-  state: 'merged' | 'closed';
   createdAt: string;
   mergedAt: string | null;
   diffStats: DiffStats[];

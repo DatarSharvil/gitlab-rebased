@@ -62,16 +62,6 @@ export const epicDetailsQuery = gql`
           }
         }
         state
-        descendantCounts {
-          closedEpics
-          closedIssues
-          openedEpics
-          openedIssues
-        }
-        descendantWeightSum {
-          closedIssuesTotal
-          openedIssuesTotal
-        }
         title
         webUrl
         confidential
@@ -79,11 +69,6 @@ export const epicDetailsQuery = gql`
           nodes {
             username
           }
-        }
-        healthStatus {
-          issuesAtRisk
-          issuesOnTrack
-          issuesNeedingAttention
         }
         ancestors {
           nodes {
@@ -182,16 +167,6 @@ export interface Epic {
     username: string;
   };
   state: string;
-  descendantCounts: {
-    closedEpics: number;
-    closedIssues: number;
-    openedEpics: number;
-    openedIssues: number;
-  };
-  descendantWeightSum: {
-    closedIssuesTotal: string;
-    openedIssuesTotal: string;
-  };
   title: string;
   webUrl: string;
   confidential: boolean;
@@ -200,11 +175,6 @@ export interface Epic {
       username: string;
     }[];
   };
-  healthStatus: {
-    issuesAtRisk: number;
-    issuesOnTrack: number;
-    issuesNeedingAttention: number;
-  } | null;
   labels?: {
     nodes: {
       title: string;

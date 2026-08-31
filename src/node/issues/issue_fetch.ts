@@ -21,7 +21,6 @@ const issueQuery = (operationName: string, subjectFilter: string, capabilities: 
         title
         webUrl
         createdAt
-        updatedAt
         closedAt
         state
         confidential
@@ -150,7 +149,6 @@ export interface Issue {
   title: string;
   webUrl: string;
   createdAt: string;
-  updatedAt: string | null;
   closedAt: string | null;
   state: string;
   confidential: boolean;

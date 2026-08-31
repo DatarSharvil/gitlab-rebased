@@ -16,22 +16,12 @@ class TestableUserETLProcessor extends UserETLProcessor {
 
 const aUser = (overrides: Partial<GitLabUserDetails['user']> = {}): GitLabUserDetails => ({
   user: {
-    id: 'gid://gitlab/User/1',
     username: 'test-user',
     name: 'Test User',
-    publicEmail: '',
-    state: 'active',
     avatarUrl: '/uploads/-/system/user/avatar/1/avatar.png',
     webUrl: 'https://gitlab.example.com/test-user',
     createdAt: '2020-06-02T11:04:00Z',
-    bot: false,
-    location: '',
     bio: '',
-    jobTitle: '',
-    organization: '',
-    status: { emoji: '', message: '', messageHtml: '' },
-    pronouns: '',
-    projectMemberships: { nodes: [] },
     ...overrides,
   },
 });

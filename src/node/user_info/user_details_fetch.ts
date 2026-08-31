@@ -9,7 +9,6 @@ export const userDetailsQuery = `
         createdAt
         starredProjects {
           nodes {
-            id
             name
             fullPath
             visibility
@@ -22,7 +21,6 @@ export const userDetailsQuery = `
         }
         username
         groupCount
-        webPath
         jobTitle
         organization
       }
@@ -40,7 +38,6 @@ export const userDetailsSchema = z.object({
         starredProjects: z.object({
           nodes: z.array(
             z.object({
-              id: z.string(),
               name: z.string(),
               fullPath: z.string(),
               visibility: z.string(),
@@ -56,7 +53,6 @@ export const userDetailsSchema = z.object({
         }),
         username: z.string(),
         groupCount: z.number(),
-        webPath: z.string(),
         jobTitle: z.string().nullable(),
         organization: z.string().nullable(),
       }),

@@ -55,9 +55,20 @@ export const gitLabNetworkSchema = z.object({
   mergeRequests: z.array(networkGraphMRSchema),
 });
 
-type EpicMapItem = z.infer<typeof publicEpicSchemaFields> & { confidential: boolean };
-type IssueMapItem = z.infer<typeof publicIssueSchemaFields> & { confidential: boolean };
-type MRMapItem = z.infer<typeof publicMRSchemaFields>;
+// The working state is not the published record: these carry the facts the classification and the
+// follow-up queries need, none of which the graph emits.
+type EpicMapItem = z.infer<typeof publicEpicSchemaFields> & {
+  confidential: boolean;
+  groupId: string | undefined;
+};
+type IssueMapItem = z.infer<typeof publicIssueSchemaFields> & {
+  confidential: boolean;
+  iid: string;
+  projectGroupFullPath: string | null | undefined;
+};
+type MRMapItem = z.infer<typeof publicMRSchemaFields> & {
+  projectGroupFullPath: string | null | undefined;
+};
 export interface MRRelatedIssues {
   mr: z.infer<typeof publicMergeRequestSchema>;
   mrType: ('Reviewed' | 'Authored' | 'Assigned')[];
@@ -131,22 +142,18 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 
   #saveRelatedMRIssues(relatedIssuesInfo: RelatedIssuesInfo) {
     for (const mr of relatedIssuesInfo.mrsWithRelatedIssues) {
-      const mrMapItem = this.#mergeRequestMap.get(mr.mr.id);
+      const mrMapItem = this.#mergeRequestMap.get(mr.mr.mrId);
       if (!mrMapItem) {
-        this.#mergeRequestMap.set(mr.mr.id, {
+        this.#mergeRequestMap.set(mr.mr.mrId, {
           isDirectlyRelatedToUser: true,
           // GID format
-          id: mr.mr.id,
+          id: mr.mr.mrId,
           title: mr.mr.title,
           issueIds: mr.issues.map(issueNodeGid),
           webUrl: mr.mr.webUrl,
           projectGid: mr.projectGid,
           projectFullPath: mr.mr.projectFullPath,
-          projectName: mr.mr.projectName,
-          projectGroupId: mr.mr.projectGroupId,
           projectGroupFullPath: mr.mr.projectGroupFullPath,
-          authorUsername: mr.mr.authorUsername,
-          reviewerUsernames: mr.mr.reviewerUsernames,
           mrType: mr.mrType,
         } satisfies MRMapItem);
         continue;
@@ -156,7 +163,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
         uniqueIssueIds.add(issueNodeGid(issue));
       }
       mrMapItem.issueIds = Array.from(uniqueIssueIds);
-      this.#mergeRequestMap.set(mr.mr.id, mrMapItem);
+      this.#mergeRequestMap.set(mr.mr.mrId, mrMapItem);
     }
   }
 
@@ -186,9 +193,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     };
     const uniqueMRMap = new Map<string, MRMapInfo>();
     for (const mr of [...reviewedMRData, ...authoredMRData, ...assignedMRData]) {
-      const mrMapItem = uniqueMRMap.get(mr.id);
+      const mrMapItem = uniqueMRMap.get(mr.mrId);
       if (!mrMapItem) {
-        uniqueMRMap.set(mr.id, { mr, mrType: [mr.mrType] });
+        uniqueMRMap.set(mr.mrId, { mr, mrType: [mr.mrType] });
         continue;
       }
       if (!mrMapItem.mrType.includes(mr.mrType)) {
@@ -228,7 +235,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
         issueCount += issues.length;
         projectCount.add(projectGid);
         projectGidsToFullPaths.set(projectGid, mr.projectFullPath);
-        this.logger.info(`Found ${issues.length} related issues for MR ${mr.id}`);
+        this.logger.info(`Found ${issues.length} related issues for MR ${mr.mrId}`);
       }),
     );
 
@@ -256,11 +263,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
             webUrl: issue.webUrl,
             projectGid: projectIssueEpicResult.project.id,
             projectFullPath: projectIssueEpicResult.project.fullPath,
-            projectName: projectIssueEpicResult.project.name,
             epicId: issue.epic?.id,
             confidential: issue.confidential,
             isDirectlyRelatedToUser: true,
-            projectGroupId: projectIssueEpicResult.project.group?.id,
             projectGroupFullPath: projectIssueEpicResult.project.group?.fullPath,
             linkedIssueIds: [],
             issueType: ['NA'],
@@ -381,12 +386,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
           title: epicNode.title,
           webUrl: epicNode.webUrl,
           groupId: epicNode.group.id,
-          groupFullPath: epicNode.group.fullPath,
           confidential: epicNode.confidential,
           // If this epic has a parent (next item in ancestors array), set the parentId
           parentId: allEpics[allEpics.indexOf(epicNode) + 1]?.id,
           epicType: ['NA'],
-          iid: epicNode.iid,
         });
         for (const issue of epicNode.issues.nodes) {
           epicIssuesMap.set(issue.id, {
@@ -472,12 +475,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
             webUrl: issue.webUrl,
             linkedIssueIds: [],
             projectGroupFullPath: group?.fullPath,
-            projectGroupId: group?.groupId,
             epicId: issueInfo.epicId,
             isDirectlyRelatedToUser: false,
             projectGid: handleProjectGid(issueInfo.projectId)[0],
             projectFullPath: issueInfo.fullPath,
-            projectName: project.fullPath,
             confidential: issue.confidential,
             iid: issueInfo.iid,
             issueType: ['NA'],
@@ -493,12 +494,8 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
               isDirectlyRelatedToUser: false,
               projectGid: handleProjectGid(mr.project.id)[0],
               projectFullPath: mr.project.fullPath,
-              projectName: mr.project.name,
               projectGroupFullPath: mr.project.group?.fullPath,
-              projectGroupId: mr.project.group?.id,
               issueIds: [issue.id],
-              authorUsername: mr.author.username,
-              reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
               mrType: ['Unrelated'],
             });
           }
@@ -571,8 +568,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
           linkedIssueIds: [],
           projectGid: issue.projectId,
           projectFullPath: issue.projectFullPath,
-          projectName: issue.projectName,
-          projectGroupId: issue.projectGroupId,
           projectGroupFullPath: issue.projectGroupFullPath,
           issueType: issue.issueTypes || ['NA'],
         });
@@ -599,10 +594,8 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
           webUrl: epic.webUrl,
           parentId: epic.ancestors?.[0]?.id,
           groupId: epic.groupId,
-          groupFullPath: epic.groupFullPath,
           epicType: epic.epicTypes || ['NA'],
           confidential: epic.confidential,
-          iid: epic.iid,
         });
       }
     }
@@ -673,7 +666,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
         epics.push({
           id: epic.id,
           isDirectlyRelatedToUser: epic.isDirectlyRelatedToUser,
-          groupId: epic.groupId,
           parentId: epic.parentId,
           isPrivate: true,
           epicType: ['NA'],
@@ -682,14 +674,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
         epics.push({
           id: epic.id,
           isDirectlyRelatedToUser: epic.isDirectlyRelatedToUser,
-          groupId: epic.groupId,
           parentId: epic.parentId,
           isPrivate: false,
           epicType: epic.epicType,
           title: epic.title,
           webUrl: epic.webUrl,
-          groupFullPath: epic.groupFullPath,
-          iid: epic.iid,
         } satisfies z.infer<typeof publicNetworkGraphEpicSchema>);
       }
     }
@@ -709,7 +698,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
           projectGid: issue.projectGid,
           issueType: issue.issueType,
           epicId: issue.epicId,
-          projectGroupId: issue.projectGroupId,
         } satisfies z.infer<typeof privateNetworkGraphIssueSchema>);
       } else {
         issues.push({
@@ -719,14 +707,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
           projectGid: issue.projectGid,
           issueType: issue.issueType,
           epicId: issue.epicId,
-          projectGroupId: issue.projectGroupId,
           linkedIssueIds: issue.linkedIssueIds,
           title: issue.title,
           webUrl: issue.webUrl,
           projectFullPath: issue.projectFullPath,
-          projectName: issue.projectName,
-          projectGroupFullPath: issue.projectGroupFullPath,
-          iid: issue.iid,
         } satisfies z.infer<typeof publicNetworkGraphIssueSchema>);
       }
     }
@@ -746,7 +730,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
           projectGid: mr.projectGid,
           issueIds: mr.issueIds,
           mrType: mr.mrType,
-          projectGroupId: mr.projectGroupId,
         } satisfies z.infer<typeof privateNetWorkGraphMRSchema>);
       } else {
         mrs.push({
@@ -755,15 +738,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
           isDirectlyRelatedToUser: mr.isDirectlyRelatedToUser,
           projectGid: mr.projectGid,
           issueIds: mr.issueIds,
-          authorUsername: mr.authorUsername,
-          reviewerUsernames: mr.reviewerUsernames,
           mrType: mr.mrType,
-          projectGroupId: mr.projectGroupId,
           title: mr.title,
           webUrl: mr.webUrl,
           projectFullPath: mr.projectFullPath,
-          projectGroupFullPath: mr.projectGroupFullPath,
-          projectName: mr.projectName,
         } satisfies z.infer<typeof publicNetworkGraphMRSchema>);
       }
     }

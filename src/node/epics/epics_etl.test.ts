@@ -29,13 +29,10 @@ const anEpic = (overrides: Partial<Epic> = {}): Epic => ({
   closedAt: null,
   author: { username: 'author' },
   state: 'opened',
-  descendantCounts: { closedEpics: 0, closedIssues: 0, openedEpics: 0, openedIssues: 0 },
-  descendantWeightSum: { closedIssuesTotal: '0', openedIssuesTotal: '0' },
   title: 'An ordinary epic title',
   webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/1',
   confidential: false,
   participants: { nodes: [] },
-  healthStatus: null,
   labels: { nodes: [] },
   notes: { nodes: [] },
   ancestors: { nodes: [] },
@@ -49,23 +46,17 @@ const aPublishedPublicEpic = (): z.infer<typeof publicEpicSchema> => ({
   groupId: 'gid://gitlab/Group/1',
   private: false,
   createdAt: '2026-03-01T00:00:00Z',
-  updatedAt: '2026-03-02T00:00:00Z',
   closedAt: null,
   state: 'opened',
   confidential: false,
   commentCount: 0,
   commentCounts: [],
-  descendantCounts: { closedEpics: 0, closedIssues: 0, openedEpics: 0, openedIssues: 0 },
-  descendantWeightSum: { closedIssuesTotal: 0, openedIssuesTotal: 0 },
-  healthStatus: null,
-  iid: '1',
+  ancestors: [],
+  participantUsernames: [],
   title: 'An ordinary epic title',
   webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/1',
   groupFullPath: 'open-group',
-  groupVisibility: 'public',
   authorUsername: 'author',
-  participantUsernames: [],
-  ancestors: [],
   labels: [],
 });
 
@@ -90,10 +81,6 @@ describe('publicEpicSchema', () => {
 
   it('rejects a record whose confidential flag is set', () => {
     expect(publicEpicSchema.safeParse({ ...aPublishedPublicEpic(), confidential: true }).success).toBe(false);
-  });
-
-  it('rejects a record whose group is not public', () => {
-    expect(publicEpicSchema.safeParse({ ...aPublishedPublicEpic(), groupVisibility: 'private' }).success).toBe(false);
   });
 
   it('rejects a record the classifier marked private', () => {
@@ -142,6 +129,25 @@ describe('EpicETLProcessor.transform', () => {
 
     const published = collectStrings(publicEpics);
     expect(published).not.toContain('A confidential epic title');
+  });
+
+  it('redacts an epic whose group is not public, even when the classifier says it is', async () => {
+    // The stubbed classifier answers public for everything, so the raw-facts branch of `transform`
+    // is the only thing that can redact here.
+    const closedGroup = anEpic({
+      id: 'gid://gitlab/Epic/300',
+      title: 'An epic in a closed group',
+      group: { id: 'gid://gitlab/Group/2', fullPath: 'closed-group', visibility: 'private' },
+    });
+
+    const { publicEpics, privateEpics } = await transform([closedGroup]);
+
+    expect(publicEpics).toHaveLength(0);
+    expect(privateEpics).toHaveLength(1);
+
+    const published = collectStrings(publicEpics);
+    expect(published).not.toContain('An epic in a closed group');
+    expect(published).not.toContain('closed-group');
   });
 
   it('keeps ancestor epic titles and URLs out of published output', async () => {
@@ -229,14 +235,9 @@ describe('privateEpicSchema', () => {
     groupId: 'gid://gitlab/Group/1',
     private: true as const,
     createdAt: '2026-03-01T00:00:00Z',
-    updatedAt: null,
     closedAt: null,
     state: 'opened',
-    confidential: true,
     commentCount: 0,
-    descendantCounts: { closedEpics: 0, closedIssues: 0, openedEpics: 0, openedIssues: 0 },
-    descendantWeightSum: { closedIssuesTotal: 0, openedIssuesTotal: 0 },
-    healthStatus: null,
   });
 
   it('accepts the shape the processor builds', () => {
