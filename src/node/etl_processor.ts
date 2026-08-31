@@ -7,6 +7,15 @@ import type { GroupInfoClient } from './groups/group_info_client';
 import type { Logger } from './logger';
 import type { ProjectInfoClient } from './projects/project_info_client';
 
+export interface ETLProcessorOptions {
+  client: GitLabApiClient;
+  logger: Logger;
+  config: ETLConfig;
+  saveToDisk?: boolean;
+  projectInfoClient: ProjectInfoClient;
+  groupInfoClient: GroupInfoClient;
+}
+
 export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unknown> {
   protected readonly client: GitLabApiClient;
   protected readonly logger: Logger;
@@ -14,21 +23,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
   protected readonly saveToDisk: boolean;
   protected readonly projectInfoClient: ProjectInfoClient;
   protected readonly groupInfoClient: GroupInfoClient;
-  constructor({
-    client,
-    logger,
-    config,
-    saveToDisk = true,
-    projectInfoClient,
-    groupInfoClient,
-  }: {
-    client: GitLabApiClient;
-    logger: Logger;
-    config: ETLConfig;
-    saveToDisk?: boolean;
-    projectInfoClient: ProjectInfoClient;
-    groupInfoClient: GroupInfoClient;
-  }) {
+  constructor({ client, logger, config, saveToDisk = true, projectInfoClient, groupInfoClient }: ETLProcessorOptions) {
     this.client = client;
     this.logger = logger;
     this.config = config;

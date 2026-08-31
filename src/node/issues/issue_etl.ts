@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { ETLProcessor } from '../etl_processor';
+import type { InstanceCapabilities } from '../capabilities/capabilities_etl';
+import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
 import { loggableRef } from '../logger';
 import type { ProjectInfoClient } from '../projects/project_info_client';
@@ -75,6 +76,13 @@ export type IssueWithType = Issue & {
 };
 
 export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typeof issuesSchema>> {
+  readonly #capabilities: InstanceCapabilities;
+
+  constructor(options: ETLProcessorOptions & { capabilities: InstanceCapabilities }) {
+    super(options);
+    this.#capabilities = options.capabilities;
+  }
+
   protected getProcessorName(): string {
     return 'issues';
   }
@@ -105,7 +113,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   }
 
   async #fetchIssues(type: 'Authored' | 'Assigned') {
-    const query = type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery;
+    const query = (type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery)(this.#capabilities);
 
     const { year } = this.config;
     const startDate = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0)).toISOString();
@@ -202,9 +210,11 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
         createdAt: issue.createdAt,
         updatedAt: issue.updatedAt,
         closedAt: issue.closedAt,
-        weight: issue.weight,
+        // An instance that cannot answer for a field says nothing about the issue, so these read
+        // the same as a genuine absence. `instance_capabilities.json` carries the difference.
+        weight: issue.weight ?? null,
         state: issue.state,
-        hasBlockingIssues: issue.blockedByIssues.nodes.length > 0,
+        hasBlockingIssues: (issue.blockedByIssues?.nodes.length ?? 0) > 0,
         hasEpic: !!issue.epic,
         ...issueStats.aggregate,
       };

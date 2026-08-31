@@ -1,4 +1,5 @@
 import { vi } from 'vitest';
+import { EVERY_CAPABILITY, type InstanceCapabilities } from '../capabilities/capabilities_etl';
 import { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import { GroupInfoClient } from '../groups/group_info_client';
@@ -32,6 +33,7 @@ export interface ETLDependencies {
   saveToDisk: false;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
+  capabilities: InstanceCapabilities;
 }
 
 export const permissiveDependencies = (overrides: Partial<ETLConfig> = {}): ETLDependencies => {
@@ -55,7 +57,15 @@ export const permissiveDependencies = (overrides: Partial<ETLConfig> = {}): ETLD
     reason: 'stubbed public in tests',
   });
 
-  return { client, logger, config, saveToDisk: false, projectInfoClient, groupInfoClient };
+  return {
+    client,
+    logger,
+    config,
+    saveToDisk: false,
+    projectInfoClient,
+    groupInfoClient,
+    capabilities: EVERY_CAPABILITY,
+  };
 };
 
 export const collectStrings = (value: unknown): string[] => {

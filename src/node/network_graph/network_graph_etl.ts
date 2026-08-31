@@ -16,8 +16,9 @@ import {
 } from '../../shared/GitLabNetworkSchema';
 import { ASSIGNED_MRS_FILENAME } from '../assigned_merge_requests/assigned_mrs_etl';
 import { AUTHORED_MRS_FILENAME } from '../authored_merge_requests/authored_mrs_etl';
+import type { InstanceCapabilities } from '../capabilities/capabilities_etl';
 import { type epicsSchema as epicsProcessorSchema, isEpicPrivate } from '../epics/epics_etl';
-import { ETLProcessor } from '../etl_processor';
+import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfo } from '../groups/group_info';
 import { isIssuePrivate, type issuesSchema as issuesProcessorSchema } from '../issues/issue_etl';
 import {
@@ -74,6 +75,13 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
   z.infer<typeof gitLabNetworkSchema>,
   z.infer<typeof gitLabNetworkSchema>
 > {
+  readonly #capabilities: InstanceCapabilities;
+
+  constructor(options: ETLProcessorOptions & { capabilities: InstanceCapabilities }) {
+    super(options);
+    this.#capabilities = options.capabilities;
+  }
+
   #epicMap: Map<string, EpicMapItem> = new Map();
   #issueMap: Map<string, IssueMapItem> = new Map();
   #mergeRequestMap: Map<string, MRMapItem> = new Map();
@@ -316,10 +324,13 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 
     await Promise.all(
       batches.map(async ({ projectGID, projectFullPath, issueBatch }) => {
-        const data = await this.client.fetchGql<ProjectIssueEpicResponse>(projectIssueEpicQueryString, {
-          projectFullPath,
-          iids: issueBatch.map((issue) => issue.iid.toString()),
-        } satisfies ProjectIssueEpicQuery);
+        const data = await this.client.fetchGql<ProjectIssueEpicResponse>(
+          projectIssueEpicQueryString(this.#capabilities),
+          {
+            projectFullPath,
+            iids: issueBatch.map((issue) => issue.iid.toString()),
+          } satisfies ProjectIssueEpicQuery,
+        );
         this.logger.info(`Fetched ${issueBatch.length} issues for project ${projectGID}`);
         projectIssueEpicResults.push(data);
         issueCount += issueBatch.length;

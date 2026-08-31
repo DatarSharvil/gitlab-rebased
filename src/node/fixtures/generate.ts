@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Command } from 'commander';
 import type { z } from 'zod';
+import { instanceCapabilitiesSchema } from '../capabilities/capabilities_etl';
 import { parseYear, saveToDotEnv } from '../config';
 import { epicsSchema } from '../epics/epics_etl';
 import { issuesSchema } from '../issues/issue_etl';
@@ -17,6 +18,7 @@ const DEFAULT_SEED = 20261201;
 const DEFAULT_USERNAME = 'rebased-demo';
 
 const SCHEMAS: { [Name in keyof FixtureBundle]: z.ZodType<FixtureBundle[Name]> } = {
+  instance_capabilities: instanceCapabilitiesSchema,
   user_info: userInfoSchema,
   epics: epicsSchema,
   issues: issuesSchema,

@@ -2,6 +2,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { analyzeDocument, ClientError, type GraphQLResponse } from 'graphql-request';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { EVERY_CAPABILITY, type InstanceCapabilities, NO_CAPABILITY } from './capabilities/capabilities_etl';
 import { ApiRequestError, type Connection, GitLabApiClient, type GitLabTransport, withResponseStatus } from './client';
 import { errorChain, Logger } from './logger';
 import { collectStrings } from './testing/etl_harness';
@@ -34,6 +35,9 @@ const queryModulePaths = (dir = 'src/node'): string[] =>
     }
     return /(_fetch|queries\/[a-z_]+)\.ts$/.test(path) ? [path] : [];
   });
+
+// A floor rather than an equality, so adding a document does not fail this and hiding one does.
+const EVERY_DOCUMENT_THE_CLI_CAN_SEND = 33;
 
 describe('request concurrency', () => {
   it(`never has more than ${GitLabApiClient.CONCURRENCY} requests in flight`, async () => {
@@ -359,23 +363,40 @@ describe('request labels', () => {
 
   // The fallback above is why an anonymous document costs a diagnostic rather than breaking a run,
   // which is how four of them went unnoticed.
-  it('has a name to report for every document the CLI can send', async () => {
-    const documents = queryModulePaths();
+  it('has a name to report for every document the CLI can send, on either edition', async () => {
     const anonymous: string[] = [];
+    let checked = 0;
 
-    for (const path of documents) {
+    const isDocument = (value: unknown): value is string =>
+      typeof value === 'string' && /\b(query|mutation)\s*[\w(]/.test(value);
+
+    // A capability-gated document is a function of what the instance answers, so both editions
+    // have to be built and checked. Reading only the string exports would skip them in silence.
+    const documentsFrom = (value: unknown): string[] => {
+      if (isDocument(value)) {
+        return [value];
+      }
+      if (typeof value !== 'function' || value.length !== 1) {
+        return [];
+      }
+      return [EVERY_CAPABILITY, NO_CAPABILITY]
+        .map((capabilities) => (value as (given: InstanceCapabilities) => unknown)(capabilities))
+        .filter(isDocument);
+    };
+
+    for (const path of queryModulePaths()) {
       const module: Record<string, unknown> = await import(resolve(path));
       for (const [name, value] of Object.entries(module)) {
-        if (typeof value !== 'string' || !/\b(query|mutation)\s*[\w(]/.test(value)) {
-          continue;
-        }
-        if (analyzeDocument(value).operationName === undefined) {
-          anonymous.push(`${path} ${name}`);
+        for (const document of documentsFrom(value)) {
+          checked++;
+          if (analyzeDocument(document).operationName === undefined) {
+            anonymous.push(`${path} ${name}`);
+          }
         }
       }
     }
 
-    expect(documents.length).toBeGreaterThan(0);
+    expect(checked).toBeGreaterThanOrEqual(EVERY_DOCUMENT_THE_CLI_CAN_SEND);
     expect(anonymous).toEqual([]);
   });
 });
