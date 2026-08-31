@@ -2,6 +2,7 @@ import { faker } from '@faker-js/faker';
 import type { Meta, StoryObj } from '@storybook/vue3';
 import { z } from 'zod';
 import networkGraphData from '../../../../tmp/network_graph.json';
+import { EVERY_CAPABILITY } from '../../../shared/capabilities';
 import {
   networkGraphEpicSchema,
   networkGraphIssueSchema,
@@ -67,6 +68,7 @@ const randomIssueType = () => {
 export const Default: Story = {
   args: {
     gitlabYear: '2024',
+    capabilities: EVERY_CAPABILITY,
     epics: Array.from({ length: numEpics }, (_, i) => ({
       id: `e${i + 1}`,
       title: faker.company.catchPhrase(),
@@ -126,5 +128,6 @@ export const FromNetworkGraphJson: Story = {
     issues: z.array(networkGraphIssueSchema).parse(networkGraphData.issues),
     mergeRequests: z.array(networkGraphMRSchema).parse(networkGraphData.mergeRequests),
     gitlabYear: '2024',
+    capabilities: EVERY_CAPABILITY,
   },
 };

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import MS from 'vue-multiselect';
+import type { InstanceCapabilities } from '../../../../shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '../../../../shared/GitLabNetworkSchema';
 import 'vue-multiselect/dist/vue-multiselect.css';
 import * as Graph from '../graph';
@@ -11,6 +12,7 @@ import SpecificFilters from './SpecificFilters.vue';
 
 interface Props {
   epics: Epic[];
+  capabilities: InstanceCapabilities;
   issues: Issue[];
   mergeRequests: MergeRequest[];
   computedGraphData: Graph.GraphData;
@@ -226,7 +228,7 @@ const handleIssueChange = (event: Event) => {
     </div>
 
     <!-- Epic Filter -->
-    <div class="flex items-center">
+    <div v-if="capabilities.epics" class="flex items-center">
       <div class="relative flex items-center">
         <input
           :id="'epic-filter'"
@@ -289,6 +291,7 @@ const handleIssueChange = (event: Event) => {
         :epics="epics"
         :issues="issues"
         :merge-requests="mergeRequests"
+        :capabilities="capabilities"
         @update:filters="handleSpecificFiltersUpdate"
       />
     </div>

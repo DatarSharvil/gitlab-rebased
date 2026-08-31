@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3';
 import type { z } from 'zod';
 import userDetails from '../../../tmp/user_details.json';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import { EVERY_CAPABILITY } from '../../shared/capabilities';
 import GitLabSocialNetwork from './GitLabSocialNetwork.vue';
 import {
   generateMockEpic,
@@ -55,6 +56,7 @@ export const Default: Story = {
       publicMergeRequests: [],
       privateMergeRequests: [],
     },
+    capabilities: EVERY_CAPABILITY,
     userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
 };
@@ -79,6 +81,7 @@ export const MergeRequestsOnly: Story = {
       publicIssues: [],
       privateIssues: [],
     },
+    capabilities: EVERY_CAPABILITY,
     userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
   play: async ({ canvasElement }) => {
@@ -110,6 +113,7 @@ export const TopAuthors: Story = {
       publicMergeRequests: [],
       privateMergeRequests: [],
     },
+    capabilities: EVERY_CAPABILITY,
     userDetails: userDetails as unknown as z.infer<typeof userDetailsOutputSchema>,
   },
   play: async ({ canvasElement }) => {

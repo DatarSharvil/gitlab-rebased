@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
+import type { InstanceCapabilities } from '../shared/capabilities';
 import { useDarkModeStore } from './stores/darkMode';
 
 const isVisible = ref(true);
@@ -27,6 +28,7 @@ const isDark = computed(() => darkModeStore.isDark);
 
 const props = defineProps<{
   year: string;
+  capabilities: InstanceCapabilities;
 }>();
 </script>
 
@@ -60,7 +62,7 @@ const props = defineProps<{
                 <div class="tooltip-content" :class="{ dark: isDark, mobile: isMobile }">
                   <p>This graph visualizes how your work connects to other GitLab items.</p>
                   <ul>
-                    <li>• Purple nodes are epics</li>
+                    <li v-if="capabilities.epics">• Purple nodes are epics</li>
                     <li>• Blue nodes are issues</li>
                     <li>• Green nodes are merge requests</li>
                   </ul>

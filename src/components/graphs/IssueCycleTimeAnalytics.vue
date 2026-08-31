@@ -5,6 +5,8 @@ import VAC from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
+import type { InstanceCapabilities } from '../../shared/capabilities';
+import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
 import UserTitle from '../UserTitle.vue';
@@ -24,7 +26,10 @@ const props = defineProps<{
   currentUser: string;
   issues: Issues;
   epics: Epics;
+  capabilities: InstanceCapabilities;
 }>();
+
+const epicsUnavailable = computed(() => itemType.value === 'epics' && !props.capabilities.epics);
 
 const itemType = ref<'issues' | 'epics'>('issues');
 const includePrivate = ref(false);
@@ -343,12 +348,13 @@ const shortestCycleTimeItem = computed(() => {
       </div>
     </div>
 
-    <div class="h-[400px]">
+    <CapabilityNotice v-if="epicsUnavailable" capability="epics" class="h-[400px]" />
+    <div v-else class="h-[400px]">
       <VueApexCharts height="100%" :options="chartOptions" :series="seriesData" />
     </div>
 
     <!-- Selected Item Details -->
-    <div v-if="selectedItem" class="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-6">
+    <div v-if="selectedItem && !epicsUnavailable" class="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-6">
       <div class="flex justify-between items-center mb-4">
         <h3 class="text-lg font-semibold text-neutral-900 dark:text-white">
           {{ selectedItem.type === 'individual' ? 'Item Details' : '7-day Average Details' }}
@@ -418,7 +424,7 @@ const shortestCycleTimeItem = computed(() => {
               </div>
             </div>
 
-            <div v-if="selectedItem.data.metadata.hasEpic !== undefined">
+            <div v-if="capabilities.epics && selectedItem.data.metadata.hasEpic !== undefined">
               <div class="text-neutral-500 dark:text-neutral-400">Epic</div>
               <div class="text-neutral-900 dark:text-neutral-200">
                 {{ selectedItem.data.metadata.hasEpic ? 'Yes' : 'No' }}
@@ -525,12 +531,12 @@ const shortestCycleTimeItem = computed(() => {
       </template>
     </div>
 
-    <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-4 flex flex-col gap-2">
+    <div v-if="!epicsUnavailable" class="text-sm text-neutral-600 dark:text-neutral-400 mt-4 flex flex-col gap-2">
       <p>
         This chart shows the cycle time (time from creation to closure) for {{ itemType }}. Each point represents an
         individual item, while the line shows the 7-day moving average.
       </p>
-      <p>
+      <p v-if="shortestCycleTimeItem">
         The shortest cycle time was
         <span class="font-bold">
           {{
@@ -550,7 +556,7 @@ const shortestCycleTimeItem = computed(() => {
         </a>
         <span v-else>{{ shortestCycleTimeItem?.metadata.title }}</span>
       </p>
-      <p>
+      <p v-if="longestCycleTimeItem">
         The longest cycle time was
         <span class="font-bold"> {{ longestCycleTime.toFixed(1) }} {{ timeUnit }} </span>
         for

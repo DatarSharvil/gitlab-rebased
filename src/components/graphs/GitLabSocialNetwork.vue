@@ -8,6 +8,8 @@ import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import type { InstanceCapabilities } from '../../shared/capabilities';
+import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import UserAvatar from '../UserAvatar.vue';
 import UserProfileTooltip from '../UserProfileTooltip.vue';
@@ -41,9 +43,12 @@ interface Props {
   currentUser: string;
   instanceUrl: string;
   userDetails: z.infer<typeof userDetailsOutputSchema>;
+  capabilities: InstanceCapabilities;
 }
 
 const props = defineProps<Props>();
+
+const epicsUnavailable = computed(() => selectedDimension.value === 'epics' && !props.capabilities.epics);
 
 interface UserData {
   bio: string | null;
@@ -433,7 +438,9 @@ const groupedInteractions = computed(() => {
     <div class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
       <div class="overflow-x-auto mt-2">
         <div class="min-w-[300px] sm:min-w-[500px] lg:min-w-[600px] min-h-[200px] sm:min-h-[250px]">
+          <CapabilityNotice v-if="epicsUnavailable" capability="epics" />
           <VueApexCharts
+            v-else
             type="bar"
             :height="isMobile ? '350' : '400'"
             :options="barChartOptions"
@@ -474,7 +481,7 @@ const groupedInteractions = computed(() => {
     </div>
 
     <!-- New collapsible list section -->
-    <div class="mt-8 space-y-4">
+    <div v-if="!epicsUnavailable" class="mt-8 space-y-4">
       <details class="group">
         <summary
           class="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-4 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"

@@ -1,5 +1,6 @@
 ---
 import type { z } from 'zod';
+import capabilities from '../../tmp/instance_capabilities.json';
 import networkGraphData from '../../tmp/network_graph.json';
 import GitLabNetworkGraphFilters from '../components/graphs/network/GitLabNetworkGraphFilters.vue';
 import NavBar from '../components/NavBar.astro';
@@ -18,6 +19,7 @@ type NetworkGraphData = z.infer<typeof networkGraphInputSchema>;
           client:only="vue"
           mergeRequests={(networkGraphData as NetworkGraphData).mergeRequests}
           epics={(networkGraphData as NetworkGraphData).epics}
+          capabilities={capabilities}
           issues={(networkGraphData as NetworkGraphData).issues}
           gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
         />

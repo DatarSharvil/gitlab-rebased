@@ -1,4 +1,5 @@
 import { faker } from '@faker-js/faker';
+import type { InstanceCapabilities } from '../../shared/capabilities';
 
 export type FixtureGroup = {
   gid: string;
@@ -18,6 +19,7 @@ export type FixtureWorld = {
   year: number;
   username: string;
   instanceUrl: string;
+  capabilities: InstanceCapabilities;
   collaborators: string[];
   projects: FixtureProject[];
 };
@@ -26,6 +28,7 @@ export type WorldOptions = {
   year: number;
   username: string;
   instanceUrl: string;
+  capabilities: InstanceCapabilities;
   seed: number;
 };
 
@@ -64,7 +67,7 @@ const MILESTONES = ['17.6', '17.7', '17.8', '17.9', '18.0'];
 
 const COLLABORATOR_COUNT = 24;
 
-export const buildWorld = ({ year, username, instanceUrl, seed }: WorldOptions): FixtureWorld => {
+export const buildWorld = ({ year, username, instanceUrl, capabilities, seed }: WorldOptions): FixtureWorld => {
   faker.seed(seed);
 
   const groups: FixtureGroup[] = GROUP_PATHS.map((fullPath, index) => ({
@@ -97,7 +100,7 @@ export const buildWorld = ({ year, username, instanceUrl, seed }: WorldOptions):
     }
   }
 
-  return { year, username, instanceUrl, collaborators: [...collaborators], projects };
+  return { year, username, instanceUrl, capabilities, collaborators: [...collaborators], projects };
 };
 
 export const pickProject = (world: FixtureWorld): FixtureProject => faker.helpers.arrayElement(world.projects);

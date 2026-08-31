@@ -14,8 +14,10 @@ import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userInfoSchema } from '../../node/user_info/user_etl';
+import type { InstanceCapabilities } from '../../shared/capabilities';
 import { activeDayCount, daysInYear } from '../../utils/activityDays';
 import { mean, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
+import CapabilityNotice from '../CapabilityNotice.vue';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
@@ -29,6 +31,7 @@ const props = defineProps<{
   epics: Epics;
   userInfo: UserInfo;
   gitlabYear: string;
+  capabilities: InstanceCapabilities;
 }>();
 
 const swiperRef = ref<SwiperType | null>(null);
@@ -908,9 +911,10 @@ const extensionToLanguage: Record<string, string> = {
                 <div class="text-5xl md:text-6xl font-bold text-white count-up" :data-target="totalIssues">0</div>
                 <p class="text-white/70 mt-2">Issues</p>
               </div>
-              <div class="bg-white/10 backdrop-blur rounded-xl p-6">
-                <div class="text-5xl md:text-6xl font-bold text-white count-up" :data-target="totalEpics">0</div>
-                <p class="text-white/70 mt-2">Epics</p>
+              <div class="bg-white/10 backdrop-blur rounded-xl p-6 flex flex-col justify-center">
+                <CapabilityNotice v-if="!capabilities.epics" capability="epics" tone="inverse" />
+                <div v-else class="text-5xl md:text-6xl font-bold text-white count-up" :data-target="totalEpics">0</div>
+                <p v-if="capabilities.epics" class="text-white/70 mt-2">Epics</p>
               </div>
             </div>
             <p class="animate-in mt-8 text-white/60 text-lg">Planning and tracking the big picture! 🎯</p>

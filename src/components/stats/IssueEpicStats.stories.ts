@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3';
+import { EVERY_CAPABILITY, NO_CAPABILITY } from '../../shared/capabilities';
 import {
   generateMockEpic,
   generateMockIssue,
@@ -59,6 +60,7 @@ export const Default: Story = {
     },
     instanceUrl: 'https://gitlab.com',
     currentUser: 'michaelangeloio',
+    capabilities: EVERY_CAPABILITY,
   },
 };
 
@@ -80,5 +82,22 @@ export const FilteredByWeight: Story = {
   args: {
     filterType: 'milestone',
     ...Default.args,
+  },
+};
+
+// An instance that answers for none of it. The epic panel and both figures say so rather than
+// counting to zero; there is no fixture-driven build that renders this.
+export const WithoutInstanceCapabilities: Story = {
+  args: {
+    ...Default.args,
+    capabilities: NO_CAPABILITY,
+  },
+};
+
+export const WithoutInstanceCapabilitiesShowingEpics: Story = {
+  args: {
+    ...Default.args,
+    selectedItemType: 'epics',
+    capabilities: NO_CAPABILITY,
   },
 };
