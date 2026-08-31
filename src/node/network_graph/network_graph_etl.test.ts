@@ -24,7 +24,6 @@ const aPrivateIssueNode = () => ({
   issueType: ['NA' as const],
   epicId: undefined,
   projectGroupId: null,
-  linkedIssueIds: [],
 });
 
 const aPrivateEpicNode = () => ({
@@ -53,12 +52,14 @@ describe('private network graph nodes', () => {
     expect(privateNetWorkGraphMRSchema.safeParse(aPrivateMRNode()).success).toBe(true);
   });
 
-  it('reject an issue node carrying a title, URL or project path', () => {
+  it('reject an issue node carrying a title, URL, project path or linked issue ids', () => {
     for (const content of [
       { title: 'A confidential issue title' },
       { webUrl: 'https://gitlab.example.com/closed-group/closed-project/-/issues/1' },
       { projectFullPath: 'closed-group/closed-project' },
       { projectName: 'Closed Project' },
+      { linkedIssueIds: ['gid://gitlab/Issue/101'] },
+      { linkedIssueIds: [] },
     ]) {
       const result = privateNetworkGraphIssueSchema.safeParse({ ...aPrivateIssueNode(), ...content });
       expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
@@ -144,6 +145,7 @@ const aPublicIssueNode = (webUrl: string) => ({
   webUrl,
   projectFullPath: 'open-group/open-project',
   projectName: 'Open Project',
+  linkedIssueIds: ['gid://gitlab/Issue/101'],
 });
 
 const aPublicEpicNode = (webUrl: string) => ({

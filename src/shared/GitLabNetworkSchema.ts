@@ -42,7 +42,6 @@ const issueSchemaSharedFields = z
     projectGid: z.string(),
     projectGroupId: z.string().optional().nullable(),
     issueType: z.array(z.union([z.literal('Authored'), z.literal('Assigned'), z.literal('NA')])),
-    linkedIssueIds: z.array(z.string()).optional(),
   })
   .strict();
 
@@ -54,6 +53,7 @@ export const publicIssueSchemaFields = issueSchemaSharedFields.extend({
   projectName: z.string(),
   projectGroupId: z.string().optional().nullable(),
   projectGroupFullPath: z.string().optional().nullable(),
+  linkedIssueIds: z.array(z.string()).optional(),
 });
 
 export const publicNetworkGraphIssueSchema = publicIssueSchemaFields.extend({

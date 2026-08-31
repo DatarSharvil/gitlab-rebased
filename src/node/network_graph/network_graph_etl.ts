@@ -37,12 +37,17 @@ import {
 import type { IssueToMRsResponse } from './queries/issue_to_mrs';
 import { type IssueToMRsQuery, query as issueToMRsQuery } from './queries/issue_to_mrs';
 import {
+  type LinkedIssuesQuery,
+  type LinkedIssuesResponse,
+  query as linkedIssuesQueryString,
+} from './queries/linked_issues';
+import {
   type ProjectIssueEpicQuery,
   type ProjectIssueEpicResponse,
   query as projectIssueEpicQueryString,
 } from './queries/project_issue_epic';
 import type { GitLabRelatedIssue, GitLabRelatedIssuesAPIResponse } from './queries/related_issues_fetch';
-import { groupRelatedIssuesByProject, issueNodeGid } from './related_issue_grouping';
+import { groupRelatedIssuesByProject, issueNodeGid, linkedIssueIdsFromWorkItems } from './related_issue_grouping';
 
 export const gitLabNetworkSchema = z.object({
   epics: z.array(networkGraphEpicSchema),
@@ -106,6 +111,8 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     await this.#addAuthoredAndAssignedIssuesAndEpics();
 
     await this.#getMRsForIssues(issuesFromEpics);
+
+    await this.#addLinkedIssues();
 
     // Add authored/assigned issues and epics
 
@@ -500,6 +507,37 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     );
   }
 
+  // Runs once #issueMap is complete: an edge is only drawn to an issue the graph already holds,
+  // so a link is resolved against the final map rather than as each issue arrives.
+  async #addLinkedIssues() {
+    const issues = Array.from(this.#issueMap.values());
+    this.logger.info(`Fetching linked issues for ${issues.length} issues`);
+
+    let linksSeen = 0;
+    let linksKept = 0;
+
+    await Promise.all(
+      issues.map(async (issueMapItem) => {
+        const { project } = await this.client.fetchGql<LinkedIssuesResponse>(linkedIssuesQueryString, {
+          fullPath: issueMapItem.projectFullPath,
+          iid: issueMapItem.iid,
+        } satisfies LinkedIssuesQuery);
+
+        const nodes = project?.issue?.linkedWorkItems.nodes ?? [];
+        issueMapItem.linkedIssueIds = linkedIssueIdsFromWorkItems(nodes, issueMapItem.id, (issueGid) =>
+          this.#issueMap.has(issueGid),
+        );
+
+        linksSeen += nodes.length;
+        linksKept += issueMapItem.linkedIssueIds.length;
+      }),
+    );
+
+    // A filter that matches nothing looks exactly like an account with no linked issues, which is
+    // how this field stayed empty for two seasons. The counts tell the two apart in the job log.
+    this.logger.info(`Kept ${linksKept} of ${linksSeen} linked work items as issue-to-issue edges`);
+  }
+
   async #addAuthoredAndAssignedIssuesAndEpics() {
     // Read the issues.json and epics.json files
     const issuesData = JSON.parse(await readFile(`${this.config.outputPath}/issues.json`, 'utf-8')) as z.infer<
@@ -672,7 +710,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
           issueType: issue.issueType,
           epicId: issue.epicId,
           projectGroupId: issue.projectGroupId,
-          linkedIssueIds: issue.linkedIssueIds,
         } satisfies z.infer<typeof privateNetworkGraphIssueSchema>);
       } else {
         issues.push({

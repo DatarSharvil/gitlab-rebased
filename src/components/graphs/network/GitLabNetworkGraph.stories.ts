@@ -647,7 +647,7 @@ export const WithLinkedIssues: Story = {
           projectName: 'GitLab',
           iid: '1',
           issueType: ['Authored'],
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
         {
           id: '2',
@@ -661,7 +661,7 @@ export const WithLinkedIssues: Story = {
           projectName: 'GitLab',
           iid: '2',
           issueType: ['Assigned'],
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
         {
           id: '3',
@@ -675,7 +675,7 @@ export const WithLinkedIssues: Story = {
           projectName: 'GitLab',
           iid: '3',
           issueType: ['Assigned'],
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
         {
           id: '4',
@@ -689,7 +689,7 @@ export const WithLinkedIssues: Story = {
           projectName: 'GitLab',
           iid: '4',
           issueType: ['Authored'],
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
         {
           id: '5',
@@ -703,7 +703,7 @@ export const WithLinkedIssues: Story = {
           projectName: 'GitLab',
           iid: '5',
           issueType: ['Authored'],
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
       ],
       mergeRequests: [
@@ -885,7 +885,7 @@ export const ComplexWithRelationships: Story = {
           projectFullPath: 'gitlab-org/gitlab',
           projectName: 'GitLab',
           iid: '1',
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
         {
           id: '2',
@@ -899,7 +899,7 @@ export const ComplexWithRelationships: Story = {
           projectFullPath: 'gitlab-org/gitlab',
           projectName: 'GitLab',
           iid: '2',
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
         {
           id: '3',
@@ -913,7 +913,7 @@ export const ComplexWithRelationships: Story = {
           projectFullPath: 'gitlab-org/gitlab',
           projectName: 'GitLab',
           iid: '3',
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
         {
           id: '4',
@@ -927,7 +927,7 @@ export const ComplexWithRelationships: Story = {
           projectFullPath: 'gitlab-org/gitlab',
           projectName: 'GitLab',
           iid: '4',
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
         {
           id: '5',
@@ -941,7 +941,7 @@ export const ComplexWithRelationships: Story = {
           projectFullPath: 'gitlab-org/gitlab',
           projectName: 'GitLab',
           iid: '4',
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
         {
           id: '6',
@@ -955,7 +955,7 @@ export const ComplexWithRelationships: Story = {
           projectFullPath: 'gitlab-org/gitlab',
           projectName: 'GitLab',
           iid: '5',
-          isPrivate: faker.datatype.boolean(),
+          isPrivate: false,
         },
       ],
       mergeRequests: [
