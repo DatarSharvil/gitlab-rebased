@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -129,5 +129,143 @@ describe('a processor whose fetch fails part-way through', () => {
     await build({ failAfter: Number.POSITIVE_INFINITY }).process(undefined);
 
     expect(await readdir(outputPath)).toEqual(['counted_records.json']);
+  });
+});
+
+const injection = '<img src=x onerror=alert(1)>';
+
+// The schema refuses an opener, so it passes only if the strip ran before validate(). Move the
+// strip after validate() — into load(), where it would emit bytes no schema has seen — and this
+// whole describe block goes red on validation rather than on the assertion.
+const labelsSchema = z.object({ labels: z.array(z.object({ text: z.string().regex(/^[^<]*$/) })) });
+
+class LabelProcessor extends ETLProcessor<string[], z.infer<typeof labelsSchema>> {
+  constructor(
+    dependencies: ConstructorParameters<typeof ETLProcessor>[0],
+    private readonly texts: string[],
+  ) {
+    super(dependencies);
+  }
+
+  protected getProcessorName(): string {
+    return 'labels';
+  }
+
+  protected getSchema(): z.ZodObject {
+    return labelsSchema;
+  }
+
+  protected async extract(): Promise<string[]> {
+    return this.texts;
+  }
+
+  protected async transform(texts: string[]): Promise<z.infer<typeof labelsSchema>> {
+    return { labels: texts.map((text) => ({ text })) };
+  }
+}
+
+class CapturingLogger extends Logger {
+  readonly warnings: string[] = [];
+
+  override info(): void {}
+  override success(): void {}
+  override error(): void {}
+  override debug(): void {}
+  override safe(): void {}
+  override pastel(): void {}
+
+  override warning(message: string): void {
+    this.warnings.push(message);
+  }
+}
+
+describe('a processor handed a value a third party chose', () => {
+  let outputPath: string;
+  let logger: CapturingLogger;
+
+  const build = (texts: string[]) => {
+    logger = new CapturingLogger();
+    const config: ETLConfig = {
+      token: 'test-token',
+      instanceUrl: 'https://gitlab.example.com',
+      username: 'test-user',
+      year: 2026,
+      outputPath,
+      projectPath: 'test-group/test-project',
+    };
+    const client = new GitLabApiClient('test-token', config.instanceUrl, logger, {
+      gql: () => Promise.reject(new Error('no GraphQL call expected')),
+      rest: () => Promise.reject(new Error('no REST call expected')),
+    });
+
+    return new LabelProcessor(
+      {
+        client,
+        logger,
+        config,
+        saveToDisk: true,
+        projectInfoClient: new ProjectInfoClient(client, logger, config),
+        groupInfoClient: new GroupInfoClient(client, logger, config),
+      },
+      texts,
+    );
+  };
+
+  beforeEach(async () => {
+    outputPath = await mkdtemp(path.join(tmpdir(), 'rebased-etl-'));
+  });
+
+  afterEach(async () => {
+    await rm(outputPath, { recursive: true, force: true });
+  });
+
+  const writtenFile = () => readFile(path.join(outputPath, 'labels.json'), 'utf-8');
+
+  it('writes no opener to disk', async () => {
+    await build([injection]).process(undefined);
+
+    expect(await writtenFile()).not.toContain('<');
+  });
+
+  it('returns the same value it wrote, so an in-memory consumer sees the stripped copy too', async () => {
+    const returned = await build([injection]).process(undefined);
+
+    expect(JSON.parse(await writtenFile())).toEqual(returned);
+  });
+
+  it('keeps the rest of the label, because a fork owner cannot edit a third party’s text', async () => {
+    const returned = await build([`Vec<T> support`]).process(undefined);
+
+    expect(returned.labels[0].text).toBe('VecT> support');
+  });
+
+  it('says which processor and which field, once', async () => {
+    await build([injection, injection]).process(undefined);
+
+    expect(logger.warnings).toHaveLength(1);
+    expect(logger.warnings[0]).toContain('labels');
+    expect(logger.warnings[0]).toContain('labels[].text');
+  });
+
+  it('does not put the value it removed into the log', async () => {
+    await build([injection]).process(undefined);
+
+    expect(logger.warnings.join('\n')).not.toContain('onerror');
+    expect(logger.warnings.join('\n')).not.toContain('img src=x');
+  });
+
+  it('stays silent on a dataset that carries none', async () => {
+    await build(['An ordinary label']).process(undefined);
+
+    expect(logger.warnings).toEqual([]);
+  });
+
+  // A Date has no own enumerable keys, so the walk rebuilds it as {}. The schema is what makes that
+  // safe: it refuses the result, before load() writes anything, exactly as it refuses the Date.
+  it('refuses a value the schema cannot describe, and writes nothing', async () => {
+    const processor = build([new Date('2026-01-02T03:04:05Z') as unknown as string]);
+
+    await expect(processor.process(undefined)).rejects.toThrow(/Failed to process labels/);
+    expect(await readdir(outputPath)).toEqual([]);
   });
 });
