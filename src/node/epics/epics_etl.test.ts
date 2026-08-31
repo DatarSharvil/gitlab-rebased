@@ -30,7 +30,6 @@ const anEpic = (overrides: Partial<Epic> = {}): Epic => ({
   title: 'An ordinary epic title',
   webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/1',
   confidential: false,
-  description: 'An ordinary epic description',
   participants: { nodes: [] },
   healthStatus: null,
   labels: { nodes: [] },
@@ -57,7 +56,6 @@ const aPublishedPublicEpic = (): z.infer<typeof publicEpicSchema> => ({
   healthStatus: null,
   iid: '1',
   title: 'An ordinary epic title',
-  description: 'An ordinary epic description',
   webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/1',
   groupFullPath: 'open-group',
   groupVisibility: 'public',
@@ -121,7 +119,6 @@ describe('EpicETLProcessor.transform', () => {
     const confidential = anEpic({
       id: 'gid://gitlab/Epic/200',
       title: 'A confidential epic title',
-      description: 'A confidential epic description',
       confidential: true,
     });
 
@@ -132,7 +129,6 @@ describe('EpicETLProcessor.transform', () => {
 
     const published = collectStrings(publicEpics);
     expect(published).not.toContain('A confidential epic title');
-    expect(published).not.toContain('A confidential epic description');
   });
 
   it('keeps ancestor epic titles and URLs out of published output', async () => {

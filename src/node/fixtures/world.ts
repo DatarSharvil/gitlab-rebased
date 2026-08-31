@@ -118,9 +118,6 @@ export const filePath = (): string =>
 
 export const title = (): string => faker.git.commitMessage();
 
-export const description = (): string | null =>
-  faker.datatype.boolean({ probability: 0.7 }) ? faker.hacker.phrase() : null;
-
 const isWeekend = (date: Date): boolean => date.getUTCDay() === 0 || date.getUTCDay() === 6;
 
 /**
