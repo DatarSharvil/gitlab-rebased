@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Epic, Issue, MergeRequest } from '../../../shared/GitLabNetworkSchema';
-import { computeGraphData } from './graph';
+import { computeGraphData, type GraphData } from './graph';
 
-const publicIssue = (id: string, linkedIssueIds: string[] = []): Issue => ({
+const publicIssue = (id: string, linkedIssueIds: string[] = [], epicId?: string): Issue => ({
   isPrivate: false,
   isDirectlyRelatedToUser: true,
   id,
+  epicId,
   title: `Issue ${id}`,
   webUrl: `https://gitlab.example.com/open-group/open-project/-/issues/${id}`,
   projectGid: 'gid://gitlab/Project/1',
@@ -20,6 +21,28 @@ const privateIssue = (id: string): Issue => ({
   id,
   projectGid: 'gid://gitlab/Project/1',
   issueType: ['NA'],
+});
+
+const publicEpic = (id: string, parentId?: string): Epic => ({
+  isPrivate: false,
+  isDirectlyRelatedToUser: true,
+  id,
+  parentId,
+  title: `Epic ${id}`,
+  webUrl: `https://gitlab.example.com/groups/open-group/-/epics/${id}`,
+  epicType: ['NA'],
+});
+
+const publicMergeRequest = (id: string, issueIds: string[]): MergeRequest => ({
+  isPrivate: false,
+  isDirectlyRelatedToUser: true,
+  id,
+  issueIds,
+  title: `Merge request ${id}`,
+  webUrl: `https://gitlab.example.com/open-group/open-project/-/merge_requests/${id}`,
+  projectGid: 'gid://gitlab/Project/1',
+  projectFullPath: 'open-group/open-project',
+  mrType: ['Authored'],
 });
 
 const issueLinks = (issues: Issue[]): string[] =>
@@ -62,5 +85,27 @@ describe('computeGraphData linked issue edges', () => {
       'issue-1 issue-2',
       'issue-1 issue-3',
     ]);
+  });
+});
+
+const edgesNamingAbsentNodes = ({ nodes, edges }: GraphData) =>
+  Object.values(edges).filter((edge) => !(edge.source in nodes) || !(edge.target in nodes));
+
+const edgeKinds = ({ edges }: GraphData) =>
+  [...new Set(Object.values(edges).map((edge) => `${edge.source.split('-')[0]}->${edge.target.split('-')[0]}`))].sort();
+
+describe('computeGraphData edge endpoints', () => {
+  // v-network-graph discards an edge naming an absent node, so a dangling one is invisible on the
+  // page; graph.ts walks the same edges with no such filter and reads a depth off the phantom.
+  it('names no node absent from the graph', () => {
+    const graph = computeGraphData({
+      epics: [publicEpic('1'), publicEpic('2', '1')],
+      issues: [publicIssue('10', ['11'], '2'), publicIssue('11', ['10']), privateIssue('12')],
+      mergeRequests: [publicMergeRequest('20', ['10', '11'])],
+    });
+
+    expect(edgesNamingAbsentNodes(graph)).toEqual([]);
+    // Every producer in computeGraphData is reached, so the assertion above cannot pass vacuously.
+    expect(edgeKinds(graph)).toEqual(['epic->epic', 'epic->issue', 'issue->issue', 'issue->mr']);
   });
 });
