@@ -322,6 +322,25 @@ describe('MergeRequestETLProcessor.transform', () => {
     }
   });
 
+  // The redacted branch is built by spreading a shared object, and TypeScript runs no
+  // excess-property check through a spread. A key the redacted schema does not declare
+  // reaches this record with `compile:cli` green, and its `satisfies` cannot see it.
+  it('produces redacted output the redacted schema accepts', async () => {
+    const dependencies = permissiveDependencies();
+    vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
+      projectPublic: false,
+      mrsPublic: false,
+      issuesPublic: false,
+    });
+
+    const { privateMergeRequests } = await transform([aMergeRequest()], dependencies);
+
+    expect(privateMergeRequests).toHaveLength(1);
+    for (const mergeRequest of privateMergeRequests) {
+      expect(privateMergeRequestSchema.safeParse(mergeRequest).success).toBe(true);
+    }
+  });
+
   it('asks the API which notes are internal', () => {
     expect(mergeRequestNotesQuery).toMatch(/\binternal\b/);
   });
