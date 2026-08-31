@@ -253,20 +253,8 @@ describe('IssueETLProcessor.transform', () => {
       confidential: true,
       notes: {
         nodes: [
-          {
-            id: 'gid://gitlab/Note/1',
-            internal: false,
-            author: { username: 'a-colleague' },
-            body: '',
-            createdAt: '2026-03-01T00:00:00Z',
-          },
-          {
-            id: 'gid://gitlab/Note/2',
-            internal: false,
-            author: { username: 'another-colleague' },
-            body: '',
-            createdAt: '2026-03-01T00:00:00Z',
-          },
+          { internal: false, author: { username: 'a-colleague' } },
+          { internal: false, author: { username: 'another-colleague' } },
         ],
       },
     });
@@ -282,20 +270,8 @@ describe('IssueETLProcessor.transform', () => {
     const discussed = anIssue({
       notes: {
         nodes: [
-          {
-            id: 'gid://gitlab/Note/1',
-            internal: false,
-            author: { username: 'a-public-commenter' },
-            body: '',
-            createdAt: '2026-03-01T00:00:00Z',
-          },
-          {
-            id: 'gid://gitlab/Note/2',
-            internal: true,
-            author: { username: 'a-member' },
-            body: '',
-            createdAt: '2026-03-01T00:00:00Z',
-          },
+          { internal: false, author: { username: 'a-public-commenter' } },
+          { internal: true, author: { username: 'a-member' } },
         ],
       },
     });
