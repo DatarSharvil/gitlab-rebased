@@ -22,8 +22,10 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <
 
 - `-t, --token`: GitLab API token (defaults to GITLAB_TOKEN environment variable)
 - `-y, --year`: Four-digit year to fetch stats for (defaults to current year)
-- `-i, --instance`: GitLab instance URL (defaults to https://gitlab.com)
-- `-o, --output`: Output path for stats JSON (defaults to "tmp")
+- `-i, --instanceUrl`: GitLab instance to report on — GitLab.com, GitLab Dedicated, or self-managed
+  on any edition and tier (defaults to https://gitlab.com). The pipeline passes the instance it runs
+  on, so a fork needs no variable for this.
+- `-o, --outputPath`: Output path for stats JSON (defaults to "tmp")
 
 ### Token Requirements
 
@@ -50,7 +52,6 @@ The tool generates JSON files in the specified output directory:
 - GraphQL for API queries
 - Commander.js for CLI interface
 - Zod for data validation
-- P-Queue for request rate limiting
 
 ### Architecture
 
