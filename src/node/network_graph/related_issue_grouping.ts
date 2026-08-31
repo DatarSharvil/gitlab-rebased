@@ -26,3 +26,35 @@ export const groupRelatedIssuesByProject = (
 };
 
 export const issueNodeGid = (issue: Pick<GitLabRelatedIssue, 'id'>): string => `gid://gitlab/Issue/${issue.id}`;
+
+// linkedWorkItems returns gid://gitlab/WorkItem/N while the graph keys issues by gid://gitlab/Issue/N.
+// An issue work item shares its id with the issue, so only the type segment differs.
+export const workItemGidToIssueGid = (workItemGid: string): string | undefined => {
+  const match = /^gid:\/\/gitlab\/WorkItem\/(\d+)$/.exec(workItemGid);
+  return match ? `gid://gitlab/Issue/${match[1]}` : undefined;
+};
+
+export interface LinkedWorkItemNode {
+  linkType: string;
+  workItem: { id: string; workItemType: { name: string } };
+}
+
+export const linkedIssueIdsFromWorkItems = (
+  nodes: LinkedWorkItemNode[],
+  selfIssueGid: string,
+  isIssueInGraph: (issueGid: string) => boolean,
+): string[] => {
+  const linkedIssueIds = new Set<string>();
+
+  for (const node of nodes) {
+    if (node.linkType !== 'relates_to' || node.workItem.workItemType.name !== 'Issue') {
+      continue;
+    }
+    const issueGid = workItemGidToIssueGid(node.workItem.id);
+    if (issueGid && issueGid !== selfIssueGid && isIssueInGraph(issueGid)) {
+      linkedIssueIds.add(issueGid);
+    }
+  }
+
+  return Array.from(linkedIssueIds);
+};

@@ -84,6 +84,8 @@ export const computeGraphData = ({
     }
   }
 
+  const drawnIssueLinks = new Set<string>();
+
   for (const issue of issues) {
     const nodeData = {
       type: 'issue',
@@ -100,14 +102,20 @@ export const computeGraphData = ({
       source: `epic-${issue.epicId}`,
       target: `issue-${issue.id}`,
     };
-    if (issue.linkedIssueIds) {
+    if (!issue.isPrivate && issue.linkedIssueIds) {
       for (const linkedIssueId of issue.linkedIssueIds) {
-        if (linkedIssueId > issue.id) {
-          edges[`edge-${edgeId++}`] = {
-            source: `issue-${issue.id}`,
-            target: `issue-${linkedIssueId}`,
-          };
+        // A private issue publishes no links, so a public-to-private pair is carried by one side
+        // only. Keying on the pair draws it once either way; comparing the ids would drop it.
+        // Comparing them also refused a self-link, which the pair key does not, so it is refused here.
+        const pairKey = [issue.id, linkedIssueId].sort().join('\u0000');
+        if (linkedIssueId === issue.id || drawnIssueLinks.has(pairKey)) {
+          continue;
         }
+        drawnIssueLinks.add(pairKey);
+        edges[`edge-${edgeId++}`] = {
+          source: `issue-${issue.id}`,
+          target: `issue-${linkedIssueId}`,
+        };
       }
     }
   }

@@ -68,3 +68,59 @@ describe('buildFixtures', () => {
     expect(issues.publicIssues.filter((issue) => issue.hasBlockingIssues).length).toBeGreaterThan(0);
   });
 });
+// Built here rather than read from tmp/, which unit-tests runs too early to have (#76).
+const graphIssues = aFixtureBundle().network_graph.issues;
+
+describe('generated network graph issues', () => {
+  it('gives no private issue a linkedIssueIds key at all', () => {
+    const privateIssues = graphIssues.filter((issue) => issue.isPrivate);
+
+    expect(privateIssues.length).toBeGreaterThan(0);
+    expect(privateIssues.filter((issue) => 'linkedIssueIds' in issue)).toEqual([]);
+  });
+
+  // Without this the generator could stop writing links and every gate would stay green,
+  // leaving the demo corpus silently free of the edges the graph exists to draw.
+  it('links some public issues, so the corpus exercises the edge the graph draws', () => {
+    const linked = graphIssues.filter((issue) => !issue.isPrivate && (issue.linkedIssueIds?.length ?? 0) > 0);
+
+    expect(linked.length).toBeGreaterThan(0);
+  });
+
+  it('never points a link at an issue outside the graph, or at itself', () => {
+    const ids = new Set(graphIssues.map((issue) => issue.id));
+
+    for (const issue of graphIssues) {
+      for (const linkedId of 'linkedIssueIds' in issue ? (issue.linkedIssueIds ?? []) : []) {
+        expect(ids.has(linkedId), `${linkedId} is not a node in the graph`).toBe(true);
+        expect(linkedId).not.toBe(issue.id);
+      }
+    }
+  });
+
+  // A relates_to link is reported from both ends, so the generator must mirror it; a link to a
+  // private issue is the exception, because a private issue publishes no links to mirror it with.
+  it('mirrors a link between two public issues, and does not for a private one', () => {
+    const byId = new Map(graphIssues.map((issue) => [issue.id, issue]));
+    let mirrored = 0;
+    let toPrivate = 0;
+
+    for (const issue of graphIssues) {
+      for (const linkedId of 'linkedIssueIds' in issue ? (issue.linkedIssueIds ?? []) : []) {
+        const target = byId.get(linkedId);
+        if (target?.isPrivate) {
+          toPrivate++;
+          continue;
+        }
+        expect(
+          target && 'linkedIssueIds' in target && target.linkedIssueIds?.includes(issue.id),
+          `${linkedId} does not link back to ${issue.id}`,
+        ).toBe(true);
+        mirrored++;
+      }
+    }
+
+    expect(mirrored).toBeGreaterThan(0);
+    expect(toPrivate).toBeGreaterThan(0);
+  });
+});

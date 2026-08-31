@@ -414,7 +414,6 @@ const buildNetworkGraph = (
       id: issue.issueId,
       projectGid: issue.projectId,
       issueType: issue.issueTypes,
-      linkedIssueIds: [],
     })),
   ];
 
@@ -468,6 +467,29 @@ const buildNetworkGraph = (
       projectName: project.name,
       projectGroupFullPath: project.group.fullPath,
     });
+  }
+
+  // The API reports a relates_to link from both ends, so a public pair is symmetric here too;
+  // a link to a private issue survives on the public side alone, which the graph must still draw.
+  const publicGraphIssues = graphIssues.filter((issue) => !issue.isPrivate);
+  const linkedIssueIdsById = new Map<string, Set<string>>(publicGraphIssues.map((issue) => [issue.id, new Set()]));
+  const privateIssueIds = graphIssues.filter((issue) => issue.isPrivate).map((issue) => issue.id);
+
+  for (const issue of publicGraphIssues) {
+    for (const other of faker.helpers.arrayElements(
+      publicGraphIssues.filter((candidate) => candidate.id !== issue.id),
+      faker.number.int({ min: 0, max: 2 }),
+    )) {
+      linkedIssueIdsById.get(issue.id)?.add(other.id);
+      linkedIssueIdsById.get(other.id)?.add(issue.id);
+    }
+    for (const privateId of faker.helpers.arrayElements(privateIssueIds, faker.number.int({ min: 0, max: 1 }))) {
+      linkedIssueIdsById.get(issue.id)?.add(privateId);
+    }
+  }
+
+  for (const issue of publicGraphIssues) {
+    issue.linkedIssueIds = Array.from(linkedIssueIdsById.get(issue.id) ?? []).sort();
   }
 
   return { epics: graphEpics, issues: graphIssues, mergeRequests: graphMergeRequests };
