@@ -145,6 +145,27 @@ describe('fetchGroupDetails', () => {
     expect(logger.errors.join('\n')).not.toMatch(/internal-group-name/);
   });
 
+  // A root-level failure produces one issue with an empty path, so a bare field list would log a
+  // dangling colon and say nothing at all about a response that is not a group.
+  it.each([
+    ['an array', [], 'array'],
+    ['a JSON string', 'unauthorized', 'string'],
+    ['null', null, 'null'],
+    ['a number', 42, 'number'],
+  ])('says what it got when the response is %s, not a group', async (_label, response, expected) => {
+    const { groupInfoClient, logger } = clientFor(response);
+
+    await expect(groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath')).resolves.toBeUndefined();
+    expect(logger.errors.join('\n')).toMatch(new RegExp(`not an object, but ${expected}`));
+  });
+
+  it('does not echo a response that is a bare string', async () => {
+    const { groupInfoClient, logger } = clientFor('token 5f4dcc3b5aa765d61d8327deb882cf99 rejected');
+
+    await expect(groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath')).resolves.toBeUndefined();
+    expect(logger.errors.join('\n')).not.toMatch(/5f4dcc3b/);
+  });
+
   it('carries forward only the fields the classification reads', async () => {
     const { groupInfoClient } = clientFor({ ...RESPONSES.free, ldap_cn: 'cn=engineering,ou=groups,dc=example,dc=com' });
 

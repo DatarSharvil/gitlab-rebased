@@ -4,6 +4,17 @@ import { type Logger, loggableRef } from '../logger';
 import { singleFlight } from '../single_flight';
 import { type GroupDetails, GroupInfo, groupDetailsSchema, handleGroupGid, toGroupInfoArgs } from './group_info';
 
+/**
+ * The type, never the value. An issue with no path is the whole response failing to be an object,
+ * where there is no field to name and the type is the entire diagnosis.
+ */
+const jsonType = (value: unknown): string => {
+  if (value === null) {
+    return 'null';
+  }
+  return Array.isArray(value) ? 'array' : typeof value;
+};
+
 export class GroupInfoClient {
   #fetching = singleFlight<GroupInfo | undefined>();
 
@@ -96,7 +107,9 @@ export class GroupInfoClient {
     if (!parsed.success) {
       // Field names only. The response carries a third party's group configuration, and this
       // message reaches a public CI job log.
-      const fields = parsed.error.issues.map((issue) => issue.path.join('.')).join(', ');
+      const fields = parsed.error.issues
+        .map((issue) => issue.path.join('.') || `not an object, but ${jsonType(response)}`)
+        .join(', ');
       this.logger.error(`Group details did not match the expected shape for ${loggableRef(input)}: ${fields}`);
       return undefined;
     }
