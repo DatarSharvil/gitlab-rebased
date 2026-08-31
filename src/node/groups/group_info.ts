@@ -6,7 +6,7 @@ export interface GroupInfoArgs {
   name: string;
   visibility: string;
   parentId: string | null;
-  ipRestrictionRanges: string[] | null;
+  ipRestricted: boolean;
   shareWithGroupLock: boolean;
 }
 
@@ -17,7 +17,7 @@ export class GroupInfo {
   #name: string;
   #visibility: 'private' | 'internal' | 'public';
   #parentId: string | null;
-  #ipRestrictionRanges: string[] | null;
+  #ipRestricted: boolean;
   #shareWithGroupLock: boolean;
   constructor(readonly groupInfo: GroupInfoArgs) {
     const [groupId, groupIdNumber] = this.#handleId(groupInfo.id);
@@ -27,7 +27,7 @@ export class GroupInfo {
     this.#name = groupInfo.name;
     this.#visibility = this.#handleVisibility(groupInfo.visibility);
     this.#parentId = this.#validateGroupId(groupInfo.parentId);
-    this.#ipRestrictionRanges = groupInfo.ipRestrictionRanges;
+    this.#ipRestricted = groupInfo.ipRestricted;
     this.#shareWithGroupLock = groupInfo.shareWithGroupLock;
   }
 
@@ -56,10 +56,10 @@ export class GroupInfo {
   }
 
   /**
-   * IP restriction ranges for the group.
+   * Whether the group restricts access to a set of IP ranges.
    */
-  get ipRestrictionRanges(): string[] | null {
-    return this.#ipRestrictionRanges;
+  get ipRestricted(): boolean {
+    return this.#ipRestricted;
   }
 
   /**
@@ -128,28 +128,32 @@ export const isGroupGid = (id: string): boolean => {
   return id.startsWith('gid://gitlab/Group/');
 };
 
+/**
+ * Only the fields the visibility classification reads. `GET /groups/:id` returns upwards of
+ * fifty, and this schema gates publishability: every field named here that the classification
+ * does not read is another way for an unrelated API change to redact a whole group's records.
+ */
 export const groupDetailsSchema = z.object({
   id: z.number(),
   name: z.string(),
-  path: z.string(),
-  description: z.string().nullable(),
-  visibility: z.enum(['private', 'internal', 'public']),
-  share_with_group_lock: z.boolean().nullable(),
-  require_two_factor_authentication: z.boolean(),
-  two_factor_grace_period: z.number(),
-  project_creation_level: z.string(),
-  auto_devops_enabled: z.boolean().nullable(),
-  subgroup_creation_level: z.string(),
-  emails_disabled: z.boolean().nullable(),
-  mentions_disabled: z.boolean().nullable(),
-  lfs_enabled: z.boolean(),
-  default_branch_protection: z.number(),
-  avatar_url: z.string().nullable(),
-  web_url: z.string(),
-  request_access_enabled: z.boolean(),
-  full_name: z.string(),
   full_path: z.string(),
-  created_at: z.string(),
+  visibility: z.enum(['private', 'internal', 'public']),
   parent_id: z.number().nullable(),
-  ip_restriction_ranges: z.array(z.string()).nullable(),
+  share_with_group_lock: z.boolean().nullable(),
+  // Absent unless the instance licenses `group_ip_restriction` (Premium), null unless ranges are
+  // set, and a comma-joined string when they are. Never an array, and absence is not a
+  // restriction — an instance without the feature has nothing to restrict access with.
+  ip_restriction_ranges: z.string().nullish(),
+});
+
+export type GroupDetails = z.infer<typeof groupDetailsSchema>;
+
+export const toGroupInfoArgs = (groupDetails: GroupDetails): GroupInfoArgs => ({
+  id: groupDetails.id,
+  fullPath: groupDetails.full_path,
+  name: groupDetails.name,
+  visibility: groupDetails.visibility,
+  parentId: groupDetails.parent_id ? `gid://gitlab/Group/${groupDetails.parent_id}` : null,
+  ipRestricted: Boolean(groupDetails.ip_restriction_ranges),
+  shareWithGroupLock: groupDetails.share_with_group_lock ?? false,
 });

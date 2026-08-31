@@ -1,0 +1,191 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { GitLabApiClient } from '../client';
+import type { ETLConfig } from '../config';
+import { Logger } from '../logger';
+import { testConfig } from '../testing/etl_harness';
+import { GroupInfoClient } from './group_info_client';
+
+class SilentLogger extends Logger {
+  readonly errors: string[] = [];
+  override info(): void {}
+  override success(): void {}
+  override warning(): void {}
+  override debug(): void {}
+  override safe(): void {}
+  override pastel(): void {}
+  override error(message: string): void {
+    this.errors.push(message);
+  }
+}
+
+/**
+ * Real `GET /api/v4/groups/:id` responses, reduced to the fields the classification reads.
+ * `ip_restriction_ranges` is exposed only where `group_ip_restriction` is licensed, so it is
+ * absent from every instance below Premium — which includes gitlab.com's own Free plan.
+ */
+const RESPONSES = {
+  // gitlab.com, Ultimate (gitlab-org): the only shape the code was ever written against.
+  premium: {
+    id: 9970,
+    name: 'GitLab.org',
+    full_path: 'gitlab-org',
+    visibility: 'public',
+    parent_id: null,
+    share_with_group_lock: false,
+    ip_restriction_ranges: null,
+  },
+  // gitlab.com, Free plan (ClearURLs). No `ip_restriction_ranges` key at all.
+  free: {
+    id: 8943985,
+    name: 'ClearURLs',
+    full_path: 'ClearURLs',
+    visibility: 'public',
+    parent_id: null,
+    share_with_group_lock: false,
+  },
+  // Community Edition (invent.kde.org). The EE entity never loads, so the key is absent here too.
+  communityEdition: {
+    id: 1551,
+    name: 'Network',
+    full_path: 'network',
+    visibility: 'public',
+    parent_id: null,
+    share_with_group_lock: false,
+  },
+} as const;
+
+// GitLab joins the configured ranges with commas; it is a string, and never an array.
+const RESTRICTED = { ...RESPONSES.premium, ip_restriction_ranges: '192.168.0.0/24,10.0.0.0/8' };
+
+const clientFor = (response: unknown, overrides: Partial<ETLConfig> = {}) => {
+  const config = testConfig(overrides);
+  const logger = new SilentLogger();
+  const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+  const fetchRest = vi.spyOn(api, 'fetchRest').mockResolvedValue(response as never);
+  return { groupInfoClient: new GroupInfoClient(api, logger, config), logger, fetchRest };
+};
+
+describe('isGroupVisible', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('publishes a public group on a Premium instance, which reports no restriction', async () => {
+    const { groupInfoClient } = clientFor(RESPONSES.premium);
+    await expect(groupInfoClient.isGroupVisible('gitlab-org', 'fullPath')).resolves.toMatchObject({ isVisible: true });
+  });
+
+  it('publishes a public group on gitlab.com Free, where the attribute is absent', async () => {
+    const { groupInfoClient } = clientFor(RESPONSES.free);
+    await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: true });
+  });
+
+  it('publishes a public group on Community Edition, where the attribute is absent', async () => {
+    const { groupInfoClient } = clientFor(RESPONSES.communityEdition);
+    await expect(groupInfoClient.isGroupVisible('network', 'fullPath')).resolves.toMatchObject({ isVisible: true });
+  });
+
+  // Every other redaction reason also answers `isVisible: false`, so a schema that rejected the
+  // comma-joined string outright would pass this on the fail-closed path without ever reading it.
+  it('redacts a group that really does restrict access by IP range, on that ground', async () => {
+    const { groupInfoClient, logger } = clientFor(RESTRICTED);
+    await expect(groupInfoClient.isGroupVisible('gitlab-org', 'fullPath')).resolves.toEqual({
+      isVisible: false,
+      reason: 'Group restricts access by IP range',
+    });
+    expect(logger.errors).toEqual([]);
+  });
+
+  it('redacts a non-public group', async () => {
+    const { groupInfoClient } = clientFor({ ...RESPONSES.free, visibility: 'private' });
+    await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: false });
+  });
+
+  it('redacts a group that locks sharing', async () => {
+    const { groupInfoClient } = clientFor({ ...RESPONSES.free, share_with_group_lock: true });
+    await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: false });
+  });
+
+  it('redacts when the group cannot be fetched at all', async () => {
+    const config = testConfig();
+    const logger = new SilentLogger();
+    const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+    vi.spyOn(api, 'fetchRest').mockRejectedValue(new Error('Failed to fetch REST API: 500 Internal Server Error'));
+
+    const groupInfoClient = new GroupInfoClient(api, logger, config);
+    await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: false });
+  });
+});
+
+describe('fetchGroupDetails', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('accepts every real response shape', async () => {
+    for (const response of Object.values(RESPONSES)) {
+      const { groupInfoClient } = clientFor(response);
+      await expect(groupInfoClient.fetchGroupDetails(response.full_path, 'fullPath')).resolves.toBeDefined();
+    }
+  });
+
+  it('rejects a response missing a field the classification reads', async () => {
+    const { full_path: _dropped, ...withoutFullPath } = RESPONSES.free;
+    const { groupInfoClient, logger } = clientFor(withoutFullPath);
+
+    await expect(groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath')).resolves.toBeUndefined();
+    expect(logger.errors.join('\n')).toMatch(/full_path/);
+  });
+
+  it('names the failing fields without echoing the response', async () => {
+    const { groupInfoClient, logger } = clientFor({ ...RESPONSES.free, name: { secret: 'internal-group-name' } });
+
+    await expect(groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath')).resolves.toBeUndefined();
+    expect(logger.errors.join('\n')).toMatch(/name/);
+    expect(logger.errors.join('\n')).not.toMatch(/internal-group-name/);
+  });
+
+  it('carries forward only the fields the classification reads', async () => {
+    const { groupInfoClient } = clientFor({ ...RESPONSES.free, ldap_cn: 'cn=engineering,ou=groups,dc=example,dc=com' });
+
+    const details = await groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath');
+    expect(details).toBeDefined();
+    expect(Object.keys(details ?? {})).not.toContain('ldap_cn');
+  });
+});
+
+describe('parent group visibility', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('redacts a public subgroup whose parent restricts access by IP range', async () => {
+    const config = testConfig();
+    const logger = new SilentLogger();
+    const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+    vi.spyOn(api, 'fetchRest').mockImplementation(async (url: string) =>
+      url.endsWith('/9970') ? RESTRICTED : { ...RESPONSES.free, full_path: 'ClearURLs/sub', id: 1, parent_id: 9970 },
+    );
+
+    const groupInfoClient = new GroupInfoClient(api, logger, config);
+    await expect(groupInfoClient.isGroupVisible('ClearURLs/sub', 'fullPath')).resolves.toMatchObject({
+      isVisible: false,
+    });
+  });
+
+  it('publishes a public subgroup on a Free parent, where neither reports a restriction', async () => {
+    const config = testConfig();
+    const logger = new SilentLogger();
+    const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+    vi.spyOn(api, 'fetchRest').mockImplementation(async (url: string) =>
+      url.endsWith('/8943985')
+        ? RESPONSES.free
+        : { ...RESPONSES.free, full_path: 'ClearURLs/sub', id: 1, parent_id: 8943985 },
+    );
+
+    const groupInfoClient = new GroupInfoClient(api, logger, config);
+    await expect(groupInfoClient.isGroupVisible('ClearURLs/sub', 'fullPath')).resolves.toMatchObject({
+      isVisible: true,
+    });
+  });
+});
