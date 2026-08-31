@@ -31,8 +31,10 @@ const epicItemisedStatisticsSchema = z.object({
   ),
 });
 
-// The redacted schema declares every key it carries and shares no block with the public one, so a
-// key added above cannot reach a private epic: the push site below is `satisfies`-checked.
+// The redacted schema declares every key it carries and shares no block with the public one. That
+// is not enough to keep a key added above off a private epic: the push site below spreads a
+// shared object, and `satisfies` runs no excess-property check through a spread. The test that
+// parses the redacted output is what catches it.
 export const publicEpicSchema = z
   .object({
     epicTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
