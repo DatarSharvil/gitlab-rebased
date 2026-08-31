@@ -1,12 +1,15 @@
 import { z } from 'zod';
+import type { RunCapabilities } from '../../shared/capabilities';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
-import { ETLProcessor } from '../etl_processor';
+import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
 import type { ProjectInfoClient } from '../projects/project_info_client';
 import { PRIVATE_MILESTONE } from '../redaction';
 import type {
   AdditionalMRInfo,
   AdditionalMRInfoResponse,
+  DiffStats,
+  FetchedMergeRequest,
   GitLabMRs,
   MergeRequest,
   MergeRequestCommitsResponse,
@@ -86,6 +89,13 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
   { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },
   z.infer<typeof mergeRequestsSchema>
 > {
+  protected readonly capabilities: RunCapabilities;
+
+  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
+    super(options);
+    this.capabilities = options.capabilities;
+  }
+
   protected getProcessorName(): string {
     return 'merge_requests';
   }
@@ -186,7 +196,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     const seen = new Set<string>();
     const mergeRequests: MergeRequest[] = [];
 
-    const walk = this.client.walkConnection<GitLabMRs, MergeRequest>(
+    const walk = this.client.walkConnection<GitLabMRs, FetchedMergeRequest>(
       this.queryType.query,
       { username: this.config.username, startDate, endDate },
       (response) => response.user[this.queryType.property],
@@ -196,7 +206,12 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
       // A cursor walk over a window that is still being written can repeat a node across pages.
       if (!seen.has(mr.id)) {
         seen.add(mr.id);
-        mergeRequests.push(mr);
+        // Keyed off the capability rather than off the value, which keeps the two absences apart:
+        // a diff the query never asked for becomes an empty one here, while a diff missing after
+        // the query asked for it stays missing and stops the run at the statistics pass. `??`
+        // would quietly turn the second into `totalLinesAdded: 0` and charts drawn to zero.
+        const diffStats = this.capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [];
+        mergeRequests.push({ ...mr, diffStats });
       }
     }
 

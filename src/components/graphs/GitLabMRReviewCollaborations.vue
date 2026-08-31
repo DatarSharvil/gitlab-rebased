@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import type { RunCapabilities } from '../../shared/capabilities';
 import MergeRequestList from '../MergeRequestList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import UserTitle from '../UserTitle.vue';
@@ -19,6 +20,7 @@ interface Props {
   currentUser: string;
   instanceUrl: string;
   reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
+  capabilities: RunCapabilities;
 }
 
 const props = defineProps<Props>();
@@ -364,6 +366,7 @@ const groupedMergeRequests = computed(() => {
             :title="pluralize(group.collaboratorCount, 'collaborator')"
             :instance-url="props.instanceUrl"
             :merge-requests="group.mergeRequests.map((mr) => mr.mr)"
+            :capabilities="capabilities"
           />
         </div>
       </div>

@@ -1,8 +1,9 @@
 import { gql } from 'graphql-request';
+import type { RunCapabilities } from '../../shared/capabilities';
 import { mergeRequestDetailsFragment } from '../merge_request/merge_request_fetch';
 
-const query = gql`
-  ${mergeRequestDetailsFragment}
+const query = (capabilities: RunCapabilities): string => gql`
+  ${mergeRequestDetailsFragment(capabilities)}
 
   query AssignedMergeRequests($username: String!, $startDate: Time!, $endDate: Time!, $after: String) {
     user(username: $username) {

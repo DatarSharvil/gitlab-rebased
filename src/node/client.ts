@@ -98,6 +98,15 @@ export const withResponseStatus = (error: unknown): unknown => {
   });
 };
 
+/**
+ * `#fetch` wraps whatever it gave up on, so a caller reading a status looks exactly one cause
+ * down — the same place `fieldIsAbsent` reads its `extensions` from.
+ */
+export const responseStatus = (error: unknown): number | undefined => {
+  const cause = error instanceof Error ? error.cause : undefined;
+  return cause instanceof ApiRequestError ? cause.status : undefined;
+};
+
 const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
   const gqlClient = new GraphQLClient(`${instanceUrl}/api/graphql`, {
     headers: {

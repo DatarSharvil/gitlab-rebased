@@ -15,7 +15,7 @@ export class AssignedMRsETLProcessor extends MergeRequestETLProcessor {
 
   protected get queryType() {
     return {
-      query: query,
+      query: query(this.capabilities),
       property: 'assignedMergeRequests',
       mrType: 'Assigned' as const,
     };

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3';
+import { EVERY_CAPABILITY } from '../../shared/capabilities';
 import GitLabCodeImpactTimeline from './GitLabCodeImpactTimeline.vue';
 import { generateMockMergeRequest } from './testing/utils';
 
@@ -18,6 +19,7 @@ type Story = StoryObj<typeof meta>;
 
 export const DailyActivity: Story = {
   args: {
+    capabilities: EVERY_CAPABILITY,
     authoredMergeRequests: {
       privateMergeRequests: [],
       publicMergeRequests: [
@@ -41,6 +43,7 @@ export const DailyActivity: Story = {
 
 export const HighActivity: Story = {
   args: {
+    capabilities: EVERY_CAPABILITY,
     authoredMergeRequests: {
       privateMergeRequests: [],
       publicMergeRequests: [
@@ -64,6 +67,7 @@ export const HighActivity: Story = {
 
 export const WithMilestones: Story = {
   args: {
+    capabilities: EVERY_CAPABILITY,
     authoredMergeRequests: {
       privateMergeRequests: [],
       publicMergeRequests: [

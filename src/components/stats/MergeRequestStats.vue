@@ -3,7 +3,9 @@ import { createPinia } from 'pinia';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import type { RunCapabilities } from '../../shared/capabilities';
 import { calculateReviewTimeStats } from '../../utils/reviewTimeStats';
+import CapabilityNotice from '../CapabilityNotice.vue';
 import CountUp from '../countup/countup.vue';
 import MergeRequestList from '../MergeRequestList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
@@ -15,6 +17,7 @@ const props = defineProps<{
   assignedMergeRequests: z.infer<typeof mergeRequestsSchema>;
   authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
   reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
+  capabilities: RunCapabilities;
 }>();
 
 type MRType = 'assigned' | 'reviewed' | 'authored';
@@ -293,7 +296,8 @@ const projectCount = computed(() => new Set(mergeRequests.value.map((mr) => mr.p
       <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
         Code Changes
       </h3>
-      <div class="flex items-center gap-6">
+      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
+      <div v-else class="flex items-center gap-6">
         <div class="flex-1">
           <div class="flex justify-between text-sm mb-2">
             <span class="font-medium text-green-600 dark:text-green-400">Added</span>
@@ -344,6 +348,7 @@ const projectCount = computed(() => new Set(mergeRequests.value.map((mr) => mr.p
             :title="mrs[0].projectName"
             :instance-url="props.instanceUrl"
             :merge-requests="mrs"
+            :capabilities="capabilities"
             @toggle="handleMRItemOpen"
           />
         </div>
@@ -361,7 +366,9 @@ const projectCount = computed(() => new Set(mergeRequests.value.map((mr) => mr.p
             </div>
           </div>
           <div class="p-2 sm:p-3 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
-            {{ privateSummary.linesChanged.toLocaleString() }} lines changed ·
+            <template v-if="capabilities.diffStats"
+              >{{ privateSummary.linesChanged.toLocaleString() }} lines changed ·
+            </template>
             {{ privateSummary.commits.toLocaleString() }} commits
           </div>
         </div>

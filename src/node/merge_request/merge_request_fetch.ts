@@ -1,7 +1,14 @@
 import { gql } from 'graphql-request';
+import type { RunCapabilities } from '../../shared/capabilities';
 import type { Connection } from '../client';
 
-export const mergeRequestDetailsFragment = gql`
+/**
+ * `diffStats` is `[DiffStats!]`, so a token that may not read the element type does not get a
+ * null back: the non-null element propagates and GitLab answers `200` with a field error, which
+ * fails the whole page rather than the one field. Asking only when the run can read it is the
+ * only way the query survives.
+ */
+export const mergeRequestDetailsFragment = (capabilities: RunCapabilities): string => gql`
   fragment MergeRequestDetails on MergeRequest {
     reviewers {
       nodes {
@@ -14,10 +21,14 @@ export const mergeRequestDetailsFragment = gql`
     webUrl
     createdAt
     mergedAt
-    diffStats {
+    ${
+      capabilities.diffStats
+        ? `diffStats {
       additions
       deletions
       path
+    }`
+        : ''
     }
     project {
       name
@@ -157,14 +168,15 @@ export interface MRPipeline {
   };
 }
 
-export interface MergeRequest {
+export interface FetchedMergeRequest {
   id: string;
   iid: string;
   title: string;
   webUrl: string;
   createdAt: string;
   mergedAt: string | null;
-  diffStats: DiffStats[];
+  /** Selected only when the run can read it, so absent here and empty everywhere downstream. */
+  diffStats?: DiffStats[];
   project: {
     name: string;
     visibility: 'public' | 'private';
@@ -193,6 +205,14 @@ export interface MergeRequest {
   pipelines?: {
     nodes: MRPipeline[];
   };
+}
+
+/**
+ * A merge request the ETL has filled the omitted diff on, so every reader past that one point
+ * iterates a list rather than testing for one.
+ */
+export interface MergeRequest extends FetchedMergeRequest {
+  diffStats: DiffStats[];
 }
 
 export interface MergeRequestNotesResponse {
@@ -258,5 +278,5 @@ export interface AdditionalMRInfoResponse {
 }
 
 export interface GitLabMRs {
-  user: Record<string, Connection<MergeRequest>>;
+  user: Record<string, Connection<FetchedMergeRequest>>;
 }

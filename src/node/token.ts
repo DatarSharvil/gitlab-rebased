@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { GitLabApiClient } from './client';
+import { type GitLabApiClient, responseStatus } from './client';
 import type { Logger } from './logger';
 
 type TokenApiClient = Pick<GitLabApiClient, 'fetchRest' | 'fetchGql'>;
@@ -82,11 +82,34 @@ export function unreadableAccessLevelMessage(granular: boolean | undefined): str
   );
 }
 
+/**
+ * Which GraphQL types a token may read is decided from `granular` and nothing else, so this is
+ * the same operand GitLab itself uses rather than a proxy for it.
+ *
+ * `/personal_access_tokens/self` admits every scope a legacy token can carry
+ * (`allow_access_with_scope(Gitlab::Auth.all_available_scopes)`), so the only 403 it raises is
+ * the one a granular token gets for lacking `Personal Access Token: Read` — the refusal answers
+ * the question it refused. Anything else has learned nothing and throws: guessing withholds
+ * every diff statistic over one timeout, and guessing the other way sends a query that fails the
+ * whole run.
+ */
+export async function tokenIsGranular(client: TokenApiClient, instanceUrl: string): Promise<boolean> {
+  try {
+    const response = await client.fetchRest<unknown>(`${instanceUrl}/api/v4/personal_access_tokens/self`);
+    // Absent before 18.11, which is before granular tokens existed to report.
+    return tokenMetadataSchema.safeParse(response).data?.granular ?? false;
+  } catch (error) {
+    if (responseStatus(error) === 403) {
+      return true;
+    }
+    throw error;
+  }
+}
+
 /** Only ever called to name the cause of a probe that has already failed. */
 async function isFineGrained(client: TokenApiClient, instanceUrl: string): Promise<boolean | undefined> {
   try {
-    const response = await client.fetchRest<unknown>(`${instanceUrl}/api/v4/personal_access_tokens/self`);
-    return tokenMetadataSchema.safeParse(response).data?.granular;
+    return await tokenIsGranular(client, instanceUrl);
   } catch {
     return undefined;
   }

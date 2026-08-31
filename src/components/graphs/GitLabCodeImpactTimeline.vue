@@ -4,6 +4,8 @@ import { computed, onMounted, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import type { RunCapabilities } from '../../shared/capabilities';
+import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 
 const pinia = createPinia();
@@ -20,6 +22,7 @@ const props = defineProps<{
   authoredMergeRequests: MergeRequests;
   reviewedMergeRequests: MergeRequests;
   assignedMergeRequests: MergeRequests;
+  capabilities: RunCapabilities;
 }>();
 
 const viewMode = ref<'daily' | 'milestone'>('daily');
@@ -247,7 +250,7 @@ const mrsWithoutMilestone = computed(() => currentMRs.value.publicMergeRequests.
   <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
     <div class="flex flex-col gap-4 mb-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">Code Impact Timeline</h2>
-      <div class="flex flex-wrap gap-4 items-center">
+      <div v-if="capabilities.diffStats" class="flex flex-wrap gap-4 items-center">
         <!-- Project Filter -->
         <select
           v-model="selectedProject"
@@ -315,30 +318,32 @@ const mrsWithoutMilestone = computed(() => currentMRs.value.publicMergeRequests.
         </div>
       </div>
     </div>
+    <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
+    <template v-else>
+      <div class="h-[400px]">
+        <VueApexCharts
+          v-if="viewMode === 'daily'"
+          height="100%"
+          :options="dailyChartOptions"
+          :series="dailyData.series"
+        />
+        <VueApexCharts v-else height="100%" :options="milestoneChartOptions" :series="milestoneData.series" />
+      </div>
 
-    <div class="h-[400px]">
-      <VueApexCharts
-        v-if="viewMode === 'daily'"
-        height="100%"
-        :options="dailyChartOptions"
-        :series="dailyData.series"
-      />
-      <VueApexCharts v-else height="100%" :options="milestoneChartOptions" :series="milestoneData.series" />
-    </div>
-
-    <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-4">
-      <p>
-        This chart shows the lines of code added and removed over time. Green areas represent additions, while red areas
-        represent deletions.
-        {{
-          viewMode === 'milestone'
-            ? 'Grouped by milestone to show progress across project phases.'
-            : 'Shown by date to track daily coding activity.'
-        }}
-      </p>
-      <p v-if="viewMode === 'milestone' && mrsWithoutMilestone.length > 0" class="mt-2">
-        Note: {{ mrsWithoutMilestone.length }} merge requests without milestones are not shown in the milestone view.
-      </p>
-    </div>
+      <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-4">
+        <p>
+          This chart shows the lines of code added and removed over time. Green areas represent additions, while red
+          areas represent deletions.
+          {{
+            viewMode === 'milestone'
+              ? 'Grouped by milestone to show progress across project phases.'
+              : 'Shown by date to track daily coding activity.'
+          }}
+        </p>
+        <p v-if="viewMode === 'milestone' && mrsWithoutMilestone.length > 0" class="mt-2">
+          Note: {{ mrsWithoutMilestone.length }} merge requests without milestones are not shown in the milestone view.
+        </p>
+      </div>
+    </template>
   </div>
 </template>

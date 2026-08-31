@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { CAPABILITY_LABELS, type RunCapabilities, runCapabilitiesSchema } from '../../shared/capabilities';
 import { ApiRequestError } from '../client';
 import { ETLProcessor } from '../etl_processor';
+import { tokenIsGranular } from '../token';
 import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
 
 export {
@@ -28,6 +29,15 @@ const PROBES = {
 type ProbeResults = Record<keyof typeof PROBES, boolean>;
 
 /**
+ * What the run measured about itself. The field probes read the instance's schema; `granularToken`
+ * reads the token, and is the first cause that two colleagues on one instance can disagree about.
+ */
+interface CapabilityEvidence {
+  fields: ProbeResults;
+  granularToken: boolean;
+}
+
+/**
  * Introspection is not an oracle here: it reports the full unfiltered schema and disagrees with
  * the validator that rejects the query. The rejection is the only truthful signal, and it names
  * the type and field in `extensions` rather than in prose.
@@ -46,15 +56,19 @@ export const fieldIsAbsent = (error: unknown, { typeName, fieldName }: ProbedFie
   );
 };
 
-export const capabilitiesFrom = (probes: ProbeResults): RunCapabilities => ({
+export const capabilitiesFrom = ({ fields, granularToken }: CapabilityEvidence): RunCapabilities => ({
   // Both are absent together on every CE instance measured. Requiring both means an instance
   // answering only one still takes the path that asks for neither.
-  epics: probes.issueEpic && probes.groupEpic,
-  issueWeight: probes.issueWeight,
-  issueBlocking: probes.issueBlocking,
+  epics: fields.issueEpic && fields.groupEpic,
+  issueWeight: fields.issueWeight,
+  issueBlocking: fields.issueBlocking,
+  // `DiffStats` carries no `authorize_granular_token` directive, and `DiffStats`/`DiffStatsSummary`
+  // are the only types in the schema carrying line counts, so a granular token has no route to
+  // them at all — not in GraphQL, and not yet in REST while `repository_diff_stats_api` is off.
+  diffStats: !granularToken,
 });
 
-export class CapabilityETLProcessor extends ETLProcessor<ProbeResults, RunCapabilities> {
+export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, RunCapabilities> {
   protected getProcessorName(): string {
     return 'run_capabilities';
   }
@@ -63,11 +77,17 @@ export class CapabilityETLProcessor extends ETLProcessor<ProbeResults, RunCapabi
     return runCapabilitiesSchema;
   }
 
-  protected async extract(): Promise<ProbeResults> {
+  protected async extract(): Promise<CapabilityEvidence> {
     const names = Object.keys(PROBES) as (keyof typeof PROBES)[];
-    const present = await Promise.all(names.map((name) => this.#isPresent(PROBES[name])));
+    const [present, granularToken] = await Promise.all([
+      Promise.all(names.map((name) => this.#isPresent(PROBES[name]))),
+      tokenIsGranular(this.client, this.config.instanceUrl),
+    ]);
 
-    return Object.fromEntries(names.map((name, index) => [name, present[index]])) as ProbeResults;
+    return {
+      fields: Object.fromEntries(names.map((name, index) => [name, present[index]])) as ProbeResults,
+      granularToken,
+    };
   }
 
   async #isPresent(field: ProbedField): Promise<boolean> {
@@ -84,17 +104,19 @@ export class CapabilityETLProcessor extends ETLProcessor<ProbeResults, RunCapabi
     }
   }
 
-  protected async transform(probes: ProbeResults): Promise<RunCapabilities> {
-    const capabilities = capabilitiesFrom(probes);
+  protected async transform(evidence: CapabilityEvidence): Promise<RunCapabilities> {
+    const capabilities = capabilitiesFrom(evidence);
 
     const missing = Object.entries(CAPABILITY_LABELS)
       .filter(([name]) => !capabilities[name as keyof RunCapabilities])
       .map(([, label]) => label);
 
+    // Neither sentence names a cause: the instance withholds three of these and the token
+    // withholds the fourth, and only the run capability record knows which.
     if (missing.length === 0) {
-      this.logger.success('This instance answers for every field the report uses');
+      this.logger.success('Every field the report uses is available');
     } else {
-      this.logger.warning(`This instance does not provide ${missing.join(', ')}; the report will say so`);
+      this.logger.warning(`This run cannot collect ${missing.join(', ')}; the report will say so`);
     }
 
     return capabilities;

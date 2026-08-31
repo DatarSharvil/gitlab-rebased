@@ -4,6 +4,8 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import type { RunCapabilities } from '../../shared/capabilities';
+import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import { formatNumber } from '../utils';
 
@@ -30,6 +32,7 @@ const props = defineProps<{
   assignedMRs: z.infer<typeof mergeRequestsSchema>;
   authoredMRs: z.infer<typeof mergeRequestsSchema>;
   reviewedMRs: z.infer<typeof mergeRequestsSchema>;
+  capabilities: RunCapabilities;
 }>();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
@@ -187,37 +190,40 @@ const directoryChartSeries = computed(() => [
   <!-- Directory Impact -->
   <div class="p-4 sm:p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
     <h3 class="text-base sm:text-lg font-semibold mb-4 text-neutral-900 dark:text-white">Directory Impact</h3>
-    <div class="mb-4 flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
-      <select
-        v-model="selectedType"
-        class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
+    <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
+    <template v-else>
+      <div class="mb-4 flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
+        <select
+          v-model="selectedType"
+          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
+        >
+          <option value="authored">Authored MRs</option>
+          <option value="reviewed">Reviewed MRs</option>
+          <option value="assigned">Assigned MRs</option>
+        </select>
+        <select
+          v-model="selectedProject"
+          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
+        >
+          <option value="all">All Projects</option>
+          <option v-for="project in projects" :key="project" :value="project">
+            {{ project }}
+          </option>
+        </select>
+      </div>
+      <VueApexCharts
+        :type="'treemap' as 'bar'"
+        :height="isMobile ? '250' : '350'"
+        :options="directoryChartOptions"
+        :series="directoryChartSeries"
+      />
+      <div
+        v-if="rootDirectoryStats.count > 0"
+        class="mt-3 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 text-center"
       >
-        <option value="authored">Authored MRs</option>
-        <option value="reviewed">Reviewed MRs</option>
-        <option value="assigned">Assigned MRs</option>
-      </select>
-      <select
-        v-model="selectedProject"
-        class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
-      >
-        <option value="all">All Projects</option>
-        <option v-for="project in projects" :key="project" :value="project">
-          {{ project }}
-        </option>
-      </select>
-    </div>
-    <VueApexCharts
-      :type="'treemap' as 'bar'"
-      :height="isMobile ? '250' : '350'"
-      :options="directoryChartOptions"
-      :series="directoryChartSeries"
-    />
-    <div
-      v-if="rootDirectoryStats.count > 0"
-      class="mt-3 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 text-center"
-    >
-      Note: {{ rootDirectoryStats.count }} files in root directory with
-      {{ formatNumber(rootDirectoryStats.impact) }} total changes were excluded
-    </div>
+        Note: {{ rootDirectoryStats.count }} files in root directory with
+        {{ formatNumber(rootDirectoryStats.impact) }} total changes were excluded
+      </div>
+    </template>
   </div>
 </template>

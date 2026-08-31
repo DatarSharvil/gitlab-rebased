@@ -4,6 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import VAC from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../../node/merge_request/merge_request_etl';
+import type { RunCapabilities } from '../../shared/capabilities';
 import MergeRequestList from '../MergeRequestList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 
@@ -22,6 +23,7 @@ const props = defineProps<{
   assignedMRs: MergeRequests;
   authoredMRs: MergeRequests;
   reviewedMRs: MergeRequests;
+  capabilities: RunCapabilities;
 }>();
 
 const viewMode = ref<'monthly' | 'milestone'>('monthly');
@@ -340,6 +342,7 @@ const milestoneWithMostMRs = computed(() => {
             MR Count
           </button>
           <button
+            v-if="capabilities.diffStats"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               metricMode === 'lines'
@@ -434,7 +437,7 @@ const milestoneWithMostMRs = computed(() => {
         </span>
         MRs.
       </p>
-      <p v-if="mrWithMostLinesChanged.authored">
+      <p v-if="capabilities.diffStats && mrWithMostLinesChanged.authored">
         Your largest merge request was
         <span class="font-bold">
           <a :href="mrWithMostLinesChanged.authored.webUrl" target="_blank" class="text-blue-500 hover:text-blue-600">{{
@@ -447,7 +450,7 @@ const milestoneWithMostMRs = computed(() => {
         </span>
         lines changed.
       </p>
-      <p v-if="mrWithMostLinesChanged.reviewed">
+      <p v-if="capabilities.diffStats && mrWithMostLinesChanged.reviewed">
         Your largest MR review was
         <span class="font-bold">
           <a :href="mrWithMostLinesChanged.reviewed.webUrl" target="_blank" class="text-blue-500 hover:text-blue-600">{{
@@ -501,6 +504,7 @@ const milestoneWithMostMRs = computed(() => {
           :instance-url="props.instanceUrl"
           :merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.publicAssigned"
           :private-merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.privateAssigned"
+          :capabilities="capabilities"
         />
         <MergeRequestList
           v-if="
@@ -511,6 +515,7 @@ const milestoneWithMostMRs = computed(() => {
           :instance-url="props.instanceUrl"
           :merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.publicAuthored"
           :private-merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.privateAuthored"
+          :capabilities="capabilities"
         />
         <MergeRequestList
           v-if="
@@ -521,6 +526,7 @@ const milestoneWithMostMRs = computed(() => {
           :instance-url="props.instanceUrl"
           :merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.publicReviewed"
           :private-merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.privateReviewed"
+          :capabilities="capabilities"
         />
       </div>
     </div>
@@ -560,6 +566,7 @@ const milestoneWithMostMRs = computed(() => {
         :instance-url="props.instanceUrl"
         :merge-requests="openMRs.openMRsList.publicAssigned"
         :private-merge-requests="openMRs.openMRsList.privateAssigned"
+        :capabilities="capabilities"
       />
       <MergeRequestList
         v-if="openMRs.openMRsList.publicAuthored.length || openMRs.openMRsList.privateAuthored.length"
@@ -567,6 +574,7 @@ const milestoneWithMostMRs = computed(() => {
         :instance-url="props.instanceUrl"
         :merge-requests="openMRs.openMRsList.publicAuthored"
         :private-merge-requests="openMRs.openMRsList.privateAuthored"
+        :capabilities="capabilities"
       />
       <MergeRequestList
         v-if="openMRs.openMRsList.publicReviewed.length || openMRs.openMRsList.privateReviewed.length"
@@ -574,6 +582,7 @@ const milestoneWithMostMRs = computed(() => {
         :instance-url="props.instanceUrl"
         :merge-requests="openMRs.openMRsList.publicReviewed"
         :private-merge-requests="openMRs.openMRsList.privateReviewed"
+        :capabilities="capabilities"
       />
     </div>
   </div>
