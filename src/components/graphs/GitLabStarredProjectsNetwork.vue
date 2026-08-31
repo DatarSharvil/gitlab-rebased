@@ -17,6 +17,7 @@ onMounted(() => {
 
 interface Props {
   currentUser: string;
+  instanceUrl: string;
   userDetails: z.infer<typeof userDetailsOutputSchema>;
 }
 
@@ -293,7 +294,7 @@ const truncate = (text: string, maxLength: number) => {
                 <div class="flex-1 min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
                     <a
-                      :href="`https://gitlab.com/${user.username}`"
+                      :href="`${props.instanceUrl}/${user.username}`"
                       target="_blank"
                       rel="noopener noreferrer"
                       class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline font-medium truncate"
@@ -323,7 +324,7 @@ const truncate = (text: string, maxLength: number) => {
                       <a
                         v-for="project in user.commonProjects.slice(0, 3)"
                         :key="project.fullPath"
-                        :href="`https://gitlab.com/${project.fullPath}`"
+                        :href="`${props.instanceUrl}/${project.fullPath}`"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="text-xs px-2 py-0.5 bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded hover:bg-neutral-300 dark:hover:bg-neutral-700 transition-colors truncate max-w-[200px]"
@@ -353,6 +354,7 @@ const truncate = (text: string, maxLength: number) => {
       :x="tooltipState.x"
       :y="tooltipState.y"
       :username="tooltipState.username"
+      :instance-url="props.instanceUrl"
       v-bind="tooltipState.userData"
     />
   </div>

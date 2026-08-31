@@ -515,7 +515,7 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
                       <template v-if="isIssue(item)">
                         <span class="text-neutral-300 dark:text-neutral-600">|</span>
                         <a
-                          :href="`https://gitlab.com/${item.authorUsername}`"
+                          :href="`${props.instanceUrl}/${item.authorUsername}`"
                           target="_blank"
                           rel="noopener noreferrer"
                           class="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"

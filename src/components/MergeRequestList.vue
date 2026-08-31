@@ -41,7 +41,7 @@
               class="flex flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 items-center"
             >
               <a
-                :href="`https://gitlab.com/${mr.authorUsername}`"
+                :href="`${instanceUrl}/${mr.authorUsername}`"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline"
@@ -86,6 +86,7 @@ const emit = defineEmits(['toggle']);
 
 const props = defineProps<{
   title: string;
+  instanceUrl: string;
   mergeRequests: MergeRequest[];
   privateMergeRequests?: PrivateMergeRequest[];
 }>();

@@ -379,6 +379,7 @@ const userDetailsMap = computed(() => {
               ? `MRs authored by ${collaborator.username}`
               : `MRs with contributions from ${collaborator.username}`
           "
+          :instance-url="props.instanceUrl"
           :merge-requests="collaborator.mergeRequests"
         />
       </div>

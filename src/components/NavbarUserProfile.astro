@@ -14,7 +14,7 @@ import { formatAvatarUrl } from '../shared/handleAvatarUrl';
     <div class="relative">
       <img
         class="w-8 h-8 rounded-full ring-2 ring-offset-2 ring-offset-neutral-50 dark:ring-offset-neutral-925 ring-blue-500/50 dark:ring-purple-500/50"
-        src={formatAvatarUrl(UserInfo.avatarUrl)}
+        src={formatAvatarUrl(UserInfo.avatarUrl, import.meta.env.PUBLIC_GITLAB_INSTANCE_URL)}
         alt={UserInfo.name}
       />
       <div
@@ -46,7 +46,7 @@ import { formatAvatarUrl } from '../shared/handleAvatarUrl';
       <div class="flex items-start gap-3">
         <img
           class="w-12 h-12 rounded-full ring-2 ring-white dark:ring-neutral-800"
-          src={formatAvatarUrl(UserInfo.avatarUrl)}
+          src={formatAvatarUrl(UserInfo.avatarUrl, import.meta.env.PUBLIC_GITLAB_INSTANCE_URL)}
           alt={UserInfo.name}
         />
         <div class="flex-1 min-w-0">

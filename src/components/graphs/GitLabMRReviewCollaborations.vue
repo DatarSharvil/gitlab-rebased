@@ -362,6 +362,7 @@ const groupedMergeRequests = computed(() => {
         <div v-for="group in groupedMergeRequests" :key="group.collaboratorCount">
           <MergeRequestList
             :title="pluralize(group.collaboratorCount, 'collaborator')"
+            :instance-url="props.instanceUrl"
             :merge-requests="group.mergeRequests.map((mr) => mr.mr)"
           />
         </div>

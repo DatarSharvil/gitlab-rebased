@@ -2,13 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatAvatarUrl, instanceAvatarUrl } from './handleAvatarUrl';
 
 describe('formatAvatarUrl', () => {
-  it('prepends gitlab.com to a relative path when no instance is given', () => {
-    expect(formatAvatarUrl('/uploads/-/system/user/avatar/1/avatar.png')).toBe(
-      'https://gitlab.com/uploads/-/system/user/avatar/1/avatar.png',
-    );
-  });
-
-  it('prepends the instance to a relative path when one is given', () => {
+  it('prepends the instance to a relative path', () => {
     expect(formatAvatarUrl('/uploads/-/system/user/avatar/1/avatar.png', 'https://gitlab.example.com')).toBe(
       'https://gitlab.example.com/uploads/-/system/user/avatar/1/avatar.png',
     );
@@ -17,7 +11,6 @@ describe('formatAvatarUrl', () => {
   it('leaves a self-hosted absolute URL alone', () => {
     const absolute = 'https://gitlab.example.com/uploads/-/system/user/avatar/666/avatar.png';
 
-    expect(formatAvatarUrl(absolute)).toBe(absolute);
     expect(formatAvatarUrl(absolute, 'https://gitlab.example.com')).toBe(absolute);
   });
 
@@ -31,18 +24,17 @@ describe('formatAvatarUrl', () => {
     const gravatar = 'https://secure.gravatar.com/avatar/abc123';
     const dotCom = 'https://gitlab.com/uploads/-/system/user/avatar/1/avatar.png';
 
-    expect(formatAvatarUrl(gravatar)).toBe(gravatar);
-    expect(formatAvatarUrl(dotCom)).toBe(dotCom);
+    expect(formatAvatarUrl(gravatar, 'https://gitlab.example.com')).toBe(gravatar);
+    expect(formatAvatarUrl(dotCom, 'https://gitlab.example.com')).toBe(dotCom);
   });
 
   it('leaves a plain-http absolute URL alone', () => {
     const insecure = 'http://gitlab.internal/uploads/avatar.png';
 
-    expect(formatAvatarUrl(insecure)).toBe(insecure);
+    expect(formatAvatarUrl(insecure, 'https://gitlab.example.com')).toBe(insecure);
   });
 
   it('returns null for a user with no avatar', () => {
-    expect(formatAvatarUrl(null)).toBeNull();
     expect(formatAvatarUrl(null, 'https://gitlab.example.com')).toBeNull();
   });
 });

@@ -18,6 +18,7 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type PublicMergeRequest = z.infer<typeof publicMergeRequestSchema>;
 
 const props = defineProps<{
+  instanceUrl: string;
   assignedMRs: MergeRequests;
   authoredMRs: MergeRequests;
   reviewedMRs: MergeRequests;
@@ -497,6 +498,7 @@ const milestoneWithMostMRs = computed(() => {
             mrsWithoutMilestone.mrsWithoutMilestone.privateAssigned.length
           "
           title="Assigned MRs Without Milestone"
+          :instance-url="props.instanceUrl"
           :merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.publicAssigned"
           :private-merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.privateAssigned"
         />
@@ -506,6 +508,7 @@ const milestoneWithMostMRs = computed(() => {
             mrsWithoutMilestone.mrsWithoutMilestone.privateAuthored.length
           "
           title="Authored MRs Without Milestone"
+          :instance-url="props.instanceUrl"
           :merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.publicAuthored"
           :private-merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.privateAuthored"
         />
@@ -515,6 +518,7 @@ const milestoneWithMostMRs = computed(() => {
             mrsWithoutMilestone.mrsWithoutMilestone.privateReviewed.length
           "
           title="Reviewed MRs Without Milestone"
+          :instance-url="props.instanceUrl"
           :merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.publicReviewed"
           :private-merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.privateReviewed"
         />
@@ -553,18 +557,21 @@ const milestoneWithMostMRs = computed(() => {
       <MergeRequestList
         v-if="openMRs.openMRsList.publicAssigned.length || openMRs.openMRsList.privateAssigned.length"
         title="Open Assigned MRs"
+        :instance-url="props.instanceUrl"
         :merge-requests="openMRs.openMRsList.publicAssigned"
         :private-merge-requests="openMRs.openMRsList.privateAssigned"
       />
       <MergeRequestList
         v-if="openMRs.openMRsList.publicAuthored.length || openMRs.openMRsList.privateAuthored.length"
         title="Open Authored MRs"
+        :instance-url="props.instanceUrl"
         :merge-requests="openMRs.openMRsList.publicAuthored"
         :private-merge-requests="openMRs.openMRsList.privateAuthored"
       />
       <MergeRequestList
         v-if="openMRs.openMRsList.publicReviewed.length || openMRs.openMRsList.privateReviewed.length"
         title="Open Reviewed MRs"
+        :instance-url="props.instanceUrl"
         :merge-requests="openMRs.openMRsList.publicReviewed"
         :private-merge-requests="openMRs.openMRsList.privateReviewed"
       />
