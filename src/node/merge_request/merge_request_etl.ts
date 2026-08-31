@@ -3,6 +3,7 @@ import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import { ETLProcessor } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
 import type { ProjectInfoClient } from '../projects/project_info_client';
+import { PRIVATE_MILESTONE } from '../redaction';
 import type {
   AdditionalMRInfo,
   AdditionalMRInfoResponse,
@@ -67,7 +68,7 @@ export const publicMergeRequestSchema = basePropertiesSchema
 
 export const privateMergeRequestSchema = basePropertiesSchema
   .extend({ ...mergeRequestAggregateStatisticsSchema.shape })
-  .extend({ private: z.literal(true) })
+  .extend({ private: z.literal(true), milestone: z.literal(PRIVATE_MILESTONE).nullable() })
   .strict();
 
 export const mergeRequestsSchema = z.object({
@@ -270,6 +271,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
           ...sharedProperties,
           ...mrStats.aggregate,
           private: true,
+          milestone: additionalMRInfo?.milestone ? PRIVATE_MILESTONE : null,
         } satisfies z.infer<typeof privateMergeRequestSchema>);
         continue;
       }

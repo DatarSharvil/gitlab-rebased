@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
+import { PRIVATE_MILESTONE } from '../redaction';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
 import {
   IssueETLProcessor,
   type IssueWithType,
   type issuesSchema,
-  PRIVATE_MILESTONE,
   privateIssueSchema,
   publicIssueSchema,
 } from './issue_etl';

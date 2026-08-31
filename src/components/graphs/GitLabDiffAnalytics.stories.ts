@@ -86,6 +86,7 @@ const mockMergeRequests: MergeRequestType = {
         { status: 'FAILED', count: 1 },
         { status: 'CANCELED', count: 1 },
       ],
+      milestone: null,
     },
   ],
 };

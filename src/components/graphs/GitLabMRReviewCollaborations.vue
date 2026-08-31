@@ -7,6 +7,7 @@ import type { mergeRequestsSchema } from '../../node/merge_request/merge_request
 import MergeRequestList from '../MergeRequestList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import UserTitle from '../UserTitle.vue';
+import { pluralize } from '../utils';
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -360,7 +361,7 @@ const groupedMergeRequests = computed(() => {
       <div class="space-y-2">
         <div v-for="group in groupedMergeRequests" :key="group.collaboratorCount">
           <MergeRequestList
-            :title="`${group.collaboratorCount} collaborator${group.collaboratorCount === 1 ? '' : 's'} (${group.mergeRequests.length} MR${group.mergeRequests.length === 1 ? '' : 's'})`"
+            :title="pluralize(group.collaboratorCount, 'collaborator')"
             :merge-requests="group.mergeRequests.map((mr) => mr.mr)"
           />
         </div>
