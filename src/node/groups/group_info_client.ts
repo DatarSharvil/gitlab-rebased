@@ -1,9 +1,19 @@
-import type { z } from 'zod';
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import { type Logger, loggableRef } from '../logger';
 import { singleFlight } from '../single_flight';
-import { GroupInfo, type groupDetailsSchema, handleGroupGid } from './group_info';
+import { type GroupDetails, GroupInfo, groupDetailsSchema, handleGroupGid, toGroupInfoArgs } from './group_info';
+
+/**
+ * The type, never the value. An issue with no path is the whole response failing to be an object,
+ * where there is no field to name and the type is the entire diagnosis.
+ */
+const jsonType = (value: unknown): string => {
+  if (value === null) {
+    return 'null';
+  }
+  return Array.isArray(value) ? 'array' : typeof value;
+};
 
 export class GroupInfoClient {
   #fetching = singleFlight<GroupInfo | undefined>();
@@ -37,15 +47,7 @@ export class GroupInfoClient {
       return undefined;
     }
 
-    const newInfo = new GroupInfo({
-      id: groupDetails.id,
-      fullPath: groupDetails.full_path,
-      name: groupDetails.name,
-      visibility: groupDetails.visibility,
-      parentId: groupDetails.parent_id ? `gid://gitlab/Group/${groupDetails.parent_id}` : null,
-      ipRestrictionRanges: groupDetails.ip_restriction_ranges,
-      shareWithGroupLock: groupDetails.share_with_group_lock ?? false,
-    });
+    const newInfo = new GroupInfo(toGroupInfoArgs(groupDetails));
 
     this.#setGroupInfo({ groupId: gid, fullPath: groupDetails.full_path, groupInfo: newInfo });
 
@@ -75,15 +77,7 @@ export class GroupInfoClient {
       return undefined;
     }
 
-    const newInfo = new GroupInfo({
-      id: groupDetails.id,
-      fullPath: groupDetails.full_path,
-      name: groupDetails.name,
-      visibility: groupDetails.visibility,
-      parentId: groupDetails.parent_id ? `gid://gitlab/Group/${groupDetails.parent_id}` : null,
-      ipRestrictionRanges: groupDetails.ip_restriction_ranges,
-      shareWithGroupLock: groupDetails.share_with_group_lock ?? false,
-    });
+    const newInfo = new GroupInfo(toGroupInfoArgs(groupDetails));
 
     this.#setGroupInfo({
       groupId: `gid://gitlab/Group/${groupDetails.id}`,
@@ -99,27 +93,28 @@ export class GroupInfoClient {
     return newInfo;
   }
 
-  async fetchGroupDetails(
-    input: string,
-    type: 'fullPath' | 'gid',
-  ): Promise<z.infer<typeof groupDetailsSchema> | undefined> {
+  async fetchGroupDetails(input: string, type: 'fullPath' | 'gid'): Promise<GroupDetails | undefined> {
     const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleGroupGid(input)[1];
-    let groupDetails: z.infer<typeof groupDetailsSchema> | { message: '404 Group Not Found' } | undefined;
+    let response: unknown;
     try {
-      groupDetails = await this.client.fetchRest<
-        z.infer<typeof groupDetailsSchema> | { message: '404 Group Not Found' }
-      >(`${this.config.instanceUrl}/api/v4/groups/${urlEncoded}`);
+      response = await this.client.fetchRest<unknown>(`${this.config.instanceUrl}/api/v4/groups/${urlEncoded}`);
     } catch (error) {
       this.logger.error(`Error fetching group details for ${loggableRef(input)}: ${error}`);
       return undefined;
     }
 
-    if ('message' in groupDetails) {
-      this.logger.error(`Group not found: ${loggableRef(input)}`);
+    const parsed = groupDetailsSchema.safeParse(response);
+    if (!parsed.success) {
+      // Field names only. The response carries a third party's group configuration, and this
+      // message reaches a public CI job log.
+      const fields = parsed.error.issues
+        .map((issue) => issue.path.join('.') || `not an object, but ${jsonType(response)}`)
+        .join(', ');
+      this.logger.error(`Group details did not match the expected shape for ${loggableRef(input)}: ${fields}`);
       return undefined;
     }
 
-    return groupDetails;
+    return parsed.data;
   }
 
   async isGroupVisible(
@@ -136,8 +131,8 @@ export class GroupInfoClient {
       return { isVisible: false, reason: 'Group not found' };
     }
 
-    if (groupInfo.ipRestrictionRanges !== null) {
-      return { isVisible: false, reason: 'IP restriction ranges are not null' };
+    if (groupInfo.ipRestricted) {
+      return { isVisible: false, reason: 'Group restricts access by IP range' };
     }
 
     if (groupInfo.shareWithGroupLock) {
