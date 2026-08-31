@@ -10,9 +10,6 @@ export const userGroupsQuery = gql`
         }
         nodes {
           id
-          accessLevel {
-            stringValue
-          }
           group {
             id
             fullPath
@@ -52,9 +49,6 @@ export interface GroupNode {
 
 export interface GroupMembership {
   id: string;
-  accessLevel: {
-    stringValue: string;
-  };
   group: GroupNode & {
     parent?: GroupNode;
   };
