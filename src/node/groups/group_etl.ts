@@ -3,15 +3,19 @@ import { ETLProcessor } from '../etl_processor';
 import { type GroupMembership, type GroupNode, type UserGroupsResponse, userGroupsQuery } from './group_fetch';
 import { isGroupGid } from './group_info';
 
-export const groupSchema = z.object({
-  id: z.string(),
-  fullPath: z.string(),
-  visibility: z.enum(['public', 'private']),
-});
+export const groupSchema = z
+  .object({
+    id: z.string(),
+    fullPath: z.string(),
+    visibility: z.enum(['public', 'private']),
+  })
+  .strict();
 
-export const groupsSchema = z.object({
-  groups: z.array(groupSchema),
-});
+export const groupsSchema = z
+  .object({
+    groups: z.array(groupSchema),
+  })
+  .strict();
 
 interface GroupData {
   groups: GroupNode[];

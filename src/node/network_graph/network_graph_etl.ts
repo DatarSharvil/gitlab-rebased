@@ -49,11 +49,13 @@ import {
 import type { GitLabRelatedIssue, GitLabRelatedIssuesAPIResponse } from './queries/related_issues_fetch';
 import { groupRelatedIssuesByProject, issueNodeGid, linkedIssueIdsFromWorkItems } from './related_issue_grouping';
 
-export const gitLabNetworkSchema = z.object({
-  epics: z.array(networkGraphEpicSchema),
-  issues: z.array(networkGraphIssueSchema),
-  mergeRequests: z.array(networkGraphMRSchema),
-});
+export const gitLabNetworkSchema = z
+  .object({
+    epics: z.array(networkGraphEpicSchema),
+    issues: z.array(networkGraphIssueSchema),
+    mergeRequests: z.array(networkGraphMRSchema),
+  })
+  .strict();
 
 // The working state is not the published record: these carry the facts the classification and the
 // follow-up queries need, none of which the graph emits.

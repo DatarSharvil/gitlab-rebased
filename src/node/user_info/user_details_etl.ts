@@ -9,25 +9,31 @@ import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
 import { REVIEWED_MRS_FILENAME } from '../reviewed_merge_requests/reviewed_mrs_etl';
 import { type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
 
-const starredProjectSchema = z.object({
-  name: z.string(),
-  fullPath: z.string(),
-});
+const starredProjectSchema = z
+  .object({
+    name: z.string(),
+    fullPath: z.string(),
+  })
+  .strict();
 
-export const userDetailsOutputSchema = z.object({
-  users: z.array(
-    z.object({
-      username: z.string(),
-      bio: z.string().nullable(),
-      avatarUrl: z.string().nullable(),
-      createdAt: z.string(),
-      groupCount: z.number().nullable(),
-      jobTitle: z.string().nullable(),
-      organization: z.string().nullable(),
-      starredProjects: z.array(starredProjectSchema),
-    }),
-  ),
-});
+export const userDetailsOutputSchema = z
+  .object({
+    users: z.array(
+      z
+        .object({
+          username: z.string(),
+          bio: z.string().nullable(),
+          avatarUrl: z.string().nullable(),
+          createdAt: z.string(),
+          groupCount: z.number().nullable(),
+          jobTitle: z.string().nullable(),
+          organization: z.string().nullable(),
+          starredProjects: z.array(starredProjectSchema),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
 
 type UserDetailsData = {
   usernames: Set<string>;

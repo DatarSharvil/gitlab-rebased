@@ -33,6 +33,17 @@ const corpus = buildFixtures(
 
 let workDir = '';
 
+type Bag = Record<string, unknown>;
+
+const STRAY = 'strayFieldZZQQ';
+
+/** Not every record carries every list, so the first record is not always one with an entry. */
+const firstEntry = (records: unknown, key: string): Bag => {
+  const entry = (records as Bag[]).flatMap((record) => record[key] as Bag[])[0];
+  if (!entry) throw new Error(`the corpus has no ${key} entry to inject into`);
+  return entry;
+};
+
 const load = (file: PublishedFile): Record<string, unknown> =>
   JSON.parse(JSON.stringify(corpus[file])) as Record<string, unknown>;
 
@@ -86,8 +97,8 @@ describe('checkPublishedData', () => {
     ]);
   });
 
-  // run_capabilities is strict at its root, so this fails with no path at all. Reading an empty
-  // path as "not an object" would report a well-formed file as a malformed one.
+  // A stray key at the root fails with no path at all. Reading an empty path as "not an object"
+  // would report a well-formed file as a malformed one.
   it('names a stray key at the root of a file rather than calling the file malformed', async () => {
     const failures = await checkWith('run_capabilities', (data) => {
       data.issueLabels = true;
@@ -149,17 +160,88 @@ describe('checkPublishedData', () => {
     expect(failures[0].problems.at(-1)).toBe('...and 15 more');
   });
 
-  // The records are strict and the objects holding them are not, so the gate sees a field added to
-  // a record and not one added beside them. Every drift this has caught was record-level; tightening
-  // the outer objects would change what the CLI itself accepts, which is not this gate's business.
-  it('does not see a stray key beside the records, and that is the limit of it', async () => {
-    const failures = await checkWith('issues', (data) => {
-      data.strayTopLevelKey = 'passes';
+  // The CLI strips a key it does not declare before it writes, so the file it produces cannot carry
+  // one. A stale file, a partial run or an edited one can, and the pages import tmp/ raw — which is
+  // the case this gate exists for, at every level rather than only inside a record.
+  it.each([
+    ['issues', STRAY, (data: Bag) => data],
+    ['user_info', STRAY, (data: Bag) => data],
+    ['user_details', `users.[].${STRAY}`, (data: Bag) => (data.users as Bag[])[0]],
+    ['user_details', `users.[].starredProjects.[].${STRAY}`, (data: Bag) => firstEntry(data.users, 'starredProjects')],
+    [
+      'issues',
+      `publicIssues.[].commentCounts.[].${STRAY}`,
+      (data: Bag) => firstEntry(data.publicIssues, 'commentCounts'),
+    ],
+    [
+      'authored_merge_requests',
+      `privateMergeRequests.[].jobStatusCounts.[].${STRAY}`,
+      (data: Bag) => firstEntry(data.privateMergeRequests, 'jobStatusCounts'),
+    ],
+  ])('rejects a stray key in %s.json at %s', async (file, path, pick) => {
+    const failures = await checkWith(file as PublishedFile, (data) => {
+      pick(data)[STRAY] = 'published';
     });
 
-    expect(failures).toEqual([]);
+    expect(failures).toEqual([{ file, problems: [path] }]);
   });
 });
+
+interface ZodNode {
+  _zod: { def: ZodDef };
+}
+
+interface ZodDef {
+  type: string;
+  shape?: Record<string, ZodNode>;
+  catchall?: ZodNode;
+  element?: ZodNode;
+  innerType?: ZodNode;
+  in?: ZodNode;
+  options?: ZodNode[];
+}
+
+/**
+ * Every object position the schemas reach that would accept a key it does not declare. Throws on a
+ * combinator it cannot walk rather than stepping past it, since a walk that skips in silence
+ * reports what it never looked at as clean.
+ */
+const permissiveObjectPaths = (): string[] => {
+  const found: string[] = [];
+  const walk = (node: ZodNode, path: string): void => {
+    const def = node._zod.def;
+    switch (def.type) {
+      case 'object': {
+        if (def.catchall?._zod.def.type !== 'never') found.push(path);
+        for (const [key, value] of Object.entries(def.shape ?? {})) walk(value, `${path}.${key}`);
+        break;
+      }
+      case 'array':
+        walk(def.element as ZodNode, `${path}.[]`);
+        break;
+      case 'optional':
+      case 'nullable':
+        walk(def.innerType as ZodNode, path);
+        break;
+      case 'pipe':
+        walk(def.in as ZodNode, path);
+        break;
+      case 'union':
+        for (const option of def.options ?? []) walk(option, path);
+        break;
+      case 'boolean':
+      case 'literal':
+      case 'number':
+      case 'string':
+        break;
+      default:
+        throw new Error(`this walk does not know a zod ${def.type}, so it cannot report on what is under one`);
+    }
+  };
+
+  for (const file of PUBLISHED_FILES) walk(PUBLISHED_SCHEMAS[file] as unknown as ZodNode, file);
+  return [...new Set(found)].sort();
+};
 
 describe('PUBLISHED_SCHEMAS', () => {
   // Read off the pages rather than off the constant, so the directory the gate checks is pinned to
@@ -196,6 +278,20 @@ describe('PUBLISHED_SCHEMAS', () => {
         rootChecks: 0,
       });
     }
+  });
+
+  /**
+   * A nested object added without .strict() accepts an undeclared key at a level no other test here
+   * reaches, and nothing else would say so. The one exception is a ruling: a diffStats element is
+   * emitted by value off the GraphQL response, so refusing an unrecognised key there would rest on
+   * the server rather than on us, and would fail a run on an instance nobody has tested.
+   */
+  it('declares every key it accepts, everywhere but the one position ruled out', () => {
+    expect(permissiveObjectPaths()).toEqual([
+      'assigned_merge_requests.publicMergeRequests.[].diffStats.[]',
+      'authored_merge_requests.publicMergeRequests.[].diffStats.[]',
+      'reviewed_merge_requests.publicMergeRequests.[].diffStats.[]',
+    ]);
   });
 
   // The build parses what the CLI wrote, one process later. The CLI parses in memory and writes

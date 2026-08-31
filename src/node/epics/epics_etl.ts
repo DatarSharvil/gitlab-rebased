@@ -24,10 +24,12 @@ const epicAggregateStatisticsSchema = z.object({
 
 const epicItemisedStatisticsSchema = z.object({
   commentCounts: z.array(
-    z.object({
-      author: z.string(),
-      numberOfComments: z.number(),
-    }),
+    z
+      .object({
+        author: z.string(),
+        numberOfComments: z.number(),
+      })
+      .strict(),
   ),
 });
 
@@ -79,10 +81,12 @@ export const privateEpicSchema = z
   })
   .strict();
 
-export const epicsSchema = z.object({
-  publicEpics: z.array(publicEpicSchema),
-  privateEpics: z.array(privateEpicSchema),
-});
+export const epicsSchema = z
+  .object({
+    publicEpics: z.array(publicEpicSchema),
+    privateEpics: z.array(privateEpicSchema),
+  })
+  .strict();
 
 function getEpicStatistics(epic: Epic): {
   aggregate: z.infer<typeof epicAggregateStatisticsSchema>;
