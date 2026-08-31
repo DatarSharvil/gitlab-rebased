@@ -1,6 +1,5 @@
 import { z } from 'zod';
-
-const webUrlSchema = z.string().url();
+import { httpUrlSchema } from './httpUrlSchema';
 
 const epicSchemaSharedFields = z
   .object({
@@ -16,7 +15,7 @@ export const publicEpicSchemaFields = epicSchemaSharedFields
   .extend({
     title: z.string(),
     iid: z.string(),
-    webUrl: webUrlSchema,
+    webUrl: httpUrlSchema,
     groupFullPath: z.string().optional(),
   })
   .strict();
@@ -50,7 +49,7 @@ const issueSchemaSharedFields = z
 export const publicIssueSchemaFields = issueSchemaSharedFields.extend({
   iid: z.string(),
   title: z.string(),
-  webUrl: webUrlSchema,
+  webUrl: httpUrlSchema,
   projectFullPath: z.string(),
   projectName: z.string(),
   projectGroupId: z.string().optional().nullable(),
@@ -85,7 +84,7 @@ const mergeRequestSchemaSharedFields = z
 
 export const publicMRSchemaFields = mergeRequestSchemaSharedFields.extend({
   title: z.string(),
-  webUrl: webUrlSchema,
+  webUrl: httpUrlSchema,
   projectFullPath: z.string(),
   projectName: z.string(),
   projectGroupId: z.string().optional().nullable(),

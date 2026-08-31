@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
 import {
   networkGraphIssueSchema,
   privateNetWorkGraphMRSchema,
@@ -6,8 +7,14 @@ import {
   privateNetworkGraphIssueSchema,
 } from '../../shared/GitLabNetworkSchema';
 import { isIssuePrivate } from '../issues/issue_etl';
-import { permissiveDependencies } from '../testing/etl_harness';
-import { gitLabNetworkSchema } from './network_graph_etl';
+import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
+import { gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
+
+class TestableNetworkGraphETLProcessor extends NetworkGraphETLProcessor {
+  runValidate(data: z.infer<typeof gitLabNetworkSchema>) {
+    return this.validate(data);
+  }
+}
 
 const aPrivateIssueNode = () => ({
   id: 'gid://gitlab/Issue/100',
@@ -126,5 +133,64 @@ describe('isIssuePrivate', () => {
     );
 
     expect(verdict.isPrivate).toBe(true);
+  });
+});
+
+const aPublicIssueNode = (webUrl: string) => ({
+  ...aPrivateIssueNode(),
+  isPrivate: false as const,
+  iid: '1',
+  title: 'An ordinary issue title',
+  webUrl,
+  projectFullPath: 'open-group/open-project',
+  projectName: 'Open Project',
+});
+
+const aPublicEpicNode = (webUrl: string) => ({
+  ...aPrivateEpicNode(),
+  isPrivate: false as const,
+  iid: '1',
+  title: 'An ordinary epic title',
+  webUrl,
+  groupFullPath: 'open-group',
+});
+
+const aPublicMRNode = (webUrl: string) => ({
+  ...aPrivateMRNode(),
+  isPrivate: false as const,
+  title: 'An ordinary merge request title',
+  webUrl,
+  projectFullPath: 'open-group/open-project',
+  projectName: 'Open Project',
+  authorUsername: 'author',
+  reviewerUsernames: [],
+});
+
+// What `process()` runs after transform. The graph's three node types share one URL schema, so all
+// three reach `load()` through this one call.
+const publish = (webUrl: string) =>
+  new TestableNetworkGraphETLProcessor({ ...permissiveDependencies(), saveToDisk: false }).runValidate({
+    epics: [aPublicEpicNode(webUrl)],
+    issues: [aPublicIssueNode(webUrl)],
+    mergeRequests: [aPublicMRNode(webUrl)],
+  });
+
+describe('NetworkGraphETLProcessor.validate', () => {
+  it('coerces a webUrl that is not an http(s) URL to an empty string on all three node types', () => {
+    const graph = publish('javascript:void(alert(origin))');
+
+    expect(graph.epics[0]).toMatchObject({ isPrivate: false, webUrl: '' });
+    expect(graph.issues[0]).toMatchObject({ isPrivate: false, webUrl: '' });
+    expect(graph.mergeRequests[0]).toMatchObject({ isPrivate: false, webUrl: '' });
+    expect(collectStrings(graph)).not.toContain('javascript:void(alert(origin))');
+  });
+
+  it('leaves an ordinary webUrl untouched', () => {
+    const url = 'https://gitlab.example.com/open-group/open-project/-/issues/1';
+    const graph = publish(url);
+
+    expect(graph.epics[0]).toMatchObject({ webUrl: url });
+    expect(graph.issues[0]).toMatchObject({ webUrl: url });
+    expect(graph.mergeRequests[0]).toMatchObject({ webUrl: url });
   });
 });

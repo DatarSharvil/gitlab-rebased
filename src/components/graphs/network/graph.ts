@@ -173,16 +173,6 @@ export const getAllDescendants = (graphData: GraphData, nodeId: string) => {
   return descendants;
 };
 
-export const openAllDescendants = (graphData: GraphData, nodeId: string) => {
-  const descendants = getAllDescendants(graphData, nodeId);
-  for (const id of descendants) {
-    const data = getNodeData(graphData, id);
-    if (data?.url) {
-      window.open(data.url, '_blank');
-    }
-  }
-};
-
 export const getNodeDepth = (graphData: GraphData, rootId: string, nodeId: string): number => {
   const allEdges = Object.values(graphData.edges);
   let depth = 1;
