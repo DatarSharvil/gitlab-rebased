@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const instanceCapabilitiesSchema = z
+export const runCapabilitiesSchema = z
   .object({
     epics: z.boolean(),
     issueWeight: z.boolean(),
@@ -8,14 +8,14 @@ export const instanceCapabilitiesSchema = z
   })
   .strict();
 
-export type InstanceCapabilities = z.infer<typeof instanceCapabilitiesSchema>;
+export type RunCapabilities = z.infer<typeof runCapabilitiesSchema>;
 
-export type Capability = keyof InstanceCapabilities;
+export type Capability = keyof RunCapabilities;
 
-/** What an EE instance answers, and what any test not about editions wants. */
-export const EVERY_CAPABILITY: InstanceCapabilities = { epics: true, issueWeight: true, issueBlocking: true };
+/** Everything a run can get, and what any test not about capabilities wants. */
+export const EVERY_CAPABILITY: RunCapabilities = { epics: true, issueWeight: true, issueBlocking: true };
 
-export const NO_CAPABILITY: InstanceCapabilities = { epics: false, issueWeight: false, issueBlocking: false };
+export const NO_CAPABILITY: RunCapabilities = { epics: false, issueWeight: false, issueBlocking: false };
 
 /**
  * Read by the CLI warning and by the page that stands in for the missing statistic, so a

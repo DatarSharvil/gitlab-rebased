@@ -16,7 +16,7 @@ import {
 } from '../../shared/GitLabNetworkSchema';
 import { ASSIGNED_MRS_FILENAME } from '../assigned_merge_requests/assigned_mrs_etl';
 import { AUTHORED_MRS_FILENAME } from '../authored_merge_requests/authored_mrs_etl';
-import type { InstanceCapabilities } from '../capabilities/capabilities_etl';
+import type { RunCapabilities } from '../capabilities/capabilities_etl';
 import { type epicsSchema as epicsProcessorSchema, isEpicPrivate } from '../epics/epics_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfo } from '../groups/group_info';
@@ -91,9 +91,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
   z.infer<typeof gitLabNetworkSchema>,
   z.infer<typeof gitLabNetworkSchema>
 > {
-  readonly #capabilities: InstanceCapabilities;
+  readonly #capabilities: RunCapabilities;
 
-  constructor(options: ETLProcessorOptions & { capabilities: InstanceCapabilities }) {
+  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
     super(options);
     this.#capabilities = options.capabilities;
   }

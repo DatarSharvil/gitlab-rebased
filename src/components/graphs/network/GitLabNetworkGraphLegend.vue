@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import type { InstanceCapabilities } from '../../../shared/capabilities';
+import type { RunCapabilities } from '../../../shared/capabilities';
 import { icons as gitlabIcons } from './data';
 
 const icons = gitlabIcons;
@@ -25,7 +25,7 @@ interface Props {
   selectedMrTypes: string[];
   showUserCreatedEpics: boolean;
   showUserCreatedIssues: boolean;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
 }
 
 const props = defineProps<Props>();

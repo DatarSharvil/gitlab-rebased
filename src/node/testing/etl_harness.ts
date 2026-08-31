@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { EVERY_CAPABILITY, type InstanceCapabilities } from '../capabilities/capabilities_etl';
+import { EVERY_CAPABILITY, type RunCapabilities } from '../capabilities/capabilities_etl';
 import { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import { GroupInfoClient } from '../groups/group_info_client';
@@ -33,7 +33,7 @@ export interface ETLDependencies {
   saveToDisk: false;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
 }
 
 export const permissiveDependencies = (overrides: Partial<ETLConfig> = {}): ETLDependencies => {

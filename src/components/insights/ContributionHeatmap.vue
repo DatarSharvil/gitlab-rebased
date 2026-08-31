@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
-import type { InstanceCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '../../shared/capabilities';
 import { activityDays } from '../../utils/activityDays';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
@@ -20,7 +20,7 @@ const props = defineProps<{
   issues: Issues;
   epics?: Epics;
   gitlabYear: string;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);

@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import type { z } from 'zod';
-import type { InstanceCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '../../shared/capabilities';
 import type {
   networkGraphEpicSchema,
   networkGraphInputSchema,
@@ -40,7 +40,7 @@ type NetworkGraph = z.infer<typeof networkGraphInputSchema>;
 type MrType = 'Authored' | 'Reviewed' | 'Assigned';
 
 export type FixtureBundle = {
-  instance_capabilities: InstanceCapabilities;
+  run_capabilities: RunCapabilities;
   user_info: z.infer<typeof userInfoSchema>;
   epics: Epics;
   issues: Issues;
@@ -491,7 +491,7 @@ export const buildFixtures = (world: FixtureWorld): FixtureBundle => {
   return {
     // Every field the capabilities gate is built from this same record, so a bundle claiming an
     // instance has no epics cannot also carry them.
-    instance_capabilities: world.capabilities,
+    run_capabilities: world.capabilities,
     user_info: buildUserInfo(world),
     epics,
     issues,

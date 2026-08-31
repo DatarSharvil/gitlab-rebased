@@ -86,14 +86,14 @@ describe('checkPublishedData', () => {
     ]);
   });
 
-  // instance_capabilities is strict at its root, so this fails with no path at all. Reading an empty
+  // run_capabilities is strict at its root, so this fails with no path at all. Reading an empty
   // path as "not an object" would report a well-formed file as a malformed one.
   it('names a stray key at the root of a file rather than calling the file malformed', async () => {
-    const failures = await checkWith('instance_capabilities', (data) => {
+    const failures = await checkWith('run_capabilities', (data) => {
       data.issueLabels = true;
     });
 
-    expect(failures).toEqual([{ file: 'instance_capabilities', problems: ['issueLabels'] }]);
+    expect(failures).toEqual([{ file: 'run_capabilities', problems: ['issueLabels'] }]);
   });
 
   it('names the type, not the contents, when the file is not an object at all', async () => {

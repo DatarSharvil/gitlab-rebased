@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import MS from 'vue-multiselect';
-import type { InstanceCapabilities } from '../../../../shared/capabilities';
+import type { RunCapabilities } from '../../../../shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '../../../../shared/GitLabNetworkSchema';
 import 'vue-multiselect/dist/vue-multiselect.css';
 
 interface Props {
   epics: Epic[];
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
   issues: Issue[];
   mergeRequests: MergeRequest[];
 }

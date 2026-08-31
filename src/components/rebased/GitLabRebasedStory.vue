@@ -14,7 +14,7 @@ import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userInfoSchema } from '../../node/user_info/user_etl';
-import type { InstanceCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '../../shared/capabilities';
 import { activeDayCount, daysInYear } from '../../utils/activityDays';
 import { mean, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
 import CapabilityNotice from '../CapabilityNotice.vue';
@@ -31,7 +31,7 @@ const props = defineProps<{
   epics: Epics;
   userInfo: UserInfo;
   gitlabYear: string;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
 }>();
 
 const swiperRef = ref<SwiperType | null>(null);

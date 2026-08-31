@@ -50,6 +50,15 @@ public:   commentCounts: [{author, count}]  // itemised content
 > restricted visibility, and no field sourced from an object whose visibility was
 > never checked.
 
+## Run capability
+
+**Run capability** — something the report needs that a run could not get, recorded
+once per run and shown where the figure would have been. The cause varies — the
+instance's edition today, the token's grants next — so the record is named for the
+run rather than any one cause, and `CAPABILITY_LABELS` name the capability without
+naming why it is missing. Absence of a capability is not absence of data: the flag
+stays boolean and the statistic is withheld rather than counted to zero.
+
 ## Two consequences people get wrong
 
 **"Not rendered" is not "not published."** Astro passes props to `client:only`
