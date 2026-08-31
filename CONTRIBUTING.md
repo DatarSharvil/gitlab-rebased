@@ -99,6 +99,7 @@ pnpm lint                             # pnpm lint:fix first to autofix what it c
 pnpm test
 pnpm compile:cli                      # typecheck the CLI
 pnpm astro sync && pnpm compile:vue   # typecheck the Vue components
+pnpm compile:astro                    # typecheck the pages, and the props they pass to islands
 pnpm astro:build                      # verify the site builds
 ```
 

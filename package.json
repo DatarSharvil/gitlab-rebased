@@ -11,6 +11,7 @@
     "astro": "astro",
     "compile:cli": "tsc -p src/node/tsconfig.json --noEmit",
     "compile:vue": "vue-tsc --noEmit",
+    "compile:astro": "astro check --tsconfig tsconfig.astro-check.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "cli:run": "tsx src/node/main.ts",
@@ -51,6 +52,7 @@
     "zod": "4.1.13"
   },
   "devDependencies": {
+    "@astrojs/check": "^0.9.10",
     "@astrojs/vue": "^5.1.4",
     "@biomejs/biome": "^2.5.10",
     "@chromatic-com/storybook": "^4.1.3",

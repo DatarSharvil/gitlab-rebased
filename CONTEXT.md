@@ -72,6 +72,7 @@ pnpm lint                             # biome, eslint, prettier --check
 pnpm test                             # vitest — the publishability invariant suites live here
 pnpm compile:cli                      # tsc over src/node
 pnpm astro sync && pnpm compile:vue   # vue-tsc
+pnpm compile:astro                    # astro check — the only job that sees .astro frontmatter
 pnpm astro:build
 ```
 

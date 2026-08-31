@@ -55,6 +55,7 @@ typecheck:
     - pnpm fixtures:generate
     - pnpm astro sync
     - pnpm compile:vue
+    - pnpm compile:astro
 build:
   extends: '.node'
   stage: build
