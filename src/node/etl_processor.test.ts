@@ -259,4 +259,13 @@ describe('a processor handed a value a third party chose', () => {
 
     expect(logger.warnings).toEqual([]);
   });
+
+  // A Date has no own enumerable keys, so the walk rebuilds it as {}. The schema is what makes that
+  // safe: it refuses the result, before load() writes anything, exactly as it refuses the Date.
+  it('refuses a value the schema cannot describe, and writes nothing', async () => {
+    const processor = build([new Date('2026-01-02T03:04:05Z') as unknown as string]);
+
+    await expect(processor.process(undefined)).rejects.toThrow(/Failed to process labels/);
+    expect(await readdir(outputPath)).toEqual([]);
+  });
 });
