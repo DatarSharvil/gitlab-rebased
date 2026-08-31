@@ -98,10 +98,12 @@ export const computeGraphData = ({
     nodes[`issue-${issue.id}`] = {
       data: nodeData,
     };
-    edges[`edge-${edgeId++}`] = {
-      source: `epic-${issue.epicId}`,
-      target: `issue-${issue.id}`,
-    };
+    if (issue.epicId) {
+      edges[`edge-${edgeId++}`] = {
+        source: `epic-${issue.epicId}`,
+        target: `issue-${issue.id}`,
+      };
+    }
     if (!issue.isPrivate && issue.linkedIssueIds) {
       for (const linkedIssueId of issue.linkedIssueIds) {
         // A private issue publishes no links, so a public-to-private pair is carried by one side
@@ -139,18 +141,6 @@ export const computeGraphData = ({
       };
     }
   }
-
-  const positions: Record<string, { x: number; y: number }> = {};
-  const totalNodes = Object.keys(nodes).length;
-  const radius = Math.min(300, Math.max(150, totalNodes * 25));
-  const angleStep = (2 * Math.PI) / totalNodes;
-
-  Object.keys(nodes).forEach((nodeId, index) => {
-    positions[nodeId] = {
-      x: radius * Math.cos(index * angleStep),
-      y: radius * Math.sin(index * angleStep),
-    };
-  });
 
   return {
     nodes,

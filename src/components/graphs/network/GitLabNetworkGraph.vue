@@ -116,7 +116,6 @@ const initialConfigs = defineConfigs({
       positionFixedByClickWithAltKey: true,
       noAutoRestartSimulation: true,
       createSimulation: (d3, nodes, edges) => {
-        console.profile('forceLink');
         const forceLink = d3
           .forceLink<ForceNodeDatum, ForceEdgeDatum>(edges)
           .id((d: { id: string }) => d.id)
@@ -132,9 +131,7 @@ const initialConfigs = defineConfigs({
             return baseDistance;
           })
           .strength(0.3);
-        console.profileEnd('forceLink');
 
-        console.profile('forceSimulation');
         const forceSimulation = d3
           .forceSimulation(nodes)
           .force('edge', forceLink)
@@ -166,7 +163,6 @@ const initialConfigs = defineConfigs({
           .force('center', d3.forceCenter().strength(0.03))
           .stop()
           .tick(300);
-        console.profileEnd('forceSimulation');
         return forceSimulation;
       },
     }),
