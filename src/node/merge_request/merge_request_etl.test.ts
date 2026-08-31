@@ -26,6 +26,10 @@ class TestableMergeRequestETLProcessor extends MergeRequestETLProcessor {
   runTransform(data: { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> }) {
     return this.transform(data);
   }
+
+  runValidate(data: z.infer<typeof mergeRequestsSchema>) {
+    return this.validate(data);
+  }
 }
 
 const aMergeRequest = (overrides: Partial<MergeRequest> = {}): MergeRequest => ({
@@ -96,6 +100,13 @@ const transform = (
     mergeRequests,
     additionalInfo: new Map(),
   });
+};
+
+// What `process()` runs: transform, then validate. A schema guard is only worth what the caller
+// that reaches it is worth.
+const publish = async (mergeRequests: MergeRequest[]): Promise<z.infer<typeof mergeRequestsSchema>> => {
+  const processor = new TestableMergeRequestETLProcessor(permissiveDependencies());
+  return processor.runValidate(await processor.runTransform({ mergeRequests, additionalInfo: new Map() }));
 };
 
 describe('publicMergeRequestSchema', () => {
@@ -402,5 +413,20 @@ describe('privateMergeRequestSchema', () => {
       const result = privateMergeRequestSchema.safeParse({ ...aRedactedMergeRequest(), ...content });
       expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
     }
+  });
+});
+
+describe('MergeRequestETLProcessor.validate', () => {
+  it('coerces a webUrl that is not an http(s) URL to an empty string', async () => {
+    const { publicMergeRequests } = await publish([aMergeRequest({ webUrl: 'javascript:void(alert(origin))' })]);
+
+    expect(publicMergeRequests[0].webUrl).toBe('');
+    expect(collectStrings(publicMergeRequests)).not.toContain('javascript:void(alert(origin))');
+  });
+
+  it('leaves an ordinary webUrl untouched', async () => {
+    const { publicMergeRequests } = await publish([aMergeRequest()]);
+
+    expect(publicMergeRequests[0].webUrl).toBe('https://gitlab.example.com/open-group/open-project/-/merge_requests/1');
   });
 });

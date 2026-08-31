@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import { ETLProcessor } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
 import type { ProjectInfoClient } from '../projects/project_info_client';
@@ -44,7 +45,7 @@ export const publicMergeRequestSchema = basePropertiesSchema
     id: z.string(),
     iid: z.string(),
     title: z.string(),
-    webUrl: z.string(),
+    webUrl: httpUrlSchema,
     state: z.string(),
     projectName: z.string(),
     projectFullPath: z.string(),

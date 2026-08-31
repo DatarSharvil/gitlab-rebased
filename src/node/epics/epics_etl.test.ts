@@ -15,6 +15,10 @@ class TestableEpicETLProcessor extends EpicETLProcessor {
   runTransform(epics: EpicWithType[]) {
     return this.transform(epics);
   }
+
+  runValidate(data: z.infer<typeof epicsSchema>) {
+    return this.validate(data);
+  }
 }
 
 const anEpic = (overrides: Partial<Epic> = {}): Epic => ({
@@ -68,6 +72,15 @@ const aPublishedPublicEpic = (): z.infer<typeof publicEpicSchema> => ({
 const transform = (epics: Epic[]): Promise<z.infer<typeof epicsSchema>> => {
   const processor = new TestableEpicETLProcessor(permissiveDependencies());
   return processor.runTransform(epics.map((epic) => ({ ...epic, epicType: 'Authored' as const })));
+};
+
+// What `process()` runs: transform, then validate. A schema guard is only worth what the caller
+// that reaches it is worth.
+const publish = async (epics: Epic[]): Promise<z.infer<typeof epicsSchema>> => {
+  const processor = new TestableEpicETLProcessor(permissiveDependencies());
+  return processor.runValidate(
+    await processor.runTransform(epics.map((epic) => ({ ...epic, epicType: 'Authored' as const }))),
+  );
 };
 
 describe('publicEpicSchema', () => {
@@ -254,5 +267,20 @@ describe('privateEpicSchema', () => {
       commentCounts: [{ author: 'a-colleague', numberOfComments: 3 }],
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe('EpicETLProcessor.validate', () => {
+  it('coerces a webUrl that is not an http(s) URL to an empty string', async () => {
+    const { publicEpics } = await publish([anEpic({ webUrl: 'javascript:void(alert(origin))' })]);
+
+    expect(publicEpics[0].webUrl).toBe('');
+    expect(collectStrings(publicEpics)).not.toContain('javascript:void(alert(origin))');
+  });
+
+  it('leaves an ordinary webUrl untouched', async () => {
+    const { publicEpics } = await publish([anEpic()]);
+
+    expect(publicEpics[0].webUrl).toBe('https://gitlab.example.com/groups/open-group/-/epics/1');
   });
 });

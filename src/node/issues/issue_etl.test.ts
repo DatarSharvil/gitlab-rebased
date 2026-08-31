@@ -15,6 +15,10 @@ class TestableIssueETLProcessor extends IssueETLProcessor {
   runTransform(issues: IssueWithType[]) {
     return this.transform(issues);
   }
+
+  runValidate(data: z.infer<typeof issuesSchema>) {
+    return this.validate(data);
+  }
 }
 
 const publicProject: Project = {
@@ -81,6 +85,15 @@ const aPublishedPublicIssue = (): z.infer<typeof publicIssueSchema> => ({
 const transform = (issues: Issue[]): Promise<z.infer<typeof issuesSchema>> => {
   const processor = new TestableIssueETLProcessor(permissiveDependencies());
   return processor.runTransform(issues.map((issue) => ({ ...issue, issueType: 'Authored' as const })));
+};
+
+// What `process()` runs: transform, then validate. A schema guard is only worth what the caller
+// that reaches it is worth.
+const publish = async (issues: Issue[]): Promise<z.infer<typeof issuesSchema>> => {
+  const processor = new TestableIssueETLProcessor(permissiveDependencies());
+  return processor.runValidate(
+    await processor.runTransform(issues.map((issue) => ({ ...issue, issueType: 'Authored' as const }))),
+  );
 };
 
 describe('publicIssueSchema', () => {
@@ -343,5 +356,20 @@ describe('privateIssueSchema', () => {
       commentCounts: [{ author: 'a-colleague', numberOfComments: 3 }],
     });
     expect(result.success).toBe(false);
+  });
+});
+
+describe('IssueETLProcessor.validate', () => {
+  it('coerces a webUrl that is not an http(s) URL to an empty string', async () => {
+    const { publicIssues } = await publish([anIssue({ webUrl: 'javascript:void(alert(origin))' })]);
+
+    expect(publicIssues[0].webUrl).toBe('');
+    expect(collectStrings(publicIssues)).not.toContain('javascript:void(alert(origin))');
+  });
+
+  it('leaves an ordinary webUrl untouched', async () => {
+    const { publicIssues } = await publish([anIssue()]);
+
+    expect(publicIssues[0].webUrl).toBe('https://gitlab.example.com/open-group/open-project/-/issues/1');
   });
 });

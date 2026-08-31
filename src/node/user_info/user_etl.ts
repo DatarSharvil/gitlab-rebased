@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { formatAvatarUrl } from '../../shared/handleAvatarUrl';
+import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import { ETLProcessor } from '../etl_processor';
 import { type GitLabUserDetails, query } from '../user_info/user_fetch';
 
@@ -19,7 +20,7 @@ export const userInfoSchema = z.object({
   name: z.string(),
   publicEmail: z.string(),
   avatarUrl: z.string(),
-  webUrl: z.string(),
+  webUrl: httpUrlSchema,
   joinedAt: z.string(),
   bio: z.string(),
   userProjects: z.array(userProjectSchema),

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import { ETLProcessor } from '../etl_processor';
 import { groupsSchema } from '../groups/group_etl';
 import type { GroupInfoClient } from '../groups/group_info_client';
@@ -70,7 +71,7 @@ export const publicEpicSchema = baseEpicSchema
     id: z.string(),
     iid: z.string(),
     title: z.string(),
-    webUrl: z.string(),
+    webUrl: httpUrlSchema,
     groupId: z.string(),
     groupFullPath: z.string(),
     authorUsername: z.string(),

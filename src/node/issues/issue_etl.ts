@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import type { InstanceCapabilities } from '../capabilities/capabilities_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
@@ -49,7 +50,7 @@ export const publicIssueSchema = baseIssueSchema
     id: z.string(),
     iid: z.string(),
     title: z.string(),
-    webUrl: z.string(),
+    webUrl: httpUrlSchema,
     projectName: z.string(),
     projectFullPath: z.string(),
     projectId: z.string(),
