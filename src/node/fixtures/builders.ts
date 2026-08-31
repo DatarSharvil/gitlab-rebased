@@ -8,10 +8,11 @@ import type {
 } from '../../shared/GitLabNetworkSchema';
 import { EVERY_CAPABILITY, type InstanceCapabilities } from '../capabilities/capabilities_etl';
 import type { epicsSchema, publicEpicSchema } from '../epics/epics_etl';
-import { type issuesSchema, PRIVATE_MILESTONE, type publicIssueSchema } from '../issues/issue_etl';
+import type { issuesSchema, publicIssueSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import type { MergeRequest } from '../merge_request/merge_request_fetch';
 import { getMergeRequestStatistics } from '../merge_request/merge_request_statistics';
+import { PRIVATE_MILESTONE } from '../redaction';
 import type { userDetailsOutputSchema } from '../user_info/user_details_etl';
 import type { userInfoSchema } from '../user_info/user_etl';
 import {
@@ -175,10 +176,16 @@ const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count
     const project = pickProject(world);
     const mr = rawMergeRequest(world, project, ids, mrType);
     const statistics = getMergeRequestStatistics(mr);
+    const milestone = pickMilestone();
     const shared = { mrType, mrId: mr.id, projectId: project.gid, createdAt: mr.createdAt, mergedAt: mr.mergedAt };
 
     if (faker.datatype.boolean({ probability: PRIVATE_SHARE })) {
-      privateMergeRequests.push({ ...shared, ...statistics.aggregate, private: true });
+      privateMergeRequests.push({
+        ...shared,
+        ...statistics.aggregate,
+        private: true,
+        milestone: milestone ? PRIVATE_MILESTONE : null,
+      });
       continue;
     }
 
@@ -199,7 +206,7 @@ const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count
       authorUsername: mr.author.username,
       reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
       labels: pickLabels(),
-      milestone: pickMilestone(),
+      milestone,
     });
   }
 

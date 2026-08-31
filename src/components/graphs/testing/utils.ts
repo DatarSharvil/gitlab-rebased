@@ -1,7 +1,8 @@
 import type { z } from 'zod';
 import type { epicsSchema } from '../../../node/epics/epics_etl';
-import { type issuesSchema, PRIVATE_MILESTONE } from '../../../node/issues/issue_etl';
+import type { issuesSchema } from '../../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../../node/merge_request/merge_request_etl';
+import { PRIVATE_MILESTONE } from '../../../node/redaction';
 
 type Epics = z.infer<typeof epicsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
@@ -64,6 +65,7 @@ export function generateMockPrivateMergeRequest(
   date: string,
   added: number,
   deleted: number,
+  milestone: string | null = null,
 ): MergeRequests['privateMergeRequests'][number] {
   return {
     ...mockAggregateStatistics(),
@@ -75,6 +77,7 @@ export function generateMockPrivateMergeRequest(
     mergedAt: date,
     totalLinesAdded: added,
     totalLinesDeleted: deleted,
+    milestone: milestone ? PRIVATE_MILESTONE : null,
   };
 }
 

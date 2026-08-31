@@ -5,6 +5,7 @@ import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
 import { loggableRef } from '../logger';
 import type { ProjectInfoClient } from '../projects/project_info_client';
+import { PRIVATE_MILESTONE } from '../redaction';
 import { singleFlight } from '../single_flight';
 import {
   type GitLabIssues,
@@ -19,8 +20,6 @@ import {
   projectDetailsQuery,
 } from './issue_fetch';
 import { getIssueStatistics, issueAggregateStatisticsSchema, issueItemisedStatisticsSchema } from './issue_statistics';
-
-export const PRIVATE_MILESTONE = 'Private milestone';
 
 const baseIssueSchema = z
   .object({

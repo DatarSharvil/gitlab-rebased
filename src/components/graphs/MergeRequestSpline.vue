@@ -105,13 +105,13 @@ const milestoneData = computed(() => ({
 const mrsWithoutMilestone = computed(() => {
   const mrsWithoutMilestone = {
     publicAssigned: props.assignedMRs.publicMergeRequests.filter((mr) => !mr.milestone),
-    privateAssigned: props.assignedMRs.privateMergeRequests,
+    privateAssigned: props.assignedMRs.privateMergeRequests.filter((mr) => !mr.milestone),
 
     publicAuthored: props.authoredMRs.publicMergeRequests.filter((mr) => !mr.milestone),
-    privateAuthored: props.authoredMRs.privateMergeRequests,
+    privateAuthored: props.authoredMRs.privateMergeRequests.filter((mr) => !mr.milestone),
 
     publicReviewed: props.reviewedMRs.publicMergeRequests.filter((mr) => !mr.milestone),
-    privateReviewed: props.reviewedMRs.privateMergeRequests,
+    privateReviewed: props.reviewedMRs.privateMergeRequests.filter((mr) => !mr.milestone),
   };
   return {
     mrsWithoutMilestone,

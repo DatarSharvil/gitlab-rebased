@@ -7,7 +7,7 @@
         <div class="flex items-center min-w-0">
           <span class="font-bold dark:text-white truncate text-sm sm:text-base">{{ title }}</span>
           <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0 text-xs sm:text-sm"
-            >({{ mergeRequests.length }} MRs)</span
+            >({{ summaryLabel }})</span
           >
         </div>
         <svg
@@ -58,7 +58,7 @@
             </div>
           </div>
         </div>
-        <div v-if="privateMergeRequests?.length" class="p-3 sm:p-4 bg-white dark:bg-neutral-800 rounded-lg">
+        <div v-if="privateCount" class="p-3 sm:p-4 bg-white dark:bg-neutral-800 rounded-lg">
           <span class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">{{ privateLabel }}</span>
         </div>
       </div>
@@ -90,6 +90,11 @@ const props = defineProps<{
   privateMergeRequests?: PrivateMergeRequest[];
 }>();
 
+const privateCount = computed(() => props.privateMergeRequests?.length ?? 0);
+
+// The count names the bucket, not the rows: a record too private to list is still in it.
+const summaryLabel = computed(() => pluralize(props.mergeRequests.length + privateCount.value, 'MR'));
+
 // A redacted record carries aggregates only, so a count is all there is to show.
-const privateLabel = computed(() => pluralize(props.privateMergeRequests?.length ?? 0, 'private merge request'));
+const privateLabel = computed(() => pluralize(privateCount.value, 'private merge request'));
 </script>

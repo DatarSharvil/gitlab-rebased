@@ -6,7 +6,7 @@
       >
         <div class="flex items-center">
           <span class="font-bold dark:text-white truncate">{{ title }}</span>
-          <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0">({{ issues.length }} Issues)</span>
+          <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0">({{ summaryLabel }})</span>
         </div>
         <svg
           class="w-6 h-6 transition-transform group-open:rotate-180 text-neutral-700 dark:text-white"
@@ -56,11 +56,9 @@
             </div>
           </div>
         </div>
-        <div v-if="privateIssues && privateIssues.length > 0">
+        <div v-if="privateCount">
           <div class="p-4 bg-white dark:bg-neutral-800 rounded-lg">
-            <span class="text-neutral-600 dark:text-neutral-400">{{
-              pluralize(privateIssues.length, 'private issue')
-            }}</span>
+            <span class="text-neutral-600 dark:text-neutral-400">{{ privateLabel }}</span>
             <div
               v-for="issue in privateIssues"
               :key="issue.issueId"
@@ -76,7 +74,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { issuesSchema } from '../node/issues/issue_etl';
 import { pluralize } from './utils';
@@ -93,9 +91,16 @@ const handleToggle = (e: Event) => {
 
 const emit = defineEmits(['toggle']);
 
-defineProps<{
+const props = defineProps<{
   title: string;
   issues: Issue[];
   privateIssues?: PrivateIssue[];
 }>();
+
+const privateCount = computed(() => props.privateIssues?.length ?? 0);
+
+// The count names the bucket, not the rows: a record too private to list is still in it.
+const summaryLabel = computed(() => pluralize(props.issues.length + privateCount.value, 'Issue'));
+
+const privateLabel = computed(() => pluralize(privateCount.value, 'private issue'));
 </script>

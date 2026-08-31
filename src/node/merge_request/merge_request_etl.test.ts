@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { GitLabApiClient } from '../client';
 import { errorChain } from '../logger';
+import { PRIVATE_MILESTONE } from '../redaction';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
 import {
   MergeRequestETLProcessor,
@@ -94,11 +95,12 @@ const aPublishedPublicMergeRequest = (): z.infer<typeof publicMergeRequestSchema
 const transform = (
   mergeRequests: MergeRequest[],
   dependencies = permissiveDependencies(),
+  additionalInfo: Map<string, AdditionalMRInfo> = new Map(),
 ): Promise<z.infer<typeof mergeRequestsSchema>> => {
   const processor = new TestableMergeRequestETLProcessor(dependencies);
   return processor.runTransform({
     mergeRequests,
-    additionalInfo: new Map(),
+    additionalInfo,
   });
 };
 
@@ -188,6 +190,41 @@ describe('MergeRequestETLProcessor.transform', () => {
 
     expect(publicMergeRequests).toHaveLength(0);
     expect(privateMergeRequests).toHaveLength(1);
+  });
+
+  it('records that a redacted merge request had a milestone without naming it', async () => {
+    const dependencies = permissiveDependencies();
+    vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
+      projectPublic: false,
+      mrsPublic: false,
+      issuesPublic: false,
+    });
+
+    const additionalInfo = new Map<string, AdditionalMRInfo>([
+      ['open-group/open-project:1', { labels: { nodes: [] }, milestone: { title: '16.11 — Acquisition' } }],
+    ]);
+
+    const { privateMergeRequests } = await transform([aMergeRequest()], dependencies, additionalInfo);
+
+    expect(privateMergeRequests[0].milestone).toBe(PRIVATE_MILESTONE);
+    expect(collectStrings(privateMergeRequests)).not.toContain('16.11 — Acquisition');
+  });
+
+  it('reports no milestone on a redacted merge request that had none', async () => {
+    const dependencies = permissiveDependencies();
+    vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
+      projectPublic: false,
+      mrsPublic: false,
+      issuesPublic: false,
+    });
+
+    const additionalInfo = new Map<string, AdditionalMRInfo>([
+      ['open-group/open-project:1', { labels: { nodes: [] } }],
+    ]);
+
+    const { privateMergeRequests } = await transform([aMergeRequest()], dependencies, additionalInfo);
+
+    expect(privateMergeRequests[0].milestone).toBeNull();
   });
 
   it('counts a redacted merge request\u2019s comments and commits without naming who made them', async () => {
@@ -397,10 +434,20 @@ describe('privateMergeRequestSchema', () => {
     pipelineDuration: 0,
     jobDuration: 0,
     jobStatusCounts: [],
+    milestone: null,
   });
 
   it('accepts the shape the processor builds', () => {
     expect(privateMergeRequestSchema.safeParse(aRedactedMergeRequest()).success).toBe(true);
+  });
+
+  it('carries whether there was a milestone, never which one', () => {
+    expect(
+      privateMergeRequestSchema.safeParse({ ...aRedactedMergeRequest(), milestone: PRIVATE_MILESTONE }).success,
+    ).toBe(true);
+    expect(privateMergeRequestSchema.safeParse({ ...aRedactedMergeRequest(), milestone: undefined }).success).toBe(
+      false,
+    );
   });
 
   it('rejects statistics itemised by author, file or milestone', () => {
