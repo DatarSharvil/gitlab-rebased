@@ -7,6 +7,7 @@ import relativeLinks from 'astro-relative-links';
 import satori from 'satori';
 import sharp from 'sharp';
 import svgLoader from 'vite-svg-loader';
+import { publishedDataGate } from './src/node/published_data';
 
 const buildAssetsDir = 'tmp/assets';
 const publicDir = 'public';
@@ -22,6 +23,10 @@ export default defineConfig({
   publicDir: buildAssetsDir,
   integrations: [
     vue({}),
+    // Each page imports these files and hands them whole to a client:only island, so whatever is
+    // on disk is serialised into the published HTML. The CLI parses them on the way out; without
+    // this nothing parses them on the way in.
+    publishedDataGate(),
     {
       name: 'og-images',
       hooks: {

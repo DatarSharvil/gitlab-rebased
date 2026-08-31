@@ -2,37 +2,18 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Command } from 'commander';
 import type { z } from 'zod';
-import {
-  CAPABILITY_NAMES,
-  type Capability,
-  EVERY_CAPABILITY,
-  instanceCapabilitiesSchema,
-} from '../../shared/capabilities';
+import { CAPABILITY_NAMES, type Capability, EVERY_CAPABILITY } from '../../shared/capabilities';
 import { parseYear, saveToDotEnv } from '../config';
-import { epicsSchema } from '../epics/epics_etl';
-import { issuesSchema } from '../issues/issue_etl';
 import { logger } from '../logger';
-import { mergeRequestsSchema } from '../merge_request/merge_request_etl';
-import { gitLabNetworkSchema } from '../network_graph/network_graph_etl';
-import { userDetailsOutputSchema } from '../user_info/user_details_etl';
-import { userInfoSchema } from '../user_info/user_etl';
+import { PUBLISHED_SCHEMAS } from '../published_data';
 import { buildFixtures, type FixtureBundle } from './builders';
 import { buildWorld } from './world';
 
 const DEFAULT_SEED = 20261201;
 const DEFAULT_USERNAME = 'rebased-demo';
 
-const SCHEMAS: { [Name in keyof FixtureBundle]: z.ZodType<FixtureBundle[Name]> } = {
-  instance_capabilities: instanceCapabilitiesSchema,
-  user_info: userInfoSchema,
-  epics: epicsSchema,
-  issues: issuesSchema,
-  assigned_merge_requests: mergeRequestsSchema,
-  reviewed_merge_requests: mergeRequestsSchema,
-  authored_merge_requests: mergeRequestsSchema,
-  network_graph: gitLabNetworkSchema,
-  user_details: userDetailsOutputSchema,
-};
+// The annotation is the drift check: the generator has to build what the site is parsed against.
+const SCHEMAS: { [Name in keyof FixtureBundle]: z.ZodType<FixtureBundle[Name]> } = PUBLISHED_SCHEMAS;
 
 const program = new Command()
   .name('generate-fixtures')
