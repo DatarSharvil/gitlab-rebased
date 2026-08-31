@@ -117,6 +117,7 @@ type UserInfo = z.infer<typeof userInfoSchema>;
           <LanguageTreemap
             client:only="vue"
             authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
+            capabilities={capabilities}
           />
         </section>
       </div>

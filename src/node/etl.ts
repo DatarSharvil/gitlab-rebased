@@ -86,6 +86,7 @@ export class GitLabETL {
         saveToDisk: true,
         projectInfoClient,
         groupInfoClient,
+        capabilities,
       }),
       new ReviewedMRsETLProcessor({
         client: this.client,
@@ -94,6 +95,7 @@ export class GitLabETL {
         saveToDisk: true,
         projectInfoClient,
         groupInfoClient,
+        capabilities,
       }),
       new AuthoredMRsETLProcessor({
         client: this.client,
@@ -102,6 +104,7 @@ export class GitLabETL {
         saveToDisk: true,
         projectInfoClient,
         groupInfoClient,
+        capabilities,
       }),
       new NetworkGraphETLProcessor({
         client: this.client,

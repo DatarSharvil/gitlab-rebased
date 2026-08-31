@@ -1,8 +1,11 @@
 import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
+import { query as assignedMRsQuery } from '../assigned_merge_requests/assigned_mrs_fetch';
+import { query as authoredMRsQuery } from '../authored_merge_requests/authored_mrs_fetch';
 import { ApiRequestError, GitLabApiClient, type GitLabTransport } from '../client';
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
 import { query as projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
+import { query as reviewedMRsQuery } from '../reviewed_merge_requests/reviewed_mrs_fetch';
 import { permissiveDependencies } from '../testing/etl_harness';
 import {
   CapabilityETLProcessor,
@@ -49,13 +52,19 @@ const communityEdition: GitLabTransport['gql'] = <T>(document: string): Promise<
 
 const enterpriseEdition: GitLabTransport['gql'] = <T>(): Promise<T> => Promise.resolve({} as T);
 
-const unusedRest = () => Promise.reject(new Error('no REST call expected'));
+/** What `/personal_access_tokens/self` answers for a legacy token, which every scope may read. */
+const legacyToken: GitLabTransport['rest'] = <T>(): Promise<T> => Promise.resolve({ granular: false } as T);
 
-const probeAgainst = (gql: GitLabTransport['gql']): Promise<RunCapabilities> => {
+const grantedToken: GitLabTransport['rest'] = <T>(): Promise<T> => Promise.resolve({ granular: true } as T);
+
+const probeAgainst = (
+  gql: GitLabTransport['gql'],
+  rest: GitLabTransport['rest'] = legacyToken,
+): Promise<RunCapabilities> => {
   const dependencies = permissiveDependencies();
   const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
     gql,
-    rest: unusedRest,
+    rest,
   });
 
   return new CapabilityETLProcessor({ ...dependencies, client }).process(undefined);
@@ -66,8 +75,14 @@ describe('asking the instance what it can answer', () => {
     expect(await probeAgainst(enterpriseEdition)).toEqual(EVERY_CAPABILITY);
   });
 
-  it('reports no capability on an instance that rejects the enterprise fields', async () => {
-    expect(await probeAgainst(communityEdition)).toEqual(NO_CAPABILITY);
+  // Diff statistics survive here: the community edition withholds the enterprise fields, and a
+  // legacy token still reads the type that carries line counts. The two causes are independent.
+  it('reports no enterprise capability on an instance that rejects the enterprise fields', async () => {
+    expect(await probeAgainst(communityEdition)).toEqual({ ...NO_CAPABILITY, diffStats: true });
+  });
+
+  it('reports nothing at all for a fine-grained token on a community edition instance', async () => {
+    expect(await probeAgainst(communityEdition, grantedToken)).toEqual(NO_CAPABILITY);
   });
 
   it('needs both the issue and the group half before it claims epics', async () => {
@@ -94,6 +109,50 @@ describe('asking the instance what it can answer', () => {
     expect(runCapabilitiesSchema.safeParse(EVERY_CAPABILITY).success).toBe(true);
     // `.strict()`, so a field nobody declared cannot ride out to a published site.
     expect(runCapabilitiesSchema.safeParse({ ...EVERY_CAPABILITY, epicColour: 'red' }).success).toBe(false);
+  });
+});
+
+/**
+ * `DiffStats` carries no `authorize_granular_token` directive, so the question is about the token
+ * rather than the instance — the first capability two colleagues on one instance can disagree on.
+ */
+describe('asking the token what it may read', () => {
+  const restFailing =
+    (status: number): GitLabTransport['rest'] =>
+    () =>
+      Promise.reject(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status }));
+
+  it('withholds diff statistics from a fine-grained token', async () => {
+    expect(await probeAgainst(enterpriseEdition, grantedToken)).toEqual({ ...EVERY_CAPABILITY, diffStats: false });
+  });
+
+  it('keeps them for a legacy token', async () => {
+    expect(await probeAgainst(enterpriseEdition, legacyToken)).toEqual(EVERY_CAPABILITY);
+  });
+
+  // The field arrived in 18.11. An instance old enough to omit it is old enough to have no
+  // fine-grained tokens to report, so its absence is an answer rather than a gap.
+  it('keeps them on an instance whose token entity predates the field', async () => {
+    const noSuchField: GitLabTransport['rest'] = <T>(): Promise<T> => Promise.resolve({ id: 1 } as T);
+
+    expect(await probeAgainst(enterpriseEdition, noSuchField)).toEqual(EVERY_CAPABILITY);
+  });
+
+  // Every scope a legacy token can carry reaches this endpoint, so the only 403 it raises is the
+  // one a fine-grained token gets for lacking `Personal Access Token: Read`. The refusal answers.
+  it('reads a refusal to describe the token as the token being fine-grained', async () => {
+    expect(await probeAgainst(enterpriseEdition, restFailing(403))).toEqual({
+      ...EVERY_CAPABILITY,
+      diffStats: false,
+    });
+  });
+
+  // Guessing `false` drops four charts over one bad request; guessing `true` sends a query that
+  // fails the whole run. Neither is worth a server error.
+  it.each([500, 404])('throws rather than guessing, on a %i', async (status) => {
+    await expect(probeAgainst(enterpriseEdition, restFailing(status))).rejects.toThrow(
+      'Failed to process run_capabilities',
+    );
   });
 });
 
@@ -180,10 +239,23 @@ describe('emitting the query the instance can answer', () => {
   it.each(builders)('%s is still a document the community edition accepts', async (_name, build) => {
     const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', permissiveDependencies().logger, {
       gql: communityEdition,
-      rest: unusedRest,
+      rest: () => Promise.reject(new Error('no REST call expected')),
     });
 
     await expect(client.fetchGql(build(NO_CAPABILITY), {})).resolves.toEqual({});
+  });
+
+  // `diffStats` is `[DiffStats!]`, so a token refused the element type nulls the whole list and
+  // GitLab answers 200 with a field error, failing the page rather than the field. Not asking is
+  // the only way the query survives, which makes this assertion the thing keeping the run alive.
+  it.each([
+    ['authored', authoredMRsQuery],
+    ['reviewed', reviewedMRsQuery],
+    ['assigned', assignedMRsQuery],
+  ])('the %s merge request query asks for diffStats only when the run can read them', (_name, build) => {
+    expect(build(EVERY_CAPABILITY)).toContain('diffStats');
+    expect(build({ ...EVERY_CAPABILITY, diffStats: false })).not.toContain('diffStats');
+    expect(analyzeDocument(build({ ...EVERY_CAPABILITY, diffStats: false })).operationName).toBeDefined();
   });
 
   it('drops hasEpic and hasParent, which nothing read and which cost two of the five errors', () => {

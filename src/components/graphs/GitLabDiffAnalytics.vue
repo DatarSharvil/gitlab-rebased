@@ -4,7 +4,9 @@ import { computed, onMounted, ref } from 'vue';
 import VueApexCharts from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import type { RunCapabilities } from '../../shared/capabilities';
 import CalculationTooltip from '../CalculationTooltip.vue';
+import CapabilityNotice from '../CapabilityNotice.vue';
 import CountUp from '../countup/countup.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import { languageMap, languageName } from '../utils';
@@ -19,6 +21,7 @@ const props = defineProps<{
   assignedMRs: z.infer<typeof mergeRequestsSchema>;
   authoredMRs: z.infer<typeof mergeRequestsSchema>;
   reviewedMRs: z.infer<typeof mergeRequestsSchema>;
+  capabilities: RunCapabilities;
 }>();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
@@ -228,7 +231,7 @@ const languageShare = computed(() => {
   <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
     <div class="flex flex-col gap-4 mb-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">MR Diff Stats</h2>
-      <div class="flex flex-wrap gap-4 items-center">
+      <div v-if="capabilities.diffStats" class="flex flex-wrap gap-4 items-center">
         <!-- Project Filter -->
         <select
           v-model="selectedProject"
@@ -270,77 +273,79 @@ const languageShare = computed(() => {
         </div>
       </div>
     </div>
-
-    <!-- Impact Stats -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-      <div
-        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-      >
-        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Total Changes</h3>
-        <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
-          <CountUp :end-val="totalImpact.total" :duration="2" />
-          <span class="ml-1">lines</span>
-        </p>
-        <p class="text-sm text-neutral-600 dark:text-neutral-400">across {{ mergeRequests.length }} merge requests</p>
-      </div>
-      <div
-        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-      >
-        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">File Types</h3>
-        <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
-          <CountUp :end-val="fileTypeStats.length" :duration="2" />
-        </p>
-        <p class="text-sm text-neutral-600 dark:text-neutral-400">different file extensions</p>
-      </div>
-      <div
-        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-      >
-        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Code Churn</h3>
-        <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
-          <CountUp :end-val="totalImpact.ratio * 100" :duration="2" :decimal-places="1" />
-          <span class="ml-1">%</span>
-          <CalculationTooltip
-            title="Code Churn Ratio"
-            methodology="Ratio of additions to total changes (additions + deletions). Higher percentages indicate more new code than removed code."
-            source="https://swimm.io/learn/developer-experience/how-to-measure-code-churn-why-it-matters-and-4-ways-to-reduce-it#:~:text=The%20code%20churn%20rate%20is,code%20within%20that%20time%20frame."
-          >
-            ratio
-          </CalculationTooltip>
-        </p>
-        <p class="text-sm text-neutral-600 dark:text-neutral-400">additions vs deletions</p>
-      </div>
-    </div>
-
-    <!-- File Type Distribution -->
-    <div class="mb-8 p-4 bg-white dark:bg-neutral-900/50 rounded-lg">
-      <h3 class="text-lg font-semibold mb-4 text-neutral-900 dark:text-white">Language Distribution</h3>
-      <!-- Language Share Bar -->
-      <div class="mb-6 relative h-6 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800">
+    <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
+    <template v-else>
+      <!-- Impact Stats -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div
-          v-for="(lang, index) in languageShare"
-          :key="index"
-          class="absolute h-full transition-all"
-          :style="{
-            backgroundColor: lang.color,
-            left: languageShare.slice(0, index).reduce((sum, l) => sum + parseFloat(l.percentage), 0) + '%',
-            width: lang.percentage + '%',
-          }"
-          :title="`${lang.language}: ${lang.percentage}%`"
-        ></div>
-      </div>
-      <div class="flex flex-wrap gap-3 mb-6">
-        <div v-for="(lang, index) in languageShare.slice(0, 5)" :key="index" class="flex items-center gap-2 text-sm">
-          <div class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: lang.color }"></div>
-          <span class="text-neutral-700 dark:text-neutral-300">{{ lang.language }} {{ lang.percentage }}%</span>
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+        >
+          <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Total Changes</h3>
+          <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+            <CountUp :end-val="totalImpact.total" :duration="2" />
+            <span class="ml-1">lines</span>
+          </p>
+          <p class="text-sm text-neutral-600 dark:text-neutral-400">across {{ mergeRequests.length }} merge requests</p>
         </div>
-        <div v-if="languageShare.length > 5" class="text-sm text-neutral-500 dark:text-neutral-400">
-          + {{ languageShare.length - 5 }} more
+        <div
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+        >
+          <h3 class="text-sm text-neutral-600 dark:text-neutral-400">File Types</h3>
+          <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+            <CountUp :end-val="fileTypeStats.length" :duration="2" />
+          </p>
+          <p class="text-sm text-neutral-600 dark:text-neutral-400">different file extensions</p>
+        </div>
+        <div
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+        >
+          <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Code Churn</h3>
+          <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+            <CountUp :end-val="totalImpact.ratio * 100" :duration="2" :decimal-places="1" />
+            <span class="ml-1">%</span>
+            <CalculationTooltip
+              title="Code Churn Ratio"
+              methodology="Ratio of additions to total changes (additions + deletions). Higher percentages indicate more new code than removed code."
+              source="https://swimm.io/learn/developer-experience/how-to-measure-code-churn-why-it-matters-and-4-ways-to-reduce-it#:~:text=The%20code%20churn%20rate%20is,code%20within%20that%20time%20frame."
+            >
+              ratio
+            </CalculationTooltip>
+          </p>
+          <p class="text-sm text-neutral-600 dark:text-neutral-400">additions vs deletions</p>
         </div>
       </div>
 
-      <VueApexCharts type="bar" height="350" :options="fileTypeChartOptions" :series="fileTypeChartSeries" />
-    </div>
+      <!-- File Type Distribution -->
+      <div class="mb-8 p-4 bg-white dark:bg-neutral-900/50 rounded-lg">
+        <h3 class="text-lg font-semibold mb-4 text-neutral-900 dark:text-white">Language Distribution</h3>
+        <!-- Language Share Bar -->
+        <div class="mb-6 relative h-6 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800">
+          <div
+            v-for="(lang, index) in languageShare"
+            :key="index"
+            class="absolute h-full transition-all"
+            :style="{
+              backgroundColor: lang.color,
+              left: languageShare.slice(0, index).reduce((sum, l) => sum + parseFloat(l.percentage), 0) + '%',
+              width: lang.percentage + '%',
+            }"
+            :title="`${lang.language}: ${lang.percentage}%`"
+          ></div>
+        </div>
+        <div class="flex flex-wrap gap-3 mb-6">
+          <div v-for="(lang, index) in languageShare.slice(0, 5)" :key="index" class="flex items-center gap-2 text-sm">
+            <div class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: lang.color }"></div>
+            <span class="text-neutral-700 dark:text-neutral-300">{{ lang.language }} {{ lang.percentage }}%</span>
+          </div>
+          <div v-if="languageShare.length > 5" class="text-sm text-neutral-500 dark:text-neutral-400">
+            + {{ languageShare.length - 5 }} more
+          </div>
+        </div>
 
-    <!-- Collapsible File Type Details -->
+        <VueApexCharts type="bar" height="350" :options="fileTypeChartOptions" :series="fileTypeChartSeries" />
+      </div>
+
+      <!-- Collapsible File Type Details -->
+    </template>
   </div>
 </template>

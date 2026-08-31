@@ -4,6 +4,7 @@ import assignedMergeRequests from '../../../tmp/assigned_merge_requests.json';
 import authoredMergeRequests from '../../../tmp/authored_merge_requests.json';
 import reviewedMergeRequests from '../../../tmp/reviewed_merge_requests.json';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import { EVERY_CAPABILITY } from '../../shared/capabilities';
 import MergeRequestSpline from './MergeRequestSpline.vue';
 
 const meta = {
@@ -25,6 +26,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {
+    capabilities: EVERY_CAPABILITY,
     instanceUrl: 'https://gitlab.com',
     assignedMRs: assignedMergeRequests as z.infer<typeof mergeRequestsSchema>,
     authoredMRs: authoredMergeRequests as z.infer<typeof mergeRequestsSchema>,
@@ -38,6 +40,7 @@ export const DarkMode: Story = {
     darkMode: true,
   },
   args: {
+    capabilities: EVERY_CAPABILITY,
     instanceUrl: 'https://gitlab.com',
     assignedMRs: assignedMergeRequests as z.infer<typeof mergeRequestsSchema>,
     authoredMRs: authoredMergeRequests as z.infer<typeof mergeRequestsSchema>,
@@ -47,6 +50,7 @@ export const DarkMode: Story = {
 
 export const RealData: Story = {
   args: {
+    capabilities: EVERY_CAPABILITY,
     instanceUrl: 'https://gitlab.com',
     assignedMRs: assignedMergeRequests as z.infer<typeof mergeRequestsSchema>,
     authoredMRs: authoredMergeRequests as z.infer<typeof mergeRequestsSchema>,

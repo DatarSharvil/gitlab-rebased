@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3';
+import { EVERY_CAPABILITY } from '../../shared/capabilities';
 import { generateMockMergeRequest, generateMockPrivateMergeRequest } from '../graphs/testing/utils';
 import MergeRequestStats from './MergeRequestStats.vue';
 
@@ -28,6 +29,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {
+    capabilities: EVERY_CAPABILITY,
     assignedMergeRequests: {
       privateMergeRequests: [],
       publicMergeRequests,

@@ -127,11 +127,15 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
     webUrl: `${world.instanceUrl}/${project.fullPath}/-/merge_requests/${iid}`,
     createdAt,
     mergedAt,
-    diffStats: times(faker.number.int({ min: 1, max: 14 }), () => ({
-      additions: faker.number.int({ min: 0, max: 240 }),
-      deletions: faker.number.int({ min: 0, max: 180 }),
-      path: filePath(),
-    })),
+    // A run that cannot read diff statistics never asked for them, so every merge request in the
+    // corpus arrives with the empty diff the ETL substitutes.
+    diffStats: world.capabilities.diffStats
+      ? times(faker.number.int({ min: 1, max: 14 }), () => ({
+          additions: faker.number.int({ min: 0, max: 240 }),
+          deletions: faker.number.int({ min: 0, max: 180 }),
+          path: filePath(),
+        }))
+      : [],
     project: {
       id: project.gid,
       name: project.name,

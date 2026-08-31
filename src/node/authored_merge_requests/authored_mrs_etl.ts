@@ -15,7 +15,7 @@ export class AuthoredMRsETLProcessor extends MergeRequestETLProcessor {
 
   protected get queryType() {
     return {
-      query: query,
+      query: query(this.capabilities),
       property: 'authoredMergeRequests',
       mrType: 'Authored' as const,
     };

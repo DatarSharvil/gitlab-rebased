@@ -5,6 +5,7 @@ import VueApexCharts from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import type { RunCapabilities } from '../../shared/capabilities';
 import MergeRequestList from '../MergeRequestList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import UserAvatar from '../UserAvatar.vue';
@@ -34,6 +35,7 @@ interface Props {
   authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
   reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
   userDetails: z.infer<typeof userDetailsOutputSchema>;
+  capabilities: RunCapabilities;
 }
 
 const props = defineProps<Props>();
@@ -381,6 +383,7 @@ const userDetailsMap = computed(() => {
           "
           :instance-url="props.instanceUrl"
           :merge-requests="collaborator.mergeRequests"
+          :capabilities="capabilities"
         />
       </div>
     </div>

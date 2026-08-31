@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import assignedStats from '../../tmp/assigned_merge_requests.json';
 import authoredStats from '../../tmp/authored_merge_requests.json';
 import reviewedStats from '../../tmp/reviewed_merge_requests.json';
+import capabilities from '../../tmp/run_capabilities.json';
 import Footer from '../components/Footer.astro';
 import DirectoryImpact from '../components/graphs/DirectoryImpact.vue';
 import GitLabCodeImpactTimeline from '../components/graphs/GitLabCodeImpactTimeline.vue';
@@ -55,6 +56,7 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
           assignedMRs={assignedStats as unknown as MergeRequests}
           authoredMRs={authoredStats as unknown as MergeRequests}
           reviewedMRs={reviewedStats as unknown as MergeRequests}
+          capabilities={capabilities}
         />
         <LanguageBreakDown
           client:only="vue"
@@ -63,18 +65,21 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
           assignedMRs={assignedStats as unknown as MergeRequests}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+          capabilities={capabilities}
         />
         <DirectoryImpact
           client:only="vue"
           assignedMRs={assignedStats as unknown as MergeRequests}
           authoredMRs={authoredStats as unknown as MergeRequests}
           reviewedMRs={reviewedStats as unknown as MergeRequests}
+          capabilities={capabilities}
         />
         <GitLabCodeImpactTimeline
           client:only="vue"
           authoredMergeRequests={authoredStats as unknown as MergeRequests}
           reviewedMergeRequests={reviewedStats as unknown as MergeRequests}
           assignedMergeRequests={assignedStats as unknown as MergeRequests}
+          capabilities={capabilities}
         />
       </div>
     </main>

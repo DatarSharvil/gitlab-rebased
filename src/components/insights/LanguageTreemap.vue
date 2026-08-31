@@ -8,6 +8,8 @@ import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import type { RunCapabilities } from '../../shared/capabilities';
+import CapabilityNotice from '../CapabilityNotice.vue';
 
 use([CanvasRenderer, TreemapChart, TitleComponent, TooltipComponent]);
 
@@ -18,6 +20,7 @@ type TreemapTooltipParams = { name: string; value: number; data: { lines: number
 
 const props = defineProps<{
   authoredMergeRequests: MergeRequests;
+  capabilities: RunCapabilities;
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);
@@ -272,22 +275,24 @@ onMounted(() => {
         </div>
       </div>
     </div>
-
-    <div class="flex-1 min-h-[280px]">
-      <VChart :option="chartOption" autoresize class="w-full h-full" />
-    </div>
-
-    <!-- Language legend -->
-    <div class="mt-4 flex flex-wrap gap-2">
-      <div
-        v-for="lang in languageData.slice(0, 6)"
-        :key="lang.name"
-        class="flex items-center gap-1.5 px-2 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 text-xs"
-      >
-        <div class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: lang.color }"></div>
-        <span class="text-neutral-700 dark:text-neutral-300">{{ lang.name }}</span>
-        <span class="text-neutral-500">{{ ((lang.value / totalFiles) * 100).toFixed(0) }}%</span>
+    <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
+    <template v-else>
+      <div class="flex-1 min-h-[280px]">
+        <VChart :option="chartOption" autoresize class="w-full h-full" />
       </div>
-    </div>
+
+      <!-- Language legend -->
+      <div class="mt-4 flex flex-wrap gap-2">
+        <div
+          v-for="lang in languageData.slice(0, 6)"
+          :key="lang.name"
+          class="flex items-center gap-1.5 px-2 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 text-xs"
+        >
+          <div class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: lang.color }"></div>
+          <span class="text-neutral-700 dark:text-neutral-300">{{ lang.name }}</span>
+          <span class="text-neutral-500">{{ ((lang.value / totalFiles) * 100).toFixed(0) }}%</span>
+        </div>
+      </div>
+    </template>
   </div>
 </template>

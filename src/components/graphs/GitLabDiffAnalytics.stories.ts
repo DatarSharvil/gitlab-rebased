@@ -4,6 +4,7 @@ import assignedMergeRequests from '../../../tmp/assigned_merge_requests.json';
 import authoredMergeRequests from '../../../tmp/authored_merge_requests.json';
 import reviewedMergeRequests from '../../../tmp/reviewed_merge_requests.json';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import { EVERY_CAPABILITY } from '../../shared/capabilities';
 import GitLabDiffAnalytics from './GitLabDiffAnalytics.vue';
 
 const meta = {
@@ -90,6 +91,7 @@ const mockMergeRequests: MergeRequestType = {
 
 export const Default: Story = {
   args: {
+    capabilities: EVERY_CAPABILITY,
     assignedMRs: {
       ...mockMergeRequests,
       publicMergeRequests: mockMergeRequests.publicMergeRequests.map((mr) => ({
@@ -118,6 +120,7 @@ export const Default: Story = {
 
 export const DiverseFileTypes: Story = {
   args: {
+    capabilities: EVERY_CAPABILITY,
     assignedMRs: {
       publicMergeRequests: [
         {
@@ -168,6 +171,7 @@ export const DiverseFileTypes: Story = {
 
 export const EmptyState: Story = {
   args: {
+    capabilities: EVERY_CAPABILITY,
     assignedMRs: { publicMergeRequests: [], privateMergeRequests: [] },
     authoredMRs: { publicMergeRequests: [], privateMergeRequests: [] },
     reviewedMRs: { publicMergeRequests: [], privateMergeRequests: [] },
@@ -176,6 +180,7 @@ export const EmptyState: Story = {
 
 export const RealData: Story = {
   args: {
+    capabilities: EVERY_CAPABILITY,
     assignedMRs: assignedMergeRequests as MergeRequestType,
     authoredMRs: authoredMergeRequests as MergeRequestType,
     reviewedMRs: reviewedMergeRequests as MergeRequestType,

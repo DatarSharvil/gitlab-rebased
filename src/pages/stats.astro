@@ -63,6 +63,7 @@ type Epics = z.infer<typeof epicsSchema>;
           assignedMergeRequests={assignedMergeRequests as unknown as MergeRequests}
           authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
           reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
+          capabilities={capabilities}
         />
         <MergeRequestSpline
           client:only="vue"
@@ -70,6 +71,7 @@ type Epics = z.infer<typeof epicsSchema>;
           assignedMRs={assignedMergeRequests as unknown as MergeRequests}
           authoredMRs={authoredMergeRequests as unknown as MergeRequests}
           reviewedMRs={reviewedMergeRequests as unknown as MergeRequests}
+          capabilities={capabilities}
         />
         <IssueEpicStats
           capabilities={capabilities}

@@ -14,7 +14,7 @@ export class ReviewedMRsETLProcessor extends MergeRequestETLProcessor {
 
   protected get queryType() {
     return {
-      query: query,
+      query: query(this.capabilities),
       property: 'reviewRequestedMergeRequests',
       mrType: 'Reviewed' as const,
     };

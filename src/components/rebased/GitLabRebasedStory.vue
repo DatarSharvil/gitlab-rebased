@@ -636,45 +636,48 @@ const extensionToLanguage: Record<string, string> = {
               <polyline points="16 18 22 12 16 6" stroke-linecap="round" stroke-linejoin="round" />
               <polyline points="8 6 2 12 8 18" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
-            <p class="animate-in text-white/80 text-xl mb-4">Your fingers typed</p>
+            <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" tone="inverse" />
+            <template v-else>
+              <p class="animate-in text-white/80 text-xl mb-4">Your fingers typed</p>
 
-            <!-- Green lines visual -->
-            <div class="animate-in flex items-center justify-center gap-4 mb-3">
-              <div class="flex flex-col gap-1">
-                <div class="h-2 bg-green-300 rounded-full" style="width: 120px"></div>
-                <div class="h-2 bg-green-300 rounded-full" style="width: 140px"></div>
-                <div class="h-2 bg-green-300 rounded-full" style="width: 100px"></div>
-                <div class="h-2 bg-green-300 rounded-full" style="width: 130px"></div>
+              <!-- Green lines visual -->
+              <div class="animate-in flex items-center justify-center gap-4 mb-3">
+                <div class="flex flex-col gap-1">
+                  <div class="h-2 bg-green-300 rounded-full" style="width: 120px"></div>
+                  <div class="h-2 bg-green-300 rounded-full" style="width: 140px"></div>
+                  <div class="h-2 bg-green-300 rounded-full" style="width: 100px"></div>
+                  <div class="h-2 bg-green-300 rounded-full" style="width: 130px"></div>
+                </div>
+                <div>
+                  <span class="text-green-200 text-xl font-bold">+</span>
+                  <span class="text-6xl md:text-7xl font-black text-white count-up" :data-target="totalLinesAdded"
+                    >0</span
+                  >
+                </div>
               </div>
-              <div>
-                <span class="text-green-200 text-xl font-bold">+</span>
-                <span class="text-6xl md:text-7xl font-black text-white count-up" :data-target="totalLinesAdded"
-                  >0</span
-                >
-              </div>
-            </div>
-            <p class="animate-in text-2xl text-white/90 mt-2">lines added</p>
+              <p class="animate-in text-2xl text-white/90 mt-2">lines added</p>
 
-            <!-- Red lines visual -->
-            <div class="animate-in mt-6 flex items-center justify-center gap-4 mb-3">
-              <div>
-                <span class="text-red-300 text-xl font-bold">-</span>
-                <span class="text-5xl md:text-6xl font-bold text-white/80 count-up" :data-target="totalLinesDeleted"
-                  >0</span
-                >
+              <!-- Red lines visual -->
+              <div class="animate-in mt-6 flex items-center justify-center gap-4 mb-3">
+                <div>
+                  <span class="text-red-300 text-xl font-bold">-</span>
+                  <span class="text-5xl md:text-6xl font-bold text-white/80 count-up" :data-target="totalLinesDeleted"
+                    >0</span
+                  >
+                </div>
+                <div class="flex flex-col gap-1">
+                  <div class="h-2 bg-red-300 rounded-full" style="width: 90px"></div>
+                  <div class="h-2 bg-red-300 rounded-full" style="width: 110px"></div>
+                  <div class="h-2 bg-red-300 rounded-full" style="width: 80px"></div>
+                </div>
               </div>
-              <div class="flex flex-col gap-1">
-                <div class="h-2 bg-red-300 rounded-full" style="width: 90px"></div>
-                <div class="h-2 bg-red-300 rounded-full" style="width: 110px"></div>
-                <div class="h-2 bg-red-300 rounded-full" style="width: 80px"></div>
-              </div>
-            </div>
-            <p class="animate-in text-xl text-white/70 mt-2">lines deleted</p>
-            <p class="animate-in mt-8 text-white/60 text-lg">
-              Net impact:
-              <span class="font-bold text-white">{{ formatNumber(totalLinesAdded - totalLinesDeleted) }}</span>
-              lines
-            </p>
+              <p class="animate-in text-xl text-white/70 mt-2">lines deleted</p>
+              <p class="animate-in mt-8 text-white/60 text-lg">
+                Net impact:
+                <span class="font-bold text-white">{{ formatNumber(totalLinesAdded - totalLinesDeleted) }}</span>
+                lines
+              </p>
+            </template>
           </div>
         </div>
       </SwiperSlide>
@@ -837,19 +840,22 @@ const extensionToLanguage: Record<string, string> = {
               <polyline points="9 16 13 16" stroke-linecap="round" />
             </svg>
             <p class="animate-in text-white/80 text-xl mb-6">Your top languages</p>
-            <div class="animate-in grid grid-cols-2 md:grid-cols-3 gap-4 max-w-3xl w-full px-4">
-              <div
-                v-for="(lang, idx) in topLanguages"
-                :key="lang[0]"
-                class="bg-white/10 backdrop-blur rounded-xl p-4 flex flex-col items-center justify-center text-center"
-              >
-                <span class="text-2xl font-black text-white/50 mb-1">#{{ idx + 1 }}</span>
-                <p class="text-white font-bold text-lg mb-1">
-                  {{ extensionToLanguage[lang[0]] || lang[0] }}
-                </p>
-                <p class="text-white/60 text-sm">{{ lang[1] }} files</p>
+            <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" tone="inverse" />
+            <template v-else>
+              <div class="animate-in grid grid-cols-2 md:grid-cols-3 gap-4 max-w-3xl w-full px-4">
+                <div
+                  v-for="(lang, idx) in topLanguages"
+                  :key="lang[0]"
+                  class="bg-white/10 backdrop-blur rounded-xl p-4 flex flex-col items-center justify-center text-center"
+                >
+                  <span class="text-2xl font-black text-white/50 mb-1">#{{ idx + 1 }}</span>
+                  <p class="text-white font-bold text-lg mb-1">
+                    {{ extensionToLanguage[lang[0]] || lang[0] }}
+                  </p>
+                  <p class="text-white/60 text-sm">{{ lang[1] }} files</p>
+                </div>
               </div>
-            </div>
+            </template>
           </div>
         </div>
       </SwiperSlide>

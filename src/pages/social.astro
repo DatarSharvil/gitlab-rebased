@@ -76,12 +76,14 @@ import type { userDetailsOutputSchema } from '../node/user_info/user_details_etl
           authoredMergeRequests={authoredMergeRequests as z.infer<typeof mergeRequestsSchema>}
           reviewedMergeRequests={reviewedMergeRequests as z.infer<typeof mergeRequestsSchema>}
           userDetails={userDetails as z.infer<typeof userDetailsOutputSchema>}
+          capabilities={capabilities}
         />
         <GitLabMRReviewCollaborations
           client:only="vue"
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
           reviewedMergeRequests={reviewedMergeRequests as z.infer<typeof mergeRequestsSchema>}
+          capabilities={capabilities}
         />
       </div>
     </main>

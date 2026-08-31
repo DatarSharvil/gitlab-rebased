@@ -50,11 +50,13 @@
               </a>
               <span>•</span>
               <span>{{ mr.mergedAt ? new Date(mr.mergedAt).toLocaleDateString() : 'Not merged' }}</span>
-              <span>•</span>
-              <span class="flex items-center gap-1">
-                <span class="text-green-600 dark:text-green-400">+{{ mr.totalLinesAdded }}</span>
-                <span class="text-red-600 dark:text-red-400">-{{ mr.totalLinesDeleted }}</span>
-              </span>
+              <template v-if="capabilities.diffStats">
+                <span>•</span>
+                <span class="flex items-center gap-1">
+                  <span class="text-green-600 dark:text-green-400">+{{ mr.totalLinesAdded }}</span>
+                  <span class="text-red-600 dark:text-red-400">-{{ mr.totalLinesDeleted }}</span>
+                </span>
+              </template>
             </div>
           </div>
         </div>
@@ -70,6 +72,7 @@
 import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
+import type { RunCapabilities } from '../shared/capabilities';
 import { pluralize } from './utils';
 
 type MergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
@@ -89,6 +92,7 @@ const props = defineProps<{
   instanceUrl: string;
   mergeRequests: MergeRequest[];
   privateMergeRequests?: PrivateMergeRequest[];
+  capabilities: RunCapabilities;
 }>();
 
 const privateCount = computed(() => props.privateMergeRequests?.length ?? 0);
