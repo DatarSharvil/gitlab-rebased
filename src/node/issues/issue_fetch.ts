@@ -82,13 +82,10 @@ export const issueNotesQuery = gql`
           endCursor
         }
         nodes {
-          id
           internal
           author {
             username
           }
-          body
-          createdAt
         }
       }
     }
@@ -129,13 +126,10 @@ export interface IssueEpic {
 }
 
 export interface IssueNote {
-  id: string;
   internal: boolean;
   author: {
     username: string;
   };
-  body: string;
-  createdAt: string;
 }
 
 export interface Project {

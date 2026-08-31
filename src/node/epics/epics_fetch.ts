@@ -112,13 +112,10 @@ export const epicNotesQuery = gql`
             endCursor
           }
           nodes {
-            id
             internal
             author {
               username
             }
-            body
-            createdAt
           }
         }
       }
@@ -149,13 +146,10 @@ export interface EpicWorkItemsResponse {
 }
 
 export interface EpicNote {
-  id: string;
   internal: boolean;
   author: {
     username: string;
   };
-  body: string;
-  createdAt: string;
 }
 
 export interface EpicNotesResponse {
