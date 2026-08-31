@@ -21,24 +21,21 @@ import {
 } from './issue_fetch';
 import { getIssueStatistics, issueAggregateStatisticsSchema, issueItemisedStatisticsSchema } from './issue_statistics';
 
-const baseIssueSchema = z
+// The redacted schema declares every key it carries and shares no block with the public one, so a
+// key added above cannot reach a private issue: the push site below is `satisfies`-checked.
+export const publicIssueSchema = z
   .object({
     issueTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
     projectId: z.string(),
-    private: z.boolean(),
+    private: z.literal(false),
     createdAt: z.string(),
     closedAt: z.string().nullable(),
     weight: z.number().nullable(),
     state: z.string(),
     hasBlockingIssues: z.boolean(),
     hasEpic: z.boolean(),
-  })
-  .extend({ ...issueAggregateStatisticsSchema.shape });
-
-export const publicIssueSchema = baseIssueSchema
-  .extend({ ...issueItemisedStatisticsSchema.shape })
-  .extend({
-    private: z.literal(false),
+    ...issueAggregateStatisticsSchema.shape,
+    ...issueItemisedStatisticsSchema.shape,
     milestone: z.string().nullable(),
     // Nothing renders these five. They are read back off disk: `network_graph_etl` needs `iid` to
     // fetch an issue's merge requests, `confidential` and `projectGroupFullPath` to decide whether
@@ -54,14 +51,26 @@ export const publicIssueSchema = baseIssueSchema
     webUrl: httpUrlSchema,
     projectName: z.string(),
     projectFullPath: z.string(),
-    projectId: z.string(),
     authorUsername: z.string(),
     labels: z.array(z.string()),
   })
   .strict();
 
-export const privateIssueSchema = baseIssueSchema
-  .extend({ private: z.literal(true), issueId: z.string(), milestone: z.literal(PRIVATE_MILESTONE).nullable() })
+export const privateIssueSchema = z
+  .object({
+    issueTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
+    projectId: z.string(),
+    private: z.literal(true),
+    createdAt: z.string(),
+    closedAt: z.string().nullable(),
+    weight: z.number().nullable(),
+    state: z.string(),
+    hasBlockingIssues: z.boolean(),
+    hasEpic: z.boolean(),
+    ...issueAggregateStatisticsSchema.shape,
+    issueId: z.string(),
+    milestone: z.literal(PRIVATE_MILESTONE).nullable(),
+  })
   .strict();
 
 export const issuesSchema = z.object({
