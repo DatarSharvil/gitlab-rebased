@@ -28,19 +28,17 @@ import {
   mergeRequestItemisedStatisticsSchema,
 } from './merge_request_statistics';
 
-const basePropertiesSchema = z.object({
-  mrId: z.string(),
-  projectId: z.string(),
-  private: z.boolean(),
-  createdAt: z.string(),
-  mergedAt: z.string().nullable().optional(),
-});
-
-export const publicMergeRequestSchema = basePropertiesSchema
-  .extend({ ...mergeRequestAggregateStatisticsSchema.shape })
-  .extend({ ...mergeRequestItemisedStatisticsSchema.shape })
-  .extend({
+// The redacted schema declares every key it carries and shares no block with the public one, so a
+// key added below cannot reach a private merge request: the push site is `satisfies`-checked.
+export const publicMergeRequestSchema = z
+  .object({
+    mrId: z.string(),
+    projectId: z.string(),
     private: z.literal(false),
+    createdAt: z.string(),
+    mergedAt: z.string().nullable().optional(),
+    ...mergeRequestAggregateStatisticsSchema.shape,
+    ...mergeRequestItemisedStatisticsSchema.shape,
     milestone: z.string().optional().nullable(),
     // Nothing renders these three. `network_graph_etl` reads them back off disk: `iid` to fetch a
     // merge request's related issues, `mrType` to type its graph node, and `projectGroupFullPath`
@@ -52,7 +50,6 @@ export const publicMergeRequestSchema = basePropertiesSchema
     webUrl: httpUrlSchema,
     projectName: z.string(),
     projectFullPath: z.string(),
-    projectId: z.string(),
     diffStats: z.array(
       z.object({
         additions: z.number(),
@@ -66,9 +63,16 @@ export const publicMergeRequestSchema = basePropertiesSchema
   })
   .strict();
 
-export const privateMergeRequestSchema = basePropertiesSchema
-  .extend({ ...mergeRequestAggregateStatisticsSchema.shape })
-  .extend({ private: z.literal(true), milestone: z.literal(PRIVATE_MILESTONE).nullable() })
+export const privateMergeRequestSchema = z
+  .object({
+    mrId: z.string(),
+    projectId: z.string(),
+    private: z.literal(true),
+    createdAt: z.string(),
+    mergedAt: z.string().nullable().optional(),
+    ...mergeRequestAggregateStatisticsSchema.shape,
+    milestone: z.literal(PRIVATE_MILESTONE).nullable(),
+  })
   .strict();
 
 export const mergeRequestsSchema = z.object({

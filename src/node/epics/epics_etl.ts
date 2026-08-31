@@ -31,22 +31,19 @@ const epicItemisedStatisticsSchema = z.object({
   ),
 });
 
-const baseEpicSchema = z
+// The redacted schema declares every key it carries and shares no block with the public one, so a
+// key added above cannot reach a private epic: the push site below is `satisfies`-checked.
+export const publicEpicSchema = z
   .object({
     epicTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
     id: z.string(),
     groupId: z.string(),
-    private: z.boolean(),
+    private: z.literal(false),
     createdAt: z.string(),
     closedAt: z.string().nullable(),
     state: z.string(),
-  })
-  .extend({ ...epicAggregateStatisticsSchema.shape });
-
-export const publicEpicSchema = baseEpicSchema
-  .extend({ ...epicItemisedStatisticsSchema.shape })
-  .extend({
-    private: z.literal(false),
+    ...epicAggregateStatisticsSchema.shape,
+    ...epicItemisedStatisticsSchema.shape,
     // Nothing renders these three. They are read back off disk: `network_graph_etl` needs
     // `confidential` to decide whether a graph node is private and `ancestors` to draw the parent
     // edge; `user_details_etl` needs `participantUsernames` to seed the collaborator profile fetch.
@@ -59,17 +56,26 @@ export const publicEpicSchema = baseEpicSchema
         .strict(),
     ),
     participantUsernames: z.array(z.string()),
-    id: z.string(),
     title: z.string(),
     webUrl: httpUrlSchema,
-    groupId: z.string(),
     groupFullPath: z.string(),
     authorUsername: z.string(),
     labels: z.array(z.string()),
   })
   .strict();
 
-export const privateEpicSchema = baseEpicSchema.extend({ private: z.literal(true) }).strict();
+export const privateEpicSchema = z
+  .object({
+    epicTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
+    id: z.string(),
+    groupId: z.string(),
+    private: z.literal(true),
+    createdAt: z.string(),
+    closedAt: z.string().nullable(),
+    state: z.string(),
+    ...epicAggregateStatisticsSchema.shape,
+  })
+  .strict();
 
 export const epicsSchema = z.object({
   publicEpics: z.array(publicEpicSchema),

@@ -1,25 +1,30 @@
 import { z } from 'zod';
 import { httpUrlSchema } from './httpUrlSchema';
 
-const epicSchemaSharedFields = z
+// A redacted schema declares every key it carries. It shares no block with its public sibling,
+// so a key added to the public shape cannot reach the redacted one: the push sites are
+// `satisfies`-checked, and a key the redacted schema does not declare fails to compile there.
+
+export const publicEpicSchemaFields = z
   .object({
     isDirectlyRelatedToUser: z.boolean(),
     id: z.string(),
     parentId: z.string().optional(),
     epicType: z.array(z.union([z.literal('Authored'), z.literal('Assigned'), z.literal('NA')])),
-  })
-  .strict();
-
-export const publicEpicSchemaFields = epicSchemaSharedFields
-  .extend({
     title: z.string(),
     webUrl: httpUrlSchema,
   })
   .strict();
 
-export const privateNetworkGraphEpicSchema = epicSchemaSharedFields.extend({
-  isPrivate: z.literal(true),
-});
+export const privateNetworkGraphEpicSchema = z
+  .object({
+    isDirectlyRelatedToUser: z.boolean(),
+    id: z.string(),
+    parentId: z.string().optional(),
+    epicType: z.array(z.union([z.literal('Authored'), z.literal('Assigned'), z.literal('NA')])),
+    isPrivate: z.literal(true),
+  })
+  .strict();
 
 export const publicNetworkGraphEpicSchema = publicEpicSchemaFields.extend({
   isPrivate: z.literal(false),
@@ -31,37 +36,41 @@ export const networkGraphEpicSchema = z.discriminatedUnion('isPrivate', [
   publicNetworkGraphEpicSchema,
 ]);
 
-const issueSchemaSharedFields = z
+export const publicIssueSchemaFields = z
   .object({
     isDirectlyRelatedToUser: z.boolean(),
     id: z.string(),
     epicId: z.string().optional(),
     projectGid: z.string(),
     issueType: z.array(z.union([z.literal('Authored'), z.literal('Assigned'), z.literal('NA')])),
+    title: z.string(),
+    webUrl: httpUrlSchema,
+    projectFullPath: z.string(),
+    linkedIssueIds: z.array(z.string()).optional(),
   })
   .strict();
-
-export const publicIssueSchemaFields = issueSchemaSharedFields.extend({
-  title: z.string(),
-  webUrl: httpUrlSchema,
-  projectFullPath: z.string(),
-  linkedIssueIds: z.array(z.string()).optional(),
-});
 
 export const publicNetworkGraphIssueSchema = publicIssueSchemaFields.extend({
   isPrivate: z.literal(false),
 });
 
-export const privateNetworkGraphIssueSchema = issueSchemaSharedFields.extend({
-  isPrivate: z.literal(true),
-});
+export const privateNetworkGraphIssueSchema = z
+  .object({
+    isDirectlyRelatedToUser: z.boolean(),
+    id: z.string(),
+    epicId: z.string().optional(),
+    projectGid: z.string(),
+    issueType: z.array(z.union([z.literal('Authored'), z.literal('Assigned'), z.literal('NA')])),
+    isPrivate: z.literal(true),
+  })
+  .strict();
 
 export const networkGraphIssueSchema = z.discriminatedUnion('isPrivate', [
   publicNetworkGraphIssueSchema,
   privateNetworkGraphIssueSchema,
 ]);
 
-const mergeRequestSchemaSharedFields = z
+export const publicMRSchemaFields = z
   .object({
     isDirectlyRelatedToUser: z.boolean(),
     id: z.string(),
@@ -70,21 +79,28 @@ const mergeRequestSchemaSharedFields = z
     mrType: z.array(
       z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned'), z.literal('Unrelated')]),
     ),
+    title: z.string(),
+    webUrl: httpUrlSchema,
+    projectFullPath: z.string(),
   })
   .strict();
 
-export const publicMRSchemaFields = mergeRequestSchemaSharedFields.extend({
-  title: z.string(),
-  webUrl: httpUrlSchema,
-  projectFullPath: z.string(),
-});
 export const publicNetworkGraphMRSchema = publicMRSchemaFields.extend({
   isPrivate: z.literal(false),
 });
 
-export const privateNetWorkGraphMRSchema = mergeRequestSchemaSharedFields.extend({
-  isPrivate: z.literal(true),
-});
+export const privateNetWorkGraphMRSchema = z
+  .object({
+    isDirectlyRelatedToUser: z.boolean(),
+    id: z.string(),
+    issueIds: z.array(z.string()),
+    projectGid: z.string(),
+    mrType: z.array(
+      z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned'), z.literal('Unrelated')]),
+    ),
+    isPrivate: z.literal(true),
+  })
+  .strict();
 
 export const networkGraphMRSchema = z.discriminatedUnion('isPrivate', [
   publicNetworkGraphMRSchema,
