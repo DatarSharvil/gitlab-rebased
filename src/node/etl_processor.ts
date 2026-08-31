@@ -6,6 +6,7 @@ import type { ETLConfig } from './config';
 import type { GroupInfoClient } from './groups/group_info_client';
 import type { Logger } from './logger';
 import type { ProjectInfoClient } from './projects/project_info_client';
+import { stripMarkupOpeners } from './strip_markup';
 
 export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unknown> {
   protected readonly client: GitLabApiClient;
@@ -41,12 +42,23 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     this.logger.info(`Starting ETL process for ${this.getProcessorName()}`);
 
     try {
-      const validatedData = this.validate(await this.transform(await this.extract(incomingData)));
+      const validatedData = this.validate(this.#strip(await this.transform(await this.extract(incomingData))));
       await this.load(validatedData);
       return validatedData;
     } catch (error) {
       throw new Error(`Failed to process ${this.getProcessorName()}`, { cause: error });
     }
+  }
+
+  // Before validate(), not after: validate() returns `result.data` and load() writes exactly that,
+  // so stripping later would put bytes on disk that no schema has seen.
+  #strip(data: TProcessedData): TProcessedData {
+    const { value, fields, count } = stripMarkupOpeners(data);
+    if (count > 0) {
+      const where = fields.join(', ');
+      this.logger.warning(`Removed a markup opener from ${count} ${this.getProcessorName()} value(s): ${where}`);
+    }
+    return value;
   }
 
   protected abstract getProcessorName(): string;

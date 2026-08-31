@@ -49,10 +49,12 @@ export const languageMap: Record<string, { name: string; color: string }> = {
   '.wasm': { name: 'WebAssembly', color: '#689d6a' },
 };
 
-// Characters that cannot open a tag or an entity. An unmapped extension falls through to the label,
-// and a label reaches innerHTML through the chart's default tooltip, so a path such as
-// `x.<img src=a onerror=alert(1)>` must not survive as itself. Escaping it here would be wrong:
-// the same string is also drawn as an SVG text node on the axis, where an entity renders literally.
+// An unmapped extension falls through to the label, and a label reaches innerHTML through the
+// chart's default tooltip. The ETL has already removed every `<`, so this is the second of two
+// guards, not the only one: it keeps the residue of an attempt — `x.img src=a onerror=alert(1)>`
+// still retains `=`, `(` and `)` — out of the label and falls it back to `Other`. Escaping here
+// would be wrong: the same string is also drawn as an SVG text node on the axis, where an entity
+// renders literally.
 const safeLabel = /^[\w +#-]+$/;
 
 export const languageName = (extension: string): string =>
