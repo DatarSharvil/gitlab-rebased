@@ -207,6 +207,12 @@ describe('EpicETLProcessor.transform', () => {
     expect(epicNotesQuery).toMatch(/\binternal\b/);
   });
 
+  // A field the document selects but no interface declares is unreadable, so nothing
+  // else in the build can notice it.
+  it('asks for nothing else about a note', () => {
+    expect(epicNotesQuery.replace(/\s+/g, ' ')).toContain('nodes { internal author { username } }');
+  });
+
   it('produces output the public schema accepts', async () => {
     const { publicEpics } = await transform([anEpic()]);
 

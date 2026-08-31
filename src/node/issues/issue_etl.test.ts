@@ -288,6 +288,12 @@ describe('IssueETLProcessor.transform', () => {
     expect(issueNotesQuery).toMatch(/\binternal\b/);
   });
 
+  // A field the document selects but no interface declares is unreadable, so nothing
+  // else in the build can notice it.
+  it('asks for nothing else about a note', () => {
+    expect(issueNotesQuery.replace(/\s+/g, ' ')).toContain('nodes { internal author { username } }');
+  });
+
   it('redacts an issue whose project cannot be resolved instead of dropping it', async () => {
     const { publicIssues, privateIssues } = await transform([anIssue({ project: undefined })]);
 
