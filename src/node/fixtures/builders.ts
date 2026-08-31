@@ -1,12 +1,12 @@
 import { faker } from '@faker-js/faker';
 import type { z } from 'zod';
+import type { InstanceCapabilities } from '../../shared/capabilities';
 import type {
   networkGraphEpicSchema,
   networkGraphInputSchema,
   networkGraphIssueSchema,
   networkGraphMRSchema,
 } from '../../shared/GitLabNetworkSchema';
-import { EVERY_CAPABILITY, type InstanceCapabilities } from '../capabilities/capabilities_etl';
 import type { epicsSchema, publicEpicSchema } from '../epics/epics_etl';
 import type { issuesSchema, publicIssueSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
@@ -313,9 +313,12 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
       createdAt,
       updatedAt: laterTimestamp(createdAt, 40 * 24),
       closedAt: closed ? laterTimestamp(createdAt, 90 * 24) : null,
-      weight: faker.datatype.boolean({ probability: 0.5 }) ? faker.number.int({ min: 1, max: 8 }) : null,
+      weight:
+        world.capabilities.issueWeight && faker.datatype.boolean({ probability: 0.5 })
+          ? faker.number.int({ min: 1, max: 8 })
+          : null,
       state: closed ? 'closed' : 'opened',
-      hasBlockingIssues: faker.datatype.boolean({ probability: 0.25 }),
+      hasBlockingIssues: world.capabilities.issueBlocking && faker.datatype.boolean({ probability: 0.25 }),
       hasEpic: epicId !== null,
       commentCount,
     };
@@ -513,16 +516,16 @@ const buildUserDetails = (world: FixtureWorld): z.infer<typeof userDetailsOutput
 
 export const buildFixtures = (world: FixtureWorld): FixtureBundle => {
   const ids = new Ids();
-  const epics = buildEpics(world, ids, VOLUMES.epics);
+  const epics = buildEpics(world, ids, world.capabilities.epics ? VOLUMES.epics : 0);
   const issues = buildIssues(world, ids, epics, VOLUMES.issues);
   const authored = buildMergeRequests(world, ids, 'Authored', VOLUMES.authoredMergeRequests);
   const reviewed = buildMergeRequests(world, ids, 'Reviewed', VOLUMES.reviewedMergeRequests);
   const assigned = buildMergeRequests(world, ids, 'Assigned', VOLUMES.assignedMergeRequests);
 
   return {
-    // The fixture world is a gitlab.com world, so it answers for everything. Nothing here can
-    // render the unavailable state; that needs a fixture world without epics.
-    instance_capabilities: EVERY_CAPABILITY,
+    // Every field the capabilities gate is built from this same record, so a bundle claiming an
+    // instance has no epics cannot also carry them.
+    instance_capabilities: world.capabilities,
     user_info: buildUserInfo(world),
     epics,
     issues,

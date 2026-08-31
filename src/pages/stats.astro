@@ -6,6 +6,7 @@ import { mergeRequestsSchema } from '../../src/node/merge_request/merge_request_
 import assignedMergeRequests from '../../tmp/assigned_merge_requests.json';
 import authoredMergeRequests from '../../tmp/authored_merge_requests.json';
 import epics from '../../tmp/epics.json';
+import capabilities from '../../tmp/instance_capabilities.json';
 import issues from '../../tmp/issues.json';
 import reviewedMergeRequests from '../../tmp/reviewed_merge_requests.json';
 import Footer from '../components/Footer.astro';
@@ -71,6 +72,7 @@ type Epics = z.infer<typeof epicsSchema>;
           reviewedMRs={reviewedMergeRequests as unknown as MergeRequests}
         />
         <IssueEpicStats
+          capabilities={capabilities}
           client:only="vue"
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
@@ -82,6 +84,7 @@ type Epics = z.infer<typeof epicsSchema>;
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
           issues={issues as unknown as Issues}
           epics={epics as unknown as Epics}
+          capabilities={capabilities}
         />
         <IssueCycleTimeAnalytics
           client:only="vue"
@@ -89,6 +92,7 @@ type Epics = z.infer<typeof epicsSchema>;
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           issues={issues as unknown as Issues}
           epics={epics as unknown as Epics}
+          capabilities={capabilities}
         />
         <MergeRequestCycleTimeAnalytics
           client:only="vue"

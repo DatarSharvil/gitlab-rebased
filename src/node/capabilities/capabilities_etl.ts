@@ -1,28 +1,16 @@
-import { z } from 'zod';
+import type { z } from 'zod';
+import { CAPABILITY_LABELS, type InstanceCapabilities, instanceCapabilitiesSchema } from '../../shared/capabilities';
 import { ApiRequestError } from '../client';
 import { ETLProcessor } from '../etl_processor';
 import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
 
-export const instanceCapabilitiesSchema = z
-  .object({
-    epics: z.boolean(),
-    issueWeight: z.boolean(),
-    issueBlocking: z.boolean(),
-  })
-  .strict();
-
-export type InstanceCapabilities = z.infer<typeof instanceCapabilitiesSchema>;
-
-/** What an EE instance answers, and what any test not about editions wants. */
-export const EVERY_CAPABILITY: InstanceCapabilities = { epics: true, issueWeight: true, issueBlocking: true };
-
-export const NO_CAPABILITY: InstanceCapabilities = { epics: false, issueWeight: false, issueBlocking: false };
-
-export const CAPABILITY_LABELS: Record<keyof InstanceCapabilities, string> = {
-  epics: 'epics',
-  issueWeight: 'issue weight',
-  issueBlocking: 'issue blocking relationships',
-};
+export {
+  CAPABILITY_LABELS,
+  EVERY_CAPABILITY,
+  type InstanceCapabilities,
+  instanceCapabilitiesSchema,
+  NO_CAPABILITY,
+} from '../../shared/capabilities';
 
 interface ProbedField {
   document: string;

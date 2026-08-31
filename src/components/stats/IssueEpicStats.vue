@@ -4,6 +4,8 @@ import { computed, onMounted, ref } from 'vue';
 import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
+import type { InstanceCapabilities } from '../../shared/capabilities';
+import CapabilityNotice from '../CapabilityNotice.vue';
 import CountUp from '../countup/countup.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import UserTitle from '../UserTitle.vue';
@@ -38,6 +40,7 @@ interface Props {
   currentUser: string;
   issues: z.infer<typeof issuesSchema>;
   epics: z.infer<typeof epicsSchema>;
+  capabilities: InstanceCapabilities;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -53,6 +56,8 @@ const includePrivate = ref(props.includePrivate);
 const selectedFilter = ref<string>('');
 const filterType = ref<'month' | 'milestone' | 'weight'>(props.filterType);
 const isItemOpen = ref<boolean>(false);
+
+const epicsUnavailable = computed(() => selectedItemType.value === 'epics' && !props.capabilities.epics);
 
 const handleItemToggle = (open: boolean) => {
   isItemOpen.value = open;
@@ -270,7 +275,7 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
             >
               <option value="month">Month</option>
               <option value="milestone">Milestone</option>
-              <option value="weight">Weight</option>
+              <option v-if="capabilities.issueWeight" value="weight">Weight</option>
             </select>
             <select
               v-model="selectedFilter"
@@ -297,55 +302,110 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
         </div>
       </div>
 
-      <!-- Stats Grid -->
-      <div class="grid grid-cols-3 gap-4">
-        <div
-          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-        >
-          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
-            {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
-          </h3>
-          <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
-            <CountUp :end-val="stats.totalItems" :duration="2" />
-          </p>
+      <template v-if="!epicsUnavailable">
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-3 gap-4">
+          <div
+            class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+          >
+            <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
+              {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
+            </h3>
+            <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
+              <CountUp :end-val="stats.totalItems" :duration="2" />
+            </p>
+          </div>
+          <div
+            class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+          >
+            <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Comments</h3>
+            <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
+              <CountUp :end-val="stats.commentCounts" :duration="2" />
+            </p>
+          </div>
+          <div
+            class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+          >
+            <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
+            <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
+              <CountUp :end-val="stats.projectsCount" :duration="2" />
+            </p>
+          </div>
         </div>
-        <div
-          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-        >
-          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Comments</h3>
-          <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
-            <CountUp :end-val="stats.commentCounts" :duration="2" />
-          </p>
-        </div>
-        <div
-          class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
-        >
-          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
-          <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
-            <CountUp :end-val="stats.projectsCount" :duration="2" />
-          </p>
-        </div>
-      </div>
 
-      <!-- State Distribution & Additional Stats -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- State Distribution & Additional Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800">
+            <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
+              State Distribution
+            </h3>
+            <div class="space-y-3">
+              <div v-for="(count, state) in stats.stateCount" :key="state" class="flex items-center justify-between">
+                <span class="text-sm text-neutral-700 dark:text-neutral-300">{{ state }}</span>
+                <div class="flex items-center gap-2">
+                  <div class="w-32 bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
+                    <div
+                      class="h-2 rounded-full transition-all duration-500"
+                      :class="{
+                        'bg-green-500': state === 'opened',
+                        'bg-red-500': state === 'closed',
+                        'bg-purple-500': state === 'merged',
+                      }"
+                      :style="`width: ${(count / stats.totalItems) * 100}%`"
+                    ></div>
+                  </div>
+                  <span
+                    class="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center tabular-nums"
+                  >
+                    <CountUp :end-val="count" :duration="2" />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800">
+            <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
+              Additional Stats
+            </h3>
+            <div class="space-y-4">
+              <div v-if="selectedItemType === 'issues'" class="flex justify-between items-center">
+                <span class="text-sm text-neutral-700 dark:text-neutral-300">Total Weight</span>
+                <CapabilityNotice v-if="!capabilities.issueWeight" capability="issueWeight" layout="inline" />
+                <span
+                  v-else
+                  class="text-sm font-medium text-neutral-900 dark:text-white flex items-center tabular-nums"
+                >
+                  <CountUp :end-val="stats.totalWeight || 0" :duration="2" />
+                </span>
+              </div>
+              <div v-if="selectedItemType === 'issues'" class="flex justify-between items-center">
+                <span class="text-sm text-neutral-700 dark:text-neutral-300">Blocking Issues</span>
+                <CapabilityNotice v-if="!capabilities.issueBlocking" capability="issueBlocking" layout="inline" />
+                <span
+                  v-else
+                  class="text-sm font-medium text-neutral-900 dark:text-white flex items-center tabular-nums"
+                >
+                  <CountUp :end-val="stats.blockingIssuesCount" :duration="2" />
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Labels -->
         <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800">
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
-            State Distribution
+            Top Labels
           </h3>
           <div class="space-y-3">
-            <div v-for="(count, state) in stats.stateCount" :key="state" class="flex items-center justify-between">
-              <span class="text-sm text-neutral-700 dark:text-neutral-300">{{ state }}</span>
+            <div v-for="[label, count] in topLabels" :key="label" class="flex items-center justify-between">
+              <span class="text-sm text-neutral-700 dark:text-neutral-300 truncate max-w-[200px]">{{ label }}</span>
               <div class="flex items-center gap-2">
                 <div class="w-32 bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
                   <div
-                    class="h-2 rounded-full transition-all duration-500"
-                    :class="{
-                      'bg-green-500': state === 'opened',
-                      'bg-red-500': state === 'closed',
-                      'bg-purple-500': state === 'merged',
-                    }"
-                    :style="`width: ${(count / stats.totalItems) * 100}%`"
+                    class="bg-green-500 h-2 rounded-full transition-all duration-500"
+                    :style="`width: ${(count / Math.max(...Object.values(stats.labels))) * 100}%`"
                   ></div>
                 </div>
                 <span class="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center tabular-nums">
@@ -355,54 +415,12 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
             </div>
           </div>
         </div>
-
-        <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800">
-          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
-            Additional Stats
-          </h3>
-          <div class="space-y-4">
-            <div v-if="selectedItemType === 'issues'" class="flex justify-between items-center">
-              <span class="text-sm text-neutral-700 dark:text-neutral-300">Total Weight</span>
-              <span class="text-sm font-medium text-neutral-900 dark:text-white flex items-center tabular-nums">
-                <CountUp :end-val="stats.totalWeight || 0" :duration="2" />
-              </span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-sm text-neutral-700 dark:text-neutral-300">Blocking Issues</span>
-              <span class="text-sm font-medium text-neutral-900 dark:text-white flex items-center tabular-nums">
-                <CountUp :end-val="stats.blockingIssuesCount" :duration="2" />
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Top Labels -->
-      <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800">
-        <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
-          Top Labels
-        </h3>
-        <div class="space-y-3">
-          <div v-for="[label, count] in topLabels" :key="label" class="flex items-center justify-between">
-            <span class="text-sm text-neutral-700 dark:text-neutral-300 truncate max-w-[200px]">{{ label }}</span>
-            <div class="flex items-center gap-2">
-              <div class="w-32 bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
-                <div
-                  class="bg-green-500 h-2 rounded-full transition-all duration-500"
-                  :style="`width: ${(count / Math.max(...Object.values(stats.labels))) * 100}%`"
-                ></div>
-              </div>
-              <span class="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center tabular-nums">
-                <CountUp :end-val="count" :duration="2" />
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+      </template>
     </div>
 
+    <CapabilityNotice v-if="epicsUnavailable" capability="epics" class="flex-1 min-h-0 mt-6" />
     <!-- Items by Project/Group -->
-    <div class="flex-1 min-h-0 mt-6">
+    <div v-else class="flex-1 min-h-0 mt-6">
       <div class="flex flex-col gap-4">
         <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
           {{ selectedItemType === 'issues' ? 'Issues' : 'Epics' }} by

@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import assignMergeRequests from '../../tmp/assigned_merge_requests.json';
 import authoredMergeRequests from '../../tmp/authored_merge_requests.json';
 import epics from '../../tmp/epics.json';
+import capabilities from '../../tmp/instance_capabilities.json';
 import issues from '../../tmp/issues.json';
 import reviewedMergeRequests from '../../tmp/reviewed_merge_requests.json';
 import userDetails from '../../tmp/user_details.json';
@@ -57,6 +58,7 @@ import type { userDetailsOutputSchema } from '../node/user_info/user_details_etl
           authoredMergeRequests={authoredMergeRequests as z.infer<typeof mergeRequestsSchema>}
           reviewedMergeRequests={reviewedMergeRequests as z.infer<typeof mergeRequestsSchema>}
           epics={epics as z.infer<typeof epicsSchema>}
+          capabilities={capabilities}
           issues={issues as z.infer<typeof issuesSchema>}
           userDetails={userDetails as z.infer<typeof userDetailsOutputSchema>}
         />

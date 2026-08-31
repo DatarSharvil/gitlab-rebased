@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { EVERY_CAPABILITY, type InstanceCapabilities, NO_CAPABILITY } from '../../shared/capabilities';
 import { buildFixtures } from './builders';
 import { buildWorld } from './world';
 
-const aFixtureBundle = () =>
+const aFixtureBundle = (capabilities: InstanceCapabilities = EVERY_CAPABILITY) =>
   buildFixtures(
-    buildWorld({ year: 2026, username: 'rebased-demo', instanceUrl: 'https://gitlab.com', seed: 20261201 }),
+    buildWorld({
+      year: 2026,
+      username: 'rebased-demo',
+      instanceUrl: 'https://gitlab.com',
+      capabilities,
+      seed: 20261201,
+    }),
   );
 
 describe('buildFixtures', () => {
@@ -23,5 +30,41 @@ describe('buildFixtures', () => {
         expect(new URL(user.avatarUrl).origin).toBe('https://gitlab.com');
       }
     }
+  });
+
+  it('generates the data a capable instance answers for, so the absent case is a real difference', () => {
+    const { epics, issues, network_graph } = aFixtureBundle();
+
+    expect(epics.publicEpics.length + epics.privateEpics.length).toBeGreaterThan(0);
+    expect(network_graph.epics.length).toBeGreaterThan(0);
+    expect(issues.publicIssues.filter((issue) => issue.weight !== null).length).toBeGreaterThan(0);
+    expect(issues.publicIssues.filter((issue) => issue.hasBlockingIssues).length).toBeGreaterThan(0);
+    expect(issues.publicIssues.filter((issue) => issue.hasEpic).length).toBeGreaterThan(0);
+  });
+
+  // The record is what the site reads to decide whether a zero is a zero. A bundle whose record
+  // says the instance has no epics, carrying epics, would render the notice over real data.
+  it('withholds every gated field from a bundle whose record says the instance cannot answer', () => {
+    const { instance_capabilities, epics, issues, network_graph } = aFixtureBundle(NO_CAPABILITY);
+
+    expect(instance_capabilities).toEqual(NO_CAPABILITY);
+    expect(epics).toEqual({ publicEpics: [], privateEpics: [] });
+    expect(network_graph.epics).toEqual([]);
+
+    const allIssues = [...issues.publicIssues, ...issues.privateIssues];
+    expect(allIssues.length).toBeGreaterThan(0);
+    expect(allIssues.every((issue) => issue.weight === null)).toBe(true);
+    expect(allIssues.every((issue) => !issue.hasBlockingIssues)).toBe(true);
+    expect(allIssues.every((issue) => !issue.hasEpic)).toBe(true);
+    expect(network_graph.issues.every((issue) => issue.epicId === undefined)).toBe(true);
+  });
+
+  it('withholds one capability without touching the others', () => {
+    const { instance_capabilities, epics, issues } = aFixtureBundle({ ...EVERY_CAPABILITY, issueWeight: false });
+
+    expect(instance_capabilities.issueWeight).toBe(false);
+    expect(epics.publicEpics.length).toBeGreaterThan(0);
+    expect(issues.publicIssues.every((issue) => issue.weight === null)).toBe(true);
+    expect(issues.publicIssues.filter((issue) => issue.hasBlockingIssues).length).toBeGreaterThan(0);
   });
 });

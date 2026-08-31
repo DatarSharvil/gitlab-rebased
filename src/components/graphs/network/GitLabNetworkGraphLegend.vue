@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import type { InstanceCapabilities } from '../../../shared/capabilities';
 import { icons as gitlabIcons } from './data';
 
 const icons = gitlabIcons;
@@ -24,6 +25,7 @@ interface Props {
   selectedMrTypes: string[];
   showUserCreatedEpics: boolean;
   showUserCreatedIssues: boolean;
+  capabilities: InstanceCapabilities;
 }
 
 const props = defineProps<Props>();
@@ -74,7 +76,7 @@ const hasActiveFilters = computed(() => {
           </div>
           <div class="space-y-2">
             <!-- Epic -->
-            <div class="flex items-center gap-2 min-w-max">
+            <div v-if="capabilities.epics" class="flex items-center gap-2 min-w-max">
               <div class="flex items-center gap-2">
                 <div class="w-6 h-6 rounded-full bg-purple-500 dark:bg-purple-600 flex items-center justify-center">
                   <component :is="icons.epic" class="fill-white" />
@@ -114,7 +116,10 @@ const hasActiveFilters = computed(() => {
                 <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 flex items-center justify-center">
                   <component :is="icons.issue" class="fill-white" />
                 </div>
-                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 flex items-center justify-center">
+                <div
+                  v-if="capabilities.epics"
+                  class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 flex items-center justify-center"
+                >
                   <component :is="icons.epic" class="fill-white" />
                 </div>
                 <span class="text-sm text-neutral-500 dark:text-neutral-400">Indirectly related</span>

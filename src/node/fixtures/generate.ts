@@ -2,7 +2,12 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Command } from 'commander';
 import type { z } from 'zod';
-import { instanceCapabilitiesSchema } from '../capabilities/capabilities_etl';
+import {
+  CAPABILITY_NAMES,
+  type Capability,
+  EVERY_CAPABILITY,
+  instanceCapabilitiesSchema,
+} from '../../shared/capabilities';
 import { parseYear, saveToDotEnv } from '../config';
 import { epicsSchema } from '../epics/epics_etl';
 import { issuesSchema } from '../issues/issue_etl';
@@ -46,6 +51,11 @@ const program = new Command()
     'Seed for the generator, so a given seed always produces the same data',
     `${DEFAULT_SEED}`,
   )
+  .option(
+    '-w, --without <capabilities>',
+    `Capabilities the fixture instance cannot answer for, comma separated (${CAPABILITY_NAMES.join(', ')})`,
+    '',
+  )
   .parse();
 
 const options = program.opts<{
@@ -54,6 +64,7 @@ const options = program.opts<{
   year: number;
   outputPath: string;
   seed: string;
+  without: string;
 }>();
 
 const numeric = (flag: string, raw: string): number => {
@@ -65,10 +76,32 @@ const numeric = (flag: string, raw: string): number => {
   return value;
 };
 
+const capabilitiesWithout = (raw: string) => {
+  const names = raw
+    .split(',')
+    .map((name) => name.trim())
+    .filter(Boolean);
+
+  const unknown = names.filter((name) => !CAPABILITY_NAMES.includes(name as Capability));
+  if (unknown.length > 0) {
+    logger.error(`--without does not know ${unknown.join(', ')}; expected any of ${CAPABILITY_NAMES.join(', ')}`);
+    process.exit(1);
+  }
+
+  return { ...EVERY_CAPABILITY, ...Object.fromEntries(names.map((name) => [name, false])) };
+};
+
 const year = options.year;
 const seed = numeric('seed', options.seed);
+const capabilities = capabilitiesWithout(options.without);
 
-const world = buildWorld({ year, username: options.username, instanceUrl: options.instanceUrl, seed });
+const world = buildWorld({
+  year,
+  username: options.username,
+  instanceUrl: options.instanceUrl,
+  capabilities,
+  seed,
+});
 const fixtures = buildFixtures(world);
 
 const REPORTED_ISSUES = 5;

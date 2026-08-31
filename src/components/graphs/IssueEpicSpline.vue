@@ -5,6 +5,8 @@ import VAC from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { epicsSchema, publicEpicSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema, publicIssueSchema } from '../../node/issues/issue_etl';
+import type { InstanceCapabilities } from '../../shared/capabilities';
+import CapabilityNotice from '../CapabilityNotice.vue';
 import IssueList from '../IssueList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 
@@ -27,9 +29,15 @@ const props = defineProps<{
   instanceUrl: string;
   issues: Issues;
   epics: Epics;
+  capabilities: InstanceCapabilities;
 }>();
 
 const viewMode = ref<'monthly' | 'milestone' | 'weight'>('monthly');
+const unavailable = computed<keyof InstanceCapabilities | null>(() => {
+  if (itemType.value === 'epics' && !props.capabilities.epics) return 'epics';
+  if (viewMode.value === 'weight' && !props.capabilities.issueWeight) return 'issueWeight';
+  return null;
+});
 const metricMode = ref<'count' | 'lines'>('count');
 const itemType = ref<'issues' | 'epics'>('issues');
 const includePrivate = ref(false);
@@ -539,7 +547,8 @@ const epicWithMostComments = computed(() => {
       </div>
     </div>
 
-    <div class="h-[400px]">
+    <CapabilityNotice v-if="unavailable" :capability="unavailable" class="h-[400px]" />
+    <div v-else class="h-[400px]">
       <VueApexCharts
         v-if="viewMode === 'monthly'"
         type="area"
@@ -556,7 +565,7 @@ const epicWithMostComments = computed(() => {
       />
       <VueApexCharts v-else type="area" height="100%" :options="weightChartOptions" :series="weightSeriesData" />
     </div>
-    <div class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 flex flex-col gap-2">
+    <div v-if="!unavailable" class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 flex flex-col gap-2">
       <p>
         This chart shows the
         {{ metricMode === 'count' ? 'number of ' + itemType : 'number of comments' }}
@@ -601,7 +610,7 @@ const epicWithMostComments = computed(() => {
       </p>
     </div>
 
-    <div v-if="viewMode === 'milestone'" class="mt-8 space-y-4">
+    <div v-if="viewMode === 'milestone' && !unavailable" class="mt-8 space-y-4">
       <button
         v-if="itemsWithoutMilestone.hasItemsWithoutMilestone"
         class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"

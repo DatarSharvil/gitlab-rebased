@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import MS from 'vue-multiselect';
+import type { InstanceCapabilities } from '../../../../shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '../../../../shared/GitLabNetworkSchema';
 import 'vue-multiselect/dist/vue-multiselect.css';
 
 interface Props {
   epics: Epic[];
+  capabilities: InstanceCapabilities;
   issues: Issue[];
   mergeRequests: MergeRequest[];
 }
@@ -117,7 +119,7 @@ watch(
     </div>
 
     <!-- Epic Filter -->
-    <div>
+    <div v-if="capabilities.epics">
       <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"> Search Epics </label>
       <Multiselect
         v-model="selectedEpicOptions"

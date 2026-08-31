@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
+import type { InstanceCapabilities } from '../../../shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '../../../shared/GitLabNetworkSchema';
 import ImpactTitle from '../../ImpactTitle.vue';
 import { useDarkModeStore } from '../../stores/darkMode';
@@ -15,6 +16,7 @@ interface Props {
   issues: Issue[];
   mergeRequests: MergeRequest[];
   gitlabYear: string;
+  capabilities: InstanceCapabilities;
 }
 
 const props = defineProps<Props>();
@@ -101,7 +103,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
 
 <template>
   <div class="h-screen w-screen">
-    <ImpactTitle :year="props.gitlabYear" />
+    <ImpactTitle :year="props.gitlabYear" :capabilities="props.capabilities" />
     <GitLabNetworkGraph
       :key="hash"
       :computed-graph-data="computedGraphData"
@@ -112,6 +114,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
       :selected-mr-types="selectedMrTypes"
       :show-user-created-epics="showUserCreatedEpics"
       :show-user-created-issues="showUserCreatedIssues"
+      :capabilities="props.capabilities"
     />
     <!-- Loading Overlay -->
     <div
@@ -162,6 +165,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
           :issues="props.issues"
           :merge-requests="props.mergeRequests"
           :computed-graph-data="computedGraphData"
+          :capabilities="props.capabilities"
           @update:filters="handleFilterUpdate"
         />
       </div>
