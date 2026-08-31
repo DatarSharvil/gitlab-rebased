@@ -56,17 +56,8 @@
             </div>
           </div>
         </div>
-        <div v-if="privateCount">
-          <div class="p-4 bg-white dark:bg-neutral-800 rounded-lg">
-            <span class="text-neutral-600 dark:text-neutral-400">{{ privateLabel }}</span>
-            <div
-              v-for="issue in privateIssues"
-              :key="issue.issueId"
-              class="mt-2 text-sm text-neutral-500 dark:text-neutral-400"
-            >
-              {{ issue.issueId }}
-            </div>
-          </div>
+        <div v-if="privateCount" class="p-4 bg-white dark:bg-neutral-800 rounded-lg">
+          <span class="text-neutral-600 dark:text-neutral-400">{{ privateLabel }}</span>
         </div>
       </div>
     </details>
@@ -103,5 +94,7 @@ const privateCount = computed(() => props.privateIssues?.length ?? 0);
 // The count names the bucket, not the rows: a record too private to list is still in it.
 const summaryLabel = computed(() => pluralize(props.issues.length + privateCount.value, 'Issue'));
 
+// The record's identifier is a GID: not a link, and resolvable only by someone who
+// could already read the issue. A count is all there is to show.
 const privateLabel = computed(() => pluralize(privateCount.value, 'private issue'));
 </script>
