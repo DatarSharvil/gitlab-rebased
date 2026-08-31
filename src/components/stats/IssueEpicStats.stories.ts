@@ -51,12 +51,8 @@ export const Default: Story = {
       publicIssues: [generateMockIssue('2024-01-01'), generateMockIssue('2024-01-02'), generateMockIssue('2024-01-03')],
     },
     epics: {
-      privateEpics: [generateMockPrivateEpic('2024-01-04', 1, 0)],
-      publicEpics: [
-        generateMockEpic('2024-01-01', 1, 0),
-        generateMockEpic('2024-01-02', 1, 0),
-        generateMockEpic('2024-01-03', 1, 0),
-      ],
+      privateEpics: [generateMockPrivateEpic('2024-01-04')],
+      publicEpics: [generateMockEpic('2024-01-01'), generateMockEpic('2024-01-02'), generateMockEpic('2024-01-03')],
     },
     instanceUrl: 'https://gitlab.com',
     currentUser: 'michaelangeloio',

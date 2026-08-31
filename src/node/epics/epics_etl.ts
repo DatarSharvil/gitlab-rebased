@@ -20,23 +20,6 @@ import {
 
 const epicAggregateStatisticsSchema = z.object({
   commentCount: z.number(),
-  descendantCounts: z.object({
-    closedEpics: z.number(),
-    closedIssues: z.number(),
-    openedEpics: z.number(),
-    openedIssues: z.number(),
-  }),
-  descendantWeightSum: z.object({
-    closedIssuesTotal: z.number(),
-    openedIssuesTotal: z.number(),
-  }),
-  healthStatus: z
-    .object({
-      issuesAtRisk: z.number(),
-      issuesOnTrack: z.number(),
-      issuesNeedingAttention: z.number(),
-    })
-    .nullable(),
 });
 
 const epicItemisedStatisticsSchema = z.object({
@@ -55,10 +38,8 @@ const baseEpicSchema = z
     groupId: z.string(),
     private: z.boolean(),
     createdAt: z.string(),
-    updatedAt: z.string().nullable(),
     closedAt: z.string().nullable(),
     state: z.string(),
-    confidential: z.boolean(),
   })
   .extend({ ...epicAggregateStatisticsSchema.shape });
 
@@ -66,16 +47,10 @@ export const publicEpicSchema = baseEpicSchema
   .extend({ ...epicItemisedStatisticsSchema.shape })
   .extend({
     private: z.literal(false),
+    // Nothing renders these three. They are read back off disk: `network_graph_etl` needs
+    // `confidential` to decide whether a graph node is private and `ancestors` to draw the parent
+    // edge; `user_details_etl` needs `participantUsernames` to seed the collaborator profile fetch.
     confidential: z.literal(false),
-    groupVisibility: z.literal('public'),
-    id: z.string(),
-    iid: z.string(),
-    title: z.string(),
-    webUrl: httpUrlSchema,
-    groupId: z.string(),
-    groupFullPath: z.string(),
-    authorUsername: z.string(),
-    participantUsernames: z.array(z.string()),
     ancestors: z.array(
       z
         .object({
@@ -83,6 +58,13 @@ export const publicEpicSchema = baseEpicSchema
         })
         .strict(),
     ),
+    participantUsernames: z.array(z.string()),
+    id: z.string(),
+    title: z.string(),
+    webUrl: httpUrlSchema,
+    groupId: z.string(),
+    groupFullPath: z.string(),
+    authorUsername: z.string(),
     labels: z.array(z.string()),
   })
   .strict();
@@ -108,12 +90,6 @@ function getEpicStatistics(epic: Epic): {
   return {
     aggregate: {
       commentCount: notes.length,
-      descendantCounts: epic.descendantCounts,
-      descendantWeightSum: {
-        closedIssuesTotal: Number(epic.descendantWeightSum.closedIssuesTotal),
-        openedIssuesTotal: Number(epic.descendantWeightSum.openedIssuesTotal),
-      },
-      healthStatus: epic.healthStatus,
     },
     itemised: {
       commentCounts: Array.from(commentCounts.entries()).map(([author, count]) => ({
@@ -204,7 +180,6 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
         id: epic.id,
         groupId: epic.group.id,
         createdAt: epic.createdAt,
-        updatedAt: epic.updatedAt,
         closedAt: epic.closedAt,
         state: epic.state,
         ...epicStats.aggregate,
@@ -214,7 +189,6 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
         privateEpics.push({
           ...sharedProperties,
           private: true,
-          confidential: epic.confidential,
         } satisfies z.infer<typeof privateEpicSchema>);
 
       if (isPrivate) {
@@ -234,16 +208,14 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
         ...epicStats.itemised,
         private: isPrivate,
         confidential: epic.confidential,
+        ancestors: epic.ancestors.nodes.map((ancestor) => ({ id: ancestor.id })),
         id: epic.id,
-        iid: epic.iid,
         title: epic.title,
         webUrl: epic.webUrl,
         groupId: epic.group.id,
         groupFullPath: epic.group.fullPath,
-        groupVisibility: epic.group.visibility,
         authorUsername: epic.author.username,
         participantUsernames: epic.participants.nodes.map((participant) => participant.username),
-        ancestors: epic.ancestors.nodes.map((ancestor) => ({ id: ancestor.id })),
         labels: epic.labels?.nodes.map((label) => label.title) ?? [],
       });
     }

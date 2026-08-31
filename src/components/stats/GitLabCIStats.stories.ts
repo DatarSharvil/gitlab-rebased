@@ -47,11 +47,9 @@ const mockMergeRequests: MergeRequestType = {
         { status: 'SKIPPED', count: 2 },
         { status: 'MANUAL', count: 1 },
       ],
-      id: '1',
       iid: '1',
       title: 'Feature: Add new component',
       webUrl: 'https://gitlab.com/project/merge_requests/1',
-      state: 'merged',
       projectName: 'Project 1',
       projectFullPath: 'group/project-1',
       authorUsername: 'user1',
@@ -62,7 +60,6 @@ const mockMergeRequests: MergeRequestType = {
   ],
   privateMergeRequests: [
     {
-      mrType: 'Authored' as const,
       mrId: 'gid://gitlab/MergeRequest/2',
       projectId: 'gid://gitlab/Project/2',
       private: true,

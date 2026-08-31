@@ -125,7 +125,6 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
     iid,
     title: title(),
     webUrl: `${world.instanceUrl}/${project.fullPath}/-/merge_requests/${iid}`,
-    state: 'merged',
     createdAt,
     mergedAt,
     diffStats: times(faker.number.int({ min: 1, max: 14 }), () => ({
@@ -177,7 +176,7 @@ const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count
     const mr = rawMergeRequest(world, project, ids, mrType);
     const statistics = getMergeRequestStatistics(mr);
     const milestone = pickMilestone();
-    const shared = { mrType, mrId: mr.id, projectId: project.gid, createdAt: mr.createdAt, mergedAt: mr.mergedAt };
+    const shared = { mrId: mr.id, projectId: project.gid, createdAt: mr.createdAt, mergedAt: mr.mergedAt };
 
     if (faker.datatype.boolean({ probability: PRIVATE_SHARE })) {
       privateMergeRequests.push({
@@ -194,11 +193,10 @@ const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count
       ...statistics.aggregate,
       ...statistics.itemised,
       private: false,
-      id: mr.id,
       iid: mr.iid,
+      mrType,
       title: mr.title,
       webUrl: mr.webUrl,
-      state: mr.state,
       projectName: project.name,
       projectFullPath: project.fullPath,
       projectGroupFullPath: project.group.fullPath,
@@ -242,31 +240,13 @@ const buildEpics = (world: FixtureWorld, ids: Ids, count: number): Epics => {
       id: gid,
       groupId: group.gid,
       createdAt,
-      updatedAt: laterTimestamp(createdAt, 60 * 24),
       closedAt: closed ? laterTimestamp(createdAt, 120 * 24) : null,
       state: closed ? 'closed' : 'opened',
       commentCount,
-      descendantCounts: {
-        closedEpics: faker.number.int({ min: 0, max: 4 }),
-        closedIssues: faker.number.int({ min: 0, max: 30 }),
-        openedEpics: faker.number.int({ min: 0, max: 3 }),
-        openedIssues: faker.number.int({ min: 0, max: 18 }),
-      },
-      descendantWeightSum: {
-        closedIssuesTotal: faker.number.int({ min: 0, max: 90 }),
-        openedIssuesTotal: faker.number.int({ min: 0, max: 60 }),
-      },
-      healthStatus: faker.datatype.boolean({ probability: 0.6 })
-        ? {
-            issuesAtRisk: faker.number.int({ min: 0, max: 6 }),
-            issuesOnTrack: faker.number.int({ min: 0, max: 20 }),
-            issuesNeedingAttention: faker.number.int({ min: 0, max: 8 }),
-          }
-        : null,
     };
 
     if (faker.datatype.boolean({ probability: PRIVATE_SHARE })) {
-      privateEpics.push({ ...shared, private: true, confidential: faker.datatype.boolean({ probability: 0.3 }) });
+      privateEpics.push({ ...shared, private: true });
       continue;
     }
 
@@ -275,14 +255,12 @@ const buildEpics = (world: FixtureWorld, ids: Ids, count: number): Epics => {
       commentCounts,
       private: false,
       confidential: false,
-      groupVisibility: 'public',
-      iid,
+      ancestors: [],
       title: title(),
       webUrl: `${world.instanceUrl}/groups/${group.fullPath}/-/epics/${iid}`,
       groupFullPath: group.fullPath,
       authorUsername: epicTypes.includes('Authored') ? world.username : faker.helpers.arrayElement(world.collaborators),
       participantUsernames: [world.username, ...pickCollaborators(world, 5)],
-      ancestors: [],
       labels: pickLabels(),
     });
   }
@@ -308,10 +286,8 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
     const milestone = pickMilestone();
     const shared = {
       issueTypes,
-      issueId: gid,
       projectId: project.gid,
       createdAt,
-      updatedAt: laterTimestamp(createdAt, 40 * 24),
       closedAt: closed ? laterTimestamp(createdAt, 90 * 24) : null,
       weight:
         world.capabilities.issueWeight && faker.datatype.boolean({ probability: 0.5 })
@@ -327,7 +303,7 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
       privateIssues.push({
         ...shared,
         private: true,
-        confidential: faker.datatype.boolean({ probability: 0.35 }),
+        issueId: gid,
         milestone: milestone ? PRIVATE_MILESTONE : null,
       });
       continue;
@@ -339,15 +315,12 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
       milestone,
       private: false,
       confidential: false,
-      projectVisibility: 'public',
-      projectGroupVisibility: 'public',
-      id: gid,
       iid,
+      id: gid,
       title: title(),
       webUrl: `${world.instanceUrl}/${project.fullPath}/-/issues/${iid}`,
       projectName: project.name,
       projectFullPath: project.fullPath,
-      projectGroupId: project.group.gid,
       projectGroupFullPath: project.group.fullPath,
       authorUsername: issueTypes.includes('Authored')
         ? world.username
@@ -375,18 +348,14 @@ const buildNetworkGraph = (
       isPrivate: false as const,
       isDirectlyRelatedToUser: true,
       id: epic.id,
-      groupId: epic.groupId,
       epicType: epic.epicTypes,
       title: epic.title,
-      iid: epic.iid,
       webUrl: epic.webUrl,
-      groupFullPath: epic.groupFullPath,
     })),
     ...epics.privateEpics.map((epic) => ({
       isPrivate: true as const,
       isDirectlyRelatedToUser: true,
       id: epic.id,
-      groupId: epic.groupId,
       epicType: ['NA' as const],
     })),
   ];
@@ -395,18 +364,14 @@ const buildNetworkGraph = (
     ...issues.publicIssues.map((issue) => ({
       isPrivate: false as const,
       isDirectlyRelatedToUser: true,
-      id: issue.issueId,
+      id: issue.id,
       projectGid: issue.projectId,
-      projectGroupId: issue.projectGroupId,
       issueType: issue.issueTypes,
       epicId: issue.epicId ?? undefined,
       linkedIssueIds: [],
-      iid: issue.iid,
       title: issue.title,
       webUrl: issue.webUrl,
       projectFullPath: issue.projectFullPath,
-      projectName: issue.projectName,
-      projectGroupFullPath: issue.projectGroupFullPath,
     })),
     ...issues.privateIssues.map((issue) => ({
       isPrivate: true as const,
@@ -426,22 +391,20 @@ const buildNetworkGraph = (
       id: mr.mrId,
       issueIds: faker.helpers.arrayElements(issueIds, { min: 0, max: 3 }),
       projectGid: mr.projectId,
-      authorUsername: mr.authorUsername,
-      reviewerUsernames: mr.reviewerUsernames,
       mrType: [mr.mrType],
       title: mr.title,
       webUrl: mr.webUrl,
       projectFullPath: mr.projectFullPath,
-      projectName: mr.projectName,
-      projectGroupFullPath: mr.projectGroupFullPath,
     })),
+    // A private merge request only ever reaches the graph through an issue it is linked to, and
+    // that path types it `Unrelated`: the ETL never learns the user's role in work it redacted.
     ...set.privateMergeRequests.map((mr) => ({
       isPrivate: true as const,
       isDirectlyRelatedToUser: true,
       id: mr.mrId,
       issueIds: faker.helpers.arrayElements(issueIds, { min: 0, max: 2 }),
       projectGid: mr.projectId,
-      mrType: [mr.mrType],
+      mrType: ['Unrelated' as const],
     })),
   ]);
 
@@ -457,15 +420,10 @@ const buildNetworkGraph = (
       id: gid,
       issueIds: faker.helpers.arrayElements(issueIds, { min: 1, max: 2 }),
       projectGid: project.gid,
-      projectGroupId: project.group.gid,
-      authorUsername: faker.helpers.arrayElement(world.collaborators),
-      reviewerUsernames: pickCollaborators(world, 2),
       mrType: ['Unrelated'],
       title: title(),
       webUrl: `${world.instanceUrl}/${project.fullPath}/-/merge_requests/${iid}`,
       projectFullPath: project.fullPath,
-      projectName: project.name,
-      projectGroupFullPath: project.group.fullPath,
     });
   }
 
@@ -498,21 +456,10 @@ const buildNetworkGraph = (
 const buildUserInfo = (world: FixtureWorld): z.infer<typeof userInfoSchema> => ({
   username: world.username,
   name: faker.person.fullName(),
-  publicEmail: `${world.username}@example.com`,
   avatarUrl: `${world.instanceUrl}/uploads/-/system/user/avatar/1/avatar.png`,
   webUrl: `${world.instanceUrl}/${world.username}`,
   joinedAt: `${world.year - 4}-04-17T09:12:00Z`,
   bio: faker.person.bio(),
-  userProjects: world.projects.map((project) => ({
-    projectName: project.name,
-    projectPath: project.fullPath,
-    visibility: 'public' as const,
-    commitCount: faker.number.int({ min: 3, max: 640 }),
-    accessLevel: faker.helpers.arrayElement(['OWNER', 'MAINTAINER', 'DEVELOPER'] as const),
-    groupVisibility: 'public' as const,
-    groupName: project.group.fullPath,
-    groupPath: project.group.fullPath,
-  })),
 });
 
 const buildUserDetails = (world: FixtureWorld): z.infer<typeof userDetailsOutputSchema> => ({
@@ -524,14 +471,11 @@ const buildUserDetails = (world: FixtureWorld): z.infer<typeof userDetailsOutput
       : `${world.instanceUrl}/uploads/-/system/user/avatar/${faker.number.int({ min: 2, max: 9999 })}/avatar.png`,
     createdAt: `${world.year - faker.number.int({ min: 1, max: 9 })}-06-02T11:04:00Z`,
     groupCount: faker.number.int({ min: 0, max: 12 }),
-    webPath: `/${username}`,
     jobTitle: faker.datatype.boolean({ probability: 0.7 }) ? faker.person.jobTitle() : null,
     organization: faker.datatype.boolean({ probability: 0.5 }) ? faker.company.name() : null,
     starredProjects: faker.helpers.arrayElements(world.projects, { min: 0, max: 5 }).map((project) => ({
-      id: project.gid,
       name: project.name,
       fullPath: project.fullPath,
-      groupFullPath: project.group.fullPath,
     })),
   })),
 });

@@ -6,12 +6,10 @@ const publicIssue = (id: string, linkedIssueIds: string[] = []): Issue => ({
   isPrivate: false,
   isDirectlyRelatedToUser: true,
   id,
-  iid: id,
   title: `Issue ${id}`,
   webUrl: `https://gitlab.example.com/open-group/open-project/-/issues/${id}`,
   projectGid: 'gid://gitlab/Project/1',
   projectFullPath: 'open-group/open-project',
-  projectName: 'Open Project',
   issueType: ['NA'],
   linkedIssueIds,
 });

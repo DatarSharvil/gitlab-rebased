@@ -31,12 +31,12 @@ export const Default: Story = {
     instanceUrl: 'https://gitlab.com',
     epics: {
       publicEpics: [
-        generateMockEpic('2024-01-01T00:00:00Z', 100, 50),
-        generateMockEpic('2024-01-02T00:00:00Z', 200, 30),
-        generateMockEpic('2024-01-03T00:00:00Z', 150, 80),
-        generateMockEpic('2024-01-04T00:00:00Z', 300, 100),
+        generateMockEpic('2024-01-01T00:00:00Z'),
+        generateMockEpic('2024-01-02T00:00:00Z'),
+        generateMockEpic('2024-01-03T00:00:00Z'),
+        generateMockEpic('2024-01-04T00:00:00Z'),
       ],
-      privateEpics: [generateMockPrivateEpic('2024-01-05T00:00:00Z', 120, 60)],
+      privateEpics: [generateMockPrivateEpic('2024-01-05T00:00:00Z')],
     },
     issues: {
       publicIssues: [

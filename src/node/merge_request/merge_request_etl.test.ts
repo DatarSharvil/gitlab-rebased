@@ -38,7 +38,6 @@ const aMergeRequest = (overrides: Partial<MergeRequest> = {}): MergeRequest => (
   iid: '1',
   title: 'An ordinary merge request title',
   webUrl: 'https://gitlab.example.com/open-group/open-project/-/merge_requests/1',
-  state: 'merged',
   createdAt: '2026-03-01T00:00:00Z',
   mergedAt: '2026-03-02T00:00:00Z',
   diffStats: [],
@@ -57,7 +56,6 @@ const aMergeRequest = (overrides: Partial<MergeRequest> = {}): MergeRequest => (
 });
 
 const aPublishedPublicMergeRequest = (): z.infer<typeof publicMergeRequestSchema> => ({
-  mrType: 'Authored',
   mrId: 'gid://gitlab/MergeRequest/100',
   projectId: 'gid://gitlab/Project/1',
   private: false,
@@ -77,15 +75,13 @@ const aPublishedPublicMergeRequest = (): z.infer<typeof publicMergeRequestSchema
   pipelineDuration: 0,
   jobDuration: 0,
   jobStatusCounts: [],
-  id: 'gid://gitlab/MergeRequest/100',
   iid: '1',
+  mrType: 'Authored',
+  projectGroupFullPath: null,
   title: 'An ordinary merge request title',
   webUrl: 'https://gitlab.example.com/open-group/open-project/-/merge_requests/1',
-  state: 'merged',
   projectName: 'Open Project',
   projectFullPath: 'open-group/open-project',
-  projectGroupId: null,
-  projectGroupFullPath: null,
   diffStats: [],
   authorUsername: 'author',
   reviewerUsernames: [],
@@ -418,7 +414,6 @@ describe('when a merge request detail walk fails', () => {
 
 describe('privateMergeRequestSchema', () => {
   const aRedactedMergeRequest = () => ({
-    mrType: 'Authored' as const,
     mrId: 'gid://gitlab/MergeRequest/100',
     projectId: 'gid://gitlab/Project/1',
     private: true as const,

@@ -10,10 +10,8 @@ import { REVIEWED_MRS_FILENAME } from '../reviewed_merge_requests/reviewed_mrs_e
 import { type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
 
 const starredProjectSchema = z.object({
-  id: z.string(),
   name: z.string(),
   fullPath: z.string(),
-  groupFullPath: z.string().nullable(),
 });
 
 export const userDetailsOutputSchema = z.object({
@@ -24,7 +22,6 @@ export const userDetailsOutputSchema = z.object({
       avatarUrl: z.string().nullable(),
       createdAt: z.string(),
       groupCount: z.number().nullable(),
-      webPath: z.string(),
       jobTitle: z.string().nullable(),
       organization: z.string().nullable(),
       starredProjects: z.array(starredProjectSchema),
@@ -158,10 +155,8 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
             }
 
             return {
-              id: project.id,
               name: project.name,
               fullPath: project.fullPath,
-              groupFullPath: project.group?.fullPath ?? null,
             };
           }),
         );
@@ -172,7 +167,6 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
           avatarUrl: instanceAvatarUrl(user.avatarUrl, this.config.instanceUrl),
           createdAt: user.createdAt,
           groupCount: user.groupCount,
-          webPath: user.webPath,
           jobTitle: user.jobTitle,
           organization: user.organization,
           starredProjects: starredProjects.filter((p): p is z.infer<typeof starredProjectSchema> => p !== null),

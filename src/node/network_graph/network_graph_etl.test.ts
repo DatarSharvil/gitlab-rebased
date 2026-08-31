@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import {
+  networkGraphEpicSchema,
   networkGraphIssueSchema,
+  networkGraphMRSchema,
   privateNetWorkGraphMRSchema,
   privateNetworkGraphEpicSchema,
   privateNetworkGraphIssueSchema,
@@ -23,14 +25,12 @@ const aPrivateIssueNode = () => ({
   projectGid: 'gid://gitlab/Project/1',
   issueType: ['NA' as const],
   epicId: undefined,
-  projectGroupId: null,
 });
 
 const aPrivateEpicNode = () => ({
   id: 'gid://gitlab/Epic/100',
   isPrivate: true as const,
   isDirectlyRelatedToUser: true,
-  groupId: 'gid://gitlab/Group/1',
   parentId: undefined,
   epicType: ['NA' as const],
 });
@@ -42,7 +42,6 @@ const aPrivateMRNode = () => ({
   projectGid: 'gid://gitlab/Project/1',
   issueIds: [],
   mrType: ['Unrelated' as const],
-  projectGroupId: null,
 });
 
 describe('private network graph nodes', () => {
@@ -52,12 +51,17 @@ describe('private network graph nodes', () => {
     expect(privateNetWorkGraphMRSchema.safeParse(aPrivateMRNode()).success).toBe(true);
   });
 
-  it('reject an issue node carrying a title, URL, project path or linked issue ids', () => {
+  it('reject an issue node carrying a title, URL, project path, username or linked issue ids', () => {
     for (const content of [
       { title: 'A confidential issue title' },
       { webUrl: 'https://gitlab.example.com/closed-group/closed-project/-/issues/1' },
       { projectFullPath: 'closed-group/closed-project' },
+      { authorUsername: 'a-colleague' },
+      { assigneeUsernames: ['a-colleague'] },
       { projectName: 'Closed Project' },
+      { projectGroupFullPath: 'closed-group' },
+      { projectGroupId: 'gid://gitlab/Group/1' },
+      { iid: '1' },
       { linkedIssueIds: ['gid://gitlab/Issue/101'] },
       { linkedIssueIds: [] },
     ]) {
@@ -66,11 +70,15 @@ describe('private network graph nodes', () => {
     }
   });
 
-  it('reject an epic node carrying a title, URL or group path', () => {
+  it('reject an epic node carrying a title, URL, group path or username', () => {
     for (const content of [
       { title: 'A confidential epic title' },
       { webUrl: 'https://gitlab.example.com/groups/closed-group/-/epics/1' },
       { groupFullPath: 'closed-group' },
+      { authorUsername: 'a-colleague' },
+      { participantUsernames: ['a-colleague'] },
+      { groupId: 'gid://gitlab/Group/1' },
+      { iid: '1' },
     ]) {
       const result = privateNetworkGraphEpicSchema.safeParse({ ...aPrivateEpicNode(), ...content });
       expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
@@ -84,10 +92,21 @@ describe('private network graph nodes', () => {
       { projectFullPath: 'closed-group/closed-project' },
       { authorUsername: 'a-colleague' },
       { reviewerUsernames: ['a-colleague'] },
+      { projectName: 'Closed Project' },
+      { projectGroupFullPath: 'closed-group' },
+      { projectGroupId: 'gid://gitlab/Group/1' },
     ]) {
       const result = privateNetWorkGraphMRSchema.safeParse({ ...aPrivateMRNode(), ...content });
       expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
     }
+  });
+
+  it('do not become writable again by declaring the key on the shared block', () => {
+    // A declaration alone emits nothing, so the only mutation that means anything writes the
+    // value too - which is what the union has to refuse.
+    expect(networkGraphEpicSchema.safeParse({ ...aPrivateEpicNode(), groupId: 'gid://gitlab/Group/1' }).success).toBe(
+      false,
+    );
   });
 
   it('are not rescued by the union picking the public branch instead', () => {
@@ -140,21 +159,17 @@ describe('isIssuePrivate', () => {
 const aPublicIssueNode = (webUrl: string) => ({
   ...aPrivateIssueNode(),
   isPrivate: false as const,
-  iid: '1',
   title: 'An ordinary issue title',
   webUrl,
   projectFullPath: 'open-group/open-project',
-  projectName: 'Open Project',
   linkedIssueIds: ['gid://gitlab/Issue/101'],
 });
 
 const aPublicEpicNode = (webUrl: string) => ({
   ...aPrivateEpicNode(),
   isPrivate: false as const,
-  iid: '1',
   title: 'An ordinary epic title',
   webUrl,
-  groupFullPath: 'open-group',
 });
 
 const aPublicMRNode = (webUrl: string) => ({
@@ -163,9 +178,6 @@ const aPublicMRNode = (webUrl: string) => ({
   title: 'An ordinary merge request title',
   webUrl,
   projectFullPath: 'open-group/open-project',
-  projectName: 'Open Project',
-  authorUsername: 'author',
-  reviewerUsernames: [],
 });
 
 // What `process()` runs after transform. The graph's three node types share one URL schema, so all
@@ -176,6 +188,15 @@ const publish = (webUrl: string) =>
     issues: [aPublicIssueNode(webUrl)],
     mergeRequests: [aPublicMRNode(webUrl)],
   });
+
+describe('public network graph nodes', () => {
+  it('name nobody: the graph carries no author or reviewer on either branch', () => {
+    for (const content of [{ authorUsername: 'a-colleague' }, { reviewerUsernames: ['a-colleague'] }]) {
+      const result = networkGraphMRSchema.safeParse({ ...aPublicMRNode('https://gitlab.example.com/x'), ...content });
+      expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
+    }
+  });
+});
 
 describe('NetworkGraphETLProcessor.validate', () => {
   it('coerces a webUrl that is not an http(s) URL to an empty string on all three node types', () => {

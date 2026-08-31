@@ -18,7 +18,6 @@ const aUser = (overrides: Partial<UserNode> = {}): UserNode => ({
   createdAt: '2020-06-02T11:04:00Z',
   starredProjects: { nodes: [] },
   groupCount: 3,
-  webPath: '/collaborator',
   jobTitle: null,
   organization: null,
   ...overrides,
@@ -66,7 +65,6 @@ describe('UserDetailsETLProcessor', () => {
       organization: 'Ordinary organization',
       createdAt: '2020-06-02T11:04:00Z',
       groupCount: 3,
-      webPath: '/collaborator',
     });
   });
 

@@ -52,7 +52,6 @@ const mockMergeRequests: MergeRequestType = {
       iid: '1',
       title: 'Feature: Add new component',
       webUrl: 'https://gitlab.com/project/merge_requests/1',
-      state: 'merged',
       authorUsername: 'user1',
       reviewerUsernames: ['user2'],
       labels: ['feature'],
@@ -61,12 +60,10 @@ const mockMergeRequests: MergeRequestType = {
         { path: 'src/components/Feature.vue', additions: 80, deletions: 20 },
         { path: 'src/utils/helper.js', additions: 30, deletions: 10 },
       ],
-      id: '',
     },
   ],
   privateMergeRequests: [
     {
-      mrType: 'Authored' as const,
       mrId: 'gid://gitlab/MergeRequest/2',
       projectId: 'gid://gitlab/Project/2',
       private: true,
