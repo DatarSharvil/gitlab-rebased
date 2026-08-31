@@ -13,9 +13,6 @@ export const epicAuthoredWorkItemsQuery = gql`
           iid
           title
           __typename
-          workItemType {
-            name
-          }
         }
       }
     }
@@ -35,9 +32,6 @@ export const epicAssignedWorkItemsQuery = gql`
           iid
           title
           __typename
-          workItemType {
-            name
-          }
         }
       }
     }
@@ -113,9 +107,6 @@ export interface EpicWorkItem {
   iid: string;
   title: string;
   __typename: string;
-  workItemType: {
-    name: string;
-  };
 }
 
 export interface EpicWorkItemsResponse {
