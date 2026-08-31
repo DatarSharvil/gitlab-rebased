@@ -7,10 +7,12 @@ export const issueAggregateStatisticsSchema = z.object({
 
 export const issueItemisedStatisticsSchema = z.object({
   commentCounts: z.array(
-    z.object({
-      author: z.string(),
-      numberOfComments: z.number(),
-    }),
+    z
+      .object({
+        author: z.string(),
+        numberOfComments: z.number(),
+      })
+      .strict(),
   ),
 });
 

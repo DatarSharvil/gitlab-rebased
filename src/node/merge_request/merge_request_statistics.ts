@@ -13,31 +13,39 @@ export const mergeRequestAggregateStatisticsSchema = z.object({
   pipelineDuration: z.number(),
   jobDuration: z.number(),
   jobStatusCounts: z.array(
-    z.object({
-      status: z.string(),
-      count: z.number(),
-    }),
+    z
+      .object({
+        status: z.string(),
+        count: z.number(),
+      })
+      .strict(),
   ),
 });
 
 export const mergeRequestItemisedStatisticsSchema = z.object({
   fileTypeCounts: z.array(
-    z.object({
-      extension: z.string(),
-      count: z.number(),
-    }),
+    z
+      .object({
+        extension: z.string(),
+        count: z.number(),
+      })
+      .strict(),
   ),
   commentCounts: z.array(
-    z.object({
-      author: z.string(),
-      numberOfComments: z.number(),
-    }),
+    z
+      .object({
+        author: z.string(),
+        numberOfComments: z.number(),
+      })
+      .strict(),
   ),
   commitCounts: z.array(
-    z.object({
-      author: z.string(),
-      numberOfCommits: z.number(),
-    }),
+    z
+      .object({
+        author: z.string(),
+        numberOfCommits: z.number(),
+      })
+      .strict(),
   ),
 });
 

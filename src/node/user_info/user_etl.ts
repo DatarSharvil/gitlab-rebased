@@ -4,14 +4,16 @@ import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import { ETLProcessor } from '../etl_processor';
 import { type GitLabUserDetails, query } from '../user_info/user_fetch';
 
-export const userInfoSchema = z.object({
-  username: z.string(),
-  name: z.string(),
-  avatarUrl: z.string(),
-  webUrl: httpUrlSchema,
-  joinedAt: z.string(),
-  bio: z.string(),
-});
+export const userInfoSchema = z
+  .object({
+    username: z.string(),
+    name: z.string(),
+    avatarUrl: z.string(),
+    webUrl: httpUrlSchema,
+    joinedAt: z.string(),
+    bio: z.string(),
+  })
+  .strict();
 
 export class UserETLProcessor extends ETLProcessor<GitLabUserDetails, z.infer<typeof userInfoSchema>> {
   protected getProcessorName(): string {

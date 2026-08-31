@@ -75,10 +75,12 @@ export const privateIssueSchema = z
   })
   .strict();
 
-export const issuesSchema = z.object({
-  publicIssues: z.array(publicIssueSchema),
-  privateIssues: z.array(privateIssueSchema),
-});
+export const issuesSchema = z
+  .object({
+    publicIssues: z.array(publicIssueSchema),
+    privateIssues: z.array(privateIssueSchema),
+  })
+  .strict();
 
 export type IssueWithType = Issue & {
   issueType: 'Authored' | 'Assigned';

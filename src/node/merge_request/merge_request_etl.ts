@@ -55,6 +55,8 @@ export const publicMergeRequestSchema = z
     webUrl: httpUrlSchema,
     projectName: z.string(),
     projectFullPath: z.string(),
+    // Not .strict(), unlike every other object here: these elements are emitted by value off the
+    // GraphQL response, so refusing an unrecognised key would rest on the server rather than on us.
     diffStats: z.array(
       z.object({
         additions: z.number(),
@@ -80,10 +82,12 @@ export const privateMergeRequestSchema = z
   })
   .strict();
 
-export const mergeRequestsSchema = z.object({
-  publicMergeRequests: z.array(publicMergeRequestSchema),
-  privateMergeRequests: z.array(privateMergeRequestSchema),
-});
+export const mergeRequestsSchema = z
+  .object({
+    publicMergeRequests: z.array(publicMergeRequestSchema),
+    privateMergeRequests: z.array(privateMergeRequestSchema),
+  })
+  .strict();
 
 export abstract class MergeRequestETLProcessor extends ETLProcessor<
   { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },
