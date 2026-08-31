@@ -2,7 +2,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { analyzeDocument, ClientError, type GraphQLResponse } from 'graphql-request';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EVERY_CAPABILITY, type InstanceCapabilities, NO_CAPABILITY } from './capabilities/capabilities_etl';
+import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from './capabilities/capabilities_etl';
 import { ApiRequestError, type Connection, GitLabApiClient, type GitLabTransport, withResponseStatus } from './client';
 import { errorChain, Logger } from './logger';
 import { collectStrings } from './testing/etl_harness';
@@ -380,7 +380,7 @@ describe('request labels', () => {
         return [];
       }
       return [EVERY_CAPABILITY, NO_CAPABILITY]
-        .map((capabilities) => (value as (given: InstanceCapabilities) => unknown)(capabilities))
+        .map((capabilities) => (value as (given: RunCapabilities) => unknown)(capabilities))
         .filter(isDocument);
     };
 

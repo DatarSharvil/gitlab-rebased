@@ -8,7 +8,7 @@ import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
-import type { InstanceCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import UserAvatar from '../UserAvatar.vue';
@@ -43,7 +43,7 @@ interface Props {
   currentUser: string;
   instanceUrl: string;
   userDetails: z.infer<typeof userDetailsOutputSchema>;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
 }
 
 const props = defineProps<Props>();

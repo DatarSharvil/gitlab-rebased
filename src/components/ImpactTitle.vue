@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
-import type { InstanceCapabilities } from '../shared/capabilities';
+import type { RunCapabilities } from '../shared/capabilities';
 import { useDarkModeStore } from './stores/darkMode';
 
 const isVisible = ref(true);
@@ -28,7 +28,7 @@ const isDark = computed(() => darkModeStore.isDark);
 
 const props = defineProps<{
   year: string;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
 }>();
 </script>
 

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { EVERY_CAPABILITY, type InstanceCapabilities, NO_CAPABILITY } from '../../shared/capabilities';
+import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from '../../shared/capabilities';
 import { buildFixtures } from './builders';
 import { buildWorld } from './world';
 
-const aFixtureBundle = (capabilities: InstanceCapabilities = EVERY_CAPABILITY) =>
+const aFixtureBundle = (capabilities: RunCapabilities = EVERY_CAPABILITY) =>
   buildFixtures(
     buildWorld({
       year: 2026,
@@ -45,9 +45,9 @@ describe('buildFixtures', () => {
   // The record is what the site reads to decide whether a zero is a zero. A bundle whose record
   // says the instance has no epics, carrying epics, would render the notice over real data.
   it('withholds every gated field from a bundle whose record says the instance cannot answer', () => {
-    const { instance_capabilities, epics, issues, network_graph } = aFixtureBundle(NO_CAPABILITY);
+    const { run_capabilities, epics, issues, network_graph } = aFixtureBundle(NO_CAPABILITY);
 
-    expect(instance_capabilities).toEqual(NO_CAPABILITY);
+    expect(run_capabilities).toEqual(NO_CAPABILITY);
     expect(epics).toEqual({ publicEpics: [], privateEpics: [] });
     expect(network_graph.epics).toEqual([]);
 
@@ -60,9 +60,9 @@ describe('buildFixtures', () => {
   });
 
   it('withholds one capability without touching the others', () => {
-    const { instance_capabilities, epics, issues } = aFixtureBundle({ ...EVERY_CAPABILITY, issueWeight: false });
+    const { run_capabilities, epics, issues } = aFixtureBundle({ ...EVERY_CAPABILITY, issueWeight: false });
 
-    expect(instance_capabilities.issueWeight).toBe(false);
+    expect(run_capabilities.issueWeight).toBe(false);
     expect(epics.publicEpics.length).toBeGreaterThan(0);
     expect(issues.publicIssues.every((issue) => issue.weight === null)).toBe(true);
     expect(issues.publicIssues.filter((issue) => issue.hasBlockingIssues).length).toBeGreaterThan(0);

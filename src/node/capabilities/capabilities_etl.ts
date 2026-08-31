@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { CAPABILITY_LABELS, type InstanceCapabilities, instanceCapabilitiesSchema } from '../../shared/capabilities';
+import { CAPABILITY_LABELS, type RunCapabilities, runCapabilitiesSchema } from '../../shared/capabilities';
 import { ApiRequestError } from '../client';
 import { ETLProcessor } from '../etl_processor';
 import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
@@ -7,9 +7,9 @@ import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } 
 export {
   CAPABILITY_LABELS,
   EVERY_CAPABILITY,
-  type InstanceCapabilities,
-  instanceCapabilitiesSchema,
   NO_CAPABILITY,
+  type RunCapabilities,
+  runCapabilitiesSchema,
 } from '../../shared/capabilities';
 
 interface ProbedField {
@@ -46,7 +46,7 @@ export const fieldIsAbsent = (error: unknown, { typeName, fieldName }: ProbedFie
   );
 };
 
-export const capabilitiesFrom = (probes: ProbeResults): InstanceCapabilities => ({
+export const capabilitiesFrom = (probes: ProbeResults): RunCapabilities => ({
   // Both are absent together on every CE instance measured. Requiring both means an instance
   // answering only one still takes the path that asks for neither.
   epics: probes.issueEpic && probes.groupEpic,
@@ -54,13 +54,13 @@ export const capabilitiesFrom = (probes: ProbeResults): InstanceCapabilities => 
   issueBlocking: probes.issueBlocking,
 });
 
-export class CapabilityETLProcessor extends ETLProcessor<ProbeResults, InstanceCapabilities> {
+export class CapabilityETLProcessor extends ETLProcessor<ProbeResults, RunCapabilities> {
   protected getProcessorName(): string {
-    return 'instance_capabilities';
+    return 'run_capabilities';
   }
 
   protected getSchema(): z.ZodObject {
-    return instanceCapabilitiesSchema;
+    return runCapabilitiesSchema;
   }
 
   protected async extract(): Promise<ProbeResults> {
@@ -84,11 +84,11 @@ export class CapabilityETLProcessor extends ETLProcessor<ProbeResults, InstanceC
     }
   }
 
-  protected async transform(probes: ProbeResults): Promise<InstanceCapabilities> {
+  protected async transform(probes: ProbeResults): Promise<RunCapabilities> {
     const capabilities = capabilitiesFrom(probes);
 
     const missing = Object.entries(CAPABILITY_LABELS)
-      .filter(([name]) => !capabilities[name as keyof InstanceCapabilities])
+      .filter(([name]) => !capabilities[name as keyof RunCapabilities])
       .map(([, label]) => label);
 
     if (missing.length === 0) {

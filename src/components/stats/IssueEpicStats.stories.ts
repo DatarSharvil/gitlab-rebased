@@ -83,14 +83,14 @@ export const FilteredByWeight: Story = {
 
 // An instance that answers for none of it. The epic panel and both figures say so rather than
 // counting to zero; there is no fixture-driven build that renders this.
-export const WithoutInstanceCapabilities: Story = {
+export const WithoutRunCapabilities: Story = {
   args: {
     ...Default.args,
     capabilities: NO_CAPABILITY,
   },
 };
 
-export const WithoutInstanceCapabilitiesShowingEpics: Story = {
+export const WithoutRunCapabilitiesShowingEpics: Story = {
   args: {
     ...Default.args,
     selectedItemType: 'epics',

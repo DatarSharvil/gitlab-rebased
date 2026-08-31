@@ -4,7 +4,7 @@ import { computed, onMounted, ref } from 'vue';
 import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
-import type { InstanceCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import CountUp from '../countup/countup.vue';
 import { useDarkModeStore } from '../stores/darkMode';
@@ -40,7 +40,7 @@ interface Props {
   currentUser: string;
   issues: z.infer<typeof issuesSchema>;
   epics: z.infer<typeof epicsSchema>;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
 }
 
 const props = withDefaults(defineProps<Props>(), {

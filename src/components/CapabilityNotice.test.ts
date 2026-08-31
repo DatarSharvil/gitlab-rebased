@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compileTemplate, parse } from 'vue/compiler-sfc';
-import { CAPABILITY_LABELS, instanceCapabilitiesSchema } from '../shared/capabilities';
+import { CAPABILITY_LABELS, runCapabilitiesSchema } from '../shared/capabilities';
 
 const SOURCE = 'src/components/CapabilityNotice.vue';
 
@@ -35,6 +35,6 @@ describe('CapabilityNotice', () => {
   });
 
   it('names every capability the record can withhold', () => {
-    expect(Object.keys(CAPABILITY_LABELS).sort()).toEqual(Object.keys(instanceCapabilitiesSchema.shape).sort());
+    expect(Object.keys(CAPABILITY_LABELS).sort()).toEqual(Object.keys(runCapabilitiesSchema.shape).sort());
   });
 });

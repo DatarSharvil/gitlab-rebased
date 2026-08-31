@@ -1,7 +1,7 @@
 import { gql } from 'graphql-request';
-import type { InstanceCapabilities } from '../capabilities/capabilities_etl';
+import type { RunCapabilities } from '../capabilities/capabilities_etl';
 
-const issueQuery = (operationName: string, subjectFilter: string, capabilities: InstanceCapabilities): string => gql`
+const issueQuery = (operationName: string, subjectFilter: string, capabilities: RunCapabilities): string => gql`
   query ${operationName}($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
     issues(
       ${subjectFilter}
@@ -66,10 +66,10 @@ const issueQuery = (operationName: string, subjectFilter: string, capabilities: 
   }
 `;
 
-export const issueAuthoredQuery = (capabilities: InstanceCapabilities): string =>
+export const issueAuthoredQuery = (capabilities: RunCapabilities): string =>
   issueQuery('IssuesAsAuthor', 'authorUsername: $username', capabilities);
 
-export const issueAssignedQuery = (capabilities: InstanceCapabilities): string =>
+export const issueAssignedQuery = (capabilities: RunCapabilities): string =>
   issueQuery('IssuesAsAssignee', 'assigneeUsernames: [$username]', capabilities);
 
 export const issueNotesQuery = gql`

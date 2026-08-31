@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { z } from 'zod';
-import { instanceCapabilitiesSchema } from '../shared/capabilities';
+import { runCapabilitiesSchema } from '../shared/capabilities';
 import { epicsSchema } from './epics/epics_etl';
 import { issuesSchema } from './issues/issue_etl';
 import { mergeRequestsSchema } from './merge_request/merge_request_etl';
@@ -15,7 +15,7 @@ import { userInfoSchema } from './user_info/user_etl';
  * in, so the two ends of the pipe cannot drift apart into separate lists.
  */
 export const PUBLISHED_SCHEMAS = {
-  instance_capabilities: instanceCapabilitiesSchema,
+  run_capabilities: runCapabilitiesSchema,
   user_info: userInfoSchema,
   epics: epicsSchema,
   issues: issuesSchema,

@@ -5,7 +5,7 @@ import VAC from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
-import type { InstanceCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
@@ -26,7 +26,7 @@ const props = defineProps<{
   currentUser: string;
   issues: Issues;
   epics: Epics;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
 }>();
 
 const epicsUnavailable = computed(() => itemType.value === 'epics' && !props.capabilities.epics);

@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import type { InstanceCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '../../shared/capabilities';
 
 export type FixtureGroup = {
   gid: string;
@@ -19,7 +19,7 @@ export type FixtureWorld = {
   year: number;
   username: string;
   instanceUrl: string;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
   collaborators: string[];
   projects: FixtureProject[];
 };
@@ -28,7 +28,7 @@ export type WorldOptions = {
   year: number;
   username: string;
   instanceUrl: string;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
   seed: number;
 };
 

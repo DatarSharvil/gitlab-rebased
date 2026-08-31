@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
-import type { InstanceCapabilities } from '../../../shared/capabilities';
+import type { RunCapabilities } from '../../../shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '../../../shared/GitLabNetworkSchema';
 import ImpactTitle from '../../ImpactTitle.vue';
 import { useDarkModeStore } from '../../stores/darkMode';
@@ -16,7 +16,7 @@ interface Props {
   issues: Issue[];
   mergeRequests: MergeRequest[];
   gitlabYear: string;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
 }
 
 const props = defineProps<Props>();

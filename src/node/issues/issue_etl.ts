@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
-import type { InstanceCapabilities } from '../capabilities/capabilities_etl';
+import type { RunCapabilities } from '../capabilities/capabilities_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
 import { loggableRef } from '../logger';
@@ -74,9 +74,9 @@ export type IssueWithType = Issue & {
 };
 
 export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typeof issuesSchema>> {
-  readonly #capabilities: InstanceCapabilities;
+  readonly #capabilities: RunCapabilities;
 
-  constructor(options: ETLProcessorOptions & { capabilities: InstanceCapabilities }) {
+  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
     super(options);
     this.#capabilities = options.capabilities;
   }
@@ -207,7 +207,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
         createdAt: issue.createdAt,
         closedAt: issue.closedAt,
         // An instance that cannot answer for a field says nothing about the issue, so these read
-        // the same as a genuine absence. `instance_capabilities.json` carries the difference.
+        // the same as a genuine absence. `run_capabilities.json` carries the difference.
         weight: issue.weight ?? null,
         state: issue.state,
         hasBlockingIssues: (issue.blockedByIssues?.nodes.length ?? 0) > 0,

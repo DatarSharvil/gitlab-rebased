@@ -5,7 +5,7 @@ import VAC from 'vue3-apexcharts';
 import type { z } from 'zod';
 import type { epicsSchema, publicEpicSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema, publicIssueSchema } from '../../node/issues/issue_etl';
-import type { InstanceCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import IssueList from '../IssueList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
@@ -29,11 +29,11 @@ const props = defineProps<{
   instanceUrl: string;
   issues: Issues;
   epics: Epics;
-  capabilities: InstanceCapabilities;
+  capabilities: RunCapabilities;
 }>();
 
 const viewMode = ref<'monthly' | 'milestone' | 'weight'>('monthly');
-const unavailable = computed<keyof InstanceCapabilities | null>(() => {
+const unavailable = computed<keyof RunCapabilities | null>(() => {
   if (itemType.value === 'epics' && !props.capabilities.epics) return 'epics';
   if (viewMode.value === 'weight' && !props.capabilities.issueWeight) return 'issueWeight';
   return null;

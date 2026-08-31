@@ -8,9 +8,9 @@ import {
   CapabilityETLProcessor,
   EVERY_CAPABILITY,
   fieldIsAbsent,
-  type InstanceCapabilities,
-  instanceCapabilitiesSchema,
   NO_CAPABILITY,
+  type RunCapabilities,
+  runCapabilitiesSchema,
 } from './capabilities_etl';
 import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
 
@@ -51,7 +51,7 @@ const enterpriseEdition: GitLabTransport['gql'] = <T>(): Promise<T> => Promise.r
 
 const unusedRest = () => Promise.reject(new Error('no REST call expected'));
 
-const probeAgainst = (gql: GitLabTransport['gql']): Promise<InstanceCapabilities> => {
+const probeAgainst = (gql: GitLabTransport['gql']): Promise<RunCapabilities> => {
   const dependencies = permissiveDependencies();
   const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
     gql,
@@ -90,22 +90,22 @@ describe('asking the instance what it can answer', () => {
     expect(documents.every((document) => analyzeDocument(document).operationName !== undefined)).toBe(true);
   });
 
-  it('writes what it found to instance_capabilities.json', () => {
-    expect(instanceCapabilitiesSchema.safeParse(EVERY_CAPABILITY).success).toBe(true);
+  it('writes what it found to run_capabilities.json', () => {
+    expect(runCapabilitiesSchema.safeParse(EVERY_CAPABILITY).success).toBe(true);
     // `.strict()`, so a field nobody declared cannot ride out to a published site.
-    expect(instanceCapabilitiesSchema.safeParse({ ...EVERY_CAPABILITY, epicColour: 'red' }).success).toBe(false);
+    expect(runCapabilitiesSchema.safeParse({ ...EVERY_CAPABILITY, epicColour: 'red' }).success).toBe(false);
   });
 });
 
 describe('a probe that could not reach the instance', () => {
-  const rejectsWith = (error: unknown): Promise<InstanceCapabilities> =>
+  const rejectsWith = (error: unknown): Promise<RunCapabilities> =>
     probeAgainst(<T>(): Promise<T> => Promise.reject(error));
 
   // Answering `false` here would drop every epic from a report over one bad request, and the
   // run would succeed while saying the instance cannot do epics.
   it('throws rather than reporting the field absent, on an expired token', async () => {
     await expect(rejectsWith(new ApiRequestError('Invalid token', { status: 401 }))).rejects.toThrow(
-      'Failed to process instance_capabilities',
+      'Failed to process run_capabilities',
     );
   });
 
@@ -119,7 +119,7 @@ describe('a probe that could not reach the instance', () => {
           graphQLErrors: [{ message: 'You must provide at least one filter argument for this query', extensions: {} }],
         }),
       ),
-    ).rejects.toThrow('Failed to process instance_capabilities');
+    ).rejects.toThrow('Failed to process run_capabilities');
   });
 
   it('throws rather than reporting the field absent, on a server error carrying no extensions', async () => {
@@ -130,7 +130,7 @@ describe('a probe that could not reach the instance', () => {
           graphQLErrors: [{ message: 'Internal server error', extensions: {} }],
         }),
       ),
-    ).rejects.toThrow('Failed to process instance_capabilities');
+    ).rejects.toThrow('Failed to process run_capabilities');
   });
 });
 
@@ -156,7 +156,7 @@ describe('reading the validator rejection', () => {
 describe('emitting the query the instance can answer', () => {
   const ENTERPRISE_SELECTIONS = ['weight', 'epic', 'blockedByIssues'];
 
-  const builders: [string, (capabilities: InstanceCapabilities) => string][] = [
+  const builders: [string, (capabilities: RunCapabilities) => string][] = [
     ['issueAuthoredQuery', issueAuthoredQuery],
     ['issueAssignedQuery', issueAssignedQuery],
     ['projectIssueEpicQuery', projectIssueEpicQuery],
