@@ -324,7 +324,9 @@ describe('MergeRequestETLProcessor.transform', () => {
 
   // The redacted branch is built by spreading a shared object, and TypeScript runs no
   // excess-property check through a spread. A key the redacted schema does not declare
-  // reaches this record with `compile:cli` green, and its `satisfies` cannot see it.
+  // reaches this record with `compile:cli` green, and its `satisfies` cannot see it. So the
+  // fixture fills every field the builder leaves empty: a key written only where one of them
+  // is populated is invisible here otherwise.
   it('produces redacted output the redacted schema accepts', async () => {
     const dependencies = permissiveDependencies();
     vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
@@ -333,11 +335,25 @@ describe('MergeRequestETLProcessor.transform', () => {
       issuesPublic: false,
     });
 
-    const { privateMergeRequests } = await transform([aMergeRequest()], dependencies);
+    const populated = aMergeRequest({
+      diffStats: [{ path: 'src/a.ts', additions: 3, deletions: 1 }],
+      reviewers: { nodes: [{ username: 'a-reviewer' }] },
+      notes: { nodes: [{ internal: false, author: { username: 'a-commenter', name: 'A Commenter' } }] },
+      commits: { nodes: [{ author: { username: 'a-committer' } }] },
+      pipelines: { nodes: [{ duration: 60, coverage: 90, jobs: { nodes: [{ duration: 30, status: 'SUCCESS' }] } }] },
+    });
+    const additionalInfo = new Map([
+      [
+        'open-group/open-project:1',
+        { labels: { nodes: [{ title: 'a-label', color: '#000000' }] }, milestone: { title: 'A milestone title' } },
+      ],
+    ]);
+
+    const { privateMergeRequests } = await transform([populated], dependencies, additionalInfo);
 
     expect(privateMergeRequests).toHaveLength(1);
     for (const mergeRequest of privateMergeRequests) {
-      expect(privateMergeRequestSchema.safeParse(mergeRequest).success).toBe(true);
+      expect(privateMergeRequestSchema.safeParse(mergeRequest).error?.issues ?? []).toEqual([]);
     }
   });
 

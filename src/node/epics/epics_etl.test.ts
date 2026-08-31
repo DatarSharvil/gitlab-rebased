@@ -229,13 +229,32 @@ describe('EpicETLProcessor.transform', () => {
 
   // The redacted branch is built by spreading a shared object, and TypeScript runs no
   // excess-property check through a spread. A key the redacted schema does not declare
-  // reaches this record with `compile:cli` green, and its `satisfies` cannot see it.
+  // reaches this record with `compile:cli` green, and its `satisfies` cannot see it. So the
+  // fixture fills every field the builder leaves empty: a key written only where one of them
+  // is populated is invisible here otherwise.
   it('produces redacted output the redacted schema accepts', async () => {
-    const { privateEpics } = await transform([anEpic({ confidential: true })]);
+    const { privateEpics } = await transform([
+      anEpic({
+        confidential: true,
+        closedAt: '2026-03-03T00:00:00Z',
+        participants: { nodes: [{ username: 'a-participant' }] },
+        labels: { nodes: [{ title: 'a-label' }] },
+        notes: { nodes: [{ internal: false, author: { username: 'a-commenter' } }] },
+        ancestors: {
+          nodes: [
+            {
+              id: 'gid://gitlab/Epic/9',
+              title: 'An ancestor epic title',
+              webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/9',
+            },
+          ],
+        },
+      }),
+    ]);
 
     expect(privateEpics).toHaveLength(1);
     for (const epic of privateEpics) {
-      expect(privateEpicSchema.safeParse(epic).success).toBe(true);
+      expect(privateEpicSchema.safeParse(epic).error?.issues ?? []).toEqual([]);
     }
   });
 });

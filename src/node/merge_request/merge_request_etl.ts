@@ -28,8 +28,10 @@ import {
   mergeRequestItemisedStatisticsSchema,
 } from './merge_request_statistics';
 
-// The redacted schema declares every key it carries and shares no block with the public one, so a
-// key added below cannot reach a private merge request: the push site is `satisfies`-checked.
+// The redacted schema declares every key it carries and shares no block with the public one. That
+// is not enough to keep a key added below off a private merge request: the push site spreads a
+// shared object, and `satisfies` runs no excess-property check through a spread. The test that
+// parses the redacted output is what catches it.
 export const publicMergeRequestSchema = z
   .object({
     mrId: z.string(),
