@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { type LinkedIssue, linkedIssuesResponseSchema, linkedIssuesUrl } from './queries/linked_issues';
 import type { GitLabRelatedIssue } from './queries/related_issues_fetch';
-import {
-  groupRelatedIssuesByProject,
-  issueNodeGid,
-  type LinkedWorkItemNode,
-  linkedIssueIdsFromWorkItems,
-  workItemGidToIssueGid,
-} from './related_issue_grouping';
+import { groupRelatedIssuesByProject, issueNodeGid, linkedIssueIdsFromLinks } from './related_issue_grouping';
 
 const relatedIssue = (id: number, projectId: number | null | undefined): GitLabRelatedIssue =>
   ({ id, iid: id, project_id: projectId, confidential: false }) as GitLabRelatedIssue;
@@ -56,51 +51,31 @@ describe('issueNodeGid', () => {
   });
 });
 
-describe('workItemGidToIssueGid', () => {
-  it('rewrites the type segment and keeps the id', () => {
-    expect(workItemGidToIssueGid('gid://gitlab/WorkItem/42')).toBe('gid://gitlab/Issue/42');
-  });
-
-  it('refuses a gid that is not a work item, rather than mangling it', () => {
-    expect(workItemGidToIssueGid('gid://gitlab/Epic/42')).toBeUndefined();
-    expect(workItemGidToIssueGid('gid://gitlab/Issue/42')).toBeUndefined();
-    expect(workItemGidToIssueGid('gid://gitlab/WorkItem/not-a-number')).toBeUndefined();
-    expect(workItemGidToIssueGid('42')).toBeUndefined();
-  });
-});
-
-describe('linkedIssueIdsFromWorkItems', () => {
-  const node = (id: string, linkType = 'relates_to', typeName = 'Issue'): LinkedWorkItemNode => ({
-    linkType,
-    workItem: { id, workItemType: { name: typeName } },
+describe('linkedIssueIdsFromLinks', () => {
+  const link = (id: number, link_type = 'relates_to', issue_type = 'issue'): LinkedIssue => ({
+    id,
+    issue_type,
+    link_type,
   });
   const inGraph = (ids: string[]) => (issueGid: string) => ids.includes(issueGid);
 
   it('keeps a relates_to link to an issue the graph already holds', () => {
-    expect(
-      linkedIssueIdsFromWorkItems(
-        [node('gid://gitlab/WorkItem/2')],
-        'gid://gitlab/Issue/1',
-        inGraph(['gid://gitlab/Issue/2']),
-      ),
-    ).toEqual(['gid://gitlab/Issue/2']);
+    expect(linkedIssueIdsFromLinks([link(2)], 'gid://gitlab/Issue/1', inGraph(['gid://gitlab/Issue/2']))).toEqual([
+      'gid://gitlab/Issue/2',
+    ]);
   });
 
   it('drops a link whose target is not in the graph, so no edge dangles', () => {
-    expect(linkedIssueIdsFromWorkItems([node('gid://gitlab/WorkItem/2')], 'gid://gitlab/Issue/1', inGraph([]))).toEqual(
-      [],
-    );
+    expect(linkedIssueIdsFromLinks([link(2)], 'gid://gitlab/Issue/1', inGraph([]))).toEqual([]);
   });
 
-  it('drops a work item that is not an issue', () => {
-    for (const typeName of ['Epic', 'Task', 'Objective']) {
+  // Epics and tasks are rows in the same table as issues, so their ids key an Issue gid that
+  // means something else entirely.
+  it('drops a linked item that is not an issue', () => {
+    for (const issueType of ['epic', 'task', 'objective', 'incident']) {
       expect(
-        linkedIssueIdsFromWorkItems(
-          [node('gid://gitlab/WorkItem/2', 'relates_to', typeName)],
-          'gid://gitlab/Issue/1',
-          inGraph(['gid://gitlab/Issue/2']),
-        ),
-        `expected a ${typeName} to be dropped`,
+        linkedIssueIdsFromLinks([link(2, 'relates_to', issueType)], 'gid://gitlab/Issue/1', () => true),
+        `expected a ${issueType} to be dropped`,
       ).toEqual([]);
     }
   });
@@ -109,53 +84,76 @@ describe('linkedIssueIdsFromWorkItems', () => {
   it('drops a link type other than relates_to', () => {
     for (const linkType of ['blocks', 'is_blocked_by']) {
       expect(
-        linkedIssueIdsFromWorkItems(
-          [node('gid://gitlab/WorkItem/2', linkType)],
-          'gid://gitlab/Issue/1',
-          inGraph(['gid://gitlab/Issue/2']),
-        ),
+        linkedIssueIdsFromLinks([link(2, linkType)], 'gid://gitlab/Issue/1', () => true),
         `expected ${linkType} to be dropped`,
       ).toEqual([]);
     }
   });
 
-  // Captured verbatim from gitlab.com on 31 Aug 2026: gitlab-org/gitlab#487062. The hand-built
-  // cases above invent the vocabulary; this one does not, so it is what pins the spelling of
-  // `relates_to` and of the `Issue` type name to something the API actually returned.
-  it('keeps exactly the related issues out of a real API response', () => {
-    const captured = {
-      nodes: [
-        { linkType: 'relates_to', workItem: { id: 'gid://gitlab/WorkItem/185068881', workItemType: { name: 'Epic' } } },
-        {
-          linkType: 'relates_to',
-          workItem: { id: 'gid://gitlab/WorkItem/181712450', workItemType: { name: 'Issue' } },
-        },
-        { linkType: 'blocks', workItem: { id: 'gid://gitlab/WorkItem/178090004', workItemType: { name: 'Issue' } } },
-        {
-          linkType: 'relates_to',
-          workItem: { id: 'gid://gitlab/WorkItem/176611366', workItemType: { name: 'Issue' } },
-        },
-        {
-          linkType: 'relates_to',
-          workItem: { id: 'gid://gitlab/WorkItem/174654540', workItemType: { name: 'Issue' } },
-        },
-      ],
-    };
-
-    expect(linkedIssueIdsFromWorkItems(captured.nodes, 'gid://gitlab/Issue/1', () => true)).toEqual([
-      'gid://gitlab/Issue/181712450',
-      'gid://gitlab/Issue/176611366',
-      'gid://gitlab/Issue/174654540',
-    ]);
-  });
-
   it('drops a self-link and de-duplicates repeats', () => {
     expect(
-      linkedIssueIdsFromWorkItems(
-        [node('gid://gitlab/WorkItem/1'), node('gid://gitlab/WorkItem/2'), node('gid://gitlab/WorkItem/2')],
+      linkedIssueIdsFromLinks(
+        [link(1), link(2), link(2)],
         'gid://gitlab/Issue/1',
         inGraph(['gid://gitlab/Issue/1', 'gid://gitlab/Issue/2']),
       ),
     ).toEqual(['gid://gitlab/Issue/2']);
+  });
+
+  // Captured verbatim from gitlab.com on 31 Aug 2026: GET /projects/gitlab-org%2Fgitlab/issues/487062/links.
+  // The hand-built cases above invent the vocabulary; this one does not, so it pins the spelling
+  // of `relates_to` and of the `issue` type to something the API actually returned — and it is the
+  // same subject, and the same three kept ids, as the GraphQL response this route replaced.
+  it('keeps exactly the related issues out of a real API response', () => {
+    const captured = [
+      { id: 174654540, iid: 766, issue_type: 'issue', link_type: 'relates_to' },
+      { id: 176611366, iid: 548, issue_type: 'issue', link_type: 'relates_to' },
+      { id: 178090004, iid: 6220, issue_type: 'issue', link_type: 'blocks' },
+      { id: 181712450, iid: 21134, issue_type: 'issue', link_type: 'relates_to' },
+      { id: 185068881, iid: 21090, issue_type: 'epic', link_type: 'relates_to' },
+    ];
+
+    expect(linkedIssueIdsFromLinks(captured, 'gid://gitlab/Issue/1', () => true)).toEqual([
+      'gid://gitlab/Issue/174654540',
+      'gid://gitlab/Issue/176611366',
+      'gid://gitlab/Issue/181712450',
+    ]);
+  });
+});
+
+describe('linkedIssuesUrl', () => {
+  it('targets the instance the run was pointed at, not gitlab.com', () => {
+    const url = linkedIssuesUrl('https://gitlab.example.com', 42, '7');
+    expect(url).toBe('https://gitlab.example.com/api/v4/projects/42/issues/7/links');
+    expect(url).not.toContain('gitlab.com/');
+  });
+});
+
+describe('linkedIssuesResponseSchema', () => {
+  const link = { id: 1, issue_type: 'issue', link_type: 'relates_to' };
+
+  it('accepts the fields the filter reads', () => {
+    expect(linkedIssuesResponseSchema.parse([link])).toEqual([link]);
+  });
+
+  // GitLab returns the whole issue entity here and adds to it every release, so rejecting an
+  // undeclared field would fail a run over something nothing reads.
+  it('keeps a response carrying fields it does not declare', () => {
+    expect(linkedIssuesResponseSchema.parse([{ ...link, title: 'anything', weight: 3 }])).toEqual([link]);
+  });
+
+  it('accepts an issue with no links', () => {
+    expect(linkedIssuesResponseSchema.parse([])).toEqual([]);
+  });
+
+  // Each of the three is read unguarded, so an absence would be `undefined` compared against a
+  // string and drop the link silently rather than saying anything.
+  it.each(['id', 'issue_type', 'link_type'])('refuses a response missing %s', (field) => {
+    const { [field]: _dropped, ...withoutField } = link as Record<string, unknown>;
+    expect(() => linkedIssuesResponseSchema.parse([withoutField])).toThrow();
+  });
+
+  it('refuses an id that arrived as a string, which would build a gid that matches nothing', () => {
+    expect(() => linkedIssuesResponseSchema.parse([{ ...link, id: '1' }])).toThrow();
   });
 });

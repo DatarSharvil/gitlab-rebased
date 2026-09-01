@@ -29,7 +29,17 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <
 
 ### Token Requirements
 
-- `read_api` is the only scope required. The CLI performs no writes.
+The CLI performs no writes, and accepts either token type. It verifies only that the token belongs
+to the account being reported on.
+
+- **Legacy token**: `read_api` is the only scope required.
+- **Fine-grained token**: **all memberships** access, with Project, Group, Merge Request, Work
+  Item, Pipeline, Code, Member, Issue Link and User set to **Read**.
+
+A fine-grained token collects less. GitLab exposes no type carrying diff line counts to one, and an
+epic you were assigned rather than authored is reachable only as a work item, which it may not
+read either. `run_capabilities.json` records what the run could not collect, and the site says so
+where the figures would have been.
 
 ### Output
 

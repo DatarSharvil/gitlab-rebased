@@ -64,9 +64,18 @@ Four steps, about five minutes.
 Create the token on **the account you want the Rebased for**. The CLI checks that the token's
 owner matches that account and stops if it does not.
 
-[Create the token](https://gitlab.com/-/user_settings/personal_access_tokens?name=gitlab-rebased&scopes=read_api):
-pick **Legacy token**, not fine-grained, and an expiry of 30 days or less. The link preselects
-`read_api`, the only scope needed. Revoke the token once your Rebased is built.
+Either token type works. Set an expiry of 30 days or less, and revoke the token once your Rebased
+is built.
+
+**Legacy token** is the simpler choice and gives the fuller report.
+[Create one](https://gitlab.com/-/user_settings/personal_access_tokens?name=gitlab-rebased&scopes=read_api);
+the link preselects `read_api`, the only scope needed.
+
+**Fine-grained token** works too, with **all memberships** access and these permissions set to
+**Read**: Project, Group, Merge Request, Work Item, Pipeline, Code, Member, Issue Link, and User.
+GitLab does not expose the types that carry diff line counts to a fine-grained token, and an epic
+you were assigned rather than authored is reachable only as a work item, which it also may not
+read. Your Rebased says so where those figures would have been.
 
 ## Step 2: Fork this project
 
@@ -116,7 +125,7 @@ Members** in the same place if that matters to you.
 
 ## What your token can see
 
-The token is read-only: the CLI performs no writes and needs no scope beyond `read_api`.
+The token is read-only: the CLI performs no writes.
 
 Whatever the token can reach that is not public — confidential issues, private projects, internal
 merge requests — is reduced to counts, durations and dates before anything is written to the site.

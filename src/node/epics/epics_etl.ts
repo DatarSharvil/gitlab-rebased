@@ -1,6 +1,7 @@
 import { z } from 'zod';
+import type { RunCapabilities } from '../../shared/capabilities';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
-import { ETLProcessor } from '../etl_processor';
+import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { groupsSchema } from '../groups/group_etl';
 import type { GroupInfoClient } from '../groups/group_info_client';
 import type {
@@ -8,15 +9,11 @@ import type {
   EpicDetailsResponse,
   EpicNote,
   EpicNotesResponse,
-  EpicWorkItem,
+  EpicRef,
+  EpicsResponse,
   EpicWorkItemsResponse,
 } from './epics_fetch';
-import {
-  epicAssignedWorkItemsQuery,
-  epicAuthoredWorkItemsQuery,
-  epicDetailsQuery,
-  epicNotesQuery,
-} from './epics_fetch';
+import { epicAssignedWorkItemsQuery, epicAuthoredQuery, epicDetailsQuery, epicNotesQuery } from './epics_fetch';
 
 const epicAggregateStatisticsSchema = z.object({
   commentCount: z.number(),
@@ -117,6 +114,13 @@ export type EpicWithType = Epic & {
 };
 
 export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeof epicsSchema>> {
+  readonly #capabilities: RunCapabilities;
+
+  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
+    super(options);
+    this.#capabilities = options.capabilities;
+  }
+
   protected getProcessorName(): string {
     return 'epics';
   }
@@ -132,15 +136,22 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
     const groups = groupsSchema.parse(incomingData);
 
     const fetchEpics = async (groupPath: string, epicType: 'Authored' | 'Assigned') => {
-      const workItems = this.client.walkConnection<EpicWorkItemsResponse, EpicWorkItem>(
-        epicType === 'Authored' ? epicAuthoredWorkItemsQuery : epicAssignedWorkItemsQuery,
-        { fullPath: groupPath, username: this.config.username },
-        (response) => response.group.workItems,
-      );
+      const epics =
+        epicType === 'Authored'
+          ? this.client.walkConnection<EpicsResponse, EpicRef>(
+              epicAuthoredQuery,
+              { fullPath: groupPath, username: this.config.username },
+              (response) => response.group.epics,
+            )
+          : this.client.walkConnection<EpicWorkItemsResponse, EpicRef>(
+              epicAssignedWorkItemsQuery,
+              { fullPath: groupPath, username: this.config.username },
+              (response) => response.group.workItems,
+            );
 
       const pending: Promise<void>[] = [];
-      for await (const workItem of workItems) {
-        pending.push(this.#collectEpicDetails(workItem, groupPath, epicType));
+      for await (const epic of epics) {
+        pending.push(this.#collectEpicDetails(epic, groupPath, epicType));
       }
 
       await Promise.all(pending);
@@ -149,7 +160,11 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
     const publicGroups = groups.groups.filter((group) => group.visibility === 'public');
 
     await Promise.all(
-      publicGroups.flatMap((group) => [fetchEpics(group.fullPath, 'Authored'), fetchEpics(group.fullPath, 'Assigned')]),
+      publicGroups.flatMap((group) => [
+        fetchEpics(group.fullPath, 'Authored'),
+        // Asking anyway would return an empty page indistinguishable from having none.
+        ...(this.#capabilities.assignedEpics ? [fetchEpics(group.fullPath, 'Assigned')] : []),
+      ]),
     );
 
     return [...this.#allAuthoredEpics.values(), ...this.#allAssignedEpics.values()];
@@ -238,12 +253,12 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
     };
   }
 
-  async #collectEpicDetails(workItem: EpicWorkItem, groupPath: string, epicType: 'Authored' | 'Assigned') {
-    this.logger.info(`Fetching epic details for ${workItem.id}`);
+  async #collectEpicDetails(ref: EpicRef, groupPath: string, epicType: 'Authored' | 'Assigned') {
+    this.logger.info(`Fetching epic details for ${ref.id}`);
 
     const response = await this.client.fetchGql<EpicDetailsResponse>(epicDetailsQuery, {
       fullPath: groupPath,
-      iid: workItem.iid,
+      iid: ref.iid,
     });
 
     const epic = response.group.epic;

@@ -60,6 +60,10 @@ export const capabilitiesFrom = ({ fields, granularToken }: CapabilityEvidence):
   // Both are absent together on every CE instance measured. Requiring both means an instance
   // answering only one still takes the path that asks for neither.
   epics: fields.issueEpic && fields.groupEpic,
+  // No epic connection filters by assignee — `Group.epics` rejects the argument and the REST
+  // endpoint ignores it and answers with the whole group — so an assigned epic is reachable only
+  // as a work item, and a granular token has every work item filtered out of a connection.
+  assignedEpics: fields.issueEpic && fields.groupEpic && !granularToken,
   issueWeight: fields.issueWeight,
   issueBlocking: fields.issueBlocking,
   // `DiffStats` carries no `authorize_granular_token` directive, and `DiffStats`/`DiffStatsSummary`

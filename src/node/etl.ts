@@ -69,6 +69,7 @@ export class GitLabETL {
         saveToDisk: true,
         projectInfoClient,
         groupInfoClient,
+        capabilities,
       }),
       new IssueETLProcessor({
         client: this.client,

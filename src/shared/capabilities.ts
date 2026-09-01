@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const runCapabilitiesSchema = z
   .object({
     epics: z.boolean(),
+    assignedEpics: z.boolean(),
     issueWeight: z.boolean(),
     issueBlocking: z.boolean(),
     diffStats: z.boolean(),
@@ -16,6 +17,7 @@ export type Capability = keyof RunCapabilities;
 /** Everything a run can get, and what any test not about capabilities wants. */
 export const EVERY_CAPABILITY: RunCapabilities = {
   epics: true,
+  assignedEpics: true,
   issueWeight: true,
   issueBlocking: true,
   diffStats: true,
@@ -23,6 +25,7 @@ export const EVERY_CAPABILITY: RunCapabilities = {
 
 export const NO_CAPABILITY: RunCapabilities = {
   epics: false,
+  assignedEpics: false,
   issueWeight: false,
   issueBlocking: false,
   diffStats: false,
@@ -34,6 +37,7 @@ export const NO_CAPABILITY: RunCapabilities = {
  */
 export const CAPABILITY_LABELS: Record<Capability, string> = {
   epics: 'epics',
+  assignedEpics: 'epics you were assigned',
   issueWeight: 'issue weight',
   issueBlocking: 'issue blocking relationships',
   diffStats: 'diff statistics',

@@ -38,7 +38,7 @@ const queryModulePaths = (dir = 'src/node'): string[] =>
 
 // A floor rather than an equality, so adding a document does not fail this and hiding one does.
 // It only does the second while it equals the count, so it comes down whenever a document goes.
-const EVERY_DOCUMENT_THE_CLI_CAN_SEND = 32;
+const EVERY_DOCUMENT_THE_CLI_CAN_SEND = 34;
 
 describe('request concurrency', () => {
   it(`never has more than ${GitLabApiClient.CONCURRENCY} requests in flight`, async () => {

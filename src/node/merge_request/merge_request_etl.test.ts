@@ -340,7 +340,17 @@ describe('MergeRequestETLProcessor.transform', () => {
       reviewers: { nodes: [{ username: 'a-reviewer' }] },
       notes: { nodes: [{ internal: false, author: { username: 'a-commenter', name: 'A Commenter' } }] },
       commits: { nodes: [{ author: { username: 'a-committer' } }] },
-      pipelines: { nodes: [{ duration: 60, coverage: 90, jobs: { nodes: [{ duration: 30, status: 'SUCCESS' }] } }] },
+      pipelines: {
+        nodes: [
+          {
+            id: 'gid://gitlab/Ci::Pipeline/1',
+            project: { fullPath: 'open-group/open-project' },
+            duration: 60,
+            coverage: 90,
+            jobs: { nodes: [{ duration: 30, status: 'SUCCESS' }] },
+          },
+        ],
+      },
     });
     const additionalInfo = new Map([
       [
@@ -428,6 +438,88 @@ describe('fetching merge requests', () => {
     const { mergeRequests } = await extractWith([41]);
 
     expect(mergeRequests).toHaveLength(41);
+  });
+});
+
+const extractWithJobPages = (jobPageSizes: number[]) => {
+  const dependencies = permissiveDependencies();
+  const pipeline = {
+    id: 'gid://gitlab/Ci::Pipeline/7',
+    project: { fullPath: 'open-group/open-project' },
+    duration: 60,
+    coverage: 90,
+  };
+  const jobUrls: string[] = [];
+
+  const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+    gql: <T>(query: string): Promise<T> => {
+      if (query === LIST_QUERY) {
+        return Promise.resolve({ user: { authoredMergeRequests: pagesOf([1])[0] } } as T);
+      }
+      if (query === additionalMRInfoQuery) {
+        return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
+      }
+      if (query === mergeRequestPipelinesQuery) {
+        return Promise.resolve({
+          project: {
+            mergeRequest: { pipelines: { nodes: [pipeline], pageInfo: { hasNextPage: false, endCursor: null } } },
+          },
+        } as T);
+      }
+      return Promise.resolve({
+        project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection } },
+      } as T);
+    },
+    rest: <T>(url: string): Promise<T> => {
+      jobUrls.push(url);
+      const page = Number(new URL(url).searchParams.get('page'));
+      const size = jobPageSizes[page - 1] ?? 0;
+      return Promise.resolve(Array.from({ length: size }, () => ({ duration: 1, status: 'success' })) as T);
+    },
+  });
+
+  return new ExtractableMergeRequestETLProcessor({ ...dependencies, client })
+    .runExtract()
+    .then(({ mergeRequests }) => ({ jobs: mergeRequests[0].pipelines?.nodes[0].jobs.nodes ?? [], jobUrls }));
+};
+
+/**
+ * The `jobs` connection this replaced took GitLab's default hundred with no cursor, and a real
+ * pipeline was measured at 322, so every job past the hundredth was missing from these figures.
+ * A short page is the only thing that ends the walk.
+ */
+describe('fetching a pipeline\u2019s jobs', () => {
+  it('collects every page, not just the first', async () => {
+    const { jobs, jobUrls } = await extractWithJobPages([100, 100, 41]);
+
+    expect(jobs).toHaveLength(241);
+    expect(jobUrls).toHaveLength(3);
+  });
+
+  it('stops on a short page without asking for another', async () => {
+    const { jobs, jobUrls } = await extractWithJobPages([41]);
+
+    expect(jobs).toHaveLength(41);
+    expect(jobUrls).toHaveLength(1);
+  });
+
+  // A server that never returns a short page would otherwise be walked forever, one request at a
+  // time, with nothing in the log to say so.
+  it('gives up rather than walking a page that is always full', async () => {
+    const error = await extractWithJobPages(Array.from({ length: 200 }, () => 100)).then(
+      () => null,
+      (thrown: unknown) => thrown,
+    );
+
+    expect(error).toBeInstanceOf(Error);
+    expect(errorChain(error).join('\n')).toMatch(/without a short page/);
+  });
+
+  it('asks for a full page each time, so the page size and the terminator agree', async () => {
+    const { jobUrls } = await extractWithJobPages([100, 1]);
+
+    expect(jobUrls.map((url) => new URL(url).searchParams.get('per_page'))).toEqual(['100', '100']);
+    expect(jobUrls.map((url) => new URL(url).searchParams.get('page'))).toEqual(['1', '2']);
   });
 });
 

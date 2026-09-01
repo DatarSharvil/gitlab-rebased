@@ -1,9 +1,18 @@
 import { gql } from 'graphql-request';
 
-export const epicAuthoredWorkItemsQuery = gql`
-  query EpicsAsWorkItemAuthor($fullPath: ID!, $username: String!, $after: String) {
+/**
+ * `Group.epics` rather than `workItems(types: [EPIC])`: a granular token has every work item
+ * filtered out of a connection, silently and with no error, while the legacy epic objects are
+ * returned. Both routes carry the same `iid`, which is what the details query is keyed on.
+ *
+ * Descendants are excluded because this walks every group the user belongs to: left on, an epic
+ * is returned once per ancestor, and the details query then looks it up by `iid` in a group that
+ * does not hold it.
+ */
+export const epicAuthoredQuery = gql`
+  query EpicsAsAuthor($fullPath: ID!, $username: String!, $after: String) {
     group(fullPath: $fullPath) {
-      workItems(types: [EPIC], first: 100, after: $after, authorUsername: $username) {
+      epics(first: 100, after: $after, authorUsername: $username, includeDescendantGroups: false) {
         pageInfo {
           hasNextPage
           endCursor
@@ -12,13 +21,17 @@ export const epicAuthoredWorkItemsQuery = gql`
           id
           iid
           title
-          __typename
         }
       }
     }
   }
 `;
 
+/**
+ * No epic connection filters by assignee — `Group.epics` rejects the argument and the REST
+ * endpoint ignores it and returns the whole group — so an assigned epic is reachable only as a
+ * work item, which a granular token may not read. The run records that it could not collect them.
+ */
 export const epicAssignedWorkItemsQuery = gql`
   query EpicsAsWorkItemAssignee($fullPath: ID!, $username: String!, $after: String) {
     group(fullPath: $fullPath) {
@@ -31,7 +44,6 @@ export const epicAssignedWorkItemsQuery = gql`
           id
           iid
           title
-          __typename
         }
       }
     }
@@ -102,11 +114,14 @@ export const epicNotesQuery = gql`
   }
 `;
 
-export interface EpicWorkItem {
+/**
+ * The little of an epic the two discovery queries agree on, and all the details query needs. Named
+ * for what it is rather than for either route, because one returns work items and one does not.
+ */
+export interface EpicRef {
   id: string;
   iid: string;
   title: string;
-  __typename: string;
 }
 
 export interface EpicWorkItemsResponse {
@@ -116,7 +131,19 @@ export interface EpicWorkItemsResponse {
         hasNextPage: boolean;
         endCursor: string;
       };
-      nodes: EpicWorkItem[];
+      nodes: EpicRef[];
+    };
+  };
+}
+
+export interface EpicsResponse {
+  group: {
+    epics?: {
+      pageInfo: {
+        hasNextPage: boolean;
+        endCursor: string;
+      };
+      nodes: EpicRef[];
     };
   };
 }

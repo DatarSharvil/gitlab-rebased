@@ -1,4 +1,5 @@
 import { gql } from 'graphql-request';
+import { z } from 'zod';
 import type { RunCapabilities } from '../../shared/capabilities';
 import type { Connection } from '../client';
 
@@ -99,13 +100,11 @@ export const mergeRequestPipelinesQuery = gql`
             endCursor
           }
           nodes {
+            id
             duration
             coverage
-            jobs {
-              nodes {
-                duration
-                status
-              }
+            project {
+              fullPath
             }
           }
         }
@@ -160,13 +159,45 @@ export interface MRJob {
   status: string;
 }
 
-export interface MRPipeline {
+export interface FetchedMRPipeline {
+  id: string;
   duration: number;
   coverage: number;
+  // A merge request from a fork runs its pipelines in the fork, so the jobs are not under the
+  // project the merge request was opened against.
+  project: { fullPath: string } | null;
+}
+
+/** A pipeline the ETL has attached its jobs to, which arrive over REST rather than with it. */
+export interface MRPipeline extends FetchedMRPipeline {
   jobs: {
     nodes: MRJob[];
   };
 }
+
+/**
+ * REST rather than the `jobs` connection: a granular token has every `CiJob` filtered out of it,
+ * silently and with no error, so the connection answers zero jobs where a legacy token answers
+ * hundreds. Not strict — a job carries far more than the two fields the statistics read.
+ */
+export const pipelineJobsSchema = z.array(
+  z.object({
+    duration: z.number().nullable(),
+    status: z.string(),
+  }),
+);
+
+/**
+ * The page is walked rather than taken, because this endpoint paginates and a busy pipeline
+ * exceeds one page — 322 jobs on one measured. The `jobs` connection this replaced took GitLab's
+ * default hundred with no cursor, so every job past the hundredth has been missing from these
+ * statistics for as long as they have existed.
+ */
+export const JOBS_PER_PAGE = 100;
+
+export const pipelineJobsUrl = (instanceUrl: string, projectPath: string, pipelineId: number, page: number): string =>
+  `${instanceUrl}/api/v4/projects/${encodeURIComponent(projectPath)}/pipelines/${pipelineId}/jobs` +
+  `?per_page=${JOBS_PER_PAGE}&page=${page}`;
 
 export interface FetchedMergeRequest {
   id: string;
@@ -251,7 +282,7 @@ export interface MergeRequestPipelinesResponse {
           hasNextPage: boolean;
           endCursor: string;
         };
-        nodes: MRPipeline[];
+        nodes: FetchedMRPipeline[];
       };
     };
   };
