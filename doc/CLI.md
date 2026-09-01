@@ -173,7 +173,7 @@ The processors handle:
 
 ## Requirements
 
-- Node.js 22.10.0 or higher
+- Node.js 22.12.0 or higher
 - GitLab API token with appropriate permissions
 
 ## Rate Limiting
