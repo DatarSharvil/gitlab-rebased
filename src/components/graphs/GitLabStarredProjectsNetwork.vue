@@ -23,6 +23,8 @@ interface Props {
 
 const props = defineProps<Props>();
 
+const heatmap = ref<HTMLElement | null>(null);
+
 const tooltipState = ref({
   show: false,
   x: 0,
@@ -134,14 +136,11 @@ const heatmapOptions = computed(
         background: 'transparent',
         foreColor: darkModeStore.isDark ? '#94a3b8' : '#475569',
         events: {
-          mounted: (chart) => {
+          mounted: () => {
             const userIndex = users.value.indexOf(props.currentUser);
-            if (userIndex !== -1) {
-              const rowElement = chart.el.querySelectorAll('.apexcharts-series')[userIndex];
-              if (rowElement) {
-                rowElement.classList.add('current-user-row');
-              }
-            }
+            // Scoped to this chart's own wrapper, not the document: other charts on the page
+            // also render .apexcharts-series, so a document-wide query marks the wrong row.
+            heatmap.value?.querySelectorAll('.apexcharts-series')[userIndex]?.classList.add('current-user-row');
           },
         },
       },
@@ -239,7 +238,9 @@ const truncate = (text: string, maxLength: number) => {
       <div
         class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto"
       >
-        <VueApexCharts type="heatmap" height="450" :options="heatmapOptions" :series="heatmapData" />
+        <div ref="heatmap">
+          <VueApexCharts type="heatmap" height="450" :options="heatmapOptions" :series="heatmapData" />
+        </div>
 
         <div class="-mt-5 px-2">
           <span class="text-sm text-neutral-600 dark:text-neutral-400">
