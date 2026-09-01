@@ -70,8 +70,7 @@ Runtime versions are pinned in `mise.toml` (Node 24.11.1). Use [mise](https://mi
 if you have it; otherwise match that version manually.
 
 ```sh
-corepack enable
-corepack prepare pnpm@10.23.0 --activate
+npm i -g pnpm@11
 pnpm install
 ```
 
