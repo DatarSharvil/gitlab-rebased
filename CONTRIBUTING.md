@@ -101,7 +101,11 @@ pnpm compile:cli                      # typecheck the CLI
 pnpm astro sync && pnpm compile:vue   # typecheck the Vue components
 pnpm compile:astro                    # typecheck the pages, and the props they pass to islands
 pnpm astro:build                      # verify the site builds
+pnpm test:smoke                       # load the built pages in a browser and fail on any error
 ```
+
+`pnpm test:smoke` needs its browser once: `pnpm exec playwright install chromium`. It reads
+`public/`, so run it after `astro:build`.
 
 Run all of them. The pipeline runs these same commands, so a failure locally is a
 failure in CI.
