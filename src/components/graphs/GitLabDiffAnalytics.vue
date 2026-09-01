@@ -138,7 +138,7 @@ const fileTypeChartOptions = computed(() => ({
   xaxis: {
     categories: fileTypeStats.value.slice(0, 10).map((stat) => stat.language),
     labels: {
-      formatter: (val: number) => val.toLocaleString(),
+      formatter: (val: string | number) => Number(val).toLocaleString(),
       style: {
         colors: darkModeStore.isDark ? '#d4d4d4' : '#404040',
       },

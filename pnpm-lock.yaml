@@ -21,8 +21,8 @@ importers:
         specifier: ^8.2.1
         version: 8.2.1
       apexcharts:
-        specifier: 5.3.6
-        version: 5.3.6
+        specifier: 4.7.0
+        version: 4.7.0
       astro:
         specifier: ^5.18.2
         version: 5.18.2(@types/node@24.13.3)(jiti@2.7.0)(lightningcss@1.33.0)(rollup@4.63.1)(supports-color@7.2.0)(tsx@4.23.13)(typescript@6.0.3)(yaml@2.9.0)
@@ -88,7 +88,7 @@ importers:
         version: 3.5.0
       vue3-apexcharts:
         specifier: 1.10.0
-        version: 1.10.0(apexcharts@5.3.6)(vue@3.5.42(typescript@6.0.3))
+        version: 1.10.0(apexcharts@4.7.0)(vue@3.5.42(typescript@6.0.3))
       vue3-calendar-heatmap:
         specifier: ^2.0.5
         version: 2.0.5(tippy.js@6.3.7)(vue@3.5.42(typescript@6.0.3))
@@ -2108,8 +2108,8 @@ packages:
     resolution: {integrity: sha512-KMReFUr0B4t+D+OBkjR3KYqvocp2XaSzO55UcB6mgQMd3KbcE+mWTyvVV7D/zsdEbNnV6acZUutkiHQXvTr1Rw==}
     engines: {node: '>= 8'}
 
-  apexcharts@5.3.6:
-    resolution: {integrity: sha512-sVEPw+J0Gp0IHQabKu8cfdsxlfME0e36Wid7RIaPclGM2OUt+O7O4+6mfAmTUYhy5bDk8cNHzEhPfVtLCIXEJA==}
+  apexcharts@4.7.0:
+    resolution: {integrity: sha512-iZSrrBGvVlL+nt2B1NpqfDuBZ9jX61X9I2+XV0hlYXHtTwhwLTHDKGXjNXAgFBDLuvSYCB/rq2nPWVPRv2DrGA==}
 
   argparse@2.0.1:
     resolution: {integrity: sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q==}
@@ -6024,7 +6024,7 @@ snapshots:
       normalize-path: 3.0.0
       picomatch: 2.3.2
 
-  apexcharts@5.3.6:
+  apexcharts@4.7.0:
     dependencies:
       '@svgdotjs/svg.draggable.js': 3.0.6(@svgdotjs/svg.js@3.2.8)
       '@svgdotjs/svg.filter.js': 3.0.9
@@ -8468,9 +8468,9 @@ snapshots:
       '@vue/language-core': 3.3.11
       typescript: 6.0.3
 
-  vue3-apexcharts@1.10.0(apexcharts@5.3.6)(vue@3.5.42(typescript@6.0.3)):
+  vue3-apexcharts@1.10.0(apexcharts@4.7.0)(vue@3.5.42(typescript@6.0.3)):
     dependencies:
-      apexcharts: 5.3.6
+      apexcharts: 4.7.0
       vue: 3.5.42(typescript@6.0.3)
 
   vue3-calendar-heatmap@2.0.5(tippy.js@6.3.7)(vue@3.5.42(typescript@6.0.3)):
