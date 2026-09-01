@@ -94,7 +94,7 @@ pnpm astro:dev
 ## Before you open a merge request
 
 ```sh
-pnpm fixtures:generate                # compile:vue and astro:build read tmp/
+pnpm fixtures:generate                # compile:vue, compile:astro and astro:build read tmp/
 pnpm lint                             # pnpm lint:fix first to autofix what it can
 pnpm test
 pnpm compile:cli                      # typecheck the CLI
