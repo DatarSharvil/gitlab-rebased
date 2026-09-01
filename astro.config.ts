@@ -152,7 +152,7 @@ export default defineConfig({
             'vendor-vue': ['vue', 'pinia'],
             'vendor-charts': ['echarts', 'vue-echarts', 'apexcharts', 'vue3-apexcharts'],
             'vendor-animations': ['gsap', 'swiper'],
-            'vendor-utils': ['date-fns', 'countup.js'],
+            'vendor-utils': ['countup.js'],
           },
         },
       },
