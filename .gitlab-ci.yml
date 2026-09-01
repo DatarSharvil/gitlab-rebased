@@ -27,8 +27,7 @@ stages:
   - pages
 .node:
   before_script:
-    - corepack enable
-    - corepack prepare pnpm@11.25.0 --activate
+    - npm i -g pnpm@11
     - pnpm install --frozen-lockfile
 lint:
   extends: '.node'
