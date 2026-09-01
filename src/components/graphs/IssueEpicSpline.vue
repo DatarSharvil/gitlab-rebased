@@ -38,6 +38,14 @@ const unavailable = computed<keyof RunCapabilities | null>(() => {
   if (viewMode.value === 'weight' && !props.capabilities.issueWeight) return 'issueWeight';
   return null;
 });
+
+// The authored half of the run still arrives, so the chart is drawn without the series rather
+// than replaced by a notice. Plotting the series anyway would draw a flat zero, which reads as
+// "you were assigned none" rather than "this run could not ask".
+const assignedSeriesMissing = computed(() => itemType.value === 'epics' && !props.capabilities.assignedEpics);
+
+const withoutMissingAssigned = <T extends { name: string }>(series: T[]): T[] =>
+  assignedSeriesMissing.value ? series.filter((entry) => entry.name !== 'Assigned') : series;
 const metricMode = ref<'count' | 'lines'>('count');
 const itemType = ref<'issues' | 'epics'>('issues');
 const includePrivate = ref(false);
@@ -335,23 +343,25 @@ const weightChartOptions = computed(() => ({
   },
 }));
 
-const monthlySeriesData = computed(() => [
-  {
-    name: 'Assigned',
-    data: monthlyData.value.assigned,
-  },
-  {
-    name: 'Authored',
-    data: monthlyData.value.authored,
-  },
-]);
+const monthlySeriesData = computed(() =>
+  withoutMissingAssigned([
+    {
+      name: 'Assigned',
+      data: monthlyData.value.assigned,
+    },
+    {
+      name: 'Authored',
+      data: monthlyData.value.authored,
+    },
+  ]),
+);
 
 const milestoneSeriesData = computed(() => {
   const allMilestones = Array.from(
     new Set([...milestoneData.value.assigned.map(([m]) => m), ...milestoneData.value.authored.map(([m]) => m)]),
   );
 
-  return [
+  return withoutMissingAssigned([
     {
       name: 'Assigned',
       data: allMilestones.map((milestone) => milestoneData.value.assigned.find(([m]) => m === milestone)?.[1] || 0),
@@ -360,7 +370,7 @@ const milestoneSeriesData = computed(() => {
       name: 'Authored',
       data: allMilestones.map((milestone) => milestoneData.value.authored.find(([m]) => m === milestone)?.[1] || 0),
     },
-  ];
+  ]);
 });
 
 const weightSeriesData = computed(() => {
@@ -368,7 +378,7 @@ const weightSeriesData = computed(() => {
     new Set([...weightData.value.assigned.map(([w]) => w), ...weightData.value.authored.map(([w]) => w)]),
   );
 
-  return [
+  return withoutMissingAssigned([
     {
       name: 'Assigned',
       data: allWeights.map((weight) => weightData.value.assigned.find(([w]) => w === weight)?.[1] || 0),
@@ -377,7 +387,7 @@ const weightSeriesData = computed(() => {
       name: 'Authored',
       data: allWeights.map((weight) => weightData.value.authored.find(([w]) => w === weight)?.[1] || 0),
     },
-  ];
+  ]);
 });
 
 const milestoneWithMostItems = computed(() => {
@@ -548,23 +558,26 @@ const epicWithMostComments = computed(() => {
     </div>
 
     <CapabilityNotice v-if="unavailable" :capability="unavailable" class="h-[400px]" />
-    <div v-else class="h-[400px]">
-      <VueApexCharts
-        v-if="viewMode === 'monthly'"
-        type="area"
-        height="100%"
-        :options="monthlyChartOptions"
-        :series="monthlySeriesData"
-      />
-      <VueApexCharts
-        v-else-if="viewMode === 'milestone'"
-        type="area"
-        height="100%"
-        :options="milestoneChartOptions"
-        :series="milestoneSeriesData"
-      />
-      <VueApexCharts v-else type="area" height="100%" :options="weightChartOptions" :series="weightSeriesData" />
-    </div>
+    <template v-else>
+      <CapabilityNotice v-if="assignedSeriesMissing" capability="assignedEpics" layout="inline" class="mb-2" />
+      <div class="h-[400px]">
+        <VueApexCharts
+          v-if="viewMode === 'monthly'"
+          type="area"
+          height="100%"
+          :options="monthlyChartOptions"
+          :series="monthlySeriesData"
+        />
+        <VueApexCharts
+          v-else-if="viewMode === 'milestone'"
+          type="area"
+          height="100%"
+          :options="milestoneChartOptions"
+          :series="milestoneSeriesData"
+        />
+        <VueApexCharts v-else type="area" height="100%" :options="weightChartOptions" :series="weightSeriesData" />
+      </div>
+    </template>
     <div v-if="!unavailable" class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 flex flex-col gap-2">
       <p>
         This chart shows the

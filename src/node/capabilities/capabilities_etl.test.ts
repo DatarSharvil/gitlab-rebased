@@ -91,7 +91,12 @@ describe('asking the instance what it can answer', () => {
         ? Promise.reject(undefinedFieldError('Group', 'epic'))
         : Promise.resolve({} as T);
 
-    expect(await probeAgainst(withoutGroupEpic)).toEqual({ ...EVERY_CAPABILITY, epics: false });
+    // An instance with no epics has no assigned ones either, whatever the token can read.
+    expect(await probeAgainst(withoutGroupEpic)).toEqual({
+      ...EVERY_CAPABILITY,
+      epics: false,
+      assignedEpics: false,
+    });
   });
 
   it('costs one request per field, because the validator caps its error list at five', async () => {
@@ -122,8 +127,14 @@ describe('asking the token what it may read', () => {
     () =>
       Promise.reject(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status }));
 
-  it('withholds diff statistics from a fine-grained token', async () => {
-    expect(await probeAgainst(enterpriseEdition, grantedToken)).toEqual({ ...EVERY_CAPABILITY, diffStats: false });
+  // Two causes, one token: the type carrying line counts is denied to it, and so is every work
+  // item, which is the only object an assigned epic can be reached as.
+  it('withholds diff statistics and assigned epics from a fine-grained token', async () => {
+    expect(await probeAgainst(enterpriseEdition, grantedToken)).toEqual({
+      ...EVERY_CAPABILITY,
+      diffStats: false,
+      assignedEpics: false,
+    });
   });
 
   it('keeps them for a legacy token', async () => {
@@ -144,6 +155,7 @@ describe('asking the token what it may read', () => {
     expect(await probeAgainst(enterpriseEdition, restFailing(403))).toEqual({
       ...EVERY_CAPABILITY,
       diffStats: false,
+      assignedEpics: false,
     });
   });
 

@@ -36,18 +36,14 @@ import {
 } from './queries/epic_hierarchy';
 import type { IssueToMRsResponse } from './queries/issue_to_mrs';
 import { type IssueToMRsQuery, query as issueToMRsQuery } from './queries/issue_to_mrs';
-import {
-  type LinkedIssuesQuery,
-  type LinkedIssuesResponse,
-  query as linkedIssuesQueryString,
-} from './queries/linked_issues';
+import { linkedIssuesResponseSchema, linkedIssuesUrl } from './queries/linked_issues';
 import {
   type ProjectIssueEpicQuery,
   type ProjectIssueEpicResponse,
   query as projectIssueEpicQueryString,
 } from './queries/project_issue_epic';
 import type { GitLabRelatedIssue, GitLabRelatedIssuesAPIResponse } from './queries/related_issues_fetch';
-import { groupRelatedIssuesByProject, issueNodeGid, linkedIssueIdsFromWorkItems } from './related_issue_grouping';
+import { groupRelatedIssuesByProject, issueNodeGid, linkedIssueIdsFromLinks } from './related_issue_grouping';
 
 export const gitLabNetworkSchema = z
   .object({
@@ -517,17 +513,17 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 
     await Promise.all(
       issues.map(async (issueMapItem) => {
-        const { project } = await this.client.fetchGql<LinkedIssuesResponse>(linkedIssuesQueryString, {
-          fullPath: issueMapItem.projectFullPath,
-          iid: issueMapItem.iid,
-        } satisfies LinkedIssuesQuery);
+        const [, projectId] = handleProjectGid(issueMapItem.projectGid);
+        const response = await this.client.fetchRest<unknown>(
+          linkedIssuesUrl(this.config.instanceUrl, projectId, issueMapItem.iid),
+        );
 
-        const nodes = project?.issue?.linkedWorkItems.nodes ?? [];
-        issueMapItem.linkedIssueIds = linkedIssueIdsFromWorkItems(nodes, issueMapItem.id, (issueGid) =>
+        const links = linkedIssuesResponseSchema.parse(response);
+        issueMapItem.linkedIssueIds = linkedIssueIdsFromLinks(links, issueMapItem.id, (issueGid) =>
           this.#issueMap.has(issueGid),
         );
 
-        linksSeen += nodes.length;
+        linksSeen += links.length;
         linksKept += issueMapItem.linkedIssueIds.length;
       }),
     );

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
+import { responseStatus } from '../client';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfoClient } from '../groups/group_info_client';
 import type { ProjectInfoClient } from '../projects/project_info_client';
@@ -10,20 +11,25 @@ import type {
   AdditionalMRInfoResponse,
   DiffStats,
   FetchedMergeRequest,
+  FetchedMRPipeline,
   GitLabMRs,
   MergeRequest,
   MergeRequestCommitsResponse,
   MergeRequestNotesResponse,
   MergeRequestPipelinesResponse,
   MRCommit,
+  MRJob,
   MRNote,
   MRPipeline,
 } from './merge_request_fetch';
 import {
   additionalMRInfoQuery,
+  JOBS_PER_PAGE,
   mergeRequestCommitsQuery,
   mergeRequestNotesQuery,
   mergeRequestPipelinesQuery,
+  pipelineJobsSchema,
+  pipelineJobsUrl,
 } from './merge_request_fetch';
 import {
   getMergeRequestStatistics,
@@ -167,19 +173,66 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 
   async #fetchMRPipelines(projectPath: string, iid: string): Promise<MRPipeline[]> {
     this.logger.safe(`Fetching pipelines for MR ${projectPath}!${iid}`);
-    const allPipelines: MRPipeline[] = [];
 
-    const pipelines = this.client.walkConnection<MergeRequestPipelinesResponse, MRPipeline>(
+    const pipelines = this.client.walkConnection<MergeRequestPipelinesResponse, FetchedMRPipeline>(
       mergeRequestPipelinesQuery,
       { fullPath: projectPath, iid },
       (response) => response.project.mergeRequest.pipelines,
     );
 
+    const pending: Promise<MRPipeline>[] = [];
     for await (const pipeline of pipelines) {
-      allPipelines.push(pipeline);
+      pending.push(this.#withJobs(pipeline));
     }
 
-    return allPipelines;
+    return Promise.all(pending);
+  }
+
+  /** A short page is the only thing that ends the walk; everything else throws. */
+  static readonly MAX_JOB_PAGES = 100;
+
+  async #withJobs(pipeline: FetchedMRPipeline): Promise<MRPipeline> {
+    if (pipeline.project === null) {
+      return { ...pipeline, jobs: { nodes: [] } };
+    }
+
+    const jobs: MRJob[] = [];
+    for (let page = 1; ; page++) {
+      let response: unknown;
+      try {
+        response = await this.client.fetchRest<unknown>(
+          pipelineJobsUrl(
+            this.config.instanceUrl,
+            pipeline.project.fullPath,
+            Number(pipeline.id.split('/').pop()),
+            page,
+          ),
+        );
+      } catch (error) {
+        // A project that hides its job logs answers 404 to members and non-members alike, and to
+        // a legacy token too, so this is the project's setting rather than the token's class. The
+        // pipeline itself still counts.
+        if (responseStatus(error) === 404) {
+          return { ...pipeline, jobs: { nodes: [] } };
+        }
+        throw error;
+      }
+
+      const parsed = pipelineJobsSchema.parse(response);
+      // A job GitLab reports no duration for has not finished, and adding it to a total would
+      // count it as instant. Filtered after the page is sized, so a page of unfinished jobs does
+      // not read as the last one.
+      jobs.push(...parsed.filter((job): job is MRJob => job.duration !== null));
+
+      if (parsed.length < JOBS_PER_PAGE) {
+        return { ...pipeline, jobs: { nodes: jobs } };
+      }
+      if (page >= MergeRequestETLProcessor.MAX_JOB_PAGES) {
+        throw new Error(
+          `Pipeline ${pipeline.id} returned more than ${MergeRequestETLProcessor.MAX_JOB_PAGES * JOBS_PER_PAGE} jobs without a short page`,
+        );
+      }
+    }
   }
 
   protected async extract(): Promise<{ mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> }> {

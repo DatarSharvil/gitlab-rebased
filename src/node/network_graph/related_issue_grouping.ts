@@ -1,4 +1,5 @@
 import { handleProjectGid } from '../projects/project_info';
+import type { LinkedIssue } from './queries/linked_issues';
 import type { GitLabRelatedIssue } from './queries/related_issues_fetch';
 
 export const groupRelatedIssuesByProject = (
@@ -27,31 +28,25 @@ export const groupRelatedIssuesByProject = (
 
 export const issueNodeGid = (issue: Pick<GitLabRelatedIssue, 'id'>): string => `gid://gitlab/Issue/${issue.id}`;
 
-// linkedWorkItems returns gid://gitlab/WorkItem/N while the graph keys issues by gid://gitlab/Issue/N.
-// An issue work item shares its id with the issue, so only the type segment differs.
-export const workItemGidToIssueGid = (workItemGid: string): string | undefined => {
-  const match = /^gid:\/\/gitlab\/WorkItem\/(\d+)$/.exec(workItemGid);
-  return match ? `gid://gitlab/Issue/${match[1]}` : undefined;
-};
-
-export interface LinkedWorkItemNode {
-  linkType: string;
-  workItem: { id: string; workItemType: { name: string } };
-}
-
-export const linkedIssueIdsFromWorkItems = (
-  nodes: LinkedWorkItemNode[],
+/**
+ * Three clauses, each dropping something the graph must not draw: a link type other than
+ * `relates_to`, because the edge is rendered undirected; a target that is not an issue, since
+ * epics and tasks share the issue id space and would key a node that means something else; and a
+ * target the graph does not already hold, so no edge dangles and no new object is disclosed.
+ */
+export const linkedIssueIdsFromLinks = (
+  links: LinkedIssue[],
   selfIssueGid: string,
   isIssueInGraph: (issueGid: string) => boolean,
 ): string[] => {
   const linkedIssueIds = new Set<string>();
 
-  for (const node of nodes) {
-    if (node.linkType !== 'relates_to' || node.workItem.workItemType.name !== 'Issue') {
+  for (const link of links) {
+    if (link.link_type !== 'relates_to' || link.issue_type !== 'issue') {
       continue;
     }
-    const issueGid = workItemGidToIssueGid(node.workItem.id);
-    if (issueGid && issueGid !== selfIssueGid && isIssueInGraph(issueGid)) {
+    const issueGid = issueNodeGid(link);
+    if (issueGid !== selfIssueGid && isIssueInGraph(issueGid)) {
       linkedIssueIds.add(issueGid);
     }
   }

@@ -62,7 +62,8 @@ const VOLUMES = {
 
 const PRIVATE_SHARE = 0.3;
 
-const times = <T>(count: number, build: () => T): T[] => Array.from({ length: count }, build);
+const times = <T>(count: number, build: (index: number) => T): T[] =>
+  Array.from({ length: count }, (_, index) => build(index));
 
 class Ids {
   #next = new Map<string, number>();
@@ -157,7 +158,11 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
       })),
     },
     pipelines: {
-      nodes: times(faker.number.int({ min: 0, max: 6 }), () => ({
+      // Derived rather than drawn: another faker call here shifts every draw after it, and the
+      // whole corpus downstream moves for a field no page reads.
+      nodes: times(faker.number.int({ min: 0, max: 6 }), (index) => ({
+        id: `gid://gitlab/Ci::Pipeline/${iid}${index}`,
+        project: { fullPath: project.fullPath },
         duration: faker.number.int({ min: 60, max: 2400 }),
         coverage: faker.number.float({ min: 42, max: 97, fractionDigits: 2 }),
         jobs: {
