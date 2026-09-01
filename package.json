@@ -43,18 +43,18 @@
     "swiper": "^12.2.0",
     "tippy.js": "^6.3.7",
     "v-network-graph": "^0.9.23",
-    "vue": "^3.5.41",
-    "vue-echarts": "^8.1.0",
+    "vue": "^3.5.42",
+    "vue-echarts": "^8.2.0",
     "vue-multiselect": "^3.5.0",
     "vue3-apexcharts": "1.10.0",
     "vue3-calendar-heatmap": "^2.0.5",
-    "zod": "4.1.13"
+    "zod": "^4.5.4"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@astrojs/vue": "^5.1.4",
-    "@biomejs/biome": "^2.5.10",
-    "@faker-js/faker": "10.1.0",
+    "@biomejs/biome": "^2.5.11",
+    "@faker-js/faker": "^10.6.0",
     "@playwright/test": "1.62.1",
     "@types/node": "^24.13.3",
     "@typescript-eslint/parser": "^8.68.0",
@@ -65,12 +65,12 @@
     "prettier": "^3.9.6",
     "prettier-plugin-astro": "^0.14.1",
     "tailwindcss": "^4.3.3",
-    "tsx": "^4.23.12",
+    "tsx": "^4.23.13",
     "typescript": "^5.9.3",
     "vite": "7.2.4",
     "vite-svg-loader": "^5.1.2",
     "vitest": "4.0.14",
     "vue-eslint-parser": "^10.4.1",
-    "vue-tsc": "3.1.5"
+    "vue-tsc": "^3.3.11"
   }
 }
