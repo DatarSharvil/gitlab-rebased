@@ -23,6 +23,7 @@ stages:
   - verify
   - test
   - build
+  - smoke
   - pages
 .node:
   before_script:
@@ -68,6 +69,24 @@ build:
     paths:
       - public/
     expire_in: 1 week
+  rules: *canonical-only
+page-smoke:
+  extends: '.node'
+  stage: smoke
+  # Playwright publishes no browser build for musl, so this is the one job that cannot run on
+  # the default node:24-alpine. The image carries the same Node major and ships the browsers.
+  image: mcr.microsoft.com/playwright:v1.62.1-noble
+  needs:
+    - build
+  script:
+    - pnpm test:smoke
+  artifacts:
+    when: always
+    paths:
+      - tmp/playwright
+    expire_in: 1 week
+    reports:
+      junit: tmp/playwright/junit.xml
   rules: *canonical-only
 pages:
   extends: '.node'
