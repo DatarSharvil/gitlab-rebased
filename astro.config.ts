@@ -133,7 +133,6 @@ export default defineConfig({
   ],
   vite: {
     assetsInclude: ['**/*.svg'],
-    // @ts-expect-error - these plugins type against the top-level vite 8; astro 5 bundles vite 6. Delete when astro 7 lands.
     plugins: [svgLoader(), tailwindcss()],
     build: {
       emptyOutDir: true,
@@ -142,18 +141,6 @@ export default defineConfig({
       cssCodeSplit: true, // Split CSS per page
       sourcemap: false, // Disable sourcemaps in production
       minify: 'esbuild', // Fast minification
-      rollupOptions: {
-        output: {
-          // Manual chunk splitting for better caching
-          manualChunks: {
-            // Vendor chunks - cached separately
-            'vendor-vue': ['vue', 'pinia'],
-            'vendor-charts': ['echarts', 'vue-echarts', 'apexcharts', 'vue3-apexcharts'],
-            'vendor-animations': ['gsap', 'swiper'],
-            'vendor-utils': ['countup.js'],
-          },
-        },
-      },
     },
     // Optimize dependency pre-bundling
     optimizeDeps: {

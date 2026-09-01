@@ -21,6 +21,10 @@ export default defineConfig({
   webServer: {
     command: `pnpm astro:preview --port ${port}`,
     url: `http://localhost:${port}`,
+    // Opts out of astro's agent detection, which forks the preview server into a background
+    // daemon and exits 0 — which Playwright reads as the server dying on boot. Any non-empty
+    // value means "the caller decided", and no --background flag means foreground.
+    env: { ASTRO_PREVIEW_BACKGROUND: '1' },
     // Never reused, including locally: the preview server maps the output directory once at
     // boot, so an already-running one serves the build it started with and reports a stale
     // pass. It boots in milliseconds.
