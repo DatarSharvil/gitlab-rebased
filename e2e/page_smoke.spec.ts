@@ -12,7 +12,8 @@ function findPublishedPages(): string[] {
 
   try {
     entries = readdirSync(outDir, { recursive: true, encoding: 'utf8' });
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     throw new Error(`${outDir} does not exist — run \`pnpm astro:build\` first`);
   }
 
@@ -31,42 +32,25 @@ interface Island {
   name: string;
   client: string;
   children: number;
-  width: number;
-  height: number;
+  painted: boolean;
 }
 
+// Runs in the browser, so it stands alone — it cannot call anything defined out here.
 function surveyIslands(): Island[] {
-  return [...document.querySelectorAll('astro-island')].map((island) => {
-    let width = 0;
-    let height = 0;
-
-    for (const child of [...island.children]) {
-      const box = child.getBoundingClientRect();
-      width = Math.max(width, box.width);
-      height = Math.max(height, box.height);
-    }
-
-    return {
-      name: island.getAttribute('component-url')?.split('/').pop()?.split('.')[0] ?? '(unnamed)',
-      client: island.getAttribute('client') ?? '(none)',
-      children: island.childElementCount,
-      width,
-      height,
-    };
-  });
-}
-
-function everyIslandSettled(): boolean {
-  return [...document.querySelectorAll('astro-island')].every((island) => {
-    if (island.childElementCount === 0) return false;
-    if (island.getAttribute('client') !== 'only') return true;
-
-    return [...island.children].some((child) => {
+  return [...document.querySelectorAll('astro-island')].map((island) => ({
+    name: island.getAttribute('component-url')?.split('/').pop()?.split('.')[0] ?? '(unnamed)',
+    client: island.getAttribute('client') ?? '(none)',
+    children: island.childElementCount,
+    // Both dimensions on one child: something 600 wide and 0 high covers no area.
+    painted: [...island.children].some((child) => {
       const box = child.getBoundingClientRect();
       return box.width > 0 && box.height > 0;
-    });
-  });
+    }),
+  }));
 }
+
+const unsettled = (islands: Island[]) =>
+  islands.filter((island) => island.children === 0 || (island.client === 'only' && !island.painted));
 
 test.describe('every published page', () => {
   for (const file of publishedPages) {
@@ -90,17 +74,20 @@ test.describe('every published page', () => {
       });
 
       await page.goto(`/${file}`, { waitUntil: 'load' });
-      // An island that throws never settles, so this wait is expected to expire on a
+      // An island that throws never settles, so this poll is expected to expire on a
       // regression. The assertions below are what name the offender.
-      await page.waitForFunction(everyIslandSettled, undefined, { timeout: 20_000 }).catch(() => undefined);
+      await expect
+        .poll(async () => unsettled(await page.evaluate(surveyIslands)).length, { timeout: 20_000 })
+        .toBe(0)
+        .catch(() => undefined);
 
       const rendered = await page.evaluate(() => document.body.getBoundingClientRect().height);
       const islands = await page.evaluate(surveyIslands);
       const empty = islands.filter((island) => island.children === 0).map((island) => island.name);
-      // Only client:only islands are sized: NavBar's mobile MusicControl is a client:load
-      // island that is correctly zero-sized at this viewport.
+      // Only client:only islands are required to paint: NavBar's mobile MusicControl is a
+      // client:load island that is correctly collapsed at this viewport.
       const unpainted = islands
-        .filter((island) => island.client === 'only' && island.width === 0 && island.height === 0)
+        .filter((island) => island.client === 'only' && !island.painted)
         .map((island) => island.name);
 
       expect.soft(rendered, `${file} laid out nothing`).toBeGreaterThan(0);
