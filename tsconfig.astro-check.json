@@ -1,7 +1,4 @@
 {
-  // Story files are excluded because @astrojs/vue types a .vue import as an Astro
-  // component, which Storybook's Meta<typeof Component> rejects. vue-tsc types them
-  // correctly and compile:vue already checks them.
   "extends": "./tsconfig.json",
-  "exclude": ["dist", "public", "**/*.stories.ts"]
+  "exclude": ["dist", "public"]
 }
