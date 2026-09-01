@@ -122,12 +122,10 @@ export default defineConfig({
           const pngData = resvg.render();
           const pngBuffer = pngData.asPng();
 
-          try {
-            await createDirectories();
-            await Promise.all([handleOGImage(username, year, pngBuffer), handleFavicons()]);
-          } catch (e) {
-            console.log('Assets generation failed', e);
-          }
+          // The OG image is a published artifact a fork owner cannot tell is missing, so a
+          // failure here has to fail the build rather than leaving the page without one.
+          await createDirectories();
+          await Promise.all([handleOGImage(username, year, pngBuffer), handleFavicons()]);
         },
       },
     },
@@ -168,11 +166,7 @@ export default defineConfig({
 });
 
 const createDirectories = async () => {
-  try {
-    await Promise.all([fs.mkdir(buildAssetsDir, { recursive: true }), fs.mkdir(publicDir, { recursive: true })]);
-  } catch (e) {
-    console.log('Failed to create buildAssetsDir', e);
-  }
+  await Promise.all([fs.mkdir(buildAssetsDir, { recursive: true }), fs.mkdir(publicDir, { recursive: true })]);
 };
 
 const handleOGImage = async (username: string, year: string, pngBuffer: Buffer) => {
