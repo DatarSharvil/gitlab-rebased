@@ -55,8 +55,12 @@ const unsettled = (islands: Island[]) =>
 test.describe('every published page', () => {
   for (const file of publishedPages) {
     test(`${file} hydrates without a browser error`, async ({ page, baseURL }) => {
+      // Every same-origin judgement below rests on this, and both defaults are wrong: an
+      // empty prefix claims every third-party host, and a closed one silently drops a check.
+      if (baseURL === undefined) throw new Error('playwright.config.ts must set use.baseURL');
+
       const problems: string[] = [];
-      const isOurs = (url: string) => url.startsWith(baseURL ?? '');
+      const isOurs = (url: string) => url.startsWith(baseURL);
 
       page.on('console', (message) => {
         if (message.type() === 'error') problems.push(`console.error: ${message.text()}`);
