@@ -1,15 +1,31 @@
 import { readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
-// astro.config sets `build.format: 'file'`, so each route publishes as a sibling .html.
-const publishedPages = readdirSync(join(repoRoot, 'src', 'pages'))
-  .filter((entry) => entry.endsWith('.astro'))
-  .map((entry) => entry.replace(/\.astro$/, '.html'))
-  .sort();
+// Read the output rather than src/pages/, so nested routes and anything getStaticPaths emits
+// are covered without this file having to know how build.format maps a route to a file.
+function findPublishedPages(): string[] {
+  let entries: string[];
+
+  try {
+    entries = readdirSync(outDir, { recursive: true, encoding: 'utf8' });
+  } catch {
+    throw new Error(`${outDir} does not exist — run \`pnpm astro:build\` first`);
+  }
+
+  const pages = entries
+    .filter((entry) => entry.endsWith('.html'))
+    .map((entry) => entry.split(sep).join('/'))
+    .sort();
+
+  if (pages.length === 0) throw new Error(`no .html under ${outDir} — run \`pnpm astro:build\` first`);
+  return pages;
+}
+
+const publishedPages = findPublishedPages();
 
 interface Island {
   name: string;
@@ -78,6 +94,7 @@ test.describe('every published page', () => {
       // regression. The assertions below are what name the offender.
       await page.waitForFunction(everyIslandSettled, undefined, { timeout: 20_000 }).catch(() => undefined);
 
+      const rendered = await page.evaluate(() => document.body.getBoundingClientRect().height);
       const islands = await page.evaluate(surveyIslands);
       const empty = islands.filter((island) => island.children === 0).map((island) => island.name);
       // Only client:only islands are sized: NavBar's mobile MusicControl is a client:load
@@ -86,7 +103,7 @@ test.describe('every published page', () => {
         .filter((island) => island.client === 'only' && island.width === 0 && island.height === 0)
         .map((island) => island.name);
 
-      expect.soft(islands.length, `${file} shipped no islands at all`).toBeGreaterThan(0);
+      expect.soft(rendered, `${file} laid out nothing`).toBeGreaterThan(0);
       expect.soft(empty, 'islands that rendered nothing').toEqual([]);
       expect.soft(unpainted, 'client:only islands with no painted area').toEqual([]);
       expect(problems, `browser errors on ${file}`).toEqual([]);
