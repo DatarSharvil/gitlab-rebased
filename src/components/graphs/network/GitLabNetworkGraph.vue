@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineConfigs, type Edge, type EventHandlers, type Instance, type Node, VNetworkGraph } from 'v-network-graph';
+import { defineConfigs, type Edge, type EventHandlers, type Node, VNetworkGraph } from 'v-network-graph';
 import { computed, markRaw, onMounted, reactive, ref, shallowRef } from 'vue';
 import 'v-network-graph/lib/style.css';
 import { type ForceEdgeDatum, ForceLayout, type ForceNodeDatum } from 'v-network-graph/lib/force-layout';
@@ -234,8 +234,6 @@ const initialConfigs = defineConfigs({
 
 const configs = reactive(initialConfigs);
 
-const graph = ref<Instance>();
-
 const collapsedNodes = ref<Set<string>>(new Set());
 
 const toggleCollapse = (nodeId: string) => {
@@ -296,7 +294,6 @@ onMounted(async () => {
     <component
       :is="NetworkGraphComponent"
       v-if="NetworkGraphComponent"
-      ref="graph"
       v-model:selected-nodes="selectedNodes"
       v-model:selected-edges="selectedEdges"
       v-model:zoom-level="zoomLevel"
