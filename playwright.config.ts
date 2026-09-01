@@ -4,6 +4,9 @@ const port = 4321;
 
 export default defineConfig({
   testDir: 'e2e',
+  // Comfortably over the 20s a page is given to settle, so a regression is reported by the
+  // assertion that names the island rather than by Playwright's own timeout.
+  timeout: 60_000,
   // tmp/ is already ignored by git, biome, eslint, prettier and vitest.
   outputDir: 'tmp/playwright',
   fullyParallel: true,
