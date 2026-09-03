@@ -219,7 +219,9 @@ export class GitLabApiClient {
     this.#semaphore = new Semaphore(GitLabApiClient.CONCURRENCY);
   }
 
-  fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
+  // `async` so that the refusal in `gqlLabel` rejects rather than throwing past the return type,
+  // which is the one place this method could raise before a promise existed.
+  async fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
     return this.#fetch(gqlLabel(graphqlQuery), (signal) => this.#transport.gql<T>(graphqlQuery, variables, signal));
   }
 

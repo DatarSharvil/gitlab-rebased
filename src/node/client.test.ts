@@ -443,12 +443,15 @@ describe('request labels', () => {
 
   // The document walk below only reaches `*_fetch.ts` and `queries/`, so this is what actually
   // holds the invariant `#isRetryable` leans on: every GraphQL request passes through here.
-  it('refuses to send a mutation, which it would replay on a lost response', () => {
+  it('refuses to send a mutation, which it would replay on a lost response', async () => {
     const client = clientWith(<T>(): Promise<T> => Promise.resolve({} as T));
 
-    expect(() => client.fetchGql('mutation RotateToken($id: ID!) { rotate(id: $id) { errors } }', {})).toThrow(
-      /RotateToken is a mutation/,
-    );
+    // Rejecting rather than throwing past the `Promise<T>` return type is the point, so the call
+    // is made once, on its own line: a synchronous throw fails the test here, before the await.
+    const sending = client.fetchGql('mutation RotateToken($id: ID!) { rotate(id: $id) { errors } }', {});
+
+    expect(sending).toBeInstanceOf(Promise);
+    await expect(sending).rejects.toThrow(/RotateToken is a mutation/);
   });
 
   // The fallback above is why an anonymous document costs a diagnostic rather than breaking a run,
