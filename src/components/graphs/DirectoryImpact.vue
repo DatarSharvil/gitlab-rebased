@@ -1,13 +1,21 @@
 <script setup lang="ts">
+import type { EChartsOption } from 'echarts';
+import { TreemapChart } from 'echarts/charts';
+import { TitleComponent, ToolboxComponent, TooltipComponent } from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
 import { createPinia } from 'pinia';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import VueApexCharts from 'vue3-apexcharts';
+import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
+import { html } from '../tooltip';
 import { formatNumber } from '../utils';
+
+use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComponent]);
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -104,50 +112,58 @@ const directoryStats = computed(() => {
     .sort((a, b) => b.impact - a.impact);
 });
 
-const directoryChartOptions = computed(() => ({
-  chart: {
-    type: 'treemap' as const,
-    height: isMobile.value ? 250 : 350,
-    foreColor: darkModeStore.isDark ? '#e5e7eb' : '#1f2937',
-  },
-  tooltip: {
-    theme: darkModeStore.isDark ? 'dark' : 'light',
-  },
-  plotOptions: {
-    treemap: {
-      distributed: true,
-      enableShades: true,
-    },
-  },
-  legend: {
-    show: false,
-  },
+const treemapPalette = [
+  '#3B82F6',
+  '#10B981',
+  '#6366F1',
+  '#F59E0B',
+  '#EC4899',
+  '#8B5CF6',
+  '#14B8A6',
+  '#F97316',
+  '#06B6D4',
+  '#84CC16',
+];
+
+const directoryChartOption = computed<EChartsOption>(() => ({
+  toolbox: { feature: { saveAsImage: {} }, iconStyle: { borderColor: darkModeStore.isDark ? '#e5e7eb' : '#1f2937' } },
+  textStyle: { color: darkModeStore.isDark ? '#e5e7eb' : '#1f2937' },
   title: {
     text: `You've merged code on ${formatNumber(directoryStats.value.length)} directories`,
-    align: 'center' as const,
-    style: {
-      fontSize: isMobile.value ? '14px' : '18px',
-      color: darkModeStore.isDark ? '#9ca3af' : '#000000',
+    left: 'center',
+    textStyle: { fontSize: isMobile.value ? 14 : 18, color: darkModeStore.isDark ? '#9ca3af' : '#000000' },
+  },
+  tooltip: {
+    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    borderColor: 'transparent',
+    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    formatter: (params) => {
+      const { name, value } = Array.isArray(params) ? params[0] : params;
+      return html`${name ?? ''}: ${Number(value).toLocaleString()}`;
     },
   },
-  dataLabels: {
-    enabled: true,
-    style: {
-      fontSize: isMobile.value ? '10px' : '12px',
+  series: [
+    {
+      type: 'treemap',
+      roam: false,
+      nodeClick: false,
+      breadcrumb: { show: false },
+      // Anchored on all four sides; echarts otherwise centres the treemap at 80% of the box.
+      top: 40,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      label: {
+        show: true,
+        fontSize: isMobile.value ? 10 : 12,
+        formatter: ({ name, value }: { name: string; value: unknown }) => `${name}\n${Number(value).toLocaleString()}`,
+      },
+      data: directoryStats.value.map((stat, index) => ({
+        name: stat.directory,
+        value: stat.impact,
+        itemStyle: { color: treemapPalette[index % treemapPalette.length] },
+      })),
     },
-    formatter: (text: string, op: { value: number }) => [text, op.value.toLocaleString()],
-  },
-  colors: [
-    '#3B82F6',
-    '#10B981',
-    '#6366F1',
-    '#F59E0B',
-    '#EC4899',
-    '#8B5CF6',
-    '#14B8A6',
-    '#F97316',
-    '#06B6D4',
-    '#84CC16',
   ],
 }));
 
@@ -175,15 +191,6 @@ const rootDirectoryStats = computed(() => {
 
   return stats;
 });
-
-const directoryChartSeries = computed(() => [
-  {
-    data: directoryStats.value.map((stat) => ({
-      x: stat.directory,
-      y: stat.impact,
-    })),
-  },
-]);
 </script>
 
 <template>
@@ -195,7 +202,7 @@ const directoryChartSeries = computed(() => [
       <div class="mb-4 flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
         <select
           v-model="selectedType"
-          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
+          class="w-full sm:w-auto sm:max-w-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
         >
           <option value="authored">Authored MRs</option>
           <option value="reviewed">Reviewed MRs</option>
@@ -203,7 +210,7 @@ const directoryChartSeries = computed(() => [
         </select>
         <select
           v-model="selectedProject"
-          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
+          class="w-full sm:w-auto sm:max-w-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
         >
           <option value="all">All Projects</option>
           <option v-for="project in projects" :key="project" :value="project">
@@ -211,12 +218,9 @@ const directoryChartSeries = computed(() => [
           </option>
         </select>
       </div>
-      <VueApexCharts
-        :type="'treemap' as 'bar'"
-        :height="isMobile ? '250' : '350'"
-        :options="directoryChartOptions"
-        :series="directoryChartSeries"
-      />
+      <div :class="isMobile ? 'h-[250px]' : 'h-[350px]'">
+        <VChart :option="directoryChartOption" autoresize class="w-full h-full" />
+      </div>
       <div
         v-if="rootDirectoryStats.count > 0"
         class="mt-3 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 text-center"

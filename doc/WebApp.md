@@ -5,7 +5,7 @@ The GitLab Rebased Web App is a static web application built with Astro and Vue.
 ## Technical Stack
 
 - **Framework**: [Astro](https://astro.build/)
-- **Interactive Components**: Vue.js, v-network-graph, apexcharts, multiselect, vue-countup
+- **Interactive Components**: Vue.js, v-network-graph, echarts, multiselect, vue-countup
 - **Styling**: TailwindCSS, Flowbite
 - **Build Output**: Static HTML/CSS/JS
 - **Asset Generation**: Sharp, Satori, Resvg
