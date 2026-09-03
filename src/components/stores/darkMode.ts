@@ -25,15 +25,8 @@ export const useDarkModeStore = defineStore('darkMode', () => {
     });
   }
 
-  function toggle() {
-    const newIsDark = document.documentElement.classList.toggle('dark');
-    localStorage.theme = newIsDark ? 'dark' : 'light';
-    isDark.value = newIsDark;
-  }
-
   return {
     isDark,
     init,
-    toggle,
   };
 });
