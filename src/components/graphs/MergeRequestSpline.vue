@@ -1,14 +1,27 @@
 <script setup lang="ts">
+import type { EChartsOption } from 'echarts';
+import { LineChart } from 'echarts/charts';
+import {
+  DataZoomComponent,
+  GridComponent,
+  LegendComponent,
+  ToolboxComponent,
+  TooltipComponent,
+} from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
 import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
-import VAC from 'vue3-apexcharts';
+import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
 import MergeRequestList from '../MergeRequestList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 
-const VueApexCharts = VAC as typeof VAC;
+use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
+
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
 onMounted(() => {
@@ -137,135 +150,88 @@ const openMRs = computed(() => {
   };
 });
 
-const monthlyChartOptions = computed(
-  () =>
-    ({
-      chart: {
-        type: 'area',
-        height: 350,
-        toolbar: {
-          show: true,
-        },
-        zoom: {
-          enabled: true,
-        },
-        foreColor: darkModeStore.isDark ? '#e5e7eb' : '#1f2937',
-      },
-      dataLabels: {
-        enabled: showDataLabels.value,
-        style: {
-          fontSize: '10px',
-          fontWeight: 'normal',
-        },
-      },
-      stroke: {
-        curve: 'smooth',
-        width: 2,
-      },
-      colors: ['#3B82F6', '#10B981', '#6366F1'],
-      fill: {
-        type: 'gradient',
-        gradient: {
-          shadeIntensity: 1,
-          opacityFrom: 0.7,
-          opacityTo: 0.3,
-          stops: [0, 90, 100],
-        },
-      },
-      xaxis: {
-        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-        title: {
-          text: 'Month',
-        },
-      },
-      yaxis: {
-        title: {
-          text: metricMode.value === 'count' ? 'Number of MRs' : 'Lines Changed',
-        },
-      },
-      tooltip: {
-        theme: darkModeStore.isDark ? 'dark' : 'light',
-        shared: true,
-        intersect: false,
-        y: {
-          formatter: (value: number) => {
-            if (metricMode.value === 'count') {
-              return value.toFixed(0);
-            }
-            return `${value.toLocaleString()} lines`;
-          },
-        },
-      },
-      legend: {
-        position: 'bottom',
-        horizontalAlign: 'center',
-        offsetY: 8,
-        itemMargin: {
-          horizontal: 12,
-        },
-      },
-    }) satisfies ApexCharts.ApexOptions,
-);
+const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
 
-const milestoneChartOptions = computed(() => ({
-  ...monthlyChartOptions.value,
-  xaxis: {
-    categories: Array.from(
-      new Set([
-        ...milestoneData.value.assigned.map(([m]) => m),
-        ...milestoneData.value.authored.map(([m]) => m),
-        ...milestoneData.value.reviewed.map(([m]) => m),
-      ]),
-    ),
-    title: {
-      text: 'Milestone',
-    },
-    labels: {
-      rotate: -45,
-      maxHeight: 100,
-    },
-  },
-}));
+const yAxisName = computed(() => (metricMode.value === 'count' ? 'Number of MRs' : 'Lines Changed'));
 
-const monthlySeriesData = computed(() => [
-  {
-    name: 'Assigned',
-    data: monthlyData.value.assigned,
-  },
-  {
-    name: 'Authored',
-    data: monthlyData.value.authored,
-  },
-  {
-    name: 'Reviewed',
-    data: monthlyData.value.reviewed,
-  },
-]);
+const areaSeries = (name: string, colour: string, data: number[]) =>
+  gradientAreaSeries({
+    name,
+    colour,
+    data,
+    fade: ['b3', '4d'],
+    showLabel: showDataLabels.value,
+    labelColour: foreColor.value,
+  });
 
-const milestoneSeriesData = computed(() => {
-  const allMilestones = Array.from(
+const allMilestones = computed(() =>
+  Array.from(
     new Set([
       ...milestoneData.value.assigned.map(([m]) => m),
       ...milestoneData.value.authored.map(([m]) => m),
       ...milestoneData.value.reviewed.map(([m]) => m),
     ]),
-  );
+  ),
+);
 
-  return [
-    {
-      name: 'Assigned',
-      data: allMilestones.map((milestone) => milestoneData.value.assigned.find(([m]) => m === milestone)?.[1] || 0),
-    },
-    {
-      name: 'Authored',
-      data: allMilestones.map((milestone) => milestoneData.value.authored.find(([m]) => m === milestone)?.[1] || 0),
-    },
-    {
-      name: 'Reviewed',
-      data: allMilestones.map((milestone) => milestoneData.value.reviewed.find(([m]) => m === milestone)?.[1] || 0),
-    },
-  ];
-});
+const baseChartOption = computed<EChartsOption>(() => ({
+  textStyle: { color: foreColor.value },
+  toolbox: {
+    feature: { dataZoom: { yAxisIndex: 'none' }, restore: {}, saveAsImage: {} },
+    iconStyle: { borderColor: foreColor.value },
+  },
+  dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
+  tooltip: {
+    trigger: 'axis',
+    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    borderColor: 'transparent',
+    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    formatter: (params) =>
+      axisTooltip(asAxisRows(params), (value) =>
+        metricMode.value === 'count' ? Number(value).toFixed(0) : `${Number(value).toLocaleString()} lines`,
+      ),
+  },
+  legend: { bottom: 0, textStyle: { color: foreColor.value } },
+  yAxis: {
+    type: 'value',
+    name: yAxisName.value,
+    nameLocation: 'middle' as const,
+    nameGap: 48,
+    axisLabel: { color: foreColor.value },
+  },
+}));
+
+const monthlyChartOption = computed<EChartsOption>(() => ({
+  ...baseChartOption.value,
+  grid: { left: 58, right: '4%', bottom: 96, top: '8%', containLabel: true },
+  xAxis: {
+    type: 'category',
+    data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    name: 'Month',
+    nameLocation: 'middle' as const,
+    nameGap: 30,
+    axisLabel: { color: foreColor.value },
+  },
+  series: [
+    areaSeries('Assigned', '#3B82F6', monthlyData.value.assigned),
+    areaSeries('Authored', '#10B981', monthlyData.value.authored),
+    areaSeries('Reviewed', '#6366F1', monthlyData.value.reviewed),
+  ],
+}));
+
+const byMilestone = (series: [string, number][]) =>
+  allMilestones.value.map((milestone) => series.find(([m]) => m === milestone)?.[1] || 0);
+
+const milestoneChartOption = computed<EChartsOption>(() => ({
+  ...baseChartOption.value,
+  grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
+  xAxis: categoryAxis({ data: allMilestones.value, name: 'Milestone', rotate: true, colour: foreColor.value }),
+  series: [
+    areaSeries('Assigned', '#3B82F6', byMilestone(milestoneData.value.assigned)),
+    areaSeries('Authored', '#10B981', byMilestone(milestoneData.value.authored)),
+    areaSeries('Reviewed', '#6366F1', byMilestone(milestoneData.value.reviewed)),
+  ],
+}));
 
 const mrWithMostLinesChanged = computed(() => {
   const findMostLines = (mrs: PublicMergeRequest[]) =>
@@ -410,14 +376,8 @@ const milestoneWithMostMRs = computed(() => {
     </div>
 
     <div class="h-[400px]">
-      <VueApexCharts
-        v-if="viewMode === 'monthly'"
-        type="area"
-        height="100%"
-        :options="monthlyChartOptions"
-        :series="monthlySeriesData"
-      />
-      <VueApexCharts v-else type="area" height="100%" :options="milestoneChartOptions" :series="milestoneSeriesData" />
+      <VChart v-if="viewMode === 'monthly'" :option="monthlyChartOption" autoresize class="w-full h-full" />
+      <VChart v-else :option="milestoneChartOption" autoresize class="w-full h-full" />
     </div>
     <div class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 flex flex-col gap-2">
       <p>

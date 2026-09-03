@@ -1,15 +1,24 @@
 <script setup lang="ts">
+import type { EChartsOption } from 'echarts';
+import { BarChart } from 'echarts/charts';
+import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
 import { createPinia } from 'pinia';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import VueApexCharts from 'vue3-apexcharts';
+import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { asAxisRows } from '../charts';
 import MergeRequestList from '../MergeRequestList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
+import { html } from '../tooltip';
 import UserAvatar from '../UserAvatar.vue';
 import UserTitle from '../UserTitle.vue';
+
+use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -189,78 +198,69 @@ const totalCollaborators = computed(() => {
 });
 
 // Bar chart options
-const barChartOptions = computed(() => ({
-  chart: {
-    type: 'bar' as const,
-    height: isMobile.value ? 250 : 350,
-    toolbar: {
-      show: false,
-    },
-    background: 'transparent',
-    foreColor: darkModeStore.isDark ? '#94a3b8' : '#475569',
-  },
-  plotOptions: {
-    bar: {
-      horizontal: isMobile.value,
-      borderRadius: 4,
-      dataLabels: {
-        position: isMobile.value ? 'center' : 'top',
-      },
-    },
-  },
-  dataLabels: {
-    enabled: showDataLabels.value,
-    formatter: (val: number) => `${val} commits`,
-    style: {
-      colors: [darkModeStore.isDark ? '#94a3b8' : '#475569'],
-      fontSize: isMobile.value ? '10px' : '12px',
-    },
-  },
-  xaxis: {
-    categories: collaboratorStats.value.map((c) => c.username),
-    title: {
-      text: isMobile.value ? '' : 'Number of Commits',
-    },
-    labels: {
-      style: {
-        fontSize: isMobile.value ? '10px' : '12px',
-      },
-    },
-  },
-  yaxis: {
-    title: {
-      text: isMobile.value ? '' : 'Collaborator',
-    },
-    labels: {
-      style: {
-        fontSize: isMobile.value ? '10px' : '12px',
-      },
-    },
-  },
-  colors: ['#3b82f6'],
-  title: {
-    text: 'Top Collaborators by Commits',
-    align: 'center' as const,
-    style: {
-      fontSize: '18px',
-      color: darkModeStore.isDark ? '#94a3b8' : '#475569',
-    },
-  },
-  tooltip: {
-    theme: darkModeStore.isDark ? 'dark' : 'light',
-    y: {
-      formatter: (val: number) => `${val} commits`,
-    },
-  },
-}));
+const labelColor = computed(() => (darkModeStore.isDark ? '#94a3b8' : '#475569'));
 
-// Bar chart series data
-const barChartSeries = computed(() => [
-  {
-    name: 'Commits',
-    data: collaboratorStats.value.map((c) => c.commitCount),
-  },
-]);
+const barChartOption = computed<EChartsOption>(() => {
+  const commitAxis = {
+    type: 'value' as const,
+    name: isMobile.value ? '' : 'Number of Commits',
+    nameLocation: 'middle' as const,
+    nameGap: 30,
+    axisLabel: { color: labelColor.value, fontSize: isMobile.value ? 10 : 12 },
+  };
+  const collaboratorAxis = {
+    type: 'category' as const,
+    // Only as a y-axis: echarts starts one at the bottom, and these are ranked. As the x-axis on
+    // desktop it already runs the right way.
+    inverse: isMobile.value,
+    data: collaboratorStats.value.map((c) => c.username),
+    name: isMobile.value ? '' : 'Collaborator',
+    nameLocation: 'middle' as const,
+    nameGap: 74,
+    axisLabel: {
+      color: labelColor.value,
+      fontSize: isMobile.value ? 10 : 12,
+      rotate: isMobile.value ? 0 : 45,
+      width: 110,
+      overflow: 'truncate' as const,
+    },
+  };
+
+  return {
+    color: ['#3b82f6'],
+    textStyle: { color: labelColor.value },
+    title: { text: chartTitle.value, left: 'center', textStyle: { fontSize: 18, color: labelColor.value } },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+      borderColor: 'transparent',
+      textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+      formatter: (params) => {
+        const rows = asAxisRows(params);
+        return html`${rows[0].axisValueLabel ?? ''}: ${Number(rows[0].value)} commits`;
+      },
+    },
+    grid: { left: '3%', right: '5%', bottom: isMobile.value ? '5%' : 90, top: 60, containLabel: true },
+    xAxis: isMobile.value ? commitAxis : collaboratorAxis,
+    yAxis: isMobile.value ? collaboratorAxis : commitAxis,
+    series: [
+      {
+        name: 'Commits',
+        type: 'bar' as const,
+        itemStyle: { borderRadius: 4 },
+        data: collaboratorStats.value.map((c) => c.commitCount),
+        label: {
+          show: showDataLabels.value,
+          position: isMobile.value ? 'inside' : 'top',
+          color: labelColor.value,
+          fontSize: isMobile.value ? 10 : 12,
+          formatter: ({ value }: { value: unknown }) => `${Number(value)} commits`,
+        },
+      },
+    ],
+  };
+});
 
 const truncate = (text: string, maxLength: number) => {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
@@ -334,13 +334,8 @@ const userDetailsMap = computed(() => {
         {{ descriptionText }}
       </p>
 
-      <div class="min-h-[100px] -mx-3 sm:mx-0">
-        <VueApexCharts
-          type="bar"
-          :height="isMobile ? '250' : '400'"
-          :options="{ ...barChartOptions, title: { ...barChartOptions.title, text: chartTitle } }"
-          :series="barChartSeries"
-        />
+      <div class="-mx-3 sm:mx-0" :class="isMobile ? 'h-[250px]' : 'h-[400px]'">
+        <VChart :option="barChartOption" autoresize class="w-full h-full" />
       </div>
 
       <!-- Top Collaborators Avatars -->
