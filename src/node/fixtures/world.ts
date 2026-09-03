@@ -57,7 +57,8 @@ const SOURCE_DIRECTORIES = [
   '.gitlab/ci',
 ];
 
-const FILE_EXTENSIONS = ['.ts', '.vue', '.astro', '.rb', '.md', '.yml', '.css', '.json'];
+// The empty one is a `Gemfile`, and it is the bucket the charts attribute lines to least like the rest.
+const FILE_EXTENSIONS = ['.ts', '.vue', '.astro', '.rb', '.md', '.yml', '.css', '.json', ''];
 
 const JOB_STATUSES = ['SUCCESS', 'FAILED', 'CANCELED', 'SKIPPED'];
 

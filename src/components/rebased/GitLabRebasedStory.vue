@@ -18,6 +18,7 @@ import type { RunCapabilities } from '../../shared/capabilities';
 import { activeDayCount, daysInYear } from '../../utils/activityDays';
 import { mean, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
 import CapabilityNotice from '../CapabilityNotice.vue';
+import { languageName } from '../utils';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
@@ -105,8 +106,7 @@ const topLanguages = computed(() => {
   const langMap = new Map<string, number>();
   props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
     mr.fileTypeCounts.forEach((ft) => {
-      const ext = ft.extension || 'other';
-      langMap.set(ext, (langMap.get(ext) || 0) + ft.count);
+      langMap.set(ft.extension, (langMap.get(ft.extension) || 0) + ft.count);
     });
   });
   return Array.from(langMap.entries())
@@ -382,26 +382,6 @@ onUnmounted(() => {
 });
 
 const formatNumber = (n: number) => n.toLocaleString();
-
-const extensionToLanguage: Record<string, string> = {
-  '.ts': 'TypeScript',
-  '.js': 'JavaScript',
-  '.vue': 'Vue',
-  '.py': 'Python',
-  '.rb': 'Ruby',
-  '.go': 'Go',
-  '.rs': 'Rust',
-  '.java': 'Java',
-  '.md': 'Markdown',
-  '.json': 'JSON',
-  '.yaml': 'YAML',
-  '.yml': 'YAML',
-  '.css': 'CSS',
-  '.scss': 'SCSS',
-  '.html': 'HTML',
-  '.sh': 'Shell',
-  '.sql': 'SQL',
-};
 </script>
 
 <template>
@@ -850,7 +830,7 @@ const extensionToLanguage: Record<string, string> = {
                 >
                   <span class="text-2xl font-black text-white/50 mb-1">#{{ idx + 1 }}</span>
                   <p class="text-white font-bold text-lg mb-1">
-                    {{ extensionToLanguage[lang[0]] || lang[0] }}
+                    {{ languageName(lang[0]) }}
                   </p>
                   <p class="text-white/60 text-sm">{{ lang[1] }} files</p>
                 </div>

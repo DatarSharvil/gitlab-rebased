@@ -13,7 +13,7 @@ import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import { html } from '../tooltip';
-import { formatNumber } from '../utils';
+import { formatNumber, projectLabel } from '../utils';
 
 use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComponent]);
 
@@ -210,11 +210,11 @@ const rootDirectoryStats = computed(() => {
         </select>
         <select
           v-model="selectedProject"
-          class="w-full sm:w-auto sm:max-w-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
+          class="w-full sm:w-auto sm:max-w-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
         >
           <option value="all">All Projects</option>
           <option v-for="project in projects" :key="project" :value="project">
-            {{ project }}
+            {{ projectLabel(project) }}
           </option>
         </select>
       </div>

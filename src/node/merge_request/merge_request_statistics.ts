@@ -1,5 +1,5 @@
-import { extname } from 'node:path';
 import { z } from 'zod';
+import { extensionOf } from '../../shared/fileExtension';
 import type { MergeRequest } from './merge_request_fetch';
 
 export const mergeRequestAggregateStatisticsSchema = z.object({
@@ -79,7 +79,7 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
   const fileCountsMap = new Map<string, number>();
   for (const diffStat of diffStats) {
     const { path, additions, deletions } = diffStat;
-    const extension = extname(path);
+    const extension = extensionOf(path);
     fileCountsMap.set(extension, (fileCountsMap.get(extension) || 0) + 1);
     totalLinesAdded += additions;
     totalLinesDeleted += deletions;

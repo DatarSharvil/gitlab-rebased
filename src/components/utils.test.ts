@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { languageName, pluralize } from './utils';
+import { languageName, pluralize, projectLabel } from './utils';
 
 describe('pluralize', () => {
   it('drops the -s for exactly one', () => {
@@ -24,8 +24,8 @@ describe('languageName', () => {
     expect(languageName('.c++')).toBe('c++');
   });
 
-  it('keeps the label used for files that have no extension', () => {
-    expect(languageName('_no extension')).toBe('no extension');
+  it('labels the empty extension, which is what a file with no extension buckets under', () => {
+    expect(languageName('')).toBe('Other');
   });
 
   it('refuses an extension that could be read as markup', () => {
@@ -33,5 +33,26 @@ describe('languageName', () => {
     expect(languageName('.a"b')).toBe('Other');
     expect(languageName(".a'b")).toBe('Other');
     expect(languageName('.a&b')).toBe('Other');
+  });
+});
+
+describe('projectLabel', () => {
+  const canonical = 'gitlab-org/developer-relations/contributor-success/contributors-gitlab-com';
+  const fork = `gitlab-community/${canonical}`;
+
+  it('tells a community fork from the project it forked', () => {
+    expect(projectLabel(canonical)).toBe('gitlab-org/…/contributors-gitlab-com');
+    expect(projectLabel(fork)).toBe('gitlab-community/…/contributors-gitlab-com');
+    expect(projectLabel(canonical)).not.toBe(projectLabel(fork));
+  });
+
+  it.each([1, 2, 3, 4])('is what any trailing window of %i segments cannot do', (depth) => {
+    const trailing = (path: string) => path.split('/').slice(-depth).join('/');
+    expect(trailing(canonical)).toBe(trailing(fork));
+  });
+
+  it('leaves a two-segment path whole', () => {
+    expect(projectLabel('gitlab-org/gitlab')).toBe('gitlab-org/gitlab');
+    expect(projectLabel('acme-infra/metrics-collector')).toBe('acme-infra/metrics-collector');
   });
 });

@@ -10,8 +10,14 @@ export const formatNumber = (num: number): string => {
   return num.toString();
 };
 
-export const isOExtension = (extension: string) => {
-  return extension === 'o_extension';
+/**
+ * A fork's path is its namespace prepended to the canonical path verbatim, so every trailing
+ * window of segments is identical between the two and only the first segment tells them apart.
+ */
+export const projectLabel = (fullPath: string): string => {
+  const segments = fullPath.split('/');
+  if (segments.length <= 2) return fullPath;
+  return `${segments[0]}/…/${segments[segments.length - 1]}`;
 };
 
 // Naive -s. Every caller passes a literal that takes it.

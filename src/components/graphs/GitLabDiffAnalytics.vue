@@ -16,12 +16,13 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { extensionOf } from '../../shared/fileExtension';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, axisTooltip } from '../charts';
 import CountUp from '../countup/countup.vue';
 import { useDarkModeStore } from '../stores/darkMode';
-import { languageMap, languageName } from '../utils';
+import { languageMap, languageName, projectLabel } from '../utils';
 
 use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
@@ -81,17 +82,16 @@ const fileTypeStats = computed(() => {
   for (const mr of mergeRequests.value) {
     if (mr.private) continue;
     for (const fileType of mr.fileTypeCounts) {
-      const ext = fileType.extension || '_no extension';
-      const current = stats.get(ext) ?? {
+      const current = stats.get(fileType.extension) ?? {
         count: 0,
         additions: 0,
         deletions: 0,
       };
-      stats.set(ext, current);
+      stats.set(fileType.extension, current);
       current.count += fileType.count;
 
       for (const diff of mr.diffStats) {
-        if (diff.path.endsWith(ext)) {
+        if (extensionOf(diff.path) === fileType.extension) {
           current.additions += diff.additions;
           current.deletions += diff.deletions;
         }
@@ -232,10 +232,10 @@ const languageShare = computed(() => {
         <!-- Project Filter -->
         <select
           v-model="selectedProject"
-          class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] max-w-full sm:max-w-xs border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+          class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] max-w-full sm:max-w-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
         >
           <option v-for="option in projectOptions" :key="option" :value="option">
-            {{ option === 'all' ? 'All Projects' : option }}
+            {{ option === 'all' ? 'All Projects' : projectLabel(option) }}
           </option>
         </select>
 
