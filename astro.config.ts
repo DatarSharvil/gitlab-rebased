@@ -144,7 +144,7 @@ export default defineConfig({
     },
     // Optimize dependency pre-bundling
     optimizeDeps: {
-      include: ['vue', 'pinia', 'echarts', 'apexcharts'],
+      include: ['vue', 'pinia', 'echarts'],
     },
   },
   build: {

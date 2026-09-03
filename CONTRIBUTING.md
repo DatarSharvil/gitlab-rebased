@@ -66,8 +66,8 @@ rather than the issue tracker.
 
 ## Getting set up
 
-Runtime versions are pinned in `mise.toml` (Node 24.11.1). Use [mise](https://mise.jdx.dev/)
-if you have it; otherwise match that version manually.
+Runtime versions are pinned in `mise.toml`. Use [mise](https://mise.jdx.dev/)
+if you have it; otherwise match the versions it names manually.
 
 ```sh
 npm i -g pnpm@11
