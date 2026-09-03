@@ -186,9 +186,15 @@ class Semaphore {
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 // Names the failing request out of our own query text, which is the diagnostic the response
-// dump used to supply incidentally.
+// dump used to supply incidentally. It refuses a mutation on the way past, because `#fetch`
+// replays a request that never got a response and only a read is safe to replay twice.
 const gqlLabel = (graphqlQuery: string): string => {
-  const { operationName } = analyzeDocument(graphqlQuery);
+  const { operationName, isMutation } = analyzeDocument(graphqlQuery);
+  if (isMutation) {
+    throw new Error(
+      `${operationName ?? 'This document'} is a mutation, and every request this client sends is retried`,
+    );
+  }
   return operationName === undefined ? 'GQL' : `GQL (${operationName})`;
 };
 
@@ -314,8 +320,9 @@ export class GitLabApiClient {
   #isRetryable(error: unknown): boolean {
     // No status means no response to read one from: a reset socket, a refused connection, a DNS
     // failure and the request timeout all land here, and undici reports the first three with the
-    // bare message `fetch failed` and the reason on `cause.code`. Every request this client sends
-    // is a GET, which RFC 9110 §9.2.2 says may be repeated automatically.
+    // bare message `fetch failed` and the reason on `cause.code`. Replaying one is safe because
+    // every operation this client sends is a read, which RFC 9110 §9.2.2 permits repeating
+    // regardless of method — the GraphQL half rides on POST, so the method alone would not say so.
     if (!(error instanceof ApiRequestError) || error.status === undefined) {
       return true;
     }

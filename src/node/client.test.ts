@@ -441,10 +441,21 @@ describe('request labels', () => {
     expect(await labelFrom('{ __typename }')).toBe('Failed to fetch GQL after 1 attempts');
   });
 
+  // The document walk below only reaches `*_fetch.ts` and `queries/`, so this is what actually
+  // holds the invariant `#isRetryable` leans on: every GraphQL request passes through here.
+  it('refuses to send a mutation, which it would replay on a lost response', () => {
+    const client = clientWith(<T>(): Promise<T> => Promise.resolve({} as T));
+
+    expect(() => client.fetchGql('mutation RotateToken($id: ID!) { rotate(id: $id) { errors } }', {})).toThrow(
+      /RotateToken is a mutation/,
+    );
+  });
+
   // The fallback above is why an anonymous document costs a diagnostic rather than breaking a run,
   // which is how four of them went unnoticed.
-  it('has a name to report for every document the CLI can send, on either edition', async () => {
+  it('has a name to report for every document the CLI can send, and sends no mutation', async () => {
     const anonymous: string[] = [];
+    const mutations: string[] = [];
     let checked = 0;
 
     const isDocument = (value: unknown): value is string =>
@@ -469,8 +480,12 @@ describe('request labels', () => {
       for (const [name, value] of Object.entries(module)) {
         for (const document of documentsFrom(value)) {
           checked++;
-          if (analyzeDocument(document).operationName === undefined) {
+          const { operationName, isMutation } = analyzeDocument(document);
+          if (operationName === undefined) {
             anonymous.push(`${path} ${name}`);
+          }
+          if (isMutation) {
+            mutations.push(`${path} ${name}`);
           }
         }
       }
@@ -478,6 +493,10 @@ describe('request labels', () => {
 
     expect(checked).toBeGreaterThanOrEqual(EVERY_DOCUMENT_THE_CLI_CAN_SEND);
     expect(anonymous).toEqual([]);
+    // Retrying a lost response replays the operation, and `#isRetryable` retries anything that
+    // never got one. That is safe while every operation is a read, and the transport cannot say
+    // so on its own: the GraphQL half sends POST.
+    expect(mutations).toEqual([]);
   });
 });
 
