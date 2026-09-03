@@ -1,15 +1,29 @@
 <script setup lang="ts">
+import type { EChartsOption } from 'echarts';
+import { BarChart } from 'echarts/charts';
+import {
+  DataZoomComponent,
+  GridComponent,
+  LegendComponent,
+  ToolboxComponent,
+  TooltipComponent,
+} from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
 import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
-import VueApexCharts from 'vue3-apexcharts';
+import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CapabilityNotice from '../CapabilityNotice.vue';
+import { asAxisRows, axisTooltip } from '../charts';
 import CountUp from '../countup/countup.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import { languageMap, languageName } from '../utils';
+
+use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -95,93 +109,76 @@ const fileTypeStats = computed(() => {
     .sort((a, b) => b.count - a.count);
 });
 
-const fileTypeChartOptions = computed(() => ({
-  chart: {
-    type: 'bar' as const,
-    height: 350,
-    stacked: true,
-    toolbar: {
-      show: true,
-    },
-    zoom: {
-      enabled: true,
-    },
-    foreColor: darkModeStore.isDark ? '#e5e7eb' : '#1f2937',
+const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
+const axisLabelColor = computed(() => (darkModeStore.isDark ? '#d4d4d4' : '#404040'));
+
+const stackTotals = computed(() => fileTypeStats.value.slice(0, 10).map((stat) => stat.additions + stat.deletions));
+
+const fileTypeChartOption = computed<EChartsOption>(() => ({
+  color: ['#4ade80', '#f87171'],
+  textStyle: { color: foreColor.value },
+  toolbox: {
+    feature: { dataZoom: { xAxisIndex: 'none' }, restore: {}, saveAsImage: {} },
+    iconStyle: { borderColor: foreColor.value },
   },
-  plotOptions: {
-    bar: {
-      horizontal: true,
-      borderRadius: 4,
-      dataLabels: {
-        total: {
-          enabled: true,
-          style: {
-            fontSize: '13px',
-            fontWeight: 900,
-            color: darkModeStore.isDark ? '#ffffff' : '#000000',
-          },
-        },
-      },
-    },
-  },
-  stroke: {
-    width: 1,
-    colors: [darkModeStore.isDark ? '#262626' : '#fff'],
-  },
-  dataLabels: {
-    enabled: showDataLabels.value,
-    formatter: (val: number) => val.toLocaleString(),
-    style: {
-      colors: [darkModeStore.isDark ? '#ffffff' : '#000000'],
-    },
-  },
-  xaxis: {
-    categories: fileTypeStats.value.slice(0, 10).map((stat) => stat.language),
-    labels: {
-      formatter: (val: string | number) => Number(val).toLocaleString(),
-      style: {
-        colors: darkModeStore.isDark ? '#d4d4d4' : '#404040',
-      },
-    },
-  },
-  yaxis: {
-    title: {
-      text: undefined,
-    },
-    labels: {
-      style: {
-        colors: darkModeStore.isDark ? '#d4d4d4' : '#404040',
-      },
-    },
-  },
+  dataZoom: [{ type: 'inside', orient: 'vertical' }],
   tooltip: {
-    theme: darkModeStore.isDark ? 'dark' : 'light',
-    y: {
-      formatter: (val: number) => val.toLocaleString(),
-    },
+    trigger: 'axis',
+    axisPointer: { type: 'shadow' },
+    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    borderColor: 'transparent',
+    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    formatter: (params) => axisTooltip(asAxisRows(params), (value) => Number(value).toLocaleString()),
   },
-  fill: {
-    opacity: 1,
-    type: 'gradient',
-    gradient: {
-      shade: darkModeStore.isDark ? 'dark' : 'light',
-      type: 'horizontal',
-      shadeIntensity: 0.25,
-      gradientToColors: undefined,
-      inverseColors: true,
-      opacityFrom: 0.85,
-      opacityTo: 0.85,
-      stops: [50, 0, 100],
-    },
+  legend: { top: 0, left: 0, textStyle: { color: axisLabelColor.value } },
+  grid: { left: '3%', right: '6%', bottom: '3%', top: 40, containLabel: true },
+  xAxis: {
+    type: 'value',
+    axisLabel: { color: axisLabelColor.value, formatter: (val: number) => Number(val).toLocaleString() },
   },
-  legend: {
-    position: 'top' as const,
-    horizontalAlign: 'left' as const,
-    labels: {
-      colors: darkModeStore.isDark ? '#d4d4d4' : '#404040',
-    },
+  yAxis: {
+    type: 'category',
+    // echarts starts a category axis at the bottom; these are ranked, so the first is the top.
+    inverse: true,
+    data: fileTypeStats.value.slice(0, 10).map((stat) => stat.language),
+    axisLabel: { color: axisLabelColor.value },
   },
-  colors: ['#4ade80', '#f87171'],
+  series: [
+    ...fileTypeChartSeries.value.map((series) => ({
+      name: series.name,
+      type: 'bar' as const,
+      stack: 'lines',
+      itemStyle: { borderRadius: 4, borderWidth: 1, borderColor: darkModeStore.isDark ? '#262626' : '#fff' },
+      data: series.data,
+      label: {
+        show: showDataLabels.value,
+        color: darkModeStore.isDark ? '#ffffff' : '#000000',
+        formatter: ({ value }: { value: unknown }) => Number(value).toLocaleString(),
+      },
+    })),
+    // echarts labels a segment, never a stack, and this total is shown whether or not the
+    // per-segment labels are. It rides on an empty series at the end of the stack.
+    {
+      // Deliberately unnamed: the legend is built from series names, so this one stays out of it.
+      type: 'bar' as const,
+      stack: 'lines',
+      silent: true,
+      // The axis tooltip lists every series at that value, and this one would report itself as
+      // an unnamed zero.
+      tooltip: { show: false },
+      // Zero, so it adds no width; it exists only to carry the label at the end of the stack.
+      data: stackTotals.value.map(() => 0),
+      itemStyle: { color: 'transparent' },
+      label: {
+        show: true,
+        position: 'right',
+        fontSize: 13,
+        fontWeight: 900,
+        color: darkModeStore.isDark ? '#ffffff' : '#000000',
+        formatter: ({ dataIndex }: { dataIndex: number }) => stackTotals.value[dataIndex].toLocaleString(),
+      },
+    },
+  ],
 }));
 
 const fileTypeChartSeries = computed(() => [
@@ -235,7 +232,7 @@ const languageShare = computed(() => {
         <!-- Project Filter -->
         <select
           v-model="selectedProject"
-          class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+          class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] max-w-full sm:max-w-xs border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
         >
           <option v-for="option in projectOptions" :key="option" :value="option">
             {{ option === 'all' ? 'All Projects' : option }}
@@ -342,7 +339,9 @@ const languageShare = computed(() => {
           </div>
         </div>
 
-        <VueApexCharts type="bar" height="350" :options="fileTypeChartOptions" :series="fileTypeChartSeries" />
+        <div class="h-[350px]">
+          <VChart :option="fileTypeChartOption" autoresize class="w-full h-full" />
+        </div>
       </div>
 
       <!-- Collapsible File Type Details -->

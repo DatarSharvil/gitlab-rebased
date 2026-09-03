@@ -1,12 +1,28 @@
 <script setup lang="ts">
+import type { EChartsOption } from 'echarts';
+import { LineChart } from 'echarts/charts';
+import {
+  DataZoomComponent,
+  GridComponent,
+  LegendComponent,
+  ToolboxComponent,
+  TooltipComponent,
+} from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
 import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
-import VueApexCharts from 'vue3-apexcharts';
+import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
+import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
 import { useDarkModeStore } from '../stores/darkMode';
+
+use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
+
+type ChartValue = number | [string | number, number];
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -154,93 +170,89 @@ const processMilestoneData = (mrs: MergeRequest[]) => {
 const dailyData = computed(() => processDailyData(currentMRs.value.publicMergeRequests));
 const milestoneData = computed(() => processMilestoneData(currentMRs.value.publicMergeRequests));
 
-const baseChartOptions = computed(() => ({
-  chart: {
-    type: 'area' as const,
-    stacked: false,
-    background: 'transparent',
-    toolbar: {
-      show: true,
-      tools: {
-        download: false,
-        selection: true,
-        zoom: true,
-        zoomin: true,
-        zoomout: true,
-        pan: true,
-      },
-    },
-    foreColor: darkModeStore.isDark ? '#e5e7eb' : '#1f2937',
-  },
-  theme: {
-    mode: (darkModeStore.isDark ? 'dark' : 'light') as 'dark' | 'light',
-  },
-  colors: ['#4ade80', '#ef4444'],
-  fill: {
-    type: 'gradient',
-    gradient: {
-      opacityFrom: 0.6,
-      opacityTo: 0.1,
-    },
-  },
-  dataLabels: {
-    enabled: showDataLabels.value,
-    style: {
-      fontSize: '10px',
-      fontWeight: 'normal',
-    },
-  },
-  stroke: {
-    width: 2,
-    curve: 'smooth' as const,
-  },
-  yaxis: {
-    title: {
-      text: 'Lines of Code',
-    },
-    labels: {
-      formatter: (value: number) => String(Math.abs(value)),
-    },
-  },
+const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
+
+const areaSeries = (name: string, colour: string, data: ChartValue[]) =>
+  gradientAreaSeries({
+    name,
+    colour,
+    data,
+    fade: ['99', '1a'],
+    showLabel: showDataLabels.value,
+    labelColour: foreColor.value,
+    labelFormatter: ({ value }) => String(Math.abs(Array.isArray(value) ? Number(value[1]) : Number(value))),
+  });
+
+const baseChartOption = computed<EChartsOption>(() => ({
+  textStyle: { color: foreColor.value },
+  toolbox: { feature: { dataZoom: { yAxisIndex: 'none' }, restore: {} }, iconStyle: { borderColor: foreColor.value } },
+  dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
   tooltip: {
-    theme: darkModeStore.isDark ? 'dark' : 'light',
-    shared: true,
-    y: {
-      formatter: (value: number) => `${Math.abs(value)} lines`,
-    },
+    trigger: 'axis',
+    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    borderColor: 'transparent',
+    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    formatter: (params) =>
+      axisTooltip(
+        asAxisRows(params),
+        (value) => `${Math.abs(Array.isArray(value) ? Number(value[1]) : Number(value))} lines`,
+      ),
   },
-  legend: {
-    position: 'bottom' as const,
-    horizontalAlign: 'center' as const,
-    offsetY: 8,
-    itemMargin: {
-      horizontal: 12,
-    },
-  },
-}));
-
-const dailyChartOptions = computed<ApexCharts.ApexOptions>(() => ({
-  ...baseChartOptions.value,
-  xaxis: {
-    type: 'datetime',
-    title: {
-      text: 'Date',
-    },
+  legend: { bottom: 0, textStyle: { color: foreColor.value } },
+  yAxis: {
+    type: 'value',
+    name: 'Lines of Code',
+    nameLocation: 'middle' as const,
+    nameGap: 46,
+    axisLabel: { color: foreColor.value, formatter: (value: number) => String(Math.abs(value)) },
   },
 }));
 
-const milestoneChartOptions = computed<ApexCharts.ApexOptions>(() => ({
-  ...baseChartOptions.value,
-  xaxis: {
-    type: 'category',
-    title: {
-      text: 'Milestone',
-    },
-    labels: {
-      rotate: -45,
-      maxHeight: 100,
-    },
+const dailyChartOption = computed<EChartsOption>(() => ({
+  ...baseChartOption.value,
+  grid: { left: 56, right: '4%', bottom: 96, top: '8%', containLabel: true },
+  xAxis: {
+    type: 'time',
+    name: 'Date',
+    nameLocation: 'middle' as const,
+    nameGap: 28,
+    axisLabel: { color: foreColor.value },
   },
+  series: [
+    areaSeries(
+      'Additions',
+      '#4ade80',
+      dailyData.value.series[0].data.map((d) => [d.x, d.y] as ChartValue),
+    ),
+    areaSeries(
+      'Deletions',
+      '#ef4444',
+      dailyData.value.series[1].data.map((d) => [d.x, d.y] as ChartValue),
+    ),
+  ],
+}));
+
+const milestoneChartOption = computed<EChartsOption>(() => ({
+  ...baseChartOption.value,
+  grid: { left: 56, right: '4%', bottom: 110, top: '8%', containLabel: true },
+  xAxis: categoryAxis({
+    data: milestoneData.value.milestones,
+    name: 'Milestone',
+    rotate: true,
+    colour: foreColor.value,
+  }),
+  series: [
+    areaSeries(
+      'Additions',
+      '#4ade80',
+      milestoneData.value.series[0].data.map((d) => d.y),
+    ),
+    areaSeries(
+      'Deletions',
+      '#ef4444',
+      milestoneData.value.series[1].data.map((d) => d.y),
+    ),
+  ],
 }));
 
 const mrsWithoutMilestone = computed(() => currentMRs.value.publicMergeRequests.filter((mr) => !mr.milestone));
@@ -254,7 +266,7 @@ const mrsWithoutMilestone = computed(() => currentMRs.value.publicMergeRequests.
         <!-- Project Filter -->
         <select
           v-model="selectedProject"
-          class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+          class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] max-w-full sm:max-w-xs border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
         >
           <option v-for="option in projectOptions" :key="option" :value="option">
             {{ option === 'all' ? 'All Projects' : option }}
@@ -321,13 +333,8 @@ const mrsWithoutMilestone = computed(() => currentMRs.value.publicMergeRequests.
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <div class="h-[400px]">
-        <VueApexCharts
-          v-if="viewMode === 'daily'"
-          height="100%"
-          :options="dailyChartOptions"
-          :series="dailyData.series"
-        />
-        <VueApexCharts v-else height="100%" :options="milestoneChartOptions" :series="milestoneData.series" />
+        <VChart v-if="viewMode === 'daily'" :option="dailyChartOption" autoresize class="w-full h-full" />
+        <VChart v-else :option="milestoneChartOption" autoresize class="w-full h-full" />
       </div>
 
       <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-4">

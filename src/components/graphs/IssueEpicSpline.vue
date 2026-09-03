@@ -1,16 +1,29 @@
 <script setup lang="ts">
+import type { EChartsOption } from 'echarts';
+import { LineChart } from 'echarts/charts';
+import {
+  DataZoomComponent,
+  GridComponent,
+  LegendComponent,
+  ToolboxComponent,
+  TooltipComponent,
+} from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
 import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
-import VAC from 'vue3-apexcharts';
+import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { epicsSchema, publicEpicSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema, publicIssueSchema } from '../../node/issues/issue_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
+import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
 import IssueList from '../IssueList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 
-const VueApexCharts = VAC as typeof VAC;
+use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
+
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
 onMounted(() => {
@@ -228,75 +241,50 @@ const itemsWithoutMilestone = computed(() => {
   };
 });
 
-const monthlyChartOptions = computed(
-  () =>
-    ({
-      chart: {
-        type: 'area',
-        height: 350,
-        toolbar: {
-          show: true,
-        },
-        zoom: {
-          enabled: true,
-        },
-        foreColor: darkModeStore.isDark ? '#e5e7eb' : '#1f2937',
-      },
-      dataLabels: {
-        enabled: showDataLabels.value,
-        style: {
-          fontSize: '10px',
-          fontWeight: 'normal',
-        },
-      },
-      stroke: {
-        curve: 'smooth',
-        width: 2,
-      },
-      colors: ['#3B82F6', '#10B981'],
-      fill: {
-        type: 'gradient',
-        gradient: {
-          shadeIntensity: 1,
-          opacityFrom: 0.7,
-          opacityTo: 0.3,
-          stops: [0, 90, 100],
-        },
-      },
-      xaxis: {
-        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-        title: {
-          text: 'Month',
-        },
-      },
-      yaxis: {
-        title: {
-          text: metricMode.value === 'count' ? `Number of ${itemType.value}` : 'Comment Count',
-        },
-      },
-      tooltip: {
-        theme: darkModeStore.isDark ? 'dark' : 'light',
-        shared: true,
-        intersect: false,
-        y: {
-          formatter: (value: number) => {
-            if (metricMode.value === 'count') {
-              return value.toFixed(0);
-            }
-            return `${value.toLocaleString()} comments`;
-          },
-        },
-      },
-      legend: {
-        position: 'bottom',
-        horizontalAlign: 'center',
-        offsetY: 8,
-        itemMargin: {
-          horizontal: 12,
-        },
-      },
-    }) satisfies ApexCharts.ApexOptions,
-);
+const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
+
+// Keyed by name, not position: the assigned series is dropped when the run could not collect it,
+// and a colour taken by index would then hand its blue to the authored one.
+const seriesColours: Record<string, string> = { Assigned: '#3B82F6', Authored: '#10B981' };
+
+const areaSeries = (series: { name: string; data: number[] }[]) =>
+  series.map(({ name, data }) =>
+    gradientAreaSeries({
+      name,
+      colour: seriesColours[name],
+      data,
+      fade: ['b3', '4d'],
+      showLabel: showDataLabels.value,
+      labelColour: foreColor.value,
+    }),
+  );
+
+const baseChartOption = computed<EChartsOption>(() => ({
+  textStyle: { color: foreColor.value },
+  toolbox: {
+    feature: { dataZoom: { yAxisIndex: 'none' }, restore: {}, saveAsImage: {} },
+    iconStyle: { borderColor: foreColor.value },
+  },
+  dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
+  tooltip: {
+    trigger: 'axis',
+    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    borderColor: 'transparent',
+    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    formatter: (params) =>
+      axisTooltip(asAxisRows(params), (value) =>
+        metricMode.value === 'count' ? Number(value).toFixed(0) : `${Number(value).toLocaleString()} comments`,
+      ),
+  },
+  legend: { bottom: 0, textStyle: { color: foreColor.value } },
+  yAxis: {
+    type: 'value',
+    name: metricMode.value === 'count' ? `Number of ${itemType.value}` : 'Comment Count',
+    nameLocation: 'middle' as const,
+    nameGap: 48,
+    axisLabel: { color: foreColor.value },
+  },
+}));
 
 const truncateMilestone = (milestone: string) => {
   if (milestone.length > 10) {
@@ -305,42 +293,50 @@ const truncateMilestone = (milestone: string) => {
   return milestone;
 };
 
-const milestoneChartOptions = computed(() => ({
-  ...monthlyChartOptions.value,
-  xaxis: {
-    categories: Array.from(
+const monthlyChartOption = computed<EChartsOption>(() => ({
+  ...baseChartOption.value,
+  grid: { left: 58, right: '4%', bottom: 96, top: '8%', containLabel: true },
+  xAxis: categoryAxis({
+    data: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    name: 'Month',
+    rotate: false,
+    colour: foreColor.value,
+  }),
+  series: areaSeries(monthlySeriesData.value),
+}));
+
+const milestoneChartOption = computed<EChartsOption>(() => ({
+  ...baseChartOption.value,
+  grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
+  xAxis: categoryAxis({
+    data: Array.from(
       new Set([
         ...milestoneData.value.assigned.map(([m]) => truncateMilestone(m)),
         ...milestoneData.value.authored.map(([m]) => truncateMilestone(m)),
       ]),
     ),
-    title: {
-      text: 'Milestone',
-    },
-    labels: {
-      rotate: -45,
-      maxHeight: 100,
-    },
-  },
+    name: 'Milestone',
+    rotate: true,
+    colour: foreColor.value,
+  }),
+  series: areaSeries(milestoneSeriesData.value),
 }));
 
-const weightChartOptions = computed(() => ({
-  ...monthlyChartOptions.value,
-  xaxis: {
-    categories: Array.from(
+const weightChartOption = computed<EChartsOption>(() => ({
+  ...baseChartOption.value,
+  grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
+  xAxis: categoryAxis({
+    data: Array.from(
       new Set([
         ...weightData.value.assigned.map(([w]) => w.toString()),
         ...weightData.value.authored.map(([w]) => w.toString()),
       ]),
     ),
-    title: {
-      text: 'Weight',
-    },
-    labels: {
-      rotate: -45,
-      maxHeight: 100,
-    },
-  },
+    name: 'Weight',
+    rotate: true,
+    colour: foreColor.value,
+  }),
+  series: areaSeries(weightSeriesData.value),
 }));
 
 const monthlySeriesData = computed(() =>
@@ -561,21 +557,9 @@ const epicWithMostComments = computed(() => {
     <template v-else>
       <CapabilityNotice v-if="assignedSeriesMissing" capability="assignedEpics" layout="inline" class="mb-2" />
       <div class="h-[400px]">
-        <VueApexCharts
-          v-if="viewMode === 'monthly'"
-          type="area"
-          height="100%"
-          :options="monthlyChartOptions"
-          :series="monthlySeriesData"
-        />
-        <VueApexCharts
-          v-else-if="viewMode === 'milestone'"
-          type="area"
-          height="100%"
-          :options="milestoneChartOptions"
-          :series="milestoneSeriesData"
-        />
-        <VueApexCharts v-else type="area" height="100%" :options="weightChartOptions" :series="weightSeriesData" />
+        <VChart v-if="viewMode === 'monthly'" :option="monthlyChartOption" autoresize class="w-full h-full" />
+        <VChart v-else-if="viewMode === 'milestone'" :option="milestoneChartOption" autoresize class="w-full h-full" />
+        <VChart v-else :option="weightChartOption" autoresize class="w-full h-full" />
       </div>
     </template>
     <div v-if="!unavailable" class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 flex flex-col gap-2">

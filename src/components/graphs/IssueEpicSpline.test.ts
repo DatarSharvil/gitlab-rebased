@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'vue/compiler-sfc';
 
 const SOURCE = 'src/components/graphs/IssueEpicSpline.vue';
+const CHART_TAG = 'VChart';
 
 // `vue/compiler-sfc` re-exports the AST node kinds as types only, so the nodes are told apart by
 // shape rather than by an enum that is not there at runtime.
@@ -71,9 +72,9 @@ describe('IssueEpicSpline', () => {
   });
 
   it('draws the chart outside the notice, so withholding one series withholds no other', () => {
-    const charts = templateElements().filter((node) => node.tag === 'VueApexCharts');
+    const charts = templateElements().filter((node) => node.tag === CHART_TAG);
 
     expect(charts.length).toBeGreaterThan(0);
-    expect(descendants(assignedEpicsNotice()).filter((node) => node.tag === 'VueApexCharts')).toEqual([]);
+    expect(descendants(assignedEpicsNotice()).filter((node) => node.tag === CHART_TAG)).toEqual([]);
   });
 });

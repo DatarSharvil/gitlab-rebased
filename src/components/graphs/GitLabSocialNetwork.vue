@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import type { ApexOptions } from 'apexcharts';
+import type { EChartsOption } from 'echarts';
+import { BarChart } from 'echarts/charts';
+import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
 import { createPinia } from 'pinia';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import VueApexCharts from 'vue3-apexcharts';
+import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
@@ -10,10 +14,14 @@ import type { mergeRequestsSchema } from '../../node/merge_request/merge_request
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
+import { asAxisRows } from '../charts';
 import { useDarkModeStore } from '../stores/darkMode';
+import { html } from '../tooltip';
 import UserAvatar from '../UserAvatar.vue';
 import UserProfileTooltip from '../UserProfileTooltip.vue';
 import UserTitle from '../UserTitle.vue';
+
+use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -247,107 +255,78 @@ const chartStats = computed(() => {
 });
 
 // Bar chart options for top contributors
-const barChartOptions = computed(
-  () =>
-    ({
-      chart: {
-        type: 'bar',
-        height: 350,
-        toolbar: {
-          show: false,
-        },
-        background: 'transparent',
-        foreColor: darkModeStore.isDark ? '#94a3b8' : '#475569',
-      },
-      plotOptions: {
-        bar: {
-          horizontal: true,
-          borderRadius: 4,
-          distributed: true,
-          dataLabels: {
-            position: 'right',
-          },
-        },
-      },
-      dataLabels: {
-        enabled: showDataLabels.value,
-        textAnchor: 'start',
-        style: {
-          colors: [darkModeStore.isDark ? '#94a3b8' : '#475569'],
-          fontWeight: 'bold',
-        },
-        formatter: (val: number) => `​  ${val.toLocaleString()}`,
-      },
-      grid: {
-        borderColor: darkModeStore.isDark ? '#334155' : '#e2e8f0', // slate-700 for dark, slate-200 for light
-        strokeDashArray: 4,
-        xaxis: {
-          lines: {
-            show: true,
-          },
-        },
-        yaxis: {
-          lines: {
-            show: false,
-          },
-        },
-      },
-      xaxis: {
-        categories: chartStats.value.map((stat) => stat.username),
-        labels: {
-          style: {
-            colors: darkModeStore.isDark ? '#94a3b8' : '#475569',
-          },
-        },
-        axisBorder: {
-          show: false,
-        },
-        axisTicks: {
-          show: false,
-        },
-      },
-      yaxis: {
-        labels: {
-          style: {
-            colors: darkModeStore.isDark ? '#94a3b8' : '#475569',
-          },
-        },
-      },
-      colors: ['#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe'].reverse(),
-      title: {
-        text:
-          selectedActivity.value === 'reviews_received'
-            ? 'Top Reviewers of Your MRs'
-            : selectedActivity.value === 'reviews_given'
-              ? 'Top Authors You Reviewed'
-              : 'Top 10 Commenters',
-        align: 'center',
-        style: {
-          fontSize: '18px',
-          color: darkModeStore.isDark ? '#94a3b8' : '#475569',
-        },
-      },
-      tooltip: {
-        theme: darkModeStore.isDark ? 'dark' : 'light',
-        y: {
-          formatter: (val: number) => val.toLocaleString(),
-        },
-      },
-    }) satisfies ApexOptions,
+const labelColor = computed(() => (darkModeStore.isDark ? '#94a3b8' : '#475569'));
+
+const seriesName = computed(() =>
+  selectedActivity.value === 'reviews_received'
+    ? 'Reviews Given'
+    : selectedActivity.value === 'reviews_given'
+      ? 'MRs Reviewed'
+      : 'Comments',
 );
 
-// Bar chart series data
-const barChartSeries = computed(() => [
-  {
-    name:
+const barPalette = ['#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe'].reverse();
+
+const barChartOption = computed<EChartsOption>(() => ({
+  textStyle: { color: labelColor.value },
+  title: {
+    text:
       selectedActivity.value === 'reviews_received'
-        ? 'Reviews Given'
+        ? 'Top Reviewers of Your MRs'
         : selectedActivity.value === 'reviews_given'
-          ? 'MRs Reviewed'
-          : 'Comments',
-    data: chartStats.value.map((stat) => stat.count),
+          ? 'Top Authors You Reviewed'
+          : 'Top 10 Commenters',
+    left: 'center',
+    textStyle: { fontSize: 18, color: labelColor.value },
   },
-]);
+  tooltip: {
+    trigger: 'axis',
+    axisPointer: { type: 'shadow' },
+    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    borderColor: 'transparent',
+    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    formatter: (params) => {
+      const rows = asAxisRows(params);
+      return html`${rows[0].axisValueLabel ?? ''}<br />${seriesName.value}: ${Number(rows[0].value).toLocaleString()}`;
+    },
+  },
+  grid: { left: '3%', right: '8%', bottom: '3%', top: 60, containLabel: true },
+  xAxis: {
+    type: 'value',
+    axisLabel: { color: labelColor.value },
+    axisLine: { show: false },
+    axisTick: { show: false },
+    splitLine: { lineStyle: { color: darkModeStore.isDark ? '#334155' : '#e2e8f0', type: 'dashed' } },
+  },
+  yAxis: {
+    type: 'category',
+    // echarts starts a category axis at the bottom; this is a leaderboard, so the first is the top.
+    inverse: true,
+    data: chartStats.value.map((stat) => stat.username),
+    axisLabel: { color: labelColor.value },
+    axisLine: { show: false },
+    axisTick: { show: false },
+    splitLine: { show: false },
+  },
+  series: [
+    {
+      name: seriesName.value,
+      type: 'bar' as const,
+      // `distributed` in apexcharts: one colour per bar rather than per series.
+      data: chartStats.value.map((stat, index) => ({
+        value: stat.count,
+        itemStyle: { color: barPalette[index % barPalette.length], borderRadius: 4 },
+      })),
+      label: {
+        show: showDataLabels.value,
+        position: 'right',
+        color: labelColor.value,
+        fontWeight: 'bold',
+        formatter: ({ value }: { value: unknown }) => `  ${Number(value).toLocaleString()}`,
+      },
+    },
+  ],
+}));
 
 // Add computed property for grouped interactions
 const groupedInteractions = computed(() => {
@@ -439,13 +418,9 @@ const groupedInteractions = computed(() => {
       <div class="overflow-x-auto mt-2">
         <div class="min-w-[300px] sm:min-w-[500px] lg:min-w-[600px] min-h-[200px] sm:min-h-[250px]">
           <CapabilityNotice v-if="epicsUnavailable" capability="epics" />
-          <VueApexCharts
-            v-else
-            type="bar"
-            :height="isMobile ? '350' : '400'"
-            :options="barChartOptions"
-            :series="barChartSeries"
-          />
+          <div v-else :class="isMobile ? 'h-[350px]' : 'h-[400px]'">
+            <VChart :option="barChartOption" autoresize class="w-full h-full" />
+          </div>
         </div>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mt-2">
