@@ -312,7 +312,7 @@ const barChartOption = computed<EChartsOption>(() => ({
     {
       name: seriesName.value,
       type: 'bar' as const,
-      // `distributed` in apexcharts: one colour per bar rather than per series.
+      // One colour per bar, so each datum carries its own rather than the series carrying one.
       data: chartStats.value.map((stat, index) => ({
         value: stat.count,
         itemStyle: { color: barPalette[index % barPalette.length], borderRadius: 4 },

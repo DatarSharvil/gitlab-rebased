@@ -120,8 +120,7 @@ const heatmapData = computed(() =>
 
     return uniqueProjects.value.map((project, projectIndex) => ({
       value: [projectIndex, userIndex, userStars.has(project) ? 1 : 0] as [number, number, number],
-      // Outlined per cell. apexcharts drew one stroke colour for every cell in the chart, so the
-      // current-user row could only be marked by adding a class to the rendered DOM.
+      // The visual map owns the fill, so the current-user row is marked by a border here.
       ...(userIndex === currentUserIndex.value
         ? { itemStyle: { borderColor: darkModeStore.isDark ? '#3b82f6' : '#60a5fa', borderWidth: 2 } }
         : {}),
@@ -149,8 +148,8 @@ const chartOption = computed<EChartsOption>(() => ({
       ${starred === 1 ? '⭐ Starred' : 'Not starred'}`;
     },
   },
-  // echarts throws "Heatmap must use with visualMap" without this; it also owns the cell fill, so
-  // a cell may only set its own border. The two pieces are apexcharts' colorScale ranges.
+  // echarts throws "Heatmap must use with visualMap" without this, and it owns the cell fill, so
+  // a cell may only set its own border.
   visualMap: {
     type: 'piecewise',
     orient: 'horizontal',

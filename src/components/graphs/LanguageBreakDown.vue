@@ -118,7 +118,7 @@ const fileTypeStats = computed(() => {
         <div class="flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
           <select
             v-model="selectedType"
-            class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
+            class="w-full sm:w-auto sm:max-w-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
           >
             <option value="authored">Authored MRs</option>
             <option value="reviewed">Reviewed MRs</option>
@@ -126,7 +126,7 @@ const fileTypeStats = computed(() => {
           </select>
           <select
             v-model="selectedProject"
-            class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
+            class="w-full sm:w-auto sm:max-w-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
           >
             <option value="all">All Projects</option>
             <option v-for="project in projectOptions" :key="project" :value="project">
