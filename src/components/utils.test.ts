@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { languageName, pluralize, projectLabel } from './utils';
+import { languageName, pluralize, projectLabels } from './utils';
 
 describe('pluralize', () => {
   it('drops the -s for exactly one', () => {
@@ -36,14 +36,15 @@ describe('languageName', () => {
   });
 });
 
-describe('projectLabel', () => {
+describe('projectLabels', () => {
   const canonical = 'gitlab-org/developer-relations/contributor-success/contributors-gitlab-com';
   const fork = `gitlab-community/${canonical}`;
 
   it('tells a community fork from the project it forked', () => {
-    expect(projectLabel(canonical)).toBe('gitlab-org/…/contributors-gitlab-com');
-    expect(projectLabel(fork)).toBe('gitlab-community/…/contributors-gitlab-com');
-    expect(projectLabel(canonical)).not.toBe(projectLabel(fork));
+    const labels = projectLabels([canonical, fork]);
+
+    expect(labels.get(canonical)).toBe('gitlab-org/…/contributors-gitlab-com');
+    expect(labels.get(fork)).toBe('gitlab-community/…/contributors-gitlab-com');
   });
 
   it.each([1, 2, 3, 4])('is what any trailing window of %i segments cannot do', (depth) => {
@@ -51,8 +52,38 @@ describe('projectLabel', () => {
     expect(trailing(canonical)).toBe(trailing(fork));
   });
 
-  it('leaves a two-segment path whole', () => {
-    expect(projectLabel('gitlab-org/gitlab')).toBe('gitlab-org/gitlab');
-    expect(projectLabel('acme-infra/metrics-collector')).toBe('acme-infra/metrics-collector');
+  it.each([
+    [['gitlab-org/gitlab', 'acme-infra/metrics-collector'], 'two segments'],
+    [['group-a/team-x/service', 'group-a/team-y/service'], 'three, where the middle is the only difference'],
+  ])('leaves %j whole — %s', (paths) => {
+    const labels = projectLabels(paths);
+
+    for (const path of paths) expect(labels.get(path)).toBe(path);
+  });
+
+  it('falls back to the full path when eliding would render two projects alike', () => {
+    const left = 'group-a/team-x/sub/service';
+    const right = 'group-a/team-y/sub/service';
+    const labels = projectLabels([left, right]);
+
+    expect(labels.get(left)).toBe(left);
+    expect(labels.get(right)).toBe(right);
+  });
+
+  it('elides the one that is unambiguous even when another in the list collides', () => {
+    const left = 'group-a/team-x/sub/service';
+    const right = 'group-a/team-y/sub/service';
+    const alone = 'group-b/team-z/sub/gateway';
+    const labels = projectLabels([left, right, alone]);
+
+    expect(labels.get(alone)).toBe('group-b/…/gateway');
+    expect(labels.get(left)).toBe(left);
+  });
+
+  it('never gives two projects the same label', () => {
+    const paths = [canonical, fork, 'group-a/team-x/sub/service', 'group-a/team-y/sub/service', 'group-a/service'];
+    const labels = projectLabels(paths);
+
+    expect(new Set(labels.values()).size).toBe(paths.length);
   });
 });

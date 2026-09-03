@@ -8,7 +8,7 @@ import { extensionOf } from '../../shared/fileExtension';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import UserTitle from '../UserTitle.vue';
-import { formatNumber, languageMap, languageName, projectLabel } from '../utils';
+import { formatNumber, languageMap, languageName, projectLabels } from '../utils';
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -66,7 +66,6 @@ const mergeRequests = computed(() => {
 
 const projectOptions = computed(() => {
   const options = new Set<string>();
-  options.add('all');
 
   for (const mr of currentStats.value.publicMergeRequests) {
     options.add(mr.projectFullPath);
@@ -74,6 +73,8 @@ const projectOptions = computed(() => {
 
   return Array.from(options).sort();
 });
+
+const labelFor = computed(() => projectLabels(projectOptions.value));
 
 const fileTypeStats = computed(() => {
   const stats = new Map<string, { count: number; additions: number; deletions: number }>();
@@ -130,7 +131,7 @@ const fileTypeStats = computed(() => {
           >
             <option value="all">All Projects</option>
             <option v-for="project in projectOptions" :key="project" :value="project">
-              {{ projectLabel(project) }}
+              {{ labelFor.get(project) }}
             </option>
           </select>
         </div>

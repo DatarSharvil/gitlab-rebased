@@ -13,7 +13,7 @@ import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import { html } from '../tooltip';
-import { formatNumber, projectLabel } from '../utils';
+import { formatNumber, projectLabels } from '../utils';
 
 use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComponent]);
 
@@ -68,6 +68,8 @@ const projects = computed(() => {
 
   return Array.from(projectSet).sort();
 });
+
+const labelFor = computed(() => projectLabels(projects.value));
 
 const mergeRequests = computed(() => {
   const stats = currentStats.value;
@@ -214,7 +216,7 @@ const rootDirectoryStats = computed(() => {
         >
           <option value="all">All Projects</option>
           <option v-for="project in projects" :key="project" :value="project">
-            {{ projectLabel(project) }}
+            {{ labelFor.get(project) }}
           </option>
         </select>
       </div>

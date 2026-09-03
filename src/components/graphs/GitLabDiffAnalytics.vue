@@ -22,7 +22,7 @@ import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, axisTooltip } from '../charts';
 import CountUp from '../countup/countup.vue';
 import { useDarkModeStore } from '../stores/darkMode';
-import { languageMap, languageName, projectLabel } from '../utils';
+import { languageMap, languageName, projectLabels } from '../utils';
 
 use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
@@ -75,6 +75,8 @@ const projectOptions = computed(() => {
 
   return Array.from(options).sort();
 });
+
+const labelFor = computed(() => projectLabels(projectOptions.value));
 
 const fileTypeStats = computed(() => {
   const stats = new Map<string, { count: number; additions: number; deletions: number }>();
@@ -235,7 +237,7 @@ const languageShare = computed(() => {
           class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] max-w-full sm:max-w-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
         >
           <option v-for="option in projectOptions" :key="option" :value="option">
-            {{ option === 'all' ? 'All Projects' : projectLabel(option) }}
+            {{ option === 'all' ? 'All Projects' : labelFor.get(option) }}
           </option>
         </select>
 
