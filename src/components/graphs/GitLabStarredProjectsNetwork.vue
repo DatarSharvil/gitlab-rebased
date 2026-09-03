@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import type { ApexOptions } from 'apexcharts';
+import type { EChartsOption } from 'echarts';
+import { HeatmapChart } from 'echarts/charts';
+import { GridComponent, TitleComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
 import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
-import VueApexCharts from 'vue3-apexcharts';
+import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import { useDarkModeStore } from '../stores/darkMode';
+import { html } from '../tooltip';
 import UserAvatar from '../UserAvatar.vue';
 import UserProfileTooltip from '../UserProfileTooltip.vue';
+
+use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -22,8 +29,6 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-
-const heatmap = ref<HTMLElement | null>(null);
 
 const tooltipState = ref({
   show: false,
@@ -104,124 +109,86 @@ const uniqueProjects = computed(() => {
   return Array.from(projects);
 });
 
-const heatmapData = computed(() => {
-  const data: { name: string; data: Array<{ x: string; y: number }> }[] = [];
-  const projects = uniqueProjects.value;
+const projectLabels = computed(() => uniqueProjects.value.map((project) => project.split('/').slice(-1)[0]));
 
-  for (const username of users.value) {
+const currentUserIndex = computed(() => users.value.indexOf(props.currentUser));
+
+const heatmapData = computed(() =>
+  users.value.flatMap((username, userIndex) => {
     const user = props.userDetails.users.find((u) => u.username === username);
     const userStars = new Set(user?.starredProjects.map((p) => p.fullPath) ?? []);
 
-    const series = {
-      name: username,
-      data: projects.map((project) => ({
-        x: project.split('/').slice(-1)[0],
-        y: userStars.has(project) ? 1 : 0,
-      })),
-    };
-
-    data.push(series);
-  }
-
-  return data;
-});
-
-const heatmapOptions = computed(
-  () =>
-    ({
-      chart: {
-        type: 'heatmap',
-        height: 450,
-        toolbar: { show: false },
-        background: 'transparent',
-        foreColor: darkModeStore.isDark ? '#94a3b8' : '#475569',
-        events: {
-          mounted: () => {
-            const userIndex = users.value.indexOf(props.currentUser);
-            // Scoped to this chart's own wrapper, not the document: other charts on the page
-            // also render .apexcharts-series, so a document-wide query marks the wrong row.
-            heatmap.value?.querySelectorAll('.apexcharts-series')[userIndex]?.classList.add('current-user-row');
-          },
-        },
-      },
-      dataLabels: {
-        enabled: false,
-      },
-      colors: ['#3b82f6'],
-      title: {
-        text: `${usersWithCommonStars.value.length} Users with Common Starred Projects`,
-        align: 'center',
-        style: {
-          fontSize: '18px',
-          color: darkModeStore.isDark ? '#94a3b8' : '#475569',
-        },
-      },
-      tooltip: {
-        theme: darkModeStore.isDark ? 'dark' : 'light',
-        y: {
-          formatter: (val: number) => (val === 1 ? '⭐ Starred' : 'Not starred'),
-        },
-      },
-      grid: {
-        padding: {
-          right: 20,
-        },
-      },
-      xaxis: {
-        labels: {
-          trim: true,
-          rotateAlways: true,
-          style: {
-            colors: darkModeStore.isDark ? '#94a3b8' : '#475569',
-          },
-        },
-      },
-      yaxis: {
-        labels: {
-          formatter: (val: number) => {
-            const value = String(val);
-            const userIndex = users.value.indexOf(props.currentUser);
-            const index = Math.floor(val);
-            return index === userIndex ? `👤 ${value}` : value;
-          },
-          style: {
-            colors: users.value.map((_, index) => {
-              const userIndex = users.value.indexOf(props.currentUser);
-              return index === userIndex
-                ? darkModeStore.isDark
-                  ? '#60a5fa'
-                  : '#2563eb'
-                : darkModeStore.isDark
-                  ? '#94a3b8'
-                  : '#475569';
-            }),
-          },
-        },
-      },
-      plotOptions: {
-        heatmap: {
-          radius: 2,
-          enableShades: false,
-          colorScale: {
-            ranges: [
-              {
-                from: 0,
-                to: 0,
-                color: darkModeStore.isDark ? '#1e293b' : '#f1f5f9',
-                name: 'Not starred',
-              },
-              {
-                from: 1,
-                to: 1,
-                color: '#3b82f6',
-                name: 'Starred',
-              },
-            ],
-          },
-        },
-      },
-    }) satisfies ApexOptions,
+    return uniqueProjects.value.map((project, projectIndex) => ({
+      value: [projectIndex, userIndex, userStars.has(project) ? 1 : 0] as [number, number, number],
+      // Outlined per cell. apexcharts drew one stroke colour for every cell in the chart, so the
+      // current-user row could only be marked by adding a class to the rendered DOM.
+      ...(userIndex === currentUserIndex.value
+        ? { itemStyle: { borderColor: darkModeStore.isDark ? '#3b82f6' : '#60a5fa', borderWidth: 2 } }
+        : {}),
+    }));
+  }),
 );
+
+const labelColor = computed(() => (darkModeStore.isDark ? '#94a3b8' : '#475569'));
+
+const chartOption = computed<EChartsOption>(() => ({
+  title: {
+    text: `${usersWithCommonStars.value.length} Users with Common Starred Projects`,
+    left: 'center',
+    textStyle: { fontSize: 18, color: labelColor.value },
+  },
+  tooltip: {
+    position: 'top',
+    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    borderColor: 'transparent',
+    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    formatter: (params) => {
+      const { value } = Array.isArray(params) ? params[0] : params;
+      const [project, user, starred] = value as [number, number, number];
+      return html`${users.value[user]} — ${projectLabels.value[project]}:
+      ${starred === 1 ? '⭐ Starred' : 'Not starred'}`;
+    },
+  },
+  // echarts throws "Heatmap must use with visualMap" without this; it also owns the cell fill, so
+  // a cell may only set its own border. The two pieces are apexcharts' colorScale ranges.
+  visualMap: {
+    type: 'piecewise',
+    orient: 'horizontal',
+    left: 'center',
+    bottom: 0,
+    textStyle: { color: labelColor.value },
+    pieces: [
+      { value: 0, label: 'Not starred', color: darkModeStore.isDark ? '#1e293b' : '#f1f5f9' },
+      { value: 1, label: 'Starred', color: '#3b82f6' },
+    ],
+  },
+  grid: { left: '3%', right: '5%', bottom: '18%', top: 60, containLabel: true },
+  xAxis: {
+    type: 'category',
+    data: projectLabels.value,
+    axisLabel: { rotate: 45, color: labelColor.value },
+    splitArea: { show: false },
+  },
+  yAxis: {
+    type: 'category',
+    data: users.value,
+    axisLabel: {
+      formatter: (username?: string | number) =>
+        username === props.currentUser ? `👤 ${username}` : String(username ?? ''),
+      color: (username?: string | number) =>
+        username === props.currentUser ? (darkModeStore.isDark ? '#60a5fa' : '#2563eb') : labelColor.value,
+    },
+    splitArea: { show: false },
+  },
+  series: [
+    {
+      type: 'heatmap',
+      data: heatmapData.value,
+      itemStyle: { borderRadius: 2 },
+      emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0, 0, 0, 0.3)' } },
+    },
+  ],
+}));
 
 const users = computed(() => [props.currentUser, ...usersWithCommonStars.value.slice(0, 9).map((u) => u.username)]);
 
@@ -238,8 +205,8 @@ const truncate = (text: string, maxLength: number) => {
       <div
         class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto"
       >
-        <div ref="heatmap">
-          <VueApexCharts type="heatmap" height="450" :options="heatmapOptions" :series="heatmapData" />
+        <div class="h-[450px]">
+          <VChart :option="chartOption" autoresize class="w-full h-full" />
         </div>
 
         <div class="-mt-5 px-2">
@@ -360,14 +327,3 @@ const truncate = (text: string, maxLength: number) => {
     />
   </div>
 </template>
-
-<style>
-.current-user-row rect {
-  stroke: #60a5fa;
-  stroke-width: 2;
-}
-
-.dark .current-user-row rect {
-  stroke: #3b82f6;
-}
-</style>
