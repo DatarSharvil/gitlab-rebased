@@ -6,7 +6,7 @@ import { ApiRequestError, GitLabApiClient, type GitLabTransport } from '../clien
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
 import { query as projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
 import { query as reviewedMRsQuery } from '../reviewed_merge_requests/reviewed_mrs_fetch';
-import { permissiveDependencies } from '../testing/etl_harness';
+import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import {
   CapabilityETLProcessor,
   EVERY_CAPABILITY,
@@ -160,10 +160,13 @@ describe('asking the token what it may read', () => {
   });
 
   // Guessing `false` drops four charts over one bad request; guessing `true` sends a query that
-  // fails the whole run. Neither is worth a server error.
+  // fails the whole run. Neither is worth a server error — and a 500 is retried to exhaustion
+  // first, so what throws here is a condition that survived five attempts.
   it.each([500, 404])('throws rather than guessing, on a %i', async (status) => {
-    await expect(probeAgainst(enterpriseEdition, restFailing(status))).rejects.toThrow(
-      'Failed to process run_capabilities',
+    await withoutRetryBackoff(() =>
+      expect(probeAgainst(enterpriseEdition, restFailing(status))).rejects.toThrow(
+        'Failed to process run_capabilities',
+      ),
     );
   });
 });
@@ -194,14 +197,16 @@ describe('a probe that could not reach the instance', () => {
   });
 
   it('throws rather than reporting the field absent, on a server error carrying no extensions', async () => {
-    await expect(
-      rejectsWith(
-        new ApiRequestError('GraphQL Error (Code: 500)', {
-          status: 500,
-          graphQLErrors: [{ message: 'Internal server error', extensions: {} }],
-        }),
-      ),
-    ).rejects.toThrow('Failed to process run_capabilities');
+    await withoutRetryBackoff(() =>
+      expect(
+        rejectsWith(
+          new ApiRequestError('GraphQL Error (Code: 500)', {
+            status: 500,
+            graphQLErrors: [{ message: 'Internal server error', extensions: {} }],
+          }),
+        ),
+      ).rejects.toThrow('Failed to process run_capabilities'),
+    );
   });
 });
 
