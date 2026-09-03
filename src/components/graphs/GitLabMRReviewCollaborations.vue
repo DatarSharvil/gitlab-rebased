@@ -1,14 +1,22 @@
 <script setup lang="ts">
+import type { EChartsOption } from 'echarts';
+import { BarChart } from 'echarts/charts';
+import { GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
 import { createPinia } from 'pinia';
 import { computed, onMounted, ref } from 'vue';
-import VueApexCharts from 'vue3-apexcharts';
+import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import MergeRequestList from '../MergeRequestList.vue';
 import { useDarkModeStore } from '../stores/darkMode';
+import { html } from '../tooltip';
 import UserTitle from '../UserTitle.vue';
 import { pluralize } from '../utils';
+
+use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -128,105 +136,64 @@ const chartSeries = computed(() => {
   }));
 });
 
-const chartOptions = computed(() => ({
-  chart: {
-    type: 'bar' as const,
-    height: 350,
-    stacked: true,
-    toolbar: {
-      show: false,
-    },
-    background: 'transparent',
-    foreColor: darkModeStore.isDark ? '#94a3b8' : '#475569',
-    events: {
-      dataPointSelection: (
-        _event: unknown,
-        _chartContext: unknown,
-        config: { seriesIndex: number; dataPointIndex: number },
-      ) => {
-        const projectName = projectCollaborationStats.value[config.dataPointIndex].projectFullPath;
-        selectedProject.value = selectedProject.value === projectName ? null : projectName;
-      },
-    },
-  },
-  plotOptions: {
-    bar: {
-      horizontal: false,
-      borderRadius: 4,
-      columnWidth: '70%',
-    },
-  },
-  dataLabels: {
-    enabled: showDataLabels.value,
-    formatter: (val: number) => Math.round(val),
-  },
-  xaxis: {
-    categories: projectCollaborationStats.value.map((p) => p.projectName),
-    labels: {
-      style: {
-        colors: darkModeStore.isDark ? '#94a3b8' : '#475569',
-      },
-      rotate: -45,
-      trim: true,
-      maxHeight: 100,
-    },
-    title: {
-      text: 'Projects',
-      style: {
-        color: darkModeStore.isDark ? '#94a3b8' : '#475569',
-      },
-    },
-  },
-  yaxis: {
-    labels: {
-      style: {
-        colors: darkModeStore.isDark ? '#94a3b8' : '#475569',
-      },
-      formatter: (val: number) => String(Math.round(val)),
-    },
-    title: {
-      text: 'Number of Merge Requests',
-      style: {
-        color: darkModeStore.isDark ? '#94a3b8' : '#475569',
-      },
-    },
-  },
+const selectProject = ({ dataIndex }: { dataIndex?: number }) => {
+  if (dataIndex === undefined) return;
+  const projectName = projectCollaborationStats.value[dataIndex].projectFullPath;
+  selectedProject.value = selectedProject.value === projectName ? null : projectName;
+};
+
+const labelColor = computed(() => (darkModeStore.isDark ? '#94a3b8' : '#475569'));
+
+const chartOption = computed<EChartsOption>(() => ({
+  color: ['#22c55e', '#eab308', '#ec4899', '#8b5cf6', '#f97316', '#06b6d4', '#ef4444', '#14b8a6', '#d946ef', '#f43f5e'],
+  textStyle: { color: labelColor.value },
   title: {
     text: 'Number of Collaborators per Reviewed MR by Project',
-    align: 'center' as const,
-    style: {
-      fontSize: '18px',
-      color: darkModeStore.isDark ? '#94a3b8' : '#475569',
-    },
+    left: 'center',
+    textStyle: { fontSize: 18, color: labelColor.value },
   },
   tooltip: {
-    theme: darkModeStore.isDark ? 'dark' : 'light',
-    y: {
-      formatter: (val: number) => `${Math.round(val)} MRs`,
+    trigger: 'item',
+    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    borderColor: 'transparent',
+    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    formatter: (params) => {
+      const { name, seriesName, value } = Array.isArray(params) ? params[0] : params;
+      return html`${name ?? ''}<br />${seriesName ?? ''}: ${Math.round(Number(value))} MRs`;
     },
   },
-  fill: {
-    opacity: 1,
+  legend: { bottom: 0, textStyle: { color: labelColor.value } },
+  grid: { left: 60, right: '4%', bottom: 96, top: 56, containLabel: true },
+  xAxis: {
+    type: 'category',
+    data: projectCollaborationStats.value.map((p) => p.projectName),
+    name: 'Projects',
+    nameLocation: 'middle',
+    nameGap: 78,
+    // `containLabel` grows the grid to fit the labels, and a full project name rotated 45° is
+    // taller than the chart, so without a cap the plot area collapses to nothing.
+    axisLabel: { rotate: 45, color: labelColor.value, width: 110, overflow: 'truncate' },
   },
-  legend: {
-    position: 'bottom' as const,
-    horizontalAlign: 'center' as const,
-    labels: {
-      colors: darkModeStore.isDark ? '#94a3b8' : '#475569',
+  yAxis: {
+    type: 'value',
+    name: 'Number of Merge Requests',
+    nameLocation: 'middle',
+    nameGap: 44,
+    axisLabel: { color: labelColor.value, formatter: (val: number) => String(Math.round(val)) },
+  },
+  series: chartSeries.value.map((series) => ({
+    name: series.name,
+    type: 'bar',
+    stack: 'collaborators',
+    barMaxWidth: '70%',
+    itemStyle: { borderRadius: 4 },
+    data: series.data,
+    label: {
+      show: showDataLabels.value,
+      color: labelColor.value,
+      formatter: ({ value }) => String(Math.round(Number(value))),
     },
-  },
-  colors: [
-    '#22c55e',
-    '#eab308',
-    '#ec4899',
-    '#8b5cf6',
-    '#f97316',
-    '#06b6d4',
-    '#ef4444',
-    '#14b8a6',
-    '#d946ef',
-    '#f43f5e',
-  ],
+  })),
 }));
 
 const totalStats = computed(() => {
@@ -339,8 +306,8 @@ const groupedMergeRequests = computed(() => {
         {{ descriptionText }}
       </p>
 
-      <div class="min-h-[200px]">
-        <VueApexCharts type="bar" height="400" :options="chartOptions" :series="chartSeries" />
+      <div class="h-[400px]">
+        <VChart :option="chartOption" autoresize class="w-full h-full" @click="selectProject" />
       </div>
     </div>
 

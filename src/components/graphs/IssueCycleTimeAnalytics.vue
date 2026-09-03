@@ -1,7 +1,18 @@
 <script setup lang="ts">
+import type { EChartsOption } from 'echarts';
+import { LineChart, ScatterChart } from 'echarts/charts';
+import {
+  DataZoomComponent,
+  GridComponent,
+  LegendComponent,
+  ToolboxComponent,
+  TooltipComponent,
+} from 'echarts/components';
+import { use } from 'echarts/core';
+import { CanvasRenderer } from 'echarts/renderers';
 import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
-import VAC from 'vue3-apexcharts';
+import { computed, onMounted, ref, useTemplateRef } from 'vue';
+import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
@@ -11,7 +22,19 @@ import { useDarkModeStore } from '../stores/darkMode';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
 import UserTitle from '../UserTitle.vue';
 
-const VueApexCharts = VAC as typeof VAC;
+use([
+  CanvasRenderer,
+  ScatterChart,
+  LineChart,
+  TooltipComponent,
+  GridComponent,
+  LegendComponent,
+  DataZoomComponent,
+  ToolboxComponent,
+]);
+
+type ChartPointParams = { seriesIndex: number; dataIndex: number; event: { offsetX: number; offsetY: number } };
+
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
 onMounted(() => {
@@ -157,64 +180,74 @@ type SelectedItem = SelectedIndividualItem | SelectedAverageItem;
 
 const selectedItem = ref<SelectedItem | null>(null);
 
-const chartOptions = computed(() => ({
-  chart: {
-    type: 'scatter' as const,
-    height: 350,
-    toolbar: {
-      show: true,
+const chart = useTemplateRef('chart');
+
+// A click on the line itself carries no index, so resolve the nearest point from where it landed.
+// The two series are built from the same array, so one index addresses both.
+const indexFromPixel = (event?: { offsetX: number; offsetY: number }) => {
+  if (!event || !chart.value) return undefined;
+  const [time] = chart.value.convertFromPixel({ seriesIndex: 0 }, [event.offsetX, event.offsetY]);
+  const points = processedData.value.individual;
+  if (!points.length) return undefined;
+  return points.reduce(
+    (nearest, point, index) =>
+      Math.abs(point.date.getTime() - time) < Math.abs(points[nearest].date.getTime() - time) ? index : nearest,
+    0,
+  );
+};
+
+const selectPoint = ({ seriesIndex, dataIndex, event }: Partial<ChartPointParams>) => {
+  if (seriesIndex === undefined) return;
+  // A click on the line reports no index at all; treat any non-index the same way.
+  if (dataIndex === undefined || dataIndex < 0) dataIndex = indexFromPixel(event);
+  if (dataIndex === undefined) return;
+
+  if (seriesIndex === 0) {
+    selectedItem.value = {
+      type: 'individual',
+      data: processedData.value.individual[dataIndex],
+      seriesIndex,
+      dataPointIndex: dataIndex,
+    };
+    return;
+  }
+
+  const averagePoint = processedData.value.movingAverage[dataIndex];
+  selectedItem.value = {
+    type: 'average',
+    data: {
+      date: averagePoint.date,
+      average: averagePoint.cycleTime,
+      items: averagePoint.items,
     },
-    zoom: {
-      enabled: true,
+    seriesIndex,
+    dataPointIndex: dataIndex,
+  };
+};
+
+const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
+
+const chartOption = computed<EChartsOption>(() => ({
+  color: ['#3B82F6', '#10B981'],
+  textStyle: { color: foreColor.value },
+  toolbox: {
+    feature: {
+      dataZoom: { yAxisIndex: 'none' },
+      restore: {},
+      saveAsImage: {},
     },
-    foreColor: darkModeStore.isDark ? '#e5e7eb' : '#1f2937',
-    events: {
-      click: (_: MouseEvent | TouchEvent, __: unknown, config: { seriesIndex: number; dataPointIndex: number }) => {
-        if (config.seriesIndex >= 0 && config.dataPointIndex >= 0) {
-          if (config.seriesIndex === 0) {
-            selectedItem.value = {
-              type: 'individual',
-              data: processedData.value.individual[config.dataPointIndex],
-              seriesIndex: config.seriesIndex,
-              dataPointIndex: config.dataPointIndex,
-            };
-          } else {
-            const averagePoint = processedData.value.movingAverage[config.dataPointIndex];
-            selectedItem.value = {
-              type: 'average',
-              data: {
-                date: averagePoint.date,
-                average: averagePoint.cycleTime,
-                items: averagePoint.items,
-              },
-              seriesIndex: config.seriesIndex,
-              dataPointIndex: config.dataPointIndex,
-            };
-          }
-        }
-      },
-    },
+    iconStyle: { borderColor: foreColor.value },
   },
-  dataLabels: {
-    enabled: showDataLabels.value,
-  },
-  colors: ['#3B82F6', '#10B981'],
-  xaxis: {
-    type: 'datetime' as const,
-    title: {
-      text: 'Closed Date',
-    },
-  },
-  yaxis: {
-    title: {
-      text: `Cycle Time (${timeUnit.value})`,
-    },
-  },
+  dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 32 }],
   tooltip: {
-    theme: darkModeStore.isDark ? 'dark' : 'light',
-    custom: ({ seriesIndex, dataPointIndex }: { seriesIndex: number; dataPointIndex: number }) => {
+    trigger: 'item',
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    padding: 0,
+    formatter: (params) => {
+      const { seriesIndex, dataIndex } = Array.isArray(params) ? params[0] : params;
       if (seriesIndex === 0) {
-        const point = processedData.value.individual[dataPointIndex];
+        const point = processedData.value.individual[dataIndex];
         return cycleTimeTooltip({
           title: point.metadata.title,
           cycleTime: point.cycleTime,
@@ -223,40 +256,50 @@ const chartOptions = computed(() => ({
         });
       }
 
-      const point = processedData.value.movingAverage[dataPointIndex];
+      const point = processedData.value.movingAverage[dataIndex];
       return averageCycleTimeTooltip({
         average: point.cycleTime,
         timeUnit: timeUnit.value,
         isDark: darkModeStore.isDark,
       });
     },
-    shared: false,
-    intersect: true,
   },
-  legend: {
-    position: 'bottom' as const,
-    horizontalAlign: 'center' as const,
+  legend: { bottom: 0, textStyle: { color: foreColor.value } },
+  grid: { left: 50, right: '4%', bottom: '20%', top: '8%', containLabel: true },
+  xAxis: {
+    type: 'time',
+    name: 'Closed Date',
+    nameLocation: 'middle',
+    nameGap: 28,
+    axisLabel: { color: foreColor.value },
   },
+  yAxis: {
+    type: 'value',
+    name: `Cycle Time (${timeUnit.value})`,
+    nameLocation: 'middle',
+    nameGap: 40,
+    axisLabel: { color: foreColor.value },
+  },
+  series: [
+    {
+      name: 'Individual Items',
+      type: 'scatter',
+      z: 3,
+      data: processedData.value.individual.map((item) => [item.date.getTime(), Number(item.cycleTime.toFixed(1))]),
+      label: { show: showDataLabels.value, position: 'top', color: foreColor.value },
+    },
+    {
+      name: '7-day Moving Average',
+      type: 'line',
+      showSymbol: false,
+      // Not `triggerLineEvent`, which is the same switch under the name echarts deprecated;
+      // without one of them the line has no symbols to hit-test and a click on it raises nothing.
+      triggerEvent: 'line',
+      data: processedData.value.movingAverage.map((item) => [item.date.getTime(), Number(item.cycleTime.toFixed(1))]),
+      label: { show: showDataLabels.value, position: 'top', color: foreColor.value },
+    },
+  ],
 }));
-
-const seriesData = computed(() => [
-  {
-    name: 'Individual Items',
-    type: 'scatter',
-    data: processedData.value.individual.map((item) => ({
-      x: item.date.getTime(),
-      y: Number(item.cycleTime.toFixed(1)),
-    })),
-  },
-  {
-    name: '7-day Moving Average',
-    type: 'line',
-    data: processedData.value.movingAverage.map((item) => ({
-      x: item.date.getTime(),
-      y: Number(item.cycleTime.toFixed(1)),
-    })),
-  },
-]);
 
 const longestCycleTime = computed(() => {
   return processedData.value.individual.reduce((max, item) => Math.max(max, item.cycleTime), 0);
@@ -350,7 +393,7 @@ const shortestCycleTimeItem = computed(() => {
 
     <CapabilityNotice v-if="epicsUnavailable" capability="epics" class="h-[400px]" />
     <div v-else class="h-[400px]">
-      <VueApexCharts height="100%" :options="chartOptions" :series="seriesData" />
+      <VChart ref="chart" :option="chartOption" autoresize class="w-full h-full" @click="selectPoint" />
     </div>
 
     <!-- Selected Item Details -->
