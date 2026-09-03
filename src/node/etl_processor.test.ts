@@ -3,12 +3,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { GitLabApiClient } from './client';
+import { ApiRequestError, GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
 import { ETLProcessor } from './etl_processor';
 import { GroupInfoClient } from './groups/group_info_client';
 import { errorChain, Logger } from './logger';
 import { ProjectInfoClient } from './projects/project_info_client';
+import { withoutRetryBackoff } from './testing/etl_harness';
 
 class SilentLogger extends Logger {
   override info(): void {}
@@ -76,7 +77,11 @@ describe('a processor whose fetch fails part-way through', () => {
       gql: <T>(): Promise<T> => {
         calls++;
         if (calls > options.failAfter) {
-          return Promise.reject(new Error('Request timed out. Please try a smaller set of records.'));
+          // What GitLab's GraphQL controller answers for a statement timeout, which is retried to
+          // exhaustion — so this is a transient failure that outlasted every attempt, not a refusal.
+          return Promise.reject(
+            new ApiRequestError('Request timed out. Please try a smaller set of records.', { status: 503 }),
+          );
         }
         return Promise.resolve(`record-${calls}` as T);
       },
@@ -105,22 +110,28 @@ describe('a processor whose fetch fails part-way through', () => {
   });
 
   it('rejects rather than returning what it managed to collect', async () => {
-    await expect(build({ failAfter: RESOLVE_BEFORE_FAILING }).process(undefined)).rejects.toThrow();
+    await withoutRetryBackoff(() =>
+      expect(build({ failAfter: RESOLVE_BEFORE_FAILING }).process(undefined)).rejects.toThrow(),
+    );
   });
 
   it('names the processor that failed, and chains to what the server said', async () => {
-    const error = await build({ failAfter: RESOLVE_BEFORE_FAILING })
-      .process(undefined)
-      .catch((thrown: unknown) => thrown);
+    const error = await withoutRetryBackoff(() =>
+      build({ failAfter: RESOLVE_BEFORE_FAILING })
+        .process(undefined)
+        .catch((thrown: unknown) => thrown),
+    );
 
     expect(errorChain(error).join('\n')).toMatch(/Failed to process counted_records/);
     expect(errorChain(error).join('\n')).toMatch(/Request timed out/);
   });
 
   it('writes no output file, so a later build cannot read a short dataset as a complete one', async () => {
-    await build({ failAfter: RESOLVE_BEFORE_FAILING })
-      .process(undefined)
-      .catch(() => undefined);
+    await withoutRetryBackoff(() =>
+      build({ failAfter: RESOLVE_BEFORE_FAILING })
+        .process(undefined)
+        .catch(() => undefined),
+    );
 
     expect(await readdir(outputPath)).toEqual([]);
   });

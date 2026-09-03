@@ -107,6 +107,15 @@ export const responseStatus = (error: unknown): number | undefined => {
   return cause instanceof ApiRequestError ? cause.status : undefined;
 };
 
+/**
+ * The whole 5xx range, because GitLab reports one condition under two codes: a statement timeout
+ * is `503` from `graphql_controller.rb` and a bare `500` from Grape's catch-all, so a list holding
+ * `502`/`503`/`504` and not `500` retried half of it. The range also covers whatever a proxy in
+ * front of a self-managed instance emits, which no list can enumerate. `501` is the exception —
+ * RFC 9110 §15.6.2 makes it the one 5xx a server states is permanent.
+ */
+const statusIsRetryable = (status: number): boolean => status === 429 || (status >= 500 && status !== 501);
+
 const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
   const gqlClient = new GraphQLClient(`${instanceUrl}/api/graphql`, {
     headers: {
@@ -177,9 +186,15 @@ class Semaphore {
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 // Names the failing request out of our own query text, which is the diagnostic the response
-// dump used to supply incidentally.
+// dump used to supply incidentally. It refuses a mutation on the way past, because `#fetch`
+// replays a request that never got a response and only a read is safe to replay twice.
 const gqlLabel = (graphqlQuery: string): string => {
-  const { operationName } = analyzeDocument(graphqlQuery);
+  const { operationName, isMutation } = analyzeDocument(graphqlQuery);
+  if (isMutation) {
+    throw new Error(
+      `${operationName ?? 'This document'} is a mutation, and every request this client sends is retried`,
+    );
+  }
   return operationName === undefined ? 'GQL' : `GQL (${operationName})`;
 };
 
@@ -198,16 +213,15 @@ export class GitLabApiClient {
   static readonly MAX_DELAY_MS = 30000;
   static readonly MAX_PAGES = 1000;
 
-  static readonly RETRYABLE_STATUSES = [429, 502, 503, 504];
-  static readonly RETRYABLE_MESSAGES = ['timeout', 'connection', 'network', 'terminated', 'abort', '502', '503', '504'];
-
   constructor(token: string, instanceUrl: string, logger: Logger, transport?: GitLabTransport) {
     this.#logger = logger;
     this.#transport = transport ?? httpTransport(token, instanceUrl);
     this.#semaphore = new Semaphore(GitLabApiClient.CONCURRENCY);
   }
 
-  fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
+  // `async` so that the refusal in `gqlLabel` rejects rather than throwing past the return type,
+  // which is the one place this method could raise before a promise existed.
+  async fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
     return this.#fetch(gqlLabel(graphqlQuery), (signal) => this.#transport.gql<T>(graphqlQuery, variables, signal));
   }
 
@@ -302,32 +316,19 @@ export class GitLabApiClient {
   }
 
   #isRateLimitError(error: unknown): boolean {
-    if (error instanceof ApiRequestError && error.status === 429) {
-      return true;
-    }
-    if (error instanceof Error) {
-      const message = error.message.toLowerCase();
-      return (
-        message.includes('too many requests') ||
-        message.includes('rate limit') ||
-        message.includes('429') ||
-        message.includes('quota exceeded')
-      );
-    }
-    return false;
+    return error instanceof ApiRequestError && error.status === 429;
   }
 
   #isRetryable(error: unknown): boolean {
-    const status = error instanceof ApiRequestError ? error.status : undefined;
-    if (status !== undefined && GitLabApiClient.RETRYABLE_STATUSES.includes(status)) {
+    // No status means no response to read one from: a reset socket, a refused connection, a DNS
+    // failure and the request timeout all land here, and undici reports the first three with the
+    // bare message `fetch failed` and the reason on `cause.code`. Replaying one is safe because
+    // every operation this client sends is a read, which RFC 9110 §9.2.2 permits repeating
+    // regardless of method — the GraphQL half rides on POST, so the method alone would not say so.
+    if (!(error instanceof ApiRequestError) || error.status === undefined) {
       return true;
     }
-    if (error instanceof Error) {
-      const message = error.message.toLowerCase();
-      const messageMatch = GitLabApiClient.RETRYABLE_MESSAGES.some((term) => message.includes(term));
-      return messageMatch || this.#isRateLimitError(error);
-    }
-    return false;
+    return statusIsRetryable(error.status);
   }
 
   #retryDelay(error: unknown, attempt: number): number {

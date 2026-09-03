@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from './capabilities/capabilities_etl';
 import { ApiRequestError, type Connection, GitLabApiClient, type GitLabTransport, withResponseStatus } from './client';
 import { errorChain, Logger } from './logger';
-import { collectStrings } from './testing/etl_harness';
+import { collectStrings, withoutRetryBackoff } from './testing/etl_harness';
 
 class SilentLogger extends Logger {
   override info(): void {}
@@ -340,6 +340,85 @@ describe('retry classification', () => {
     expect(await attemptsFor(partialResolutionResponse('Newest twenty issues'))).toBe(1);
     expect(await attemptsFor(partialResolutionResponse('Fix the network timeout in the runner'))).toBe(1);
   });
+
+  const attemptsRejecting = (error: unknown): Promise<number> =>
+    withoutRetryBackoff(async () => {
+      let attempts = 0;
+      const client = clientWith(() => {
+        attempts++;
+        return Promise.reject(error);
+      });
+
+      await expect(client.fetchGql('query Probe { __typename }', {})).rejects.toThrow(/after \d+ attempts/);
+      return attempts;
+    });
+
+  const statusError = (status: number): ApiRequestError =>
+    new ApiRequestError(`Failed to fetch REST API: ${status}`, { status });
+
+  // gitlab.com answers a plain GET with a 500 often enough to have killed two runs in ten minutes,
+  // and it is the same statement timeout the GraphQL half of the instance reports as a 503. 520-524
+  // is what a proxy in front of a self-managed instance emits for the same class.
+  it.each([429, 500, 502, 503, 504, 520, 524])('spends every attempt on a %i', async (status) => {
+    expect(await attemptsRejecting(statusError(status))).toBe(GitLabApiClient.MAX_ATTEMPTS);
+  });
+
+  // A refusal is an answer, so repeating the question cannot change it. 501 is the one 5xx here:
+  // RFC 9110 makes it heuristically cacheable, which is the spec saying the condition is permanent.
+  it.each([200, 401, 403, 404, 422, 501])('gives up after one attempt on a %i', async (status) => {
+    expect(await attemptsRejecting(statusError(status))).toBe(1);
+  });
+
+  // Measured against Node's fetch: a reset socket, a refused connection and a DNS failure all
+  // arrive as the bare message `fetch failed`, with the reason only on `cause.code`. Classifying
+  // on the message read every one of them as terminal and lost the whole run to a dropped socket.
+  const transportFailure = (code: string): TypeError =>
+    Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error(code), { code }) });
+
+  it.each([
+    ['a reset socket', transportFailure('ECONNRESET')],
+    ['a refused connection', transportFailure('ECONNREFUSED')],
+    ['a DNS failure', transportFailure('ENOTFOUND')],
+    ['a socket the peer closed', transportFailure('UND_ERR_SOCKET')],
+    [
+      'the request timeout',
+      Object.assign(new Error('The operation was aborted due to timeout'), {
+        name: 'TimeoutError',
+      }),
+    ],
+  ])('spends every attempt on %s', async (_case, error) => {
+    expect(await attemptsRejecting(error)).toBe(GitLabApiClient.MAX_ATTEMPTS);
+  });
+
+  // The rate-limit delay is observable only as the moment the next attempt happens. Jitter adds up
+  // to a second, so the step below clears the base delay outright and falls well short of five.
+  const attemptsWithin = async (error: unknown, elapsedMs: number): Promise<number> => {
+    vi.useFakeTimers();
+    try {
+      let attempts = 0;
+      const client = clientWith(() => {
+        attempts++;
+        return Promise.reject(error);
+      });
+
+      const running = client.fetchGql('query Probe { __typename }', {}).catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(elapsedMs);
+      const withinWindow = attempts;
+
+      await vi.advanceTimersByTimeAsync(GitLabApiClient.MAX_DELAY_MS * GitLabApiClient.MAX_ATTEMPTS);
+      await running;
+      return withinWindow;
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  it('waits five times as long before retrying the status that means slow down', async () => {
+    const step = GitLabApiClient.BASE_DELAY_MS * 2;
+
+    expect(await attemptsWithin(statusError(500), step)).toBe(2);
+    expect(await attemptsWithin(statusError(429), step)).toBe(1);
+  });
 });
 
 describe('request labels', () => {
@@ -362,10 +441,24 @@ describe('request labels', () => {
     expect(await labelFrom('{ __typename }')).toBe('Failed to fetch GQL after 1 attempts');
   });
 
+  // The document walk below only reaches `*_fetch.ts` and `queries/`, so this is what actually
+  // holds the invariant `#isRetryable` leans on: every GraphQL request passes through here.
+  it('refuses to send a mutation, which it would replay on a lost response', async () => {
+    const client = clientWith(<T>(): Promise<T> => Promise.resolve({} as T));
+
+    // Rejecting rather than throwing past the `Promise<T>` return type is the point, so the call
+    // is made once, on its own line: a synchronous throw fails the test here, before the await.
+    const sending = client.fetchGql('mutation RotateToken($id: ID!) { rotate(id: $id) { errors } }', {});
+
+    expect(sending).toBeInstanceOf(Promise);
+    await expect(sending).rejects.toThrow(/RotateToken is a mutation/);
+  });
+
   // The fallback above is why an anonymous document costs a diagnostic rather than breaking a run,
   // which is how four of them went unnoticed.
-  it('has a name to report for every document the CLI can send, on either edition', async () => {
+  it('has a name to report for every document the CLI can send, and sends no mutation', async () => {
     const anonymous: string[] = [];
+    const mutations: string[] = [];
     let checked = 0;
 
     const isDocument = (value: unknown): value is string =>
@@ -390,8 +483,12 @@ describe('request labels', () => {
       for (const [name, value] of Object.entries(module)) {
         for (const document of documentsFrom(value)) {
           checked++;
-          if (analyzeDocument(document).operationName === undefined) {
+          const { operationName, isMutation } = analyzeDocument(document);
+          if (operationName === undefined) {
             anonymous.push(`${path} ${name}`);
+          }
+          if (isMutation) {
+            mutations.push(`${path} ${name}`);
           }
         }
       }
@@ -399,6 +496,10 @@ describe('request labels', () => {
 
     expect(checked).toBeGreaterThanOrEqual(EVERY_DOCUMENT_THE_CLI_CAN_SEND);
     expect(anonymous).toEqual([]);
+    // Retrying a lost response replays the operation, and `#isRetryable` retries anything that
+    // never got one. That is safe while every operation is a read, and the transport cannot say
+    // so on its own: the GraphQL half sends POST.
+    expect(mutations).toEqual([]);
   });
 });
 
@@ -442,6 +543,22 @@ describe('the client the CLI actually builds', () => {
     expect(errorChain(error)).toEqual([
       'Failed to fetch GQL (IssuesAsAuthor) after 1 attempts',
       "  caused by: The resource that you are attempting to access does not exist or you don't have permission to perform this action",
+    ]);
+  });
+
+  // The transport failures above are fabricated, so one case comes from undici instead: nothing
+  // listens on port 1, and what it throws is the bare `fetch failed` that carries no status and
+  // names its reason only on `cause.code`.
+  it('retries a connection it could not make, which undici reports with no status at all', async () => {
+    const client = new GitLabApiClient('glpat-notarealtoken', 'http://127.0.0.1:1', new SilentLogger());
+
+    const error = await withoutRetryBackoff(() =>
+      client.fetchRest('http://127.0.0.1:1/api/v4/user').catch((caught: unknown) => caught),
+    );
+
+    expect(errorChain(error).slice(0, 2)).toEqual([
+      `Failed to fetch REST API after ${GitLabApiClient.MAX_ATTEMPTS} attempts`,
+      '  caused by: fetch failed',
     ]);
   });
 });

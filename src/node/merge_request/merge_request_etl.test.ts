@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import { GitLabApiClient } from '../client';
+import { ApiRequestError, GitLabApiClient } from '../client';
 import { errorChain } from '../logger';
 import { PRIVATE_MILESTONE } from '../redaction';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
@@ -414,7 +414,7 @@ const extractWith = (sizes: number[], failOn?: string) => {
         return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
       }
       if (failOn !== undefined && query === failOn) {
-        return Promise.reject(new Error('403 Forbidden'));
+        return Promise.reject(new ApiRequestError('403 Forbidden', { status: 403 }));
       }
       return Promise.resolve({
         project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection } },

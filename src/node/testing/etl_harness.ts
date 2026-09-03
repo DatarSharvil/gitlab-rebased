@@ -68,6 +68,24 @@ export const permissiveDependencies = (overrides: Partial<ETLConfig> = {}): ETLD
   };
 };
 
+/**
+ * Runs `work` with the retry backoff stepped over rather than waited out — five attempts of real
+ * delay is fifteen seconds, past vitest's timeout. Each retry schedules its timer only once the
+ * one before it fires, so the advance is a loop rather than a single jump.
+ */
+export const withoutRetryBackoff = async <T>(work: () => Promise<T>): Promise<T> => {
+  vi.useFakeTimers();
+  try {
+    const running = work();
+    for (let attempt = 0; attempt < GitLabApiClient.MAX_ATTEMPTS; attempt++) {
+      await vi.advanceTimersByTimeAsync(GitLabApiClient.MAX_DELAY_MS + GitLabApiClient.BASE_DELAY_MS);
+    }
+    return await running;
+  } finally {
+    vi.useRealTimers();
+  }
+};
+
 export const collectStrings = (value: unknown): string[] => {
   if (typeof value === 'string') {
     return [value];
