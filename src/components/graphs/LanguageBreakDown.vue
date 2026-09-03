@@ -4,10 +4,11 @@ import { computed, onMounted, onUnmounted, ref } from 'vue';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { extensionOf } from '../../shared/fileExtension';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkModeStore } from '../stores/darkMode';
 import UserTitle from '../UserTitle.vue';
-import { formatNumber, languageMap, languageName } from '../utils';
+import { formatNumber, languageMap, languageName, projectLabels } from '../utils';
 
 const pinia = createPinia();
 const darkModeStore = useDarkModeStore(pinia);
@@ -65,7 +66,6 @@ const mergeRequests = computed(() => {
 
 const projectOptions = computed(() => {
   const options = new Set<string>();
-  options.add('all');
 
   for (const mr of currentStats.value.publicMergeRequests) {
     options.add(mr.projectFullPath);
@@ -74,23 +74,24 @@ const projectOptions = computed(() => {
   return Array.from(options).sort();
 });
 
+const labelFor = computed(() => projectLabels(projectOptions.value));
+
 const fileTypeStats = computed(() => {
   const stats = new Map<string, { count: number; additions: number; deletions: number }>();
 
   for (const mr of mergeRequests.value) {
     if (mr.private) continue;
     for (const fileType of mr.fileTypeCounts) {
-      const ext = fileType.extension || '_no extension';
-      const current = stats.get(ext) ?? {
+      const current = stats.get(fileType.extension) ?? {
         count: 0,
         additions: 0,
         deletions: 0,
       };
-      stats.set(ext, current);
+      stats.set(fileType.extension, current);
       current.count += fileType.count;
 
       for (const diff of mr.diffStats) {
-        if (diff.path.endsWith(ext)) {
+        if (extensionOf(diff.path) === fileType.extension) {
           current.additions += diff.additions;
           current.deletions += diff.deletions;
         }
@@ -126,11 +127,11 @@ const fileTypeStats = computed(() => {
           </select>
           <select
             v-model="selectedProject"
-            class="w-full sm:w-auto sm:max-w-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
+            class="w-full sm:w-auto sm:max-w-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
           >
             <option value="all">All Projects</option>
             <option v-for="project in projectOptions" :key="project" :value="project">
-              {{ project }}
+              {{ labelFor.get(project) }}
             </option>
           </select>
         </div>

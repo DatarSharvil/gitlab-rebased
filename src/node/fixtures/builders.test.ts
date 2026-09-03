@@ -42,6 +42,16 @@ describe('buildFixtures', () => {
     expect(issues.publicIssues.filter((issue) => issue.hasEpic).length).toBeGreaterThan(0);
   });
 
+  it('generates files both with and without an extension, because the charts bucket them differently', () => {
+    const { authored_merge_requests } = aFixtureBundle();
+    const extensions = authored_merge_requests.publicMergeRequests.flatMap((mr) =>
+      mr.fileTypeCounts.map((fileType) => fileType.extension),
+    );
+
+    expect(extensions.filter((extension) => extension === '').length).toBeGreaterThan(0);
+    expect(extensions.filter((extension) => extension !== '').length).toBeGreaterThan(0);
+  });
+
   // The record is what the site reads to decide whether a zero is a zero. A bundle whose record
   // says the instance has no epics, carrying epics, would render the notice over real data.
   it('withholds every gated field from a bundle whose record says the instance cannot answer', () => {
