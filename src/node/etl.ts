@@ -58,7 +58,8 @@ export class GitLabETL {
         client: this.client,
         logger: new Logger('[Groups]'),
         config: this.config,
-        saveToDisk: true,
+        // The epics processor takes this off the chain, not off disk, and nothing else reads it.
+        saveToDisk: false,
         projectInfoClient,
         groupInfoClient,
       }),
