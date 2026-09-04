@@ -347,7 +347,7 @@ describe('MergeRequestETLProcessor.transform', () => {
             project: { fullPath: 'open-group/open-project' },
             duration: 60,
             coverage: 90,
-            jobs: { nodes: [{ duration: 30, status: 'SUCCESS' }] },
+            jobs: { nodes: [{ duration: 30, status: 'success' }] },
           },
         ],
       },

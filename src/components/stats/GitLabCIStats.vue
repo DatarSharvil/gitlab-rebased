@@ -89,7 +89,7 @@ const ciStats = computed(() => {
     {} as Record<string, number>,
   );
 
-  const successRate = jobStatusCounts.SUCCESS ? ((jobStatusCounts.SUCCESS / totalJobs) * 100).toFixed(1) : '0';
+  const successRate = jobStatusCounts.success ? ((jobStatusCounts.success / totalJobs) * 100).toFixed(1) : '0';
 
   // Estimate CO2 emissions using numbers from:
   // 1. https://www.green-coding.io/case-studies/carbon-cost-of-testing-pipelines/
@@ -259,17 +259,19 @@ const formatDuration = (seconds: number): string => {
               :key="status"
               class="flex items-center justify-between"
             >
-              <span class="text-sm text-neutral-700 dark:text-neutral-300">{{ status }}</span>
+              <span class="text-sm text-neutral-700 dark:text-neutral-300">{{
+                status.charAt(0).toUpperCase() + status.slice(1)
+              }}</span>
               <div class="flex items-center gap-2">
                 <div class="w-32 bg-neutral-200 dark:bg-neutral-600 rounded-full h-2">
                   <div
                     class="h-2 rounded-full"
                     :class="{
-                      'bg-green-500': status === 'SUCCESS',
-                      'bg-red-500': status === 'FAILED',
-                      'bg-yellow-500': status === 'SKIPPED',
-                      'bg-blue-500': status === 'MANUAL',
-                      'bg-neutral-500': status === 'CANCELED',
+                      'bg-green-500': status === 'success',
+                      'bg-red-500': status === 'failed',
+                      'bg-yellow-500': status === 'skipped',
+                      'bg-blue-500': status === 'manual',
+                      'bg-neutral-500': status === 'canceled',
                     }"
                     :style="`width: ${(count / ciStats.totalJobs) * 100}%`"
                   ></div>

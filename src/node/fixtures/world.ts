@@ -60,7 +60,8 @@ const SOURCE_DIRECTORIES = [
 // The empty one is a `Gemfile`, and it is the bucket the charts attribute lines to least like the rest.
 const FILE_EXTENSIONS = ['.ts', '.vue', '.astro', '.rb', '.md', '.yml', '.css', '.json', ''];
 
-const JOB_STATUSES = ['SUCCESS', 'FAILED', 'CANCELED', 'SKIPPED'];
+// Lowercase because the jobs arrive over REST, which is not the uppercase `CiJobStatus` enum.
+const JOB_STATUSES = ['success', 'failed', 'canceled', 'skipped'];
 
 const LABELS = ['backend', 'frontend', 'bug', 'feature', 'documentation', 'security', 'tech debt', 'ux'];
 
