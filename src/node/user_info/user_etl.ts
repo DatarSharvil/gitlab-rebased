@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { formatAvatarUrl } from '../../shared/handleAvatarUrl';
+import { instanceAvatarUrl } from '../../shared/handleAvatarUrl';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import { ETLProcessor } from '../etl_processor';
 import { type GitLabUserDetails, query } from '../user_info/user_fetch';
@@ -8,7 +8,7 @@ export const userInfoSchema = z
   .object({
     username: z.string(),
     name: z.string(),
-    avatarUrl: z.string(),
+    avatarUrl: z.string().nullable(),
     webUrl: httpUrlSchema,
     joinedAt: z.string(),
     bio: z.string(),
@@ -34,7 +34,7 @@ export class UserETLProcessor extends ETLProcessor<GitLabUserDetails, z.infer<ty
     return {
       username: data.user.username,
       name: data.user.name,
-      avatarUrl: formatAvatarUrl(data.user.avatarUrl, this.config.instanceUrl) ?? '',
+      avatarUrl: instanceAvatarUrl(data.user.avatarUrl, this.config.instanceUrl),
       webUrl: data.user.webUrl,
       joinedAt: data.user.createdAt,
       bio: data.user.bio,

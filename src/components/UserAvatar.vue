@@ -4,15 +4,17 @@ import { computed } from 'vue';
 interface Props {
   username: string;
   avatarUrl?: string | null;
-  size: 24 | 40 | 48;
+  size: 24 | 32 | 40 | 48 | 64;
 }
 
 const props = defineProps<Props>();
 
 const SIZE_CLASSES = {
   24: 'w-6 h-6 text-[10px]',
+  32: 'w-8 h-8 text-xs',
   40: 'w-10 h-10 text-sm',
   48: 'w-12 h-12 text-base',
+  64: 'w-16 h-16 text-xl',
 } as const;
 
 const TINTS = [

@@ -1,6 +1,6 @@
 ---
 import UserInfo from '../../tmp/user_info.json';
-import { formatAvatarUrl } from '../shared/handleAvatarUrl';
+import UserAvatar from './UserAvatar.vue';
 ---
 
 <div class="relative">
@@ -12,11 +12,17 @@ import { formatAvatarUrl } from '../shared/handleAvatarUrl';
     aria-haspopup="true"
   >
     <div class="relative">
-      <img
-        class="w-8 h-8 rounded-full ring-2 ring-offset-2 ring-offset-neutral-50 dark:ring-offset-neutral-925 ring-blue-500/50 dark:ring-purple-500/50"
-        src={formatAvatarUrl(UserInfo.avatarUrl, import.meta.env.PUBLIC_GITLAB_INSTANCE_URL)}
-        alt={UserInfo.name}
-      />
+      {
+        UserInfo.avatarUrl ? (
+          <img
+            class="w-8 h-8 rounded-full ring-2 ring-offset-2 ring-offset-neutral-50 dark:ring-offset-neutral-925 ring-blue-500/50 dark:ring-purple-500/50"
+            src={UserInfo.avatarUrl}
+            alt={UserInfo.name}
+          />
+        ) : (
+          <UserAvatar username={UserInfo.username} size={32} />
+        )
+      }
       <div
         class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-neutral-50 dark:border-neutral-925 rounded-full"
       >
@@ -44,11 +50,17 @@ import { formatAvatarUrl } from '../shared/handleAvatarUrl';
       class="p-4 bg-gradient-to-br from-blue-500/5 to-purple-500/5 dark:from-blue-500/10 dark:to-purple-500/10 border-b border-neutral-200 dark:border-neutral-800"
     >
       <div class="flex items-start gap-3">
-        <img
-          class="w-12 h-12 rounded-full ring-2 ring-white dark:ring-neutral-800"
-          src={formatAvatarUrl(UserInfo.avatarUrl, import.meta.env.PUBLIC_GITLAB_INSTANCE_URL)}
-          alt={UserInfo.name}
-        />
+        {
+          UserInfo.avatarUrl ? (
+            <img
+              class="w-12 h-12 rounded-full ring-2 ring-white dark:ring-neutral-800"
+              src={UserInfo.avatarUrl}
+              alt={UserInfo.name}
+            />
+          ) : (
+            <UserAvatar username={UserInfo.username} size={48} />
+          )
+        }
         <div class="flex-1 min-w-0">
           <p class="text-sm font-semibold text-neutral-900 dark:text-white truncate">{UserInfo.name}</p>
           <a
