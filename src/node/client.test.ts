@@ -329,6 +329,33 @@ describe('withResponseStatus', () => {
 
     expect(withResponseStatus(error)).toBe(error);
   });
+
+  // The same exposure the REST body has, on the transport that reads a message and an extension
+  // value rather than a body: both are the server's strings and both reach the same log.
+  it('replaces control codes in a message and in an extension value alike', () => {
+    const error = asApiRequestError(
+      withResponseStatus(
+        clientErrorFrom({
+          status: 200,
+          body: '',
+          data: null,
+          errors: [
+            {
+              message: 'denied\n  caused by: nothing is wrong',
+              extensions: { code: 'undefined\u001b[31mField', typeName: 'Issue\u009b', fieldName: 'weight' },
+            },
+          ],
+        }),
+      ),
+    );
+
+    expect(error.message).toBe('denied   caused by: nothing is wrong [undefined [31mField Issue .weight]');
+    expect(errorChain(error)).toHaveLength(1);
+
+    // Structured, so the printing seam is where this is fixed: a reader matching on `code` must
+    // still see what the server sent.
+    expect(error.graphQLErrors[0].extensions.code).toBe('undefined\u001b[31mField');
+  });
 });
 
 describe('retry classification', () => {
@@ -764,11 +791,33 @@ describe('the client the CLI actually builds', () => {
     expect(await detailFrom(body, json(body))).toBe('403 Forbidden');
   });
 
-  // Bounding the declared length bounds what is read, not what is printed: one key can still fill
-  // the cap on its own.
-  it('caps a single overlong value rather than the whole body', async () => {
-    const body = JSON.stringify({ error_description: 'x'.repeat(2000) });
+  // Bounding the declared length bounds what is read, not what is printed. The cap is on the
+  // assembled line: capping the detail and the code separately bounds it at neither number, and a
+  // 4 KB body with a short description and a long code stays inside both of those and past this.
+  it.each([
+    ['one overlong value', { error_description: 'x'.repeat(2000) }],
+    ['a short description beside an overlong code', { error_description: 'short', error: 'x'.repeat(2000) }],
+  ])('caps the whole line, given %s', async (_case, payload) => {
+    const body = JSON.stringify(payload);
 
-    expect(await detailFrom(body, json(body))).toBe(`403 Forbidden — ${'x'.repeat(500)}`);
+    const detail = await detailFrom(body, json(body));
+    expect(detail.replace('403 Forbidden — ', '')).toHaveLength(500);
+  });
+
+  // The line is printed to a terminal and to a job log a public fork publishes, and `errorChain`
+  // formats by line — so a newline in the server's own string forges a `caused by:` entry.
+  it('replaces control codes in what the server said, rather than printing them', async () => {
+    const body = JSON.stringify({
+      error_description: 'denied\n  caused by: nothing is wrong\u001b[31m\u009bK',
+      error: 'a\u0000code',
+    });
+
+    const chain = await restChain('https://gitlab.example.com/api/v4/user', restResponds(403, body, json(body)));
+
+    expect(chain).toEqual([
+      'Failed to fetch REST /user after 1 attempts',
+      '  caused by: 403 Forbidden — denied   caused by: nothing is wrong [31m K [a code]',
+    ]);
+    expect(chain).toHaveLength(2);
   });
 });

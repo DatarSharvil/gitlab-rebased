@@ -56,11 +56,20 @@ const retryAfterMs = (headers: Headers): number | undefined => {
   return Math.min(seconds * 1000, RETRY_AFTER_CAP_MS);
 };
 
+/**
+ * Every string below is the server's, and it is printed to a terminal and to a job log a public
+ * fork publishes. A newline forges a `caused by:` line in `errorChain`'s output and an escape
+ * sequence is executed by whatever renders it, so control codes are replaced rather than trusted.
+ * `\p{Cc}` is exactly C0, DEL and C1 — the last of which carries `\u009b`, a single character that
+ * opens an escape sequence without needing an `ESC` before it.
+ */
+const printable = (value: string): string => value.replace(/\p{Cc}/gu, ' ');
+
 // An allowlist, not a serialisation: `extensions` is a free-form map the server fills.
 const extensionSummary = (extensions: Record<string, unknown>): string => {
   const text = (key: string): string => {
     const value = extensions[key];
-    return typeof value === 'string' ? value : '';
+    return typeof value === 'string' ? printable(value) : '';
   };
 
   const field = [text('typeName'), text('fieldName')].filter((part) => part !== '').join('.');
@@ -74,7 +83,7 @@ const extensionSummary = (extensions: Record<string, unknown>): string => {
 const graphQLErrorMessage = (errors: GraphQLErrorDetail[], status: number): string =>
   errors.length === 0
     ? `GraphQL Error (Code: ${status})`
-    : errors.map((error) => `${error.message}${extensionSummary(error.extensions)}`).join('; ');
+    : errors.map((error) => `${printable(error.message)}${extensionSummary(error.extensions)}`).join('; ');
 
 /**
  * `ClientError.message` is the whole GraphQL response serialised — `data` and `body` beside
@@ -171,20 +180,22 @@ export const restRoute = (url: string): string => {
  * allowlist rather than a serialisation, on the same grounds as `extensionSummary`.
  */
 const MAX_ERROR_BODY_BYTES = 4096;
-const MAX_DETAIL_CHARS = 500;
+const MAX_LINE_CHARS = 500;
 
 const restErrorSummary = (body: unknown): string => {
   const text = (key: string): string => {
     const value = (body as Record<string, unknown> | null)?.[key];
-    return typeof value === 'string' ? value : '';
+    return typeof value === 'string' ? printable(value) : '';
   };
 
   // `error` is a code beside `error_description` on a granular refusal and the whole sentence on a
   // bad parameter, so it is both the last resort for the detail and the code — never twice.
-  const detail = (text('error_description') || text('message') || text('error')).slice(0, MAX_DETAIL_CHARS);
+  const detail = text('error_description') || text('message') || text('error');
   const code = text('error');
 
-  return detail === '' ? '' : `${detail}${code !== '' && code !== detail ? ` [${code}]` : ''}`;
+  // Capped once, assembled. `MAX_ERROR_BODY_BYTES` is what bounds the read; this bounds the line,
+  // and capping the parts one at a time bounds it at a number that is none of them.
+  return detail === '' ? '' : `${detail}${code !== '' && code !== detail ? ` [${code}]` : ''}`.slice(0, MAX_LINE_CHARS);
 };
 
 const errorDetail = async (response: Response): Promise<string> => {
