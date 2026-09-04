@@ -1,9 +1,16 @@
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { analyzeDocument, ClientError, type GraphQLResponse } from 'graphql-request';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from './capabilities/capabilities_etl';
-import { ApiRequestError, type Connection, GitLabApiClient, type GitLabTransport, withResponseStatus } from './client';
+import {
+  ApiRequestError,
+  type Connection,
+  GitLabApiClient,
+  type GitLabTransport,
+  restRoute,
+  withResponseStatus,
+} from './client';
 import { errorChain, Logger } from './logger';
 import { collectStrings, withoutRetryBackoff } from './testing/etl_harness';
 
@@ -503,6 +510,96 @@ describe('request labels', () => {
   });
 });
 
+describe('restRoute', () => {
+  it.each([
+    ['https://gitlab.com/api/v4/user', 'REST /user'],
+    ['https://gitlab.com/api/v4/personal_access_tokens/self', 'REST /personal_access_tokens/self'],
+    ['https://gitlab.com/api/v4/groups/gitlab-org%2Fcharts', 'REST /groups/:group'],
+    ['https://gitlab.com/api/v4/projects/gitlab-org%2Fgitlab', 'REST /projects/:project'],
+    [
+      'https://gitlab.com/api/v4/projects/7/pipelines/42/jobs?per_page=100&page=1',
+      'REST /projects/:project/pipelines/:pipeline/jobs',
+    ],
+    ['https://gitlab.com/api/v4/projects/7/issues/3/links', 'REST /projects/:project/issues/:issue/links'],
+    [
+      'https://gitlab.com/api/v4/projects/7/merge_requests/3/related_issues',
+      'REST /projects/:project/merge_requests/:mergeRequest/related_issues',
+    ],
+  ])('names %s', (url, route) => {
+    expect(restRoute(url)).toBe(route);
+  });
+
+  // A self-managed instance is served from a subpath often enough that assuming the version prefix
+  // sits at the root would report `REST` for every request such a fork makes.
+  it('finds the version prefix under an instance subpath', () => {
+    expect(restRoute('https://example.com/gitlab/api/v4/groups/eng')).toBe('REST /groups/:group');
+  });
+
+  // The property that makes this safe to print: a template matches whole, so a path segment is
+  // only ever echoed where the template that matched declares a literal.
+  it.each([
+    ['a group named like a route word', 'https://gitlab.com/api/v4/groups/self', 'REST /groups/:group'],
+    ['a project path', 'https://gitlab.com/api/v4/projects/closed-group%2Fclosed-project', 'REST /projects/:project'],
+  ])('withholds %s', (_case, url, route) => {
+    expect(restRoute(url)).toBe(route);
+    expect(restRoute(url)).not.toContain('self/');
+    expect(restRoute(url)).not.toContain('closed');
+  });
+
+  it.each([
+    ['a route no template covers', 'https://gitlab.com/api/v4/projects/7/releases'],
+    ['a URL outside the API', 'https://gitlab.com/gitlab-org/gitlab/-/issues/1'],
+    ['a string that is not a URL', 'not a url'],
+  ])('falls back to the bare label for %s, rather than guessing', (_case, url) => {
+    expect(restRoute(url)).toBe('REST');
+  });
+
+  // The GraphQL half asserts the same property by walking every document. `_fetch`/`queries` hold
+  // no REST URL, so this walks the source instead: a template literal is the only way one is built.
+  // Newline-free, because a backticked word in a prose comment is otherwise a template literal and
+  // two of them either side of a mention of the path match the whole comment between.
+  const REST_URL = /`([^`\n]*\/api\/v4\/[^`\n]*)`/g;
+
+  const sourcePaths = (dir = 'src/node'): string[] =>
+    readdirSync(dir).flatMap((entry) => {
+      const path = join(dir, entry);
+      if (statSync(path).isDirectory()) {
+        return sourcePaths(path);
+      }
+      return path.endsWith('.ts') && !path.endsWith('.test.ts') ? [path] : [];
+    });
+
+  // A floor rather than an equality, so adding a URL does not fail this and hiding one does.
+  const EVERY_URL_THE_CLI_CAN_BUILD = 7;
+
+  it('has a template for every REST URL the CLI builds', () => {
+    const unnamed: string[] = [];
+    let checked = 0;
+
+    for (const path of sourcePaths()) {
+      for (const [, literal] of readFileSync(path, 'utf8').matchAll(REST_URL)) {
+        // A URL this CLI builds opens with the instance it is pointed at, which is what separates
+        // one from a message that happens to quote a path.
+        if (!literal.startsWith('${')) {
+          continue;
+        }
+
+        // An interpolation is a value, and a value never decides which template matches.
+        const built = literal.replace(/\$\{[^}]*\}/g, '1');
+        const url = `https://gitlab.example.com${built.slice(built.indexOf('/api/v4/')).split('?')[0]}`;
+
+        checked++;
+        if (restRoute(url) === 'REST') {
+          unnamed.push(`${path} ${literal}`);
+        }
+      }
+    }
+
+    expect(checked).toBeGreaterThanOrEqual(EVERY_URL_THE_CLI_CAN_BUILD);
+    expect(unnamed).toEqual([]);
+  });
+});
+
 describe('the client the CLI actually builds', () => {
   const gitlabResponds = (response: CapturedResponse) =>
     vi.fn(() =>
@@ -557,8 +654,121 @@ describe('the client the CLI actually builds', () => {
     );
 
     expect(errorChain(error).slice(0, 2)).toEqual([
-      `Failed to fetch REST API after ${GitLabApiClient.MAX_ATTEMPTS} attempts`,
+      `Failed to fetch REST /user after ${GitLabApiClient.MAX_ATTEMPTS} attempts`,
       '  caused by: fetch failed',
     ]);
+  });
+
+  const restResponds = (status: number, body: string, headers: Record<string, string>, statusText = 'Forbidden') =>
+    vi.fn(() => Promise.resolve(new Response(body, { status, statusText, headers })));
+
+  const restChain = async (url: string, respond: ReturnType<typeof restResponds>): Promise<string[]> => {
+    vi.stubGlobal('fetch', respond);
+    const client = new GitLabApiClient('glpat-notarealtoken', 'https://gitlab.example.com', new SilentLogger());
+    return errorChain(await client.fetchRest(url).catch((caught: unknown) => caught));
+  };
+
+  const json = (body: string): Record<string, string> => ({
+    'content-type': 'application/json',
+    'content-length': String(Buffer.byteLength(body)),
+  });
+
+  // A real refusal, verbatim: this is the one that ended an end-to-end run, and the cause was in
+  // the body of the very first response.
+  const GRANULAR_REFUSAL = JSON.stringify({
+    error: 'insufficient_granular_scope',
+    error_description:
+      'Access denied: This operation requires a fine-grained personal access token with the following project permissions: [Pipeline: Read].',
+  });
+
+  it('names the route and what the server said, without naming the project', async () => {
+    const chain = await restChain(
+      'https://gitlab.example.com/api/v4/projects/closed-group%2Fclosed-project/pipelines/2287102464/jobs?per_page=100&page=1',
+      restResponds(403, GRANULAR_REFUSAL, json(GRANULAR_REFUSAL)),
+    );
+
+    expect(chain).toEqual([
+      'Failed to fetch REST /projects/:project/pipelines/:pipeline/jobs after 1 attempts',
+      '  caused by: 403 Forbidden — Access denied: This operation requires a fine-grained personal access token with the following project permissions: [Pipeline: Read]. [insufficient_granular_scope]',
+    ]);
+
+    for (const line of chain) {
+      expect(line).not.toContain('closed-group');
+      expect(line).not.toContain('closed-project');
+      expect(line).not.toContain('2287102464');
+    }
+  });
+
+  const detailFrom = async (body: string, headers: Record<string, string>, statusText?: string): Promise<string> => {
+    const chain = await restChain(
+      'https://gitlab.example.com/api/v4/user',
+      restResponds(403, body, headers, statusText),
+    );
+    return chain[1].replace('  caused by: ', '');
+  };
+
+  // HTTP/2 carries no reason phrase, so the status alone is a shape production really produces.
+  it('says the status on its own when the server sends no reason phrase', async () => {
+    const body = JSON.stringify({ message: '403 Forbidden' });
+
+    expect(await detailFrom(body, json(body), '')).toBe('403 — 403 Forbidden');
+  });
+
+  // Each key is read separately, so each is mutated separately: one test per input, and one for
+  // the body that sets none of them.
+  it.each([
+    [
+      'error_description ahead of the rest',
+      { error_description: 'the reason', error: 'a_code', message: 'generic' },
+      'the reason [a_code]',
+    ],
+    ['message when there is no description', { error: 'a_code', message: 'generic' }, 'generic [a_code]'],
+    ['error alone, which a bad parameter answers with', { error: 'a is invalid' }, 'a is invalid'],
+  ])('reads %s', async (_case, payload, expected) => {
+    const body = JSON.stringify(payload);
+
+    expect(await detailFrom(body, json(body))).toBe(`403 Forbidden — ${expected}`);
+  });
+
+  // An absence check goes green on anything that empties its input, so these pin what was *not*
+  // read as well as that nothing was: the status still arrives, so a silent read failure is a
+  // shorter line rather than an identical one.
+  const withLength = (body: string, headers: Record<string, string>): Record<string, string> => ({
+    'content-length': String(Buffer.byteLength(body)),
+    ...headers,
+  });
+
+  it.each([
+    ['a body that declares itself HTML', { 'content-type': 'text/html' }],
+    ['a body that declares no type at all', {}],
+  ])('takes no detail from %s', async (_case, contentType) => {
+    const body = JSON.stringify({ error_description: 'the reason' });
+
+    expect(await detailFrom(body, withLength(body, contentType))).toBe('403 Forbidden');
+  });
+
+  it.each([
+    ['no length to bound the read by', {}],
+    ['a length past the cap', { 'content-length': '4097' }],
+  ])('takes no detail from a body with %s', async (_case, length) => {
+    const body = JSON.stringify({ error_description: 'the reason' });
+
+    expect(await detailFrom(body, { 'content-type': 'application/json', ...length })).toBe('403 Forbidden');
+  });
+
+  it.each([
+    ['is not the JSON it claims to be', '<html>not json</html>'],
+    ['carries none of the keys', JSON.stringify({ unrelated: 'the reason' })],
+    ['carries a message that is not a string', JSON.stringify({ message: { base: ['the reason'] } })],
+  ])('takes no detail from a body that %s', async (_case, body) => {
+    expect(await detailFrom(body, json(body))).toBe('403 Forbidden');
+  });
+
+  // Bounding the declared length bounds what is read, not what is printed: one key can still fill
+  // the cap on its own.
+  it('caps a single overlong value rather than the whole body', async () => {
+    const body = JSON.stringify({ error_description: 'x'.repeat(2000) });
+
+    expect(await detailFrom(body, json(body))).toBe(`403 Forbidden — ${'x'.repeat(500)}`);
   });
 });
