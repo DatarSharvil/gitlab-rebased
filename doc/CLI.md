@@ -45,13 +45,13 @@ where the figures would have been.
 
 The tool generates JSON files in the specified output directory:
 
+- `run_capabilities.json`: What the run could not collect, and why
 - `user_info.json`: User profile and maintainer project details
 - `reviewed_merge_requests.json`: Statistics about reviewed merge requests
 - `authored_merge_requests.json`: Statistics about authored merge requests
-- `assigned_merge_requests.json`: Statistics about authored issues
+- `assigned_merge_requests.json`: Statistics about assigned merge requests
 - `issues.json`: Statistics about issues
 - `epics.json`: Statistics about epics
-- `groups.json`: Statistics about groups
 - `network_graph.json`: Statistics about the network graph
 - `user_details.json`: Statistics about the user
 
