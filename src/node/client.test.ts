@@ -804,6 +804,18 @@ describe('the client the CLI actually builds', () => {
     expect(detail.replace('403 Forbidden — ', '')).toHaveLength(500);
   });
 
+  // Cutting on UTF-16 units splits a surrogate pair, and half of one is ill-formed: it survives
+  // neither the UTF-8 encode on the way to the log nor the terminal that renders it.
+  it('cuts the line between characters, not through one', async () => {
+    const body = JSON.stringify({ error_description: `${'x'.repeat(499)}😀 and more` });
+
+    const line = (await detailFrom(body, json(body))).replace('403 Forbidden — ', '');
+
+    expect(line).toBe(`${'x'.repeat(499)}😀`);
+    expect(line).toMatch(/😀$/u);
+    expect(line).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/u);
+  });
+
   // The line is printed to a terminal and to a job log a public fork publishes, and `errorChain`
   // formats by line — so a newline in the server's own string forges a `caused by:` entry.
   it('replaces control codes in what the server said, rather than printing them', async () => {

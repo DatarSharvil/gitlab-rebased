@@ -192,10 +192,13 @@ const restErrorSummary = (body: unknown): string => {
   // bad parameter, so it is both the last resort for the detail and the code — never twice.
   const detail = text('error_description') || text('message') || text('error');
   const code = text('error');
+  const line = `${detail}${code !== '' && code !== detail ? ` [${code}]` : ''}`;
 
-  // Capped once, assembled. `MAX_ERROR_BODY_BYTES` is what bounds the read; this bounds the line,
-  // and capping the parts one at a time bounds it at a number that is none of them.
-  return detail === '' ? '' : `${detail}${code !== '' && code !== detail ? ` [${code}]` : ''}`.slice(0, MAX_LINE_CHARS);
+  // Capped once, assembled, and by code point rather than by UTF-16 unit. `MAX_ERROR_BODY_BYTES`
+  // bounds the read and this bounds the line; capping the parts one at a time bounds it at a number
+  // that is none of them, and cutting a surrogate pair in half leaves a lone surrogate, which is
+  // ill-formed and reaches the log as a replacement character.
+  return detail === '' ? '' : [...line].slice(0, MAX_LINE_CHARS).join('');
 };
 
 const errorDetail = async (response: Response): Promise<string> => {
