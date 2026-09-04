@@ -1,11 +1,3 @@
-export const formatAvatarUrl = (avatarUrl: string | null, instanceUrl: string) => {
-  if (!avatarUrl) return null;
-  if (avatarUrl.startsWith('https://') || avatarUrl.startsWith('http://')) {
-    return avatarUrl;
-  }
-  return `${instanceUrl}${avatarUrl}`;
-};
-
 /**
  * An avatar the instance itself serves, or null. Anything else is derived from an address the
  * person never published: `config/gitlab.yml` builds the fallback URL from `sha256(email)`

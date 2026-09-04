@@ -18,6 +18,7 @@ import type { RunCapabilities } from '../../shared/capabilities';
 import { activeDayCount, daysInYear } from '../../utils/activityDays';
 import { mean, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
 import CapabilityNotice from '../CapabilityNotice.vue';
+import UserAvatar from '../UserAvatar.vue';
 import { languageName } from '../utils';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
@@ -541,6 +542,7 @@ const formatNumber = (n: number) => n.toLocaleString();
 
             <div class="animate-in mt-8 flex items-center gap-3 justify-center">
               <img
+                v-if="userInfo.avatarUrl"
                 :src="userInfo.avatarUrl"
                 :alt="userInfo.name"
                 width="64"
@@ -549,6 +551,7 @@ const formatNumber = (n: number) => n.toLocaleString();
                 decoding="async"
                 class="w-16 h-16 rounded-full border-4 border-white/50"
               />
+              <UserAvatar v-else :username="userInfo.username" :size="64" />
               <div class="text-left">
                 <p class="text-white font-bold text-xl">{{ userInfo.name }}</p>
                 <p class="text-white/70">@{{ userInfo.username }}</p>

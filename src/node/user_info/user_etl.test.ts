@@ -46,4 +46,23 @@ describe('UserETLProcessor.validate', () => {
 
     expect(published.webUrl).toBe('https://gitlab.example.com/test-user');
   });
+
+  it('resolves an avatar the instance serves against the instance', async () => {
+    const published = await publish(aUser());
+
+    expect(published.avatarUrl).toBe('https://gitlab.example.com/uploads/-/system/user/avatar/1/avatar.png');
+  });
+
+  // GitLab.com serves this for any user with no uploaded avatar, so it is the common case and not
+  // a self-managed one: the digest is of the subject's login email, and fetching it would disclose
+  // every reader of the published site to the host that serves it.
+  it.each([
+    ['gravatar', 'https://secure.gravatar.com/avatar/2b2045861e8f3755438f420bda935dd0e35e77d2a?s=80&d=identicon'],
+    ['libravatar', 'https://seccdn.libravatar.org/avatar/352640c402f5221fc7f0e4372926a324a75971c2?s=80'],
+  ])('publishes no avatar the instance does not serve — %s', async (_name, avatarUrl) => {
+    const published = await publish(aUser({ avatarUrl }));
+
+    expect(published.avatarUrl).toBeNull();
+    expect(collectStrings(published)).not.toContain(avatarUrl);
+  });
 });
