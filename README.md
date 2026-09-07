@@ -64,18 +64,21 @@ Four steps, about five minutes.
 Create the token on **the account you want the Rebased for**. The CLI checks that the token's
 owner matches that account and stops if it does not.
 
-Either token type works. Set an expiry of 30 days or less, and revoke the token once your Rebased
-is built.
+Set an expiry of 30 days or less, and revoke the token once your Rebased is built.
 
-**Legacy token** is the simpler choice and gives the fuller report.
+**We recommend a legacy token**, which is the simpler choice and gives the fuller report.
 [Create one](https://gitlab.com/-/user_settings/personal_access_tokens?name=gitlab-rebased&scopes=read_api);
 the link preselects `read_api`, the only scope needed.
 
-**Fine-grained token** works too, with **all memberships** access and these permissions set to
-**Read**: Project, Group, Merge Request, Work Item, Pipeline, Code, Member, Issue Link, and User.
-GitLab does not expose the types that carry diff line counts to a fine-grained token, and an epic
-you were assigned rather than authored is reachable only as a work item, which it also may not
-read. Your Rebased says so where those figures would have been.
+**A fine-grained token is supported** and collects less. Give it **all memberships** access, and
+set Project, Group, Merge Request, Work Item, Pipeline, Code and Member to **Read** on the
+**Group and project** tab, and User to **Read** on the **User** tab.
+
+Three things it cannot read: GitLab exposes the types carrying diff line counts to no fine-grained
+token, and an epic you were assigned rather than authored is reachable only as a work item, which
+it also may not read — your Rebased says so where both sets of figures would have been. It is also
+refused the CI jobs of a pipeline that ran in a project you are not a member of; the run says how
+many pipelines that cost you, and the site shows the shortened job totals without comment.
 
 ## Step 2: Fork this project
 

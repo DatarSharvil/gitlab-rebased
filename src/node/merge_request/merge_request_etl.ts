@@ -191,6 +191,8 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
   /** A short page is the only thing that ends the walk; everything else throws. */
   static readonly MAX_JOB_PAGES = 100;
 
+  #pipelinesRefusingJobs = 0;
+
   async #withJobs(pipeline: FetchedMRPipeline): Promise<MRPipeline> {
     if (pipeline.project === null) {
       return { ...pipeline, jobs: { nodes: [] } };
@@ -210,9 +212,14 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
         );
       } catch (error) {
         // A project that hides its job logs answers 404 to members and non-members alike, and to
-        // a legacy token too, so this is the project's setting rather than the token's class. The
-        // pipeline itself still counts.
-        if (responseStatus(error) === 404) {
+        // a legacy token too, so this is the project's setting rather than the token's class. A
+        // fine-grained token is refused with 403 on any project the user is not a member of,
+        // which is the project's reach rather than its settings. The pipeline itself still counts.
+        const status = responseStatus(error);
+        if (status === 403) {
+          this.#pipelinesRefusingJobs++;
+        }
+        if (status === 403 || status === 404) {
           return { ...pipeline, jobs: { nodes: [] } };
         }
         throw error;
@@ -245,8 +252,23 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 
     const additionalInfo = await this.#fetchAdditionalInfo(mergeRequests);
     await this.#attachDetails(mergeRequests);
+    this.#reportRefusedJobs();
 
     return { mergeRequests, additionalInfo };
+  }
+
+  // The site cannot say this: `GitLabCIStats.vue` gets no capability record, and the pipeline
+  // totals beside the shortened job totals are GraphQL's and stay complete.
+  #reportRefusedJobs(): void {
+    if (this.#pipelinesRefusingJobs === 0) {
+      return;
+    }
+
+    this.logger.warning(
+      `Job details for ${this.#pipelinesRefusingJobs} ${this.queryType.mrType} MR pipeline(s) were refused: ` +
+        'a fine-grained token cannot read the jobs of a project you are not a member of, so the CI job ' +
+        'statistics are short. A legacy token reads them.',
+    );
   }
 
   async #fetchMergeRequests(startDate: string, endDate: string): Promise<MergeRequest[]> {

@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { ApiRequestError, GitLabApiClient } from '../client';
 import { errorChain } from '../logger';
 import { PRIVATE_MILESTONE } from '../redaction';
-import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
+import { collectStrings, permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import {
   MergeRequestETLProcessor,
   type mergeRequestsSchema,
@@ -441,15 +441,19 @@ describe('fetching merge requests', () => {
   });
 });
 
-const extractWithJobPages = (jobPageSizes: number[]) => {
+const extractWithJobsFrom = async (respond: (url: string) => Promise<unknown>, pipelineIds: number[] = [7]) => {
   const dependencies = permissiveDependencies();
-  const pipeline = {
-    id: 'gid://gitlab/Ci::Pipeline/7',
+  const warnings: string[] = [];
+  vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
+    warnings.push(message);
+  });
+
+  const pipelines = pipelineIds.map((id) => ({
+    id: `gid://gitlab/Ci::Pipeline/${id}`,
     project: { fullPath: 'open-group/open-project' },
     duration: 60,
     coverage: 90,
-  };
-  const jobUrls: string[] = [];
+  }));
 
   const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
     gql: <T>(query: string): Promise<T> => {
@@ -462,7 +466,7 @@ const extractWithJobPages = (jobPageSizes: number[]) => {
       if (query === mergeRequestPipelinesQuery) {
         return Promise.resolve({
           project: {
-            mergeRequest: { pipelines: { nodes: [pipeline], pageInfo: { hasNextPage: false, endCursor: null } } },
+            mergeRequest: { pipelines: { nodes: pipelines, pageInfo: { hasNextPage: false, endCursor: null } } },
           },
         } as T);
       }
@@ -470,18 +474,30 @@ const extractWithJobPages = (jobPageSizes: number[]) => {
         project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection } },
       } as T);
     },
-    rest: <T>(url: string): Promise<T> => {
-      jobUrls.push(url);
-      const page = Number(new URL(url).searchParams.get('page'));
-      const size = jobPageSizes[page - 1] ?? 0;
-      return Promise.resolve(Array.from({ length: size }, () => ({ duration: 1, status: 'success' })) as T);
-    },
+    rest: <T>(url: string): Promise<T> => respond(url) as Promise<T>,
   });
 
-  return new ExtractableMergeRequestETLProcessor({ ...dependencies, client })
-    .runExtract()
-    .then(({ mergeRequests }) => ({ jobs: mergeRequests[0].pipelines?.nodes[0].jobs.nodes ?? [], jobUrls }));
+  const { mergeRequests } = await new ExtractableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
+
+  return { pipelines: mergeRequests[0].pipelines?.nodes ?? [], warnings };
 };
+
+const extractWithJobPages = (jobPageSizes: number[]) => {
+  const jobUrls: string[] = [];
+
+  return extractWithJobsFrom((url) => {
+    jobUrls.push(url);
+    const page = Number(new URL(url).searchParams.get('page'));
+    const size = jobPageSizes[page - 1] ?? 0;
+    return Promise.resolve(Array.from({ length: size }, () => ({ duration: 1, status: 'success' })));
+  }).then(({ pipelines }) => ({ jobs: pipelines[0].jobs.nodes, jobUrls }));
+};
+
+const extractWithJobsRefused = (status: number, pipelineIds: number[] = [7]) =>
+  extractWithJobsFrom(
+    () => Promise.reject(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status })),
+    pipelineIds,
+  );
 
 /**
  * The `jobs` connection this replaced took GitLab's default hundred with no cursor, and a real
@@ -520,6 +536,56 @@ describe('fetching a pipeline\u2019s jobs', () => {
 
     expect(jobUrls.map((url) => new URL(url).searchParams.get('per_page'))).toEqual(['100', '100']);
     expect(jobUrls.map((url) => new URL(url).searchParams.get('page'))).toEqual(['1', '2']);
+  });
+});
+
+/**
+ * Two refusals, one disposition. A project that hides its job logs answers 404; a fine-grained
+ * token is refused with 403 on any project its owner is not a member of, `read_pipeline_job`
+ * being enabled by no policy rule and no role. Either way the pipeline still counts and losing
+ * the whole run over it costs far more than the jobs do.
+ */
+describe('when a pipeline refuses its job list', () => {
+  it.each([403, 404])('finishes the run with no jobs for that pipeline, on a %i', async (status) => {
+    const { pipelines } = await extractWithJobsRefused(status);
+
+    expect(pipelines).toHaveLength(1);
+    expect(pipelines[0].jobs.nodes).toEqual([]);
+    expect(pipelines[0].duration).toBe(60);
+  });
+
+  it.each([500, 401])('still fails the run on a %i, which is neither', async (status) => {
+    const error = await withoutRetryBackoff(() =>
+      extractWithJobsRefused(status).then(
+        () => null,
+        (thrown: unknown) => thrown,
+      ),
+    );
+
+    expect(error).toBeInstanceOf(Error);
+    expect(errorChain(error).join('\n')).toMatch(new RegExp(`Failed to fetch REST API: ${status}`));
+  });
+
+  // The page cannot say this: `GitLabCIStats.vue` gets no capability record, and the pipeline
+  // totals beside the short job total are GraphQL's and stay complete.
+  it('says in the log how many pipelines were refused, and that the token is why', async () => {
+    const { warnings } = await extractWithJobsRefused(403, [7, 8, 9]);
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/\b3\b.*pipeline/);
+    expect(warnings[0]).toMatch(/fine-grained token/);
+  });
+
+  it('counts only what was refused, not what the project withheld', async () => {
+    const { warnings } = await extractWithJobsRefused(404, [7, 8, 9]);
+
+    expect(warnings).toEqual([]);
+  });
+
+  it('says nothing when every pipeline answered', async () => {
+    const { warnings } = await extractWithJobsFrom(() => Promise.resolve([{ duration: 1, status: 'success' }]));
+
+    expect(warnings).toEqual([]);
   });
 });
 
