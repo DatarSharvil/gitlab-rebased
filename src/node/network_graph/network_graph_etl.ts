@@ -21,6 +21,7 @@ import { type epicsSchema as epicsProcessorSchema, isEpicPrivate } from '../epic
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfo } from '../groups/group_info';
 import { isIssuePrivate, type issuesSchema as issuesProcessorSchema } from '../issues/issue_etl';
+import { loggableRef } from '../logger';
 import {
   isMergeRequestPrivate,
   type mergeRequestsSchema,
@@ -38,6 +39,7 @@ import type { IssueToMRsResponse } from './queries/issue_to_mrs';
 import { type IssueToMRsQuery, query as issueToMRsQuery } from './queries/issue_to_mrs';
 import { linkedIssuesResponseSchema, linkedIssuesUrl } from './queries/linked_issues';
 import {
+  type ProjectIssueEpicProject,
   type ProjectIssueEpicQuery,
   type ProjectIssueEpicResponse,
   query as projectIssueEpicQueryString,
@@ -214,7 +216,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
         const [projectGid, projectNumber] = handleProjectGid(mr.projectId);
 
         const url = `${this.config.instanceUrl}/api/v4/projects/${projectNumber}/merge_requests/${mr.iid}/related_issues`;
-        const issues = await this.client.fetchRest<GitLabRelatedIssuesAPIResponse>(url);
+        const issues = (await this.client.fetchRestIfReachable<GitLabRelatedIssuesAPIResponse>(url)) ?? [];
         const mrResult = {
           mr: mr,
           mrType,
@@ -248,10 +250,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     };
   }
 
-  #saveInitialIssuesAndEpics(projectIssueEpicResults: ProjectIssueEpicResponse[]): IssueWithEpic[] {
+  #saveInitialIssuesAndEpics(projects: ProjectIssueEpicProject[]): IssueWithEpic[] {
     const issuesWithEpics: IssueWithEpic[] = [];
-    for (const projectIssueEpicResult of projectIssueEpicResults) {
-      for (const issue of projectIssueEpicResult.project.issues?.nodes ?? []) {
+    for (const project of projects) {
+      for (const issue of project.issues?.nodes ?? []) {
         const issueMapItem = this.#issueMap.get(issue.id);
         if (!issueMapItem) {
           const baseProperties = {
@@ -259,12 +261,12 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
             iid: issue.iid,
             title: issue.title,
             webUrl: issue.webUrl,
-            projectGid: projectIssueEpicResult.project.id,
-            projectFullPath: projectIssueEpicResult.project.fullPath,
+            projectGid: project.id,
+            projectFullPath: project.fullPath,
             epicId: issue.epic?.id,
             confidential: issue.confidential,
             isDirectlyRelatedToUser: true,
-            projectGroupFullPath: projectIssueEpicResult.project.group?.fullPath,
+            projectGroupFullPath: project.group?.fullPath,
             linkedIssueIds: [],
             issueType: ['NA'],
           } satisfies IssueMapItem;
@@ -307,7 +309,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
       projectGIDToIssues.set(projectGid, projectIssues);
     }
 
-    const projectIssueEpicResults: ProjectIssueEpicResponse[] = [];
+    const projects: ProjectIssueEpicProject[] = [];
     let issueCount = 0;
 
     // Batched so a project with many related issues does not ask for them all at once.
@@ -341,14 +343,19 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
             iids: issueBatch.map((issue) => issue.iid.toString()),
           } satisfies ProjectIssueEpicQuery,
         );
+        const project = this.reachable(data.project);
+        if (!project) {
+          this.logger.info(`Skipping ${issueBatch.length} issues: project ${projectGID} answered with no project`);
+          return;
+        }
         this.logger.info(`Fetched ${issueBatch.length} issues for project ${projectGID}`);
-        projectIssueEpicResults.push(data);
+        projects.push(project);
         issueCount += issueBatch.length;
       }),
     );
 
-    this.logger.info(`Found ${issueCount} issues in ${projectIssueEpicResults.length} projects`);
-    return projectIssueEpicResults;
+    this.logger.info(`Found ${issueCount} issues in ${projects.length} projects`);
+    return projects;
   }
 
   async #getInitialEpicsAndParents(
@@ -368,7 +375,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
         epicIid,
       } satisfies EpicHierarchyQuery);
 
-      const epic = epicData.group.epic;
+      const epic = this.reachable(epicData.group?.epic);
+      if (!epic) {
+        this.logger.info(`Skipping epic ${epicIid} in ${loggableRef(groupPath)}: the group answered with no epic`);
+        return;
+      }
 
       // Process the epic and all its ancestors
       const allEpics = [epic, ...epic.ancestors.nodes];
@@ -447,12 +458,17 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
 
     await Promise.all(
       Array.from(uniqueIssues.values()).map(async (issueInfo) => {
-        const {
-          project: { issue },
-        } = await this.client.fetchGql<IssueToMRsResponse>(issueToMRsQuery, {
+        const response = await this.client.fetchGql<IssueToMRsResponse>(issueToMRsQuery, {
           fullPath: issueInfo.fullPath,
           iid: issueInfo.iid,
         } satisfies IssueToMRsQuery);
+        const issue = this.reachable(response.project?.issue);
+        if (!issue) {
+          this.logger.info(
+            `Skipping issue ${issueInfo.iid} in ${loggableRef(issueInfo.fullPath)}: the project answered with no issue`,
+          );
+          return;
+        }
         const project = await this.projectInfoClient.getProjectInfoByProjectId(
           handleProjectGid(issueInfo.projectId)[0],
         );
@@ -514,9 +530,12 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     await Promise.all(
       issues.map(async (issueMapItem) => {
         const [, projectId] = handleProjectGid(issueMapItem.projectGid);
-        const response = await this.client.fetchRest<unknown>(
+        const response = await this.client.fetchRestIfReachable<unknown>(
           linkedIssuesUrl(this.config.instanceUrl, projectId, issueMapItem.iid),
         );
+        if (response === undefined) {
+          return;
+        }
 
         const links = linkedIssuesResponseSchema.parse(response);
         issueMapItem.linkedIssueIds = linkedIssueIdsFromLinks(links, issueMapItem.id, (issueGid) =>

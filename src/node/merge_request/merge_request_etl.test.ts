@@ -605,6 +605,91 @@ describe('when a merge request detail walk fails', () => {
   });
 });
 
+/**
+ * The other half of one refusal, and the dangerous half: a project outside the token's reach
+ * answers `403` over REST and a clean `200` carrying `"project": null` over GraphQL. There is no
+ * error to catch, `responseStatus` has nothing to read, and every one of these paths used to be
+ * dereferenced straight through into a bare `TypeError`.
+ */
+describe('when a project answers with no project at all', () => {
+  const processWithNullProject = async () => {
+    const dependencies = permissiveDependencies();
+    const warnings: string[] = [];
+    vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
+      warnings.push(message);
+    });
+
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+      gql: <T>(query: string): Promise<T> => {
+        if (query === LIST_QUERY) {
+          return Promise.resolve({ user: { authoredMergeRequests: pagesOf([1])[0] } } as T);
+        }
+        return Promise.resolve({ project: null } as T);
+      },
+      rest: () => Promise.reject(new Error('no REST call expected')),
+    });
+
+    const published = await new ExtractableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
+    return { published, warnings };
+  };
+
+  it('finishes the run and publishes the merge request the list did answer for', async () => {
+    const { published } = await processWithNullProject();
+
+    expect(published.publicMergeRequests).toHaveLength(1);
+    expect(published.publicMergeRequests[0]).toMatchObject({
+      commentCount: 0,
+      commitCount: 0,
+      pipelineCount: 0,
+      jobCount: 0,
+    });
+  });
+
+  it('publishes no label or milestone from a lookup that did not answer', async () => {
+    const { published } = await processWithNullProject();
+
+    expect(published.publicMergeRequests[0].labels).toBeUndefined();
+    expect(published.publicMergeRequests[0].milestone).toBeUndefined();
+  });
+
+  // Four lookups per merge request go through a nullable project root — notes, commits, pipelines
+  // and the label batch — and a count is the one thing the per-request log lines cannot give.
+  it('says in the log how many lookups answered with nothing', async () => {
+    const { warnings } = await processWithNullProject();
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('Could not read 4');
+    expect(warnings[0]).toContain('4 answered with no project or group');
+  });
+
+  it('says nothing when every project answered', async () => {
+    const dependencies = permissiveDependencies();
+    const warnings: string[] = [];
+    vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
+      warnings.push(message);
+    });
+
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+      gql: <T>(query: string): Promise<T> => {
+        if (query === LIST_QUERY) {
+          return Promise.resolve({ user: { authoredMergeRequests: pagesOf([1])[0] } } as T);
+        }
+        if (query === additionalMRInfoQuery) {
+          return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
+        }
+        return Promise.resolve({
+          project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection } },
+        } as T);
+      },
+      rest: () => Promise.reject(new Error('no REST call expected')),
+    });
+
+    await new ExtractableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
+
+    expect(warnings).toEqual([]);
+  });
+});
+
 describe('privateMergeRequestSchema', () => {
   const aRedactedMergeRequest = () => ({
     mrId: 'gid://gitlab/MergeRequest/100',

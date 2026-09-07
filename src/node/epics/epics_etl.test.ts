@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
+import { GitLabApiClient, type GitLabTransport } from '../client';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
 import {
   EpicETLProcessor,
@@ -9,7 +10,7 @@ import {
   privateEpicSchema,
   publicEpicSchema,
 } from './epics_etl';
-import { type Epic, epicNotesQuery } from './epics_fetch';
+import { type Epic, epicAssignedWorkItemsQuery, epicAuthoredQuery, epicNotesQuery } from './epics_fetch';
 
 class TestableEpicETLProcessor extends EpicETLProcessor {
   runTransform(epics: EpicWithType[]) {
@@ -296,5 +297,75 @@ describe('EpicETLProcessor.validate', () => {
     const { publicEpics } = await publish([anEpic()]);
 
     expect(publicEpics[0].webUrl).toBe('https://gitlab.example.com/groups/open-group/-/epics/1');
+  });
+});
+
+/**
+ * A group outside the token's reach answers a clean `200` carrying `"group": null`, with no error
+ * beside it — so both roots this processor reads through are nullable, and neither the epic list
+ * nor the epic details may dereference one.
+ */
+describe('when a group answers with no group at all', () => {
+  const GROUPS = { groups: [{ id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' as const }] };
+
+  const processAgainst = async (gql: GitLabTransport['gql']) => {
+    const dependencies = permissiveDependencies();
+    const warnings: string[] = [];
+    vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
+      warnings.push(message);
+    });
+
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+      gql,
+      rest: () => Promise.reject(new Error('no REST call expected')),
+    });
+
+    const published = await new EpicETLProcessor({ ...dependencies, client }).process(GROUPS);
+    return { published, warnings };
+  };
+
+  const epicRef = { nodes: [{ id: 'gid://gitlab/Epic/100', iid: '1', title: 'An ordinary epic title' }] };
+  const onePage = { pageInfo: { hasNextPage: false, endCursor: null } };
+
+  it('collects no epics from it, and finishes the run', async () => {
+    const { published, warnings } = await processAgainst(<T>(): Promise<T> => Promise.resolve({ group: null } as T));
+
+    expect(published).toEqual({ publicEpics: [], privateEpics: [] });
+    // Two discovery walks, one per epic type, and both answered with no group.
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('2 answered with no project or group');
+  });
+
+  it('skips an epic whose details answer with no epic, and keeps the run', async () => {
+    const { published, warnings } = await processAgainst(<T>(query: string): Promise<T> => {
+      if (query === epicAuthoredQuery) {
+        return Promise.resolve({ group: { epics: { ...epicRef, ...onePage } } } as T);
+      }
+      if (query === epicAssignedWorkItemsQuery) {
+        return Promise.resolve({ group: { workItems: { nodes: [], ...onePage } } } as T);
+      }
+      return Promise.resolve({ group: { epic: null } } as T);
+    });
+
+    expect(published).toEqual({ publicEpics: [], privateEpics: [] });
+    expect(warnings[0]).toContain('1 answered with no project or group');
+  });
+
+  it('publishes the epic whose group did answer', async () => {
+    const { published } = await processAgainst(<T>(query: string): Promise<T> => {
+      if (query === epicAuthoredQuery) {
+        return Promise.resolve({ group: { epics: { ...epicRef, ...onePage } } } as T);
+      }
+      if (query === epicAssignedWorkItemsQuery) {
+        return Promise.resolve({ group: { workItems: { nodes: [], ...onePage } } } as T);
+      }
+      if (query === epicNotesQuery) {
+        return Promise.resolve({ group: { epic: { notes: { nodes: [], ...onePage } } } } as T);
+      }
+      return Promise.resolve({ group: { epic: anEpic() } } as T);
+    });
+
+    expect(published.publicEpics).toHaveLength(1);
+    expect(published.publicEpics[0]).toMatchObject({ id: 'gid://gitlab/Epic/100', private: false });
   });
 });

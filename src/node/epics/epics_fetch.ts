@@ -133,7 +133,7 @@ export interface EpicWorkItemsResponse {
       };
       nodes: EpicRef[];
     };
-  };
+  } | null;
 }
 
 export interface EpicsResponse {
@@ -145,7 +145,7 @@ export interface EpicsResponse {
       };
       nodes: EpicRef[];
     };
-  };
+  } | null;
 }
 
 export interface EpicNote {
@@ -165,8 +165,8 @@ export interface EpicNotesResponse {
         };
         nodes: EpicNote[];
       } | null;
-    };
-  };
+    } | null;
+  } | null;
 }
 
 export interface EpicAncestor {
@@ -211,8 +211,12 @@ export interface Epic {
   };
 }
 
+/**
+ * Both roots resolve `null` for a group outside the token's reach, under a clean `200` and with no
+ * `errors` entry — so the type is the only thing that can make a caller decide.
+ */
 export interface EpicDetailsResponse {
   group: {
-    epic: Epic;
-  };
+    epic: Epic | null;
+  } | null;
 }

@@ -33,8 +33,8 @@ interface IssueToMRsResponse {
           };
         }>;
       };
-    };
-  };
+    } | null;
+  } | null;
 }
 
 interface IssueToMRsQuery {

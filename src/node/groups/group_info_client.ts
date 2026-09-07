@@ -95,11 +95,14 @@ export class GroupInfoClient {
 
   async fetchGroupDetails(input: string, type: 'fullPath' | 'gid'): Promise<GroupDetails | undefined> {
     const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleGroupGid(input)[1];
-    let response: unknown;
-    try {
-      response = await this.client.fetchRest<unknown>(`${this.config.instanceUrl}/api/v4/groups/${urlEncoded}`);
-    } catch (error) {
-      this.logger.error(`Error fetching group details for ${loggableRef(input)}: ${error}`);
+    // Only a refusal answers `undefined`; everything else rethrows. A `catch` around this call
+    // swallowed every failure and reported the group as not visible, so a transient 500 redacted a
+    // record silently — the one place on the retry path where a 5xx never reached the classifier.
+    const response = await this.client.fetchRestIfReachable<unknown>(
+      `${this.config.instanceUrl}/api/v4/groups/${urlEncoded}`,
+    );
+    if (response === undefined) {
+      this.logger.error(`Group could not be read: ${loggableRef(input)}`);
       return undefined;
     }
 

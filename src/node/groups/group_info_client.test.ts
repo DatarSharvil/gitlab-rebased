@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GitLabApiClient } from '../client';
+import { ApiRequestError, GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import { Logger } from '../logger';
 import { testConfig } from '../testing/etl_harness';
@@ -106,14 +106,54 @@ describe('isGroupVisible', () => {
     await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: false });
   });
 
-  it('redacts when the group cannot be fetched at all', async () => {
+  const clientRejecting = (error: unknown) => {
     const config = testConfig();
     const logger = new SilentLogger();
     const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
-    vi.spyOn(api, 'fetchRest').mockRejectedValue(new Error('Failed to fetch REST API: 500 Internal Server Error'));
+    vi.spyOn(api, 'fetchRest').mockRejectedValue(error);
+    return { groupInfoClient: new GroupInfoClient(api, logger, config), api };
+  };
 
-    const groupInfoClient = new GroupInfoClient(api, logger, config);
+  const refusal = (status: number) =>
+    new Error('Failed to fetch REST /groups/:group after 1 attempts', {
+      cause: new ApiRequestError(`${status} Forbidden`, { status }),
+    });
+
+  // A group outside the token's reach and a group that is private to you are the same disposition
+  // from different causes, and redacting is the safe direction for both.
+  it.each([
+    [403, { refused: 1, notFound: 0, absent: 0 }],
+    [404, { refused: 0, notFound: 1, absent: 0 }],
+  ])('redacts on a %i, and counts it', async (status, counts) => {
+    const { groupInfoClient, api } = clientRejecting(refusal(status));
+
     await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: false });
+    expect(api.unreachable.drain()).toEqual(counts);
+  });
+
+  /**
+   * This call used to be wrapped in a `catch` that returned `undefined` for everything, so a
+   * transient server error redacted a record and said nothing — and #121 made 5xx retryable
+   * everywhere except here, because here it never reached the retry classifier as a failure.
+   */
+  it('fails the run on a server error rather than redacting over it', async () => {
+    const { groupInfoClient } = clientRejecting(
+      new Error('Failed to fetch REST /groups/:group after 5 attempts', {
+        cause: new ApiRequestError('500 Internal Server Error', { status: 500 }),
+      }),
+    );
+
+    await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).rejects.toThrow(/after 5 attempts/);
+  });
+
+  it('fails the run on a rejected token rather than redacting over it', async () => {
+    const { groupInfoClient } = clientRejecting(
+      new Error('Failed to fetch REST /groups/:group after 1 attempts', {
+        cause: new ApiRequestError('401 Unauthorized', { status: 401 }),
+      }),
+    );
+
+    await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).rejects.toThrow(/after 1 attempts/);
   });
 });
 

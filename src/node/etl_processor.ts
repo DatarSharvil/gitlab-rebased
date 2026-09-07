@@ -7,6 +7,7 @@ import type { GroupInfoClient } from './groups/group_info_client';
 import type { Logger } from './logger';
 import type { ProjectInfoClient } from './projects/project_info_client';
 import { stripMarkupOpeners } from './strip_markup';
+import { describeUnreachable } from './unreachable';
 
 export interface ETLProcessorOptions {
   client: GitLabApiClient;
@@ -39,10 +40,36 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     try {
       const validatedData = this.validate(this.#strip(await this.transform(await this.extract(incomingData))));
       await this.load(validatedData);
+      this.#reportUnreachable();
       return validatedData;
     } catch (error) {
       throw new Error(`Failed to process ${this.getProcessorName()}`, { cause: error });
     }
+  }
+
+  /**
+   * The job log, because nothing else can carry it: `run_capabilities.json` is five flat booleans
+   * written by the first processor, before any of this happens, and a partial that says nothing is
+   * a crash that has learned to look like a success.
+   */
+  #reportUnreachable(): void {
+    const message = describeUnreachable(this.client.unreachable.drain());
+    if (message !== undefined) {
+      this.logger.warning(message);
+    }
+  }
+
+  /**
+   * A root field a token may not read resolves `null` under a clean `200` with no `errors` entry,
+   * so this is the one shape of a refusal that no `catch` can see. Every response interface types
+   * such a field as nullable, which makes the compiler ask for this at each site.
+   */
+  protected reachable<T>(value: T | null | undefined): T | undefined {
+    if (value === null || value === undefined) {
+      this.client.unreachable.record('absent');
+      return undefined;
+    }
+    return value;
   }
 
   // Before validate(), not after: validate() returns `result.data` and load() writes exactly that,

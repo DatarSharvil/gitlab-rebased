@@ -144,7 +144,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     const notes = this.client.walkConnection<MergeRequestNotesResponse, MRNote>(
       mergeRequestNotesQuery,
       { fullPath: projectPath, iid },
-      (response) => response.project.mergeRequest.notes,
+      (response) => this.reachable(response.project?.mergeRequest)?.notes,
     );
 
     for await (const note of notes) {
@@ -161,7 +161,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     const commits = this.client.walkConnection<MergeRequestCommitsResponse, MRCommit>(
       mergeRequestCommitsQuery,
       { fullPath: projectPath, iid },
-      (response) => response.project.mergeRequest.commits,
+      (response) => this.reachable(response.project?.mergeRequest)?.commits,
     );
 
     for await (const commit of commits) {
@@ -177,7 +177,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     const pipelines = this.client.walkConnection<MergeRequestPipelinesResponse, FetchedMRPipeline>(
       mergeRequestPipelinesQuery,
       { fullPath: projectPath, iid },
-      (response) => response.project.mergeRequest.pipelines,
+      (response) => this.reachable(response.project?.mergeRequest)?.pipelines,
     );
 
     const pending: Promise<MRPipeline>[] = [];
@@ -315,7 +315,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
           iids,
         });
 
-        for (const node of response.project.mergeRequests.nodes) {
+        for (const node of this.reachable(response.project)?.mergeRequests.nodes ?? []) {
           additionalInfo.set(`${projectPath}:${node.iid}`, {
             labels: node.labels,
             milestone: node.milestone,

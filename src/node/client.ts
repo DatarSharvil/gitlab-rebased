@@ -1,6 +1,7 @@
 import { analyzeDocument, ClientError, GraphQLClient } from 'graphql-request';
 import { z } from 'zod';
 import type { Logger } from './logger';
+import { UnreachableTally, unreachableStatus } from './unreachable';
 
 export interface Connection<TNode> {
   nodes: TNode[];
@@ -331,6 +332,28 @@ export class GitLabApiClient {
 
   fetchRest<T>(url: string): Promise<T> {
     return this.#fetch(restRoute(url), (signal) => this.#transport.rest<T>(url, signal));
+  }
+
+  /** What the run asked for and could not have. Reported once per processor, then reset. */
+  readonly unreachable = new UnreachableTally();
+
+  /**
+   * `undefined` where GitLab's answer is that it has no answer for this token, and a throw for
+   * everything else — so a `500` is never read as an empty project. Returning the possibility
+   * rather than throwing it is what makes each caller state its own fallback, because the type
+   * gives it nothing else to do.
+   */
+  async fetchRestIfReachable<T>(url: string): Promise<T | undefined> {
+    try {
+      return await this.fetchRest<T>(url);
+    } catch (error) {
+      const kind = unreachableStatus(responseStatus(error));
+      if (kind === undefined) {
+        throw error;
+      }
+      this.unreachable.record(kind);
+      return undefined;
+    }
   }
 
   /**

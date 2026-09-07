@@ -178,7 +178,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     const notes = this.client.walkConnection<IssueNotesResponse, IssueNote>(
       issueNotesQuery,
       { id: issue.id },
-      (response) => response.issue.notes,
+      (response) => this.reachable(response.issue)?.notes,
     );
 
     for await (const note of notes) {

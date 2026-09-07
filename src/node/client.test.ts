@@ -455,6 +455,60 @@ describe('retry classification', () => {
   });
 });
 
+describe('fetchRestIfReachable', () => {
+  const restRejecting = (error: unknown) =>
+    new GitLabApiClient('test-token', 'https://gitlab.example.com', new SilentLogger(), {
+      gql: () => Promise.reject(new Error('no GraphQL call expected')),
+      rest: () => Promise.reject(error),
+    });
+
+  const statusError = (status: number): ApiRequestError =>
+    new ApiRequestError(`Failed to fetch REST API: ${status}`, { status });
+
+  const projectUrl = 'https://gitlab.example.com/api/v4/projects/closed-group%2Fclosed-project';
+
+  it.each([
+    [403, { refused: 1, notFound: 0, absent: 0 }],
+    [404, { refused: 0, notFound: 1, absent: 0 }],
+  ])('answers undefined on a %i, and counts it', async (status, counts) => {
+    const client = restRejecting(statusError(status));
+
+    await expect(client.fetchRestIfReachable(projectUrl)).resolves.toBeUndefined();
+    expect(client.unreachable.drain()).toEqual(counts);
+  });
+
+  // The whole point of not catching by breadth: a project that could not be read *this time* is
+  // not a project with no data, and the run that reads it as one publishes a redaction it invented.
+  it.each([401, 422, 500, 501, 503])('throws on a %i rather than reading it as no data', async (status) => {
+    const client = restRejecting(statusError(status));
+
+    await withoutRetryBackoff(() =>
+      expect(client.fetchRestIfReachable(projectUrl)).rejects.toThrow(/after \d+ attempts/),
+    );
+    expect(client.unreachable.drain()).toEqual({ refused: 0, notFound: 0, absent: 0 });
+  });
+
+  // No response is not a refusal. `#fetch` spends every attempt on it and then throws, and the
+  // status it never got is what tells this apart from a 403.
+  it('throws when there was no response to read a status from', async () => {
+    const client = restRejecting(new TypeError('fetch failed'));
+
+    await withoutRetryBackoff(() =>
+      expect(client.fetchRestIfReachable(projectUrl)).rejects.toThrow(/after \d+ attempts/),
+    );
+  });
+
+  it('answers the body on a success, and counts nothing', async () => {
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', new SilentLogger(), {
+      gql: () => Promise.reject(new Error('no GraphQL call expected')),
+      rest: <T>() => Promise.resolve({ visibility: 'public' } as T),
+    });
+
+    await expect(client.fetchRestIfReachable(projectUrl)).resolves.toEqual({ visibility: 'public' });
+    expect(client.unreachable.drain()).toEqual({ refused: 0, notFound: 0, absent: 0 });
+  });
+});
+
 describe('request labels', () => {
   const labelFrom = async (query: string): Promise<string> => {
     const client = clientWith(() => Promise.reject(new ApiRequestError('Invalid token', { status: 401 })));

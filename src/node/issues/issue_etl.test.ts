@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
+import { GitLabApiClient, type GitLabTransport } from '../client';
 import { PRIVATE_MILESTONE } from '../redaction';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
 import {
@@ -396,5 +397,83 @@ describe('IssueETLProcessor.validate', () => {
     const { publicIssues } = await publish([anIssue()]);
 
     expect(publicIssues[0].webUrl).toBe('https://gitlab.example.com/open-group/open-project/-/issues/1');
+  });
+});
+
+/**
+ * The issue list is user-scoped, so it answers for issues in projects the token cannot then read
+ * — 652 issues across 19 projects, on one measured account. Two roots are nullable on that path:
+ * the notes lookup by issue id, and the project batch that decides publishability.
+ */
+describe('when an issue is in a project the token cannot read', () => {
+  const anIssueNode = () => ({
+    id: 'gid://gitlab/Issue/100',
+    iid: '1',
+    title: 'An ordinary issue title',
+    webUrl: 'https://gitlab.example.com/closed-group/internal-project/-/issues/1',
+    createdAt: '2026-03-01T00:00:00Z',
+    closedAt: null,
+    state: 'opened',
+    confidential: false,
+    projectId: '1',
+    labels: { nodes: [] },
+  });
+
+  const processAgainst = async (gql: GitLabTransport['gql']) => {
+    const dependencies = permissiveDependencies();
+    const warnings: string[] = [];
+    vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
+      warnings.push(message);
+    });
+
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+      gql,
+      rest: () => Promise.reject(new Error('no REST call expected')),
+    });
+
+    const published = await new IssueETLProcessor({ ...dependencies, client }).process(undefined);
+    return { published, warnings };
+  };
+
+  const onePage = { pageInfo: { hasNextPage: false, endCursor: null } };
+
+  /**
+   * The direction that matters: an issue whose project could not be read is published redacted,
+   * never on the strength of the lookup that did not happen. `projects(ids:)` filters an
+   * unreadable project out of the connection rather than nulling it, so this arrives as an empty
+   * list — the shape the code has treated as no-data since before this ticket.
+   */
+  it('redacts the issue rather than publishing it', async () => {
+    const { published } = await processAgainst(<T>(query: string): Promise<T> => {
+      if (query === issueNotesQuery) {
+        return Promise.resolve({ issue: null } as T);
+      }
+      if (query.includes('query ProjectDetails')) {
+        return Promise.resolve({ projects: { nodes: [] } } as T);
+      }
+      return Promise.resolve({ issues: { nodes: [anIssueNode()], ...onePage } } as T);
+    });
+
+    expect(published.publicIssues).toEqual([]);
+    expect(published.privateIssues).toHaveLength(1);
+    expect(collectStrings(published.privateIssues)).not.toContain('closed-group/internal-project');
+  });
+
+  it('collects no notes for it, and finishes the run', async () => {
+    const { warnings } = await processAgainst(<T>(query: string): Promise<T> => {
+      if (query === issueNotesQuery) {
+        return Promise.resolve({ issue: null } as T);
+      }
+      if (query.includes('query ProjectDetails')) {
+        return Promise.resolve({ projects: { nodes: [] } } as T);
+      }
+      return Promise.resolve({ issues: { nodes: [anIssueNode()], ...onePage } } as T);
+    });
+
+    // One issue, reached as both authored and assigned, and its notes lookup answers for neither.
+    // Filtered rather than counted: the redaction of each issue warns on its own account.
+    const report = warnings.filter((warning) => warning.startsWith('Could not read'));
+    expect(report).toHaveLength(1);
+    expect(report[0]).toContain('2 answered with no project or group');
   });
 });
