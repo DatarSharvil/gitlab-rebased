@@ -199,7 +199,7 @@ export interface IssueNotesResponse {
       };
       nodes: IssueNote[];
     };
-  };
+  } | null;
 }
 
 export interface ProjectResponse {

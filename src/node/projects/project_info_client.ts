@@ -113,14 +113,18 @@ export class ProjectInfoClient {
     return newInfo;
   }
 
+  /**
+   * The `undefined` here is load-bearing in the safe direction: every privacy classification of
+   * every record reaches this, and a project it cannot read is not a project it can prove public.
+   */
   async fetchProjectDetails(input: string, type: 'fullPath' | 'gid') {
     const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleProjectGid(input)[1];
-    const projectDetails = await this.client.fetchRest<ProjectDetailsFetch | { message: '404 Project Not Found' }>(
+    const projectDetails = await this.client.fetchRestIfReachable<ProjectDetailsFetch>(
       `${this.config.instanceUrl}/api/v4/projects/${urlEncoded}`,
     );
 
-    if ('message' in projectDetails) {
-      this.logger.error(`Project not found: ${loggableRef(input)}`);
+    if (projectDetails === undefined) {
+      this.logger.error(`Project could not be read: ${loggableRef(input)}`);
       return undefined;
     }
     return {

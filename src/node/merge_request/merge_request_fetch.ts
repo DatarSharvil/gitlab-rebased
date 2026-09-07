@@ -246,6 +246,10 @@ export interface MergeRequest extends FetchedMergeRequest {
   diffStats: DiffStats[];
 }
 
+/**
+ * `project` resolves `null` for a project outside the token's reach — a clean `200` with no
+ * `errors` entry beside it — so the nullability is what stands in for the error there is none of.
+ */
 export interface MergeRequestNotesResponse {
   project: {
     mergeRequest: {
@@ -256,8 +260,8 @@ export interface MergeRequestNotesResponse {
         };
         nodes: MRNote[];
       };
-    };
-  };
+    } | null;
+  } | null;
 }
 
 export interface MergeRequestCommitsResponse {
@@ -270,8 +274,8 @@ export interface MergeRequestCommitsResponse {
         };
         nodes: MRCommit[];
       };
-    };
-  };
+    } | null;
+  } | null;
 }
 
 export interface MergeRequestPipelinesResponse {
@@ -284,8 +288,8 @@ export interface MergeRequestPipelinesResponse {
         };
         nodes: FetchedMRPipeline[];
       };
-    };
-  };
+    } | null;
+  } | null;
 }
 
 export interface AdditionalMRInfo {
@@ -305,7 +309,7 @@ export interface AdditionalMRInfoResponse {
     mergeRequests: {
       nodes: (AdditionalMRInfo & { iid: string })[];
     };
-  };
+  } | null;
 }
 
 export interface GitLabMRs {

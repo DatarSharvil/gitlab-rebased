@@ -80,6 +80,11 @@ it also may not read — your Rebased says so where both sets of figures would h
 refused the CI jobs of a pipeline that ran in a project you are not a member of; the run says how
 many pipelines that cost you, and the site shows the shortened job totals without comment.
 
+**A record whose project or group the token cannot read at all is published redacted**, and the run
+counts those in the job log. That is any private project you are not a member of, whichever token
+you use, and for a fine-grained token an internal one as well — the ordinary visibility on a
+self-managed instance.
+
 ## Step 2: Fork this project
 
 [Fork](https://docs.gitlab.com/user/project/repository/forking_workflow/) this project into your

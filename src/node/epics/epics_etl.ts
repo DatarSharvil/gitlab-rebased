@@ -141,12 +141,12 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
           ? this.client.walkConnection<EpicsResponse, EpicRef>(
               epicAuthoredQuery,
               { fullPath: groupPath, username: this.config.username },
-              (response) => response.group.epics,
+              (response) => this.reachable(response.group)?.epics,
             )
           : this.client.walkConnection<EpicWorkItemsResponse, EpicRef>(
               epicAssignedWorkItemsQuery,
               { fullPath: groupPath, username: this.config.username },
-              (response) => response.group.workItems,
+              (response) => this.reachable(response.group)?.workItems,
             );
 
       const pending: Promise<void>[] = [];
@@ -261,7 +261,12 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
       iid: ref.iid,
     });
 
-    const epic = response.group.epic;
+    const epic = this.reachable(response.group?.epic);
+    if (!epic) {
+      this.logger.info(`Skipping epic ${ref.id}: its group answered with no epic`);
+      return;
+    }
+
     const epicWithNotes: EpicWithType = {
       ...epic,
       notes: { nodes: await this.#fetchEpicNotes(epic, groupPath) },
@@ -282,7 +287,7 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
     const notes = this.client.walkConnection<EpicNotesResponse, EpicNote>(
       epicNotesQuery,
       { fullPath: groupPath, iid: epic.iid },
-      (response) => response.group.epic.notes,
+      (response) => this.reachable(response.group?.epic)?.notes,
     );
 
     for await (const note of notes) {

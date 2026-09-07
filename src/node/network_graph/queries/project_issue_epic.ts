@@ -25,21 +25,23 @@ export type IssueAndEpic = {
   };
 };
 
-export interface ProjectIssueEpicResponse {
-  project: {
+export type ProjectIssueEpicProject = {
+  id: string;
+  fullPath: string;
+  visibility: 'public' | 'private';
+  name: string;
+  group?: {
     id: string;
-    fullPath: string;
     visibility: 'public' | 'private';
-    name: string;
-    group?: {
-      id: string;
-      visibility: 'public' | 'private';
-      fullPath: string;
-    };
-    issues?: {
-      nodes: IssueAndEpic[];
-    };
+    fullPath: string;
   };
+  issues?: {
+    nodes: IssueAndEpic[];
+  };
+};
+
+export interface ProjectIssueEpicResponse {
+  project: ProjectIssueEpicProject | null;
 }
 
 /**

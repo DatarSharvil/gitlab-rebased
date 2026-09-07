@@ -43,12 +43,14 @@ interface EpicDetails {
 
 export interface EpicHierarchyResponse {
   group: {
-    epic: EpicDetails & {
-      ancestors: {
-        nodes: EpicDetails[];
-      };
-    };
-  };
+    epic:
+      | (EpicDetails & {
+          ancestors: {
+            nodes: EpicDetails[];
+          };
+        })
+      | null;
+  } | null;
 }
 
 export const query = gql`
