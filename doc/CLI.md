@@ -29,17 +29,20 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <
 
 ### Token Requirements
 
-The CLI performs no writes, and accepts either token type. It verifies only that the token belongs
-to the account being reported on.
+The CLI performs no writes, and accepts either token type — a legacy token is the recommended one.
+It verifies only that the token belongs to the account being reported on.
 
 - **Legacy token**: `read_api` is the only scope required.
 - **Fine-grained token**: **all memberships** access, with Project, Group, Merge Request, Work
-  Item, Pipeline, Code, Member, Issue Link and User set to **Read**.
+  Item, Pipeline, Code and Member set to **Read** on the **Group and project** tab, and User set
+  to **Read** on the **User** tab.
 
 A fine-grained token collects less. GitLab exposes no type carrying diff line counts to one, and an
 epic you were assigned rather than authored is reachable only as a work item, which it may not
-read either. `run_capabilities.json` records what the run could not collect, and the site says so
-where the figures would have been.
+read either. `run_capabilities.json` records both, and the site says so where the figures would
+have been. It is also refused the CI jobs of a pipeline that ran in a project you are not a member
+of — that one is not a run capability, so the run warns with a count of the pipelines affected and
+the site shows the shortened job totals without comment.
 
 ### Output
 
