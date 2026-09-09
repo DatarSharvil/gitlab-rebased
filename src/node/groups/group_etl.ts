@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ETLProcessor } from '../etl_processor';
+import { loggableRef } from '../logger';
 import { type GroupMembership, type GroupNode, type UserGroupsResponse, userGroupsQuery } from './group_fetch';
 import { isGroupGid } from './group_info';
 
@@ -48,7 +49,7 @@ export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof gr
     // Walks up the parent chain, so it recurses rather than iterating a known list.
     const fetchGroupInfo = async (input: string): Promise<void> => {
       if (processedPaths.has(input)) {
-        this.logger.info(`Already processed ${input}, skipping`);
+        this.logger.info(`Already processed ${loggableRef(input)}, skipping`);
         return;
       }
 
