@@ -46,6 +46,9 @@ export const publicMergeRequestSchema = z
     mrId: z.string(),
     projectId: z.string(),
     private: z.literal(false),
+    // The raw fact behind the verdict beside it, so a classifier that answers wrongly fails this
+    // parse rather than publishing. Nothing renders it.
+    projectVisibility: z.literal('public'),
     createdAt: z.string(),
     mergedAt: z.string().nullable().optional(),
     ...mergeRequestAggregateStatisticsSchema.shape,
@@ -364,8 +367,12 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
 
       const additionalMRInfo = data.additionalInfo.get(`${mr.project.fullPath}:${mr.iid}`);
 
-      if (isPrivate) {
-        this.logger.safe(`Marking MR ${mr.project.fullPath}!${mr.iid} as private: ${reason}`);
+      // isMergeRequestPrivate already fails closed; the redundant test narrows visibility to the
+      // literal the public schema declares, so a disagreement redacts rather than ending the run.
+      if (isPrivate || mr.project.visibility !== 'public') {
+        this.logger.safe(
+          `Marking MR ${mr.project.fullPath}!${mr.iid} as private: ${isPrivate ? reason : 'raw visibility facts'}`,
+        );
         privateMergeRequests.push({
           ...sharedProperties,
           ...mrStats.aggregate,
@@ -380,6 +387,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
         ...mrStats.aggregate,
         ...mrStats.itemised,
         private: isPrivate,
+        projectVisibility: mr.project.visibility,
         iid: mr.iid,
         mrType: this.queryType.mrType,
         projectGroupFullPath: mr.project.group?.fullPath,
