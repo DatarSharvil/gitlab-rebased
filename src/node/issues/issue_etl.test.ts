@@ -106,11 +106,14 @@ describe('publicIssueSchema', () => {
     expect(result.success).toBe(false);
   });
 
-  it('carries no field sourced from an object whose visibility was never checked', () => {
+  // An epic's title and confidentiality reach this record through an object the issue's own
+  // verdict never looked at.
+  it('carries the epic as a flag and an id, never as anything the epic itself said', () => {
     const shape = Object.keys(publicIssueSchema.shape);
-    expect(shape).not.toContain('epicTitle');
-    expect(shape).not.toContain('epicConfidential');
-    expect(shape).not.toContain('blockedByIssues');
+
+    expect(shape).toContain('hasEpic');
+    expect(shape).toContain('epicId');
+    expect(shape.filter((key) => /^epic(?!Id$)/.test(key) || key === 'blockedByIssues')).toEqual([]);
   });
 });
 
