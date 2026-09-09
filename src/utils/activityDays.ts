@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '../node/epics/epics_etl';
 import type { issuesSchema } from '../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
+import { population } from './population';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
@@ -41,21 +42,21 @@ export const activityDays = (sources: ActivitySources, year: string | number): M
 
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics } = sources;
 
-  for (const mr of [...authoredMergeRequests.publicMergeRequests, ...authoredMergeRequests.privateMergeRequests]) {
+  for (const mr of population(authoredMergeRequests)) {
     add(mr.createdAt, WEIGHT.authoredOpened);
     add(mr.mergedAt, WEIGHT.authoredMerged);
   }
 
-  for (const mr of [...reviewedMergeRequests.publicMergeRequests, ...reviewedMergeRequests.privateMergeRequests]) {
+  for (const mr of population(reviewedMergeRequests)) {
     add(mr.createdAt, WEIGHT.reviewedOpened);
   }
 
-  for (const issue of [...issues.publicIssues, ...issues.privateIssues]) {
+  for (const issue of population(issues)) {
     add(issue.createdAt, WEIGHT.issueOpened);
     add(issue.closedAt, WEIGHT.issueClosed);
   }
 
-  for (const epic of [...(epics?.publicEpics ?? []), ...(epics?.privateEpics ?? [])]) {
+  for (const epic of population(epics)) {
     add(epic.createdAt, WEIGHT.epicOpened);
     add(epic.closedAt, WEIGHT.epicClosed);
   }

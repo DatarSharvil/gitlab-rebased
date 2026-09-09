@@ -31,7 +31,9 @@ derived differently. It is never the only thing a public schema asserts.
 publish: a count, a duration, a total. Private aggregates are a feature, not a
 leak. They are the reason a token with private read access earns its keep, and
 roughly thirty component call sites deliberately merge the public and private
-buckets to compute them.
+buckets to compute them. That merge is `population()` in
+`src/utils/population.ts`; `itemised()` beside it returns the public bucket
+alone, which is the only bucket content may be read from.
 
 **Private content** — a string or an identity originating in non-public work: a
 title, a description, a URL, a milestone name, a collaborator's username. Never

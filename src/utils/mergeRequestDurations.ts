@@ -1,12 +1,13 @@
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
+import { population } from './population';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 
 export const mergeRequestDurationsInHours = (mergeRequests: MergeRequests): number[] => {
   const durations: number[] = [];
 
-  for (const mr of [...mergeRequests.publicMergeRequests, ...mergeRequests.privateMergeRequests]) {
+  for (const mr of population(mergeRequests)) {
     if (!mr.createdAt || !mr.mergedAt) {
       continue;
     }
