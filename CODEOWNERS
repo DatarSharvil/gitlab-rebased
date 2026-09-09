@@ -1,18 +1,9 @@
 # Code owners for GitLab Rebased
-#
-# NOTE: the handbook asks for teams rather than individuals, so ownership stays
-# accurate as people join, leave and take time off:
-# https://handbook.gitlab.com/handbook/engineering/workflow/gitlab-repositories/#creating-a-new-project
-#
-# We are deliberately starting with individuals because no team has been invited
-# to this project yet. Revisit once maintainership is settled and replace these
-# with @gitlab-org/developer-relations/contributor-success (or whichever group
-# ends up owning the project).
 
 # Top-level catch-all, so every new or unlisted file has an owner.
-* @dmeister93 @michaelangeloio
+* @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
 
-[Data handling] @dmeister93 @michaelangeloio
+[Data handling] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
 # Everything below decides what is safe to publish. A mistake here does not
 # surface as a visible bug -- it silently publishes private data to a public
 # site. Changes want a deliberate review, not a rubber stamp.
@@ -25,13 +16,13 @@
 /src/node/groups/
 /src/node/etl_processor.ts
 
-[Pipeline and publishing] @dmeister93 @michaelangeloio
+[Pipeline and publishing] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
 # The pipeline is what actually puts generated output on the public internet,
 # and every fork inherits it.
 /.gitlab-ci.yml
 /astro.config.ts
 
-[Project governance] @dmeister93 @michaelangeloio
+[Project governance] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
 /CONTRIBUTING.md
 /CODEOWNERS
 /LICENSE
