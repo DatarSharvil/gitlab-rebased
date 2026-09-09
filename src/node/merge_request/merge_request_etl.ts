@@ -28,6 +28,7 @@ import {
   mergeRequestCommitsQuery,
   mergeRequestNotesQuery,
   mergeRequestPipelinesQuery,
+  mergeRequestsQuery,
   pipelineJobsSchema,
   pipelineJobsUrl,
 } from './merge_request_fetch';
@@ -36,6 +37,7 @@ import {
   mergeRequestAggregateStatisticsSchema,
   mergeRequestItemisedStatisticsSchema,
 } from './merge_request_statistics';
+import type { MergeRequestVariant } from './merge_request_variants';
 
 // The redacted schema declares every key it carries and shares no block with the public one. That
 // is not enough to keep a key added below off a private merge request: the push site spreads a
@@ -98,30 +100,26 @@ export const mergeRequestsSchema = z
   })
   .strict();
 
-export abstract class MergeRequestETLProcessor extends ETLProcessor<
+export class MergeRequestETLProcessor extends ETLProcessor<
   { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },
   z.infer<typeof mergeRequestsSchema>
 > {
-  protected readonly capabilities: RunCapabilities;
+  readonly #capabilities: RunCapabilities;
+  readonly #variant: MergeRequestVariant;
 
-  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
+  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities; variant: MergeRequestVariant }) {
     super(options);
-    this.capabilities = options.capabilities;
+    this.#capabilities = options.capabilities;
+    this.#variant = options.variant;
   }
 
   protected getProcessorName(): string {
-    return 'merge_requests';
+    return this.#variant.file;
   }
 
   protected getSchema(): z.ZodObject {
     return mergeRequestsSchema;
   }
-
-  protected abstract get queryType(): {
-    query: string;
-    property: string;
-    mrType: 'Reviewed' | 'Authored' | 'Assigned';
-  };
 
   #groupMRsByProject(mrs: MergeRequest[]): Map<string, string[]> {
     const mrsByProject = new Map<string, string[]>();
@@ -251,7 +249,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     const endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999)).toISOString();
 
     const mergeRequests = await this.#fetchMergeRequests(startDate, endDate);
-    this.logger.info(`Found ${mergeRequests.length} ${this.queryType.mrType} MRs`);
+    this.logger.info(`Found ${mergeRequests.length} ${this.#variant.mrType} MRs`);
 
     const additionalInfo = await this.#fetchAdditionalInfo(mergeRequests);
     await this.#attachDetails(mergeRequests);
@@ -268,7 +266,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     }
 
     this.logger.warning(
-      `Job details for ${this.#pipelinesRefusingJobs} ${this.queryType.mrType} MR pipeline(s) were refused: ` +
+      `Job details for ${this.#pipelinesRefusingJobs} ${this.#variant.mrType} MR pipeline(s) were refused: ` +
         'a fine-grained token cannot read the jobs of a project you are not a member of, so the CI job ' +
         'statistics are short. A legacy token reads them.',
     );
@@ -279,9 +277,9 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
     const mergeRequests: MergeRequest[] = [];
 
     const walk = this.client.walkConnection<GitLabMRs, FetchedMergeRequest>(
-      this.queryType.query,
+      mergeRequestsQuery(this.#variant, this.#capabilities),
       { username: this.config.username, startDate, endDate },
-      (response) => response.user[this.queryType.property],
+      (response) => response.user[this.#variant.connection],
     );
 
     for await (const mr of walk) {
@@ -292,7 +290,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
         // a diff the query never asked for becomes an empty one here, while a diff missing after
         // the query asked for it stays missing and stops the run at the statistics pass. `??`
         // would quietly turn the second into `totalLinesAdded: 0` and charts drawn to zero.
-        const diffStats = this.capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [];
+        const diffStats = this.#capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [];
         mergeRequests.push({ ...mr, diffStats });
       }
     }
@@ -389,7 +387,7 @@ export abstract class MergeRequestETLProcessor extends ETLProcessor<
         private: isPrivate,
         projectVisibility: mr.project.visibility,
         iid: mr.iid,
-        mrType: this.queryType.mrType,
+        mrType: this.#variant.mrType,
         projectGroupFullPath: mr.project.group?.fullPath,
         projectId: mr.project.id,
         authorUsername: mr.author.username,

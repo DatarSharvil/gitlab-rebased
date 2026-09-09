@@ -1,12 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { instanceAvatarUrl } from '../../shared/handleAvatarUrl';
-import { AUTHORED_MRS_FILENAME } from '../authored_merge_requests/authored_mrs_etl';
 import type { epicsSchema } from '../epics/epics_etl';
 import { ETLProcessor } from '../etl_processor';
 import type { issuesSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
-import { REVIEWED_MRS_FILENAME } from '../reviewed_merge_requests/reviewed_mrs_etl';
+import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
 
 const starredProjectSchema = z
@@ -53,8 +52,8 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     const uniqueUsernames = new Set<string>();
 
     const [reviewedMRs, authoredMRs, issues, epics] = await Promise.all([
-      readFile(`${this.config.outputPath}/${REVIEWED_MRS_FILENAME}.json`, 'utf-8'),
-      readFile(`${this.config.outputPath}/${AUTHORED_MRS_FILENAME}.json`, 'utf-8'),
+      readFile(`${this.config.outputPath}/${REVIEWED_MRS.file}.json`, 'utf-8'),
+      readFile(`${this.config.outputPath}/${AUTHORED_MRS.file}.json`, 'utf-8'),
       readFile(`${this.config.outputPath}/issues.json`, 'utf-8'),
       readFile(`${this.config.outputPath}/epics.json`, 'utf-8'),
     ]);

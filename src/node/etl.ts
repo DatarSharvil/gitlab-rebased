@@ -1,6 +1,4 @@
 import { mkdir } from 'node:fs/promises';
-import { AssignedMRsETLProcessor } from './assigned_merge_requests/assigned_mrs_etl';
-import { AuthoredMRsETLProcessor } from './authored_merge_requests/authored_mrs_etl';
 import { CapabilityETLProcessor } from './capabilities/capabilities_etl';
 import type { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
@@ -9,9 +7,10 @@ import { GroupETLProcessor } from './groups/group_etl';
 import { GroupInfoClient } from './groups/group_info_client';
 import { IssueETLProcessor } from './issues/issue_etl';
 import { Logger } from './logger';
+import { MergeRequestETLProcessor } from './merge_request/merge_request_etl';
+import { MERGE_REQUEST_VARIANTS } from './merge_request/merge_request_variants';
 import { NetworkGraphETLProcessor } from './network_graph/network_graph_etl';
 import { ProjectInfoClient } from './projects/project_info_client';
-import { ReviewedMRsETLProcessor } from './reviewed_merge_requests/reviewed_mrs_etl';
 import { UserDetailsETLProcessor } from './user_info/user_details_etl';
 import { UserETLProcessor } from './user_info/user_etl';
 
@@ -81,33 +80,19 @@ export class GitLabETL {
         groupInfoClient,
         capabilities,
       }),
-      new AssignedMRsETLProcessor({
-        client: this.client,
-        logger: new Logger('[Assigned MRs]'),
-        config: this.config,
-        saveToDisk: true,
-        projectInfoClient,
-        groupInfoClient,
-        capabilities,
-      }),
-      new ReviewedMRsETLProcessor({
-        client: this.client,
-        logger: new Logger('[Reviewed MRs]'),
-        config: this.config,
-        saveToDisk: true,
-        projectInfoClient,
-        groupInfoClient,
-        capabilities,
-      }),
-      new AuthoredMRsETLProcessor({
-        client: this.client,
-        logger: new Logger('[Authored MRs]'),
-        config: this.config,
-        saveToDisk: true,
-        projectInfoClient,
-        groupInfoClient,
-        capabilities,
-      }),
+      ...MERGE_REQUEST_VARIANTS.map(
+        (variant) =>
+          new MergeRequestETLProcessor({
+            client: this.client,
+            logger: new Logger(`[${variant.mrType} MRs]`),
+            config: this.config,
+            saveToDisk: true,
+            projectInfoClient,
+            groupInfoClient,
+            capabilities,
+            variant,
+          }),
+      ),
       new NetworkGraphETLProcessor({
         client: this.client,
         logger: new Logger('[Network Graph]'),

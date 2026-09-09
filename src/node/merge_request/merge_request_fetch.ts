@@ -2,6 +2,7 @@ import { gql } from 'graphql-request';
 import { z } from 'zod';
 import type { RunCapabilities } from '../../shared/capabilities';
 import type { Connection } from '../client';
+import type { MergeRequestVariant } from './merge_request_variants';
 
 /**
  * `diffStats` is `[DiffStats!]`, so a token that may not read the element type does not get a
@@ -9,7 +10,7 @@ import type { Connection } from '../client';
  * fails the whole page rather than the one field. Asking only when the run can read it is the
  * only way the query survives.
  */
-export const mergeRequestDetailsFragment = (capabilities: RunCapabilities): string => gql`
+const mergeRequestDetailsFragment = (capabilities: RunCapabilities): string => gql`
   fragment MergeRequestDetails on MergeRequest {
     reviewers {
       nodes {
@@ -44,6 +45,24 @@ export const mergeRequestDetailsFragment = (capabilities: RunCapabilities): stri
     }
     author {
       username
+    }
+  }
+`;
+
+export const mergeRequestsQuery = (variant: MergeRequestVariant, capabilities: RunCapabilities): string => gql`
+  ${mergeRequestDetailsFragment(capabilities)}
+
+  query ${variant.mrType}MergeRequests($username: String!, $startDate: Time!, $endDate: Time!, $after: String) {
+    user(username: $username) {
+      ${variant.connection}(mergedAfter: $startDate, mergedBefore: $endDate, first: 100, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+        nodes {
+          ...MergeRequestDetails
+        }
+      }
     }
   }
 `;

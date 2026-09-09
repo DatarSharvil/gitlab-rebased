@@ -14,8 +14,6 @@ import {
   type publicNetworkGraphIssueSchema,
   type publicNetworkGraphMRSchema,
 } from '../../shared/GitLabNetworkSchema';
-import { ASSIGNED_MRS_FILENAME } from '../assigned_merge_requests/assigned_mrs_etl';
-import { AUTHORED_MRS_FILENAME } from '../authored_merge_requests/authored_mrs_etl';
 import type { RunCapabilities } from '../capabilities/capabilities_etl';
 import { type epicsSchema as epicsProcessorSchema, isEpicPrivate } from '../epics/epics_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
@@ -27,8 +25,8 @@ import {
   type mergeRequestsSchema,
   publicMergeRequestSchema,
 } from '../merge_request/merge_request_etl';
+import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { handleProjectGid } from '../projects/project_info';
-import { REVIEWED_MRS_FILENAME } from '../reviewed_merge_requests/reviewed_mrs_etl';
 import {
   type EpicHierarchyQuery,
   type EpicHierarchyResponse,
@@ -170,9 +168,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
   async #getRelatedIssuesForMRs(): Promise<RelatedIssuesInfo> {
     // First read the authored MRs file to get the list of public MRs
     const mrFilePaths = [
-      `${this.config.outputPath}/${REVIEWED_MRS_FILENAME}.json`,
-      `${this.config.outputPath}/${AUTHORED_MRS_FILENAME}.json`,
-      `${this.config.outputPath}/${ASSIGNED_MRS_FILENAME}.json`,
+      `${this.config.outputPath}/${REVIEWED_MRS.file}.json`,
+      `${this.config.outputPath}/${AUTHORED_MRS.file}.json`,
+      `${this.config.outputPath}/${ASSIGNED_MRS.file}.json`,
     ];
     const [reviewedMRs, authoredMRs, assignedMRs] = await Promise.all(
       mrFilePaths.map((path) => readFile(path, 'utf-8')),
