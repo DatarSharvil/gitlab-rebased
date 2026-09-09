@@ -93,9 +93,15 @@ pnpm astro:dev
 ## Before you open a merge request
 
 ```sh
+pnpm verify
+```
+
+It runs the whole gate, in the order the gate has to run in:
+
+```sh
 pnpm fixtures:generate                # compile:vue, compile:astro and astro:build read tmp/
 pnpm lint                             # pnpm lint:fix first to autofix what it can
-pnpm test
+pnpm test --coverage                  # the thresholds in vitest.config.ts are what CI enforces
 pnpm compile:cli                      # typecheck the CLI
 pnpm astro sync && pnpm compile:vue   # typecheck the Vue components
 pnpm compile:astro                    # typecheck the pages, and the props they pass to islands
@@ -103,11 +109,9 @@ pnpm astro:build                      # verify the site builds
 pnpm test:smoke                       # load the built pages in a browser and fail on any error
 ```
 
-`pnpm test:smoke` needs its browser once: `pnpm exec playwright install chromium`. It reads
-`public/`, so run it after `astro:build`.
+`pnpm test:smoke` needs its browser once: `pnpm exec playwright install chromium`.
 
-Run all of them. The pipeline runs these same commands, so a failure locally is a
-failure in CI.
+The pipeline runs these same commands, so a failure locally is a failure in CI.
 
 ## Working on data handling
 
@@ -125,11 +129,16 @@ which is why this is called out here rather than left to review.
 
 Concretely, when adding or changing a processor:
 
-- Branch on the computed `isPrivate` verdict, never on a project's `visibility` field directly.
+- Take the computed `isPrivate` verdict. A raw `visibility` field may narrow that answer
+  afterwards, as the issue, epic and merge request processors all do, but it may never stand in
+  for it. `src/node/source_rules.test.ts` counts every site that reads one, so a new read fails
+  the suite until it is ruled on.
 - A record's linked objects — epics, blocking issues, ancestors — need their own verdict.
   Inheriting the parent's is not sufficient.
 - Fail closed. If visibility cannot be determined, treat the record as private.
-- Never log a private project path, group path, or issue title outside `logger.safe()`.
+- Never log a private project path, group path, or issue title outside `logger.safe()`. Wrap an
+  identifier a failure has to name in `loggableRef()`. `src/node/source_rules.test.ts` scans for both,
+  and says in its own comments what it cannot see.
 
 ## Style
 

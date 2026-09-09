@@ -8,6 +8,12 @@ export default defineConfig({
     coverage: {
       reporter: ['text', 'cobertura'],
       reportsDirectory: 'tmp/coverage',
+      thresholds: {
+        statements: 88,
+        branches: 82,
+        functions: 89,
+        lines: 88,
+      },
     },
   },
 });

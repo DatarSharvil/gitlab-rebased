@@ -202,6 +202,7 @@ const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count
       ...statistics.aggregate,
       ...statistics.itemised,
       private: false,
+      projectVisibility: 'public',
       iid: mr.iid,
       mrType,
       title: mr.title,

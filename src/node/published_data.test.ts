@@ -4,10 +4,22 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { z } from 'zod';
 import astroConfig from '../../astro.config';
 import { EVERY_CAPABILITY } from '../shared/capabilities';
+import {
+  privateNetWorkGraphMRSchema,
+  privateNetworkGraphEpicSchema,
+  privateNetworkGraphIssueSchema,
+  publicNetworkGraphEpicSchema,
+  publicNetworkGraphIssueSchema,
+  publicNetworkGraphMRSchema,
+} from '../shared/GitLabNetworkSchema';
+import { privateEpicSchema, publicEpicSchema } from './epics/epics_etl';
 import { buildFixtures } from './fixtures/builders';
 import { buildWorld } from './fixtures/world';
+import { privateIssueSchema, publicIssueSchema } from './issues/issue_etl';
+import { privateMergeRequestSchema, publicMergeRequestSchema } from './merge_request/merge_request_etl';
 import {
   checkPublishedData,
   describePublishedDataFailures,
@@ -365,5 +377,61 @@ describe('the build gate', () => {
         await expect(gate().hooks['astro:build:start']()).resolves.toBeUndefined();
       },
     );
+  });
+});
+
+// Strictness refuses an undeclared field and says nothing about one declared on purpose:
+// `epicTitle` on `publicIssueSchema` would pass every other gate here. Derived rather than
+// listed per schema, so a field swapped for another is a change to this list too.
+const RECORD_PAIRS: [z.ZodObject, z.ZodObject][] = [
+  [publicIssueSchema, privateIssueSchema],
+  [publicEpicSchema, privateEpicSchema],
+  [publicMergeRequestSchema, privateMergeRequestSchema],
+  [publicNetworkGraphIssueSchema, privateNetworkGraphIssueSchema],
+  [publicNetworkGraphEpicSchema, privateNetworkGraphEpicSchema],
+  [publicNetworkGraphMRSchema, privateNetWorkGraphMRSchema],
+];
+
+const publishedBeyondRedaction = (): string[] => {
+  const names = RECORD_PAIRS.flatMap(([open, redacted]) => {
+    const withheld = Object.keys(redacted.shape);
+    return Object.keys(open.shape).filter((name) => !withheld.includes(name));
+  });
+  return [...new Set(names)].sort();
+};
+
+describe('the published record surface', () => {
+  it('says about a public record only what redaction already withholds from a private one', () => {
+    expect(publishedBeyondRedaction()).toEqual([
+      'ancestors',
+      'assigneeUsernames',
+      'authorUsername',
+      'commentCounts',
+      'commitCounts',
+      'confidential',
+      'diffStats',
+      'epicId',
+      'fileTypeCounts',
+      'groupFullPath',
+      'id',
+      'iid',
+      'labels',
+      'linkedIssueIds',
+      'mrType',
+      'participantUsernames',
+      'projectFullPath',
+      'projectGroupFullPath',
+      'projectName',
+      'projectVisibility',
+      'reviewerUsernames',
+      'title',
+      'webUrl',
+    ]);
+  });
+
+  // A derivation that returned nothing would satisfy any list, including the one above.
+  it('reads the pairs it claims to compare', () => {
+    expect(publishedBeyondRedaction()).toContain('title');
+    expect(RECORD_PAIRS).toHaveLength(6);
   });
 });

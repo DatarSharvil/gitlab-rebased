@@ -5,6 +5,7 @@ import { errorChain } from '../logger';
 import { PRIVATE_MILESTONE } from '../redaction';
 import { collectStrings, permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import {
+  isMergeRequestPrivate,
   MergeRequestETLProcessor,
   type mergeRequestsSchema,
   privateMergeRequestSchema,
@@ -59,6 +60,7 @@ const aPublishedPublicMergeRequest = (): z.infer<typeof publicMergeRequestSchema
   mrId: 'gid://gitlab/MergeRequest/100',
   projectId: 'gid://gitlab/Project/1',
   private: false,
+  projectVisibility: 'public',
   createdAt: '2026-03-01T00:00:00Z',
   mergedAt: '2026-03-02T00:00:00Z',
   milestone: null,
@@ -186,6 +188,26 @@ describe('MergeRequestETLProcessor.transform', () => {
 
     expect(publicMergeRequests).toHaveLength(0);
     expect(privateMergeRequests).toHaveLength(1);
+  });
+
+  // The shape a classifier bug takes: the raw response contradicts the verdict.
+  it('redacts one whose project is not public, even when the classifier says it is', async () => {
+    const dependencies = permissiveDependencies();
+    const inPrivateProject = aMergeRequest({
+      project: {
+        name: 'Closed Project',
+        visibility: 'private',
+        fullPath: 'open-group/closed-project',
+        id: 'gid://gitlab/Project/1',
+        group: { fullPath: 'open-group', id: 'gid://gitlab/Group/1', visibility: 'public' },
+      },
+    });
+
+    const { publicMergeRequests, privateMergeRequests } = await transform([inPrivateProject], dependencies);
+
+    expect(publicMergeRequests).toHaveLength(0);
+    expect(privateMergeRequests).toHaveLength(1);
+    expect(collectStrings(privateMergeRequests)).not.toContain('open-group/closed-project');
   });
 
   it('records that a redacted merge request had a milestone without naming it', async () => {
@@ -748,5 +770,84 @@ describe('MergeRequestETLProcessor.validate', () => {
     const { publicMergeRequests } = await publish([aMergeRequest()]);
 
     expect(publicMergeRequests[0].webUrl).toBe('https://gitlab.example.com/open-group/open-project/-/merge_requests/1');
+  });
+});
+
+// Each branch is a separate way for the answer to be wrong, and its two siblings are tested
+// directly where this one was not.
+describe('isMergeRequestPrivate', () => {
+  const inProject = { projectFullPath: 'open-group/open-project', groupFullPath: 'open-group' };
+
+  it('lets a public merge request in a public project through', async () => {
+    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
+
+    const verdict = await isMergeRequestPrivate(inProject, projectInfoClient, groupInfoClient);
+
+    expect(verdict.isPrivate).toBe(false);
+  });
+
+  it('fails closed when there is no project to check', async () => {
+    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
+
+    const verdict = await isMergeRequestPrivate(
+      { projectFullPath: null, groupFullPath: null },
+      projectInfoClient,
+      groupInfoClient,
+    );
+
+    expect(verdict).toEqual({ isPrivate: true, reason: 'No project' });
+  });
+
+  // A project can be public and still keep its merge requests to members.
+  it('redacts one whose project hides merge requests, though the project is public', async () => {
+    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
+    vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue({
+      projectPublic: true,
+      mrsPublic: false,
+      issuesPublic: true,
+    });
+
+    const verdict = await isMergeRequestPrivate(inProject, projectInfoClient, groupInfoClient);
+
+    expect(verdict).toEqual({ isPrivate: true, reason: 'MRs are not public' });
+  });
+
+  it('redacts one in a project that is not public', async () => {
+    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
+    vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue({
+      projectPublic: false,
+      mrsPublic: true,
+      issuesPublic: true,
+    });
+
+    const verdict = await isMergeRequestPrivate(inProject, projectInfoClient, groupInfoClient);
+
+    expect(verdict).toEqual({ isPrivate: true, reason: 'Project is not public' });
+  });
+
+  it('redacts one in a public project under a group that is not visible', async () => {
+    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
+    vi.spyOn(groupInfoClient, 'isGroupVisible').mockResolvedValue({
+      isVisible: false,
+      reason: 'Group restricts access by IP range',
+    });
+
+    const verdict = await isMergeRequestPrivate(inProject, projectInfoClient, groupInfoClient);
+
+    expect(verdict).toEqual({ isPrivate: true, reason: 'Group restricts access by IP range' });
+  });
+
+  it('asks nothing of a group when the project is not in one', async () => {
+    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
+    const asked = vi.spyOn(groupInfoClient, 'isGroupVisible');
+
+    const verdict = await isMergeRequestPrivate(
+      { projectFullPath: 'open-project', groupFullPath: null },
+      projectInfoClient,
+      groupInfoClient,
+    );
+
+    expect(verdict.isPrivate).toBe(false);
+    expect(asked).not.toHaveBeenCalled();
   });
 });

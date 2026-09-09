@@ -20,7 +20,7 @@ they produce.
 
 > Nothing the user cannot already see publicly may appear in the published output.
 
-- [ ] Branches on the computed `isPrivate` verdict, never a raw `visibility` field, and fails closed when the verdict cannot be reached.
+- [ ] Takes the computed `isPrivate` verdict and fails closed when it cannot be reached. A raw `visibility` field may narrow that answer, never replace it.
 - [ ] Every linked object — epic, blocking issue, ancestor — carries its own verdict, not its parent's.
 - [ ] Private records contribute aggregates only: a count, a duration, a date. Nothing itemised, no title, path, URL or username.
 - [ ] No new prop carries private content into a `client:only` island. A field guarded in a template is still serialised into the HTML.
