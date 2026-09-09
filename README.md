@@ -4,7 +4,7 @@
 
 ![GitLab Rebased](./doc/rebased_preview.png){width=1000}
 
-![GitLab Rebased](./doc/rebased_1.png){width=325} ![GitLab Rebased](./doc/rebased_2.png){width=325}
+![GitLab Rebased](./doc/rebased_1.png){width=1000} ![GitLab Rebased](./doc/rebased_2.png){width=1000}
 
 GitLab Rebased is an easy way to export and visualize your year at GitLab.
 
