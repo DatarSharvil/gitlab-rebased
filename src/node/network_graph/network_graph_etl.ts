@@ -15,17 +15,14 @@ import {
   type publicNetworkGraphMRSchema,
 } from '../../shared/GitLabNetworkSchema';
 import type { RunCapabilities } from '../capabilities/capabilities_etl';
-import { type epicsSchema as epicsProcessorSchema, isEpicPrivate } from '../epics/epics_etl';
+import type { epicsSchema as epicsProcessorSchema } from '../epics/epics_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfo } from '../groups/group_info';
-import { isIssuePrivate, type issuesSchema as issuesProcessorSchema } from '../issues/issue_etl';
+import type { issuesSchema as issuesProcessorSchema } from '../issues/issue_etl';
 import { loggableRef } from '../logger';
-import {
-  isMergeRequestPrivate,
-  type mergeRequestsSchema,
-  publicMergeRequestSchema,
-} from '../merge_request/merge_request_etl';
+import { type mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
+import { EPIC, ISSUE, MERGE_REQUEST } from '../privacy';
 import { handleProjectGid } from '../projects/project_info';
 import {
   type EpicHierarchyQuery,
@@ -638,43 +635,13 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     }
   }
 
-  async #isEpicPrivate(epic: EpicMapItem): Promise<{ isPrivate: boolean; reason: string }> {
-    return isEpicPrivate(
-      {
-        epicGroupId: epic.groupId,
-        epicConfidential: epic.confidential,
-      },
-      this.groupInfoClient,
-    );
-  }
-
-  async #isIssuePrivate(issue: IssueMapItem): Promise<{ isPrivate: boolean; reason: string }> {
-    return isIssuePrivate(
-      {
-        projectPath: issue.projectFullPath,
-        groupPath: issue.projectGroupFullPath,
-        confidential: issue.confidential,
-      },
-      this.projectInfoClient,
-      this.groupInfoClient,
-    );
-  }
-
-  async #isMRPrivate(mr: MRMapItem): Promise<{ isPrivate: boolean; reason: string }> {
-    return isMergeRequestPrivate(
-      {
-        projectFullPath: mr.projectFullPath,
-        groupFullPath: mr.projectGroupFullPath,
-      },
-      this.projectInfoClient,
-      this.groupInfoClient,
-    );
-  }
-
   async #processEpicitems(epicItems: EpicMapItem[]): Promise<z.infer<typeof networkGraphEpicSchema>[]> {
     const epics: z.infer<typeof networkGraphEpicSchema>[] = [];
     for (const epic of epicItems) {
-      const { isPrivate } = await this.#isEpicPrivate(epic);
+      const { isPrivate } = await this.verdict(EPIC, {
+        confidential: epic.confidential,
+        groupRef: epic.groupId,
+      });
 
       if (isPrivate) {
         this.logger.safe(`Epic ${epic.id} is private, adding to private epics`);
@@ -703,7 +670,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
   async #processIssueItems(issueItems: IssueMapItem[]): Promise<z.infer<typeof networkGraphIssueSchema>[]> {
     const issues: z.infer<typeof networkGraphIssueSchema>[] = [];
     for (const issue of issueItems) {
-      const { isPrivate } = await this.#isIssuePrivate(issue);
+      const { isPrivate } = await this.verdict(ISSUE, {
+        confidential: issue.confidential,
+        projectPath: issue.projectFullPath,
+        groupRef: issue.projectGroupFullPath,
+      });
       if (isPrivate) {
         this.logger.safe(`Issue ${issue.projectFullPath}/${issue.iid} is private, adding to private issues`);
         issues.push({
@@ -735,7 +706,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
   async #processMRItems(mrItems: MRMapItem[]): Promise<z.infer<typeof networkGraphMRSchema>[]> {
     const mrs: z.infer<typeof networkGraphMRSchema>[] = [];
     for (const mr of mrItems) {
-      const { isPrivate } = await this.#isMRPrivate(mr);
+      const { isPrivate } = await this.verdict(MERGE_REQUEST, {
+        confidential: false,
+        projectPath: mr.projectFullPath,
+        groupRef: mr.projectGroupFullPath,
+      });
       if (isPrivate) {
         this.logger.safe(`MR ${mr.projectFullPath}/${mr.id} is private, adding to private MRs`);
         mrs.push({

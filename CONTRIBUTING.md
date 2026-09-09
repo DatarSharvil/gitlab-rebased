@@ -116,8 +116,9 @@ The pipeline runs these same commands, so a failure locally is a failure in CI.
 ## Working on data handling
 
 Most of this codebase decides what is safe to publish. If your change touches
-`src/node/**/*_etl.ts`, the classifiers in `src/node/projects/` or `src/node/groups/`,
-or anything that writes to `tmp/*.json`, read this first.
+`src/node/**/*_etl.ts`, `src/node/privacy.ts`, the visibility clients in
+`src/node/projects/` or `src/node/groups/`, or anything that writes to `tmp/*.json`,
+read this first.
 
 The core invariant:
 
@@ -129,7 +130,8 @@ which is why this is called out here rather than left to review.
 
 Concretely, when adding or changing a processor:
 
-- Take the computed `isPrivate` verdict. A raw `visibility` field may narrow that answer
+- Take the computed `isPrivate` verdict from `src/node/privacy.ts`, which owns the check
+  order. A raw `visibility` field may narrow that answer
   afterwards, as the issue, epic and merge request processors all do, but it may never stand in
   for it. `src/node/source_rules.test.ts` counts every site that reads one, so a new read fails
   the suite until it is ruled on.

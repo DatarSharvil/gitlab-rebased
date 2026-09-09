@@ -15,6 +15,7 @@
 /src/node/projects/
 /src/node/groups/
 /src/node/etl_processor.ts
+/src/node/privacy.ts
 
 [Pipeline and publishing] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
 # The pipeline is what actually puts generated output on the public internet,

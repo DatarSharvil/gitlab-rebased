@@ -3,7 +3,7 @@ import type { RunCapabilities } from '../../shared/capabilities';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { groupsSchema } from '../groups/group_etl';
-import type { GroupInfoClient } from '../groups/group_info_client';
+import { EPIC } from '../privacy';
 import type {
   Epic,
   EpicDetailsResponse,
@@ -199,7 +199,10 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
         this.logger.info(`Skipping epic ${epic.id} as it was created or updated outside of the configured year`);
         continue;
       }
-      const { isPrivate, reason } = await this.#isEpicPrivate(epic);
+      const { isPrivate, reason } = await this.verdict(EPIC, {
+        confidential: epic.confidential,
+        groupRef: epic.group.id,
+      });
       const epicStats = getEpicStatistics(epic);
 
       const sharedProperties = {
@@ -296,34 +299,4 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
 
     return allNotes;
   }
-
-  async #isEpicPrivate(epic: Epic): Promise<{ isPrivate: boolean; reason: string }> {
-    return isEpicPrivate(
-      {
-        epicGroupId: epic.group.id,
-        epicConfidential: epic.confidential,
-      },
-      this.groupInfoClient,
-    );
-  }
 }
-
-/**
- * Reusable method for both the ETL and the network graph.
- * TODO: Move to a shared location.
- */
-export const isEpicPrivate = async (
-  epic: {
-    epicGroupId?: string | null;
-    epicConfidential: boolean;
-  },
-  groupInfoClient: GroupInfoClient,
-) => {
-  if (epic.epicConfidential) return { isPrivate: true, reason: 'confidential' };
-  if (!epic.epicGroupId) return { isPrivate: true, reason: 'No group' };
-  const groupVisibility = await groupInfoClient.isGroupVisible(epic.epicGroupId, 'gid');
-  if (!groupVisibility.isVisible) {
-    return { isPrivate: true, reason: 'group visibility' };
-  }
-  return { isPrivate: false, reason: 'public' };
-};

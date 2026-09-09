@@ -5,6 +5,7 @@ import type { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
 import type { GroupInfoClient } from './groups/group_info_client';
 import type { Logger } from './logger';
+import { classify, type RecordFacts, type RecordKind, type Verdict } from './privacy';
 import type { ProjectInfoClient } from './projects/project_info_client';
 import { stripMarkupOpeners } from './strip_markup';
 import { describeUnreachable } from './unreachable';
@@ -57,6 +58,14 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     if (message !== undefined) {
       this.logger.warning(message);
     }
+  }
+
+  /**
+   * The privacy verdict on one record. The two clients are here rather than at the call site so
+   * that every processor reaches the same check order through the same pair.
+   */
+  protected verdict(kind: RecordKind, facts: RecordFacts): Promise<Verdict> {
+    return classify(kind, facts, this.projectInfoClient, this.groupInfoClient);
   }
 
   /**

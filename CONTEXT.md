@@ -23,9 +23,10 @@ may not.
 `confidential` or `projectVisibility`. No CLI flag or local computation stands
 between the API and its value. Public schemas assert over raw facts.
 
-**Verdict** — a computed privacy classification, such as the `isPrivate` returned
-by `isIssuePrivate`. A verdict is derived, so it is the kind of thing that can be
-derived differently. It is never the only thing a public schema asserts.
+**Verdict** — a computed privacy classification: the `isPrivate` returned by
+`classify` in `src/node/privacy.ts`, which owns the check order for all three
+record kinds. A verdict is derived, so it is the kind of thing that can be derived
+differently. It is never the only thing a public schema asserts.
 
 **Private aggregate** — a scalar derived from work the user can see but must not
 publish: a count, a duration, a total. Private aggregates are a feature, not a
