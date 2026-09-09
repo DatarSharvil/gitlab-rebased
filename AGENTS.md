@@ -59,6 +59,10 @@ Issues live on
 and `.gitlab/` holds the templates. `glab` infers the project from `git remote`, which
 in a fork is the fork — pass `-R gitlab-org/gitlab-rebased` when that matters.
 
+**`main` moves only through a merge request** Always branch off `origin/main` before the first commit, named
+`<issue-number>-<slug>`, then open the merge request against `main`. Being on `main`
+is not permission to commit to it.
+
 The project is public, and so is every merge request, comment and CI job log. Two
 consequences:
 
