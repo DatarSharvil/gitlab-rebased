@@ -1,11 +1,10 @@
 import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
-import { query as assignedMRsQuery } from '../assigned_merge_requests/assigned_mrs_fetch';
-import { query as authoredMRsQuery } from '../authored_merge_requests/authored_mrs_fetch';
 import { ApiRequestError, GitLabApiClient, type GitLabTransport } from '../client';
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
+import { mergeRequestsQuery } from '../merge_request/merge_request_fetch';
+import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import { query as projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
-import { query as reviewedMRsQuery } from '../reviewed_merge_requests/reviewed_mrs_fetch';
 import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import {
   CapabilityETLProcessor,
@@ -265,15 +264,16 @@ describe('emitting the query the instance can answer', () => {
   // `diffStats` is `[DiffStats!]`, so a token refused the element type nulls the whole list and
   // GitLab answers 200 with a field error, failing the page rather than the field. Not asking is
   // the only way the query survives, which makes this assertion the thing keeping the run alive.
-  it.each([
-    ['authored', authoredMRsQuery],
-    ['reviewed', reviewedMRsQuery],
-    ['assigned', assignedMRsQuery],
-  ])('the %s merge request query asks for diffStats only when the run can read them', (_name, build) => {
-    expect(build(EVERY_CAPABILITY)).toContain('diffStats');
-    expect(build({ ...EVERY_CAPABILITY, diffStats: false })).not.toContain('diffStats');
-    expect(analyzeDocument(build({ ...EVERY_CAPABILITY, diffStats: false })).operationName).toBeDefined();
-  });
+  it.each(MERGE_REQUEST_VARIANTS)(
+    'the $mrType merge request query asks for diffStats only when the run can read them',
+    (variant) => {
+      const withoutDiffStats = mergeRequestsQuery(variant, { ...EVERY_CAPABILITY, diffStats: false });
+
+      expect(mergeRequestsQuery(variant, EVERY_CAPABILITY)).toContain('diffStats');
+      expect(withoutDiffStats).not.toContain('diffStats');
+      expect(analyzeDocument(withoutDiffStats).operationName).toBeDefined();
+    },
+  );
 
   it('drops hasEpic and hasParent, which nothing read and which cost two of the five errors', () => {
     for (const capabilities of [EVERY_CAPABILITY, NO_CAPABILITY]) {

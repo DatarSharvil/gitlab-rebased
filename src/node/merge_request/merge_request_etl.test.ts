@@ -1,6 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
+import { EVERY_CAPABILITY, type RunCapabilities } from '../../shared/capabilities';
 import { ApiRequestError, GitLabApiClient } from '../client';
+import type { ETLProcessorOptions } from '../etl_processor';
 import { errorChain } from '../logger';
 import { PRIVATE_MILESTONE } from '../redaction';
 import { collectStrings, permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
@@ -18,11 +23,13 @@ import {
   mergeRequestCommitsQuery,
   mergeRequestNotesQuery,
   mergeRequestPipelinesQuery,
+  mergeRequestsQuery,
 } from './merge_request_fetch';
+import { AUTHORED_MRS, MERGE_REQUEST_VARIANTS, type MergeRequestVariant } from './merge_request_variants';
 
 class TestableMergeRequestETLProcessor extends MergeRequestETLProcessor {
-  protected get queryType() {
-    return { query: '', property: 'authoredMergeRequests', mrType: 'Authored' as const };
+  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
+    super({ ...options, variant: AUTHORED_MRS });
   }
 
   runTransform(data: { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> }) {
@@ -31,6 +38,10 @@ class TestableMergeRequestETLProcessor extends MergeRequestETLProcessor {
 
   runValidate(data: z.infer<typeof mergeRequestsSchema>) {
     return this.validate(data);
+  }
+
+  runExtract() {
+    return this.extract();
   }
 }
 
@@ -394,18 +405,6 @@ describe('MergeRequestETLProcessor.transform', () => {
   });
 });
 
-const LIST_QUERY = 'query { authoredMergeRequests }';
-
-class ExtractableMergeRequestETLProcessor extends MergeRequestETLProcessor {
-  protected get queryType() {
-    return { query: LIST_QUERY, property: 'authoredMergeRequests', mrType: 'Authored' as const };
-  }
-
-  runExtract() {
-    return this.extract();
-  }
-}
-
 const emptyConnection = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } };
 
 /**
@@ -421,6 +420,8 @@ const pagesOf = (sizes: number[]) => {
     pageInfo: { hasNextPage: index < sizes.length - 1, endCursor: `cursor-${index}` },
   }));
 };
+
+const LIST_QUERY = mergeRequestsQuery(AUTHORED_MRS, EVERY_CAPABILITY);
 
 const extractWith = (sizes: number[], failOn?: string) => {
   const pages = pagesOf(sizes);
@@ -445,7 +446,7 @@ const extractWith = (sizes: number[], failOn?: string) => {
     rest: () => Promise.reject(new Error('no REST call expected')),
   });
 
-  return new ExtractableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
+  return new TestableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
 };
 
 describe('fetching merge requests', () => {
@@ -460,6 +461,59 @@ describe('fetching merge requests', () => {
     const { mergeRequests } = await extractWith([41]);
 
     expect(mergeRequests).toHaveLength(41);
+  });
+});
+
+/**
+ * The three fields of a variant are read in three different places — the connection by the query
+ * builder, the type by the transform, the file by the load — so a record that names one variant's
+ * connection under another's file publishes the wrong merge requests under a name the site trusts.
+ * Every other test here runs the authored variant alone and would not see it.
+ */
+describe('each merge request variant', () => {
+  const cleaning: string[] = [];
+
+  afterEach(async () => {
+    await Promise.all(cleaning.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  });
+
+  const publishVariant = async (variant: MergeRequestVariant) => {
+    const outputPath = await mkdtemp(join(tmpdir(), 'rebased-mrs-'));
+    cleaning.push(outputPath);
+
+    const dependencies = permissiveDependencies({ outputPath });
+    const listQuery = mergeRequestsQuery(variant, dependencies.capabilities);
+
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+      gql: <T>(query: string): Promise<T> => {
+        if (query === listQuery) {
+          return Promise.resolve({ user: { [variant.connection]: pagesOf([1])[0] } } as T);
+        }
+        if (query === additionalMRInfoQuery) {
+          return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
+        }
+        return Promise.resolve({
+          project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection } },
+        } as T);
+      },
+      rest: () => Promise.reject(new Error('no REST call expected')),
+    });
+
+    const published = await new MergeRequestETLProcessor({
+      ...dependencies,
+      client,
+      saveToDisk: true,
+      variant,
+    }).process(undefined);
+
+    return { published, files: await readdir(outputPath) };
+  };
+
+  it.each(MERGE_REQUEST_VARIANTS)('publishes $file from $connection, stamped $mrType', async (variant) => {
+    const { published, files } = await publishVariant(variant);
+
+    expect(files).toEqual([`${variant.file}.json`]);
+    expect(published.publicMergeRequests.map((mr) => mr.mrType)).toEqual([variant.mrType]);
   });
 });
 
@@ -499,7 +553,7 @@ const extractWithJobsFrom = async (respond: (url: string) => Promise<unknown>, p
     rest: <T>(url: string): Promise<T> => respond(url) as Promise<T>,
   });
 
-  const { mergeRequests } = await new ExtractableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
+  const { mergeRequests } = await new TestableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
 
   return { pipelines: mergeRequests[0].pipelines?.nodes ?? [], warnings };
 };
@@ -651,7 +705,7 @@ describe('when a project answers with no project at all', () => {
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
 
-    const published = await new ExtractableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
+    const published = await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
     return { published, warnings };
   };
 
@@ -706,7 +760,7 @@ describe('when a project answers with no project at all', () => {
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
 
-    await new ExtractableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
+    await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
 
     expect(warnings).toEqual([]);
   });

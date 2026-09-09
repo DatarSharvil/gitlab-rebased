@@ -12,6 +12,7 @@ import {
   withResponseStatus,
 } from './client';
 import { errorChain, Logger } from './logger';
+import { MERGE_REQUEST_VARIANTS, type MergeRequestVariant } from './merge_request/merge_request_variants';
 import { collectStrings, withoutRetryBackoff } from './testing/etl_harness';
 
 class SilentLogger extends Logger {
@@ -552,18 +553,30 @@ describe('request labels', () => {
     const isDocument = (value: unknown): value is string =>
       typeof value === 'string' && /\b(query|mutation)\s*[\w(]/.test(value);
 
+    const editions = [EVERY_CAPABILITY, NO_CAPABILITY];
+
     // A capability-gated document is a function of what the instance answers, so both editions
     // have to be built and checked. Reading only the string exports would skip them in silence.
+    // The merge request builder takes a variant before the capabilities, and the three variants
+    // send three different operations.
     const documentsFrom = (value: unknown): string[] => {
       if (isDocument(value)) {
         return [value];
       }
-      if (typeof value !== 'function' || value.length !== 1) {
+      if (typeof value !== 'function') {
         return [];
       }
-      return [EVERY_CAPABILITY, NO_CAPABILITY]
-        .map((capabilities) => (value as (given: RunCapabilities) => unknown)(capabilities))
-        .filter(isDocument);
+      if (value.length === 1) {
+        const build = value as (given: RunCapabilities) => unknown;
+        return editions.map((capabilities) => build(capabilities)).filter(isDocument);
+      }
+      if (value.length === 2) {
+        const build = value as (variant: MergeRequestVariant, given: RunCapabilities) => unknown;
+        return MERGE_REQUEST_VARIANTS.flatMap((variant) =>
+          editions.map((capabilities) => build(variant, capabilities)),
+        ).filter(isDocument);
+      }
+      return [];
     };
 
     for (const path of queryModulePaths()) {
