@@ -8,7 +8,9 @@ import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
+import { tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
+import { html } from '../tooltip';
 
 use([CanvasRenderer, TreemapChart, TitleComponent, TooltipComponent]);
 
@@ -181,14 +183,11 @@ const chartOption = computed(() => {
 
   return {
     tooltip: {
-      backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(0, 0, 0, 0.8)',
-      borderColor: 'transparent',
-      textStyle: { color: isDark.value ? '#e5e5e5' : '#fff' },
+      ...tooltipShell(isDark.value),
       formatter: (params: TreemapTooltipParams) => {
         const percent = ((params.value / totalFiles.value) * 100).toFixed(1);
-        return `<strong>${params.name}</strong><br/>
-                ${params.value.toLocaleString()} files (${percent}%)<br/>
-                ${params.data.lines.toLocaleString()} lines`;
+        return html`<strong>${params.name}</strong><br />${params.value.toLocaleString()} files (${percent}%)<br />${params.data.lines.toLocaleString()}
+          lines`;
       },
     },
     series: [

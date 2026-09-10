@@ -11,7 +11,7 @@ import type { mergeRequestsSchema } from '../../node/merge_request/merge_request
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { itemised } from '../../utils/population';
-import { asAxisRows } from '../charts';
+import { asAxisRows, foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { useIsMobile } from '../composables/useIsMobile';
 import MergeRequestList from '../MergeRequestList.vue';
@@ -184,7 +184,7 @@ const totalCollaborators = computed(() => {
 });
 
 // Bar chart options
-const labelColor = computed(() => (isDark.value ? '#94a3b8' : '#475569'));
+const labelColor = computed(() => foreground('network', isDark.value));
 
 const barChartOption = computed<EChartsOption>(() => {
   const commitAxis = {
@@ -219,9 +219,7 @@ const barChartOption = computed<EChartsOption>(() => {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-      borderColor: 'transparent',
-      textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
+      ...tooltipShell(isDark.value),
       formatter: (params) => {
         const rows = asAxisRows(params);
         return html`${rows[0].axisValueLabel ?? ''}: ${Number(rows[0].value)} commits`;

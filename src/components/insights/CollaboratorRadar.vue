@@ -6,6 +6,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
+import { foreground, legend, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
@@ -107,16 +108,14 @@ const radarOption = computed(() => {
 
   return {
     tooltip: {
-      backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(0, 0, 0, 0.8)',
-      borderColor: 'transparent',
-      textStyle: { color: isDark.value ? '#e5e5e5' : '#fff' },
+      ...tooltipShell(isDark.value),
     },
-    legend: {
-      data: topCollaborators.value.map((c) => c.name),
-      bottom: 0,
-      textStyle: { color: isDark.value ? '#a3a3a3' : '#9ca3af', fontSize: 10 },
-      type: 'scroll',
-    },
+    legend: legend({
+      colour: foreground('insight', isDark.value),
+      series: topCollaborators.value.map((c) => c.name),
+      fontSize: 10,
+      scroll: true,
+    }),
     radar: {
       indicator: [
         { name: 'Reviews', max: maxReviews },
@@ -126,7 +125,7 @@ const radarOption = computed(() => {
       radius: '60%',
       center: ['50%', '45%'],
       axisName: {
-        color: isDark.value ? '#a3a3a3' : '#9ca3af',
+        color: foreground('insight', isDark.value),
       },
       splitArea: {
         areaStyle: {

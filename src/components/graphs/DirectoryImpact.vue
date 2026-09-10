@@ -11,6 +11,7 @@ import type { mergeRequestsSchema } from '../../node/merge_request/merge_request
 import type { RunCapabilities } from '../../shared/capabilities';
 import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
+import { foreground, toolbox, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { useIsMobile } from '../composables/useIsMobile';
 import { html } from '../tooltip';
@@ -105,18 +106,18 @@ const treemapPalette = [
   '#84CC16',
 ];
 
+const foreColor = computed(() => foreground('chrome', isDark.value));
+
 const directoryChartOption = computed<EChartsOption>(() => ({
-  toolbox: { feature: { saveAsImage: {} }, iconStyle: { borderColor: isDark.value ? '#e5e7eb' : '#1f2937' } },
-  textStyle: { color: isDark.value ? '#e5e7eb' : '#1f2937' },
+  toolbox: toolbox({ colour: foreColor.value }),
+  textStyle: { color: foreColor.value },
   title: {
     text: `You've merged code on ${formatNumber(directoryStats.value.length)} directories`,
     left: 'center',
     textStyle: { fontSize: isMobile.value ? 14 : 18, color: isDark.value ? '#9ca3af' : '#000000' },
   },
   tooltip: {
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
+    ...tooltipShell(isDark.value),
     formatter: (params) => {
       const { name, value } = Array.isArray(params) ? params[0] : params;
       return html`${name ?? ''}: ${Number(value).toLocaleString()}`;

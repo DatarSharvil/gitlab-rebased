@@ -19,7 +19,7 @@ import { extensionOf } from '../../shared/fileExtension';
 import { itemised } from '../../utils/population';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CapabilityNotice from '../CapabilityNotice.vue';
-import { asAxisRows, axisTooltip } from '../charts';
+import { asAxisRows, axisTooltip, foreground, legend, toolbox, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import CountUp from '../countup/countup.vue';
 import { languageMap, languageName, projectLabels } from '../utils';
@@ -100,28 +100,23 @@ const fileTypeStats = computed(() => {
     .sort((a, b) => b.count - a.count);
 });
 
-const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
-const axisLabelColor = computed(() => (isDark.value ? '#d4d4d4' : '#404040'));
+const foreColor = computed(() => foreground('chrome', isDark.value));
+const axisLabelColor = computed(() => foreground('axis', isDark.value));
 
 const stackTotals = computed(() => fileTypeStats.value.slice(0, 10).map((stat) => stat.additions + stat.deletions));
 
 const fileTypeChartOption = computed<EChartsOption>(() => ({
   color: ['#4ade80', '#f87171'],
   textStyle: { color: foreColor.value },
-  toolbox: {
-    feature: { dataZoom: { xAxisIndex: 'none' }, restore: {}, saveAsImage: {} },
-    iconStyle: { borderColor: foreColor.value },
-  },
+  toolbox: toolbox({ colour: foreColor.value, zoomAxis: 'y' }),
   dataZoom: [{ type: 'inside', orient: 'vertical' }],
   tooltip: {
     trigger: 'axis',
     axisPointer: { type: 'shadow' },
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
+    ...tooltipShell(isDark.value),
     formatter: (params) => axisTooltip(asAxisRows(params), (value) => Number(value).toLocaleString()),
   },
-  legend: { top: 0, left: 0, textStyle: { color: axisLabelColor.value } },
+  legend: legend({ colour: axisLabelColor.value, place: 'top-left' }),
   grid: { left: '3%', right: '6%', bottom: '3%', top: 40, containLabel: true },
   xAxis: {
     type: 'value',

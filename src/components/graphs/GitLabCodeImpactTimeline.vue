@@ -17,7 +17,16 @@ import type { mergeRequestsSchema } from '../../node/merge_request/merge_request
 import type { RunCapabilities } from '../../shared/capabilities';
 import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
-import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
+import {
+  asAxisRows,
+  axisTooltip,
+  categoryAxis,
+  foreground,
+  gradientAreaSeries,
+  legend,
+  toolbox,
+  tooltipShell,
+} from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { projectLabels } from '../utils';
 
@@ -169,7 +178,7 @@ const processMilestoneData = (mrs: MergeRequest[]) => {
 const dailyData = computed(() => processDailyData(itemised(currentMRs.value)));
 const milestoneData = computed(() => processMilestoneData(itemised(currentMRs.value)));
 
-const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
+const foreColor = computed(() => foreground('chrome', isDark.value));
 
 const areaSeries = (name: string, colour: string, data: ChartValue[]) =>
   gradientAreaSeries({
@@ -184,20 +193,18 @@ const areaSeries = (name: string, colour: string, data: ChartValue[]) =>
 
 const baseChartOption = computed<EChartsOption>(() => ({
   textStyle: { color: foreColor.value },
-  toolbox: { feature: { dataZoom: { yAxisIndex: 'none' }, restore: {} }, iconStyle: { borderColor: foreColor.value } },
+  toolbox: toolbox({ colour: foreColor.value, zoomAxis: 'x', saveAsImage: false }),
   dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
   tooltip: {
     trigger: 'axis',
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
+    ...tooltipShell(isDark.value),
     formatter: (params) =>
       axisTooltip(
         asAxisRows(params),
         (value) => `${Math.abs(Array.isArray(value) ? Number(value[1]) : Number(value))} lines`,
       ),
   },
-  legend: { bottom: 0, textStyle: { color: foreColor.value } },
+  legend: legend({ colour: foreColor.value }),
   yAxis: {
     type: 'value',
     name: 'Lines of Code',

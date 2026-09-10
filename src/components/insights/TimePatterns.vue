@@ -8,7 +8,9 @@ import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { ActivitySources } from '../../utils/activityDays';
 import { population } from '../../utils/population';
+import { foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
+import { html } from '../tooltip';
 
 use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent]);
 
@@ -94,12 +96,10 @@ const peakTimeLabel = computed(() => {
 const chartOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(0, 0, 0, 0.8)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#fff' },
+    ...tooltipShell(isDark.value),
     formatter: (params: AxisTooltipParams) => {
       const hour = params[0].dataIndex;
-      return `${formatHour(hour)}: ${params[0].value} contributions`;
+      return html`${formatHour(hour)}: ${params[0].value} contributions`;
     },
   },
   grid: {
@@ -113,7 +113,7 @@ const chartOption = computed(() => ({
     type: 'category',
     data: Array.from({ length: 24 }, (_, i) => formatHour(i)),
     axisLabel: {
-      color: isDark.value ? '#a3a3a3' : '#9ca3af',
+      color: foreground('insight', isDark.value),
       fontSize: 10,
       interval: 3,
     },

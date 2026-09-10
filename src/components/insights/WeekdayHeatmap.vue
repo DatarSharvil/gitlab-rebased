@@ -8,7 +8,9 @@ import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { ActivitySources } from '../../utils/activityDays';
 import { population } from '../../utils/population';
+import { foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
+import { html } from '../tooltip';
 
 use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
 
@@ -79,13 +81,11 @@ const busiestDay = computed(() => {
 const chartOption = computed(() => ({
   tooltip: {
     position: 'top',
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(0, 0, 0, 0.8)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#fff' },
+    ...tooltipShell(isDark.value),
     formatter: (params: HeatmapCellParams) => {
       const hour = hours[params.value[0]];
       const day = days[params.value[1]];
-      return `${day} ${hour}: ${params.value[2]} contributions`;
+      return html`${day} ${hour}: ${params.value[2]} contributions`;
     },
   },
   grid: {
@@ -98,7 +98,7 @@ const chartOption = computed(() => ({
     type: 'category',
     data: hours,
     splitArea: { show: true },
-    axisLabel: { color: isDark.value ? '#a3a3a3' : '#9ca3af', fontSize: 11 },
+    axisLabel: { color: foreground('insight', isDark.value), fontSize: 11 },
     axisLine: { show: false },
     axisTick: { show: false },
   },
@@ -106,7 +106,7 @@ const chartOption = computed(() => ({
     type: 'category',
     data: days,
     splitArea: { show: true },
-    axisLabel: { color: isDark.value ? '#a3a3a3' : '#9ca3af', fontSize: 11 },
+    axisLabel: { color: foreground('insight', isDark.value), fontSize: 11 },
     axisLine: { show: false },
     axisTick: { show: false },
   },

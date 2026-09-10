@@ -18,7 +18,16 @@ import type { issuesSchema, publicIssueSchema } from '../../node/issues/issue_et
 import type { RunCapabilities } from '../../shared/capabilities';
 import { itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
-import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
+import {
+  asAxisRows,
+  axisTooltip,
+  categoryAxis,
+  foreground,
+  gradientAreaSeries,
+  legend,
+  toolbox,
+  tooltipShell,
+} from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import IssueList from '../IssueList.vue';
 
@@ -227,7 +236,7 @@ const itemsWithoutMilestone = computed(() => {
   return { assigned, authored, count: assigned.count + authored.count };
 });
 
-const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
+const foreColor = computed(() => foreground('chrome', isDark.value));
 
 // Keyed by name, not position: the assigned series is dropped when the run could not collect it,
 // and a colour taken by index would then hand its blue to the authored one.
@@ -247,22 +256,17 @@ const areaSeries = (series: { name: string; data: number[] }[]) =>
 
 const baseChartOption = computed<EChartsOption>(() => ({
   textStyle: { color: foreColor.value },
-  toolbox: {
-    feature: { dataZoom: { yAxisIndex: 'none' }, restore: {}, saveAsImage: {} },
-    iconStyle: { borderColor: foreColor.value },
-  },
+  toolbox: toolbox({ colour: foreColor.value, zoomAxis: 'x' }),
   dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
   tooltip: {
     trigger: 'axis',
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
+    ...tooltipShell(isDark.value),
     formatter: (params) =>
       axisTooltip(asAxisRows(params), (value) =>
         metricMode.value === 'count' ? Number(value).toFixed(0) : `${Number(value).toLocaleString()} comments`,
       ),
   },
-  legend: { bottom: 0, textStyle: { color: foreColor.value } },
+  legend: legend({ colour: foreColor.value }),
   yAxis: {
     type: 'value',
     name: metricMode.value === 'count' ? `Number of ${itemType.value}` : 'Comment Count',

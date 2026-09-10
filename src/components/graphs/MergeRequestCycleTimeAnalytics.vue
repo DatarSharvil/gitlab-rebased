@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { EChartsOption } from 'echarts';
 import { LineChart, ScatterChart } from 'echarts/charts';
 import {
   DataZoomComponent,
@@ -16,7 +15,7 @@ import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import { itemised, population } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
-import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
+import { type CycleTimePoint, type CycleTimeUnit, cycleTimeIn, type PixelReader, useCycleTimeChart } from './cycleTime';
 
 use([
   CanvasRenderer,
@@ -28,8 +27,6 @@ use([
   DataZoomComponent,
   ToolboxComponent,
 ]);
-
-type ChartPointParams = { seriesIndex: number; dataIndex: number; event: { offsetX: number; offsetY: number } };
 
 const isDark = useDarkMode();
 
@@ -44,8 +41,6 @@ const props = defineProps<{
 
 const itemType = ref<'reviewed' | 'authored' | 'assigned'>('authored');
 const includePrivate = ref(false);
-const showDataLabels = ref(false);
-const timeUnit = ref<'days' | 'weeks' | 'months'>('days');
 
 const currentMergeRequests = computed(
   () =>
@@ -57,73 +52,6 @@ const currentMergeRequests = computed(
 );
 
 const hasPrivateItems = computed(() => currentMergeRequests.value.privateMergeRequests.length > 0);
-
-const calculateCycleTime = (createdAt: string, mergedAt: string | null | undefined) => {
-  if (!mergedAt) return null;
-  const created = new Date(createdAt);
-  const merged = new Date(mergedAt);
-  const diffTime = Math.abs(merged.getTime() - created.getTime());
-
-  switch (timeUnit.value) {
-    case 'days':
-      return diffTime / (1000 * 60 * 60 * 24);
-    case 'weeks':
-      return diffTime / (1000 * 60 * 60 * 24 * 7);
-    case 'months':
-      return diffTime / (1000 * 60 * 60 * 24 * 30);
-  }
-};
-
-const processedData = computed(() => {
-  const items = includePrivate.value ? population(currentMergeRequests.value) : itemised(currentMergeRequests.value);
-
-  const mergedItems = items
-    .filter((item) => item.mergedAt && item.mergedAt !== null && calculateCycleTime(item.createdAt, item.mergedAt))
-    .map((item) => {
-      const cycleTime = calculateCycleTime(item.createdAt, item.mergedAt) || 0;
-
-      const dataPoint: DataPoint = {
-        date: new Date(item.mergedAt || ''),
-        cycleTime,
-        metadata: {
-          id: item.mrId,
-          title: item.private ? 'Private MR' : item.title,
-          url: item.private ? undefined : item.webUrl,
-          createdAt: new Date(item.createdAt).toLocaleDateString(),
-          mergedAt: new Date(item.mergedAt || '').toLocaleDateString(),
-          state: 'merged',
-          isPrivate: item.private,
-          ...(item.private
-            ? {}
-            : {
-                projectName: item.projectName,
-                authorUsername: item.authorUsername,
-                reviewerUsernames: item.reviewerUsernames,
-                labels: item.labels,
-              }),
-        },
-      };
-      return dataPoint;
-    })
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
-
-  const movingAverageWindow = 7;
-  const movingAverages = mergedItems.map((_, index) => {
-    const start = Math.max(0, index - movingAverageWindow + 1);
-    const window = mergedItems.slice(start, index + 1);
-    const average = window.reduce((sum, item) => sum + item.cycleTime, 0) / window.length;
-    return {
-      date: mergedItems[index].date,
-      cycleTime: average,
-      items: window,
-    };
-  });
-
-  return {
-    individual: mergedItems,
-    movingAverage: movingAverages,
-  };
-});
 
 type ItemMetadata = {
   id: string;
@@ -139,168 +67,54 @@ type ItemMetadata = {
   labels?: string[] | null;
 };
 
-type DataPoint = {
-  date: Date;
-  cycleTime: number;
-  metadata: ItemMetadata;
-};
+const chart = useTemplateRef<PixelReader>('chart');
 
-type SelectedIndividualItem = {
-  type: 'individual';
-  data: DataPoint;
-  seriesIndex: number;
-  dataPointIndex: number;
-};
+const collect = (unit: CycleTimeUnit): CycleTimePoint<ItemMetadata>[] => {
+  const items = includePrivate.value ? population(currentMergeRequests.value) : itemised(currentMergeRequests.value);
 
-type SelectedAverageItem = {
-  type: 'average';
-  data: {
-    date: Date;
-    average: number;
-    items: DataPoint[];
-  };
-  seriesIndex: number;
-  dataPointIndex: number;
-};
-
-type SelectedItem = SelectedIndividualItem | SelectedAverageItem;
-
-const selectedItem = ref<SelectedItem | null>(null);
-
-const chart = useTemplateRef('chart');
-
-// A click on the line itself carries no index, so resolve the nearest point from where it landed.
-// The two series are built from the same array, so one index addresses both.
-const indexFromPixel = (event?: { offsetX: number; offsetY: number }) => {
-  if (!event || !chart.value) return undefined;
-  const [time] = chart.value.convertFromPixel({ seriesIndex: 0 }, [event.offsetX, event.offsetY]);
-  const points = processedData.value.individual;
-  if (!points.length) return undefined;
-  return points.reduce(
-    (nearest, point, index) =>
-      Math.abs(point.date.getTime() - time) < Math.abs(points[nearest].date.getTime() - time) ? index : nearest,
-    0,
-  );
-};
-
-const selectPoint = ({ seriesIndex, dataIndex, event }: Partial<ChartPointParams>) => {
-  if (seriesIndex === undefined) return;
-  // A click on the line reports no index at all; treat any non-index the same way.
-  if (dataIndex === undefined || dataIndex < 0) dataIndex = indexFromPixel(event);
-  if (dataIndex === undefined) return;
-
-  if (seriesIndex === 0) {
-    selectedItem.value = {
-      type: 'individual',
-      data: processedData.value.individual[dataIndex],
-      seriesIndex,
-      dataPointIndex: dataIndex,
-    };
-    return;
-  }
-
-  const averagePoint = processedData.value.movingAverage[dataIndex];
-  selectedItem.value = {
-    type: 'average',
-    data: {
-      date: averagePoint.date,
-      average: averagePoint.cycleTime,
-      items: averagePoint.items,
-    },
-    seriesIndex,
-    dataPointIndex: dataIndex,
-  };
-};
-
-const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
-
-const chartOption = computed<EChartsOption>(() => ({
-  color: ['#8B5CF6', '#F97316'],
-  textStyle: { color: foreColor.value },
-  toolbox: {
-    feature: {
-      dataZoom: { yAxisIndex: 'none' },
-      restore: {},
-      saveAsImage: {},
-    },
-    iconStyle: { borderColor: foreColor.value },
-  },
-  // `inside` is wheel zoom and drag pan on the plot area; `slider` is the visible range handle.
-  dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 32 }],
-  tooltip: {
-    trigger: 'item',
-    // The tooltip functions bring their own shell, so echarts must not draw a second one around it.
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    padding: 0,
-    formatter: (params) => {
-      const { seriesIndex, dataIndex } = Array.isArray(params) ? params[0] : params;
-      if (seriesIndex === 0) {
-        const point = processedData.value.individual[dataIndex];
-        return cycleTimeTooltip({
-          title: point.metadata.title,
-          cycleTime: point.cycleTime,
-          timeUnit: timeUnit.value,
-          isDark: isDark.value,
-        });
+  return items
+    .flatMap((item) => {
+      const cycleTime = cycleTimeIn(unit, item.createdAt, item.mergedAt);
+      // A zero span is a record created and merged in the same instant, which plots on the axis
+      // and tells the reader nothing.
+      if (!cycleTime) {
+        return [];
       }
 
-      const point = processedData.value.movingAverage[dataIndex];
-      return averageCycleTimeTooltip({
-        average: point.cycleTime,
-        timeUnit: timeUnit.value,
-        isDark: isDark.value,
-      });
-    },
-  },
-  legend: { bottom: 0, textStyle: { color: foreColor.value } },
-  // `containLabel` reserves room for the tick labels but not the rotated axis name, which lands
-  // at a negative x and is clipped on a percentage margin.
-  grid: { left: 50, right: '4%', bottom: '20%', top: '8%', containLabel: true },
-  xAxis: {
-    type: 'time',
-    name: 'Merged Date',
-    nameLocation: 'middle',
-    nameGap: 28,
-    axisLabel: { color: foreColor.value },
-  },
-  yAxis: {
-    type: 'value',
-    name: `Cycle Time (${timeUnit.value})`,
-    nameLocation: 'middle',
-    nameGap: 40,
-    axisLabel: { color: foreColor.value },
-  },
-  series: [
-    {
-      name: 'Individual MRs',
-      type: 'scatter',
-      // Above the line, which is hit-testable, so a point under it still selects the point.
-      z: 3,
-      data: processedData.value.individual.map((item) => [item.date.getTime(), Number(item.cycleTime.toFixed(1))]),
-      label: { show: showDataLabels.value, position: 'top', color: foreColor.value },
-    },
-    {
-      name: '7-day Moving Average',
-      type: 'line',
-      showSymbol: false,
-      // The line draws no symbols and echarts hit-tests symbols, so without this a click on it
-      // raises nothing. It reports the series and no index — see selectPoint. Not
-      // `triggerLineEvent`, which is the same switch under the name echarts deprecated.
-      triggerEvent: 'line',
-      data: processedData.value.movingAverage.map((item) => [item.date.getTime(), Number(item.cycleTime.toFixed(1))]),
-      label: { show: showDataLabels.value, position: 'top', color: foreColor.value },
-    },
-  ],
-}));
+      return [
+        {
+          date: new Date(item.mergedAt ?? ''),
+          cycleTime,
+          metadata: {
+            id: item.mrId,
+            title: item.private ? 'Private MR' : item.title,
+            url: item.private ? undefined : item.webUrl,
+            createdAt: new Date(item.createdAt).toLocaleDateString(),
+            mergedAt: new Date(item.mergedAt ?? '').toLocaleDateString(),
+            state: 'merged',
+            isPrivate: item.private,
+            ...(item.private
+              ? {}
+              : {
+                  projectName: item.projectName,
+                  authorUsername: item.authorUsername,
+                  reviewerUsernames: item.reviewerUsernames,
+                  labels: item.labels,
+                }),
+          },
+        },
+      ];
+    })
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+};
 
-const longestCycleTime = computed(() => {
-  return processedData.value.individual.reduce((max, item) => Math.max(max, item.cycleTime), 0);
-});
-
-const longestCycleTimeItem = computed(() => {
-  return processedData.value.individual.find((item) => item.cycleTime === longestCycleTime.value);
-});
+const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longestCycleTime, longestCycleTimeItem } =
+  useCycleTimeChart({
+    collect,
+    chrome: { palette: ['#8B5CF6', '#F97316'], dateAxisName: 'Merged Date', individualSeriesName: 'Individual MRs' },
+    isDark,
+    chart,
+  });
 </script>
 
 <template>

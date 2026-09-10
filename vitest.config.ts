@@ -15,10 +15,10 @@ export default defineConfig({
       // fixtures/generate.ts is a CLI that ships fixture data, so it stays in the denominator.
       exclude: ['src/node/testing/**', 'src/node/fixtures/builders.ts', 'src/node/fixtures/world.ts'],
       thresholds: {
-        statements: 72,
-        branches: 67,
-        functions: 76,
-        lines: 72,
+        statements: 76,
+        branches: 72,
+        functions: 80,
+        lines: 77,
       },
     },
   },
