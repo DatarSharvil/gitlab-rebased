@@ -51,9 +51,6 @@ describe('the pages', () => {
       // Deliberate, and not an entry waiting to be cleared: the story's figures reach most of what
       // a record carries, as `src/utils/storyFigures.ts` documents at its `StorySources`.
       'index.astro': 4,
-      // The two families `IssueEpicStats` reads whole. Narrowing it is
-      // gitlab-org/gitlab-rebased#104.
-      'stats.astro': 2,
     });
   });
 
@@ -62,7 +59,7 @@ describe('the pages', () => {
   });
 
   // The rule above would pass on a detector that matches nothing, and the tally it expects names
-  // three pages rather than none. Assembled from the module's own list, or these samples are the
+  // one page rather than none. Assembled from the module's own list, or these samples are the
   // spellings they stand for.
   const page = (frontmatterBody: string, body = '') => `---\n${frontmatterBody}\n---\n\n${body}\n`;
 

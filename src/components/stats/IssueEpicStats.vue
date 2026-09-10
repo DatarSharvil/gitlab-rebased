@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { z } from 'zod';
-import type { epicsSchema } from '../../node/epics/epics_etl';
-import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { itemised, population } from '../../utils/population';
+import type { issueEpicStatSources } from '../../utils/statsSources';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import CountUp from '../countup/countup.vue';
 import UserTitle from '../UserTitle.vue';
@@ -16,10 +14,14 @@ function capitalizeType(type: IssueType): ItemType {
   return (type.charAt(0).toUpperCase() + type.slice(1)) as ItemType;
 }
 
-type PublicIssue = z.infer<typeof issuesSchema>['publicIssues'][number];
-type PrivateIssue = z.infer<typeof issuesSchema>['privateIssues'][number];
-type PublicEpic = z.infer<typeof epicsSchema>['publicEpics'][number];
-type PrivateEpic = z.infer<typeof epicsSchema>['privateEpics'][number];
+// Derived from the page's reading rather than the published schemas, so a field this island starts
+// reading has to be added there first. `vue-tsc` checks the template too, which is where most of
+// the public-only reads below are.
+type Sources = ReturnType<typeof issueEpicStatSources>;
+type PublicIssue = Sources['issues']['publicIssues'][number];
+type PrivateIssue = Sources['issues']['privateIssues'][number];
+type PublicEpic = Sources['epics']['publicEpics'][number];
+type PrivateEpic = Sources['epics']['privateEpics'][number];
 type Issue = PublicIssue | PrivateIssue;
 type Epic = PublicEpic | PrivateEpic;
 type Item = Issue | Epic;
@@ -31,8 +33,8 @@ interface Props {
   filterType?: 'month' | 'milestone' | 'weight';
   instanceUrl: string;
   currentUser: string;
-  issues: z.infer<typeof issuesSchema>;
-  epics: z.infer<typeof epicsSchema>;
+  issues: Sources['issues'];
+  epics: Sources['epics'];
   capabilities: RunCapabilities;
 }
 
