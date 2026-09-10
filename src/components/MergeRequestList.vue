@@ -70,8 +70,6 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../shared/capabilities';
 import { population } from '../utils/population';
 import { pluralize } from './utils';
@@ -90,7 +88,6 @@ interface ListedMergeRequest {
   totalLinesDeleted: number;
 }
 
-type PrivateMergeRequest = z.infer<typeof mergeRequestsSchema>['privateMergeRequests'][number];
 const isOpen = ref(false);
 
 const handleToggle = (e: Event) => {
@@ -105,7 +102,8 @@ const props = defineProps<{
   title: string;
   instanceUrl: string;
   mergeRequests: ListedMergeRequest[];
-  privateMergeRequests?: PrivateMergeRequest[];
+  // A private merge request is counted and never rendered, so no field of one is a reading here.
+  privateMergeRequests?: unknown[];
   capabilities: RunCapabilities;
 }>();
 

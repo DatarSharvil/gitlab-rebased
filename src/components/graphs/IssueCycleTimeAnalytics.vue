@@ -11,15 +11,20 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { epicsSchema } from '../../node/epics/epics_etl';
-import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkMode } from '../composables/useDarkMode';
 import UserTitle from '../UserTitle.vue';
-import { type CycleTimePoint, type CycleTimeUnit, cycleTimeIn, type PixelReader, useCycleTimeChart } from './cycleTime';
+import {
+  type CycleTimeEpics,
+  type CycleTimeIssues,
+  type CycleTimeItem,
+  type CycleTimeUnit,
+  itemCycleTimePoints,
+  type PixelReader,
+  useCycleTimeChart,
+} from './cycleTime';
 
 use([
   CanvasRenderer,
@@ -34,18 +39,11 @@ use([
 
 const isDark = useDarkMode();
 
-type Issues = z.infer<typeof issuesSchema>;
-type Epics = z.infer<typeof epicsSchema>;
-type PublicIssue = Issues['publicIssues'][number];
-type PrivateIssue = Issues['privateIssues'][number];
-type PublicEpic = Epics['publicEpics'][number];
-type PrivateEpic = Epics['privateEpics'][number];
-
 const props = defineProps<{
   instanceUrl: string;
   currentUser: string;
-  issues: Issues;
-  epics: Epics;
+  issues: CycleTimeIssues;
+  epics: CycleTimeEpics;
   capabilities: RunCapabilities;
 }>();
 
@@ -61,58 +59,17 @@ const hasPrivateItems = computed(() => {
   return props.epics.privateEpics.length > 0;
 });
 
-type ItemMetadata = {
-  id: string;
-  title: string;
-  url?: string;
-  createdAt: string;
-  closedAt: string;
-  state: string;
-  isPrivate: boolean;
-  weight?: number | null;
-  projectName?: string;
-  hasEpic?: boolean;
-};
-
 const chart = useTemplateRef<PixelReader>('chart');
 
-const collect = (unit: CycleTimeUnit): CycleTimePoint<ItemMetadata>[] => {
+const collect = (unit: CycleTimeUnit) => {
   // `family` is a union of the two, and inference cannot see through one into a bucket pair, so
-  // the two record types are named here rather than deduced.
+  // the record types are named here rather than deduced.
   const family = itemType.value === 'issues' ? props.issues : props.epics;
   const items = includePrivate.value
-    ? population<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family)
-    : itemised<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family);
+    ? population<Extract<CycleTimeItem, { private: false }>, Extract<CycleTimeItem, { private: true }>>(family)
+    : itemised<Extract<CycleTimeItem, { private: false }>, Extract<CycleTimeItem, { private: true }>>(family);
 
-  return items
-    .flatMap((item) => {
-      const cycleTime = cycleTimeIn(unit, item.createdAt, item.closedAt);
-      // A zero span is a record created and closed in the same instant, which plots on the axis
-      // and tells the reader nothing.
-      if (!cycleTime) {
-        return [];
-      }
-
-      return [
-        {
-          date: new Date(item.closedAt ?? ''),
-          cycleTime,
-          metadata: {
-            id: 'id' in item ? item.id : item.issueId,
-            title: item.private ? 'Private Item' : item.title,
-            url: item.private ? undefined : item.webUrl,
-            createdAt: new Date(item.createdAt).toLocaleDateString(),
-            closedAt: new Date(item.closedAt ?? '').toLocaleDateString(),
-            state: item.state,
-            isPrivate: item.private,
-            ...('hasEpic' in item
-              ? { weight: item.weight, projectName: item.private ? undefined : item.projectName, hasEpic: item.hasEpic }
-              : {}),
-          },
-        },
-      ];
-    })
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  return itemCycleTimePoints(items, unit);
 };
 
 const {
@@ -332,8 +289,8 @@ const {
             <h5 class="font-medium text-neutral-700 dark:text-neutral-300">Items in average:</h5>
             <div class="grid gap-2 max-h-60 overflow-y-auto">
               <div
-                v-for="item in selectedItem.data.items"
-                :key="item.metadata.id"
+                v-for="(item, index) in selectedItem.data.items"
+                :key="index"
                 class="bg-white dark:bg-neutral-800 p-3 rounded-lg"
                 :class="{
                   'cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700': item.metadata.url,

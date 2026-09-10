@@ -48,15 +48,12 @@ const tally = (): Record<string, number> =>
 describe('the pages', () => {
   it('take a record family only where an island still needs one whole', () => {
     expect(tally()).toEqual({
-      // The three families `GitLabCIStats` reads pipeline figures off, private records included.
-      // Narrowing it is gitlab-org/gitlab-rebased#103.
-      'code.astro': 3,
       // Deliberate, and not an entry waiting to be cleared: the story's figures reach most of what
       // a record carries, as `src/utils/storyFigures.ts` documents at its `StorySources`.
       'index.astro': 4,
-      // Five families across six islands, all of them reading private work.
-      // gitlab-org/gitlab-rebased#103 and #104.
-      'stats.astro': 5,
+      // The two families `IssueEpicStats` reads whole. Narrowing it is
+      // gitlab-org/gitlab-rebased#104.
+      'stats.astro': 2,
     });
   });
 

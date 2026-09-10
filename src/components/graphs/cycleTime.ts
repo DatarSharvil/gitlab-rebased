@@ -1,5 +1,6 @@
 import type { EChartsOption } from 'echarts';
 import { computed, type Ref, ref, shallowRef } from 'vue';
+import type { EpicBuckets, IssueBuckets, MergeRequestBuckets } from '../../utils/population';
 import { foreground, legend, toolbox } from '../charts';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
 
@@ -34,6 +35,139 @@ const millisecondsPer: Record<CycleTimeUnit, number> = {
  */
 export const cycleTimeIn = (unit: CycleTimeUnit, createdAt: string, endedAt?: string | null): number | null =>
   endedAt ? Math.abs(new Date(endedAt).getTime() - new Date(createdAt).getTime()) / millisecondsPer[unit] : null;
+
+/** What both panels read off every record, whichever bucket it came from. */
+type Timed = { createdAt: string };
+/** What only a public record carries, and only the public arm of a projection is handed. */
+type Listed = { title: string; webUrl: string };
+
+/** What the merge request panel reads off one record, one type per bucket. */
+type Merged = Timed & { mergedAt?: string | null };
+type PublicCycleTimeMergeRequest = Merged &
+  Listed & {
+    private: false;
+    projectName: string;
+    authorUsername: string;
+    reviewerUsernames: string[];
+    labels?: string[] | null;
+  };
+type PrivateCycleTimeMergeRequest = Merged & { private: true };
+export type CycleTimeMergeRequest = PublicCycleTimeMergeRequest | PrivateCycleTimeMergeRequest;
+
+/** The family in the pair shape it arrives as, projected to exactly that reading. */
+export type CycleTimeMergeRequests = MergeRequestBuckets<PublicCycleTimeMergeRequest, PrivateCycleTimeMergeRequest>;
+
+export type MergeRequestCycleTimeMetadata = {
+  title: string;
+  url?: string;
+  createdAt: string;
+  mergedAt: string;
+  state: string;
+  isPrivate: boolean;
+  projectName?: string;
+  authorUsername?: string;
+  reviewerUsernames?: string[];
+  labels?: string[] | null;
+};
+
+/**
+ * One dot per merged record, in date order. A record still in flight, or created and merged in the
+ * same instant, plots on the axis and tells the reader nothing, so it contributes no dot.
+ */
+export const mergeRequestCycleTimePoints = (
+  mergeRequests: CycleTimeMergeRequest[],
+  unit: CycleTimeUnit,
+): CycleTimePoint<MergeRequestCycleTimeMetadata>[] =>
+  mergeRequests
+    .flatMap((item) => {
+      const cycleTime = cycleTimeIn(unit, item.createdAt, item.mergedAt);
+      if (!cycleTime) {
+        return [];
+      }
+
+      return [
+        {
+          date: new Date(item.mergedAt ?? ''),
+          cycleTime,
+          metadata: {
+            title: item.private ? 'Private MR' : item.title,
+            url: item.private ? undefined : item.webUrl,
+            createdAt: new Date(item.createdAt).toLocaleDateString(),
+            mergedAt: new Date(item.mergedAt ?? '').toLocaleDateString(),
+            state: 'merged',
+            isPrivate: item.private,
+            ...(item.private
+              ? {}
+              : {
+                  projectName: item.projectName,
+                  authorUsername: item.authorUsername,
+                  reviewerUsernames: item.reviewerUsernames,
+                  labels: item.labels,
+                }),
+          },
+        },
+      ];
+    })
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+
+type Closed = Timed & { closedAt: string | null; state: string };
+/** The two fields an issue carries and an epic does not, which is how the reading tells them apart. */
+type IssueOnly = { weight: number | null; hasEpic: boolean };
+
+/** What the issue-and-epic panel reads off one record: one type per bucket of each family. */
+type PublicCycleTimeIssue = Closed & IssueOnly & Listed & { private: false; projectName: string };
+type PrivateCycleTimeIssue = Closed & IssueOnly & { private: true };
+type PublicCycleTimeEpic = Closed & Listed & { private: false };
+type PrivateCycleTimeEpic = Closed & { private: true };
+
+export type CycleTimeItem = PublicCycleTimeIssue | PrivateCycleTimeIssue | PublicCycleTimeEpic | PrivateCycleTimeEpic;
+
+export type CycleTimeIssues = IssueBuckets<PublicCycleTimeIssue, PrivateCycleTimeIssue>;
+export type CycleTimeEpics = EpicBuckets<PublicCycleTimeEpic, PrivateCycleTimeEpic>;
+
+export type ItemCycleTimeMetadata = {
+  title: string;
+  url?: string;
+  createdAt: string;
+  closedAt: string;
+  state: string;
+  isPrivate: boolean;
+  weight?: number | null;
+  projectName?: string;
+  hasEpic?: boolean;
+};
+
+/** The same, per closed issue or epic. */
+export const itemCycleTimePoints = (
+  items: CycleTimeItem[],
+  unit: CycleTimeUnit,
+): CycleTimePoint<ItemCycleTimeMetadata>[] =>
+  items
+    .flatMap((item) => {
+      const cycleTime = cycleTimeIn(unit, item.createdAt, item.closedAt);
+      if (!cycleTime) {
+        return [];
+      }
+
+      return [
+        {
+          date: new Date(item.closedAt ?? ''),
+          cycleTime,
+          metadata: {
+            title: item.private ? 'Private Item' : item.title,
+            url: item.private ? undefined : item.webUrl,
+            createdAt: new Date(item.createdAt).toLocaleDateString(),
+            closedAt: new Date(item.closedAt ?? '').toLocaleDateString(),
+            state: item.state,
+            isPrivate: item.private,
+            ...('hasEpic' in item
+              ? { weight: item.weight, projectName: item.private ? undefined : item.projectName, hasEpic: item.hasEpic }
+              : {}),
+          },
+        },
+      ];
+    })
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
 
 const MOVING_AVERAGE_WINDOW = 7;
 

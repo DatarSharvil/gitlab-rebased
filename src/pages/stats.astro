@@ -9,15 +9,27 @@ import IssueEpicStats from '../components/stats/IssueEpicStats.vue';
 import MergeRequestStats from '../components/stats/MergeRequestStats.vue';
 import Layout from '../layouts/Layout.astro';
 import { readPublishedData } from '../node/published_data';
+import {
+  issueEpicTrendSources,
+  itemCycleTimeSources,
+  mergeRequestCycleTimeSources,
+  mergeRequestStatSources,
+  mergeRequestTrendSources,
+} from '../utils/statsSources';
 
-const {
-  assigned_merge_requests: assignedMergeRequests,
-  authored_merge_requests: authoredMergeRequests,
-  epics,
-  issues,
-  reviewed_merge_requests: reviewedMergeRequests,
-  run_capabilities: capabilities,
-} = await readPublishedData();
+const published = await readPublishedData();
+const capabilities = published.run_capabilities;
+
+// Each island below is handed a projection rather than the buckets, because its props are
+// serialised into this page: what is selected here is what gets published.
+const mergeRequestCycleTime = mergeRequestCycleTimeSources(published);
+const itemCycleTime = itemCycleTimeSources(published);
+const mergeRequestTrends = mergeRequestTrendSources(published);
+const mergeRequestStats = mergeRequestStatSources(published);
+const issueEpicTrends = issueEpicTrendSources(published);
+
+// `IssueEpicStats` still reads both families whole. Narrowing it is #104.
+const { epics, issues } = published;
 ---
 
 <Layout>
@@ -56,17 +68,13 @@ const {
           client:only="vue"
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          assignedMergeRequests={assignedMergeRequests}
-          authoredMergeRequests={authoredMergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests}
+          {...mergeRequestStats}
           capabilities={capabilities}
         />
         <MergeRequestSpline
           client:only="vue"
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          assignedMRs={assignedMergeRequests}
-          authoredMRs={authoredMergeRequests}
-          reviewedMRs={reviewedMergeRequests}
+          {...mergeRequestTrends}
           capabilities={capabilities}
         />
         <IssueEpicStats
@@ -80,24 +88,20 @@ const {
         <IssueEpicSpline
           client:only="vue"
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          issues={issues}
-          epics={epics}
+          {...issueEpicTrends}
           capabilities={capabilities}
         />
         <IssueCycleTimeAnalytics
           client:only="vue"
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          issues={issues}
-          epics={epics}
+          {...itemCycleTime}
           capabilities={capabilities}
         />
         <MergeRequestCycleTimeAnalytics
           client:only="vue"
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          assignedMergeRequests={assignedMergeRequests}
-          authoredMergeRequests={authoredMergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests}
+          {...mergeRequestCycleTime}
         />
       </div>
     </main>

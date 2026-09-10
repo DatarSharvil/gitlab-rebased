@@ -1,9 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { itemised, population } from '../../utils/population';
+import {
+  byProject,
+  type FilterType,
+  filterOptions,
+  matchingFilter,
+  mergeRequestTotals,
+  type PrivateStatsMergeRequest,
+  type PublicStatsMergeRequest,
+  privateSummary as summarisePrivate,
+} from '../../utils/mergeRequestStats';
+import { itemised, type MergeRequestBuckets, population } from '../../utils/population';
 import { calculateReviewTimeStats } from '../../utils/reviewTimeStats';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useIsMobile } from '../composables/useIsMobile';
@@ -11,22 +19,23 @@ import CountUp from '../countup/countup.vue';
 import MergeRequestList from '../MergeRequestList.vue';
 import UserTitle from '../UserTitle.vue';
 
+type MergeRequests = MergeRequestBuckets<PublicStatsMergeRequest, PrivateStatsMergeRequest>;
+
 const props = defineProps<{
   instanceUrl: string;
   currentUser: string;
-  assignedMergeRequests: z.infer<typeof mergeRequestsSchema>;
-  authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
-  reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
+  assignedMergeRequests: MergeRequests;
+  authoredMergeRequests: MergeRequests;
+  reviewedMergeRequests: MergeRequests;
   capabilities: RunCapabilities;
 }>();
 
 type MRType = 'assigned' | 'reviewed' | 'authored';
-type MergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
 
 const selectedType = ref<MRType>('authored');
 const includePrivate = ref(false);
 const timeMetric = ref<'median' | 'average'>('median');
-const filterType = ref<'month' | 'milestone'>('month');
+const filterType = ref<FilterType>('month');
 const selectedFilter = ref<string>('');
 const isMRItemOpen = ref<boolean>(false);
 const isMobile = useIsMobile();
@@ -52,111 +61,26 @@ const currentStats = computed(() => {
   return statsMap[selectedType.value];
 });
 
-const mergeRequests = computed(() => {
-  const stats = currentStats.value;
-  const mrs = includePrivate.value ? population(stats) : itemised(stats);
+const mergeRequests = computed(() =>
+  matchingFilter(
+    includePrivate.value ? population(currentStats.value) : itemised(currentStats.value),
+    filterType.value,
+    selectedFilter.value,
+  ),
+);
 
-  if (!selectedFilter.value) return mrs;
-
-  return mrs.filter((mr) => {
-    if (filterType.value === 'milestone') {
-      return !mr.private && mr.milestone === selectedFilter.value;
-    }
-    if (!mr.mergedAt) return false;
-    const month = new Date(mr.mergedAt).toLocaleString('default', {
-      month: 'long',
-    });
-    return month === selectedFilter.value;
-  });
-});
-
-const filterOptions = computed(() => {
-  const stats = currentStats.value;
-  const mrs = population(stats);
-
-  // A private record's milestone is one redacted placeholder, so it offers no option to filter on.
-  // Its merge date is an aggregate, so it does put a month in the list below.
-  if (filterType.value === 'milestone') {
-    return Array.from(
-      new Set(
-        itemised(stats)
-          .map((mr) => mr.milestone)
-          .filter((m): m is string => Boolean(m)),
-      ),
-    );
-  }
-
-  return Array.from(
-    new Set(
-      mrs
-        .filter((mr) => mr.mergedAt)
-        .map((mr) =>
-          new Date(mr.mergedAt as string).toLocaleString('default', {
-            month: 'long',
-          }),
-        ),
-    ),
-  ).sort((a, b) => {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    return months.indexOf(a) - months.indexOf(b);
-  });
-});
-
-const reviewTimeStats = computed(() => {
-  return calculateReviewTimeStats(mergeRequests.value, timeMetric.value);
-});
+// The options are offered over the whole population whatever the include-private control says, so
+// picking a month does not depend on the order the reader touched the two controls in.
+const options = computed(() => filterOptions(population(currentStats.value), filterType.value));
 
 const stats = computed(() => ({
-  totalReviews: mergeRequests.value.length,
-  reviewTime: reviewTimeStats.value,
-  totalAdditions: mergeRequests.value.reduce((acc, mr) => acc + mr.totalLinesAdded, 0),
-  totalDeletions: mergeRequests.value.reduce((acc, mr) => acc + mr.totalLinesDeleted, 0),
-  totalCommits: mergeRequests.value.reduce((acc, mr) => acc + mr.commitCount, 0),
+  ...mergeRequestTotals(mergeRequests.value),
+  reviewTime: calculateReviewTimeStats(mergeRequests.value, timeMetric.value),
 }));
 
-const projectMergeRequests = computed(() => {
-  const projectMap = new Map<string, MergeRequest[]>();
+const projectMergeRequests = computed(() => byProject(mergeRequests.value));
 
-  for (const mr of mergeRequests.value) {
-    if (mr.private) {
-      continue;
-    }
-    const existing = projectMap.get(mr.projectId);
-    if (existing) {
-      existing.push(mr);
-    } else {
-      projectMap.set(mr.projectId, [mr]);
-    }
-  }
-
-  return new Map([...projectMap.entries()].sort(([, a], [, b]) => b.length - a.length));
-});
-
-const privateSummary = computed(() => {
-  const privateMergeRequests = mergeRequests.value.filter((mr) => mr.private);
-
-  return {
-    count: privateMergeRequests.length,
-    projectCount: new Set(privateMergeRequests.map((mr) => mr.projectId)).size,
-    linesChanged: privateMergeRequests.reduce((total, mr) => total + mr.totalLinesAdded + mr.totalLinesDeleted, 0),
-    commits: privateMergeRequests.reduce((total, mr) => total + mr.commitCount, 0),
-  };
-});
-
-const projectCount = computed(() => new Set(mergeRequests.value.map((mr) => mr.projectId)).size);
+const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 </script>
 
 <template>
@@ -197,7 +121,7 @@ const projectCount = computed(() => new Set(mergeRequests.value.map((mr) => mr.p
             class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm flex-1 sm:flex-none min-w-[120px] border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
           >
             <option value="">All</option>
-            <option v-for="option in filterOptions" :key="option" :value="option">
+            <option v-for="option in options" :key="option" :value="option">
               {{ option }}
             </option>
           </select>
@@ -273,7 +197,7 @@ const projectCount = computed(() => new Set(mergeRequests.value.map((mr) => mr.p
       >
         <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
         <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
-          <CountUp :end-val="projectCount" :duration="1" />
+          <CountUp :end-val="stats.projectCount" :duration="1" />
         </p>
       </div>
     </div>

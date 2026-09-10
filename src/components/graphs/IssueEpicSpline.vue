@@ -12,11 +12,18 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { epicsSchema, publicEpicSchema } from '../../node/epics/epics_etl';
-import type { issuesSchema, publicIssueSchema } from '../../node/issues/issue_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { itemised, population } from '../../utils/population';
+import {
+  type Assignment,
+  assignedTo,
+  type ItemMetric,
+  milestoneItemTotals,
+  monthlyItemTotals,
+  mostCommented,
+  weightItemTotals,
+} from '../../utils/issueEpicTrends';
+import { busiestMilestone } from '../../utils/milestones';
+import { type EpicBuckets, type IssueBuckets, itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import {
   asAxisRows,
@@ -35,15 +42,26 @@ use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent
 
 const isDark = useDarkMode();
 
-type Issues = z.infer<typeof issuesSchema>;
-type Epics = z.infer<typeof epicsSchema>;
-type PublicIssue = z.infer<typeof publicIssueSchema>;
-type PublicEpic = z.infer<typeof publicEpicSchema>;
-type PrivateIssue = Issues['privateIssues'][number];
-type PrivateEpic = Epics['privateEpics'][number];
-type Issue = PublicIssue | PrivateIssue;
-type Epic = PublicEpic | PrivateEpic;
-type Item = Issue | Epic;
+/** What every series is weighed by, on either family and either bucket. */
+type Counted = { createdAt: string; commentCount: number };
+/** What the nested `IssueList` renders, and the prose links the hottest item by. */
+type Listed = { title: string; webUrl: string };
+
+type PublicIssue = Counted &
+  Listed & {
+    issueTypes: Assignment[];
+    milestone: string | null;
+    weight: number | null;
+    authorUsername: string;
+    commentCounts: { numberOfComments: number }[];
+  };
+type PrivateIssue = Counted & { issueTypes: Assignment[]; milestone: string | null; weight: number | null };
+type PublicEpic = Counted & Listed & { epicTypes: Assignment[] };
+type PrivateEpic = Counted & { epicTypes: Assignment[] };
+
+type Issues = IssueBuckets<PublicIssue, PrivateIssue>;
+type Epics = EpicBuckets<PublicEpic, PrivateEpic>;
+type Item = PublicIssue | PrivateIssue | PublicEpic | PrivateEpic;
 
 const props = defineProps<{
   instanceUrl: string;
@@ -66,7 +84,7 @@ const assignedSeriesMissing = computed(() => itemType.value === 'epics' && !prop
 
 const withoutMissingAssigned = <T extends { name: string }>(series: T[]): T[] =>
   assignedSeriesMissing.value ? series.filter((entry) => entry.name !== 'Assigned') : series;
-const metricMode = ref<'count' | 'lines'>('count');
+const metricMode = ref<ItemMetric>('count');
 const itemType = ref<'issues' | 'epics'>('issues');
 const includePrivate = ref(false);
 const showDataLabels = ref(false);
@@ -79,150 +97,37 @@ const hasPrivateItems = computed(() => {
   return props.epics.privateEpics.length > 0;
 });
 
-const processMonthlyData = (
-  items: Issues | Epics,
-  mode: 'count' | 'lines',
-  includePrivate: boolean,
-  assignmentType: 'Assigned' | 'Authored',
-) => {
-  const monthlyData = new Array(12).fill(0);
-  const itemsToProcess = itemsForAssignment(items, includePrivate, assignmentType);
+/**
+ * The records behind one series: the family the reader is on, the buckets the control includes,
+ * and the role that series is for. `family` is a union of the two, and inference cannot see
+ * through one into a bucket pair, so the record types are named here rather than deduced.
+ */
+const itemsFor = (assignment: Assignment): Item[] => {
+  const family = itemType.value === 'issues' ? props.issues : props.epics;
+  const source: Item[] = includePrivate.value
+    ? population<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family)
+    : itemised<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family);
 
-  for (const item of itemsToProcess) {
-    const month = new Date(item.createdAt).getMonth();
-    if (mode === 'count') {
-      monthlyData[month]++;
-    } else {
-      monthlyData[month] += item.commentCount;
-    }
-  }
-  return monthlyData;
+  return assignedTo(source, assignment);
 };
 
-const processMilestoneData = (
-  items: Issues | Epics,
-  mode: 'count' | 'lines',
-  includePrivate: boolean,
-  assignmentType: 'Assigned' | 'Authored',
-) => {
-  const milestoneMap = new Map<string, number>();
-  const itemsToProcess = itemsForAssignment(items, includePrivate, assignmentType);
-
-  for (const item of itemsToProcess) {
-    if ('milestone' in item && item.milestone) {
-      const currentValue = milestoneMap.get(item.milestone) || 0;
-      milestoneMap.set(item.milestone, currentValue + (mode === 'count' ? 1 : item.commentCount));
-    }
-  }
-  return Array.from(milestoneMap.entries()).sort((a, b) => {
-    const numA = Number.parseInt(a[0], 10);
-    const numB = Number.parseInt(b[0], 10);
-
-    if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
-      return numA - numB;
-    }
-
-    return a[0].localeCompare(b[0]);
-  });
-};
-
-const processWeightData = (
-  items: Issues | Epics,
-  mode: 'count' | 'lines',
-  includePrivate: boolean,
-  assignmentType: 'Assigned' | 'Authored',
-) => {
-  const weightMap = new Map<number, number>();
-  const itemsToProcess = itemsForAssignment(items, includePrivate, assignmentType);
-
-  for (const item of itemsToProcess) {
-    if ('weight' in item && item.weight !== null) {
-      const currentValue = weightMap.get(item.weight) || 0;
-      weightMap.set(item.weight, currentValue + (mode === 'count' ? 1 : item.commentCount));
-    }
-  }
-  return Array.from(weightMap.entries()).sort((a, b) => a[0] - b[0]);
-};
-
-function isIssue(item: Item): item is Issue {
-  return 'issueTypes' in item;
-}
-
-function isEpic(item: Item): item is Epic {
-  return 'epicTypes' in item;
-}
-
-const filterByAssignmentType = (items: Item[], assignmentType: 'Assigned' | 'Authored') => {
-  const newItems: Item[] = [];
-  for (const item of items) {
-    if (isIssue(item) && item.issueTypes.includes(assignmentType)) {
-      newItems.push(item);
-    }
-    if (isEpic(item) && item.epicTypes.includes(assignmentType)) {
-      newItems.push(item);
-    }
-  }
-  return newItems;
-};
-
-const itemsForAssignment = (
-  items: Issues | Epics,
-  includePrivate: boolean,
-  assignmentType: 'Assigned' | 'Authored',
-): Item[] => {
-  // `items` is already a union of the two families, and inference cannot see through one into a
-  // bucket pair, so the two record types are named here rather than deduced.
-  const source: Item[] = includePrivate
-    ? population<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(items)
-    : itemised<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(items);
-  return filterByAssignmentType(source, assignmentType);
-};
-
-const monthlyData = computed(() => {
-  if (itemType.value === 'issues') {
-    return {
-      assigned: processMonthlyData(props.issues, metricMode.value, includePrivate.value, 'Assigned'),
-      authored: processMonthlyData(props.issues, metricMode.value, includePrivate.value, 'Authored'),
-    };
-  }
-  return {
-    assigned: processMonthlyData(props.epics, metricMode.value, includePrivate.value, 'Assigned'),
-    authored: processMonthlyData(props.epics, metricMode.value, includePrivate.value, 'Authored'),
-  };
+const bySeries = <Series,>(reading: (items: Item[]) => Series) => ({
+  assigned: reading(itemsFor('Assigned')),
+  authored: reading(itemsFor('Authored')),
 });
 
-const milestoneData = computed(() => {
-  if (itemType.value === 'issues') {
-    return {
-      assigned: processMilestoneData(props.issues, metricMode.value, includePrivate.value, 'Assigned'),
-      authored: processMilestoneData(props.issues, metricMode.value, includePrivate.value, 'Authored'),
-    };
-  }
-  return {
-    assigned: processMilestoneData(props.epics, metricMode.value, includePrivate.value, 'Assigned'),
-    authored: processMilestoneData(props.epics, metricMode.value, includePrivate.value, 'Authored'),
-  };
-});
+const monthlyData = computed(() => bySeries((items) => monthlyItemTotals(items, metricMode.value)));
 
-const weightData = computed(() => {
-  if (itemType.value === 'issues') {
-    return {
-      assigned: processWeightData(props.issues, metricMode.value, includePrivate.value, 'Assigned'),
-      authored: processWeightData(props.issues, metricMode.value, includePrivate.value, 'Authored'),
-    };
-  }
-  return {
-    assigned: processWeightData(props.epics, metricMode.value, includePrivate.value, 'Assigned'),
-    authored: processWeightData(props.epics, metricMode.value, includePrivate.value, 'Authored'),
-  };
-});
+const milestoneData = computed(() => bySeries((items) => milestoneItemTotals(items, metricMode.value)));
+
+const weightData = computed(() => bySeries((items) => weightItemTotals(items, metricMode.value)));
 
 // Narrowing both halves by the one predicate keeps them a pair, so the count in the heading is
 // the population of the two lists under it and not the length of the rows it can show. Epics
 // carry no milestone, so the epics tab has nothing to list.
 const itemsWithoutMilestone = computed(() => {
-  const withoutMilestone = (assignment: 'Assigned' | 'Authored') => {
-    const keep = (item: Issue) => !item.milestone && item.issueTypes.includes(assignment);
+  const withoutMilestone = (assignment: Assignment) => {
+    const keep = (item: PublicIssue | PrivateIssue) => !item.milestone && item.issueTypes.includes(assignment);
     const issues = itemType.value === 'issues';
     const listed = issues ? itemised(props.issues).filter(keep) : [];
     const redacted = issues ? props.issues.privateIssues.filter(keep) : [];
@@ -376,47 +281,11 @@ const weightSeriesData = computed(() => {
   ]);
 });
 
-const milestoneWithMostItems = computed(() => {
-  const milestoneWithMostItems = milestoneData.value.assigned.reduce<[string, number]>(
-    (acc, curr) => {
-      const [milestone, count] = curr;
-      if (!acc.length || count > acc[1]) {
-        return [milestone, count];
-      }
-      return acc;
-    },
-    ['', 0],
-  );
-  return milestoneWithMostItems;
-});
+const milestoneWithMostItems = computed(() => busiestMilestone(milestoneData.value.assigned));
 
-const issueWithMostComments = computed(() => {
-  const issueWithMostComments = itemised(props.issues).reduce<[PublicIssue | undefined, number]>(
-    (acc, curr) => {
-      const count = curr.commentCount;
-      if (!acc.length || count > acc[1]) {
-        return [curr, count];
-      }
-      return acc;
-    },
-    [undefined, 0],
-  );
-  return issueWithMostComments;
-});
+const issueWithMostComments = computed(() => mostCommented(itemised(props.issues)));
 
-const epicWithMostComments = computed(() => {
-  const epicWithMostComments = itemised(props.epics).reduce<[PublicEpic | undefined, number]>(
-    (acc, curr) => {
-      const count = curr.commentCount;
-      if (!acc.length || count > acc[1]) {
-        return [curr, count];
-      }
-      return acc;
-    },
-    [undefined, 0],
-  );
-  return epicWithMostComments;
-});
+const epicWithMostComments = computed(() => mostCommented(itemised(props.epics)));
 </script>
 
 <template>
@@ -505,11 +374,11 @@ const epicWithMostComments = computed(() => {
           <button
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              metricMode === 'lines'
+              metricMode === 'comments'
                 ? 'bg-blue-500 text-white'
                 : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
             ]"
-            @click="metricMode = 'lines'"
+            @click="metricMode = 'comments'"
           >
             Comment Count
           </button>

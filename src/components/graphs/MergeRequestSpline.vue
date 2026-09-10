@@ -12,10 +12,15 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { mergeRequestsSchema, publicMergeRequestSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { itemised, population } from '../../utils/population';
+import {
+  largestMergeRequest,
+  milestoneTotals,
+  monthlyTotals,
+  type TrendMergeRequest,
+} from '../../utils/mergeRequestTrends';
+import { busiestMilestone } from '../../utils/milestones';
+import { itemised, type MergeRequestBuckets, population } from '../../utils/population';
 import {
   asAxisRows,
   axisTooltip,
@@ -33,10 +38,13 @@ use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent
 
 const isDark = useDarkMode();
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type PublicMergeRequest = z.infer<typeof publicMergeRequestSchema>;
+/** What the nested `MergeRequestList` renders, which a private record has none of. */
+type Listed = { title: string; webUrl: string; authorUsername: string };
+type Milestoned = TrendMergeRequest & { milestone?: string | null };
+type PublicMergeRequest = Milestoned & Listed;
+type MergeRequests = MergeRequestBuckets<PublicMergeRequest, Milestoned>;
 // A record from either bucket, which is what a predicate narrowing a whole family has to take.
-type MergeRequest = PublicMergeRequest | MergeRequests['privateMergeRequests'][number];
+type MergeRequest = Milestoned;
 
 const props = defineProps<{
   instanceUrl: string;
@@ -60,62 +68,23 @@ const hasPrivateMRs = computed(
     props.authoredMRs.privateMergeRequests.length > 0 ||
     props.reviewedMRs.privateMergeRequests.length > 0,
 );
-const processMonthlyData = (
-  mrs: z.infer<typeof mergeRequestsSchema>,
-  mode: 'count' | 'lines',
-  includePrivate: boolean,
-) => {
-  const monthlyData = new Array(12).fill(0);
-  const mrsToProcess = includePrivate ? population(mrs) : itemised(mrs);
-
-  for (const mr of mrsToProcess) {
-    const date = sortMode.value === 'merged' ? mr.mergedAt : mr.createdAt;
-    if (!date) continue;
-    const month = new Date(date).getMonth();
-    if (mode === 'count') {
-      monthlyData[month]++;
-    } else {
-      monthlyData[month] += mr.totalLinesAdded + mr.totalLinesDeleted;
-    }
-  }
-  return monthlyData;
-};
+const monthlySeries = (mrs: MergeRequests) =>
+  monthlyTotals(includePrivate.value ? population(mrs) : itemised(mrs), metricMode.value, sortMode.value);
 
 // A private record's milestone is one redacted placeholder, so it names no milestone this chart
 // has an axis entry for. Unlike the monthly chart above, there is no private half to include.
-const processMilestoneData = (mrs: z.infer<typeof mergeRequestsSchema>, mode: 'count' | 'lines') => {
-  const milestoneMap = new Map<string, number>();
-
-  for (const mr of itemised(mrs)) {
-    if (sortMode.value === 'merged' && !mr.mergedAt) continue;
-
-    if (mr.milestone) {
-      const currentValue = milestoneMap.get(mr.milestone) || 0;
-      milestoneMap.set(mr.milestone, currentValue + (mode === 'count' ? 1 : mr.totalLinesAdded + mr.totalLinesDeleted));
-    }
-  }
-  return Array.from(milestoneMap.entries()).sort((a, b) => {
-    const numA = Number.parseInt(a[0], 10);
-    const numB = Number.parseInt(b[0], 10);
-
-    if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
-      return numA - numB;
-    }
-
-    return a[0].localeCompare(b[0]);
-  });
-};
+const milestoneSeries = (mrs: MergeRequests) => milestoneTotals(itemised(mrs), metricMode.value, sortMode.value);
 
 const monthlyData = computed(() => ({
-  assigned: processMonthlyData(props.assignedMRs, metricMode.value, includePrivate.value),
-  authored: processMonthlyData(props.authoredMRs, metricMode.value, includePrivate.value),
-  reviewed: processMonthlyData(props.reviewedMRs, metricMode.value, includePrivate.value),
+  assigned: monthlySeries(props.assignedMRs),
+  authored: monthlySeries(props.authoredMRs),
+  reviewed: monthlySeries(props.reviewedMRs),
 }));
 
 const milestoneData = computed(() => ({
-  assigned: processMilestoneData(props.assignedMRs, metricMode.value),
-  authored: processMilestoneData(props.authoredMRs, metricMode.value),
-  reviewed: processMilestoneData(props.reviewedMRs, metricMode.value),
+  assigned: milestoneSeries(props.assignedMRs),
+  authored: milestoneSeries(props.authoredMRs),
+  reviewed: milestoneSeries(props.reviewedMRs),
 }));
 
 // Narrowing both halves by the one predicate keeps them a pair, so every count a heading shows is
@@ -217,34 +186,13 @@ const milestoneChartOption = computed<EChartsOption>(() => ({
   ],
 }));
 
-const mrWithMostLinesChanged = computed(() => {
-  const findMostLines = (mrs: PublicMergeRequest[]) =>
-    mrs.reduce<PublicMergeRequest | null>((max, mr) => {
-      const totalLines = mr.totalLinesAdded + mr.totalLinesDeleted;
-      const maxLines = max ? max.totalLinesAdded + max.totalLinesDeleted : 0;
-      return totalLines > maxLines ? mr : max;
-    }, null);
+const mrWithMostLinesChanged = computed(() => ({
+  assigned: largestMergeRequest(itemised(props.assignedMRs)),
+  authored: largestMergeRequest(itemised(props.authoredMRs)),
+  reviewed: largestMergeRequest(itemised(props.reviewedMRs)),
+}));
 
-  return {
-    assigned: findMostLines(itemised(props.assignedMRs)),
-    authored: findMostLines(itemised(props.authoredMRs)),
-    reviewed: findMostLines(itemised(props.reviewedMRs)),
-  };
-});
-
-const milestoneWithMostMRs = computed(() => {
-  const milestoneWithMostMRs = milestoneData.value.authored.reduce<[string, number]>(
-    (acc, curr) => {
-      const [milestone, count] = curr;
-      if (!acc.length || count > acc[1]) {
-        return [milestone, count];
-      }
-      return acc;
-    },
-    ['', 0],
-  );
-  return milestoneWithMostMRs;
-});
+const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value.authored));
 </script>
 
 <template>

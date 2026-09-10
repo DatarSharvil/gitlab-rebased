@@ -66,13 +66,22 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { z } from 'zod';
-import type { issuesSchema } from '../node/issues/issue_etl';
 import { population } from '../utils/population';
 import { pluralize } from './utils';
 
-type Issue = z.infer<typeof issuesSchema>['publicIssues'][number];
-type PrivateIssue = z.infer<typeof issuesSchema>['privateIssues'][number];
+/**
+ * The fields a row renders, and no other. Stated as what this reads rather than as the published
+ * schema, so a whole issue satisfies it and a caller that has narrowed its records to these
+ * satisfies it too — which is what stops a narrowed island re-widening here.
+ */
+interface ListedIssue {
+  webUrl: string;
+  title: string;
+  authorUsername: string;
+  createdAt: string;
+  commentCounts: { numberOfComments: number }[];
+  weight: number | null;
+}
 
 const isOpen = ref(false);
 const handleToggle = (e: Event) => {
@@ -86,8 +95,9 @@ const emit = defineEmits(['toggle']);
 const props = defineProps<{
   title: string;
   instanceUrl: string;
-  issues: Issue[];
-  privateIssues?: PrivateIssue[];
+  issues: ListedIssue[];
+  // A private issue is counted and never rendered, so no field of one is a reading here.
+  privateIssues?: unknown[];
 }>();
 
 // The two halves arrive narrowed on the caller's terms; put back together they are a bucket pair.

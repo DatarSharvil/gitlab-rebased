@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { type Ref, ref, shallowRef } from 'vue';
 import {
+  type CycleTimeItem,
+  type CycleTimeMergeRequest,
   type CycleTimePoint,
   type CycleTimeUnit,
   cycleTimeChartOption,
   cycleTimeIn,
+  itemCycleTimePoints,
+  mergeRequestCycleTimePoints,
   movingAverages,
   nearestPointIndex,
   type PixelReader,
@@ -40,6 +44,133 @@ describe('cycleTimeIn', () => {
   // GitLab has records whose close predates their creation, and a negative dot lands off the plot.
   it('measures a close that predates the opening as the distance between them', () => {
     expect(cycleTimeIn('days', '2024-01-10T00:00:00Z', '2024-01-08T00:00:00Z')).toBe(2);
+  });
+});
+
+describe('mergeRequestCycleTimePoints', () => {
+  const merged = (over: Partial<Extract<CycleTimeMergeRequest, { private: false }>> = {}) => ({
+    private: false as const,
+    createdAt: '2024-01-01T00:00:00Z',
+    mergedAt: '2024-01-03T00:00:00Z',
+    title: 'A merge request',
+    webUrl: 'https://gitlab.example/mr/1',
+    projectName: 'a project',
+    authorUsername: 'someone',
+    reviewerUsernames: ['reviewer'],
+    labels: ['a label'],
+    ...over,
+  });
+
+  it('plots one dot per merged record, in the unit the reader picked', () => {
+    expect(mergeRequestCycleTimePoints([merged()], 'days').map((one) => one.cycleTime)).toStrictEqual([2]);
+  });
+
+  it('orders the dots by the date they were merged on', () => {
+    const points = mergeRequestCycleTimePoints(
+      [merged({ mergedAt: '2024-02-01T00:00:00Z' }), merged({ mergedAt: '2024-01-05T00:00:00Z' })],
+      'days',
+    );
+
+    expect(points.map((one) => one.date.getTime())).toStrictEqual([Date.UTC(2024, 0, 5), Date.UTC(2024, 1, 1)]);
+  });
+
+  // A record still in flight has no span, and one merged in the instant it was created plots on
+  // the axis and tells the reader nothing.
+  it('plots nothing for a record still open or merged the instant it opened', () => {
+    expect(mergeRequestCycleTimePoints([merged({ mergedAt: null })], 'days')).toStrictEqual([]);
+    expect(mergeRequestCycleTimePoints([merged({ mergedAt: '2024-01-01T00:00:00Z' })], 'days')).toStrictEqual([]);
+  });
+
+  it('carries what the detail panel shows of a public record', () => {
+    const [point] = mergeRequestCycleTimePoints([merged()], 'days');
+
+    expect(point.metadata).toMatchObject({
+      title: 'A merge request',
+      url: 'https://gitlab.example/mr/1',
+      isPrivate: false,
+      projectName: 'a project',
+      authorUsername: 'someone',
+      reviewerUsernames: ['reviewer'],
+      labels: ['a label'],
+    });
+  });
+
+  // A private record is a dot on the chart and no more: its span is an aggregate, everything the
+  // panel would name it by is content.
+  it('names a private record without reaching for content it does not carry', () => {
+    const [point] = mergeRequestCycleTimePoints(
+      [{ private: true, createdAt: '2024-01-01T00:00:00Z', mergedAt: '2024-01-03T00:00:00Z' }],
+      'days',
+    );
+
+    expect(point.cycleTime).toBe(2);
+    expect(point.metadata).toMatchObject({ title: 'Private MR', url: undefined, isPrivate: true });
+    expect(point.metadata).not.toHaveProperty('projectName');
+  });
+});
+
+describe('itemCycleTimePoints', () => {
+  const closedIssue = (over: Partial<Extract<CycleTimeItem, { hasEpic: boolean; private: false }>> = {}) => ({
+    private: false as const,
+    createdAt: '2024-01-01T00:00:00Z',
+    closedAt: '2024-01-03T00:00:00Z',
+    state: 'closed',
+    title: 'An issue',
+    webUrl: 'https://gitlab.example/issue/1',
+    projectName: 'a project',
+    weight: 3,
+    hasEpic: true,
+    ...over,
+  });
+
+  it('plots one dot per closed record and none for one still open', () => {
+    expect(itemCycleTimePoints([closedIssue(), closedIssue({ closedAt: null })], 'days').map((p) => p.cycleTime)).toStrictEqual([2]); // prettier-ignore
+  });
+
+  it('carries the weight, project and epic an issue is described by', () => {
+    const [point] = itemCycleTimePoints([closedIssue()], 'days');
+
+    expect(point.metadata).toMatchObject({ state: 'closed', weight: 3, hasEpic: true, projectName: 'a project' });
+  });
+
+  // An epic declares neither, so the fields have to stay off its metadata rather than arrive
+  // undefined — the panel shows a row for a weight it was handed.
+  it('leaves the issue-only fields off an epic', () => {
+    const [point] = itemCycleTimePoints(
+      [
+        {
+          private: false,
+          createdAt: '2024-01-01T00:00:00Z',
+          closedAt: '2024-01-03T00:00:00Z',
+          state: 'closed',
+          title: 'An epic',
+          webUrl: 'https://gitlab.example/epic/1',
+        },
+      ],
+      'days',
+    );
+
+    expect(point.metadata).not.toHaveProperty('weight');
+    expect(point.metadata).not.toHaveProperty('hasEpic');
+  });
+
+  it('withholds the project of a private issue while still counting its span', () => {
+    const [point] = itemCycleTimePoints(
+      [
+        {
+          private: true,
+          createdAt: '2024-01-01T00:00:00Z',
+          closedAt: '2024-01-03T00:00:00Z',
+          state: 'closed',
+          weight: 3,
+          hasEpic: false,
+        },
+      ],
+      'days',
+    );
+
+    expect(point.cycleTime).toBe(2);
+    expect(point.metadata).toMatchObject({ title: 'Private Item', url: undefined, projectName: undefined, weight: 3 });
   });
 });
 
