@@ -6,21 +6,20 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
-import type { userInfoSchema } from '../../node/user_info/user_etl';
-import { itemised } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type UserInfo = z.infer<typeof userInfoSchema>;
-
+// A collaborator is content, so they are read off public merge requests: the page itemises them
+// and there is no route from here to a private one.
 const props = defineProps<{
-  authoredMergeRequests: MergeRequests;
-  reviewedMergeRequests: MergeRequests;
-  userInfo: UserInfo;
+  publicAuthoredMergeRequests: {
+    reviewerUsernames: string[];
+    commitCounts: { author: string; numberOfCommits: number }[];
+    commentCounts: { author: string; numberOfComments: number }[];
+  }[];
+  publicReviewedMergeRequests: { authorUsername: string }[];
+  username: string;
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);
@@ -31,9 +30,9 @@ const collaboratorScores = computed(() => {
   const scores = new Map<string, { reviews: number; coauthored: number; comments: number }>();
 
   // Reviews received from others (only public MRs have reviewer info)
-  itemised(props.authoredMergeRequests).forEach((mr) => {
+  props.publicAuthoredMergeRequests.forEach((mr) => {
     mr.reviewerUsernames.forEach((reviewer: string) => {
-      if (reviewer !== props.userInfo.username && reviewer !== 'gitlab-bot') {
+      if (reviewer !== props.username && reviewer !== 'gitlab-bot') {
         const existing = scores.get(reviewer) || { reviews: 0, coauthored: 0, comments: 0 };
         existing.reviews++;
         scores.set(reviewer, existing);
@@ -42,8 +41,8 @@ const collaboratorScores = computed(() => {
   });
 
   // Reviews given to others (only public MRs have author info)
-  itemised(props.reviewedMergeRequests).forEach((mr) => {
-    if (mr.authorUsername !== props.userInfo.username && mr.authorUsername !== 'gitlab-bot') {
+  props.publicReviewedMergeRequests.forEach((mr) => {
+    if (mr.authorUsername !== props.username && mr.authorUsername !== 'gitlab-bot') {
       const existing = scores.get(mr.authorUsername) || { reviews: 0, coauthored: 0, comments: 0 };
       existing.reviews++;
       scores.set(mr.authorUsername, existing);
@@ -51,9 +50,9 @@ const collaboratorScores = computed(() => {
   });
 
   // Co-authored work (only public MRs itemise their commits by author)
-  itemised(props.authoredMergeRequests).forEach((mr) => {
+  props.publicAuthoredMergeRequests.forEach((mr) => {
     mr.commitCounts.forEach((commit) => {
-      if (commit.author !== props.userInfo.username && commit.author !== 'gitlab-bot') {
+      if (commit.author !== props.username && commit.author !== 'gitlab-bot') {
         const existing = scores.get(commit.author) || { reviews: 0, coauthored: 0, comments: 0 };
         existing.coauthored += commit.numberOfCommits;
         scores.set(commit.author, existing);
@@ -62,9 +61,9 @@ const collaboratorScores = computed(() => {
   });
 
   // Comments exchanged (only public MRs itemise their comments by author)
-  itemised(props.authoredMergeRequests).forEach((mr) => {
+  props.publicAuthoredMergeRequests.forEach((mr) => {
     mr.commentCounts.forEach((comment) => {
-      if (comment.author !== props.userInfo.username && comment.author !== 'gitlab-bot') {
+      if (comment.author !== props.username && comment.author !== 'gitlab-bot') {
         const existing = scores.get(comment.author) || { reviews: 0, coauthored: 0, comments: 0 };
         existing.comments += comment.numberOfComments;
         scores.set(comment.author, existing);

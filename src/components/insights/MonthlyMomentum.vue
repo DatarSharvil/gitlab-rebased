@@ -6,23 +6,17 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { epicsSchema } from '../../node/epics/epics_etl';
-import type { issuesSchema } from '../../node/issues/issue_etl';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
-import { population } from '../../utils/population';
+import { type EpicBuckets, type IssueBuckets, type MergeRequestBuckets, population } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type Issues = z.infer<typeof issuesSchema>;
-type Epics = z.infer<typeof epicsSchema>;
-
+// Both buckets of each family, unlike the two islands beside this one: a month's delivery is a
+// count, and a count is an aggregate, so private work counts towards the pace it shows.
 const props = defineProps<{
-  authoredMergeRequests: MergeRequests;
-  issues: Issues;
-  epics?: Epics;
+  authoredMergeRequests: MergeRequestBuckets<{ createdAt: string; mergedAt?: string | null }>;
+  issues: IssueBuckets<{ closedAt: string | null }>;
+  epics?: EpicBuckets<{ closedAt: string | null }>;
   gitlabYear: string;
 }>();
 

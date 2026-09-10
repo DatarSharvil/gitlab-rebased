@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
@@ -30,6 +30,7 @@ import {
   type PublishedDataFailure,
   type PublishedDataParse,
   type PublishedFile,
+  readPublishedData,
 } from './published_data';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -73,6 +74,28 @@ const parseWith = async (file: PublishedFile, edit: (data: Record<string, unknow
 };
 
 const failuresOf = (parse: PublishedDataParse): PublishedDataFailure[] => (parse.success ? [] : parse.failures);
+
+/**
+ * Runs the assertion with the working directory moved to a sandbox holding a PUBLISHED_DATA_DIR.
+ * Both the gate and the read default to that path relative to the working directory, which is what
+ * makes the default assertable: one pointed at some other directory passes every other test here
+ * and would pass on a fork with nothing in it.
+ */
+const inSandbox = async (populate: (dataDir: string) => Promise<void>, assert: () => Promise<void>) => {
+  const cwd = process.cwd();
+  const sandbox = mkdtempSync(join(tmpdir(), 'rebased-gate-'));
+  const dataDir = join(sandbox, PUBLISHED_DATA_DIR);
+  mkdirSync(dataDir, { recursive: true });
+  await populate(dataDir);
+
+  try {
+    process.chdir(sandbox);
+    await assert();
+  } finally {
+    process.chdir(cwd);
+    rmSync(sandbox, { recursive: true, force: true });
+  }
+};
 
 /** Writes the corpus with one edit applied, and reports what the build would say about it. */
 const checkWith = async (file: PublishedFile, edit: (data: Record<string, unknown>) => void, into = workDir) =>
@@ -261,6 +284,43 @@ describe('the parse checkPublishedData returns', () => {
   });
 });
 
+/**
+ * What a page calls. A page has no way to report a failure — its frontmatter runs inside the build
+ * the gate is there to stop — so the read either hands back parsed data or fails the build with the
+ * diagnostic the gate would have used.
+ */
+describe('readPublishedData', () => {
+  it('hands back every published file, parsed', async () => {
+    await parseWith('issues', () => {});
+    const data = await readPublishedData(workDir);
+
+    expect(Object.keys(data).sort()).toEqual([...PUBLISHED_FILES].sort());
+    expectTypeOf(data.issues).toEqualTypeOf<z.infer<typeof issuesSchema>>();
+  });
+
+  // The same wording, not merely a failure: a page reading unparseable data has to be as
+  // diagnosable as a build stopped by the gate, and there is one message for both.
+  it('fails with the diagnostic the gate fails with, naming the file', async () => {
+    const parse = await parseWith('user_info', (data) => {
+      data.somethingTheSchemaNeverDeclared = true;
+    });
+
+    await expect(readPublishedData(workDir)).rejects.toThrow(describePublishedDataFailures(failuresOf(parse)));
+  });
+
+  // A page passes no path, so the default is the whole of what points it at the data.
+  it('defaults to the directory the gate checks', async () => {
+    await inSandbox(
+      async (dataDir) => {
+        await checkWith('issues', () => {}, dataDir);
+      },
+      async () => {
+        expect(Object.keys(await readPublishedData()).sort()).toEqual([...PUBLISHED_FILES].sort());
+      },
+    );
+  });
+});
+
 interface ZodNode {
   _zod: { def: ZodDef };
 }
@@ -317,27 +377,39 @@ const permissiveObjectPaths = (): string[] => {
   return [...new Set(found)].sort();
 };
 
-describe('PUBLISHED_SCHEMAS', () => {
-  // Read off the pages rather than off the constant, so the directory the gate checks is pinned to
-  // the one the site reads. A test that derives both from PUBLISHED_DATA_DIR moves with it.
-  it('covers every file the pages import, from the directory they import it from', async () => {
-    const pages = join(repoRoot, 'src', 'pages');
-    const sources = await Promise.all(
-      ['code', 'impact', 'index', 'overview', 'social', 'stats'].map((page) =>
-        readFile(join(pages, `${page}.astro`), 'utf8'),
-      ),
-    );
-    const paths = sources.flatMap((source) =>
-      [...source.matchAll(/from '([^']+\.json)'/g)].map((match) => match[1].split('/')),
-    );
+/**
+ * Read off the templates rather than off the constant: which files the schemas cover is settled by
+ * PublishedData at compile time, but nothing about a type says a template took that route. A
+ * template that reads a file itself gets a type inferred from whichever bytes are on disk, and no
+ * gate here would notice.
+ */
+describe('the route from a published file into a template', () => {
+  const templates = async (): Promise<{ file: string; source: string }[]> => {
+    const src = join(repoRoot, 'src');
+    const found = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .map((entry) => entry.split(sep).join('/'))
+      .filter((entry) => entry.endsWith('.astro'))
+      .sort();
 
-    expect(paths.length).toBeGreaterThan(0);
-    expect([...new Set(paths.map((path) => path.at(-2)))]).toEqual([PUBLISHED_DATA_DIR]);
+    return Promise.all(found.map(async (file) => ({ file, source: await readFile(join(src, file), 'utf8') })));
+  };
 
-    const imported = new Set(paths.map((path) => path.at(-1)?.replace('.json', '')));
-    expect([...imported].filter((file) => !PUBLISHED_FILES.includes(file as PublishedFile))).toEqual([]);
+  it('runs through this module, so no template asserts a type over bytes on disk', async () => {
+    const found = await templates();
+
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.filter(({ source }) => /from '[^']+\.json'/.test(source)).map(({ file }) => file)).toEqual([]);
   });
 
+  it('is taken by every page, so a page renders what a schema parsed or nothing', async () => {
+    const pages = (await templates()).filter(({ file }) => file.startsWith('pages/'));
+
+    expect(pages.length).toBeGreaterThan(0);
+    expect(pages.filter(({ source }) => !source.includes('readPublishedData(')).map(({ file }) => file)).toEqual([]);
+  });
+});
+
+describe('PUBLISHED_SCHEMAS', () => {
   // A failure with no path is reported as the file not being an object, which is true of every root
   // failure an object schema can raise on its own. A root .refine() would raise one too, over a
   // perfectly well-formed object, and be reported as malformed. Nothing here has one; adding one
@@ -399,24 +471,6 @@ describe('the build gate', () => {
   it('is registered on the build, not merely defined', () => {
     expect(gate().hooks['astro:build:start']).toBeTypeOf('function');
   });
-
-  // Relative to the working directory, which is what makes the configured path assertable: a gate
-  // pointed at some other directory passes here and would pass on a fork with nothing in it.
-  const inSandbox = async (populate: (dataDir: string) => Promise<void>, assert: () => Promise<void>) => {
-    const cwd = process.cwd();
-    const sandbox = mkdtempSync(join(tmpdir(), 'rebased-gate-'));
-    const dataDir = join(sandbox, PUBLISHED_DATA_DIR);
-    mkdirSync(dataDir, { recursive: true });
-    await populate(dataDir);
-
-    try {
-      process.chdir(sandbox);
-      await assert();
-    } finally {
-      process.chdir(cwd);
-      rmSync(sandbox, { recursive: true, force: true });
-    }
-  };
 
   it('stops the build on the directory the pages actually import from', async () => {
     await inSandbox(

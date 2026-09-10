@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '../node/epics/epics_etl';
 import type { issuesSchema } from '../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
-import { itemised, population } from './population';
+import { epicFields, issueFields, itemised, mergeRequestFields, population } from './population';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type PublicMergeRequest = MergeRequests['publicMergeRequests'][number];
@@ -72,5 +72,45 @@ describe('the two calls together', () => {
     itemised(mergeRequests(bucket)).push(publicMR('3'));
 
     expect(bucket).toHaveLength(1);
+  });
+});
+
+describe('the bucket-pair projections', () => {
+  // Timestamps rather than the titles above, because a projection may only name a field both
+  // records of the family declare, and a title is on the public one alone.
+  const timestamped = mergeRequests(
+    [{ createdAt: 'opened 1', title: 'title of 1' } as unknown as PublicMergeRequest],
+    [{ createdAt: 'opened 2' } as unknown as PrivateMergeRequest],
+  );
+
+  it('projects both buckets, so a private aggregate is still a figure over the whole population', () => {
+    expect(population(mergeRequestFields(timestamped, 'createdAt'))).toEqual([
+      { createdAt: 'opened 1' },
+      { createdAt: 'opened 2' },
+    ]);
+  });
+
+  // The pair shape, not a flat list: `itemised` stays the only way to a public record and
+  // `population` the only way to a figure over both.
+  it('keeps the shape the population and itemised readings need', () => {
+    expect(itemised(mergeRequestFields(timestamped, 'createdAt'))).toEqual([{ createdAt: 'opened 1' }]);
+  });
+
+  it('names the buckets of a family the way that family names them', () => {
+    expect(issueFields(issues([{ createdAt: 'a', title: 't' }], [{ createdAt: 'b' }]), 'createdAt')).toEqual({
+      publicIssues: [{ createdAt: 'a' }],
+      privateIssues: [{ createdAt: 'b' }],
+    });
+    expect(epicFields(epics([{ closedAt: 'c', title: 't' }], [{ closedAt: 'd' }]), 'closedAt')).toEqual({
+      publicEpics: [{ closedAt: 'c' }],
+      privateEpics: [{ closedAt: 'd' }],
+    });
+  });
+
+  // Only a field both records declare: a projection reaching a public-only field would give the
+  // private bucket a key its schema never had, which is the shape a leak takes.
+  it('accepts only a field both records of the family declare', () => {
+    // @ts-expect-error -- `title` is on the public merge request alone
+    mergeRequestFields(timestamped, 'title');
   });
 });

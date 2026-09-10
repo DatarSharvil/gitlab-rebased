@@ -1,11 +1,4 @@
 ---
-import type { z } from 'zod';
-import authoredMergeRequests from '../../tmp/authored_merge_requests.json';
-import epics from '../../tmp/epics.json';
-import issues from '../../tmp/issues.json';
-import reviewedMergeRequests from '../../tmp/reviewed_merge_requests.json';
-import capabilities from '../../tmp/run_capabilities.json';
-import userInfo from '../../tmp/user_info.json';
 import Footer from '../components/Footer.astro';
 import CollaboratorRadar from '../components/insights/CollaboratorRadar.vue';
 // Import insight components
@@ -19,15 +12,25 @@ import WeekdayHeatmap from '../components/insights/WeekdayHeatmap.vue';
 import NavBar from '../components/NavBar.astro';
 import RebasedTitle from '../components/RebasedTitle.astro';
 import Layout from '../layouts/Layout.astro';
-import type { epicsSchema } from '../node/epics/epics_etl';
-import type { issuesSchema } from '../node/issues/issue_etl';
-import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
-import type { userInfoSchema } from '../node/user_info/user_etl';
+import { readPublishedData } from '../node/published_data';
+import {
+  activitySources,
+  collaborationSources,
+  languageSources,
+  mergeSpeedSources,
+  momentumSources,
+} from '../utils/insightSources';
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type Issues = z.infer<typeof issuesSchema>;
-type Epics = z.infer<typeof epicsSchema>;
-type UserInfo = z.infer<typeof userInfoSchema>;
+const published = await readPublishedData();
+const capabilities = published.run_capabilities;
+
+// Each island below is handed a projection rather than the buckets, because its props are
+// serialised into this page: what is selected here is what gets published.
+const activity = activitySources(published);
+const momentum = momentumSources(published);
+const mergeSpeed = mergeSpeedSources(published);
+const collaboration = collaborationSources(published);
+const languages = languageSources(published);
 ---
 
 <Layout>
@@ -50,10 +53,7 @@ type UserInfo = z.infer<typeof userInfoSchema>;
         <ContributionHeatmap
           capabilities={capabilities}
           client:only="vue"
-          authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-          issues={issues as unknown as Issues}
-          epics={epics as unknown as Epics}
+          {...activity}
           gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
         />
       </section>
@@ -61,74 +61,36 @@ type UserInfo = z.infer<typeof userInfoSchema>;
       <!-- Row 2: Streak + Time Patterns -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="insight-section">
-          <ProductivityStreak
-            client:only="vue"
-            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-            reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-            issues={issues as unknown as Issues}
-            epics={epics as unknown as Epics}
-            gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
-          />
+          <ProductivityStreak client:only="vue" {...activity} gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR} />
         </section>
         <section class="insight-section">
-          <TimePatterns
-            client:only="vue"
-            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-            reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-            issues={issues as unknown as Issues}
-            epics={epics as unknown as Epics}
-          />
+          <TimePatterns client:only="vue" {...activity} />
         </section>
       </div>
 
       <!-- Row 3: Weekday Heatmap + Monthly Momentum -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="insight-section">
-          <WeekdayHeatmap
-            client:only="vue"
-            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-            reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-            issues={issues as unknown as Issues}
-            epics={epics as unknown as Epics}
-          />
+          <WeekdayHeatmap client:only="vue" {...activity} />
         </section>
         <section class="insight-section">
-          <MonthlyMomentum
-            client:only="vue"
-            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-            issues={issues as unknown as Issues}
-            epics={epics as unknown as Epics}
-            gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
-          />
+          <MonthlyMomentum client:only="vue" {...momentum} gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR} />
         </section>
       </div>
 
       <!-- Row 4: Collaborator Radar + Language Treemap -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="insight-section">
-          <CollaboratorRadar
-            client:only="vue"
-            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-            reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-            userInfo={userInfo as unknown as UserInfo}
-          />
+          <CollaboratorRadar client:only="vue" {...collaboration} />
         </section>
         <section class="insight-section">
-          <LanguageTreemap
-            client:only="vue"
-            authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-            capabilities={capabilities}
-          />
+          <LanguageTreemap client:only="vue" {...languages} capabilities={capabilities} />
         </section>
       </div>
 
       <!-- Row 5: Review Speed Gauge -->
       <section class="insight-section">
-        <ReviewSpeedGauge
-          client:only="vue"
-          authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-        />
+        <ReviewSpeedGauge client:only="vue" {...mergeSpeed} />
       </section>
     </main>
 

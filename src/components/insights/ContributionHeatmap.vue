@@ -3,26 +3,11 @@ import { computed, onMounted, ref } from 'vue';
 import { CalendarHeatmap } from 'vue3-calendar-heatmap';
 import 'vue3-calendar-heatmap/dist/style.css';
 import { gsap } from 'gsap';
-import type { z } from 'zod';
-import type { epicsSchema } from '../../node/epics/epics_etl';
-import type { issuesSchema } from '../../node/issues/issue_etl';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { activityDays } from '../../utils/activityDays';
+import { type ActivitySources, activityDays } from '../../utils/activityDays';
 import { useDarkMode } from '../composables/useDarkMode';
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type Issues = z.infer<typeof issuesSchema>;
-type Epics = z.infer<typeof epicsSchema>;
-
-const props = defineProps<{
-  authoredMergeRequests: MergeRequests;
-  reviewedMergeRequests: MergeRequests;
-  issues: Issues;
-  epics?: Epics;
-  gitlabYear: string;
-  capabilities: RunCapabilities;
-}>();
+const props = defineProps<ActivitySources & { gitlabYear: string; capabilities: RunCapabilities }>();
 
 const containerRef = ref<HTMLElement | null>(null);
 const isVisible = ref(false);

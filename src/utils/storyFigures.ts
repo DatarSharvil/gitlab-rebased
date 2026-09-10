@@ -1,12 +1,21 @@
-import { type ActivitySources, activeDayCount, daysInYear } from './activityDays';
+import type { z } from 'zod';
+import type { epicsSchema } from '../node/epics/epics_etl';
+import type { issuesSchema } from '../node/issues/issue_etl';
+import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
+import { activeDayCount, daysInYear } from './activityDays';
 import { mean, mergeRequestDurationsInHours } from './mergeRequestDurations';
 import { itemised, population } from './population';
 
 /**
  * What the story reads its figures from: the four record families, and the reader, who is the one
- * username a figure is counted against rather than counted as a collaborator.
+ * username a figure is counted against rather than counted as a collaborator. Whole buckets,
+ * because between them the figures below reach most of what a record carries.
  */
-export interface StorySources extends ActivitySources {
+export interface StorySources {
+  authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
+  reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
+  issues: z.infer<typeof issuesSchema>;
+  epics?: z.infer<typeof epicsSchema>;
   username: string;
 }
 

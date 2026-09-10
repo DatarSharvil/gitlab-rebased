@@ -1,9 +1,4 @@
 ---
-import type { z } from 'zod';
-import assignedStats from '../../tmp/assigned_merge_requests.json';
-import authoredStats from '../../tmp/authored_merge_requests.json';
-import reviewedStats from '../../tmp/reviewed_merge_requests.json';
-import capabilities from '../../tmp/run_capabilities.json';
 import Footer from '../components/Footer.astro';
 import DirectoryImpact from '../components/graphs/DirectoryImpact.vue';
 import GitLabCodeImpactTimeline from '../components/graphs/GitLabCodeImpactTimeline.vue';
@@ -12,9 +7,14 @@ import LanguageBreakDown from '../components/graphs/LanguageBreakDown.vue';
 import NavBar from '../components/NavBar.astro';
 import GitLabCIStats from '../components/stats/GitLabCIStats.vue';
 import Layout from '../layouts/Layout.astro';
-import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
+import { readPublishedData } from '../node/published_data';
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
+const {
+  assigned_merge_requests: assignedStats,
+  authored_merge_requests: authoredStats,
+  reviewed_merge_requests: reviewedStats,
+  run_capabilities: capabilities,
+} = await readPublishedData();
 ---
 
 <Layout>
@@ -45,40 +45,40 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <GitLabCIStats
           client:only="vue"
-          assignedMRs={assignedStats as unknown as MergeRequests}
-          authoredMRs={authoredStats as unknown as MergeRequests}
-          reviewedMRs={reviewedStats as unknown as MergeRequests}
+          assignedMRs={assignedStats}
+          authoredMRs={authoredStats}
+          reviewedMRs={reviewedStats}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
         />
         <GitLabDiffAnalytics
           client:only="vue"
-          assignedMRs={assignedStats as unknown as MergeRequests}
-          authoredMRs={authoredStats as unknown as MergeRequests}
-          reviewedMRs={reviewedStats as unknown as MergeRequests}
+          assignedMRs={assignedStats}
+          authoredMRs={authoredStats}
+          reviewedMRs={reviewedStats}
           capabilities={capabilities}
         />
         <LanguageBreakDown
           client:only="vue"
-          authoredMRs={authoredStats as unknown as MergeRequests}
-          reviewedMRs={reviewedStats as unknown as MergeRequests}
-          assignedMRs={assignedStats as unknown as MergeRequests}
+          authoredMRs={authoredStats}
+          reviewedMRs={reviewedStats}
+          assignedMRs={assignedStats}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
           capabilities={capabilities}
         />
         <DirectoryImpact
           client:only="vue"
-          assignedMRs={assignedStats as unknown as MergeRequests}
-          authoredMRs={authoredStats as unknown as MergeRequests}
-          reviewedMRs={reviewedStats as unknown as MergeRequests}
+          assignedMRs={assignedStats}
+          authoredMRs={authoredStats}
+          reviewedMRs={reviewedStats}
           capabilities={capabilities}
         />
         <GitLabCodeImpactTimeline
           client:only="vue"
-          authoredMergeRequests={authoredStats as unknown as MergeRequests}
-          reviewedMergeRequests={reviewedStats as unknown as MergeRequests}
-          assignedMergeRequests={assignedStats as unknown as MergeRequests}
+          authoredMergeRequests={authoredStats}
+          reviewedMergeRequests={reviewedStats}
+          assignedMergeRequests={assignedStats}
           capabilities={capabilities}
         />
       </div>
