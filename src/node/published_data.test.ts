@@ -379,9 +379,9 @@ const permissiveObjectPaths = (): string[] => {
 
 /**
  * Read off the templates rather than off the constant: which files the schemas cover is settled by
- * PublishedData at compile time, but nothing about a type says a template took that route. A
- * template that reads a file itself gets a type inferred from whichever bytes are on disk, and no
- * gate here would notice.
+ * PublishedData at compile time, but nothing about a type says a template took that route. This is
+ * the half of that route a page has to take; `src/source_rules.test.ts` holds the other, that no
+ * source file imports a published file and infers a type from the bytes on disk instead.
  */
 describe('the route from a published file into a template', () => {
   const templates = async (): Promise<{ file: string; source: string }[]> => {
@@ -393,13 +393,6 @@ describe('the route from a published file into a template', () => {
 
     return Promise.all(found.map(async (file) => ({ file, source: await readFile(join(src, file), 'utf8') })));
   };
-
-  it('runs through this module, so no template asserts a type over bytes on disk', async () => {
-    const found = await templates();
-
-    expect(found.length).toBeGreaterThan(0);
-    expect(found.filter(({ source }) => /from '[^']+\.json'/.test(source)).map(({ file }) => file)).toEqual([]);
-  });
 
   it('is taken by every page, so a page renders what a schema parsed or nothing', async () => {
     const pages = (await templates()).filter(({ file }) => file.startsWith('pages/'));
