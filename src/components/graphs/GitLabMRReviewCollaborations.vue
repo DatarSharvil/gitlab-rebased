@@ -9,6 +9,7 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
 import MergeRequestList from '../MergeRequestList.vue';
 import { html } from '../tooltip';
@@ -29,7 +30,6 @@ interface Props {
 const props = defineProps<Props>();
 
 type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
-const includePrivate = ref(false);
 const showDataLabels = ref(false);
 const includeGitLabBot = ref(false);
 
@@ -41,11 +41,9 @@ const isUnknownUser = (username: string) => {
   return username === 'unknown';
 };
 
-const mergeRequests = computed(() => {
-  return includePrivate.value
-    ? [...props.reviewedMergeRequests.publicMergeRequests, ...props.reviewedMergeRequests.privateMergeRequests]
-    : props.reviewedMergeRequests.publicMergeRequests;
-});
+// Every merge request here is read for its commit authors, which is itemised content a private
+// record does not carry. There is nothing for an include-private control to add.
+const mergeRequests = computed(() => itemised(props.reviewedMergeRequests));
 
 const projectCollaborationStats = computed(() => {
   const projectStats = new Map<
@@ -64,8 +62,6 @@ const projectCollaborationStats = computed(() => {
   >();
 
   for (const mr of mergeRequests.value) {
-    if (mr.private) continue;
-
     if (!includeGitLabBot.value && isGitLabBot(mr.authorUsername)) continue;
     if (isUnknownUser(mr.authorUsername)) continue;
 
@@ -264,19 +260,6 @@ const groupedMergeRequests = computed(() => {
             ></div>
             <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Show Labels</span
-            >
-          </label>
-        </div>
-
-        <!-- Privacy Toggle -->
-        <div class="flex items-center">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Include Private</span
             >
           </label>
         </div>

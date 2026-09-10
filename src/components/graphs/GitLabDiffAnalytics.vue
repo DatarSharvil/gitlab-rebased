@@ -16,6 +16,7 @@ import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { extensionOf } from '../../shared/fileExtension';
+import { itemised } from '../../utils/population';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, axisTooltip } from '../charts';
@@ -35,7 +36,6 @@ const props = defineProps<{
 }>();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
-const includePrivate = ref(false);
 const showDataLabels = ref(false);
 const selectedProject = ref<string>('all');
 
@@ -48,23 +48,18 @@ const currentStats = computed(() => {
   return statsMap[selectedType.value];
 });
 
+// Every figure below sums itemised content, so this panel has no private half to include.
 const mergeRequests = computed(() => {
-  const stats = currentStats.value;
-  const publicMRs =
-    selectedProject.value === 'all'
-      ? stats.publicMergeRequests
-      : stats.publicMergeRequests.filter((mr) => mr.projectFullPath === selectedProject.value);
+  const mrs = itemised(currentStats.value);
 
-  const privateMRs = selectedProject.value === 'all' && includePrivate.value ? stats.privateMergeRequests : [];
-
-  return [...publicMRs, ...privateMRs];
+  return selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
 });
 
 const projectOptions = computed(() => {
   const options = new Set<string>();
   options.add('all');
 
-  for (const mr of currentStats.value.publicMergeRequests) {
+  for (const mr of itemised(currentStats.value)) {
     options.add(mr.projectFullPath);
   }
 
@@ -77,7 +72,6 @@ const fileTypeStats = computed(() => {
   const stats = new Map<string, { count: number; additions: number; deletions: number }>();
 
   for (const mr of mergeRequests.value) {
-    if (mr.private) continue;
     for (const fileType of mr.fileTypeCounts) {
       const current = stats.get(fileType.extension) ?? {
         count: 0,
@@ -194,7 +188,6 @@ const totalImpact = computed(() => {
   let deletions = 0;
 
   for (const mr of mergeRequests.value) {
-    if (mr.private) continue;
     for (const diff of mr.diffStats) {
       additions += diff.additions;
       deletions += diff.deletions;

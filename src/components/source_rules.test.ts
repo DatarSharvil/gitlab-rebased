@@ -1,0 +1,89 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+// `src/utils/population.ts` owns the combination of a record family's two buckets. These rules
+// close the routes back out of it that the components took before: reading a public bucket off a
+// family, spreading a private one into an array, and binding a control that merges nothing. Each
+// counts the sites that exist rather than judging a new one, so an addition fails here and gets
+// ruled on in review.
+const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
+
+const sources = (dir: string = SRC): string[] =>
+  readdirSync(dir).flatMap((entry) => {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) {
+      return sources(path);
+    }
+    return path.endsWith('.vue') || path.endsWith('.astro') ? [path] : [];
+  });
+
+const tally = (pattern: RegExp): Record<string, number> =>
+  Object.fromEntries(
+    sources()
+      .map((path) => [relative(SRC, path), [...readFileSync(path, 'utf8').matchAll(pattern)].length] as const)
+      .filter(([, found]) => found > 0)
+      .sort(),
+  );
+
+// A bucket read off a family, as against `['publicIssues'][number]` in a type position, which names
+// the schema rather than the records.
+const PUBLIC_BUCKET = /\.public(MergeRequests|Issues|Epics)\b/g;
+const PRIVATE_SPREAD = /\.\.\.[^,;)\]]*\.private(MergeRequests|Issues|Epics)\b/g;
+
+const declares = (source: string) => /\bconst includePrivate = ref\(/.test(source);
+const binds = (source: string) => source.includes('v-model="includePrivate"');
+// A call, with or without the type arguments a union of two families has to spell out.
+const merges = (source: string) => /\bpopulation\s*[(<]/.test(source);
+
+const componentsWhere = (holds: (source: string) => boolean): string[] =>
+  sources()
+    .filter((path) => holds(readFileSync(path, 'utf8')))
+    .map((path) => relative(SRC, path));
+
+describe('the component source', () => {
+  it('takes the public bucket from `itemised`, so no component reaches past the module for one', () => {
+    expect(tally(PUBLIC_BUCKET)).toEqual({});
+  });
+
+  it('leaves the merge to `population`, so a private record is never spread in by hand', () => {
+    expect(tally(PRIVATE_SPREAD)).toEqual({});
+  });
+
+  it('binds every include-private control it declares, so no unreachable branch survives', () => {
+    expect(componentsWhere((source) => declares(source) && !binds(source))).toEqual([]);
+  });
+
+  // The defect behind this one: a component bound the control, merged the private bucket in, and
+  // dropped every record of it further down, so the control moved no figure the reader could see.
+  // A file that never calls `population` has no such records to offer, whatever its control says.
+  it('gives every include-private control it binds a population to include them in', () => {
+    expect(componentsWhere((source) => binds(source) && !merges(source))).toEqual([]);
+  });
+
+  it('read the whole web app to say so', () => {
+    expect(sources().length).toBeGreaterThan(50);
+  });
+
+  // Three of the four rules above pass on an empty tally, so a detector that matches nothing is
+  // green forever. These are the four spellings the components used, and what replaced them.
+  it.each([
+    ['a public bucket read', PUBLIC_BUCKET, 'const mrs = stats.publicMergeRequests;', 1],
+    ['a gated merge', PUBLIC_BUCKET, 'includePrivate ? [...s.publicIssues, ...s.privateIssues] : s.publicIssues', 2],
+    ['a count addition', PUBLIC_BUCKET, 'props.epics.publicEpics.length + props.epics.privateEpics.length', 1],
+    ['a schema type', PUBLIC_BUCKET, "type MR = z.infer<typeof schema>['publicMergeRequests'][number];", 0],
+    ['what replaced them', PUBLIC_BUCKET, 'const mrs = itemised(stats);', 0],
+  ])('finds %s %i times', (_case, pattern, line, expected) => {
+    expect([...line.matchAll(pattern)]).toHaveLength(expected);
+  });
+
+  it.each([
+    ['a spread private bucket', '[...publicMRs, ...stats.privateMergeRequests]', 1],
+    ['one spread through a filter', '[...rows, ...props.issues.privateIssues.filter(keep)]', 1],
+    ['a private bucket counted', 'props.issues.privateIssues.length > 0', 0],
+    ['what replaced them', 'population(stats)', 0],
+  ])('finds %s %i times', (_case, line, expected) => {
+    expect([...line.matchAll(PRIVATE_SPREAD)]).toHaveLength(expected);
+  });
+});

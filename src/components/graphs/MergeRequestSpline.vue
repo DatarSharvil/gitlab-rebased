@@ -15,6 +15,7 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised, population } from '../../utils/population';
 import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import MergeRequestList from '../MergeRequestList.vue';
@@ -25,6 +26,8 @@ const isDark = useDarkMode();
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type PublicMergeRequest = z.infer<typeof publicMergeRequestSchema>;
+// A record from either bucket, which is what a predicate narrowing a whole family has to take.
+type MergeRequest = PublicMergeRequest | MergeRequests['privateMergeRequests'][number];
 
 const props = defineProps<{
   instanceUrl: string;
@@ -54,9 +57,7 @@ const processMonthlyData = (
   includePrivate: boolean,
 ) => {
   const monthlyData = new Array(12).fill(0);
-  const mrsToProcess = includePrivate
-    ? [...mrs.publicMergeRequests, ...mrs.privateMergeRequests]
-    : mrs.publicMergeRequests;
+  const mrsToProcess = includePrivate ? population(mrs) : itemised(mrs);
 
   for (const mr of mrsToProcess) {
     const date = sortMode.value === 'merged' ? mr.mergedAt : mr.createdAt;
@@ -71,20 +72,15 @@ const processMonthlyData = (
   return monthlyData;
 };
 
-const processMilestoneData = (
-  mrs: z.infer<typeof mergeRequestsSchema>,
-  mode: 'count' | 'lines',
-  includePrivate: boolean,
-) => {
+// A private record's milestone is one redacted placeholder, so it names no milestone this chart
+// has an axis entry for. Unlike the monthly chart above, there is no private half to include.
+const processMilestoneData = (mrs: z.infer<typeof mergeRequestsSchema>, mode: 'count' | 'lines') => {
   const milestoneMap = new Map<string, number>();
-  const mrsToProcess = includePrivate
-    ? [...mrs.publicMergeRequests, ...mrs.privateMergeRequests]
-    : mrs.publicMergeRequests;
 
-  for (const mr of mrsToProcess) {
+  for (const mr of itemised(mrs)) {
     if (sortMode.value === 'merged' && !mr.mergedAt) continue;
 
-    if (!mr.private && mr.milestone) {
+    if (mr.milestone) {
       const currentValue = milestoneMap.get(mr.milestone) || 0;
       milestoneMap.set(mr.milestone, currentValue + (mode === 'count' ? 1 : mr.totalLinesAdded + mr.totalLinesDeleted));
     }
@@ -108,42 +104,31 @@ const monthlyData = computed(() => ({
 }));
 
 const milestoneData = computed(() => ({
-  assigned: processMilestoneData(props.assignedMRs, metricMode.value, includePrivate.value),
-  authored: processMilestoneData(props.authoredMRs, metricMode.value, includePrivate.value),
-  reviewed: processMilestoneData(props.reviewedMRs, metricMode.value, includePrivate.value),
+  assigned: processMilestoneData(props.assignedMRs, metricMode.value),
+  authored: processMilestoneData(props.authoredMRs, metricMode.value),
+  reviewed: processMilestoneData(props.reviewedMRs, metricMode.value),
 }));
 
-const mrsWithoutMilestone = computed(() => {
-  const mrsWithoutMilestone = {
-    publicAssigned: props.assignedMRs.publicMergeRequests.filter((mr) => !mr.milestone),
-    privateAssigned: props.assignedMRs.privateMergeRequests.filter((mr) => !mr.milestone),
+// Narrowing both halves by the one predicate keeps them a pair, so every count a heading shows is
+// the population of the list under it rather than the length of the rows that list can show.
+const byRole = (keep: (mr: MergeRequest) => boolean) => {
+  const narrow = (mrs: MergeRequests) => {
+    const listed = itemised(mrs).filter(keep);
+    const redacted = mrs.privateMergeRequests.filter(keep);
+    const count = population({ publicMergeRequests: listed, privateMergeRequests: redacted }).length;
+    return { itemised: listed, redacted, count };
+  };
 
-    publicAuthored: props.authoredMRs.publicMergeRequests.filter((mr) => !mr.milestone),
-    privateAuthored: props.authoredMRs.privateMergeRequests.filter((mr) => !mr.milestone),
+  const assigned = narrow(props.assignedMRs);
+  const authored = narrow(props.authoredMRs);
+  const reviewed = narrow(props.reviewedMRs);
 
-    publicReviewed: props.reviewedMRs.publicMergeRequests.filter((mr) => !mr.milestone),
-    privateReviewed: props.reviewedMRs.privateMergeRequests.filter((mr) => !mr.milestone),
-  };
-  return {
-    mrsWithoutMilestone,
-    hasMRsWithoutMilestone: Object.values(mrsWithoutMilestone).some((mr) => mr.length > 0),
-  };
-});
+  return { assigned, authored, reviewed, count: assigned.count + authored.count + reviewed.count };
+};
 
-const openMRs = computed(() => {
-  const openMRsList = {
-    publicAssigned: props.assignedMRs.publicMergeRequests.filter((mr) => !mr.mergedAt),
-    privateAssigned: props.assignedMRs.privateMergeRequests.filter((mr) => !mr.mergedAt),
-    publicAuthored: props.authoredMRs.publicMergeRequests.filter((mr) => !mr.mergedAt),
-    privateAuthored: props.authoredMRs.privateMergeRequests.filter((mr) => !mr.mergedAt),
-    publicReviewed: props.reviewedMRs.publicMergeRequests.filter((mr) => !mr.mergedAt),
-    privateReviewed: props.reviewedMRs.privateMergeRequests.filter((mr) => !mr.mergedAt),
-  };
-  return {
-    openMRsList,
-    hasOpenMRs: Object.values(openMRsList).some((mr) => mr.length > 0),
-  };
-});
+const mrsWithoutMilestone = computed(() => byRole((mr) => !mr.milestone));
+
+const openMRs = computed(() => byRole((mr) => !mr.mergedAt));
 
 const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
 
@@ -237,9 +222,9 @@ const mrWithMostLinesChanged = computed(() => {
     }, null);
 
   return {
-    assigned: findMostLines(props.assignedMRs.publicMergeRequests),
-    authored: findMostLines(props.authoredMRs.publicMergeRequests),
-    reviewed: findMostLines(props.reviewedMRs.publicMergeRequests),
+    assigned: findMostLines(itemised(props.assignedMRs)),
+    authored: findMostLines(itemised(props.authoredMRs)),
+    reviewed: findMostLines(itemised(props.reviewedMRs)),
   };
 });
 
@@ -422,22 +407,13 @@ const milestoneWithMostMRs = computed(() => {
 
     <div v-if="viewMode === 'milestone'" class="mt-8 space-y-4">
       <button
-        v-if="mrsWithoutMilestone.hasMRsWithoutMilestone"
+        v-if="mrsWithoutMilestone.count"
         class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"
         @click="showMRsWithoutMilestone = !showMRsWithoutMilestone"
       >
         <div class="flex flex-row">
           <span>Merge Requests Without Milestones</span
-          ><span class="text-neutral-500 dark:text-neutral-400 ml-2">
-            ({{
-              mrsWithoutMilestone.mrsWithoutMilestone.publicAssigned.length +
-              mrsWithoutMilestone.mrsWithoutMilestone.privateAssigned.length +
-              mrsWithoutMilestone.mrsWithoutMilestone.publicAuthored.length +
-              mrsWithoutMilestone.mrsWithoutMilestone.privateAuthored.length +
-              mrsWithoutMilestone.mrsWithoutMilestone.publicReviewed.length +
-              mrsWithoutMilestone.mrsWithoutMilestone.privateReviewed.length
-            }})
-          </span>
+          ><span class="text-neutral-500 dark:text-neutral-400 ml-2"> ({{ mrsWithoutMilestone.count }}) </span>
         </div>
         <svg
           class="w-6 h-6 transition-transform"
@@ -451,58 +427,40 @@ const milestoneWithMostMRs = computed(() => {
       </button>
       <div v-show="showMRsWithoutMilestone" class="space-y-4">
         <MergeRequestList
-          v-if="
-            mrsWithoutMilestone.mrsWithoutMilestone.publicAssigned.length ||
-            mrsWithoutMilestone.mrsWithoutMilestone.privateAssigned.length
-          "
+          v-if="mrsWithoutMilestone.assigned.count"
           title="Assigned MRs Without Milestone"
           :instance-url="props.instanceUrl"
-          :merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.publicAssigned"
-          :private-merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.privateAssigned"
+          :merge-requests="mrsWithoutMilestone.assigned.itemised"
+          :private-merge-requests="mrsWithoutMilestone.assigned.redacted"
           :capabilities="capabilities"
         />
         <MergeRequestList
-          v-if="
-            mrsWithoutMilestone.mrsWithoutMilestone.publicAuthored.length ||
-            mrsWithoutMilestone.mrsWithoutMilestone.privateAuthored.length
-          "
+          v-if="mrsWithoutMilestone.authored.count"
           title="Authored MRs Without Milestone"
           :instance-url="props.instanceUrl"
-          :merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.publicAuthored"
-          :private-merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.privateAuthored"
+          :merge-requests="mrsWithoutMilestone.authored.itemised"
+          :private-merge-requests="mrsWithoutMilestone.authored.redacted"
           :capabilities="capabilities"
         />
         <MergeRequestList
-          v-if="
-            mrsWithoutMilestone.mrsWithoutMilestone.publicReviewed.length ||
-            mrsWithoutMilestone.mrsWithoutMilestone.privateReviewed.length
-          "
+          v-if="mrsWithoutMilestone.reviewed.count"
           title="Reviewed MRs Without Milestone"
           :instance-url="props.instanceUrl"
-          :merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.publicReviewed"
-          :private-merge-requests="mrsWithoutMilestone.mrsWithoutMilestone.privateReviewed"
+          :merge-requests="mrsWithoutMilestone.reviewed.itemised"
+          :private-merge-requests="mrsWithoutMilestone.reviewed.redacted"
           :capabilities="capabilities"
         />
       </div>
     </div>
     <!-- Open MRs Section -->
     <button
-      v-if="openMRs.hasOpenMRs"
+      v-if="openMRs.count"
       class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 mt-4"
       @click="showOpenMRs = !showOpenMRs"
     >
       <div class="flex flex-row">
         <span>Open Merge Requests</span
-        ><span class="text-neutral-500 dark:text-neutral-400 ml-2">
-          ({{
-            openMRs.openMRsList.publicAssigned.length +
-            openMRs.openMRsList.privateAssigned.length +
-            openMRs.openMRsList.publicAuthored.length +
-            openMRs.openMRsList.privateAuthored.length +
-            openMRs.openMRsList.publicReviewed.length +
-            openMRs.openMRsList.privateReviewed.length
-          }})
-        </span>
+        ><span class="text-neutral-500 dark:text-neutral-400 ml-2"> ({{ openMRs.count }}) </span>
       </div>
       <svg
         class="w-6 h-6 transition-transform"
@@ -516,27 +474,27 @@ const milestoneWithMostMRs = computed(() => {
     </button>
     <div v-show="showOpenMRs" class="space-y-4 mt-2">
       <MergeRequestList
-        v-if="openMRs.openMRsList.publicAssigned.length || openMRs.openMRsList.privateAssigned.length"
+        v-if="openMRs.assigned.count"
         title="Open Assigned MRs"
         :instance-url="props.instanceUrl"
-        :merge-requests="openMRs.openMRsList.publicAssigned"
-        :private-merge-requests="openMRs.openMRsList.privateAssigned"
+        :merge-requests="openMRs.assigned.itemised"
+        :private-merge-requests="openMRs.assigned.redacted"
         :capabilities="capabilities"
       />
       <MergeRequestList
-        v-if="openMRs.openMRsList.publicAuthored.length || openMRs.openMRsList.privateAuthored.length"
+        v-if="openMRs.authored.count"
         title="Open Authored MRs"
         :instance-url="props.instanceUrl"
-        :merge-requests="openMRs.openMRsList.publicAuthored"
-        :private-merge-requests="openMRs.openMRsList.privateAuthored"
+        :merge-requests="openMRs.authored.itemised"
+        :private-merge-requests="openMRs.authored.redacted"
         :capabilities="capabilities"
       />
       <MergeRequestList
-        v-if="openMRs.openMRsList.publicReviewed.length || openMRs.openMRsList.privateReviewed.length"
+        v-if="openMRs.reviewed.count"
         title="Open Reviewed MRs"
         :instance-url="props.instanceUrl"
-        :merge-requests="openMRs.openMRsList.publicReviewed"
-        :private-merge-requests="openMRs.openMRsList.privateReviewed"
+        :merge-requests="openMRs.reviewed.itemised"
+        :private-merge-requests="openMRs.reviewed.redacted"
         :capabilities="capabilities"
       />
     </div>

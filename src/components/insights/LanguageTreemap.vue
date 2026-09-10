@@ -9,6 +9,7 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkMode } from '../composables/useDarkMode';
 
@@ -131,7 +132,7 @@ const languageColors: Record<string, string> = {
 const languageData = computed(() => {
   const langCounts = new Map<string, { lines: number; files: number }>();
 
-  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.authoredMergeRequests).forEach((mr) => {
     mr.diffStats.forEach((file: { path: string; additions: number; deletions: number }) => {
       const parts = file.path.split('.');
       if (parts.length > 1) {

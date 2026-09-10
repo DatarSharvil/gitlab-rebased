@@ -16,6 +16,7 @@ import type { z } from 'zod';
 import type { epicsSchema, publicEpicSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema, publicIssueSchema } from '../../node/issues/issue_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
@@ -29,8 +30,10 @@ type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
 type PublicIssue = z.infer<typeof publicIssueSchema>;
 type PublicEpic = z.infer<typeof publicEpicSchema>;
-type Issue = PublicIssue | Issues['privateIssues'][number];
-type Epic = PublicEpic | Epics['privateEpics'][number];
+type PrivateIssue = Issues['privateIssues'][number];
+type PrivateEpic = Epics['privateEpics'][number];
+type Issue = PublicIssue | PrivateIssue;
+type Epic = PublicEpic | PrivateEpic;
 type Item = Issue | Epic;
 
 const props = defineProps<{
@@ -158,10 +161,11 @@ const itemsForAssignment = (
   includePrivate: boolean,
   assignmentType: 'Assigned' | 'Authored',
 ): Item[] => {
-  const source: Item[] =
-    'publicIssues' in items
-      ? [...items.publicIssues, ...(includePrivate ? items.privateIssues : [])]
-      : [...items.publicEpics, ...(includePrivate ? items.privateEpics : [])];
+  // `items` is already a union of the two families, and inference cannot see through one into a
+  // bucket pair, so the two record types are named here rather than deduced.
+  const source: Item[] = includePrivate
+    ? population<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(items)
+    : itemised<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(items);
   return filterByAssignmentType(source, assignmentType);
 };
 
@@ -204,36 +208,23 @@ const weightData = computed(() => {
   };
 });
 
+// Narrowing both halves by the one predicate keeps them a pair, so the count in the heading is
+// the population of the two lists under it and not the length of the rows it can show. Epics
+// carry no milestone, so the epics tab has nothing to list.
 const itemsWithoutMilestone = computed(() => {
-  if (itemType.value === 'issues') {
-    const itemsWithoutMilestone = {
-      publicAssigned: props.issues.publicIssues.filter(
-        (item) => !item.milestone && item.issueTypes.includes('Assigned'),
-      ),
-      privateAssigned: props.issues.privateIssues.filter(
-        (item) => !item.milestone && item.issueTypes.includes('Assigned'),
-      ),
-      publicAuthored: props.issues.publicIssues.filter(
-        (item) => !item.milestone && item.issueTypes.includes('Authored'),
-      ),
-      privateAuthored: props.issues.privateIssues.filter(
-        (item) => !item.milestone && item.issueTypes.includes('Authored'),
-      ),
-    };
-    return {
-      itemsWithoutMilestone,
-      hasItemsWithoutMilestone: Object.values(itemsWithoutMilestone).some((items) => items.length > 0),
-    };
-  }
-  return {
-    itemsWithoutMilestone: {
-      publicAssigned: [],
-      privateAssigned: [],
-      publicAuthored: [],
-      privateAuthored: [],
-    },
-    hasItemsWithoutMilestone: false,
+  const withoutMilestone = (assignment: 'Assigned' | 'Authored') => {
+    const keep = (item: Issue) => !item.milestone && item.issueTypes.includes(assignment);
+    const issues = itemType.value === 'issues';
+    const listed = issues ? itemised(props.issues).filter(keep) : [];
+    const redacted = issues ? props.issues.privateIssues.filter(keep) : [];
+    const count = population({ publicIssues: listed, privateIssues: redacted }).length;
+    return { itemised: listed, redacted, count };
   };
+
+  const assigned = withoutMilestone('Assigned');
+  const authored = withoutMilestone('Authored');
+
+  return { assigned, authored, count: assigned.count + authored.count };
 });
 
 const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
@@ -396,7 +387,7 @@ const milestoneWithMostItems = computed(() => {
 });
 
 const issueWithMostComments = computed(() => {
-  const issueWithMostComments = props.issues.publicIssues.reduce<[PublicIssue | undefined, number]>(
+  const issueWithMostComments = itemised(props.issues).reduce<[PublicIssue | undefined, number]>(
     (acc, curr) => {
       const count = curr.commentCount;
       if (!acc.length || count > acc[1]) {
@@ -410,7 +401,7 @@ const issueWithMostComments = computed(() => {
 });
 
 const epicWithMostComments = computed(() => {
-  const epicWithMostComments = props.epics.publicEpics.reduce<[PublicEpic | undefined, number]>(
+  const epicWithMostComments = itemised(props.epics).reduce<[PublicEpic | undefined, number]>(
     (acc, curr) => {
       const count = curr.commentCount;
       if (!acc.length || count > acc[1]) {
@@ -604,20 +595,13 @@ const epicWithMostComments = computed(() => {
 
     <div v-if="viewMode === 'milestone' && !unavailable" class="mt-8 space-y-4">
       <button
-        v-if="itemsWithoutMilestone.hasItemsWithoutMilestone"
+        v-if="itemsWithoutMilestone.count"
         class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"
         @click="showItemsWithoutMilestone = !showItemsWithoutMilestone"
       >
         <div class="flex flex-row">
           <span>{{ itemType === 'issues' ? 'Issues' : 'Epics' }} Without Milestone</span>
-          <span class="text-neutral-500 dark:text-neutral-400 ml-2">
-            ({{
-              itemsWithoutMilestone.itemsWithoutMilestone.publicAssigned?.length +
-              itemsWithoutMilestone.itemsWithoutMilestone.privateAssigned?.length +
-              itemsWithoutMilestone.itemsWithoutMilestone.publicAuthored?.length +
-              itemsWithoutMilestone.itemsWithoutMilestone.privateAuthored?.length
-            }})
-          </span>
+          <span class="text-neutral-500 dark:text-neutral-400 ml-2"> ({{ itemsWithoutMilestone.count }}) </span>
         </div>
         <svg
           class="w-6 h-6 transition-transform"
@@ -633,24 +617,18 @@ const epicWithMostComments = computed(() => {
 
     <div v-show="showItemsWithoutMilestone" class="space-y-4">
       <IssueList
-        v-if="
-          itemsWithoutMilestone.itemsWithoutMilestone.publicAssigned.length ||
-          itemsWithoutMilestone.itemsWithoutMilestone.privateAssigned.length
-        "
+        v-if="itemsWithoutMilestone.assigned.count"
         title="Assigned Issues Without Milestone"
         :instance-url="props.instanceUrl"
-        :issues="itemsWithoutMilestone.itemsWithoutMilestone.publicAssigned"
-        :private-issues="itemsWithoutMilestone.itemsWithoutMilestone.privateAssigned"
+        :issues="itemsWithoutMilestone.assigned.itemised"
+        :private-issues="itemsWithoutMilestone.assigned.redacted"
       />
       <IssueList
-        v-if="
-          itemsWithoutMilestone.itemsWithoutMilestone.publicAuthored.length ||
-          itemsWithoutMilestone.itemsWithoutMilestone.privateAuthored.length
-        "
+        v-if="itemsWithoutMilestone.authored.count"
         title="Authored Issues Without Milestone"
         :instance-url="props.instanceUrl"
-        :issues="itemsWithoutMilestone.itemsWithoutMilestone.publicAuthored"
-        :private-issues="itemsWithoutMilestone.itemsWithoutMilestone.privateAuthored"
+        :issues="itemsWithoutMilestone.authored.itemised"
+        :private-issues="itemsWithoutMilestone.authored.redacted"
       />
     </div>
   </div>

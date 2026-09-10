@@ -15,6 +15,7 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
@@ -55,7 +56,7 @@ const projectOptions = computed(() => {
   const options = new Set<string>();
   options.add('all');
 
-  for (const mr of currentMRs.value.publicMergeRequests) {
+  for (const mr of itemised(currentMRs.value)) {
     options.add(mr.projectFullPath);
   }
 
@@ -165,8 +166,8 @@ const processMilestoneData = (mrs: MergeRequest[]) => {
   };
 };
 
-const dailyData = computed(() => processDailyData(currentMRs.value.publicMergeRequests));
-const milestoneData = computed(() => processMilestoneData(currentMRs.value.publicMergeRequests));
+const dailyData = computed(() => processDailyData(itemised(currentMRs.value)));
+const milestoneData = computed(() => processMilestoneData(itemised(currentMRs.value)));
 
 const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
 
@@ -253,7 +254,7 @@ const milestoneChartOption = computed<EChartsOption>(() => ({
   ],
 }));
 
-const mrsWithoutMilestone = computed(() => currentMRs.value.publicMergeRequests.filter((mr) => !mr.milestone));
+const mrsWithoutMilestone = computed(() => itemised(currentMRs.value).filter((mr) => !mr.milestone));
 </script>
 
 <template>

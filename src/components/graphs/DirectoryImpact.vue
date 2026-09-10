@@ -9,6 +9,7 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkMode } from '../composables/useDarkMode';
 import { useIsMobile } from '../composables/useIsMobile';
@@ -28,7 +29,6 @@ const props = defineProps<{
 }>();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
-const includePrivate = ref(false);
 const selectedProject = ref<string>('all');
 
 const currentStats = computed(() => {
@@ -44,7 +44,7 @@ const projects = computed(() => {
   const stats = currentStats.value;
   const projectSet = new Set<string>();
 
-  for (const mr of stats.publicMergeRequests) {
+  for (const mr of itemised(stats)) {
     if (mr.projectFullPath) {
       projectSet.add(mr.projectFullPath);
     }
@@ -55,23 +55,17 @@ const projects = computed(() => {
 
 const labelFor = computed(() => projectLabels(projects.value));
 
+// Every figure below sums itemised content, so this panel has no private half to include.
 const mergeRequests = computed(() => {
-  const stats = currentStats.value;
-  const publicMRs =
-    selectedProject.value === 'all'
-      ? stats.publicMergeRequests
-      : stats.publicMergeRequests.filter((mr) => mr.projectFullPath === selectedProject.value);
+  const mrs = itemised(currentStats.value);
 
-  const privateMRs = selectedProject.value === 'all' && includePrivate.value ? stats.privateMergeRequests : [];
-
-  return [...publicMRs, ...privateMRs];
+  return selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
 });
 
 const directoryStats = computed(() => {
   const stats = new Map<string, { count: number; additions: number; deletions: number }>();
 
   for (const mr of mergeRequests.value) {
-    if (mr.private) continue;
     for (const diff of mr.diffStats) {
       const path = diff.path;
       const directory = path.split('/').slice(0, -1).join('/') || '/';
@@ -163,7 +157,6 @@ const rootDirectoryStats = computed(() => {
   };
 
   for (const mr of mergeRequests.value) {
-    if (mr.private) continue;
     for (const diff of mr.diffStats) {
       const directory = diff.path.split('/').slice(0, -1).join('/') || '/';
       if (directory === '/') {

@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import { population } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
@@ -47,30 +48,24 @@ const heatmapData = computed(() => {
     matrix[day][hour]++;
   };
 
-  [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests].forEach(
-    (mr) => {
-      addData(mr.createdAt);
-      addData(mr.mergedAt);
-    },
-  );
+  population(props.authoredMergeRequests).forEach((mr) => {
+    addData(mr.createdAt);
+    addData(mr.mergedAt);
+  });
 
-  [...props.reviewedMergeRequests.publicMergeRequests, ...props.reviewedMergeRequests.privateMergeRequests].forEach(
-    (mr) => {
-      addData(mr.createdAt);
-    },
-  );
+  population(props.reviewedMergeRequests).forEach((mr) => {
+    addData(mr.createdAt);
+  });
 
-  [...props.issues.publicIssues, ...props.issues.privateIssues].forEach((issue) => {
+  population(props.issues).forEach((issue) => {
     addData(issue.createdAt);
     addData(issue.closedAt);
   });
 
-  if (props.epics) {
-    [...props.epics.publicEpics, ...props.epics.privateEpics].forEach((epic) => {
-      addData(epic.createdAt);
-      addData(epic.closedAt);
-    });
-  }
+  population(props.epics).forEach((epic) => {
+    addData(epic.createdAt);
+    addData(epic.closedAt);
+  });
 
   for (let day = 0; day < 7; day++) {
     for (let hour = 0; hour < 8; hour++) {

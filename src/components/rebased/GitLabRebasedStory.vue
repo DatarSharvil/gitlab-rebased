@@ -17,6 +17,7 @@ import type { userInfoSchema } from '../../node/user_info/user_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { activeDayCount, daysInYear } from '../../utils/activityDays';
 import { mean, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
+import { itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import UserAvatar from '../UserAvatar.vue';
 import { languageName } from '../utils';
@@ -52,34 +53,28 @@ const toggleMusic = async () => {
 };
 
 // Computed stats
-const totalAuthoredMRs = computed(
-  () =>
-    props.authoredMergeRequests.publicMergeRequests.length + props.authoredMergeRequests.privateMergeRequests.length,
-);
+const totalAuthoredMRs = computed(() => population(props.authoredMergeRequests).length);
 
-const totalReviewedMRs = computed(
-  () =>
-    props.reviewedMergeRequests.publicMergeRequests.length + props.reviewedMergeRequests.privateMergeRequests.length,
-);
+const totalReviewedMRs = computed(() => population(props.reviewedMergeRequests).length);
 
-const totalIssues = computed(() => props.issues.publicIssues.length + props.issues.privateIssues.length);
+const totalIssues = computed(() => population(props.issues).length);
 
-const totalEpics = computed(() => props.epics.publicEpics.length + props.epics.privateEpics.length);
+const totalEpics = computed(() => population(props.epics).length);
 
 const totalLinesAdded = computed(() =>
-  props.authoredMergeRequests.publicMergeRequests.reduce((sum, mr) => sum + mr.totalLinesAdded, 0),
+  itemised(props.authoredMergeRequests).reduce((sum, mr) => sum + mr.totalLinesAdded, 0),
 );
 
 const totalLinesDeleted = computed(() =>
-  props.authoredMergeRequests.publicMergeRequests.reduce((sum, mr) => sum + mr.totalLinesDeleted, 0),
+  itemised(props.authoredMergeRequests).reduce((sum, mr) => sum + mr.totalLinesDeleted, 0),
 );
 
 const uniqueProjects = computed(() => {
   const projects = new Set<string>();
-  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.authoredMergeRequests).forEach((mr) => {
     projects.add(mr.projectName);
   });
-  props.reviewedMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.reviewedMergeRequests).forEach((mr) => {
     projects.add(mr.projectName);
   });
   return projects.size;
@@ -87,7 +82,7 @@ const uniqueProjects = computed(() => {
 
 const uniqueCollaborators = computed(() => {
   const collaborators = new Set<string>();
-  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.authoredMergeRequests).forEach((mr) => {
     mr.reviewerUsernames.forEach((u) => {
       collaborators.add(u);
     });
@@ -95,7 +90,7 @@ const uniqueCollaborators = computed(() => {
       collaborators.add(c.author);
     });
   });
-  props.reviewedMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.reviewedMergeRequests).forEach((mr) => {
     collaborators.add(mr.authorUsername);
   });
   collaborators.delete(props.userInfo.username);
@@ -105,7 +100,7 @@ const uniqueCollaborators = computed(() => {
 
 const topLanguages = computed(() => {
   const langMap = new Map<string, number>();
-  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.authoredMergeRequests).forEach((mr) => {
     mr.fileTypeCounts.forEach((ft) => {
       langMap.set(ft.extension, (langMap.get(ft.extension) || 0) + ft.count);
     });
@@ -120,7 +115,7 @@ const activeDaysPercent = computed(() => Math.round((activeDays.value / daysInYe
 
 const busiestMonth = computed(() => {
   const monthMap = new Map<string, number>();
-  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.authoredMergeRequests).forEach((mr) => {
     if (mr.mergedAt) {
       const month = mr.mergedAt.substring(0, 7);
       monthMap.set(month, (monthMap.get(month) || 0) + 1);
@@ -141,7 +136,7 @@ const averageMRCycleTime = computed(() => Math.round(mean(mrCycleTimes.value)));
 
 const mostActiveProject = computed(() => {
   const projectMap = new Map<string, number>();
-  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.authoredMergeRequests).forEach((mr) => {
     projectMap.set(mr.projectName, (projectMap.get(mr.projectName) || 0) + 1);
   });
   const sorted = Array.from(projectMap.entries()).sort((a, b) => b[1] - a[1]);
@@ -150,7 +145,7 @@ const mostActiveProject = computed(() => {
 
 const totalComments = computed(() => {
   let count = 0;
-  props.reviewedMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.reviewedMergeRequests).forEach((mr) => {
     mr.commentCounts.forEach((c) => {
       if (c.author === props.userInfo.username) count += c.numberOfComments;
     });

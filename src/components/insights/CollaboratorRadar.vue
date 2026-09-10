@@ -9,6 +9,7 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userInfoSchema } from '../../node/user_info/user_etl';
+import { itemised } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
@@ -30,7 +31,7 @@ const collaboratorScores = computed(() => {
   const scores = new Map<string, { reviews: number; coauthored: number; comments: number }>();
 
   // Reviews received from others (only public MRs have reviewer info)
-  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.authoredMergeRequests).forEach((mr) => {
     mr.reviewerUsernames.forEach((reviewer: string) => {
       if (reviewer !== props.userInfo.username && reviewer !== 'gitlab-bot') {
         const existing = scores.get(reviewer) || { reviews: 0, coauthored: 0, comments: 0 };
@@ -41,7 +42,7 @@ const collaboratorScores = computed(() => {
   });
 
   // Reviews given to others (only public MRs have author info)
-  props.reviewedMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.reviewedMergeRequests).forEach((mr) => {
     if (mr.authorUsername !== props.userInfo.username && mr.authorUsername !== 'gitlab-bot') {
       const existing = scores.get(mr.authorUsername) || { reviews: 0, coauthored: 0, comments: 0 };
       existing.reviews++;
@@ -50,7 +51,7 @@ const collaboratorScores = computed(() => {
   });
 
   // Co-authored work (only public MRs itemise their commits by author)
-  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.authoredMergeRequests).forEach((mr) => {
     mr.commitCounts.forEach((commit) => {
       if (commit.author !== props.userInfo.username && commit.author !== 'gitlab-bot') {
         const existing = scores.get(commit.author) || { reviews: 0, coauthored: 0, comments: 0 };
@@ -61,7 +62,7 @@ const collaboratorScores = computed(() => {
   });
 
   // Comments exchanged (only public MRs itemise their comments by author)
-  props.authoredMergeRequests.publicMergeRequests.forEach((mr) => {
+  itemised(props.authoredMergeRequests).forEach((mr) => {
     mr.commentCounts.forEach((comment) => {
       if (comment.author !== props.userInfo.username && comment.author !== 'gitlab-bot') {
         const existing = scores.get(comment.author) || { reviews: 0, coauthored: 0, comments: 0 };
