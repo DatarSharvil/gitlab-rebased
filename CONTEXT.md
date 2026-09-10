@@ -78,9 +78,10 @@ exactly it.
 `src/utils/fields.ts` and the per-family helpers in `src/utils/population.ts`,
 which take a reading's shared keys and its public-only ones in one call. A page's
 projections live in one module named for it — `insightSources.ts`,
-`codeSources.ts`, `socialSources.ts`, `statsSources.ts` — because an island's
-props are what the page publishes: a figure that starts reading another field is
-a change to that module rather than a silently wider page.
+`codeSources.ts`, `socialSources.ts`, `statsSources.ts`, `storySources.ts` —
+because an island's props are what the page publishes: a figure that starts
+reading another field is a change to that module rather than a silently wider
+page.
 
 ## Two consequences people get wrong
 

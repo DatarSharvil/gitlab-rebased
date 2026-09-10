@@ -66,8 +66,10 @@ describe('the counts of a record family', () => {
     expect(counted.totalEpics).toBe(1);
   });
 
-  it('is zero for a family this run never fetched', () => {
-    expect(figures({ epics: undefined }).totalEpics).toBe(0);
+  // A run that reached no epic writes the family with both buckets empty rather than leaving it
+  // out, so this is the shape the count meets, not an absent one.
+  it('is zero for a run that reached no epic', () => {
+    expect(figures({ epics: { publicEpics: [], privateEpics: [] } }).totalEpics).toBe(0);
   });
 });
 
