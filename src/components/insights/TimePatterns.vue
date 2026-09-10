@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import { population } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent]);
@@ -42,30 +43,24 @@ const hourlyData = computed(() => {
     hours[hour]++;
   };
 
-  [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests].forEach(
-    (mr) => {
-      addHour(mr.createdAt);
-      addHour(mr.mergedAt);
-    },
-  );
+  population(props.authoredMergeRequests).forEach((mr) => {
+    addHour(mr.createdAt);
+    addHour(mr.mergedAt);
+  });
 
-  [...props.reviewedMergeRequests.publicMergeRequests, ...props.reviewedMergeRequests.privateMergeRequests].forEach(
-    (mr) => {
-      addHour(mr.createdAt);
-    },
-  );
+  population(props.reviewedMergeRequests).forEach((mr) => {
+    addHour(mr.createdAt);
+  });
 
-  [...props.issues.publicIssues, ...props.issues.privateIssues].forEach((issue) => {
+  population(props.issues).forEach((issue) => {
     addHour(issue.createdAt);
     addHour(issue.closedAt);
   });
 
-  if (props.epics) {
-    [...props.epics.publicEpics, ...props.epics.privateEpics].forEach((epic) => {
-      addHour(epic.createdAt);
-      addHour(epic.closedAt);
-    });
-  }
+  population(props.epics).forEach((epic) => {
+    addHour(epic.createdAt);
+    addHour(epic.closedAt);
+  });
 
   return hours;
 });

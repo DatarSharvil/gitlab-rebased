@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import { population } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
@@ -38,34 +39,30 @@ const monthlyData = computed(() => {
   const issuesClosed = Array(12).fill(0);
   const epicsClosed = Array(12).fill(0);
 
-  [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests].forEach(
-    (mr) => {
-      if (mr.createdAt?.startsWith(props.gitlabYear)) {
-        const month = parseInt(mr.createdAt.split('-')[1], 10) - 1;
-        mrsCreated[month]++;
-      }
-      if (mr.mergedAt?.startsWith(props.gitlabYear)) {
-        const month = parseInt(mr.mergedAt.split('-')[1], 10) - 1;
-        mrsMerged[month]++;
-      }
-    },
-  );
+  population(props.authoredMergeRequests).forEach((mr) => {
+    if (mr.createdAt?.startsWith(props.gitlabYear)) {
+      const month = parseInt(mr.createdAt.split('-')[1], 10) - 1;
+      mrsCreated[month]++;
+    }
+    if (mr.mergedAt?.startsWith(props.gitlabYear)) {
+      const month = parseInt(mr.mergedAt.split('-')[1], 10) - 1;
+      mrsMerged[month]++;
+    }
+  });
 
-  [...props.issues.publicIssues, ...props.issues.privateIssues].forEach((issue) => {
+  population(props.issues).forEach((issue) => {
     if (issue.closedAt?.startsWith(props.gitlabYear)) {
       const month = parseInt(issue.closedAt.split('-')[1], 10) - 1;
       issuesClosed[month]++;
     }
   });
 
-  if (props.epics) {
-    [...props.epics.publicEpics, ...props.epics.privateEpics].forEach((epic) => {
-      if (epic.closedAt?.startsWith(props.gitlabYear)) {
-        const month = parseInt(epic.closedAt.split('-')[1], 10) - 1;
-        epicsClosed[month]++;
-      }
-    });
-  }
+  population(props.epics).forEach((epic) => {
+    if (epic.closedAt?.startsWith(props.gitlabYear)) {
+      const month = parseInt(epic.closedAt.split('-')[1], 10) - 1;
+      epicsClosed[month]++;
+    }
+  });
 
   return { mrsCreated, mrsMerged, issuesClosed, epicsClosed };
 });

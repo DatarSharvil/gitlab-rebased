@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised } from '../../utils/population';
 import { asAxisRows } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { useIsMobile } from '../composables/useIsMobile';
@@ -59,7 +60,7 @@ const currentStats = computed(() => {
   return statsMap[selectedType.value];
 });
 
-const mergeRequests = computed(() => currentStats.value.publicMergeRequests);
+const mergeRequests = computed(() => itemised(currentStats.value));
 
 // Update the description text based on the selected type
 const descriptionText = computed(() => {

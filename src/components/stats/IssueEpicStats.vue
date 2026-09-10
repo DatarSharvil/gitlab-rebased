@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import CountUp from '../countup/countup.vue';
 import UserTitle from '../UserTitle.vue';
@@ -63,20 +64,16 @@ const hasPrivateItems = computed(() => {
   return props.epics.privateEpics.some((epic) => epic.epicTypes.includes(type));
 });
 
+// Authorship is an aggregate on both schemas, so the records are selected first and narrowed to
+// the reader's tab after, rather than each bucket being filtered and the two put back together.
 const currentStats = computed<Item[]>(() => {
   const type = capitalizeType(selectedType.value);
   if (selectedItemType.value === 'issues') {
-    const publicItems = props.issues.publicIssues.filter((issue) => issue.issueTypes.includes(type));
-    const privateItems = includePrivate.value
-      ? props.issues.privateIssues.filter((issue) => issue.issueTypes.includes(type))
-      : [];
-    return [...publicItems, ...privateItems];
+    const issues = includePrivate.value ? population(props.issues) : itemised(props.issues);
+    return issues.filter((issue) => issue.issueTypes.includes(type));
   }
-  const publicItems = props.epics.publicEpics.filter((epic) => epic.epicTypes.includes(type));
-  const privateItems = includePrivate.value
-    ? props.epics.privateEpics.filter((epic) => epic.epicTypes.includes(type))
-    : [];
-  return [...publicItems, ...privateItems];
+  const epics = includePrivate.value ? population(props.epics) : itemised(props.epics);
+  return epics.filter((epic) => epic.epicTypes.includes(type));
 });
 
 function isIssue(item: Item): item is Issue {

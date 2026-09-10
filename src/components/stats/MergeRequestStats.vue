@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised, population } from '../../utils/population';
 import { calculateReviewTimeStats } from '../../utils/reviewTimeStats';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useIsMobile } from '../composables/useIsMobile';
@@ -53,9 +54,7 @@ const currentStats = computed(() => {
 
 const mergeRequests = computed(() => {
   const stats = currentStats.value;
-  const mrs = includePrivate.value
-    ? [...stats.publicMergeRequests, ...stats.privateMergeRequests]
-    : stats.publicMergeRequests;
+  const mrs = includePrivate.value ? population(stats) : itemised(stats);
 
   if (!selectedFilter.value) return mrs;
 
@@ -73,11 +72,17 @@ const mergeRequests = computed(() => {
 
 const filterOptions = computed(() => {
   const stats = currentStats.value;
-  const mrs = [...stats.publicMergeRequests, ...stats.privateMergeRequests];
+  const mrs = population(stats);
 
+  // A private record's milestone is one redacted placeholder, so it offers no option to filter on.
+  // Its merge date is an aggregate, so it does put a month in the list below.
   if (filterType.value === 'milestone') {
     return Array.from(
-      new Set(stats.publicMergeRequests.map((mr) => mr.milestone).filter((m): m is string => Boolean(m))),
+      new Set(
+        itemised(stats)
+          .map((mr) => mr.milestone)
+          .filter((m): m is string => Boolean(m)),
+      ),
     );
   }
 

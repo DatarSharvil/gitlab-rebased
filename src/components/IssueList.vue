@@ -68,6 +68,7 @@
 import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { issuesSchema } from '../node/issues/issue_etl';
+import { population } from '../utils/population';
 import { pluralize } from './utils';
 
 type Issue = z.infer<typeof issuesSchema>['publicIssues'][number];
@@ -89,10 +90,13 @@ const props = defineProps<{
   privateIssues?: PrivateIssue[];
 }>();
 
-const privateCount = computed(() => props.privateIssues?.length ?? 0);
+// The two halves arrive narrowed on the caller's terms; put back together they are a bucket pair.
+const records = computed(() => ({ publicIssues: props.issues, privateIssues: props.privateIssues ?? [] }));
+
+const privateCount = computed(() => records.value.privateIssues.length);
 
 // The count names the bucket, not the rows: a record too private to list is still in it.
-const summaryLabel = computed(() => pluralize(props.issues.length + privateCount.value, 'Issue'));
+const summaryLabel = computed(() => pluralize(population(records.value).length, 'Issue'));
 
 // The record's identifier is a GID: not a link, and resolvable only by someone who
 // could already read the issue. A count is all there is to show.

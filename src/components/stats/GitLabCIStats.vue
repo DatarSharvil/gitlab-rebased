@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import { itemised, population } from '../../utils/population';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CountUp from '../countup/countup.vue';
 import UserTitle from '../UserTitle.vue';
@@ -31,7 +32,7 @@ const projectOptions = computed(() => {
   options.add('all');
 
   const addProjectsFromMRs = (mrs: z.infer<typeof mergeRequestsSchema>) => {
-    for (const mr of mrs.publicMergeRequests) {
+    for (const mr of itemised(mrs)) {
       options.add(mr.projectFullPath);
     }
   };
@@ -54,14 +55,14 @@ const currentStats = computed(() => {
 
 const mergeRequests = computed(() => {
   const stats = currentStats.value;
-  const publicMRs =
-    selectedProject.value === 'all'
-      ? stats.publicMergeRequests
-      : stats.publicMergeRequests.filter((mr) => mr.projectFullPath === selectedProject.value);
+  // A private record carries no project path, so narrowing to one project narrows to the itemised
+  // bucket whatever the control says. Every figure below is a pipeline or job aggregate, which a
+  // private record does carry, so the control moves them all when no project is selected.
+  if (selectedProject.value !== 'all') {
+    return itemised(stats).filter((mr) => mr.projectFullPath === selectedProject.value);
+  }
 
-  const privateMRs = selectedProject.value === 'all' && includePrivate.value ? stats.privateMergeRequests : [];
-
-  return [...publicMRs, ...privateMRs];
+  return includePrivate.value ? population(stats) : itemised(stats);
 });
 
 const ciStats = computed(() => {

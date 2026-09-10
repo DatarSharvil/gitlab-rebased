@@ -73,6 +73,7 @@ import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../shared/capabilities';
+import { population } from '../utils/population';
 import { pluralize } from './utils';
 
 type MergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
@@ -95,10 +96,16 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-const privateCount = computed(() => props.privateMergeRequests?.length ?? 0);
+// The two halves arrive narrowed on the caller's terms; put back together they are a bucket pair.
+const records = computed(() => ({
+  publicMergeRequests: props.mergeRequests,
+  privateMergeRequests: props.privateMergeRequests ?? [],
+}));
+
+const privateCount = computed(() => records.value.privateMergeRequests.length);
 
 // The count names the bucket, not the rows: a record too private to list is still in it.
-const summaryLabel = computed(() => pluralize(props.mergeRequests.length + privateCount.value, 'MR'));
+const summaryLabel = computed(() => pluralize(population(records.value).length, 'MR'));
 
 // A redacted record carries aggregates only, so a count is all there is to show.
 const privateLabel = computed(() => pluralize(privateCount.value, 'private merge request'));

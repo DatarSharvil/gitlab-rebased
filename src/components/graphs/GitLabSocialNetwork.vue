@@ -12,6 +12,7 @@ import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
@@ -98,22 +99,19 @@ const projectOptions = computed(() => {
   options.add('all');
 
   if (selectedDimension.value === 'merge_requests' || selectedDimension.value === 'all') {
-    for (const mr of [
-      ...props.authoredMergeRequests.publicMergeRequests,
-      ...props.reviewedMergeRequests.publicMergeRequests,
-    ]) {
+    for (const mr of [...itemised(props.authoredMergeRequests), ...itemised(props.reviewedMergeRequests)]) {
       options.add(mr.projectFullPath);
     }
   }
 
   if (selectedDimension.value === 'issues' || selectedDimension.value === 'all') {
-    for (const issue of props.issues.publicIssues) {
+    for (const issue of itemised(props.issues)) {
       options.add(issue.projectFullPath);
     }
   }
 
   if (selectedDimension.value === 'epics' || selectedDimension.value === 'all') {
-    for (const epic of props.epics.publicEpics) {
+    for (const epic of itemised(props.epics)) {
       options.add(epic.groupFullPath);
     }
   }
@@ -149,22 +147,19 @@ const commentStats = computed(() => {
   };
 
   if (selectedDimension.value === 'merge_requests' || selectedDimension.value === 'all') {
-    for (const mr of [
-      ...props.authoredMergeRequests.publicMergeRequests,
-      ...props.reviewedMergeRequests.publicMergeRequests,
-    ]) {
+    for (const mr of [...itemised(props.authoredMergeRequests), ...itemised(props.reviewedMergeRequests)]) {
       addComments(mr.commentCounts, mr.projectFullPath);
     }
   }
 
   if (selectedDimension.value === 'issues' || selectedDimension.value === 'all') {
-    for (const issue of props.issues.publicIssues) {
+    for (const issue of itemised(props.issues)) {
       addComments(issue.commentCounts, issue.projectFullPath);
     }
   }
 
   if (selectedDimension.value === 'epics' || selectedDimension.value === 'all') {
-    for (const epic of props.epics.publicEpics) {
+    for (const epic of itemised(props.epics)) {
       addComments(epic.commentCounts, epic.groupFullPath);
     }
   }
@@ -183,7 +178,7 @@ const commentStats = computed(() => {
 const reviewsReceivedStats = computed(() => {
   const stats = new Map<string, number>();
 
-  for (const mr of props.authoredMergeRequests.publicMergeRequests) {
+  for (const mr of itemised(props.authoredMergeRequests)) {
     if (selectedProject.value !== 'all' && selectedProject.value !== mr.projectFullPath) continue;
 
     for (const username of mr.reviewerUsernames) {
@@ -207,7 +202,7 @@ const reviewsReceivedStats = computed(() => {
 const reviewsGivenStats = computed(() => {
   const stats = new Map<string, number>();
 
-  for (const mr of props.reviewedMergeRequests.publicMergeRequests) {
+  for (const mr of itemised(props.reviewedMergeRequests)) {
     if (selectedProject.value !== 'all' && selectedProject.value !== mr.projectFullPath) continue;
 
     const author = mr.authorUsername;

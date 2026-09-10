@@ -14,6 +14,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import { itemised, population } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
 
@@ -46,17 +47,16 @@ const includePrivate = ref(false);
 const showDataLabels = ref(false);
 const timeUnit = ref<'days' | 'weeks' | 'months'>('days');
 
-const hasPrivateItems = computed(() => {
-  switch (itemType.value) {
-    case 'reviewed':
-      return props.reviewedMergeRequests.privateMergeRequests.length > 0;
-    case 'authored':
-      return props.authoredMergeRequests.privateMergeRequests.length > 0;
-    case 'assigned':
-      return props.assignedMergeRequests.privateMergeRequests.length > 0;
-  }
-  return false;
-});
+const currentMergeRequests = computed(
+  () =>
+    ({
+      reviewed: props.reviewedMergeRequests,
+      authored: props.authoredMergeRequests,
+      assigned: props.assignedMergeRequests,
+    })[itemType.value],
+);
+
+const hasPrivateItems = computed(() => currentMergeRequests.value.privateMergeRequests.length > 0);
 
 const calculateCycleTime = (createdAt: string, mergedAt: string | null | undefined) => {
   if (!mergedAt) return null;
@@ -75,24 +75,7 @@ const calculateCycleTime = (createdAt: string, mergedAt: string | null | undefin
 };
 
 const processedData = computed(() => {
-  const getMRs = () => {
-    switch (itemType.value) {
-      case 'reviewed':
-        return includePrivate.value
-          ? [...props.reviewedMergeRequests.publicMergeRequests, ...props.reviewedMergeRequests.privateMergeRequests]
-          : props.reviewedMergeRequests.publicMergeRequests;
-      case 'authored':
-        return includePrivate.value
-          ? [...props.authoredMergeRequests.publicMergeRequests, ...props.authoredMergeRequests.privateMergeRequests]
-          : props.authoredMergeRequests.publicMergeRequests;
-      case 'assigned':
-        return includePrivate.value
-          ? [...props.assignedMergeRequests.publicMergeRequests, ...props.assignedMergeRequests.privateMergeRequests]
-          : props.assignedMergeRequests.publicMergeRequests;
-    }
-  };
-
-  const items = getMRs();
+  const items = includePrivate.value ? population(currentMergeRequests.value) : itemised(currentMergeRequests.value);
 
   const mergedItems = items
     .filter((item) => item.mergedAt && item.mergedAt !== null && calculateCycleTime(item.createdAt, item.mergedAt))

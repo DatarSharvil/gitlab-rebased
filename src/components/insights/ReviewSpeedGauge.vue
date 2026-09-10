@@ -9,6 +9,7 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import { mean, median, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
+import { population } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
@@ -43,10 +44,7 @@ const mergeTimeStats = computed(() => {
   };
 });
 
-const reviewsGiven = computed(
-  () =>
-    props.reviewedMergeRequests.publicMergeRequests.length + props.reviewedMergeRequests.privateMergeRequests.length,
-);
+const reviewsGiven = computed(() => population(props.reviewedMergeRequests).length);
 
 // Format hours into human readable
 const formatDuration = (hours: number) => {

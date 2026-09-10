@@ -16,6 +16,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkMode } from '../composables/useDarkMode';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
@@ -38,6 +39,10 @@ const isDark = useDarkMode();
 
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
+type PublicIssue = Issues['publicIssues'][number];
+type PrivateIssue = Issues['privateIssues'][number];
+type PublicEpic = Epics['publicEpics'][number];
+type PrivateEpic = Epics['privateEpics'][number];
 
 const props = defineProps<{
   instanceUrl: string;
@@ -78,14 +83,12 @@ const calculateCycleTime = (createdAt: string, closedAt: string | null) => {
 };
 
 const processedData = computed(() => {
-  const items =
-    itemType.value === 'issues'
-      ? includePrivate.value
-        ? [...props.issues.publicIssues, ...props.issues.privateIssues]
-        : props.issues.publicIssues
-      : includePrivate.value
-        ? [...props.epics.publicEpics, ...props.epics.privateEpics]
-        : props.epics.publicEpics;
+  // `family` is a union of the two, and inference cannot see through one into a bucket pair, so
+  // the two record types are named here rather than deduced.
+  const family = itemType.value === 'issues' ? props.issues : props.epics;
+  const items = includePrivate.value
+    ? population<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family)
+    : itemised<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family);
 
   const closedItems = items
     .filter((item) => item.closedAt && calculateCycleTime(item.createdAt, item.closedAt))
