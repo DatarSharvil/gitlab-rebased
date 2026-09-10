@@ -30,9 +30,25 @@ export type PublishedFile = keyof typeof PUBLISHED_SCHEMAS;
 
 export const PUBLISHED_FILES = Object.keys(PUBLISHED_SCHEMAS) as PublishedFile[];
 
+export type PublishedData = {
+  [File in PublishedFile]: z.infer<(typeof PUBLISHED_SCHEMAS)[File]>;
+};
+
 export interface PublishedDataFailure {
   file: string;
   problems: string[];
+}
+
+/**
+ * Every file or none: a caller reading a set where some files parsed and some did not would be
+ * reading data the gate is about to fail the build over.
+ */
+export type PublishedDataParse =
+  { success: true; data: PublishedData } | { success: false; failures: PublishedDataFailure[] };
+
+interface PublishedFileValue {
+  file: PublishedFile;
+  value: unknown;
 }
 
 const REPORTED_PROBLEMS = 5;
@@ -70,7 +86,10 @@ const problemPaths = (error: z.ZodError, data: unknown): string[] => {
   return [...new Set(paths)];
 };
 
-const checkFile = async (outputPath: string, file: PublishedFile): Promise<PublishedDataFailure | undefined> => {
+const checkFile = async (
+  outputPath: string,
+  file: PublishedFile,
+): Promise<PublishedFileValue | PublishedDataFailure> => {
   let raw: string;
   try {
     raw = await readFile(path.join(outputPath, `${file}.json`), 'utf8');
@@ -87,7 +106,7 @@ const checkFile = async (outputPath: string, file: PublishedFile): Promise<Publi
 
   const result = PUBLISHED_SCHEMAS[file].safeParse(data);
   if (result.success) {
-    return undefined;
+    return { file, value: result.data };
   }
 
   const paths = problemPaths(result.error, data);
@@ -101,11 +120,24 @@ const checkFile = async (outputPath: string, file: PublishedFile): Promise<Publi
 /**
  * Parses every file the site is about to inline into a page. The CLI validates what it writes,
  * but nothing has ever validated what the build reads, so output from an older CLI, a partial
- * run or an edited file reached published HTML unchecked.
+ * run or an edited file reached published HTML unchecked. Returns what it parsed.
  */
-export const checkPublishedData = async (outputPath: string): Promise<PublishedDataFailure[]> => {
+export const checkPublishedData = async (outputPath: string): Promise<PublishedDataParse> => {
   const checked = await Promise.all(PUBLISHED_FILES.map((file) => checkFile(outputPath, file)));
-  return checked.filter((failure): failure is PublishedDataFailure => failure !== undefined);
+
+  const failures: PublishedDataFailure[] = [];
+  const parsed: [PublishedFile, unknown][] = [];
+  for (const result of checked) {
+    if ('problems' in result) failures.push(result);
+    else parsed.push([result.file, result.value]);
+  }
+
+  if (failures.length > 0) {
+    return { success: false, failures };
+  }
+  // Each value is what the schema for its own file returned, which is the pairing PublishedData
+  // states. Object.fromEntries loses that pairing, and this cast is where it is put back.
+  return { success: true, data: Object.fromEntries(parsed) as PublishedData };
 };
 
 export const describePublishedDataFailures = (failures: PublishedDataFailure[]): string =>
@@ -122,9 +154,9 @@ export const publishedDataGate = (outputPath: string = PUBLISHED_DATA_DIR) => ({
   name: 'published-data',
   hooks: {
     'astro:build:start': async (): Promise<void> => {
-      const failures = await checkPublishedData(outputPath);
-      if (failures.length > 0) {
-        throw new Error(describePublishedDataFailures(failures));
+      const parse = await checkPublishedData(outputPath);
+      if (!parse.success) {
+        throw new Error(describePublishedDataFailures(parse.failures));
       }
     },
   },
