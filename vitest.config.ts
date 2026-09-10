@@ -16,8 +16,8 @@ export default defineConfig({
       exclude: ['src/node/testing/**', 'src/node/fixtures/builders.ts', 'src/node/fixtures/world.ts'],
       thresholds: {
         statements: 72,
-        branches: 66,
-        functions: 75,
+        branches: 67,
+        functions: 76,
         lines: 72,
       },
     },
