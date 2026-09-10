@@ -17,6 +17,7 @@ import type { userInfoSchema } from '../../node/user_info/user_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { codePersonality } from '../../utils/codePersonality';
 import { storyFigures } from '../../utils/storyFigures';
+import { storySlides } from '../../utils/storySlides';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import UserAvatar from '../UserAvatar.vue';
 import { languageName } from '../utils';
@@ -66,75 +67,6 @@ const figures = computed(() =>
 );
 
 const personality = computed(() => codePersonality(figures.value));
-
-// Slide definitions
-const slides = computed(() => [
-  {
-    id: 'intro',
-    gradient: 'from-purple-600 via-pink-500 to-orange-400',
-    content: 'intro',
-  },
-  {
-    id: 'total-mrs',
-    gradient: 'from-blue-600 via-cyan-500 to-teal-400',
-    content: 'total-mrs',
-  },
-  {
-    id: 'lines-of-code',
-    gradient: 'from-green-500 via-emerald-500 to-teal-500',
-    content: 'lines-of-code',
-  },
-  {
-    id: 'active-days',
-    gradient: 'from-amber-500 via-orange-500 to-red-500',
-    content: 'active-days',
-  },
-  {
-    id: 'busiest-month',
-    gradient: 'from-violet-600 via-purple-500 to-fuchsia-500',
-    content: 'busiest-month',
-  },
-  {
-    id: 'collaborators',
-    gradient: 'from-rose-500 via-pink-500 to-purple-500',
-    content: 'collaborators',
-  },
-  {
-    id: 'top-project',
-    gradient: 'from-cyan-500 via-blue-500 to-indigo-500',
-    content: 'top-project',
-  },
-  {
-    id: 'languages',
-    gradient: 'from-lime-500 via-green-500 to-emerald-500',
-    content: 'languages',
-  },
-  {
-    id: 'code-reviews',
-    gradient: 'from-fuchsia-500 via-pink-500 to-rose-500',
-    content: 'code-reviews',
-  },
-  {
-    id: 'issues-epics',
-    gradient: 'from-indigo-500 via-purple-500 to-pink-500',
-    content: 'issues-epics',
-  },
-  {
-    id: 'cycle-time',
-    gradient: 'from-teal-500 via-cyan-500 to-blue-500',
-    content: 'cycle-time',
-  },
-  {
-    id: 'personality',
-    gradient: 'from-orange-500 via-red-500 to-pink-500',
-    content: 'personality',
-  },
-  {
-    id: 'outro',
-    gradient: 'from-purple-600 via-pink-500 to-orange-400',
-    content: 'outro',
-  },
-]);
 
 const linkedInShareUrl = computed(() => {
   const currentUrl = encodeURIComponent(window.location.href);
@@ -301,15 +233,15 @@ const formatNumber = (n: number) => n.toLocaleString();
     <!-- Progress indicators -->
     <div class="absolute top-4 left-4 right-4 z-30 flex gap-1">
       <div
-        v-for="(slide, idx) in slides"
+        v-for="(slide, index) in storySlides"
         :key="slide.id"
         class="h-1 flex-1 rounded-full bg-white/30 overflow-hidden cursor-pointer"
-        @click="goToSlide(idx)"
+        @click="goToSlide(index)"
       >
         <div
           class="h-full bg-white transition-all duration-300"
           :style="{
-            width: idx < activeIndex ? '100%' : idx === activeIndex ? `${progress}%` : '0%',
+            width: index < activeIndex ? '100%' : index === activeIndex ? `${progress}%` : '0%',
           }"
         />
       </div>
@@ -335,7 +267,7 @@ const formatNumber = (n: number) => n.toLocaleString();
       </svg>
     </button>
     <button
-      v-if="activeIndex < slides.length - 1"
+      v-if="activeIndex < storySlides.length - 1"
       class="absolute right-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
       @click="nextSlide"
     >
@@ -358,13 +290,12 @@ const formatNumber = (n: number) => n.toLocaleString();
       @swiper="onSwiper"
       @slide-change="onSlideChange"
     >
-      <!-- Slide 1: Intro -->
-      <SwiperSlide>
+      <SwiperSlide v-for="(slide, index) in storySlides" :key="slide.id">
         <div
-          :data-slide-index="0"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400"
+          :data-slide-index="index"
+          :class="['h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br', slide.gradient]"
         >
-          <div class="text-center">
+          <div v-if="slide.id === 'intro'" class="text-center">
             <h1 class="animate-in flex flex-col items-center gap-1">
               <!-- GitLab text -->
               <span class="text-5xl md:text-7xl font-black tracking-tight text-white"> GitLab </span>
@@ -442,16 +373,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </div>
             <p class="animate-in mt-8 text-white/60 text-sm">Tap or swipe to continue →</p>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 2: Total MRs -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="1"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-blue-600 via-cyan-500 to-teal-400"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'total-mrs'" class="text-center">
             <!-- Merge Request Icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
@@ -484,16 +406,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               </div>
             </div>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 3: Lines of Code -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="2"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-green-500 via-emerald-500 to-teal-500"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'lines-of-code'" class="text-center">
             <!-- Code brackets icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
@@ -554,16 +467,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               </p>
             </template>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 4: Active Days -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="3"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-amber-500 via-orange-500 to-red-500"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'active-days'" class="text-center">
             <!-- Calendar icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
@@ -596,16 +500,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               />
             </div>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 5: Busiest Month -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="4"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-violet-600 via-purple-500 to-fuchsia-500"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'busiest-month'" class="text-center">
             <!-- Rocket icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
@@ -631,16 +526,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </div>
             <p class="animate-in mt-8 text-white/60 text-lg">🔥 You were on fire!</p>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 6: Collaborators -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="5"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-rose-500 via-pink-500 to-purple-500"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'collaborators'" class="text-center">
             <!-- People/team icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
@@ -664,16 +550,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">amazing developers</p>
             <p class="animate-in mt-8 text-white/60 text-lg">Through code reviews, commits, and teamwork! 🤝</p>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 7: Top Project -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="6"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-cyan-500 via-blue-500 to-indigo-500"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'top-project'" class="text-center">
             <!-- Folder/project icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
@@ -694,16 +571,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               <p class="text-white/70 mt-2">merge requests</p>
             </div>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 8: Languages -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="7"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-lime-500 via-green-500 to-emerald-500"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'languages'" class="text-center">
             <!-- Terminal/code icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
@@ -735,16 +603,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               </div>
             </template>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 9: Code Reviews -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="8"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-fuchsia-500 via-pink-500 to-rose-500"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'code-reviews'" class="text-center">
             <!-- Magnifying glass/search icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
@@ -771,16 +630,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </div>
             <p class="animate-in mt-6 text-white/60 text-lg">Helping teammates ship better code! 💪</p>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 10: Issues & Epics -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="9"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'issues-epics'" class="text-center">
             <!-- Checklist/task icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
@@ -814,16 +664,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </div>
             <p class="animate-in mt-8 text-white/60 text-lg">Planning and tracking the big picture! 🎯</p>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 11: Cycle Time -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="10"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-teal-500 via-cyan-500 to-blue-500"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'cycle-time'" class="text-center">
             <!-- Clock/timer icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
@@ -846,16 +687,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in mt-6 text-white/70 text-lg">From opening to merging ⚡</p>
             <p class="animate-in mt-4 text-white/50 text-sm">(Based on {{ figures.totalMergedMRs }} merged MRs)</p>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 12: Personality -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="11"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-orange-500 via-red-500 to-pink-500"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'personality'" class="text-center">
             <!-- Sparkles decoration -->
             <div class="animate-in flex justify-center gap-4 mb-6">
               <svg class="w-8 h-8 md:w-10 md:h-10" viewBox="0 0 24 24" fill="white">
@@ -877,16 +709,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               {{ personality.desc }}
             </p>
           </div>
-        </div>
-      </SwiperSlide>
-
-      <!-- Slide 13: Outro -->
-      <SwiperSlide>
-        <div
-          :data-slide-index="12"
-          class="h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br from-purple-600 via-pink-500 to-orange-400"
-        >
-          <div class="text-center">
+          <div v-else-if="slide.id === 'outro'" class="text-center">
             <!-- Trophy/achievement icon -->
             <svg
               class="animate-in w-20 h-20 md:w-24 md:h-24 mx-auto mb-2"
