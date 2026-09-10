@@ -4,8 +4,7 @@ import { BarChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { createPinia } from 'pinia';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
@@ -15,7 +14,8 @@ import type { userDetailsOutputSchema } from '../../node/user_info/user_details_
 import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows } from '../charts';
-import { useDarkModeStore } from '../stores/darkMode';
+import { useDarkMode } from '../composables/useDarkMode';
+import { useIsMobile } from '../composables/useIsMobile';
 import { html } from '../tooltip';
 import UserAvatar from '../UserAvatar.vue';
 import UserProfileTooltip from '../UserProfileTooltip.vue';
@@ -23,25 +23,9 @@ import UserTitle from '../UserTitle.vue';
 
 use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
+const isDark = useDarkMode();
 const showDataLabels = ref(false);
-const isMobile = ref(window.innerWidth < 640);
-
-onMounted(() => {
-  darkModeStore.init();
-
-  const handleResize = () => {
-    isMobile.value = window.innerWidth < 640;
-  };
-
-  window.addEventListener('resize', handleResize);
-  handleResize();
-
-  onUnmounted(() => {
-    window.removeEventListener('resize', handleResize);
-  });
-});
+const isMobile = useIsMobile();
 
 interface Props {
   authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
@@ -255,7 +239,7 @@ const chartStats = computed(() => {
 });
 
 // Bar chart options for top contributors
-const labelColor = computed(() => (darkModeStore.isDark ? '#94a3b8' : '#475569'));
+const labelColor = computed(() => (isDark.value ? '#94a3b8' : '#475569'));
 
 const seriesName = computed(() =>
   selectedActivity.value === 'reviews_received'
@@ -282,9 +266,9 @@ const barChartOption = computed<EChartsOption>(() => ({
   tooltip: {
     trigger: 'axis',
     axisPointer: { type: 'shadow' },
-    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
     borderColor: 'transparent',
-    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
     formatter: (params) => {
       const rows = asAxisRows(params);
       return html`${rows[0].axisValueLabel ?? ''}<br />${seriesName.value}: ${Number(rows[0].value).toLocaleString()}`;
@@ -296,7 +280,7 @@ const barChartOption = computed<EChartsOption>(() => ({
     axisLabel: { color: labelColor.value },
     axisLine: { show: false },
     axisTick: { show: false },
-    splitLine: { lineStyle: { color: darkModeStore.isDark ? '#334155' : '#e2e8f0', type: 'dashed' } },
+    splitLine: { lineStyle: { color: isDark.value ? '#334155' : '#e2e8f0', type: 'dashed' } },
   },
   yAxis: {
     type: 'category',

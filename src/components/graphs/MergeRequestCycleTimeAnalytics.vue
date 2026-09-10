@@ -10,12 +10,11 @@ import {
 } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
-import { useDarkModeStore } from '../stores/darkMode';
+import { useDarkMode } from '../composables/useDarkMode';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
 
 use([
@@ -31,11 +30,7 @@ use([
 
 type ChartPointParams = { seriesIndex: number; dataIndex: number; event: { offsetX: number; offsetY: number } };
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-});
+const isDark = useDarkMode();
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 
@@ -234,7 +229,7 @@ const selectPoint = ({ seriesIndex, dataIndex, event }: Partial<ChartPointParams
   };
 };
 
-const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
+const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
 
 const chartOption = computed<EChartsOption>(() => ({
   color: ['#8B5CF6', '#F97316'],
@@ -263,7 +258,7 @@ const chartOption = computed<EChartsOption>(() => ({
           title: point.metadata.title,
           cycleTime: point.cycleTime,
           timeUnit: timeUnit.value,
-          isDark: darkModeStore.isDark,
+          isDark: isDark.value,
         });
       }
 
@@ -271,7 +266,7 @@ const chartOption = computed<EChartsOption>(() => ({
       return averageCycleTimeTooltip({
         average: point.cycleTime,
         timeUnit: timeUnit.value,
-        isDark: darkModeStore.isDark,
+        isDark: isDark.value,
       });
     },
   },

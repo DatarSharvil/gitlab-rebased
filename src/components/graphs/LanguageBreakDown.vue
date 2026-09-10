@@ -1,33 +1,12 @@
 <script setup lang="ts">
-import { createPinia } from 'pinia';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { extensionOf } from '../../shared/fileExtension';
 import CapabilityNotice from '../CapabilityNotice.vue';
-import { useDarkModeStore } from '../stores/darkMode';
 import UserTitle from '../UserTitle.vue';
 import { formatNumber, languageMap, languageName, projectLabels } from '../utils';
-
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-const isMobile = ref(window.innerWidth < 640);
-
-onMounted(() => {
-  darkModeStore.init();
-
-  const handleResize = () => {
-    isMobile.value = window.innerWidth < 640;
-  };
-
-  window.addEventListener('resize', handleResize);
-  handleResize();
-
-  onUnmounted(() => {
-    window.removeEventListener('resize', handleResize);
-  });
-});
 
 const props = defineProps<{
   assignedMRs: z.infer<typeof mergeRequestsSchema>;

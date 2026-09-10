@@ -10,8 +10,7 @@ import {
 } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
@@ -20,17 +19,13 @@ import { extensionOf } from '../../shared/fileExtension';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, axisTooltip } from '../charts';
+import { useDarkMode } from '../composables/useDarkMode';
 import CountUp from '../countup/countup.vue';
-import { useDarkModeStore } from '../stores/darkMode';
 import { languageMap, languageName, projectLabels } from '../utils';
 
 use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-});
+const isDark = useDarkMode();
 
 const props = defineProps<{
   assignedMRs: z.infer<typeof mergeRequestsSchema>;
@@ -111,8 +106,8 @@ const fileTypeStats = computed(() => {
     .sort((a, b) => b.count - a.count);
 });
 
-const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
-const axisLabelColor = computed(() => (darkModeStore.isDark ? '#d4d4d4' : '#404040'));
+const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
+const axisLabelColor = computed(() => (isDark.value ? '#d4d4d4' : '#404040'));
 
 const stackTotals = computed(() => fileTypeStats.value.slice(0, 10).map((stat) => stat.additions + stat.deletions));
 
@@ -127,9 +122,9 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
   tooltip: {
     trigger: 'axis',
     axisPointer: { type: 'shadow' },
-    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
     borderColor: 'transparent',
-    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
     formatter: (params) => axisTooltip(asAxisRows(params), (value) => Number(value).toLocaleString()),
   },
   legend: { top: 0, left: 0, textStyle: { color: axisLabelColor.value } },
@@ -150,11 +145,11 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
       name: series.name,
       type: 'bar' as const,
       stack: 'lines',
-      itemStyle: { borderRadius: 4, borderWidth: 1, borderColor: darkModeStore.isDark ? '#262626' : '#fff' },
+      itemStyle: { borderRadius: 4, borderWidth: 1, borderColor: isDark.value ? '#262626' : '#fff' },
       data: series.data,
       label: {
         show: showDataLabels.value,
-        color: darkModeStore.isDark ? '#ffffff' : '#000000',
+        color: isDark.value ? '#ffffff' : '#000000',
         formatter: ({ value }: { value: unknown }) => Number(value).toLocaleString(),
       },
     })),
@@ -176,7 +171,7 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
         position: 'right',
         fontSize: 13,
         fontWeight: 900,
-        color: darkModeStore.isDark ? '#ffffff' : '#000000',
+        color: isDark.value ? '#ffffff' : '#000000',
         formatter: ({ dataIndex }: { dataIndex: number }) => stackTotals.value[dataIndex].toLocaleString(),
       },
     },

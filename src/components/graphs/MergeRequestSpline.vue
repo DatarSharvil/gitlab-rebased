@@ -10,23 +10,18 @@ import {
 } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
+import { useDarkMode } from '../composables/useDarkMode';
 import MergeRequestList from '../MergeRequestList.vue';
-import { useDarkModeStore } from '../stores/darkMode';
 
 use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-});
+const isDark = useDarkMode();
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type PublicMergeRequest = z.infer<typeof publicMergeRequestSchema>;
@@ -150,7 +145,7 @@ const openMRs = computed(() => {
   };
 });
 
-const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
+const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
 
 const yAxisName = computed(() => (metricMode.value === 'count' ? 'Number of MRs' : 'Lines Changed'));
 
@@ -183,9 +178,9 @@ const baseChartOption = computed<EChartsOption>(() => ({
   dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
   tooltip: {
     trigger: 'axis',
-    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
     borderColor: 'transparent',
-    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
     formatter: (params) =>
       axisTooltip(asAxisRows(params), (value) =>
         metricMode.value === 'count' ? Number(value).toFixed(0) : `${Number(value).toLocaleString()} lines`,

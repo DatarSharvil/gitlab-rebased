@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
@@ -25,7 +26,7 @@ const props = defineProps<{
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);
-const isDark = ref(false);
+const isDark = useDarkMode();
 const isLoading = ref(true);
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -217,15 +218,6 @@ const chartOption = computed(() => {
 });
 
 onMounted(() => {
-  // Check for dark mode
-  isDark.value = document.documentElement.classList.contains('dark');
-
-  // Watch for dark mode changes
-  const observer = new MutationObserver(() => {
-    isDark.value = document.documentElement.classList.contains('dark');
-  });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-
   if (containerRef.value) {
     gsap.fromTo(
       containerRef.value,

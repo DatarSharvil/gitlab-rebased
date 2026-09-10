@@ -10,26 +10,21 @@ import {
 } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
-import { useDarkModeStore } from '../stores/darkMode';
+import { useDarkMode } from '../composables/useDarkMode';
 import { projectLabels } from '../utils';
 
 use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
 type ChartValue = number | [string | number, number];
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-});
+const isDark = useDarkMode();
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 
@@ -173,7 +168,7 @@ const processMilestoneData = (mrs: MergeRequest[]) => {
 const dailyData = computed(() => processDailyData(currentMRs.value.publicMergeRequests));
 const milestoneData = computed(() => processMilestoneData(currentMRs.value.publicMergeRequests));
 
-const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
+const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
 
 const areaSeries = (name: string, colour: string, data: ChartValue[]) =>
   gradientAreaSeries({
@@ -192,9 +187,9 @@ const baseChartOption = computed<EChartsOption>(() => ({
   dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
   tooltip: {
     trigger: 'axis',
-    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
     borderColor: 'transparent',
-    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
     formatter: (params) =>
       axisTooltip(
         asAxisRows(params),

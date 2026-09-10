@@ -9,6 +9,7 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import { mean, median, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
+import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
@@ -24,7 +25,7 @@ const props = defineProps<{
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);
-const isDark = ref(false);
+const isDark = useDarkMode();
 
 const mergeTimeStats = computed(() => {
   const mergeTimes = mergeRequestDurationsInHours(props.authoredMergeRequests);
@@ -191,15 +192,6 @@ const breakdownOption = computed(() => ({
 }));
 
 onMounted(() => {
-  // Check for dark mode
-  isDark.value = document.documentElement.classList.contains('dark');
-
-  // Watch for dark mode changes
-  const observer = new MutationObserver(() => {
-    isDark.value = document.documentElement.classList.contains('dark');
-  });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-
   if (containerRef.value) {
     gsap.fromTo(
       containerRef.value,

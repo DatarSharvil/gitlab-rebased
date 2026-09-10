@@ -1,25 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import type { RunCapabilities } from '../../../shared/capabilities';
+import { useOpenOnWide } from '../../composables/useOpenOnWide';
 import { icons as gitlabIcons } from './data';
 
 const icons = gitlabIcons;
-const isLegendVisible = ref(true);
-const isMobile = ref(window.innerWidth < 640);
-
-onMounted(() => {
-  const handleResize = () => {
-    isMobile.value = window.innerWidth < 640;
-    if (!isMobile.value) {
-      isLegendVisible.value = true;
-    } else {
-      isLegendVisible.value = false;
-    }
-  };
-
-  window.addEventListener('resize', handleResize);
-  handleResize();
-});
+const isLegendVisible = useOpenOnWide();
 
 interface Props {
   selectedMrTypes: string[];

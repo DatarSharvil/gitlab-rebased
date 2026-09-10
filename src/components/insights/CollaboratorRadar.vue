@@ -9,6 +9,7 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userInfoSchema } from '../../node/user_info/user_etl';
+import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
 
@@ -22,7 +23,7 @@ const props = defineProps<{
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);
-const isDark = ref(false);
+const isDark = useDarkMode();
 
 // Calculate collaboration scores
 const collaboratorScores = computed(() => {
@@ -171,15 +172,6 @@ const radarOption = computed(() => {
 });
 
 onMounted(() => {
-  // Check for dark mode
-  isDark.value = document.documentElement.classList.contains('dark');
-
-  // Watch for dark mode changes
-  const observer = new MutationObserver(() => {
-    isDark.value = document.documentElement.classList.contains('dark');
-  });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-
   if (containerRef.value) {
     gsap.fromTo(
       containerRef.value,

@@ -10,15 +10,14 @@ import {
 } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
-import { useDarkModeStore } from '../stores/darkMode';
+import { useDarkMode } from '../composables/useDarkMode';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
 import UserTitle from '../UserTitle.vue';
 
@@ -35,11 +34,7 @@ use([
 
 type ChartPointParams = { seriesIndex: number; dataIndex: number; event: { offsetX: number; offsetY: number } };
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-});
+const isDark = useDarkMode();
 
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
@@ -225,7 +220,7 @@ const selectPoint = ({ seriesIndex, dataIndex, event }: Partial<ChartPointParams
   };
 };
 
-const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
+const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
 
 const chartOption = computed<EChartsOption>(() => ({
   color: ['#3B82F6', '#10B981'],
@@ -252,7 +247,7 @@ const chartOption = computed<EChartsOption>(() => ({
           title: point.metadata.title,
           cycleTime: point.cycleTime,
           timeUnit: timeUnit.value,
-          isDark: darkModeStore.isDark,
+          isDark: isDark.value,
         });
       }
 
@@ -260,7 +255,7 @@ const chartOption = computed<EChartsOption>(() => ({
       return averageCycleTimeTooltip({
         average: point.cycleTime,
         timeUnit: timeUnit.value,
-        isDark: darkModeStore.isDark,
+        isDark: isDark.value,
       });
     },
   },
