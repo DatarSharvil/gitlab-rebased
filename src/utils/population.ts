@@ -48,31 +48,66 @@ export const itemised = <Public, Private>(family: BucketPair<Public, Private> | 
 };
 
 /**
- * The same projection over both buckets of a family, keeping the pair shape the two readings above
- * take. One function per family, because each names its two buckets differently, and each takes
- * only a key both its records declare: a projection reaching a public-only field would give the
- * private bucket a key its schema never had.
+ * The keys of one reading, split by which bucket declares them. `shared` is projected onto both
+ * arms; `publicOnly` onto the public arm alone, because a projection reaching a public-only field
+ * on the private one would give that bucket a key its schema never had.
+ *
+ * Most islands need both halves at once: a figure over private work as well, and a title beside it.
  */
-export const mergeRequestFields = <Public, Private, Key extends keyof Public & keyof Private>(
+export type FamilyReading<
+  Public,
+  Private,
+  Shared extends keyof Public & keyof Private,
+  PublicOnly extends keyof Public,
+> = {
+  shared: Shared[];
+  publicOnly?: PublicOnly[];
+};
+
+/** The public arm carries both key lists, so nothing further down needs to know which was which. */
+const publicKeys = <Public, Private, Shared extends keyof Public & keyof Private, PublicOnly extends keyof Public>(
+  reading: FamilyReading<Public, Private, Shared, PublicOnly>,
+): (Shared | PublicOnly)[] => [...reading.shared, ...(reading.publicOnly ?? [])];
+
+/**
+ * The reading projected over both buckets of a family, keeping the pair shape the two readings
+ * above take. One function per family, because each names its two buckets differently.
+ */
+export const mergeRequestFields = <
+  Public,
+  Private,
+  Shared extends keyof Public & keyof Private,
+  PublicOnly extends Exclude<keyof Public, Shared> = never,
+>(
   family: MergeRequestBuckets<Public, Private>,
-  ...keys: Key[]
-): MergeRequestBuckets<Pick<Public, Key>, Pick<Private, Key>> => ({
-  publicMergeRequests: fields(family.publicMergeRequests, ...keys),
-  privateMergeRequests: fields(family.privateMergeRequests, ...keys),
+  reading: FamilyReading<Public, Private, Shared, PublicOnly>,
+): MergeRequestBuckets<Pick<Public, Shared | PublicOnly>, Pick<Private, Shared>> => ({
+  publicMergeRequests: fields(family.publicMergeRequests, ...publicKeys(reading)),
+  privateMergeRequests: fields(family.privateMergeRequests, ...reading.shared),
 });
 
-export const issueFields = <Public, Private, Key extends keyof Public & keyof Private>(
+export const issueFields = <
+  Public,
+  Private,
+  Shared extends keyof Public & keyof Private,
+  PublicOnly extends Exclude<keyof Public, Shared> = never,
+>(
   family: IssueBuckets<Public, Private>,
-  ...keys: Key[]
-): IssueBuckets<Pick<Public, Key>, Pick<Private, Key>> => ({
-  publicIssues: fields(family.publicIssues, ...keys),
-  privateIssues: fields(family.privateIssues, ...keys),
+  reading: FamilyReading<Public, Private, Shared, PublicOnly>,
+): IssueBuckets<Pick<Public, Shared | PublicOnly>, Pick<Private, Shared>> => ({
+  publicIssues: fields(family.publicIssues, ...publicKeys(reading)),
+  privateIssues: fields(family.privateIssues, ...reading.shared),
 });
 
-export const epicFields = <Public, Private, Key extends keyof Public & keyof Private>(
+export const epicFields = <
+  Public,
+  Private,
+  Shared extends keyof Public & keyof Private,
+  PublicOnly extends Exclude<keyof Public, Shared> = never,
+>(
   family: EpicBuckets<Public, Private>,
-  ...keys: Key[]
-): EpicBuckets<Pick<Public, Key>, Pick<Private, Key>> => ({
-  publicEpics: fields(family.publicEpics, ...keys),
-  privateEpics: fields(family.privateEpics, ...keys),
+  reading: FamilyReading<Public, Private, Shared, PublicOnly>,
+): EpicBuckets<Pick<Public, Shared | PublicOnly>, Pick<Private, Shared>> => ({
+  publicEpics: fields(family.publicEpics, ...publicKeys(reading)),
+  privateEpics: fields(family.privateEpics, ...reading.shared),
 });

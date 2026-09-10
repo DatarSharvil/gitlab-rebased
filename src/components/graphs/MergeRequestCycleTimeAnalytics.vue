@@ -11,11 +11,15 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import { itemised, population } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
-import { type CycleTimePoint, type CycleTimeUnit, cycleTimeIn, type PixelReader, useCycleTimeChart } from './cycleTime';
+import {
+  type CycleTimeMergeRequests,
+  type CycleTimeUnit,
+  mergeRequestCycleTimePoints,
+  type PixelReader,
+  useCycleTimeChart,
+} from './cycleTime';
 
 use([
   CanvasRenderer,
@@ -30,13 +34,11 @@ use([
 
 const isDark = useDarkMode();
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-
 const props = defineProps<{
   instanceUrl: string;
-  assignedMergeRequests: MergeRequests;
-  authoredMergeRequests: MergeRequests;
-  reviewedMergeRequests: MergeRequests;
+  assignedMergeRequests: CycleTimeMergeRequests;
+  authoredMergeRequests: CycleTimeMergeRequests;
+  reviewedMergeRequests: CycleTimeMergeRequests;
 }>();
 
 const itemType = ref<'reviewed' | 'authored' | 'assigned'>('authored');
@@ -53,60 +55,13 @@ const currentMergeRequests = computed(
 
 const hasPrivateItems = computed(() => currentMergeRequests.value.privateMergeRequests.length > 0);
 
-type ItemMetadata = {
-  id: string;
-  title: string;
-  url?: string;
-  createdAt: string;
-  mergedAt: string;
-  state: string;
-  isPrivate: boolean;
-  projectName?: string;
-  authorUsername?: string;
-  reviewerUsernames?: string[];
-  labels?: string[] | null;
-};
-
 const chart = useTemplateRef<PixelReader>('chart');
 
-const collect = (unit: CycleTimeUnit): CycleTimePoint<ItemMetadata>[] => {
-  const items = includePrivate.value ? population(currentMergeRequests.value) : itemised(currentMergeRequests.value);
-
-  return items
-    .flatMap((item) => {
-      const cycleTime = cycleTimeIn(unit, item.createdAt, item.mergedAt);
-      // A zero span is a record created and merged in the same instant, which plots on the axis
-      // and tells the reader nothing.
-      if (!cycleTime) {
-        return [];
-      }
-
-      return [
-        {
-          date: new Date(item.mergedAt ?? ''),
-          cycleTime,
-          metadata: {
-            id: item.mrId,
-            title: item.private ? 'Private MR' : item.title,
-            url: item.private ? undefined : item.webUrl,
-            createdAt: new Date(item.createdAt).toLocaleDateString(),
-            mergedAt: new Date(item.mergedAt ?? '').toLocaleDateString(),
-            state: 'merged',
-            isPrivate: item.private,
-            ...(item.private
-              ? {}
-              : {
-                  projectName: item.projectName,
-                  authorUsername: item.authorUsername,
-                  reviewerUsernames: item.reviewerUsernames,
-                  labels: item.labels,
-                }),
-          },
-        },
-      ];
-    })
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
-};
+const collect = (unit: CycleTimeUnit) =>
+  mergeRequestCycleTimePoints(
+    includePrivate.value ? population(currentMergeRequests.value) : itemised(currentMergeRequests.value),
+    unit,
+  );
 
 const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longestCycleTime, longestCycleTimeItem } =
   useCycleTimeChart({
@@ -346,8 +301,8 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
             <h5 class="font-medium text-neutral-700 dark:text-neutral-300">Merge requests in average:</h5>
             <div class="grid gap-2 max-h-60 overflow-y-auto">
               <div
-                v-for="item in selectedItem.data.items"
-                :key="item.metadata.id"
+                v-for="(item, index) in selectedItem.data.items"
+                :key="index"
                 class="bg-white dark:bg-neutral-800 p-3 rounded-lg"
                 :class="{
                   'cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700': item.metadata.url,

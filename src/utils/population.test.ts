@@ -76,15 +76,13 @@ describe('the two calls together', () => {
 });
 
 describe('the bucket-pair projections', () => {
-  // Timestamps rather than the titles above, because a projection may only name a field both
-  // records of the family declare, and a title is on the public one alone.
   const timestamped = mergeRequests(
     [{ createdAt: 'opened 1', title: 'title of 1' } as unknown as PublicMergeRequest],
     [{ createdAt: 'opened 2' } as unknown as PrivateMergeRequest],
   );
 
   it('projects both buckets, so a private aggregate is still a figure over the whole population', () => {
-    expect(population(mergeRequestFields(timestamped, 'createdAt'))).toEqual([
+    expect(population(mergeRequestFields(timestamped, { shared: ['createdAt'] }))).toEqual([
       { createdAt: 'opened 1' },
       { createdAt: 'opened 2' },
     ]);
@@ -93,24 +91,48 @@ describe('the bucket-pair projections', () => {
   // The pair shape, not a flat list: `itemised` stays the only way to a public record and
   // `population` the only way to a figure over both.
   it('keeps the shape the population and itemised readings need', () => {
-    expect(itemised(mergeRequestFields(timestamped, 'createdAt'))).toEqual([{ createdAt: 'opened 1' }]);
+    expect(itemised(mergeRequestFields(timestamped, { shared: ['createdAt'] }))).toEqual([{ createdAt: 'opened 1' }]);
   });
 
   it('names the buckets of a family the way that family names them', () => {
-    expect(issueFields(issues([{ createdAt: 'a', title: 't' }], [{ createdAt: 'b' }]), 'createdAt')).toEqual({
-      publicIssues: [{ createdAt: 'a' }],
-      privateIssues: [{ createdAt: 'b' }],
-    });
-    expect(epicFields(epics([{ closedAt: 'c', title: 't' }], [{ closedAt: 'd' }]), 'closedAt')).toEqual({
-      publicEpics: [{ closedAt: 'c' }],
-      privateEpics: [{ closedAt: 'd' }],
+    expect(issueFields(issues([{ createdAt: 'a', title: 't' }], [{ createdAt: 'b' }]), { shared: ['createdAt'] })).toEqual({ publicIssues: [{ createdAt: 'a' }], privateIssues: [{ createdAt: 'b' }] }); // prettier-ignore
+    expect(epicFields(epics([{ closedAt: 'c', title: 't' }], [{ closedAt: 'd' }]), { shared: ['closedAt'] })).toEqual({ publicEpics: [{ closedAt: 'c' }], privateEpics: [{ closedAt: 'd' }] }); // prettier-ignore
+  });
+});
+
+// An island that reads a title and counts private work needs both arms of one call: the shared
+// keys on each bucket, the public-only ones on the bucket that has them.
+describe('the asymmetric projection', () => {
+  const timestamped = mergeRequests(
+    [{ createdAt: 'opened 1', title: 'title of 1', webUrl: 'https://x/1' } as unknown as PublicMergeRequest],
+    [{ createdAt: 'opened 2' } as unknown as PrivateMergeRequest],
+  );
+
+  it('carries the shared keys on both arms and the public-only ones on the public arm', () => {
+    expect(mergeRequestFields(timestamped, { shared: ['createdAt'], publicOnly: ['title'] })).toEqual({
+      publicMergeRequests: [{ createdAt: 'opened 1', title: 'title of 1' }],
+      privateMergeRequests: [{ createdAt: 'opened 2' }],
     });
   });
 
-  // Only a field both records declare: a projection reaching a public-only field would give the
-  // private bucket a key its schema never had, which is the shape a leak takes.
-  it('accepts only a field both records of the family declare', () => {
-    // @ts-expect-error -- `title` is on the public merge request alone
-    mergeRequestFields(timestamped, 'title');
+  it('leaves a public-only key the reading did not name behind', () => {
+    const projected = itemised(mergeRequestFields(timestamped, { shared: ['createdAt'], publicOnly: ['title'] }));
+
+    expect(projected[0]).not.toHaveProperty('webUrl');
+  });
+
+  it('offers the same pair to the other two families', () => {
+    expect(issueFields(issues([{ createdAt: 'a', title: 't' }], [{ createdAt: 'b' }]), { shared: ['createdAt'], publicOnly: ['title'] })).toEqual({ publicIssues: [{ createdAt: 'a', title: 't' }], privateIssues: [{ createdAt: 'b' }] }); // prettier-ignore
+    expect(epicFields(epics([{ closedAt: 'c', title: 't' }], [{ closedAt: 'd' }]), { shared: ['closedAt'], publicOnly: ['title'] })).toEqual({ publicEpics: [{ closedAt: 'c', title: 't' }], privateEpics: [{ closedAt: 'd' }] }); // prettier-ignore
+  });
+
+  // The assertion above is the policy at runtime; these are the same policy stated as a type, so
+  // `pnpm compile:vue` is what fails when that half stops holding.
+  it('takes a public-only field on the public arm alone', () => {
+    // @ts-expect-error -- `title` is on the public merge request alone, so it is not a shared key
+    mergeRequestFields(timestamped, { shared: ['title'] });
+
+    // @ts-expect-error -- and a key the public record does not declare is on neither arm
+    mergeRequestFields(timestamped, { shared: ['createdAt'], publicOnly: ['nowhere'] });
   });
 });

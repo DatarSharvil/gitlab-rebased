@@ -14,17 +14,17 @@ import { epicFields, issueFields, itemised, mergeRequestFields, population } fro
 
 /** The timestamps a day's activity is weighed by, read by four of the islands. */
 export const activitySources = (data: PublishedData): ActivitySources => ({
-  authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, 'createdAt', 'mergedAt'),
-  reviewedMergeRequests: mergeRequestFields(data.reviewed_merge_requests, 'createdAt'),
-  issues: issueFields(data.issues, 'createdAt', 'closedAt'),
-  epics: epicFields(data.epics, 'createdAt', 'closedAt'),
+  authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, { shared: ['createdAt', 'mergedAt'] }),
+  reviewedMergeRequests: mergeRequestFields(data.reviewed_merge_requests, { shared: ['createdAt'] }),
+  issues: issueFields(data.issues, { shared: ['createdAt', 'closedAt'] }),
+  epics: epicFields(data.epics, { shared: ['createdAt', 'closedAt'] }),
 });
 
 /** Merge requests by the month they opened and merged in, issues and epics by the month they closed. */
 export const momentumSources = (data: PublishedData) => ({
-  authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, 'createdAt', 'mergedAt'),
-  issues: issueFields(data.issues, 'closedAt'),
-  epics: epicFields(data.epics, 'closedAt'),
+  authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, { shared: ['createdAt', 'mergedAt'] }),
+  issues: issueFields(data.issues, { shared: ['closedAt'] }),
+  epics: epicFields(data.epics, { shared: ['closedAt'] }),
 });
 
 /**
@@ -35,7 +35,7 @@ export const momentumSources = (data: PublishedData) => ({
 export const mergeSpeedSources = (
   data: PublishedData,
 ): { authoredMergeRequests: MergeRequestDurationSource; reviewsGiven: number } => ({
-  authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, 'createdAt', 'mergedAt'),
+  authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, { shared: ['createdAt', 'mergedAt'] }),
   reviewsGiven: population(data.reviewed_merge_requests).length,
 });
 

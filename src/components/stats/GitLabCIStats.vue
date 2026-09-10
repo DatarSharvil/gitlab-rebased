@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
-import { itemised, population } from '../../utils/population';
+import { ciTotals, type PipelineRecord, type ProjectPathRecord, projectFilterOptions } from '../../utils/ciStats';
+import { itemised, type MergeRequestBuckets, population } from '../../utils/population';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CountUp from '../countup/countup.vue';
 import UserTitle from '../UserTitle.vue';
 
+/** Every figure here is a pipeline aggregate, which a private record carries; the path is not. */
+type CIMergeRequests = MergeRequestBuckets<PipelineRecord & ProjectPathRecord, PipelineRecord>;
+
 const props = defineProps<{
-  assignedMRs: z.infer<typeof mergeRequestsSchema>;
-  authoredMRs: z.infer<typeof mergeRequestsSchema>;
-  reviewedMRs: z.infer<typeof mergeRequestsSchema>;
+  assignedMRs: CIMergeRequests;
+  authoredMRs: CIMergeRequests;
+  reviewedMRs: CIMergeRequests;
   currentUser: string;
   instanceUrl: string;
 }>();
@@ -27,22 +29,9 @@ const hasPrivateMRs = computed(
     props.reviewedMRs.privateMergeRequests.length > 0,
 );
 
-const projectOptions = computed(() => {
-  const options = new Set<string>();
-  options.add('all');
-
-  const addProjectsFromMRs = (mrs: z.infer<typeof mergeRequestsSchema>) => {
-    for (const mr of itemised(mrs)) {
-      options.add(mr.projectFullPath);
-    }
-  };
-
-  addProjectsFromMRs(props.assignedMRs);
-  addProjectsFromMRs(props.authoredMRs);
-  addProjectsFromMRs(props.reviewedMRs);
-
-  return Array.from(options).sort();
-});
+const projectOptions = computed(() =>
+  projectFilterOptions(itemised(props.assignedMRs), itemised(props.authoredMRs), itemised(props.reviewedMRs)),
+);
 
 const currentStats = computed(() => {
   const statsMap = {
@@ -65,86 +54,7 @@ const mergeRequests = computed(() => {
   return includePrivate.value ? population(stats) : itemised(stats);
 });
 
-const ciStats = computed(() => {
-  const mrs = mergeRequests.value;
-  const totalPipelines = mrs.reduce((acc, mr) => acc + mr.pipelineCount, 0);
-  const totalJobs = mrs.reduce((acc, mr) => acc + mr.jobCount, 0);
-  const totalPipelineDurationSeconds = mrs.reduce((acc, mr) => acc + mr.pipelineDuration, 0);
-  const totalJobDurationSeconds = mrs.reduce((acc, mr) => acc + mr.jobDuration, 0);
-
-  const jobStatusCounts = mrs.reduce(
-    (acc, mr) => {
-      for (const { status, count } of mr.jobStatusCounts) {
-        acc[status] = (acc[status] || 0) + count;
-      }
-      return acc;
-    },
-    {} as Record<string, number>,
-  );
-
-  const successRate = jobStatusCounts.success ? ((jobStatusCounts.success / totalJobs) * 100).toFixed(1) : '0';
-
-  // Estimate CO2 emissions using numbers from:
-  // 1. https://www.green-coding.io/case-studies/carbon-cost-of-testing-pipelines/
-  // 2. https://cloud.google.com/sustainability/region-carbon#data > us-east1
-  const totalComputeHours = totalJobDurationSeconds / 3600;
-  const estimatedKwhUsed = (totalComputeHours * 3.57) / 1000;
-  const estimatedCO2Kg = estimatedKwhUsed * 0.56;
-
-  function calculateSmartphoneCharges(kWh: number) {
-    // Constants
-    const kWhPerCharge = 0.019; // kWh per smartphone charge
-
-    // Calculate number of charges
-    const numberOfCharges = kWh / kWhPerCharge;
-
-    // Round to whole number since we can't partially charge a phone
-    return Math.floor(numberOfCharges);
-  }
-
-  function calculateCarKMDriven(kWh: number) {
-    // Constants from EPA document
-    // 3.93 x 10-4 metric tons CO2e/mile for gas vehicles
-    const CO2_PER_MILE = 0.000393;
-    // 3.94 × 10-4 metric tons CO2/kWh for electricity used
-    const CO2_PER_KWH = 0.000394;
-
-    // Calculate total CO2 from kWh
-    const totalCO2 = kWh * CO2_PER_KWH;
-
-    // Convert CO2 to equivalent miles driven
-    const milesDriven = totalCO2 / CO2_PER_MILE;
-
-    const milesToKm = milesDriven * 1.60934;
-
-    // round to second decimal
-    return milesToKm.toFixed(2);
-  }
-
-  function kwhToKgCO2(kWh: number) {
-    // taken from https://www.green-coding.io/case-studies/carbon-cost-of-testing-pipelines/
-    return (kWh * 442.1738473) / 1000;
-  }
-
-  const smartphoneCharges = calculateSmartphoneCharges(estimatedKwhUsed);
-  const carKm = calculateCarKMDriven(estimatedKwhUsed);
-  const kgCO2 = kwhToKgCO2(estimatedKwhUsed);
-
-  return {
-    totalPipelines,
-    totalJobs,
-    totalPipelineDurationSeconds,
-    totalJobDurationSeconds,
-    successRate,
-    jobStatusCounts,
-    estimatedCO2Kg,
-    averagePipelineDuration: totalPipelines ? totalPipelineDurationSeconds / totalPipelines : 0,
-    averageJobDuration: totalJobs ? totalJobDurationSeconds / totalJobs : 0,
-    smartphoneCharges,
-    carKm,
-    kgCO2,
-  };
-});
+const ciStats = computed(() => ciTotals(mergeRequests.value));
 
 const formatDuration = (seconds: number): string => {
   const hours = Math.floor(seconds / 3600);

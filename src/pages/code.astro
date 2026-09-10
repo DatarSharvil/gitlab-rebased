@@ -8,7 +8,7 @@ import NavBar from '../components/NavBar.astro';
 import GitLabCIStats from '../components/stats/GitLabCIStats.vue';
 import Layout from '../layouts/Layout.astro';
 import { readPublishedData } from '../node/published_data';
-import { codeTimelineSources, directorySources, fileTypeSources } from '../utils/codeSources';
+import { ciSources, codeTimelineSources, directorySources, fileTypeSources } from '../utils/codeSources';
 
 const published = await readPublishedData();
 const capabilities = published.run_capabilities;
@@ -18,14 +18,7 @@ const capabilities = published.run_capabilities;
 const fileTypes = fileTypeSources(published);
 const directories = directorySources(published);
 const timeline = codeTimelineSources(published);
-
-// `GitLabCIStats` reads pipeline figures off private merge requests too, so it is still handed the
-// three families whole. Narrowing it is #103.
-const {
-  assigned_merge_requests: assignedStats,
-  authored_merge_requests: authoredStats,
-  reviewed_merge_requests: reviewedStats,
-} = published;
+const ci = ciSources(published);
 ---
 
 <Layout>
@@ -56,9 +49,7 @@ const {
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <GitLabCIStats
           client:only="vue"
-          assignedMRs={assignedStats}
-          authoredMRs={authoredStats}
-          reviewedMRs={reviewedStats}
+          {...ci}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
         />
