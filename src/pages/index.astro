@@ -1,23 +1,17 @@
 ---
-import type { z } from 'zod';
-import authoredMergeRequests from '../../tmp/authored_merge_requests.json';
-import epics from '../../tmp/epics.json';
-import issues from '../../tmp/issues.json';
-import reviewedMergeRequests from '../../tmp/reviewed_merge_requests.json';
-import capabilities from '../../tmp/run_capabilities.json';
-import userInfo from '../../tmp/user_info.json';
 import NavBar from '../components/NavBar.astro';
 import GitLabRebasedStory from '../components/rebased/GitLabRebasedStory.vue';
 import Layout from '../layouts/Layout.astro';
-import type { epicsSchema } from '../node/epics/epics_etl';
-import type { issuesSchema } from '../node/issues/issue_etl';
-import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
-import type { userInfoSchema } from '../node/user_info/user_etl';
+import { readPublishedData } from '../node/published_data';
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type Issues = z.infer<typeof issuesSchema>;
-type Epics = z.infer<typeof epicsSchema>;
-type UserInfo = z.infer<typeof userInfoSchema>;
+const {
+  authored_merge_requests: authoredMergeRequests,
+  reviewed_merge_requests: reviewedMergeRequests,
+  issues,
+  epics,
+  run_capabilities: capabilities,
+  user_info: userInfo,
+} = await readPublishedData();
 ---
 
 <Layout>
@@ -27,12 +21,12 @@ type UserInfo = z.infer<typeof userInfoSchema>;
     <main class="pt-20">
       <GitLabRebasedStory
         client:only="vue"
-        authoredMergeRequests={authoredMergeRequests as unknown as MergeRequests}
-        reviewedMergeRequests={reviewedMergeRequests as unknown as MergeRequests}
-        issues={issues as unknown as Issues}
-        epics={epics as unknown as Epics}
+        authoredMergeRequests={authoredMergeRequests}
+        reviewedMergeRequests={reviewedMergeRequests}
+        issues={issues}
+        epics={epics}
         capabilities={capabilities}
-        userInfo={userInfo as unknown as UserInfo}
+        userInfo={userInfo}
         gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
       />
     </main>

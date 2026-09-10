@@ -6,23 +6,24 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
-import { mean, median, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
-import { population } from '../../utils/population';
+import {
+  type MergeRequestDurationSource,
+  mean,
+  median,
+  mergeRequestDurationsInHours,
+} from '../../utils/mergeRequestDurations';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
-
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 
 // `trigger: "axis"` hands the formatter one entry per series at the hovered index.
 type AxisTooltipParams = { name: string; value: number }[];
 type BarLabelParams = { value: number };
 
 const props = defineProps<{
-  authoredMergeRequests: MergeRequests;
-  reviewedMergeRequests: MergeRequests;
+  authoredMergeRequests: MergeRequestDurationSource;
+  /** A figure over every review given, private work included, counted before it reached this page. */
+  reviewsGiven: number;
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);
@@ -43,8 +44,6 @@ const mergeTimeStats = computed(() => {
     count: mergeTimes.length,
   };
 });
-
-const reviewsGiven = computed(() => population(props.reviewedMergeRequests).length);
 
 // Format hours into human readable
 const formatDuration = (hours: number) => {
@@ -239,7 +238,7 @@ onMounted(() => {
       </div>
       <div class="text-center p-3 rounded-lg bg-orange-50 dark:bg-orange-900/40">
         <div class="text-lg font-bold text-orange-600 dark:text-orange-400">
-          {{ reviewsGiven }}
+          {{ props.reviewsGiven }}
         </div>
         <div class="text-xs text-neutral-500 dark:text-neutral-400">reviews given</div>
       </div>

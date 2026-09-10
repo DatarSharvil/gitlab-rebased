@@ -6,22 +6,19 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, TreemapChart, TitleComponent, TooltipComponent]);
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-
 // `data` echoes back the series entry built below, which carries `lines`.
 type TreemapTooltipParams = { name: string; value: number; data: { lines: number } };
 
 const props = defineProps<{
-  authoredMergeRequests: MergeRequests;
+  // A language is content, so it is read off public merge requests: the page itemises them and
+  // there is no route from here to a private one.
+  publicAuthoredMergeRequests: { diffStats: { path: string; additions: number; deletions: number }[] }[];
   capabilities: RunCapabilities;
 }>();
 
@@ -132,8 +129,8 @@ const languageColors: Record<string, string> = {
 const languageData = computed(() => {
   const langCounts = new Map<string, { lines: number; files: number }>();
 
-  itemised(props.authoredMergeRequests).forEach((mr) => {
-    mr.diffStats.forEach((file: { path: string; additions: number; deletions: number }) => {
+  props.publicAuthoredMergeRequests.forEach((mr) => {
+    mr.diffStats.forEach((file) => {
       const parts = file.path.split('.');
       if (parts.length > 1) {
         const ext = parts[parts.length - 1].toLowerCase();

@@ -147,17 +147,29 @@ export const describePublishedDataFailures = (failures: PublishedDataFailure[]):
     `Re-run the CLI on this revision to regenerate ${PUBLISHED_DATA_DIR}/.`,
   ].join('\n');
 
-/** Every page imports from this directory by literal path, so the site can read no other. */
+/** The one directory the site reads, so a page cannot be pointed at another. */
 export const PUBLISHED_DATA_DIR = 'tmp';
+
+/**
+ * The published data every page renders from, typed by the schemas that parsed it. A page cannot
+ * report a failure — its frontmatter runs inside the build the gate exists to stop — so this
+ * throws the gate's diagnostic rather than handing back a half-checked set.
+ */
+export const readPublishedData = async (outputPath: string = PUBLISHED_DATA_DIR): Promise<PublishedData> => {
+  const parse = await checkPublishedData(outputPath);
+  if (!parse.success) {
+    throw new Error(describePublishedDataFailures(parse.failures));
+  }
+  return parse.data;
+};
 
 export const publishedDataGate = (outputPath: string = PUBLISHED_DATA_DIR) => ({
   name: 'published-data',
   hooks: {
+    // Ahead of the first page, so unparseable data is one message naming every bad file rather
+    // than whichever page happened to render first.
     'astro:build:start': async (): Promise<void> => {
-      const parse = await checkPublishedData(outputPath);
-      if (!parse.success) {
-        throw new Error(describePublishedDataFailures(parse.failures));
-      }
+      await readPublishedData(outputPath);
     },
   },
 });

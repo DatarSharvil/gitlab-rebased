@@ -1,10 +1,9 @@
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
-import { population } from './population';
+import { type MergeRequestBuckets, population } from './population';
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
+/** The two timestamps a duration is the difference of, which is every field this reads. */
+export type MergeRequestDurationSource = MergeRequestBuckets<{ createdAt: string; mergedAt?: string | null }>;
 
-export const mergeRequestDurationsInHours = (mergeRequests: MergeRequests): number[] => {
+export const mergeRequestDurationsInHours = (mergeRequests: MergeRequestDurationSource): number[] => {
   const durations: number[] = [];
 
   for (const mr of population(mergeRequests)) {

@@ -1,23 +1,9 @@
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
-import type { z } from 'zod';
-import type { epicsSchema } from '../../node/epics/epics_etl';
-import type { issuesSchema } from '../../node/issues/issue_etl';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
-import { activityDays, daysInYear } from '../../utils/activityDays';
+import { type ActivitySources, activityDays, daysInYear } from '../../utils/activityDays';
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type Issues = z.infer<typeof issuesSchema>;
-type Epics = z.infer<typeof epicsSchema>;
-
-const props = defineProps<{
-  authoredMergeRequests: MergeRequests;
-  reviewedMergeRequests: MergeRequests;
-  issues: Issues;
-  epics?: Epics;
-  gitlabYear: string;
-}>();
+const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
 const containerRef = ref<HTMLElement | null>(null);
 const animatedStreak = ref(0);

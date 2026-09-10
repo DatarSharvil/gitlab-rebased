@@ -1,18 +1,15 @@
-import type { z } from 'zod';
-import type { epicsSchema } from '../node/epics/epics_etl';
-import type { issuesSchema } from '../node/issues/issue_etl';
-import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
-import { population } from './population';
+import { type EpicBuckets, type IssueBuckets, type MergeRequestBuckets, population } from './population';
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type Issues = z.infer<typeof issuesSchema>;
-type Epics = z.infer<typeof epicsSchema>;
-
+/**
+ * The timestamps activity is weighed by, and no other field. Stated as what this reads rather than
+ * as the published schemas, so a whole bucket satisfies it and a projection down to these fields
+ * satisfies it too — which is what lets a page hand an island the fields it reads and no more.
+ */
 export interface ActivitySources {
-  authoredMergeRequests: MergeRequests;
-  reviewedMergeRequests: MergeRequests;
-  issues: Issues;
-  epics?: Epics;
+  authoredMergeRequests: MergeRequestBuckets<{ createdAt: string; mergedAt?: string | null }>;
+  reviewedMergeRequests: MergeRequestBuckets<{ createdAt: string }>;
+  issues: IssueBuckets<{ createdAt: string; closedAt: string | null }>;
+  epics?: EpicBuckets<{ createdAt: string; closedAt: string | null }>;
 }
 
 const WEIGHT = {

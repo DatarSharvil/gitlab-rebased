@@ -6,28 +6,16 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { epicsSchema } from '../../node/epics/epics_etl';
-import type { issuesSchema } from '../../node/issues/issue_etl';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
+import type { ActivitySources } from '../../utils/activityDays';
 import { population } from '../../utils/population';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent]);
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type Issues = z.infer<typeof issuesSchema>;
-type Epics = z.infer<typeof epicsSchema>;
-
 // `trigger: "axis"` hands the formatter one entry per series at the hovered index.
 type AxisTooltipParams = { dataIndex: number; value: number }[];
 
-const props = defineProps<{
-  authoredMergeRequests: MergeRequests;
-  reviewedMergeRequests: MergeRequests;
-  issues: Issues;
-  epics?: Epics;
-}>();
+const props = defineProps<ActivitySources>();
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();

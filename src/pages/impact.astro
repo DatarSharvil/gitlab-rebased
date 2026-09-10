@@ -1,13 +1,10 @@
 ---
-import type { z } from 'zod';
-import networkGraphData from '../../tmp/network_graph.json';
-import capabilities from '../../tmp/run_capabilities.json';
 import GitLabNetworkGraphFilters from '../components/graphs/network/GitLabNetworkGraphFilters.vue';
 import NavBar from '../components/NavBar.astro';
 import Layout from '../layouts/Layout.astro';
-import type { networkGraphInputSchema } from '../shared/GitLabNetworkSchema';
+import { readPublishedData } from '../node/published_data';
 
-type NetworkGraphData = z.infer<typeof networkGraphInputSchema>;
+const { network_graph: networkGraph, run_capabilities: capabilities } = await readPublishedData();
 ---
 
 <Layout>
@@ -17,10 +14,10 @@ type NetworkGraphData = z.infer<typeof networkGraphInputSchema>;
       <div class="w-full h-[calc(100vh-8rem)] flex items-center justify-center">
         <GitLabNetworkGraphFilters
           client:only="vue"
-          mergeRequests={(networkGraphData as NetworkGraphData).mergeRequests}
-          epics={(networkGraphData as NetworkGraphData).epics}
+          mergeRequests={networkGraph.mergeRequests}
+          epics={networkGraph.epics}
           capabilities={capabilities}
-          issues={(networkGraphData as NetworkGraphData).issues}
+          issues={networkGraph.issues}
           gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
         />
       </div>
