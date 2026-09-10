@@ -7,6 +7,7 @@
 # Everything below decides what is safe to publish. A mistake here does not
 # surface as a visible bug -- it silently publishes private data to a public
 # site. Changes want a deliberate review, not a rubber stamp.
+/src/node/capabilities/
 /src/node/issues/
 /src/node/merge_request/
 /src/node/epics/

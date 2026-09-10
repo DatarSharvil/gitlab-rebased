@@ -115,10 +115,10 @@ The pipeline runs these same commands, so a failure locally is a failure in CI.
 
 ## Working on data handling
 
-Most of this codebase decides what is safe to publish. If your change touches
-`src/node/**/*_etl.ts`, `src/node/privacy.ts`, the visibility clients in
-`src/node/projects/` or `src/node/groups/`, or anything that writes to `tmp/*.json`,
-read this first.
+Most of this codebase decides what is safe to publish. If your change touches a path
+under `[Data handling]` in [CODEOWNERS](CODEOWNERS), writes anything into `tmp/`, or
+renders what one of them produces, read this first. That section is the list, and a new
+processor belongs in it.
 
 The core invariant:
 
