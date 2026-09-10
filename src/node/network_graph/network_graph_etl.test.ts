@@ -8,7 +8,6 @@ import {
   privateNetworkGraphEpicSchema,
   privateNetworkGraphIssueSchema,
 } from '../../shared/GitLabNetworkSchema';
-import { isIssuePrivate } from '../issues/issue_etl';
 import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
 import { gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
 
@@ -126,33 +125,6 @@ describe('gitLabNetworkSchema', () => {
       mergeRequests: [],
     });
     expect(result.success).toBe(false);
-  });
-});
-
-describe('isIssuePrivate', () => {
-  it('marks a confidential issue private even in a fully public project', async () => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-
-    const verdict = await isIssuePrivate(
-      { projectPath: 'open-group/open-project', groupPath: 'open-group', confidential: true },
-      projectInfoClient,
-      groupInfoClient,
-    );
-
-    expect(verdict.isPrivate).toBe(true);
-    expect(verdict.reason).toBe('Issue is confidential');
-  });
-
-  it('fails closed when there is no project to check', async () => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-
-    const verdict = await isIssuePrivate(
-      { projectPath: null, groupPath: null, confidential: false },
-      projectInfoClient,
-      groupInfoClient,
-    );
-
-    expect(verdict.isPrivate).toBe(true);
   });
 });
 

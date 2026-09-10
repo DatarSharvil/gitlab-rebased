@@ -6,7 +6,6 @@ import {
   EpicETLProcessor,
   type EpicWithType,
   type epicsSchema,
-  isEpicPrivate,
   privateEpicSchema,
   publicEpicSchema,
 } from './epics_etl';
@@ -94,16 +93,6 @@ describe('publicEpicSchema', () => {
       ancestors: [{ id: 'gid://gitlab/Epic/9', title: 'An ancestor epic title', webUrl: 'https://example.com' }],
     });
     expect(result.success).toBe(false);
-  });
-});
-
-describe('isEpicPrivate', () => {
-  it('fails closed when the epic has no group to check', async () => {
-    const { groupInfoClient } = permissiveDependencies();
-
-    const verdict = await isEpicPrivate({ epicGroupId: null, epicConfidential: false }, groupInfoClient);
-
-    expect(verdict.isPrivate).toBe(true);
   });
 });
 

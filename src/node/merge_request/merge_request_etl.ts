@@ -3,8 +3,7 @@ import type { RunCapabilities } from '../../shared/capabilities';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import { responseStatus } from '../client';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
-import type { GroupInfoClient } from '../groups/group_info_client';
-import type { ProjectInfoClient } from '../projects/project_info_client';
+import { MERGE_REQUEST } from '../privacy';
 import { PRIVATE_MILESTONE } from '../redaction';
 import type {
   AdditionalMRInfo,
@@ -355,7 +354,11 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
     for (const mr of combinedMergeRequests) {
       const mrStats = getMergeRequestStatistics(mr);
-      const { isPrivate, reason } = await this.#isMRPrivate(mr);
+      const { isPrivate, reason } = await this.verdict(MERGE_REQUEST, {
+        confidential: false,
+        projectPath: mr.project.fullPath,
+        groupRef: mr.project.group?.fullPath,
+      });
       const sharedProperties = {
         createdAt: mr.createdAt,
         mergedAt: mr.mergedAt,
@@ -365,8 +368,8 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
       const additionalMRInfo = data.additionalInfo.get(`${mr.project.fullPath}:${mr.iid}`);
 
-      // isMergeRequestPrivate already fails closed; the redundant test narrows visibility to the
-      // literal the public schema declares, so a disagreement redacts rather than ending the run.
+      // The verdict already fails closed; the redundant test narrows visibility to the literal the
+      // public schema declares, so a disagreement redacts rather than ending the run.
       if (isPrivate || mr.project.visibility !== 'public') {
         this.logger.safe(
           `Marking MR ${mr.project.fullPath}!${mr.iid} as private: ${isPrivate ? reason : 'raw visibility facts'}`,
@@ -407,45 +410,4 @@ export class MergeRequestETLProcessor extends ETLProcessor<
       privateMergeRequests: privateMergeRequests,
     };
   }
-
-  async #isMRPrivate(mr: MergeRequest): Promise<{ isPrivate: boolean; reason: string }> {
-    return isMergeRequestPrivate(
-      {
-        projectFullPath: mr.project.fullPath,
-        groupFullPath: mr.project.group?.fullPath,
-      },
-      this.projectInfoClient,
-      this.groupInfoClient,
-    );
-  }
 }
-
-/**
- * Reusable method for both the ETL and the network graph.
- * TODO: Move to a shared location.
- */
-export const isMergeRequestPrivate = async (
-  mr: {
-    projectFullPath?: string | null;
-    groupFullPath?: string | null;
-  },
-  projectInfoClient: ProjectInfoClient,
-  groupInfoClient: GroupInfoClient,
-) => {
-  if (!mr.projectFullPath) return { isPrivate: true, reason: 'No project' };
-  const projectInfo = await projectInfoClient.projectPublicSettings(mr.projectFullPath, 'fullPath');
-  let groupVisibilitySettings: { isVisible: boolean; reason: string } | undefined;
-  if (mr.groupFullPath) {
-    groupVisibilitySettings = await groupInfoClient.isGroupVisible(mr.groupFullPath, 'fullPath');
-  }
-  if (!projectInfo.mrsPublic) {
-    return { isPrivate: true, reason: 'MRs are not public' };
-  }
-  if (!projectInfo.projectPublic) {
-    return { isPrivate: true, reason: 'Project is not public' };
-  }
-  if (groupVisibilitySettings && !groupVisibilitySettings.isVisible) {
-    return { isPrivate: true, reason: groupVisibilitySettings.reason };
-  }
-  return { isPrivate: false, reason: 'MR is public' };
-};

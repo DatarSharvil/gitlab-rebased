@@ -1,0 +1,96 @@
+import type { GroupInfoClient } from './groups/group_info_client';
+import type { ProjectInfoClient } from './projects/project_info_client';
+
+/** A computed privacy classification, and the one fact that settled it. Only a log line reads the reason. */
+export interface Verdict {
+  isPrivate: boolean;
+  reason: string;
+}
+
+/** One of the three kinds of record a run classifies, and what the checks below need to know of it. */
+export interface RecordKind {
+  /** What a reason calls a record of this kind. */
+  noun: 'Issue' | 'MR' | 'Epic';
+  /**
+   * The project setting that has to be on beyond the project being public at all, and the reason
+   * to give when it is off. An epic hangs off a group rather than a project, so it has none.
+   */
+  hostProject?: {
+    setting: 'issuesPublic' | 'mrsPublic';
+    reasonWhenOff: string;
+  };
+  /** How this kind refers to its group: an epic names one by gid, a project names its own by full path. */
+  groupAddressedBy: 'fullPath' | 'gid';
+}
+
+/** What one record contributes to its own verdict. Everything else comes from the two clients. */
+export interface RecordFacts {
+  /**
+   * Flagged confidential on the record itself. Required because a caller that forgot it would
+   * publish the record; a merge request, which the API gives no such flag, answers a flat `false`.
+   */
+  confidential: boolean;
+  projectPath?: string | null;
+  groupRef?: string | null;
+}
+
+export const ISSUE: RecordKind = {
+  noun: 'Issue',
+  hostProject: { setting: 'issuesPublic', reasonWhenOff: 'Issues are not public' },
+  groupAddressedBy: 'fullPath',
+};
+
+export const MERGE_REQUEST: RecordKind = {
+  noun: 'MR',
+  hostProject: { setting: 'mrsPublic', reasonWhenOff: 'MRs are not public' },
+  groupAddressedBy: 'fullPath',
+};
+
+export const EPIC: RecordKind = {
+  noun: 'Epic',
+  groupAddressedBy: 'gid',
+};
+
+/**
+ * The verdict on one record. The order is what this module owns: each check answers from the
+ * cheapest fact that can settle it, so a kind never redacts for a reason its siblings would have
+ * reported differently, and a record already redacted costs no further round trip.
+ */
+export const classify = async (
+  kind: RecordKind,
+  facts: RecordFacts,
+  projectInfoClient: ProjectInfoClient,
+  groupInfoClient: GroupInfoClient,
+): Promise<Verdict> => {
+  if (facts.confidential) {
+    return { isPrivate: true, reason: `${kind.noun} is confidential` };
+  }
+
+  if (kind.hostProject) {
+    if (!facts.projectPath) {
+      return { isPrivate: true, reason: 'No project' };
+    }
+    const project = await projectInfoClient.projectPublicSettings(facts.projectPath, 'fullPath');
+    // A project the run cannot prove public answers with every setting off, so this comes first:
+    // it is the fact that explains the other two rather than a second way of stating them.
+    if (!project.projectPublic) {
+      return { isPrivate: true, reason: 'Project is not public' };
+    }
+    if (!project[kind.hostProject.setting]) {
+      return { isPrivate: true, reason: kind.hostProject.reasonWhenOff };
+    }
+  } else if (!facts.groupRef) {
+    // A kind with no project hangs off its group, so a missing one is what a missing project is
+    // for the other two. A project need not be in a group at all.
+    return { isPrivate: true, reason: 'No group' };
+  }
+
+  if (facts.groupRef) {
+    const group = await groupInfoClient.isGroupVisible(facts.groupRef, kind.groupAddressedBy);
+    if (!group.isVisible) {
+      return { isPrivate: true, reason: group.reason };
+    }
+  }
+
+  return { isPrivate: false, reason: `${kind.noun} is public` };
+};

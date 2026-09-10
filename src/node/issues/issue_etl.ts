@@ -2,9 +2,8 @@ import { z } from 'zod';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import type { RunCapabilities } from '../capabilities/capabilities_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
-import type { GroupInfoClient } from '../groups/group_info_client';
 import { loggableRef } from '../logger';
-import type { ProjectInfoClient } from '../projects/project_info_client';
+import { ISSUE } from '../privacy';
 import { PRIVATE_MILESTONE } from '../redaction';
 import { singleFlight } from '../single_flight';
 import {
@@ -211,7 +210,11 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 
     for (const issue of uniqueIssuesWithTypes) {
       const project = issue.project;
-      const { isPrivate, reason } = await this.#isIssuePrivate(issue);
+      const { isPrivate, reason } = await this.verdict(ISSUE, {
+        confidential: issue.confidential,
+        projectPath: project?.fullPath,
+        groupRef: project?.group?.fullPath,
+      });
       const issueStats = getIssueStatistics(issue);
 
       const sharedProperties = {
@@ -236,7 +239,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
           milestone: issue.milestone ? PRIVATE_MILESTONE : null,
         } satisfies z.infer<typeof privateIssueSchema>);
 
-      // `isIssuePrivate` already fails closed on a missing project; the redundant test narrows it below.
+      // The verdict already fails closed on a missing project; the redundant test narrows it below.
       if (isPrivate || !project) {
         this.logger.safe(`Marking issue ${loggableRef(project?.fullPath)} ${issue.id} as private: ${reason}`);
         redact();
@@ -275,51 +278,4 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
       privateIssues,
     };
   }
-
-  async #isIssuePrivate(issue: Issue & { project?: Project }): Promise<{ isPrivate: boolean; reason: string }> {
-    return isIssuePrivate(
-      {
-        projectPath: issue.project?.fullPath,
-        groupPath: issue.project?.group?.fullPath,
-        confidential: issue.confidential,
-      },
-      this.projectInfoClient,
-      this.groupInfoClient,
-    );
-  }
 }
-
-/**
- * Check if an issue is private based on its project and group settings.
- * Reusable method for both the ETL and the network graph.
- * TODO: Move to a shared location.
- */
-export const isIssuePrivate = async (
-  issueData: {
-    projectPath?: string | null;
-    groupPath?: string | null;
-    confidential: boolean;
-  },
-  projectInfoClient: ProjectInfoClient,
-  groupInfoClient: GroupInfoClient,
-) => {
-  if (!issueData.projectPath) return { isPrivate: true, reason: 'No project' };
-  const projectInfo = await projectInfoClient.projectPublicSettings(issueData.projectPath, 'fullPath');
-  if (issueData.confidential) {
-    return { isPrivate: true, reason: 'Issue is confidential' };
-  }
-  if (!projectInfo.projectPublic) {
-    return { isPrivate: true, reason: 'Project is not public' };
-  }
-  if (!projectInfo.issuesPublic) {
-    return { isPrivate: true, reason: 'Issues are not public' };
-  }
-  let groupVisibilitySettings: { isVisible: boolean; reason: string } | undefined;
-  if (issueData.groupPath) {
-    groupVisibilitySettings = await groupInfoClient.isGroupVisible(issueData.groupPath, 'fullPath');
-  }
-  if (groupVisibilitySettings && !groupVisibilitySettings.isVisible) {
-    return { isPrivate: true, reason: groupVisibilitySettings.reason };
-  }
-  return { isPrivate: false, reason: 'Issue is public' };
-};
