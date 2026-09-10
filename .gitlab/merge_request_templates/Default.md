@@ -12,10 +12,9 @@
 ## Data handling
 
 <!--
-Delete this section only if the diff touches none of src/node/issues/,
-src/node/merge_request/, src/node/epics/, src/node/network_graph/, src/node/user_info/,
-src/node/projects/, src/node/groups/, src/node/etl_processor.ts, and renders nothing
-they produce.
+Delete this section only if the diff touches none of the paths under [Data handling]
+in CODEOWNERS, and renders nothing they produce:
+https://gitlab.com/gitlab-org/gitlab-rebased/-/blob/main/CODEOWNERS
 -->
 
 > Nothing the user cannot already see publicly may appear in the published output.
