@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { createPinia } from 'pinia';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { calculateReviewTimeStats } from '../../utils/reviewTimeStats';
 import CapabilityNotice from '../CapabilityNotice.vue';
+import { useIsMobile } from '../composables/useIsMobile';
 import CountUp from '../countup/countup.vue';
 import MergeRequestList from '../MergeRequestList.vue';
-import { useDarkModeStore } from '../stores/darkMode';
 import UserTitle from '../UserTitle.vue';
 
 const props = defineProps<{
@@ -28,29 +27,12 @@ const includePrivate = ref(false);
 const timeMetric = ref<'median' | 'average'>('median');
 const filterType = ref<'month' | 'milestone'>('month');
 const selectedFilter = ref<string>('');
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
 const isMRItemOpen = ref<boolean>(false);
-const isMobile = ref(window.innerWidth < 640);
+const isMobile = useIsMobile();
 
 const handleMRItemOpen = (open: boolean) => {
   isMRItemOpen.value = open;
 };
-
-onMounted(() => {
-  darkModeStore.init();
-
-  const handleResize = () => {
-    isMobile.value = window.innerWidth < 640;
-  };
-
-  window.addEventListener('resize', handleResize);
-  handleResize();
-
-  onUnmounted(() => {
-    window.removeEventListener('resize', handleResize);
-  });
-});
 
 const hasPrivateMRs = computed(() => {
   return (

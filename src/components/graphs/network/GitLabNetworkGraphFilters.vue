@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { RunCapabilities } from '../../../shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '../../../shared/GitLabNetworkSchema';
+import { useDarkMode } from '../../composables/useDarkMode';
+import { useOpenOnWide } from '../../composables/useOpenOnWide';
 import ImpactTitle from '../../ImpactTitle.vue';
-import { useDarkModeStore } from '../../stores/darkMode';
 import TopLevelFilters, { type UpdateFiltersEvent } from './filters/TopLevelFilters.vue';
 import GLNG from './GitLabNetworkGraph.vue';
 import GLNGLegend from './GitLabNetworkGraphLegend.vue';
@@ -24,23 +24,8 @@ const props = defineProps<Props>();
 const GitLabNetworkGraph = GLNG;
 const GitLabNetworkGraphLegend = GLNGLegend;
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-
-  const handleResize = () => {
-    isMobile.value = window.innerWidth < 640;
-    if (!isMobile.value) {
-      isFiltersVisible.value = true;
-    } else {
-      isFiltersVisible.value = false;
-    }
-  };
-
-  window.addEventListener('resize', handleResize);
-  handleResize();
-});
+const isDark = useDarkMode();
+const isFiltersVisible = useOpenOnWide();
 
 const selectedMrTypes = ref<string[]>(['Authored']);
 const showUserCreatedEpics = ref(false);
@@ -50,9 +35,6 @@ const selectedIssues = ref<string[]>([]);
 const selectedMrs = ref<string[]>([]);
 const selectedProjects = ref<string[]>([]);
 
-const isFiltersVisible = ref(false);
-const isMobile = ref(window.innerWidth < 640);
-
 const initialGraphData = Graph.computeGraphData({
   epics: props.epics,
   issues: props.issues,
@@ -60,7 +42,7 @@ const initialGraphData = Graph.computeGraphData({
 });
 
 // This hash allows us to re-render the graph when the filters change
-let hash = `${darkModeStore.isDark ? 'dark' : 'light'}-${crypto.randomUUID()}`;
+let hash = `${isDark.value ? 'dark' : 'light'}-${crypto.randomUUID()}`;
 
 const computedGraphData = computed(() => {
   hash = crypto.randomUUID();
@@ -107,7 +89,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
     <GitLabNetworkGraph
       :key="hash"
       :computed-graph-data="computedGraphData"
-      :is-dark="darkModeStore.isDark"
+      :is-dark="isDark"
       @graph-ready="onGraphReady"
     />
     <GitLabNetworkGraphLegend

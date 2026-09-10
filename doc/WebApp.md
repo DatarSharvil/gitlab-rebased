@@ -17,7 +17,7 @@ src/
 ├── components/           # UI Components
 │   ├── graphs/          # Data visualization components
 │   ├── stats/           # Statistical display components
-│   ├── stores/          # State management, only used for dark mode right now
+│   ├── composables/     # Page-wide state: the dark-mode and mobile-breakpoint sources
 │   └── countup/         # counter
 ├── pages/               # Astro page routes
 ├── layouts/             # Page layouts

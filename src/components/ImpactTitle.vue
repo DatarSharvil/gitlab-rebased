@@ -1,30 +1,16 @@
 <script setup lang="ts">
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import type { RunCapabilities } from '../shared/capabilities';
-import { useDarkModeStore } from './stores/darkMode';
+import { useDarkMode } from './composables/useDarkMode';
+import { useIsMobile } from './composables/useIsMobile';
 
 const isVisible = ref(true);
-const isMobile = ref(false);
+const isMobile = useIsMobile();
+const isDark = useDarkMode();
 
 const toggleVisibility = () => {
   isVisible.value = !isVisible.value;
 };
-
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-
-  const handleResize = () => {
-    isMobile.value = window.innerWidth < 640;
-  };
-
-  window.addEventListener('resize', handleResize);
-  handleResize();
-});
-
-const isDark = computed(() => darkModeStore.isDark);
 
 const props = defineProps<{
   year: string;

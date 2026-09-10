@@ -10,8 +10,7 @@ import {
 } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { epicsSchema, publicEpicSchema } from '../../node/epics/epics_etl';
@@ -19,16 +18,12 @@ import type { issuesSchema, publicIssueSchema } from '../../node/issues/issue_et
 import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
+import { useDarkMode } from '../composables/useDarkMode';
 import IssueList from '../IssueList.vue';
-import { useDarkModeStore } from '../stores/darkMode';
 
 use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-});
+const isDark = useDarkMode();
 
 type Issues = z.infer<typeof issuesSchema>;
 type Epics = z.infer<typeof epicsSchema>;
@@ -241,7 +236,7 @@ const itemsWithoutMilestone = computed(() => {
   };
 });
 
-const foreColor = computed(() => (darkModeStore.isDark ? '#e5e7eb' : '#1f2937'));
+const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
 
 // Keyed by name, not position: the assigned series is dropped when the run could not collect it,
 // and a colour taken by index would then hand its blue to the authored one.
@@ -268,9 +263,9 @@ const baseChartOption = computed<EChartsOption>(() => ({
   dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
   tooltip: {
     trigger: 'axis',
-    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
     borderColor: 'transparent',
-    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
     formatter: (params) =>
       axisTooltip(asAxisRows(params), (value) =>
         metricMode.value === 'count' ? Number(value).toFixed(0) : `${Number(value).toLocaleString()} comments`,

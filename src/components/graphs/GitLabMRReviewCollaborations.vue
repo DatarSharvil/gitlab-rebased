@@ -4,25 +4,20 @@ import { BarChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { useDarkMode } from '../composables/useDarkMode';
 import MergeRequestList from '../MergeRequestList.vue';
-import { useDarkModeStore } from '../stores/darkMode';
 import { html } from '../tooltip';
 import UserTitle from '../UserTitle.vue';
 import { pluralize } from '../utils';
 
 use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-});
+const isDark = useDarkMode();
 
 interface Props {
   currentUser: string;
@@ -142,7 +137,7 @@ const selectProject = ({ dataIndex }: { dataIndex?: number }) => {
   selectedProject.value = selectedProject.value === projectName ? null : projectName;
 };
 
-const labelColor = computed(() => (darkModeStore.isDark ? '#94a3b8' : '#475569'));
+const labelColor = computed(() => (isDark.value ? '#94a3b8' : '#475569'));
 
 const chartOption = computed<EChartsOption>(() => ({
   color: ['#22c55e', '#eab308', '#ec4899', '#8b5cf6', '#f97316', '#06b6d4', '#ef4444', '#14b8a6', '#d946ef', '#f43f5e'],
@@ -154,9 +149,9 @@ const chartOption = computed<EChartsOption>(() => ({
   },
   tooltip: {
     trigger: 'item',
-    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
     borderColor: 'transparent',
-    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
     formatter: (params) => {
       const { name, seriesName, value } = Array.isArray(params) ? params[0] : params;
       return html`${name ?? ''}<br />${seriesName ?? ''}: ${Math.round(Number(value))} MRs`;

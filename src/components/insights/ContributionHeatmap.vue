@@ -9,6 +9,7 @@ import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { activityDays } from '../../utils/activityDays';
+import { useDarkMode } from '../composables/useDarkMode';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type Issues = z.infer<typeof issuesSchema>;
@@ -25,7 +26,7 @@ const props = defineProps<{
 
 const containerRef = ref<HTMLElement | null>(null);
 const isVisible = ref(false);
-const isDark = ref(false);
+const isDark = useDarkMode();
 
 // Aggregate all contributions by date
 const contributionData = computed(() =>
@@ -52,15 +53,6 @@ const colorRange = computed(() => {
 });
 
 onMounted(() => {
-  // Check for dark mode
-  isDark.value = document.documentElement.classList.contains('dark');
-
-  // Watch for dark mode changes
-  const observer = new MutationObserver(() => {
-    isDark.value = document.documentElement.classList.contains('dark');
-  });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-
   if (containerRef.value) {
     gsap.fromTo(containerRef.value, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' });
   }

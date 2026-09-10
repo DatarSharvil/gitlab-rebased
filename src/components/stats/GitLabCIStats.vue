@@ -1,18 +1,10 @@
 <script setup lang="ts">
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CountUp from '../countup/countup.vue';
-import { useDarkModeStore } from '../stores/darkMode';
 import UserTitle from '../UserTitle.vue';
-
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-});
 
 const props = defineProps<{
   assignedMRs: z.infer<typeof mergeRequestsSchema>;

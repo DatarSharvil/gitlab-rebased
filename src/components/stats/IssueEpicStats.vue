@@ -1,20 +1,12 @@
 <script setup lang="ts">
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import type { z } from 'zod';
 import type { epicsSchema } from '../../node/epics/epics_etl';
 import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import CountUp from '../countup/countup.vue';
-import { useDarkModeStore } from '../stores/darkMode';
 import UserTitle from '../UserTitle.vue';
-
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-});
 
 type IssueType = 'assigned' | 'authored';
 type ItemType = 'Assigned' | 'Authored';

@@ -4,23 +4,18 @@ import { HeatmapChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { createPinia } from 'pinia';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
-import { useDarkModeStore } from '../stores/darkMode';
+import { useDarkMode } from '../composables/useDarkMode';
 import { html } from '../tooltip';
 import UserAvatar from '../UserAvatar.vue';
 import UserProfileTooltip from '../UserProfileTooltip.vue';
 
 use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-});
+const isDark = useDarkMode();
 
 interface Props {
   currentUser: string;
@@ -122,13 +117,13 @@ const heatmapData = computed(() =>
       value: [projectIndex, userIndex, userStars.has(project) ? 1 : 0] as [number, number, number],
       // The visual map owns the fill, so the current-user row is marked by a border here.
       ...(userIndex === currentUserIndex.value
-        ? { itemStyle: { borderColor: darkModeStore.isDark ? '#3b82f6' : '#60a5fa', borderWidth: 2 } }
+        ? { itemStyle: { borderColor: isDark.value ? '#3b82f6' : '#60a5fa', borderWidth: 2 } }
         : {}),
     }));
   }),
 );
 
-const labelColor = computed(() => (darkModeStore.isDark ? '#94a3b8' : '#475569'));
+const labelColor = computed(() => (isDark.value ? '#94a3b8' : '#475569'));
 
 const chartOption = computed<EChartsOption>(() => ({
   title: {
@@ -138,9 +133,9 @@ const chartOption = computed<EChartsOption>(() => ({
   },
   tooltip: {
     position: 'top',
-    backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
     borderColor: 'transparent',
-    textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
     formatter: (params) => {
       const { value } = Array.isArray(params) ? params[0] : params;
       const [project, user, starred] = value as [number, number, number];
@@ -157,7 +152,7 @@ const chartOption = computed<EChartsOption>(() => ({
     bottom: 0,
     textStyle: { color: labelColor.value },
     pieces: [
-      { value: 0, label: 'Not starred', color: darkModeStore.isDark ? '#1e293b' : '#f1f5f9' },
+      { value: 0, label: 'Not starred', color: isDark.value ? '#1e293b' : '#f1f5f9' },
       { value: 1, label: 'Starred', color: '#3b82f6' },
     ],
   },
@@ -175,7 +170,7 @@ const chartOption = computed<EChartsOption>(() => ({
       formatter: (username?: string | number) =>
         username === props.currentUser ? `👤 ${username}` : String(username ?? ''),
       color: (username?: string | number) =>
-        username === props.currentUser ? (darkModeStore.isDark ? '#60a5fa' : '#2563eb') : labelColor.value,
+        username === props.currentUser ? (isDark.value ? '#60a5fa' : '#2563eb') : labelColor.value,
     },
     splitArea: { show: false },
   },

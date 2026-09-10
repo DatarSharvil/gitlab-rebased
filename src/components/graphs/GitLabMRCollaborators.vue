@@ -4,38 +4,24 @@ import { BarChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { createPinia } from 'pinia';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { asAxisRows } from '../charts';
+import { useDarkMode } from '../composables/useDarkMode';
+import { useIsMobile } from '../composables/useIsMobile';
 import MergeRequestList from '../MergeRequestList.vue';
-import { useDarkModeStore } from '../stores/darkMode';
 import { html } from '../tooltip';
 import UserAvatar from '../UserAvatar.vue';
 import UserTitle from '../UserTitle.vue';
 
 use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
-const pinia = createPinia();
-const darkModeStore = useDarkModeStore(pinia);
-onMounted(() => {
-  darkModeStore.init();
-
-  const handleResize = () => {
-    isMobile.value = window.innerWidth < 640;
-  };
-
-  window.addEventListener('resize', handleResize);
-  handleResize();
-
-  onUnmounted(() => {
-    window.removeEventListener('resize', handleResize);
-  });
-});
+const isDark = useDarkMode();
+const isMobile = useIsMobile();
 
 interface Props {
   currentUser: string;
@@ -55,7 +41,6 @@ type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeReques
 const selectedType = ref<MRType>('authored');
 const showDataLabels = ref(false);
 const includeGitLabBot = ref(false);
-const isMobile = ref(window.innerWidth < 640);
 
 const isGitLabBot = (username: string) => {
   return username === 'gitlab-bot';
@@ -198,7 +183,7 @@ const totalCollaborators = computed(() => {
 });
 
 // Bar chart options
-const labelColor = computed(() => (darkModeStore.isDark ? '#94a3b8' : '#475569'));
+const labelColor = computed(() => (isDark.value ? '#94a3b8' : '#475569'));
 
 const barChartOption = computed<EChartsOption>(() => {
   const commitAxis = {
@@ -233,9 +218,9 @@ const barChartOption = computed<EChartsOption>(() => {
     tooltip: {
       trigger: 'axis',
       axisPointer: { type: 'shadow' },
-      backgroundColor: darkModeStore.isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
+      backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
       borderColor: 'transparent',
-      textStyle: { color: darkModeStore.isDark ? '#e5e5e5' : '#1f2937' },
+      textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
       formatter: (params) => {
         const rows = asAxisRows(params);
         return html`${rows[0].axisValueLabel ?? ''}: ${Number(rows[0].value)} commits`;
