@@ -9,6 +9,17 @@ import { describe, expect, it } from 'vitest';
 // counts the sites that exist rather than judging a new one, so an addition fails here and gets
 // ruled on in review.
 const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
+const UTILS = join(SRC, 'utils');
+
+// The web app is its `.vue` and `.astro` files, and the `src/utils` modules they compute their
+// figures in. `population.ts` is the one file left out, because naming a bucket is what it is for.
+const inScope = (path: string): boolean =>
+  path.endsWith('.vue') ||
+  path.endsWith('.astro') ||
+  (path.startsWith(UTILS) &&
+    path.endsWith('.ts') &&
+    !path.endsWith('.test.ts') &&
+    path !== join(UTILS, 'population.ts'));
 
 const sources = (dir: string = SRC): string[] =>
   readdirSync(dir).flatMap((entry) => {
@@ -16,7 +27,7 @@ const sources = (dir: string = SRC): string[] =>
     if (statSync(path).isDirectory()) {
       return sources(path);
     }
-    return path.endsWith('.vue') || path.endsWith('.astro') ? [path] : [];
+    return inScope(path) ? [path] : [];
   });
 
 const tally = (pattern: RegExp): Record<string, number> =>
@@ -42,8 +53,8 @@ const componentsWhere = (holds: (source: string) => boolean): string[] =>
     .filter((path) => holds(readFileSync(path, 'utf8')))
     .map((path) => relative(SRC, path));
 
-describe('the component source', () => {
-  it('takes the public bucket from `itemised`, so no component reaches past the module for one', () => {
+describe('the web app source', () => {
+  it('takes the public bucket from `itemised`, so nothing reaches past the module for one', () => {
     expect(tally(PUBLIC_BUCKET)).toEqual({});
   });
 
@@ -62,8 +73,12 @@ describe('the component source', () => {
     expect(componentsWhere((source) => binds(source) && !merges(source))).toEqual([]);
   });
 
-  it('read the whole web app to say so', () => {
-    expect(sources().length).toBeGreaterThan(50);
+  it('read the whole web app to say so, the figure modules included and the bucket module not', () => {
+    const read = sources().map((path) => relative(SRC, path));
+
+    expect(read.length).toBeGreaterThan(50);
+    expect(read).toContain(join('utils', 'storyFigures.ts'));
+    expect(read).not.toContain(join('utils', 'population.ts'));
   });
 
   // Three of the four rules above pass on an empty tally, so a detector that matches nothing is

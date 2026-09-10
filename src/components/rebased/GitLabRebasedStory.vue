@@ -15,9 +15,8 @@ import type { issuesSchema } from '../../node/issues/issue_etl';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userInfoSchema } from '../../node/user_info/user_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { activeDayCount, daysInYear } from '../../utils/activityDays';
-import { mean, mergeRequestDurationsInHours } from '../../utils/mergeRequestDurations';
-import { itemised, population } from '../../utils/population';
+import { codePersonality } from '../../utils/codePersonality';
+import { storyFigures } from '../../utils/storyFigures';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import UserAvatar from '../UserAvatar.vue';
 import { languageName } from '../utils';
@@ -52,132 +51,21 @@ const toggleMusic = async () => {
   showMusicPrompt.value = false;
 };
 
-// Computed stats
-const totalAuthoredMRs = computed(() => population(props.authoredMergeRequests).length);
-
-const totalReviewedMRs = computed(() => population(props.reviewedMergeRequests).length);
-
-const totalIssues = computed(() => population(props.issues).length);
-
-const totalEpics = computed(() => population(props.epics).length);
-
-const totalLinesAdded = computed(() =>
-  itemised(props.authoredMergeRequests).reduce((sum, mr) => sum + mr.totalLinesAdded, 0),
+// Every figure the slides show, computed outside the component so each one is verified there.
+const figures = computed(() =>
+  storyFigures(
+    {
+      authoredMergeRequests: props.authoredMergeRequests,
+      reviewedMergeRequests: props.reviewedMergeRequests,
+      issues: props.issues,
+      epics: props.epics,
+      username: props.userInfo.username,
+    },
+    props.gitlabYear,
+  ),
 );
 
-const totalLinesDeleted = computed(() =>
-  itemised(props.authoredMergeRequests).reduce((sum, mr) => sum + mr.totalLinesDeleted, 0),
-);
-
-const uniqueProjects = computed(() => {
-  const projects = new Set<string>();
-  itemised(props.authoredMergeRequests).forEach((mr) => {
-    projects.add(mr.projectName);
-  });
-  itemised(props.reviewedMergeRequests).forEach((mr) => {
-    projects.add(mr.projectName);
-  });
-  return projects.size;
-});
-
-const uniqueCollaborators = computed(() => {
-  const collaborators = new Set<string>();
-  itemised(props.authoredMergeRequests).forEach((mr) => {
-    mr.reviewerUsernames.forEach((u) => {
-      collaborators.add(u);
-    });
-    mr.commitCounts.forEach((c) => {
-      collaborators.add(c.author);
-    });
-  });
-  itemised(props.reviewedMergeRequests).forEach((mr) => {
-    collaborators.add(mr.authorUsername);
-  });
-  collaborators.delete(props.userInfo.username);
-  collaborators.delete('gitlab-bot');
-  return collaborators.size;
-});
-
-const topLanguages = computed(() => {
-  const langMap = new Map<string, number>();
-  itemised(props.authoredMergeRequests).forEach((mr) => {
-    mr.fileTypeCounts.forEach((ft) => {
-      langMap.set(ft.extension, (langMap.get(ft.extension) || 0) + ft.count);
-    });
-  });
-  return Array.from(langMap.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 6);
-});
-
-const activeDays = computed(() => activeDayCount(props, props.gitlabYear));
-const activeDaysPercent = computed(() => Math.round((activeDays.value / daysInYear(props.gitlabYear)) * 100));
-
-const busiestMonth = computed(() => {
-  const monthMap = new Map<string, number>();
-  itemised(props.authoredMergeRequests).forEach((mr) => {
-    if (mr.mergedAt) {
-      const month = mr.mergedAt.substring(0, 7);
-      monthMap.set(month, (monthMap.get(month) || 0) + 1);
-    }
-  });
-  const sorted = Array.from(monthMap.entries()).sort((a, b) => b[1] - a[1]);
-  if (sorted.length === 0) return { month: 'N/A', count: 0 };
-  const [month, count] = sorted[0];
-  const date = new Date(`${month}-01`);
-  return {
-    month: date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
-    count,
-  };
-});
-
-const mrCycleTimes = computed(() => mergeRequestDurationsInHours(props.authoredMergeRequests));
-const averageMRCycleTime = computed(() => Math.round(mean(mrCycleTimes.value)));
-
-const mostActiveProject = computed(() => {
-  const projectMap = new Map<string, number>();
-  itemised(props.authoredMergeRequests).forEach((mr) => {
-    projectMap.set(mr.projectName, (projectMap.get(mr.projectName) || 0) + 1);
-  });
-  const sorted = Array.from(projectMap.entries()).sort((a, b) => b[1] - a[1]);
-  return sorted[0] || ['N/A', 0];
-});
-
-const totalComments = computed(() => {
-  let count = 0;
-  itemised(props.reviewedMergeRequests).forEach((mr) => {
-    mr.commentCounts.forEach((c) => {
-      if (c.author === props.userInfo.username) count += c.numberOfComments;
-    });
-  });
-  return count;
-});
-
-const codePersonality = computed(() => {
-  const authored = totalAuthoredMRs.value;
-  const reviewed = totalReviewedMRs.value;
-  const ratio = reviewed / (authored || 1);
-
-  if (ratio > 2)
-    return {
-      title: 'The Guardian',
-      emoji: '🛡️',
-      desc: 'You review more than you write. Quality is your middle name.',
-    };
-  if (ratio > 1)
-    return { title: 'The Mentor', emoji: '🎓', desc: 'Balanced between creating and guiding. A true team player.' };
-  if (authored > 100)
-    return { title: 'The Machine', emoji: '🤖', desc: 'Unstoppable productivity. Code flows through your veins.' };
-  if (totalLinesAdded.value > totalLinesDeleted.value * 2)
-    return { title: 'The Builder', emoji: '🏗️', desc: 'You add more than you remove. Creating new worlds.' };
-  if (totalLinesDeleted.value > totalLinesAdded.value)
-    return {
-      title: 'The Refactorer',
-      emoji: '✨',
-      desc: 'Less is more. You make code better by making it smaller.',
-    };
-  return { title: 'The Artisan', emoji: '🎨', desc: 'Balanced and thoughtful. Every line has purpose.' };
-});
+const personality = computed(() => codePersonality(figures.value));
 
 // Slide definitions
 const slides = computed(() => [
@@ -578,17 +466,20 @@ const formatNumber = (n: number) => n.toLocaleString();
               <path d="M6 9v6" stroke="white" stroke-linecap="round" />
             </svg>
             <p class="animate-in text-white/80 text-xl mb-4">This year you shipped</p>
-            <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="totalAuthoredMRs">
+            <div
+              class="animate-in text-8xl md:text-9xl font-black text-white count-up"
+              :data-target="figures.totalAuthoredMRs"
+            >
               0
             </div>
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">Merge Requests</p>
             <div class="animate-in mt-8 grid grid-cols-2 gap-6 max-w-md">
               <div class="bg-white/10 backdrop-blur rounded-xl p-4">
-                <div class="text-4xl font-bold text-white count-up" :data-target="totalReviewedMRs">0</div>
+                <div class="text-4xl font-bold text-white count-up" :data-target="figures.totalReviewedMRs">0</div>
                 <p class="text-white/70">Reviews given</p>
               </div>
               <div class="bg-white/10 backdrop-blur rounded-xl p-4">
-                <div class="text-4xl font-bold text-white count-up" :data-target="uniqueProjects">0</div>
+                <div class="text-4xl font-bold text-white count-up" :data-target="figures.uniqueProjects">0</div>
                 <p class="text-white/70">Projects</p>
               </div>
             </div>
@@ -628,7 +519,9 @@ const formatNumber = (n: number) => n.toLocaleString();
                 </div>
                 <div>
                   <span class="text-green-200 text-xl font-bold">+</span>
-                  <span class="text-6xl md:text-7xl font-black text-white count-up" :data-target="totalLinesAdded"
+                  <span
+                    class="text-6xl md:text-7xl font-black text-white count-up"
+                    :data-target="figures.totalLinesAdded"
                     >0</span
                   >
                 </div>
@@ -639,7 +532,9 @@ const formatNumber = (n: number) => n.toLocaleString();
               <div class="animate-in mt-6 flex items-center justify-center gap-4 mb-3">
                 <div>
                   <span class="text-red-300 text-xl font-bold">-</span>
-                  <span class="text-5xl md:text-6xl font-bold text-white/80 count-up" :data-target="totalLinesDeleted"
+                  <span
+                    class="text-5xl md:text-6xl font-bold text-white/80 count-up"
+                    :data-target="figures.totalLinesDeleted"
                     >0</span
                   >
                 </div>
@@ -652,7 +547,9 @@ const formatNumber = (n: number) => n.toLocaleString();
               <p class="animate-in text-xl text-white/70 mt-2">lines deleted</p>
               <p class="animate-in mt-8 text-white/60 text-lg">
                 Net impact:
-                <span class="font-bold text-white">{{ formatNumber(totalLinesAdded - totalLinesDeleted) }}</span>
+                <span class="font-bold text-white">{{
+                  formatNumber(figures.totalLinesAdded - figures.totalLinesDeleted)
+                }}</span>
                 lines
               </p>
             </template>
@@ -684,15 +581,18 @@ const formatNumber = (n: number) => n.toLocaleString();
               <rect x="15" y="14" width="2" height="2" fill="white" />
             </svg>
             <p class="animate-in text-white/80 text-xl mb-4">You were active on</p>
-            <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="activeDays">
+            <div
+              class="animate-in text-8xl md:text-9xl font-black text-white count-up"
+              :data-target="figures.activeDays"
+            >
               0
             </div>
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">days this year</p>
-            <p class="animate-in mt-6 text-white/70 text-xl">That's {{ activeDaysPercent }}% of the year!</p>
+            <p class="animate-in mt-6 text-white/70 text-xl">That's {{ figures.activeDaysPercent }}% of the year!</p>
             <div class="animate-in mt-8 w-full max-w-md h-4 bg-white/20 rounded-full overflow-hidden">
               <div
                 class="h-full bg-white rounded-full transition-all duration-1000"
-                :style="{ width: `${activeDaysPercent}%` }"
+                :style="{ width: `${figures.activeDaysPercent}%` }"
               />
             </div>
           </div>
@@ -723,10 +623,10 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <p class="animate-in text-white/80 text-xl mb-4">Your busiest month was</p>
             <div class="animate-in text-5xl md:text-6xl font-black text-white">
-              {{ busiestMonth.month }}
+              {{ figures.busiestMonth.month }}
             </div>
             <div class="animate-in mt-6 bg-white/10 backdrop-blur rounded-xl p-6 inline-block">
-              <div class="text-6xl font-bold text-white count-up" :data-target="busiestMonth.count">0</div>
+              <div class="text-6xl font-bold text-white count-up" :data-target="figures.busiestMonth.count">0</div>
               <p class="text-white/70 mt-2">merge requests shipped</p>
             </div>
             <p class="animate-in mt-8 text-white/60 text-lg">🔥 You were on fire!</p>
@@ -757,7 +657,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in text-white/80 text-xl mb-4">You collaborated with</p>
             <div
               class="animate-in text-8xl md:text-9xl font-black text-white count-up"
-              :data-target="uniqueCollaborators"
+              :data-target="figures.uniqueCollaborators"
             >
               0
             </div>
@@ -787,10 +687,10 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <p class="animate-in text-white/80 text-xl mb-4">Your #1 project was</p>
             <div class="animate-in text-4xl md:text-5xl font-black text-white break-words max-w-lg">
-              {{ mostActiveProject[0] }}
+              {{ figures.mostActiveProject[0] }}
             </div>
             <div class="animate-in mt-8 bg-white/10 backdrop-blur rounded-xl p-6 inline-block">
-              <div class="text-6xl font-bold text-white count-up" :data-target="mostActiveProject[1]">0</div>
+              <div class="text-6xl font-bold text-white count-up" :data-target="figures.mostActiveProject[1]">0</div>
               <p class="text-white/70 mt-2">merge requests</p>
             </div>
           </div>
@@ -822,7 +722,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             <template v-else>
               <div class="animate-in grid grid-cols-2 md:grid-cols-3 gap-4 max-w-3xl w-full px-4">
                 <div
-                  v-for="(lang, idx) in topLanguages"
+                  v-for="(lang, idx) in figures.topLanguages"
                   :key="lang[0]"
                   class="bg-white/10 backdrop-blur rounded-xl p-4 flex flex-col items-center justify-center text-center"
                 >
@@ -858,12 +758,15 @@ const formatNumber = (n: number) => n.toLocaleString();
               <line x1="9" y1="11" x2="13" y2="11" />
             </svg>
             <p class="animate-in text-white/80 text-xl mb-4">You reviewed</p>
-            <div class="animate-in text-8xl md:text-9xl font-black text-white count-up" :data-target="totalReviewedMRs">
+            <div
+              class="animate-in text-8xl md:text-9xl font-black text-white count-up"
+              :data-target="figures.totalReviewedMRs"
+            >
               0
             </div>
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">merge requests</p>
             <div class="animate-in mt-8 bg-white/10 backdrop-blur rounded-xl p-6 inline-block">
-              <div class="text-4xl font-bold text-white count-up" :data-target="totalComments">0</div>
+              <div class="text-4xl font-bold text-white count-up" :data-target="figures.totalComments">0</div>
               <p class="text-white/70 mt-2">comments left</p>
             </div>
             <p class="animate-in mt-6 text-white/60 text-lg">Helping teammates ship better code! 💪</p>
@@ -892,12 +795,20 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in text-white/80 text-xl mb-6">Beyond code, you managed</p>
             <div class="animate-in grid grid-cols-2 gap-6 max-w-md">
               <div class="bg-white/10 backdrop-blur rounded-xl p-6">
-                <div class="text-5xl md:text-6xl font-bold text-white count-up" :data-target="totalIssues">0</div>
+                <div class="text-5xl md:text-6xl font-bold text-white count-up" :data-target="figures.totalIssues">
+                  0
+                </div>
                 <p class="text-white/70 mt-2">Issues</p>
               </div>
               <div class="bg-white/10 backdrop-blur rounded-xl p-6 flex flex-col justify-center">
                 <CapabilityNotice v-if="!capabilities.epics" capability="epics" tone="inverse" />
-                <div v-else class="text-5xl md:text-6xl font-bold text-white count-up" :data-target="totalEpics">0</div>
+                <div
+                  v-else
+                  class="text-5xl md:text-6xl font-bold text-white count-up"
+                  :data-target="figures.totalEpics"
+                >
+                  0
+                </div>
                 <p v-if="capabilities.epics" class="text-white/70 mt-2">Epics</p>
               </div>
             </div>
@@ -927,13 +838,13 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in text-white/80 text-xl mb-4">Your average MR cycle time</p>
             <div
               class="animate-in text-8xl md:text-9xl font-black text-white count-up"
-              :data-target="averageMRCycleTime"
+              :data-target="figures.averageMRCycleTime"
             >
               0
             </div>
             <p class="animate-in text-3xl text-white/90 font-semibold mt-2">hours</p>
             <p class="animate-in mt-6 text-white/70 text-lg">From opening to merging ⚡</p>
-            <p class="animate-in mt-4 text-white/50 text-sm">(Based on {{ mrCycleTimes.length }} merged MRs)</p>
+            <p class="animate-in mt-4 text-white/50 text-sm">(Based on {{ figures.totalMergedMRs }} merged MRs)</p>
           </div>
         </div>
       </SwiperSlide>
@@ -958,12 +869,12 @@ const formatNumber = (n: number) => n.toLocaleString();
               </svg>
             </div>
             <p class="animate-in text-white/80 text-xl mb-4">Your code personality is</p>
-            <div class="animate-in text-8xl mb-4">{{ codePersonality.emoji }}</div>
+            <div class="animate-in text-8xl mb-4">{{ personality.emoji }}</div>
             <div class="animate-in text-5xl md:text-6xl font-black text-white">
-              {{ codePersonality.title }}
+              {{ personality.title }}
             </div>
             <p class="animate-in mt-6 text-white/80 text-xl max-w-md">
-              {{ codePersonality.desc }}
+              {{ personality.desc }}
             </p>
           </div>
         </div>
