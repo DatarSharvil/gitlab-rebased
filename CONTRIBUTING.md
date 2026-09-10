@@ -142,6 +142,11 @@ Concretely, when adding or changing a processor:
   identifier a failure has to name in `loggableRef()`. `src/node/source_rules.test.ts` scans for both,
   and says in its own comments what it cannot see.
 
+On the reading end, a page takes `tmp/*.json` from `readPublishedData` in
+`src/node/published_data.ts`, which parses each file against the schema the CLI wrote
+it from. Importing one instead types it from the bytes on disk, and
+`src/source_rules.test.ts` fails on that.
+
 ## Style
 
 [Prettier](https://prettier.io/) formats, [Biome](https://biomejs.dev/) lints, and
