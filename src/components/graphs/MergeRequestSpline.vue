@@ -16,7 +16,16 @@ import type { z } from 'zod';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { itemised, population } from '../../utils/population';
-import { asAxisRows, axisTooltip, categoryAxis, gradientAreaSeries } from '../charts';
+import {
+  asAxisRows,
+  axisTooltip,
+  categoryAxis,
+  foreground,
+  gradientAreaSeries,
+  legend,
+  toolbox,
+  tooltipShell,
+} from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import MergeRequestList from '../MergeRequestList.vue';
 
@@ -130,7 +139,7 @@ const mrsWithoutMilestone = computed(() => byRole((mr) => !mr.milestone));
 
 const openMRs = computed(() => byRole((mr) => !mr.mergedAt));
 
-const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
+const foreColor = computed(() => foreground('chrome', isDark.value));
 
 const yAxisName = computed(() => (metricMode.value === 'count' ? 'Number of MRs' : 'Lines Changed'));
 
@@ -156,22 +165,17 @@ const allMilestones = computed(() =>
 
 const baseChartOption = computed<EChartsOption>(() => ({
   textStyle: { color: foreColor.value },
-  toolbox: {
-    feature: { dataZoom: { yAxisIndex: 'none' }, restore: {}, saveAsImage: {} },
-    iconStyle: { borderColor: foreColor.value },
-  },
+  toolbox: toolbox({ colour: foreColor.value, zoomAxis: 'x' }),
   dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
   tooltip: {
     trigger: 'axis',
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
+    ...tooltipShell(isDark.value),
     formatter: (params) =>
       axisTooltip(asAxisRows(params), (value) =>
         metricMode.value === 'count' ? Number(value).toFixed(0) : `${Number(value).toLocaleString()} lines`,
       ),
   },
-  legend: { bottom: 0, textStyle: { color: foreColor.value } },
+  legend: legend({ colour: foreColor.value }),
   yAxis: {
     type: 'value',
     name: yAxisName.value,

@@ -8,6 +8,7 @@ import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
+import { foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { html } from '../tooltip';
 import UserAvatar from '../UserAvatar.vue';
@@ -123,7 +124,7 @@ const heatmapData = computed(() =>
   }),
 );
 
-const labelColor = computed(() => (isDark.value ? '#94a3b8' : '#475569'));
+const labelColor = computed(() => foreground('network', isDark.value));
 
 const chartOption = computed<EChartsOption>(() => ({
   title: {
@@ -133,9 +134,7 @@ const chartOption = computed<EChartsOption>(() => ({
   },
   tooltip: {
     position: 'top',
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
+    ...tooltipShell(isDark.value),
     formatter: (params) => {
       const { value } = Array.isArray(params) ? params[0] : params;
       const [project, user, starred] = value as [number, number, number];

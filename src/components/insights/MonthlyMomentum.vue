@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
 import { type EpicBuckets, type IssueBuckets, type MergeRequestBuckets, population } from '../../utils/population';
+import { foreground, legend, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
@@ -87,15 +88,9 @@ const chartOption = computed(() => {
   return {
     tooltip: {
       trigger: 'axis',
-      backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(0, 0, 0, 0.8)',
-      borderColor: 'transparent',
-      textStyle: { color: isDark.value ? '#e5e5e5' : '#fff' },
+      ...tooltipShell(isDark.value),
     },
-    legend: {
-      data: legendData,
-      bottom: 0,
-      textStyle: { color: isDark.value ? '#a3a3a3' : '#9ca3af' },
-    },
+    legend: legend({ colour: foreground('insight', isDark.value), series: legendData }),
     grid: {
       left: '3%',
       right: '4%',
@@ -106,13 +101,13 @@ const chartOption = computed(() => {
     xAxis: {
       type: 'category',
       data: months,
-      axisLabel: { color: isDark.value ? '#a3a3a3' : '#9ca3af' },
+      axisLabel: { color: foreground('insight', isDark.value) },
       axisLine: { show: false },
       axisTick: { show: false },
     },
     yAxis: {
       type: 'value',
-      axisLabel: { color: isDark.value ? '#a3a3a3' : '#9ca3af' },
+      axisLabel: { color: foreground('insight', isDark.value) },
       axisLine: { show: false },
       axisTick: { show: false },
       splitLine: {

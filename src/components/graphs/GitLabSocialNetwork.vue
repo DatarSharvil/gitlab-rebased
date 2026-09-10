@@ -14,7 +14,7 @@ import type { userDetailsOutputSchema } from '../../node/user_info/user_details_
 import type { RunCapabilities } from '../../shared/capabilities';
 import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
-import { asAxisRows } from '../charts';
+import { asAxisRows, foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { useIsMobile } from '../composables/useIsMobile';
 import { html } from '../tooltip';
@@ -234,7 +234,7 @@ const chartStats = computed(() => {
 });
 
 // Bar chart options for top contributors
-const labelColor = computed(() => (isDark.value ? '#94a3b8' : '#475569'));
+const labelColor = computed(() => foreground('network', isDark.value));
 
 const seriesName = computed(() =>
   selectedActivity.value === 'reviews_received'
@@ -261,9 +261,7 @@ const barChartOption = computed<EChartsOption>(() => ({
   tooltip: {
     trigger: 'axis',
     axisPointer: { type: 'shadow' },
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
+    ...tooltipShell(isDark.value),
     formatter: (params) => {
       const rows = asAxisRows(params);
       return html`${rows[0].axisValueLabel ?? ''}<br />${seriesName.value}: ${Number(rows[0].value).toLocaleString()}`;

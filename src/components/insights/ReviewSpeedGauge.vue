@@ -12,7 +12,9 @@ import {
   median,
   mergeRequestDurationsInHours,
 } from '../../utils/mergeRequestDurations';
+import { foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
+import { html } from '../tooltip';
 
 use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
@@ -127,11 +129,9 @@ const gaugeOption = computed(() => ({
 const breakdownOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(0, 0, 0, 0.8)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#fff' },
+    ...tooltipShell(isDark.value),
     formatter: (params: AxisTooltipParams) => {
-      return `${params[0].name}: ${formatDuration(params[0].value)}`;
+      return html`${params[0].name}: ${formatDuration(params[0].value)}`;
     },
   },
   grid: {
@@ -149,7 +149,7 @@ const breakdownOption = computed(() => ({
   yAxis: {
     type: 'category',
     data: ['Fastest', 'Median', 'Average', 'Slowest'],
-    axisLabel: { color: isDark.value ? '#a3a3a3' : '#9ca3af', fontSize: 11 },
+    axisLabel: { color: foreground('insight', isDark.value), fontSize: 11 },
     axisLine: { show: false },
     axisTick: { show: false },
   },
@@ -179,7 +179,7 @@ const breakdownOption = computed(() => ({
         show: true,
         position: 'right',
         formatter: (params: BarLabelParams) => formatDuration(params.value),
-        color: isDark.value ? '#a3a3a3' : '#9ca3af',
+        color: foreground('insight', isDark.value),
         fontSize: 11,
       },
       animationDuration: 1500,

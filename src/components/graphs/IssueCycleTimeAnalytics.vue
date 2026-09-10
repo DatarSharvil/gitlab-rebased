@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { EChartsOption } from 'echarts';
 import { LineChart, ScatterChart } from 'echarts/charts';
 import {
   DataZoomComponent,
@@ -19,8 +18,8 @@ import type { RunCapabilities } from '../../shared/capabilities';
 import { itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkMode } from '../composables/useDarkMode';
-import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
 import UserTitle from '../UserTitle.vue';
+import { type CycleTimePoint, type CycleTimeUnit, cycleTimeIn, type PixelReader, useCycleTimeChart } from './cycleTime';
 
 use([
   CanvasRenderer,
@@ -32,8 +31,6 @@ use([
   DataZoomComponent,
   ToolboxComponent,
 ]);
-
-type ChartPointParams = { seriesIndex: number; dataIndex: number; event: { offsetX: number; offsetY: number } };
 
 const isDark = useDarkMode();
 
@@ -52,89 +49,16 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-const epicsUnavailable = computed(() => itemType.value === 'epics' && !props.capabilities.epics);
-
 const itemType = ref<'issues' | 'epics'>('issues');
 const includePrivate = ref(false);
-const showDataLabels = ref(false);
-const timeUnit = ref<'days' | 'weeks' | 'months'>('days');
+
+const epicsUnavailable = computed(() => itemType.value === 'epics' && !props.capabilities.epics);
 
 const hasPrivateItems = computed(() => {
   if (itemType.value === 'issues') {
     return props.issues.privateIssues.length > 0;
   }
   return props.epics.privateEpics.length > 0;
-});
-
-const calculateCycleTime = (createdAt: string, closedAt: string | null) => {
-  if (!closedAt) return null;
-  const created = new Date(createdAt);
-  const closed = new Date(closedAt);
-  const diffTime = Math.abs(closed.getTime() - created.getTime());
-
-  switch (timeUnit.value) {
-    case 'days':
-      return diffTime / (1000 * 60 * 60 * 24);
-    case 'weeks':
-      return diffTime / (1000 * 60 * 60 * 24 * 7);
-    case 'months':
-      return diffTime / (1000 * 60 * 60 * 24 * 30);
-  }
-};
-
-const processedData = computed(() => {
-  // `family` is a union of the two, and inference cannot see through one into a bucket pair, so
-  // the two record types are named here rather than deduced.
-  const family = itemType.value === 'issues' ? props.issues : props.epics;
-  const items = includePrivate.value
-    ? population<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family)
-    : itemised<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family);
-
-  const closedItems = items
-    .filter((item) => item.closedAt && calculateCycleTime(item.createdAt, item.closedAt))
-    .map((item) => {
-      const cycleTime = calculateCycleTime(item.createdAt, item.closedAt) || 0;
-
-      const dataPoint: DataPoint = {
-        date: new Date(item.closedAt || ''),
-        cycleTime,
-        metadata: {
-          id: 'id' in item ? item.id : item.issueId,
-          title: item.private ? 'Private Item' : item.title,
-          url: item.private ? undefined : item.webUrl,
-          createdAt: new Date(item.createdAt).toLocaleDateString(),
-          closedAt: new Date(item.closedAt || '').toLocaleDateString(),
-          state: item.state,
-          isPrivate: item.private,
-          ...('hasEpic' in item
-            ? {
-                weight: item.weight,
-                projectName: item.private ? undefined : item.projectName,
-                hasEpic: item.hasEpic,
-              }
-            : {}),
-        },
-      };
-      return dataPoint;
-    })
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
-
-  const movingAverageWindow = 7;
-  const movingAverages = closedItems.map((_, index) => {
-    const start = Math.max(0, index - movingAverageWindow + 1);
-    const window = closedItems.slice(start, index + 1);
-    const average = window.reduce((sum, item) => sum + item.cycleTime, 0) / window.length;
-    return {
-      date: closedItems[index].date,
-      cycleTime: average,
-      items: window,
-    };
-  });
-
-  return {
-    individual: closedItems,
-    movingAverage: movingAverages,
-  };
 });
 
 type ItemMetadata = {
@@ -150,166 +74,61 @@ type ItemMetadata = {
   hasEpic?: boolean;
 };
 
-type DataPoint = {
-  date: Date;
-  cycleTime: number;
-  metadata: ItemMetadata;
-};
+const chart = useTemplateRef<PixelReader>('chart');
 
-type SelectedIndividualItem = {
-  type: 'individual';
-  data: DataPoint;
-  seriesIndex: number;
-  dataPointIndex: number;
-};
+const collect = (unit: CycleTimeUnit): CycleTimePoint<ItemMetadata>[] => {
+  // `family` is a union of the two, and inference cannot see through one into a bucket pair, so
+  // the two record types are named here rather than deduced.
+  const family = itemType.value === 'issues' ? props.issues : props.epics;
+  const items = includePrivate.value
+    ? population<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family)
+    : itemised<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family);
 
-type SelectedAverageItem = {
-  type: 'average';
-  data: {
-    date: Date;
-    average: number;
-    items: DataPoint[];
-  };
-  seriesIndex: number;
-  dataPointIndex: number;
-};
-
-type SelectedItem = SelectedIndividualItem | SelectedAverageItem;
-
-const selectedItem = ref<SelectedItem | null>(null);
-
-const chart = useTemplateRef('chart');
-
-// A click on the line itself carries no index, so resolve the nearest point from where it landed.
-// The two series are built from the same array, so one index addresses both.
-const indexFromPixel = (event?: { offsetX: number; offsetY: number }) => {
-  if (!event || !chart.value) return undefined;
-  const [time] = chart.value.convertFromPixel({ seriesIndex: 0 }, [event.offsetX, event.offsetY]);
-  const points = processedData.value.individual;
-  if (!points.length) return undefined;
-  return points.reduce(
-    (nearest, point, index) =>
-      Math.abs(point.date.getTime() - time) < Math.abs(points[nearest].date.getTime() - time) ? index : nearest,
-    0,
-  );
-};
-
-const selectPoint = ({ seriesIndex, dataIndex, event }: Partial<ChartPointParams>) => {
-  if (seriesIndex === undefined) return;
-  // A click on the line reports no index at all; treat any non-index the same way.
-  if (dataIndex === undefined || dataIndex < 0) dataIndex = indexFromPixel(event);
-  if (dataIndex === undefined) return;
-
-  if (seriesIndex === 0) {
-    selectedItem.value = {
-      type: 'individual',
-      data: processedData.value.individual[dataIndex],
-      seriesIndex,
-      dataPointIndex: dataIndex,
-    };
-    return;
-  }
-
-  const averagePoint = processedData.value.movingAverage[dataIndex];
-  selectedItem.value = {
-    type: 'average',
-    data: {
-      date: averagePoint.date,
-      average: averagePoint.cycleTime,
-      items: averagePoint.items,
-    },
-    seriesIndex,
-    dataPointIndex: dataIndex,
-  };
-};
-
-const foreColor = computed(() => (isDark.value ? '#e5e7eb' : '#1f2937'));
-
-const chartOption = computed<EChartsOption>(() => ({
-  color: ['#3B82F6', '#10B981'],
-  textStyle: { color: foreColor.value },
-  toolbox: {
-    feature: {
-      dataZoom: { yAxisIndex: 'none' },
-      restore: {},
-      saveAsImage: {},
-    },
-    iconStyle: { borderColor: foreColor.value },
-  },
-  dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 32 }],
-  tooltip: {
-    trigger: 'item',
-    backgroundColor: 'transparent',
-    borderWidth: 0,
-    padding: 0,
-    formatter: (params) => {
-      const { seriesIndex, dataIndex } = Array.isArray(params) ? params[0] : params;
-      if (seriesIndex === 0) {
-        const point = processedData.value.individual[dataIndex];
-        return cycleTimeTooltip({
-          title: point.metadata.title,
-          cycleTime: point.cycleTime,
-          timeUnit: timeUnit.value,
-          isDark: isDark.value,
-        });
+  return items
+    .flatMap((item) => {
+      const cycleTime = cycleTimeIn(unit, item.createdAt, item.closedAt);
+      // A zero span is a record created and closed in the same instant, which plots on the axis
+      // and tells the reader nothing.
+      if (!cycleTime) {
+        return [];
       }
 
-      const point = processedData.value.movingAverage[dataIndex];
-      return averageCycleTimeTooltip({
-        average: point.cycleTime,
-        timeUnit: timeUnit.value,
-        isDark: isDark.value,
-      });
-    },
-  },
-  legend: { bottom: 0, textStyle: { color: foreColor.value } },
-  grid: { left: 50, right: '4%', bottom: '20%', top: '8%', containLabel: true },
-  xAxis: {
-    type: 'time',
-    name: 'Closed Date',
-    nameLocation: 'middle',
-    nameGap: 28,
-    axisLabel: { color: foreColor.value },
-  },
-  yAxis: {
-    type: 'value',
-    name: `Cycle Time (${timeUnit.value})`,
-    nameLocation: 'middle',
-    nameGap: 40,
-    axisLabel: { color: foreColor.value },
-  },
-  series: [
-    {
-      name: 'Individual Items',
-      type: 'scatter',
-      z: 3,
-      data: processedData.value.individual.map((item) => [item.date.getTime(), Number(item.cycleTime.toFixed(1))]),
-      label: { show: showDataLabels.value, position: 'top', color: foreColor.value },
-    },
-    {
-      name: '7-day Moving Average',
-      type: 'line',
-      showSymbol: false,
-      // Not `triggerLineEvent`, which is the same switch under the name echarts deprecated;
-      // without one of them the line has no symbols to hit-test and a click on it raises nothing.
-      triggerEvent: 'line',
-      data: processedData.value.movingAverage.map((item) => [item.date.getTime(), Number(item.cycleTime.toFixed(1))]),
-      label: { show: showDataLabels.value, position: 'top', color: foreColor.value },
-    },
-  ],
-}));
+      return [
+        {
+          date: new Date(item.closedAt ?? ''),
+          cycleTime,
+          metadata: {
+            id: 'id' in item ? item.id : item.issueId,
+            title: item.private ? 'Private Item' : item.title,
+            url: item.private ? undefined : item.webUrl,
+            createdAt: new Date(item.createdAt).toLocaleDateString(),
+            closedAt: new Date(item.closedAt ?? '').toLocaleDateString(),
+            state: item.state,
+            isPrivate: item.private,
+            ...('hasEpic' in item
+              ? { weight: item.weight, projectName: item.private ? undefined : item.projectName, hasEpic: item.hasEpic }
+              : {}),
+          },
+        },
+      ];
+    })
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+};
 
-const longestCycleTime = computed(() => {
-  return processedData.value.individual.reduce((max, item) => Math.max(max, item.cycleTime), 0);
-});
-
-const longestCycleTimeItem = computed(() => {
-  return processedData.value.individual.find((item) => item.cycleTime === longestCycleTime.value);
-});
-
-const shortestCycleTimeItem = computed(() => {
-  // sort() mutates, and this array is shared with every other computed reading processedData.
-  return [...processedData.value.individual].sort((a, b) => a.cycleTime - b.cycleTime)[0];
+const {
+  timeUnit,
+  showDataLabels,
+  selectedItem,
+  selectPoint,
+  chartOption,
+  longestCycleTime,
+  longestCycleTimeItem,
+  shortestCycleTimeItem,
+} = useCycleTimeChart({
+  collect,
+  chrome: { palette: ['#3B82F6', '#10B981'], dateAxisName: 'Closed Date', individualSeriesName: 'Individual Items' },
+  isDark,
+  chart,
 });
 </script>
 

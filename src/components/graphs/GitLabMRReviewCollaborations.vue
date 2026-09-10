@@ -10,6 +10,7 @@ import type { z } from 'zod';
 import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { itemised } from '../../utils/population';
+import { foreground, legend, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import MergeRequestList from '../MergeRequestList.vue';
 import { html } from '../tooltip';
@@ -133,7 +134,7 @@ const selectProject = ({ dataIndex }: { dataIndex?: number }) => {
   selectedProject.value = selectedProject.value === projectName ? null : projectName;
 };
 
-const labelColor = computed(() => (isDark.value ? '#94a3b8' : '#475569'));
+const labelColor = computed(() => foreground('network', isDark.value));
 
 const chartOption = computed<EChartsOption>(() => ({
   color: ['#22c55e', '#eab308', '#ec4899', '#8b5cf6', '#f97316', '#06b6d4', '#ef4444', '#14b8a6', '#d946ef', '#f43f5e'],
@@ -145,15 +146,13 @@ const chartOption = computed<EChartsOption>(() => ({
   },
   tooltip: {
     trigger: 'item',
-    backgroundColor: isDark.value ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-    borderColor: 'transparent',
-    textStyle: { color: isDark.value ? '#e5e5e5' : '#1f2937' },
+    ...tooltipShell(isDark.value),
     formatter: (params) => {
       const { name, seriesName, value } = Array.isArray(params) ? params[0] : params;
       return html`${name ?? ''}<br />${seriesName ?? ''}: ${Math.round(Number(value))} MRs`;
     },
   },
-  legend: { bottom: 0, textStyle: { color: labelColor.value } },
+  legend: legend({ colour: labelColor.value }),
   grid: { left: 60, right: '4%', bottom: 96, top: 56, containLabel: true },
   xAxis: {
     type: 'category',
