@@ -7,12 +7,8 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
-import type { epicsSchema } from '../../node/epics/epics_etl';
-import type { issuesSchema } from '../../node/issues/issue_etl';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
@@ -28,11 +24,22 @@ const isDark = useDarkMode();
 const showDataLabels = ref(false);
 const isMobile = useIsMobile();
 
+interface CommentCount {
+  author: string;
+  numberOfComments: number;
+}
+
+// A collaborator is content, so the page hands over public records alone: a private record names
+// nobody who commented on it. `src/utils/socialSources.ts` says why the last two are spelled so.
 interface Props {
-  authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
-  reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
-  epics: z.infer<typeof epicsSchema>;
-  issues: z.infer<typeof issuesSchema>;
+  publicAuthoredMergeRequests: {
+    projectFullPath: string;
+    commentCounts: CommentCount[];
+    reviewerUsernames: string[];
+  }[];
+  publicReviewedMergeRequests: { projectFullPath: string; commentCounts: CommentCount[]; authorUsername: string }[];
+  publicIssueRecords: { projectFullPath: string; commentCounts: CommentCount[] }[];
+  publicEpicRecords: { groupFullPath: string; commentCounts: CommentCount[] }[];
   currentUser: string;
   instanceUrl: string;
   userDetails: z.infer<typeof userDetailsOutputSchema>;
@@ -99,19 +106,19 @@ const projectOptions = computed(() => {
   options.add('all');
 
   if (selectedDimension.value === 'merge_requests' || selectedDimension.value === 'all') {
-    for (const mr of [...itemised(props.authoredMergeRequests), ...itemised(props.reviewedMergeRequests)]) {
+    for (const mr of [...props.publicAuthoredMergeRequests, ...props.publicReviewedMergeRequests]) {
       options.add(mr.projectFullPath);
     }
   }
 
   if (selectedDimension.value === 'issues' || selectedDimension.value === 'all') {
-    for (const issue of itemised(props.issues)) {
+    for (const issue of props.publicIssueRecords) {
       options.add(issue.projectFullPath);
     }
   }
 
   if (selectedDimension.value === 'epics' || selectedDimension.value === 'all') {
-    for (const epic of itemised(props.epics)) {
+    for (const epic of props.publicEpicRecords) {
       options.add(epic.groupFullPath);
     }
   }
@@ -147,19 +154,19 @@ const commentStats = computed(() => {
   };
 
   if (selectedDimension.value === 'merge_requests' || selectedDimension.value === 'all') {
-    for (const mr of [...itemised(props.authoredMergeRequests), ...itemised(props.reviewedMergeRequests)]) {
+    for (const mr of [...props.publicAuthoredMergeRequests, ...props.publicReviewedMergeRequests]) {
       addComments(mr.commentCounts, mr.projectFullPath);
     }
   }
 
   if (selectedDimension.value === 'issues' || selectedDimension.value === 'all') {
-    for (const issue of itemised(props.issues)) {
+    for (const issue of props.publicIssueRecords) {
       addComments(issue.commentCounts, issue.projectFullPath);
     }
   }
 
   if (selectedDimension.value === 'epics' || selectedDimension.value === 'all') {
-    for (const epic of itemised(props.epics)) {
+    for (const epic of props.publicEpicRecords) {
       addComments(epic.commentCounts, epic.groupFullPath);
     }
   }
@@ -178,7 +185,7 @@ const commentStats = computed(() => {
 const reviewsReceivedStats = computed(() => {
   const stats = new Map<string, number>();
 
-  for (const mr of itemised(props.authoredMergeRequests)) {
+  for (const mr of props.publicAuthoredMergeRequests) {
     if (selectedProject.value !== 'all' && selectedProject.value !== mr.projectFullPath) continue;
 
     for (const username of mr.reviewerUsernames) {
@@ -202,7 +209,7 @@ const reviewsReceivedStats = computed(() => {
 const reviewsGivenStats = computed(() => {
   const stats = new Map<string, number>();
 
-  for (const mr of itemised(props.reviewedMergeRequests)) {
+  for (const mr of props.publicReviewedMergeRequests) {
     if (selectedProject.value !== 'all' && selectedProject.value !== mr.projectFullPath) continue;
 
     const author = mr.authorUsername;

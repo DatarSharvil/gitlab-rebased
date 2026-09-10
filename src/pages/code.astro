@@ -8,13 +8,24 @@ import NavBar from '../components/NavBar.astro';
 import GitLabCIStats from '../components/stats/GitLabCIStats.vue';
 import Layout from '../layouts/Layout.astro';
 import { readPublishedData } from '../node/published_data';
+import { codeTimelineSources, directorySources, fileTypeSources } from '../utils/codeSources';
 
+const published = await readPublishedData();
+const capabilities = published.run_capabilities;
+
+// Each island below is handed a projection rather than the buckets, because its props are
+// serialised into this page: what is selected here is what gets published.
+const fileTypes = fileTypeSources(published);
+const directories = directorySources(published);
+const timeline = codeTimelineSources(published);
+
+// `GitLabCIStats` reads pipeline figures off private merge requests too, so it is still handed the
+// three families whole. Narrowing it is #103.
 const {
   assigned_merge_requests: assignedStats,
   authored_merge_requests: authoredStats,
   reviewed_merge_requests: reviewedStats,
-  run_capabilities: capabilities,
-} = await readPublishedData();
+} = published;
 ---
 
 <Layout>
@@ -51,36 +62,16 @@ const {
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
         />
-        <GitLabDiffAnalytics
-          client:only="vue"
-          assignedMRs={assignedStats}
-          authoredMRs={authoredStats}
-          reviewedMRs={reviewedStats}
-          capabilities={capabilities}
-        />
+        <GitLabDiffAnalytics client:only="vue" {...fileTypes} capabilities={capabilities} />
         <LanguageBreakDown
           client:only="vue"
-          authoredMRs={authoredStats}
-          reviewedMRs={reviewedStats}
-          assignedMRs={assignedStats}
+          {...fileTypes}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
           capabilities={capabilities}
         />
-        <DirectoryImpact
-          client:only="vue"
-          assignedMRs={assignedStats}
-          authoredMRs={authoredStats}
-          reviewedMRs={reviewedStats}
-          capabilities={capabilities}
-        />
-        <GitLabCodeImpactTimeline
-          client:only="vue"
-          authoredMergeRequests={authoredStats}
-          reviewedMergeRequests={reviewedStats}
-          assignedMergeRequests={assignedStats}
-          capabilities={capabilities}
-        />
+        <DirectoryImpact client:only="vue" {...directories} capabilities={capabilities} />
+        <GitLabCodeImpactTimeline client:only="vue" {...timeline} capabilities={capabilities} />
       </div>
     </main>
 
