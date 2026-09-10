@@ -1,5 +1,5 @@
 import type { PublishedData } from '../node/published_data';
-import type { ActivitySources } from './activityDays';
+import type { ActivitySources } from './activity';
 import { fields } from './fields';
 import type { MergeRequestDurationSource } from './mergeRequestDurations';
 import { epicFields, issueFields, itemised, mergeRequestFields, population } from './population';
@@ -12,19 +12,15 @@ import { epicFields, issueFields, itemised, mergeRequestFields, population } fro
  * reading another field is a change to this file rather than a silently wider page.
  */
 
-/** The timestamps a day's activity is weighed by, read by four of the islands. */
+/**
+ * The timestamps every figure over the reader's year is folded from, read by the five islands that
+ * show one. `src/utils/activity.ts` owns the fold, and this is the reading it declares.
+ */
 export const activitySources = (data: PublishedData): ActivitySources => ({
   authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, { shared: ['createdAt', 'mergedAt'] }),
   reviewedMergeRequests: mergeRequestFields(data.reviewed_merge_requests, { shared: ['createdAt'] }),
   issues: issueFields(data.issues, { shared: ['createdAt', 'closedAt'] }),
   epics: epicFields(data.epics, { shared: ['createdAt', 'closedAt'] }),
-});
-
-/** Merge requests by the month they opened and merged in, issues and epics by the month they closed. */
-export const momentumSources = (data: PublishedData) => ({
-  authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, { shared: ['createdAt', 'mergedAt'] }),
-  issues: issueFields(data.issues, { shared: ['closedAt'] }),
-  epics: epicFields(data.epics, { shared: ['closedAt'] }),
 });
 
 /**

@@ -13,21 +13,15 @@ import NavBar from '../components/NavBar.astro';
 import RebasedTitle from '../components/RebasedTitle.astro';
 import Layout from '../layouts/Layout.astro';
 import { readPublishedData } from '../node/published_data';
-import {
-  activitySources,
-  collaborationSources,
-  languageSources,
-  mergeSpeedSources,
-  momentumSources,
-} from '../utils/insightSources';
+import { activitySources, collaborationSources, languageSources, mergeSpeedSources } from '../utils/insightSources';
 
 const published = await readPublishedData();
 const capabilities = published.run_capabilities;
+const gitlabYear = import.meta.env.PUBLIC_GITLAB_YEAR;
 
 // Each island below is handed a projection rather than the buckets, because its props are
 // serialised into this page: what is selected here is what gets published.
 const activity = activitySources(published);
-const momentum = momentumSources(published);
 const mergeSpeed = mergeSpeedSources(published);
 const collaboration = collaborationSources(published);
 const languages = languageSources(published);
@@ -50,31 +44,26 @@ const languages = languageSources(published);
     <main class="pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto space-y-8">
       <!-- Row 1: Contribution Heatmap (Full Width) -->
       <section class="insight-section">
-        <ContributionHeatmap
-          capabilities={capabilities}
-          client:only="vue"
-          {...activity}
-          gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
-        />
+        <ContributionHeatmap capabilities={capabilities} client:only="vue" {...activity} gitlabYear={gitlabYear} />
       </section>
 
       <!-- Row 2: Streak + Time Patterns -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="insight-section">
-          <ProductivityStreak client:only="vue" {...activity} gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR} />
+          <ProductivityStreak client:only="vue" {...activity} gitlabYear={gitlabYear} />
         </section>
         <section class="insight-section">
-          <TimePatterns client:only="vue" {...activity} />
+          <TimePatterns client:only="vue" {...activity} gitlabYear={gitlabYear} />
         </section>
       </div>
 
       <!-- Row 3: Weekday Heatmap + Monthly Momentum -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="insight-section">
-          <WeekdayHeatmap client:only="vue" {...activity} />
+          <WeekdayHeatmap client:only="vue" {...activity} gitlabYear={gitlabYear} />
         </section>
         <section class="insight-section">
-          <MonthlyMomentum client:only="vue" {...momentum} gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR} />
+          <MonthlyMomentum client:only="vue" {...activity} gitlabYear={gitlabYear} />
         </section>
       </div>
 

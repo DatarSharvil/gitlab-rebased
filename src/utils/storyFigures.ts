@@ -1,4 +1,4 @@
-import { activeDayCount, daysInYear } from './activityDays';
+import { activeDayCount, daysInYear } from './activity';
 import { mean, mergeRequestDurationsInHours } from './mergeRequestDurations';
 import { type EpicBuckets, type IssueBuckets, itemised, type MergeRequestBuckets, population } from './population';
 
@@ -43,7 +43,7 @@ export interface StorySources {
     ReviewedAggregates
   >;
   issues: IssueBuckets<{ createdAt: string; closedAt: string | null }>;
-  // Required, where the reading `activityDays` declares leaves it optional: a run that reached no
+  // Required, where the reading `ActivitySources` declares leaves it optional: a run that reached no
   // epic writes the family with both buckets empty rather than leaving it out, and an omitted one
   // would count zero epics without the capability notice that says why.
   epics: EpicBuckets<{ createdAt: string; closedAt: string | null }>;

@@ -6,18 +6,17 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { ActivitySources } from '../../utils/activityDays';
-import { population } from '../../utils/population';
+import { type ActivitySources, weekdayFigures } from '../../utils/activity';
 import { foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { html } from '../tooltip';
 
 use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
 
-// Each heatmap cell is pushed below as [hour, day, count].
+// Each heatmap cell is a [slot, weekday, contributions] triple, as `heatmapData` below lays it out.
 type HeatmapCellParams = { value: [number, number, number] };
 
-const props = defineProps<ActivitySources>();
+const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();
@@ -25,58 +24,14 @@ const isDark = useDarkMode();
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const hours = ['12AM', '3AM', '6AM', '9AM', '12PM', '3PM', '6PM', '9PM'];
 
-// Build heatmap data: [hour_bucket, day, value]
-const heatmapData = computed(() => {
-  const data: number[][] = [];
-  const matrix = Array.from({ length: 7 }, () => Array(8).fill(0));
+const figures = computed(() => weekdayFigures(props, props.gitlabYear));
 
-  const addData = (dateStr: string | null | undefined) => {
-    if (!dateStr) return;
-    const date = new Date(dateStr);
-    const day = date.getDay();
-    const hour = Math.floor(date.getHours() / 3);
-    matrix[day][hour]++;
-  };
+const heatmapData = computed(() => figures.value.cells.map((cell) => [cell.slot, cell.weekday, cell.contributions]));
 
-  population(props.authoredMergeRequests).forEach((mr) => {
-    addData(mr.createdAt);
-    addData(mr.mergedAt);
-  });
+// A grid of nothing still needs a scale to be drawn against.
+const maxValue = computed(() => Math.max(figures.value.peakCell, 1));
 
-  population(props.reviewedMergeRequests).forEach((mr) => {
-    addData(mr.createdAt);
-  });
-
-  population(props.issues).forEach((issue) => {
-    addData(issue.createdAt);
-    addData(issue.closedAt);
-  });
-
-  population(props.epics).forEach((epic) => {
-    addData(epic.createdAt);
-    addData(epic.closedAt);
-  });
-
-  for (let day = 0; day < 7; day++) {
-    for (let hour = 0; hour < 8; hour++) {
-      data.push([hour, day, matrix[day][hour]]);
-    }
-  }
-
-  return data;
-});
-
-const maxValue = computed(() => Math.max(...heatmapData.value.map((d) => d[2]), 1));
-
-// Find busiest day
-const busiestDay = computed(() => {
-  const dayTotals = Array(7).fill(0);
-  heatmapData.value.forEach(([_, day, value]) => {
-    dayTotals[day] += value;
-  });
-  const maxDay = dayTotals.indexOf(Math.max(...dayTotals));
-  return { day: days[maxDay], count: dayTotals[maxDay] };
-});
+const busiestDay = computed(() => days[figures.value.busiestWeekday.weekday]);
 
 const chartOption = computed(() => ({
   tooltip: {
@@ -167,11 +122,11 @@ onMounted(() => {
     <div class="flex items-start justify-between mb-4">
       <div>
         <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Weekly Activity Pattern</h2>
-        <p class="text-sm text-neutral-500 dark:text-neutral-400">When you work during the week</p>
+        <p class="text-sm text-neutral-500 dark:text-neutral-400">When you work during the week, in UTC</p>
       </div>
       <div class="text-right">
         <div class="text-sm text-neutral-500 dark:text-neutral-400">Busiest day</div>
-        <div class="text-lg font-bold text-indigo-600 dark:text-indigo-400">{{ busiestDay.day }}</div>
+        <div class="text-lg font-bold text-indigo-600 dark:text-indigo-400">{{ busiestDay }}</div>
       </div>
     </div>
 

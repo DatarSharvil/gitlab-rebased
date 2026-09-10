@@ -69,8 +69,8 @@ reaches a page, which is a separate question: everything written is on disk, and
 only what an island is handed is in the HTML.
 
 **Reading** — the fields one figure needs, stated as a structural type rather than
-as a published schema. `ActivitySources` in `src/utils/activityDays.ts` is one:
-four record families, and of each the one or two timestamps a day's activity is
+as a published schema. `ActivitySources` in `src/utils/activity.ts` is one: four
+record families, and of each the one or two timestamps the year's activity is
 weighed by. A whole record satisfies a reading, and so does a record cut down to
 exactly it.
 
