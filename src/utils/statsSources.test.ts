@@ -7,6 +7,7 @@ import { largestMergeRequest, milestoneTotals, monthlyTotals } from './mergeRequ
 import { type BucketPair, itemised, population } from './population';
 import { calculateReviewTimeStats } from './reviewTimeStats';
 import {
+  issueEpicStatSources,
   issueEpicTrendSources,
   itemCycleTimeSources,
   mergeRequestCycleTimeSources,
@@ -210,6 +211,32 @@ describe('issueEpicTrendSources', () => {
 
     expect(mostCommented(itemised(issues))[0]?.webUrl).toBe(mostCommented(itemised(corpus.issues))[0]?.webUrl);
     expect(mostCommented(itemised(epics))[0]?.webUrl).toBe(mostCommented(itemised(corpus.epics))[0]?.webUrl);
+  });
+});
+
+describe('issueEpicStatSources', () => {
+  // `private` among the folded: it is what the panel tells its two halves apart by.
+  const ISSUE_FOLDED = ['commentCount', 'createdAt', 'hasBlockingIssues', 'issueTypes', 'milestone', 'private', 'projectId', 'state', 'weight']; // prettier-ignore
+  const ISSUE_LISTED = ['authorUsername', 'commentCounts', 'id', 'labels', 'projectFullPath', 'title', 'webUrl'];
+  const EPIC_FOLDED = ['commentCount', 'createdAt', 'epicTypes', 'groupId', 'private', 'state'];
+  // `id` among the listed on both arms, though a private epic declares one: the listing keys its
+  // rows on it and drops the private records first, so no arm of this reading publishes theirs.
+  const EPIC_LISTED = ['commentCounts', 'groupFullPath', 'id', 'labels', 'title', 'webUrl'];
+
+  it('carries what the panel folds on both buckets and what the grouped listing renders on the public one', () => {
+    const { issues, epics } = issueEpicStatSources(corpus);
+
+    expect(carried(itemised(issues))).toEqual([...ISSUE_FOLDED, ...ISSUE_LISTED].sort());
+    expect(carried(issues.privateIssues)).toEqual(ISSUE_FOLDED);
+    expect(carried(itemised(epics))).toEqual([...EPIC_FOLDED, ...EPIC_LISTED].sort());
+    expect(carried(epics.privateEpics)).toEqual(EPIC_FOLDED);
+  });
+
+  it('keeps every issue and epic, public and private alike', () => {
+    const { issues, epics } = issueEpicStatSources(corpus);
+
+    keepsEveryRecord(issues, corpus.issues);
+    keepsEveryRecord(epics, corpus.epics);
   });
 });
 

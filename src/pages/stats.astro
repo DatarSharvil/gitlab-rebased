@@ -10,6 +10,7 @@ import MergeRequestStats from '../components/stats/MergeRequestStats.vue';
 import Layout from '../layouts/Layout.astro';
 import { readPublishedData } from '../node/published_data';
 import {
+  issueEpicStatSources,
   issueEpicTrendSources,
   itemCycleTimeSources,
   mergeRequestCycleTimeSources,
@@ -27,9 +28,7 @@ const itemCycleTime = itemCycleTimeSources(published);
 const mergeRequestTrends = mergeRequestTrendSources(published);
 const mergeRequestStats = mergeRequestStatSources(published);
 const issueEpicTrends = issueEpicTrendSources(published);
-
-// `IssueEpicStats` still reads both families whole. Narrowing it is #104.
-const { epics, issues } = published;
+const issueEpicStats = issueEpicStatSources(published);
 ---
 
 <Layout>
@@ -82,8 +81,7 @@ const { epics, issues } = published;
           client:only="vue"
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          issues={issues}
-          epics={epics}
+          {...issueEpicStats}
         />
         <IssueEpicSpline
           client:only="vue"

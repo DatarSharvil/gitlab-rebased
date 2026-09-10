@@ -77,6 +77,25 @@ export const issueEpicTrendSources = (data: PublishedData) => ({
   }),
 });
 
+/**
+ * The panel's seven figures, the two lists its filter offers, and what its per-project listing
+ * renders. `private` is folded on both arms because the panel counts the private half into every
+ * figure and summarises it in one row rather than listing it. The milestone is shared for the same
+ * reason as the trend reading above: a private issue's is the redacted placeholder, and the filter
+ * offers it over the whole population. Identity is public-only on both arms: the listing keys its
+ * rows on `id`, and the listing drops the private records before it reaches for one.
+ */
+export const issueEpicStatSources = (data: PublishedData) => ({
+  issues: issueFields(data.issues, {
+    shared: ['issueTypes', 'private', 'createdAt', 'weight', 'milestone', 'commentCount', 'state', 'hasBlockingIssues', 'projectId'], // prettier-ignore
+    publicOnly: ['projectFullPath', 'labels', 'id', 'title', 'webUrl', 'commentCounts', 'authorUsername'],
+  }),
+  epics: epicFields(data.epics, {
+    shared: ['epicTypes', 'private', 'createdAt', 'commentCount', 'state', 'groupId'],
+    publicOnly: ['groupFullPath', 'labels', 'title', 'webUrl', 'commentCounts', 'id'],
+  }),
+});
+
 /** The same panel over issues and epics. An epic carries no weight and names no project. */
 export const itemCycleTimeSources = (data: PublishedData) => ({
   issues: issueFields(data.issues, {
