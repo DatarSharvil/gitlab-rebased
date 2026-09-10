@@ -4,6 +4,9 @@ import { httpUrlSchema } from './httpUrlSchema';
 // A redacted schema declares every key it carries. It shares no block with its public sibling,
 // so a key added to the public shape cannot reach the redacted one: the push sites are
 // `satisfies`-checked, and a key the redacted schema does not declare fails to compile there.
+//
+// Each public shape also pins the raw fact behind the verdict beside it, so a classifier that
+// answers wrongly fails this parse rather than publishing. Nothing renders those.
 
 export const publicEpicSchemaFields = z
   .object({
@@ -11,6 +14,7 @@ export const publicEpicSchemaFields = z
     id: z.string(),
     parentId: z.string().optional(),
     epicType: z.array(z.union([z.literal('Authored'), z.literal('Assigned'), z.literal('NA')])),
+    confidential: z.literal(false),
     title: z.string(),
     webUrl: httpUrlSchema,
   })
@@ -43,6 +47,7 @@ export const publicIssueSchemaFields = z
     epicId: z.string().optional(),
     projectGid: z.string(),
     issueType: z.array(z.union([z.literal('Authored'), z.literal('Assigned'), z.literal('NA')])),
+    confidential: z.literal(false),
     title: z.string(),
     webUrl: httpUrlSchema,
     projectFullPath: z.string(),
@@ -79,6 +84,9 @@ export const publicMRSchemaFields = z
     mrType: z.array(
       z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned'), z.literal('Unrelated')]),
     ),
+    // A merge request carries no confidentiality flag of its own, so the fact that settles it is
+    // the visibility of the project hosting it.
+    projectVisibility: z.literal('public'),
     title: z.string(),
     webUrl: httpUrlSchema,
     projectFullPath: z.string(),

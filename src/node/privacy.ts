@@ -34,6 +34,12 @@ export interface RecordFacts {
   groupRef?: string | null;
 }
 
+/**
+ * `classify` with the two clients already bound. A module that only decides where a record goes
+ * takes one of these rather than the clients, so it needs no transport to be tested.
+ */
+export type Classifier = (kind: RecordKind, facts: RecordFacts) => Promise<Verdict>;
+
 export const ISSUE: RecordKind = {
   noun: 'Issue',
   hostProject: { setting: 'issuesPublic', reasonWhenOff: 'Issues are not public' },

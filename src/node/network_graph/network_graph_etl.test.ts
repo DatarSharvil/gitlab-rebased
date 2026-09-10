@@ -131,6 +131,7 @@ describe('gitLabNetworkSchema', () => {
 const aPublicIssueNode = (webUrl: string) => ({
   ...aPrivateIssueNode(),
   isPrivate: false as const,
+  confidential: false as const,
   title: 'An ordinary issue title',
   webUrl,
   projectFullPath: 'open-group/open-project',
@@ -140,6 +141,7 @@ const aPublicIssueNode = (webUrl: string) => ({
 const aPublicEpicNode = (webUrl: string) => ({
   ...aPrivateEpicNode(),
   isPrivate: false as const,
+  confidential: false as const,
   title: 'An ordinary epic title',
   webUrl,
 });
@@ -147,6 +149,7 @@ const aPublicEpicNode = (webUrl: string) => ({
 const aPublicMRNode = (webUrl: string) => ({
   ...aPrivateMRNode(),
   isPrivate: false as const,
+  projectVisibility: 'public' as const,
   title: 'An ordinary merge request title',
   webUrl,
   projectFullPath: 'open-group/open-project',
@@ -167,6 +170,15 @@ describe('public network graph nodes', () => {
       const result = networkGraphMRSchema.safeParse({ ...aPublicMRNode('https://gitlab.example.com/x'), ...content });
       expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
     }
+  });
+
+  // The verdict is computed and the raw fact is not, so a node whose two disagree is one the
+  // classifier got wrong. It fails the parse instead of reaching the site.
+  it('refuse a node whose raw fact contradicts the verdict beside it', () => {
+    const url = 'https://gitlab.example.com/x';
+    expect(networkGraphEpicSchema.safeParse({ ...aPublicEpicNode(url), confidential: true }).success).toBe(false);
+    expect(networkGraphIssueSchema.safeParse({ ...aPublicIssueNode(url), confidential: true }).success).toBe(false);
+    expect(networkGraphMRSchema.safeParse({ ...aPublicMRNode(url), projectVisibility: 'private' }).success).toBe(false);
   });
 });
 
