@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
-import { type ActivitySources, activityDays, daysInYear } from '../../utils/activityDays';
+import { type ActivitySources, streakFigures } from '../../utils/activity';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
@@ -9,106 +9,19 @@ const containerRef = ref<HTMLElement | null>(null);
 const animatedStreak = ref(0);
 const animatedCurrent = ref(0);
 
-// Get all active dates
-const activeDates = computed(() => Array.from(activityDays(props, props.gitlabYear).keys()).sort());
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// Calculate longest streak
-const longestStreak = computed(() => {
-  const dates = activeDates.value;
-  if (dates.length === 0) return { days: 0, start: '', end: '' };
+// The day the reader opened the page, which is what makes the current streak current. A report of
+// a year gone by is read long after it closed, and the module clamps to the year's end.
+const figures = computed(() => streakFigures(props, props.gitlabYear, new Date()));
 
-  let maxStreak = 1;
-  let currentStreak = 1;
-  let maxStart = dates[0];
-  let maxEnd = dates[0];
-  let currentStart = dates[0];
-
-  for (let i = 1; i < dates.length; i++) {
-    const prev = new Date(dates[i - 1]);
-    const curr = new Date(dates[i]);
-    const diffDays = Math.floor((curr.getTime() - prev.getTime()) / (1000 * 60 * 60 * 24));
-
-    if (diffDays === 1) {
-      currentStreak++;
-      if (currentStreak > maxStreak) {
-        maxStreak = currentStreak;
-        maxStart = currentStart;
-        maxEnd = dates[i];
-      }
-    } else {
-      currentStreak = 1;
-      currentStart = dates[i];
-    }
-  }
-
-  return { days: maxStreak, start: maxStart, end: maxEnd };
-});
-
-// Calculate current streak (from most recent date)
-const currentStreak = computed(() => {
-  const dates = activeDates.value;
-  if (dates.length === 0) return 0;
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  let streak = 0;
-  for (let i = dates.length - 1; i >= 0; i--) {
-    const date = new Date(dates[i]);
-    date.setHours(0, 0, 0, 0);
-    const diffDays = Math.floor((today.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-
-    if (diffDays === streak || diffDays === streak + 1) {
-      streak++;
-    } else {
-      break;
-    }
-  }
-
-  return streak;
-});
-
-// Format date
-const formatDate = (dateStr: string) => {
-  if (!dateStr) return '';
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-};
-
-// Calculate busiest day of week
-const busiestDay = computed(() => {
-  const dayCounts = [0, 0, 0, 0, 0, 0, 0]; // Sun-Sat
-  activeDates.value.forEach((dateStr) => {
-    const date = new Date(dateStr);
-    dayCounts[date.getDay()]++;
-  });
-  const maxCount = Math.max(...dayCounts);
-  const maxDay = dayCounts.indexOf(maxCount);
-  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  return { day: dayNames[maxDay], count: maxCount };
-});
-
-// Calculate consistency (percentage of days active in the year)
-const consistency = computed(() => {
-  const totalDays = activeDates.value.length;
-  const percent = Math.round((totalDays / daysInYear(props.gitlabYear)) * 100);
-  return { totalDays, percent };
-});
-
-// Get most productive month
-const mostProductiveMonth = computed(() => {
-  const monthCounts = new Array(12).fill(0);
-  activeDates.value.forEach((dateStr) => {
-    const date = new Date(dateStr);
-    if (date.getFullYear().toString() === props.gitlabYear) {
-      monthCounts[date.getMonth()]++;
-    }
-  });
-  const maxCount = Math.max(...monthCounts);
-  const maxMonth = monthCounts.indexOf(maxCount);
-  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return { month: monthNames[maxMonth], count: maxCount };
-});
+// UTC, like the day keys the figures are folded from: a local rendering of one moves a day west
+// of UTC, so the range under the streak would name a day the streak does not cover.
+const formatDate = (day: string) =>
+  day
+    ? new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+    : '';
 
 onMounted(() => {
   if (containerRef.value) {
@@ -121,7 +34,7 @@ onMounted(() => {
 
   // Animate numbers
   gsap.to(animatedStreak, {
-    value: longestStreak.value.days,
+    value: figures.value.longest.days,
     duration: 2,
     ease: 'power2.out',
     onUpdate: () => {
@@ -130,7 +43,7 @@ onMounted(() => {
   });
 
   gsap.to(animatedCurrent, {
-    value: currentStreak.value,
+    value: figures.value.current.days,
     duration: 1.5,
     ease: 'power2.out',
     delay: 0.5,
@@ -158,14 +71,36 @@ onMounted(() => {
       </div>
 
       <div class="text-sm text-neutral-500 dark:text-neutral-400 mb-6">
-        <span v-if="longestStreak.start && longestStreak.end">
-          {{ formatDate(longestStreak.start) }} - {{ formatDate(longestStreak.end) }}
+        <span v-if="figures.longest.from && figures.longest.to">
+          {{ formatDate(figures.longest.from) }} - {{ formatDate(figures.longest.to) }}
         </span>
       </div>
     </div>
 
     <!-- Additional Stats -->
     <div class="mt-6 space-y-3">
+      <!-- Current Streak -->
+      <div
+        class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/30 dark:to-orange-900/30 border border-amber-200 dark:border-amber-800"
+      >
+        <div class="flex items-center gap-3">
+          <div class="text-2xl">⚡</div>
+          <div>
+            <div class="text-xs text-neutral-500 dark:text-neutral-400">Current Streak</div>
+            <div class="text-sm font-bold text-neutral-900 dark:text-white">
+              <span v-if="figures.current.days">
+                {{ formatDate(figures.current.from) }} - {{ formatDate(figures.current.to) }}
+              </span>
+              <span v-else>None running</span>
+            </div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-lg font-bold text-amber-600 dark:text-amber-400">{{ animatedCurrent }}</div>
+          <div class="text-xs text-neutral-500 dark:text-neutral-400">days</div>
+        </div>
+      </div>
+
       <!-- Busiest Day -->
       <div
         class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/30 dark:to-red-900/30 border border-orange-200 dark:border-orange-800"
@@ -174,12 +109,16 @@ onMounted(() => {
           <div class="text-2xl">📅</div>
           <div>
             <div class="text-xs text-neutral-500 dark:text-neutral-400">Favorite Day</div>
-            <div class="text-sm font-bold text-neutral-900 dark:text-white">{{ busiestDay.day }}</div>
+            <div class="text-sm font-bold text-neutral-900 dark:text-white">
+              {{ DAY_NAMES[figures.busiestWeekday.weekday] }}
+            </div>
           </div>
         </div>
         <div class="text-right">
-          <div class="text-lg font-bold text-orange-600 dark:text-orange-400">{{ busiestDay.count }}</div>
-          <div class="text-xs text-neutral-500 dark:text-neutral-400">days</div>
+          <div class="text-lg font-bold text-orange-600 dark:text-orange-400">
+            {{ figures.busiestWeekday.contributions }}
+          </div>
+          <div class="text-xs text-neutral-500 dark:text-neutral-400">contributions</div>
         </div>
       </div>
 
@@ -192,13 +131,13 @@ onMounted(() => {
           <div>
             <div class="text-xs text-neutral-500 dark:text-neutral-400">Top Month</div>
             <div class="text-sm font-bold text-neutral-900 dark:text-white">
-              {{ mostProductiveMonth.month }}
+              {{ MONTH_NAMES[figures.busiestMonth.month] }}
             </div>
           </div>
         </div>
         <div class="text-right">
           <div class="text-lg font-bold text-purple-600 dark:text-purple-400">
-            {{ mostProductiveMonth.count }}
+            {{ figures.busiestMonth.activeDays }}
           </div>
           <div class="text-xs text-neutral-500 dark:text-neutral-400">days</div>
         </div>
@@ -212,12 +151,14 @@ onMounted(() => {
           <div class="text-2xl">📊</div>
           <div>
             <div class="text-xs text-neutral-500 dark:text-neutral-400">Consistency</div>
-            <div class="text-sm font-bold text-neutral-900 dark:text-white">{{ consistency.percent }}% of year</div>
+            <div class="text-sm font-bold text-neutral-900 dark:text-white">
+              {{ figures.consistencyPercent }}% of year
+            </div>
           </div>
         </div>
         <div class="text-right">
           <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400">
-            {{ consistency.totalDays }}
+            {{ figures.activeDays }}
           </div>
           <div class="text-xs text-neutral-500 dark:text-neutral-400">active days</div>
         </div>

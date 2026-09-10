@@ -6,20 +6,13 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import { type EpicBuckets, type IssueBuckets, type MergeRequestBuckets, population } from '../../utils/population';
+import { type ActivitySources, type MonthlyFigures, monthlyFigures } from '../../utils/activity';
 import { foreground, legend, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 
 use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
-// Both buckets of each family, unlike the two islands beside this one: a month's delivery is a
-// count, and a count is an aggregate, so private work counts towards the pace it shows.
-const props = defineProps<{
-  authoredMergeRequests: MergeRequestBuckets<{ createdAt: string; mergedAt?: string | null }>;
-  issues: IssueBuckets<{ closedAt: string | null }>;
-  epics?: EpicBuckets<{ closedAt: string | null }>;
-  gitlabYear: string;
-}>();
+const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();
@@ -27,62 +20,12 @@ const isLoading = ref(true);
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// Aggregate by month
-const monthlyData = computed(() => {
-  const mrsCreated = Array(12).fill(0);
-  const mrsMerged = Array(12).fill(0);
-  const issuesClosed = Array(12).fill(0);
-  const epicsClosed = Array(12).fill(0);
+const TREND_EMOJI: Record<MonthlyFigures['trend'], string> = { up: '📈', down: '📉', stable: '➡️' };
 
-  population(props.authoredMergeRequests).forEach((mr) => {
-    if (mr.createdAt?.startsWith(props.gitlabYear)) {
-      const month = parseInt(mr.createdAt.split('-')[1], 10) - 1;
-      mrsCreated[month]++;
-    }
-    if (mr.mergedAt?.startsWith(props.gitlabYear)) {
-      const month = parseInt(mr.mergedAt.split('-')[1], 10) - 1;
-      mrsMerged[month]++;
-    }
-  });
-
-  population(props.issues).forEach((issue) => {
-    if (issue.closedAt?.startsWith(props.gitlabYear)) {
-      const month = parseInt(issue.closedAt.split('-')[1], 10) - 1;
-      issuesClosed[month]++;
-    }
-  });
-
-  population(props.epics).forEach((epic) => {
-    if (epic.closedAt?.startsWith(props.gitlabYear)) {
-      const month = parseInt(epic.closedAt.split('-')[1], 10) - 1;
-      epicsClosed[month]++;
-    }
-  });
-
-  return { mrsCreated, mrsMerged, issuesClosed, epicsClosed };
-});
-
-// Find best month
-const bestMonth = computed(() => {
-  const totals = monthlyData.value.mrsMerged.map(
-    (v, i) => v + monthlyData.value.issuesClosed[i] + monthlyData.value.epicsClosed[i],
-  );
-  const maxIdx = totals.indexOf(Math.max(...totals));
-  return { month: months[maxIdx], total: totals[maxIdx] };
-});
-
-// Calculate trend
-const trend = computed(() => {
-  const totals = monthlyData.value.mrsMerged;
-  const firstHalf = totals.slice(0, 6).reduce((a, b) => a + b, 0);
-  const secondHalf = totals.slice(6, 12).reduce((a, b) => a + b, 0);
-  if (secondHalf > firstHalf) return { direction: 'up', emoji: '📈' };
-  if (secondHalf < firstHalf) return { direction: 'down', emoji: '📉' };
-  return { direction: 'stable', emoji: '➡️' };
-});
+const figures = computed(() => monthlyFigures(props, props.gitlabYear));
 
 const chartOption = computed(() => {
-  const hasEpics = monthlyData.value.epicsClosed.some((count) => count > 0);
+  const hasEpics = figures.value.epicsClosed.some((count) => count > 0);
   const legendData = hasEpics ? ['MRs Merged', 'Issues Closed', 'Epics Closed'] : ['MRs Merged', 'Issues Closed'];
 
   return {
@@ -119,7 +62,7 @@ const chartOption = computed(() => {
         name: 'MRs Merged',
         type: 'line',
         smooth: true,
-        data: monthlyData.value.mrsMerged,
+        data: figures.value.mergeRequestsMerged,
         lineStyle: { width: 3, color: '#fc6d26' },
         itemStyle: { color: '#fc6d26' },
         areaStyle: {
@@ -144,7 +87,7 @@ const chartOption = computed(() => {
         name: 'Issues Closed',
         type: 'line',
         smooth: true,
-        data: monthlyData.value.issuesClosed,
+        data: figures.value.issuesClosed,
         lineStyle: { width: 3, color: '#6b4fbb' },
         itemStyle: { color: '#6b4fbb' },
         areaStyle: {
@@ -172,7 +115,7 @@ const chartOption = computed(() => {
               name: 'Epics Closed',
               type: 'line',
               smooth: true,
-              data: monthlyData.value.epicsClosed,
+              data: figures.value.epicsClosed,
               lineStyle: { width: 3, color: '#1aaa55' },
               itemStyle: { color: '#1aaa55' },
               areaStyle: {
@@ -229,9 +172,11 @@ onMounted(() => {
       <div class="flex items-center gap-4">
         <div class="text-right">
           <div class="text-sm text-neutral-500 dark:text-neutral-400">Best month</div>
-          <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400">{{ bestMonth.month }}</div>
+          <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+            {{ months[figures.bestMonth.month] }}
+          </div>
         </div>
-        <div class="text-3xl">{{ trend.emoji }}</div>
+        <div class="text-3xl">{{ TREND_EMOJI[figures.trend] }}</div>
       </div>
     </div>
 

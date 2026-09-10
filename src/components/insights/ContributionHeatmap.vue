@@ -4,7 +4,7 @@ import { CalendarHeatmap } from 'vue3-calendar-heatmap';
 import 'vue3-calendar-heatmap/dist/style.css';
 import { gsap } from 'gsap';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { type ActivitySources, activityDays } from '../../utils/activityDays';
+import { type ActivitySources, activityDays, CONTRIBUTION_WEIGHTS } from '../../utils/activity';
 import { useDarkMode } from '../composables/useDarkMode';
 
 const props = defineProps<ActivitySources & { gitlabYear: string; capabilities: RunCapabilities }>();
@@ -12,6 +12,14 @@ const props = defineProps<ActivitySources & { gitlabYear: string; capabilities: 
 const containerRef = ref<HTMLElement | null>(null);
 const isVisible = ref(false);
 const isDark = useDarkMode();
+
+// The panel below describes the fold by rendering the fold's own weights, so what the reader is
+// told and what was counted are one list. An entry whose capability the run did not have is
+// withheld: this run reached no such record, so quoting its weight would describe a figure the
+// page does not carry.
+const describedWeights = computed(() =>
+  CONTRIBUTION_WEIGHTS.filter((entry) => entry.capability === null || props.capabilities[entry.capability]),
+);
 
 // Aggregate all contributions by date
 const contributionData = computed(() =>
@@ -105,15 +113,9 @@ onMounted(() => {
             How are contributions calculated?
           </summary>
           <div class="mt-2 pl-2 border-l-2 border-neutral-300 dark:border-neutral-800">
-            <p class="mb-1">• MR created: <span class="font-mono">+2</span></p>
-            <p class="mb-1">• MR merged: <span class="font-mono">+3</span></p>
-            <p class="mb-1">• MR reviewed: <span class="font-mono">+1</span></p>
-            <p class="mb-1">• Issue created: <span class="font-mono">+1</span></p>
-            <p class="mb-1">• Issue closed: <span class="font-mono">+2</span></p>
-            <template v-if="capabilities.epics">
-              <p class="mb-1">• Epic created: <span class="font-mono">+2</span></p>
-              <p class="mb-1">• Epic closed: <span class="font-mono">+3</span></p>
-            </template>
+            <p v-for="entry in describedWeights" :key="entry.label" class="mb-1">
+              • {{ entry.label }}: <span class="font-mono">+{{ entry.weight }}</span>
+            </p>
           </div>
         </details>
       </div>

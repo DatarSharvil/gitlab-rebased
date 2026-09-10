@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { carried, publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '../node/testing/corpus';
-import { activityDays } from './activityDays';
-import {
-  activitySources,
-  collaborationSources,
-  languageSources,
-  mergeSpeedSources,
-  momentumSources,
-} from './insightSources';
+import { activityDays, monthlyFigures, streakFigures, timeOfDayFigures, weekdayFigures } from './activity';
+import { activitySources, collaborationSources, languageSources, mergeSpeedSources } from './insightSources';
 import { mergeRequestDurationsInHours } from './mergeRequestDurations';
 import { itemised, population } from './population';
 
@@ -20,8 +14,21 @@ const whole = {
 };
 
 describe('activitySources', () => {
-  it('leaves the activity of the year unchanged, so no figure moves', () => {
-    expect(activityDays(activitySources(corpus), YEAR)).toEqual(activityDays(whole, YEAR));
+  // One claim per figure the projection is read for. A narrowing that dropped a field one of them
+  // needs would leave every other bundle intact, and no suite mounts an island to notice.
+  it.each([
+    ['the contribution heatmap', () => activityDays],
+    ['the time-of-day panel', () => timeOfDayFigures],
+    ['the weekday heatmap', () => weekdayFigures],
+    ['the monthly momentum chart', () => monthlyFigures],
+  ])('leaves every figure %s reads unchanged', (_island, figures) => {
+    expect(figures()(activitySources(corpus), YEAR)).toEqual(figures()(whole, YEAR));
+  });
+
+  it('leaves every figure the productivity streak reads unchanged', () => {
+    const asOf = new Date(`${YEAR}-12-31T00:00:00Z`);
+
+    expect(streakFigures(activitySources(corpus), YEAR, asOf)).toEqual(streakFigures(whole, YEAR, asOf));
   });
 
   it('carries the timestamps the weighing reads and no other field', () => {
@@ -38,16 +45,6 @@ describe('activitySources', () => {
 
     expect(population(sources.authoredMergeRequests)).toHaveLength(population(corpus.authored_merge_requests).length);
     expect(itemised(sources.issues)).toHaveLength(itemised(corpus.issues).length);
-  });
-});
-
-describe('momentumSources', () => {
-  it('carries the timestamps each family is counted by and no other field', () => {
-    const sources = momentumSources(corpus);
-
-    expect(carried(population(sources.authoredMergeRequests))).toEqual(['createdAt', 'mergedAt']);
-    expect(carried(population(sources.issues))).toEqual(['closedAt']);
-    expect(carried(population(sources.epics))).toEqual(['closedAt']);
   });
 });
 

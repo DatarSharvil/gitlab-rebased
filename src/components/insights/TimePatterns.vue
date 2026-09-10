@@ -6,8 +6,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { ActivitySources } from '../../utils/activityDays';
-import { population } from '../../utils/population';
+import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../../utils/activity';
 import { foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { html } from '../tooltip';
@@ -17,80 +16,44 @@ use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, Legen
 // `trigger: "axis"` hands the formatter one entry per series at the hovered index.
 type AxisTooltipParams = { dataIndex: number; value: number }[];
 
-const props = defineProps<ActivitySources>();
+const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();
 
-// Extract hours from all activity timestamps
-const hourlyData = computed(() => {
-  const hours = new Array(24).fill(0);
+const figures = computed(() => timeOfDayFigures(props, props.gitlabYear));
 
-  const addHour = (dateStr: string | null | undefined) => {
-    if (!dateStr) return;
-    const date = new Date(dateStr);
-    const hour = date.getHours();
-    hours[hour]++;
-  };
+/** How each stretch of the day reads and draws, where the module names only the stretch. */
+const PART_STYLE: Record<DayPart, { name: string; icon: string; bar: string; barDark?: string }> = {
+  night: { name: 'Night', icon: '🌙', bar: '#737373', barDark: '#525252' },
+  morning: { name: 'Morning', icon: '🌅', bar: '#fca326' },
+  afternoon: { name: 'Afternoon', icon: '☀️', bar: '#fc6d26' },
+  evening: { name: 'Evening', icon: '🌆', bar: '#6b4fbb' },
+};
 
-  population(props.authoredMergeRequests).forEach((mr) => {
-    addHour(mr.createdAt);
-    addHour(mr.mergedAt);
-  });
+const PEAK_BAR = '#fc6d26';
 
-  population(props.reviewedMergeRequests).forEach((mr) => {
-    addHour(mr.createdAt);
-  });
+const parts = computed(() =>
+  figures.value.parts.map((part) => ({ ...PART_STYLE[part.part], contributions: part.contributions })),
+);
 
-  population(props.issues).forEach((issue) => {
-    addHour(issue.createdAt);
-    addHour(issue.closedAt);
-  });
+const busiestPart = computed(() => PART_STYLE[figures.value.busiestPart]);
 
-  population(props.epics).forEach((epic) => {
-    addHour(epic.createdAt);
-    addHour(epic.closedAt);
-  });
+// The part an hour belongs to comes from the module, so the bars and the four totals beneath them
+// cannot disagree about where the morning starts.
+const barColour = (hour: number): string => {
+  if (hour === figures.value.peakHour.hour) {
+    return PEAK_BAR;
+  }
+  const style = PART_STYLE[dayPartOf(hour)];
+  return isDark.value ? (style.barDark ?? style.bar) : style.bar;
+};
 
-  return hours;
-});
-
-// Find peak hour
-const peakHour = computed(() => {
-  const max = Math.max(...hourlyData.value);
-  const hour = hourlyData.value.indexOf(max);
-  return { hour, count: max };
-});
-
-// Format hour
 const formatHour = (hour: number) => {
   const ampm = hour >= 12 ? 'PM' : 'AM';
   const h = hour % 12 || 12;
   return `${h}${ampm}`;
 };
-
-// Time of day breakdown
-const timeOfDayData = computed(() => {
-  const morning = hourlyData.value.slice(6, 12).reduce((a, b) => a + b, 0);
-  const afternoon = hourlyData.value.slice(12, 18).reduce((a, b) => a + b, 0);
-  const evening = hourlyData.value.slice(18, 24).reduce((a, b) => a + b, 0);
-  const night =
-    [...hourlyData.value.slice(0, 6), ...hourlyData.value.slice(0, 0)].reduce((a, b) => a + b, 0) +
-    hourlyData.value.slice(0, 6).reduce((a, b) => a + b, 0);
-
-  return [
-    { name: 'Morning (6AM-12PM)', value: morning, icon: '🌅' },
-    { name: 'Afternoon (12PM-6PM)', value: afternoon, icon: '☀️' },
-    { name: 'Evening (6PM-12AM)', value: evening, icon: '🌆' },
-    { name: 'Night (12AM-6AM)', value: night, icon: '🌙' },
-  ];
-});
-
-// Determine peak time label
-const peakTimeLabel = computed(() => {
-  const sorted = [...timeOfDayData.value].sort((a, b) => b.value - a.value);
-  return sorted[0];
-});
 
 // Chart options
 const chartOption = computed(() => ({
@@ -131,23 +94,7 @@ const chartOption = computed(() => ({
   },
   series: [
     {
-      data: hourlyData.value.map((value, index) => ({
-        value,
-        itemStyle: {
-          color:
-            index === peakHour.value.hour
-              ? '#fc6d26' // GitLab orange for peak
-              : index >= 6 && index < 12
-                ? '#fca326' // Morning - light orange
-                : index >= 12 && index < 18
-                  ? '#fc6d26' // Afternoon - GitLab orange
-                  : index >= 18
-                    ? '#6b4fbb' // Evening - GitLab purple
-                    : isDark.value
-                      ? '#525252'
-                      : '#737373', // Night - gray (neutral-600/500)
-        },
-      })),
+      data: figures.value.hourly.map((value, hour) => ({ value, itemStyle: { color: barColour(hour) } })),
       type: 'bar',
       barWidth: '60%',
       itemStyle: {
@@ -174,21 +121,21 @@ onMounted(() => {
   <div ref="containerRef" class="p-6 h-full flex flex-col">
     <div class="mb-4">
       <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Peak Hours</h2>
-      <p class="text-sm text-neutral-500 dark:text-neutral-400">When you're most productive</p>
+      <p class="text-sm text-neutral-500 dark:text-neutral-400">When you're most productive, in UTC</p>
     </div>
 
     <!-- Peak time highlight -->
     <div
       class="flex items-center gap-4 mb-6 p-4 bg-gradient-to-r from-orange-500/10 to-amber-500/10 rounded-xl border border-orange-200 dark:border-orange-800"
     >
-      <div class="text-4xl">{{ peakTimeLabel.icon }}</div>
+      <div class="text-4xl">{{ busiestPart.icon }}</div>
       <div>
         <div class="text-sm text-neutral-500 dark:text-neutral-400">You're most active in the</div>
         <div class="text-lg font-bold text-neutral-900 dark:text-white">
-          {{ peakTimeLabel.name.split(' ')[0] }}
+          {{ busiestPart.name }}
         </div>
         <div class="text-xs text-neutral-500 dark:text-neutral-400">
-          Peak at {{ formatHour(peakHour.hour) }} with {{ peakHour.count }} contributions
+          Peak at {{ formatHour(figures.peakHour.hour) }} with {{ figures.peakHour.contributions }} contributions
         </div>
       </div>
     </div>
@@ -200,13 +147,9 @@ onMounted(() => {
 
     <!-- Time of day breakdown -->
     <div class="grid grid-cols-4 gap-2 mt-4">
-      <div
-        v-for="time in timeOfDayData"
-        :key="time.name"
-        class="text-center p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800"
-      >
-        <div class="text-lg mb-1">{{ time.icon }}</div>
-        <div class="text-sm font-bold text-neutral-900 dark:text-white">{{ time.value }}</div>
+      <div v-for="part in parts" :key="part.name" class="text-center p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800">
+        <div class="text-lg mb-1">{{ part.icon }}</div>
+        <div class="text-sm font-bold text-neutral-900 dark:text-white">{{ part.contributions }}</div>
       </div>
     </div>
   </div>
