@@ -46,21 +46,16 @@ const tally = (): Record<string, number> =>
   );
 
 describe('the pages', () => {
-  it('take a record family only where an island still needs one whole', () => {
-    expect(tally()).toEqual({
-      // Deliberate, and not an entry waiting to be cleared: the story's figures reach most of what
-      // a record carries, as `src/utils/storyFigures.ts` documents at its `StorySources`.
-      'index.astro': 4,
-    });
+  it('take no record family at all, every island having a projection to be handed instead', () => {
+    expect(tally()).toEqual({});
   });
 
   it('are the six this rule read', () => {
     expect(pages().sort()).toEqual(['code.astro', 'impact.astro', 'index.astro', 'overview.astro', 'social.astro', 'stats.astro']); // prettier-ignore
   });
 
-  // The rule above would pass on a detector that matches nothing, and the tally it expects names
-  // one page rather than none. Assembled from the module's own list, or these samples are the
-  // spellings they stand for.
+  // The rule above expects an empty tally, so a detector that matches nothing is green forever.
+  // Assembled from the module's own list, or these samples are the spellings they stand for.
   const page = (frontmatterBody: string, body = '') => `---\n${frontmatterBody}\n---\n\n${body}\n`;
 
   it.each(RECORD_FAMILIES)('finds %s taken out of the reader', (family) => {

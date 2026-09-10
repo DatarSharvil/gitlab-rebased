@@ -10,28 +10,24 @@ import 'swiper/css/pagination';
 
 import type { z } from 'zod';
 import { audioManager } from '../../lib/audioManager';
-import type { epicsSchema } from '../../node/epics/epics_etl';
-import type { issuesSchema } from '../../node/issues/issue_etl';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userInfoSchema } from '../../node/user_info/user_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { codePersonality } from '../../utils/codePersonality';
-import { storyFigures } from '../../utils/storyFigures';
+import { type StorySources, storyFigures } from '../../utils/storyFigures';
 import { storySlides } from '../../utils/storySlides';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import UserAvatar from '../UserAvatar.vue';
 import { languageName } from '../utils';
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-type Issues = z.infer<typeof issuesSchema>;
-type Epics = z.infer<typeof epicsSchema>;
 type UserInfo = z.infer<typeof userInfoSchema>;
 
+// The four families arrive projected to what the figures read rather than as the published
+// schemas, so a figure reading another field is a change to that reading and to `storySources`.
 const props = defineProps<{
-  authoredMergeRequests: MergeRequests;
-  reviewedMergeRequests: MergeRequests;
-  issues: Issues;
-  epics: Epics;
+  authoredMergeRequests: StorySources['authoredMergeRequests'];
+  reviewedMergeRequests: StorySources['reviewedMergeRequests'];
+  issues: StorySources['issues'];
+  epics: StorySources['epics'];
   userInfo: UserInfo;
   gitlabYear: string;
   capabilities: RunCapabilities;

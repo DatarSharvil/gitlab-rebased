@@ -1,21 +1,52 @@
-import type { z } from 'zod';
-import type { epicsSchema } from '../node/epics/epics_etl';
-import type { issuesSchema } from '../node/issues/issue_etl';
-import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
 import { activeDayCount, daysInYear } from './activityDays';
 import { mean, mergeRequestDurationsInHours } from './mergeRequestDurations';
-import { itemised, population } from './population';
+import { type EpicBuckets, type IssueBuckets, itemised, type MergeRequestBuckets, population } from './population';
+
+/** What a figure counts an authored merge request over: aggregates, so a private one carries them. */
+interface AuthoredAggregates {
+  createdAt: string;
+  mergedAt?: string | null;
+  projectId: string;
+  totalLinesAdded: number;
+  totalLinesDeleted: number;
+}
+
+/** Less is counted over a reviewed one: no lines of its own, and no figure reads the date it merged. */
+interface ReviewedAggregates {
+  createdAt: string;
+  projectId: string;
+}
 
 /**
- * What the story reads its figures from: the four record families, and the reader, who is the one
- * username a figure is counted against rather than counted as a collaborator. Whole buckets,
- * because between them the figures below reach most of what a record carries.
+ * What the story reads its figures from: the fields below, and the reader, who is the one username
+ * a figure is counted against rather than counted as a collaborator. Stated as what the figures
+ * read rather than as the published schemas, so a whole bucket satisfies it and a bucket projected
+ * down to exactly these fields satisfies it too.
+ *
+ * `storySources` projects to this list, and the compiler holds most of the two together: a figure
+ * reaching for a field absent here does not compile, and nor does a projection that dropped a
+ * required one. An optional field is the gap — a projection without `mergedAt` satisfies
+ * `mergedAt?` — which is why `storySources.test.ts` pins the field lists exactly.
  */
 export interface StorySources {
-  authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
-  reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
-  issues: z.infer<typeof issuesSchema>;
-  epics?: z.infer<typeof epicsSchema>;
+  authoredMergeRequests: MergeRequestBuckets<
+    AuthoredAggregates & {
+      projectName: string;
+      reviewerUsernames: string[];
+      commitCounts: { author: string }[];
+      fileTypeCounts: { extension: string; count: number }[];
+    },
+    AuthoredAggregates
+  >;
+  reviewedMergeRequests: MergeRequestBuckets<
+    ReviewedAggregates & { authorUsername: string; commentCounts: { author: string; numberOfComments: number }[] },
+    ReviewedAggregates
+  >;
+  issues: IssueBuckets<{ createdAt: string; closedAt: string | null }>;
+  // Required, where the reading `activityDays` declares leaves it optional: a run that reached no
+  // epic writes the family with both buckets empty rather than leaving it out, and an omitted one
+  // would count zero epics without the capability notice that says why.
+  epics: EpicBuckets<{ createdAt: string; closedAt: string | null }>;
   username: string;
 }
 

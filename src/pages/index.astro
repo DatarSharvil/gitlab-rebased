@@ -3,15 +3,15 @@ import NavBar from '../components/NavBar.astro';
 import GitLabRebasedStory from '../components/rebased/GitLabRebasedStory.vue';
 import Layout from '../layouts/Layout.astro';
 import { readPublishedData } from '../node/published_data';
+import { storySources } from '../utils/storySources';
 
-const {
-  authored_merge_requests: authoredMergeRequests,
-  reviewed_merge_requests: reviewedMergeRequests,
-  issues,
-  epics,
-  run_capabilities: capabilities,
-  user_info: userInfo,
-} = await readPublishedData();
+const published = await readPublishedData();
+const capabilities = published.run_capabilities;
+const userInfo = published.user_info;
+
+// The island below is handed a projection rather than the buckets, because its props are
+// serialised into this page: what is selected here is what gets published.
+const story = storySources(published);
 ---
 
 <Layout>
@@ -21,10 +21,7 @@ const {
     <main class="pt-20">
       <GitLabRebasedStory
         client:only="vue"
-        authoredMergeRequests={authoredMergeRequests}
-        reviewedMergeRequests={reviewedMergeRequests}
-        issues={issues}
-        epics={epics}
+        {...story}
         capabilities={capabilities}
         userInfo={userInfo}
         gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
