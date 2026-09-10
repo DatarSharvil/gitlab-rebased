@@ -1,18 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { extensionOf } from '../../shared/fileExtension';
-import { itemised } from '../../utils/population';
+import { type FileTypeSource, fileTypeTally } from '../../utils/fileTypeTally';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import UserTitle from '../UserTitle.vue';
-import { formatNumber, languageMap, languageName, projectLabels } from '../utils';
+import { formatNumber, projectLabels } from '../utils';
 
+// Every figure below sums itemised content, so the page hands over public merge requests alone.
 const props = defineProps<{
-  assignedMRs: z.infer<typeof mergeRequestsSchema>;
-  authoredMRs: z.infer<typeof mergeRequestsSchema>;
-  reviewedMRs: z.infer<typeof mergeRequestsSchema>;
+  publicAssignedMergeRequests: (FileTypeSource & { projectFullPath: string })[];
+  publicAuthoredMergeRequests: (FileTypeSource & { projectFullPath: string })[];
+  publicReviewedMergeRequests: (FileTypeSource & { projectFullPath: string })[];
   currentUser: string;
   instanceUrl: string;
   capabilities: RunCapabilities;
@@ -22,18 +20,17 @@ const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
 const selectedProject = ref<string>('all');
 const showDetails = ref(true);
 
-const currentStats = computed(() => {
-  const statsMap = {
-    assigned: props.assignedMRs,
-    reviewed: props.reviewedMRs,
-    authored: props.authoredMRs,
+const currentMergeRequests = computed(() => {
+  const byType = {
+    assigned: props.publicAssignedMergeRequests,
+    reviewed: props.publicReviewedMergeRequests,
+    authored: props.publicAuthoredMergeRequests,
   };
-  return statsMap[selectedType.value];
+  return byType[selectedType.value];
 });
 
-// Every figure below sums itemised content, so this panel has no private half to include.
 const mergeRequests = computed(() => {
-  const mrs = itemised(currentStats.value);
+  const mrs = currentMergeRequests.value;
 
   return selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
 });
@@ -41,7 +38,7 @@ const mergeRequests = computed(() => {
 const projectOptions = computed(() => {
   const options = new Set<string>();
 
-  for (const mr of itemised(currentStats.value)) {
+  for (const mr of currentMergeRequests.value) {
     options.add(mr.projectFullPath);
   }
 
@@ -50,37 +47,7 @@ const projectOptions = computed(() => {
 
 const labelFor = computed(() => projectLabels(projectOptions.value));
 
-const fileTypeStats = computed(() => {
-  const stats = new Map<string, { count: number; additions: number; deletions: number }>();
-
-  for (const mr of mergeRequests.value) {
-    for (const fileType of mr.fileTypeCounts) {
-      const current = stats.get(fileType.extension) ?? {
-        count: 0,
-        additions: 0,
-        deletions: 0,
-      };
-      stats.set(fileType.extension, current);
-      current.count += fileType.count;
-
-      for (const diff of mr.diffStats) {
-        if (extensionOf(diff.path) === fileType.extension) {
-          current.additions += diff.additions;
-          current.deletions += diff.deletions;
-        }
-      }
-    }
-  }
-
-  return Array.from(stats.entries())
-    .map(([ext, data]) => ({
-      extension: ext,
-      ...data,
-      language: languageName(ext),
-      color: languageMap[ext]?.color || '#808080',
-    }))
-    .sort((a, b) => b.count - a.count);
-});
+const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 </script>
 
 <template>

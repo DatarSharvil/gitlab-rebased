@@ -76,7 +76,20 @@ import type { RunCapabilities } from '../shared/capabilities';
 import { population } from '../utils/population';
 import { pluralize } from './utils';
 
-type MergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
+/**
+ * The fields a row renders, and no other. Stated as what this reads rather than as the published
+ * schema, so a whole merge request satisfies it and a caller that has narrowed its records to these
+ * satisfies it too — which is what stops a narrowed island re-widening here.
+ */
+interface ListedMergeRequest {
+  webUrl: string;
+  title: string;
+  authorUsername: string;
+  mergedAt?: string | null;
+  totalLinesAdded: number;
+  totalLinesDeleted: number;
+}
+
 type PrivateMergeRequest = z.infer<typeof mergeRequestsSchema>['privateMergeRequests'][number];
 const isOpen = ref(false);
 
@@ -91,7 +104,7 @@ const emit = defineEmits(['toggle']);
 const props = defineProps<{
   title: string;
   instanceUrl: string;
-  mergeRequests: MergeRequest[];
+  mergeRequests: ListedMergeRequest[];
   privateMergeRequests?: PrivateMergeRequest[];
   capabilities: RunCapabilities;
 }>();

@@ -6,10 +6,7 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { itemised } from '../../utils/population';
 import { foreground, legend, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import MergeRequestList from '../MergeRequestList.vue';
@@ -21,16 +18,31 @@ use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent, 
 
 const isDark = useDarkMode();
 
+// Every merge request here is read for its commit authors, which is itemised content a private
+// record does not carry, so the page hands over public merge requests alone. Everything below
+// `projectFullPath` is for the nested list.
+interface ReviewedMergeRequest {
+  authorUsername: string;
+  commitCounts: { author: string; numberOfCommits: number }[];
+  projectId: string;
+  projectName: string;
+  projectFullPath: string;
+  webUrl: string;
+  title: string;
+  mergedAt?: string | null;
+  totalLinesAdded: number;
+  totalLinesDeleted: number;
+}
+
 interface Props {
   currentUser: string;
   instanceUrl: string;
-  reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
+  publicReviewedMergeRequests: ReviewedMergeRequest[];
   capabilities: RunCapabilities;
 }
 
 const props = defineProps<Props>();
 
-type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
 const showDataLabels = ref(false);
 const includeGitLabBot = ref(false);
 
@@ -42,9 +54,7 @@ const isUnknownUser = (username: string) => {
   return username === 'unknown';
 };
 
-// Every merge request here is read for its commit authors, which is itemised content a private
-// record does not carry. There is nothing for an include-private control to add.
-const mergeRequests = computed(() => itemised(props.reviewedMergeRequests));
+const mergeRequests = computed(() => props.publicReviewedMergeRequests);
 
 const projectCollaborationStats = computed(() => {
   const projectStats = new Map<
@@ -53,7 +63,7 @@ const projectCollaborationStats = computed(() => {
       projectName: string;
       projectFullPath: string;
       mergeRequests: Array<{
-        mr: PublicMergeRequest;
+        mr: ReviewedMergeRequest;
         collaborators: Array<{
           username: string;
           commitCount: number;

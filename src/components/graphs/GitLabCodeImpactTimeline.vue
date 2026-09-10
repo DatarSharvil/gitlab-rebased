@@ -12,10 +12,7 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import {
   asAxisRows,
@@ -36,14 +33,20 @@ type ChartValue = number | [string | number, number];
 
 const isDark = useDarkMode();
 
-type MergeRequests = z.infer<typeof mergeRequestsSchema>;
-
-type MergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
+// A private merge request carries the day it merged and the milestone it was on, but not the path
+// the filter above the chart is over, so the page hands over public merge requests alone.
+interface TimelineMergeRequest {
+  projectFullPath: string;
+  mergedAt?: string | null;
+  milestone?: string | null;
+  totalLinesAdded: number;
+  totalLinesDeleted: number;
+}
 
 const props = defineProps<{
-  authoredMergeRequests: MergeRequests;
-  reviewedMergeRequests: MergeRequests;
-  assignedMergeRequests: MergeRequests;
+  publicAuthoredMergeRequests: TimelineMergeRequest[];
+  publicReviewedMergeRequests: TimelineMergeRequest[];
+  publicAssignedMergeRequests: TimelineMergeRequest[];
   capabilities: RunCapabilities;
 }>();
 
@@ -53,19 +56,19 @@ const selectedProject = ref<string>('all');
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
 
 const currentMRs = computed(() => {
-  const statsMap = {
-    assigned: props.assignedMergeRequests,
-    reviewed: props.reviewedMergeRequests,
-    authored: props.authoredMergeRequests,
+  const byType = {
+    assigned: props.publicAssignedMergeRequests,
+    reviewed: props.publicReviewedMergeRequests,
+    authored: props.publicAuthoredMergeRequests,
   };
-  return statsMap[selectedType.value];
+  return byType[selectedType.value];
 });
 
 const projectOptions = computed(() => {
   const options = new Set<string>();
   options.add('all');
 
-  for (const mr of itemised(currentMRs.value)) {
+  for (const mr of currentMRs.value) {
     options.add(mr.projectFullPath);
   }
 
@@ -74,7 +77,7 @@ const projectOptions = computed(() => {
 
 const labelFor = computed(() => projectLabels(projectOptions.value));
 
-const processDailyData = (mrs: MergeRequest[]) => {
+const processDailyData = (mrs: TimelineMergeRequest[]) => {
   const filteredMRs =
     selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
 
@@ -120,7 +123,7 @@ const processDailyData = (mrs: MergeRequest[]) => {
   };
 };
 
-const processMilestoneData = (mrs: MergeRequest[]) => {
+const processMilestoneData = (mrs: TimelineMergeRequest[]) => {
   const filteredMRs =
     selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
 
@@ -175,8 +178,8 @@ const processMilestoneData = (mrs: MergeRequest[]) => {
   };
 };
 
-const dailyData = computed(() => processDailyData(itemised(currentMRs.value)));
-const milestoneData = computed(() => processMilestoneData(itemised(currentMRs.value)));
+const dailyData = computed(() => processDailyData(currentMRs.value));
+const milestoneData = computed(() => processMilestoneData(currentMRs.value));
 
 const foreColor = computed(() => foreground('chrome', isDark.value));
 
@@ -261,7 +264,7 @@ const milestoneChartOption = computed<EChartsOption>(() => ({
   ],
 }));
 
-const mrsWithoutMilestone = computed(() => itemised(currentMRs.value).filter((mr) => !mr.milestone));
+const mrsWithoutMilestone = computed(() => currentMRs.value.filter((mr) => !mr.milestone));
 </script>
 
 <template>

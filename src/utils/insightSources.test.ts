@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFixtures } from '../node/fixtures/builders';
-import { buildWorld } from '../node/fixtures/world';
-import { EVERY_CAPABILITY } from '../shared/capabilities';
+import { carried, publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '../node/testing/corpus';
 import { activityDays } from './activityDays';
 import {
   activitySources,
@@ -12,23 +10,6 @@ import {
 } from './insightSources';
 import { mergeRequestDurationsInHours } from './mergeRequestDurations';
 import { itemised, population } from './population';
-
-const YEAR = 2026;
-
-// A corpus rather than a hand-built record: the claim is that a projection loses nothing a figure
-// needs, and a record carrying only the fields a test remembered proves that of nothing.
-const corpus = buildFixtures(
-  buildWorld({
-    year: YEAR,
-    username: 'rebased-demo',
-    instanceUrl: 'https://gitlab.com',
-    capabilities: EVERY_CAPABILITY,
-    seed: 20261201,
-  }),
-);
-
-/** Every field any of these records carries, which is what a page would publish by handing them over. */
-const carried = (records: object[]): string[] => [...new Set(records.flatMap((record) => Object.keys(record)))].sort();
 
 /** What the page handed over before it projected: whole buckets, under the names a reading uses. */
 const whole = {

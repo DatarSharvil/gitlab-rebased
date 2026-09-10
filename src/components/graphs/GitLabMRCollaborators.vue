@@ -7,10 +7,8 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { itemised } from '../../utils/population';
 import { asAxisRows, foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { useIsMobile } from '../composables/useIsMobile';
@@ -24,12 +22,24 @@ use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent])
 const isDark = useDarkMode();
 const isMobile = useIsMobile();
 
+// A commit author is content, so the page hands over public merge requests alone: a private record
+// names nobody who committed to it. Everything below `commitCounts` is for the nested list.
+interface CollaboratorMergeRequest {
+  authorUsername: string;
+  commitCounts: { author: string; numberOfCommits: number }[];
+  webUrl: string;
+  title: string;
+  mergedAt?: string | null;
+  totalLinesAdded: number;
+  totalLinesDeleted: number;
+}
+
 interface Props {
   currentUser: string;
   instanceUrl: string;
-  assignedMergeRequests: z.infer<typeof mergeRequestsSchema>;
-  authoredMergeRequests: z.infer<typeof mergeRequestsSchema>;
-  reviewedMergeRequests: z.infer<typeof mergeRequestsSchema>;
+  publicAssignedMergeRequests: CollaboratorMergeRequest[];
+  publicAuthoredMergeRequests: CollaboratorMergeRequest[];
+  publicReviewedMergeRequests: CollaboratorMergeRequest[];
   userDetails: z.infer<typeof userDetailsOutputSchema>;
   capabilities: RunCapabilities;
 }
@@ -37,7 +47,6 @@ interface Props {
 const props = defineProps<Props>();
 
 type MRType = 'assigned' | 'reviewed' | 'authored';
-type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
 
 const selectedType = ref<MRType>('authored');
 const showDataLabels = ref(false);
@@ -51,16 +60,16 @@ const isUnknownUser = (username: string) => {
   return username === 'unknown';
 };
 
-const currentStats = computed(() => {
-  const statsMap = {
-    assigned: props.assignedMergeRequests,
-    reviewed: props.reviewedMergeRequests,
-    authored: props.authoredMergeRequests,
+// The page projected these once, so the same record is the same object every time it is grouped —
+// which is what the reference comparison in `collaboratorStats` below rests on.
+const mergeRequests = computed(() => {
+  const byType = {
+    assigned: props.publicAssignedMergeRequests,
+    reviewed: props.publicReviewedMergeRequests,
+    authored: props.publicAuthoredMergeRequests,
   };
-  return statsMap[selectedType.value];
+  return byType[selectedType.value];
 });
-
-const mergeRequests = computed(() => itemised(currentStats.value));
 
 // Update the description text based on the selected type
 const descriptionText = computed(() => {
@@ -99,7 +108,7 @@ const collaboratorStats = computed(() => {
     {
       username: string;
       commitCount: number;
-      mergeRequests: PublicMergeRequest[];
+      mergeRequests: CollaboratorMergeRequest[];
     }
   >();
 

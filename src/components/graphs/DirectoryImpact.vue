@@ -6,10 +6,7 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../../node/merge_request/merge_request_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { itemised } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { foreground, toolbox, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
@@ -22,30 +19,36 @@ use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComp
 const isDark = useDarkMode();
 const isMobile = useIsMobile();
 
+// A directory's impact is a sum over itemised diffs, so the page hands over public merge requests
+// alone. No file type counts, unlike the two panels beside this one: a diff's path places its lines.
+interface DirectoryMergeRequest {
+  projectFullPath: string;
+  diffStats: { path: string; additions: number; deletions: number }[];
+}
+
 const props = defineProps<{
-  assignedMRs: z.infer<typeof mergeRequestsSchema>;
-  authoredMRs: z.infer<typeof mergeRequestsSchema>;
-  reviewedMRs: z.infer<typeof mergeRequestsSchema>;
+  publicAssignedMergeRequests: DirectoryMergeRequest[];
+  publicAuthoredMergeRequests: DirectoryMergeRequest[];
+  publicReviewedMergeRequests: DirectoryMergeRequest[];
   capabilities: RunCapabilities;
 }>();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
 const selectedProject = ref<string>('all');
 
-const currentStats = computed(() => {
-  const statsMap = {
-    assigned: props.assignedMRs,
-    reviewed: props.reviewedMRs,
-    authored: props.authoredMRs,
+const currentMergeRequests = computed(() => {
+  const byType = {
+    assigned: props.publicAssignedMergeRequests,
+    reviewed: props.publicReviewedMergeRequests,
+    authored: props.publicAuthoredMergeRequests,
   };
-  return statsMap[selectedType.value];
+  return byType[selectedType.value];
 });
 
 const projects = computed(() => {
-  const stats = currentStats.value;
   const projectSet = new Set<string>();
 
-  for (const mr of itemised(stats)) {
+  for (const mr of currentMergeRequests.value) {
     if (mr.projectFullPath) {
       projectSet.add(mr.projectFullPath);
     }
@@ -56,9 +59,8 @@ const projects = computed(() => {
 
 const labelFor = computed(() => projectLabels(projects.value));
 
-// Every figure below sums itemised content, so this panel has no private half to include.
 const mergeRequests = computed(() => {
-  const mrs = itemised(currentStats.value);
+  const mrs = currentMergeRequests.value;
 
   return selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
 });

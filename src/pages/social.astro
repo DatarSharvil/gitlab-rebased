@@ -7,16 +7,17 @@ import GitLabStarredProjectsNetwork from '../components/graphs/GitLabStarredProj
 import NavBar from '../components/NavBar.astro';
 import Layout from '../layouts/Layout.astro';
 import { readPublishedData } from '../node/published_data';
+import { mrCollaboratorSources, reviewCollaborationSources, socialNetworkSources } from '../utils/socialSources';
 
-const {
-  assigned_merge_requests: assignMergeRequests,
-  authored_merge_requests: authoredMergeRequests,
-  epics,
-  issues,
-  reviewed_merge_requests: reviewedMergeRequests,
-  run_capabilities: capabilities,
-  user_details: userDetails,
-} = await readPublishedData();
+const published = await readPublishedData();
+const capabilities = published.run_capabilities;
+const userDetails = published.user_details;
+
+// Each island below is handed a projection rather than the buckets, because its props are
+// serialised into this page: what is selected here is what gets published.
+const network = socialNetworkSources(published);
+const collaborators = mrCollaboratorSources(published);
+const reviewCollaborations = reviewCollaborationSources(published);
 ---
 
 <Layout>
@@ -54,11 +55,8 @@ const {
           client:only="vue"
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          authoredMergeRequests={authoredMergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests}
-          epics={epics}
+          {...network}
           capabilities={capabilities}
-          issues={issues}
           userDetails={userDetails}
         />
         <GitLabStarredProjectsNetwork
@@ -71,9 +69,7 @@ const {
           client:only="vue"
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          assignedMergeRequests={assignMergeRequests}
-          authoredMergeRequests={authoredMergeRequests}
-          reviewedMergeRequests={reviewedMergeRequests}
+          {...collaborators}
           userDetails={userDetails}
           capabilities={capabilities}
         />
@@ -81,7 +77,7 @@ const {
           client:only="vue"
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          reviewedMergeRequests={reviewedMergeRequests}
+          {...reviewCollaborations}
           capabilities={capabilities}
         />
       </div>

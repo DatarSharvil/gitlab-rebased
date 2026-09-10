@@ -62,6 +62,25 @@ run rather than any one cause, and `CAPABILITY_LABELS` name the capability witho
 naming why it is missing. Absence of a capability is not absence of data: the flag
 stays boolean and the statistic is withheld rather than counted to zero.
 
+## Page vocabulary
+
+The words above decide what the CLI may write. These two decide how much of it
+reaches a page, which is a separate question: everything written is on disk, and
+only what an island is handed is in the HTML.
+
+**Reading** — the fields one figure needs, stated as a structural type rather than
+as a published schema. `ActivitySources` in `src/utils/activityDays.ts` is one:
+four record families, and of each the one or two timestamps a day's activity is
+weighed by. A whole record satisfies a reading, and so does a record cut down to
+exactly it.
+
+**Projection** — a record family cut down to a reading, through `fields()` in
+`src/utils/fields.ts` and the per-family helpers in `src/utils/population.ts`. A
+page's projections live in one module named for it — `insightSources.ts`,
+`codeSources.ts`, `socialSources.ts` — because an island's props are what the page
+publishes: a figure that starts reading another field is a change to that module
+rather than a silently wider page.
+
 ## Two consequences people get wrong
 
 **"Not rendered" is not "not published."** Astro passes props to `client:only`
