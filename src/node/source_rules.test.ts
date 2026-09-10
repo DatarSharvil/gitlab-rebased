@@ -39,7 +39,8 @@ const identifying = (source: string): string[] =>
 
 describe('the CLI source', () => {
   // Classifiers compute a verdict from it, three processors narrow one with it, group_etl
-  // publishes it, and merge_request_etl carries it onto the record whose schema checks it.
+  // publishes it, and merge_request_etl and network_graph_etl each carry it onto a record whose
+  // schema checks it.
   it('reads a raw visibility field only where a verdict is computed, narrowed or carried', () => {
     expect(tally((source) => [...source.matchAll(RAW_VISIBILITY)].length)).toEqual({
       'epics/epics_etl.ts': 2,
@@ -48,7 +49,7 @@ describe('the CLI source', () => {
       'groups/group_info_client.ts': 1,
       'issues/issue_etl.ts': 2,
       'merge_request/merge_request_etl.ts': 2,
-      'network_graph/network_graph_etl.ts': 1,
+      'network_graph/network_graph_etl.ts': 2,
       'projects/project_info.ts': 1,
       'projects/project_info_client.ts': 3,
       'user_info/user_details_etl.ts': 2,

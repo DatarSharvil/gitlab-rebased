@@ -4,15 +4,6 @@ import {
   networkGraphEpicSchema,
   networkGraphIssueSchema,
   networkGraphMRSchema,
-  type privateNetWorkGraphMRSchema,
-  type privateNetworkGraphEpicSchema,
-  type privateNetworkGraphIssueSchema,
-  type publicEpicSchemaFields,
-  type publicIssueSchemaFields,
-  type publicMRSchemaFields,
-  type publicNetworkGraphEpicSchema,
-  type publicNetworkGraphIssueSchema,
-  type publicNetworkGraphMRSchema,
 } from '../../shared/GitLabNetworkSchema';
 import type { RunCapabilities } from '../capabilities/capabilities_etl';
 import type { epicsSchema as epicsProcessorSchema } from '../epics/epics_etl';
@@ -22,8 +13,14 @@ import type { issuesSchema as issuesProcessorSchema } from '../issues/issue_etl'
 import { loggableRef } from '../logger';
 import { type mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
-import { EPIC, ISSUE, MERGE_REQUEST } from '../privacy';
 import { handleProjectGid } from '../projects/project_info';
+import {
+  bucketNetworkGraph,
+  type EpicRecord,
+  type GraphRecords,
+  type IssueRecord,
+  type MergeRequestRecord,
+} from './bucketing';
 import {
   type EpicHierarchyQuery,
   type EpicHierarchyResponse,
@@ -50,20 +47,6 @@ export const gitLabNetworkSchema = z
   })
   .strict();
 
-// The working state is not the published record: these carry the facts the classification and the
-// follow-up queries need, none of which the graph emits.
-type EpicMapItem = z.infer<typeof publicEpicSchemaFields> & {
-  confidential: boolean;
-  groupId: string | undefined;
-};
-type IssueMapItem = z.infer<typeof publicIssueSchemaFields> & {
-  confidential: boolean;
-  iid: string;
-  projectGroupFullPath: string | null | undefined;
-};
-type MRMapItem = z.infer<typeof publicMRSchemaFields> & {
-  projectGroupFullPath: string | null | undefined;
-};
 export interface MRRelatedIssues {
   mr: z.infer<typeof publicMergeRequestSchema>;
   mrType: ('Reviewed' | 'Authored' | 'Assigned')[];
@@ -75,17 +58,14 @@ type RelatedIssuesInfo = {
   mrsWithRelatedIssues: MRRelatedIssues[];
 };
 
-type IssueWithEpic = IssueMapItem & {
+type IssueWithEpic = IssueRecord & {
   epicGroupFullPath: string;
   epicIid: string;
   groupVisibility: string;
   groupFullPath: string;
 };
 
-export class NetworkGraphETLProcessor extends ETLProcessor<
-  z.infer<typeof gitLabNetworkSchema>,
-  z.infer<typeof gitLabNetworkSchema>
-> {
+export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer<typeof gitLabNetworkSchema>> {
   readonly #capabilities: RunCapabilities;
 
   constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
@@ -93,9 +73,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     this.#capabilities = options.capabilities;
   }
 
-  #epicMap: Map<string, EpicMapItem> = new Map();
-  #issueMap: Map<string, IssueMapItem> = new Map();
-  #mergeRequestMap: Map<string, MRMapItem> = new Map();
+  #epicMap: Map<string, EpicRecord> = new Map();
+  #issueMap: Map<string, IssueRecord> = new Map();
+  #mergeRequestMap: Map<string, MergeRequestRecord> = new Map();
 
   protected getProcessorName(): string {
     return 'network_graph';
@@ -105,7 +85,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     return gitLabNetworkSchema;
   }
 
-  protected async extract(): Promise<z.infer<typeof gitLabNetworkSchema>> {
+  protected async extract(): Promise<GraphRecords> {
     const relatedIssues = await this.#getRelatedIssuesForMRs();
     this.#saveRelatedMRIssues(relatedIssues);
     const issues = await this.#getInitialIssuesAndEpics(relatedIssues);
@@ -125,14 +105,18 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
     this.logger.info(`Processed ${this.#epicMap.size} epics`);
 
     return {
-      epics: await this.#processEpicitems(Array.from(this.#epicMap.values())),
-      issues: await this.#processIssueItems(Array.from(this.#issueMap.values())),
-      mergeRequests: await this.#processMRItems(Array.from(this.#mergeRequestMap.values())),
+      epics: Array.from(this.#epicMap.values()),
+      issues: Array.from(this.#issueMap.values()),
+      mergeRequests: Array.from(this.#mergeRequestMap.values()),
     };
   }
 
-  protected async transform(data: z.infer<typeof gitLabNetworkSchema>): Promise<z.infer<typeof gitLabNetworkSchema>> {
-    return data;
+  protected async transform(records: GraphRecords): Promise<z.infer<typeof gitLabNetworkSchema>> {
+    const { graph, redacted } = await bucketNetworkGraph(records, (kind, facts) => this.verdict(kind, facts));
+    for (const { subject, reason } of redacted) {
+      this.logger.safe(`Marking ${subject} as private: ${reason}`);
+    }
+    return graph;
   }
 
   #saveRelatedMRIssues(relatedIssuesInfo: RelatedIssuesInfo) {
@@ -149,8 +133,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
           projectGid: mr.projectGid,
           projectFullPath: mr.mr.projectFullPath,
           projectGroupFullPath: mr.mr.projectGroupFullPath,
+          projectVisibility: mr.mr.projectVisibility,
           mrType: mr.mrType,
-        } satisfies MRMapItem);
+        } satisfies MergeRequestRecord);
         continue;
       }
       const uniqueIssueIds = new Set(mrMapItem.issueIds);
@@ -264,7 +249,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
             projectGroupFullPath: project.group?.fullPath,
             linkedIssueIds: [],
             issueType: ['NA'],
-          } satisfies IssueMapItem;
+          } satisfies IssueRecord;
 
           this.#issueMap.set(issue.id, baseProperties);
           if (issue.epic?.group?.fullPath && issue.epic?.iid) {
@@ -504,6 +489,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
               projectGid: handleProjectGid(mr.project.id)[0],
               projectFullPath: mr.project.fullPath,
               projectGroupFullPath: mr.project.group?.fullPath,
+              projectVisibility: mr.project.visibility,
               issueIds: [issue.id],
               mrType: ['Unrelated'],
             });
@@ -633,108 +619,5 @@ export class NetworkGraphETLProcessor extends ETLProcessor<
         this.#mergeRequestMap.set(mrId, mr);
       }
     }
-  }
-
-  async #processEpicitems(epicItems: EpicMapItem[]): Promise<z.infer<typeof networkGraphEpicSchema>[]> {
-    const epics: z.infer<typeof networkGraphEpicSchema>[] = [];
-    for (const epic of epicItems) {
-      const { isPrivate } = await this.verdict(EPIC, {
-        confidential: epic.confidential,
-        groupRef: epic.groupId,
-      });
-
-      if (isPrivate) {
-        this.logger.safe(`Epic ${epic.id} is private, adding to private epics`);
-        epics.push({
-          id: epic.id,
-          isDirectlyRelatedToUser: epic.isDirectlyRelatedToUser,
-          parentId: epic.parentId,
-          isPrivate: true,
-          epicType: ['NA'],
-        } satisfies z.infer<typeof privateNetworkGraphEpicSchema>);
-      } else {
-        epics.push({
-          id: epic.id,
-          isDirectlyRelatedToUser: epic.isDirectlyRelatedToUser,
-          parentId: epic.parentId,
-          isPrivate: false,
-          epicType: epic.epicType,
-          title: epic.title,
-          webUrl: epic.webUrl,
-        } satisfies z.infer<typeof publicNetworkGraphEpicSchema>);
-      }
-    }
-    return epics;
-  }
-
-  async #processIssueItems(issueItems: IssueMapItem[]): Promise<z.infer<typeof networkGraphIssueSchema>[]> {
-    const issues: z.infer<typeof networkGraphIssueSchema>[] = [];
-    for (const issue of issueItems) {
-      const { isPrivate } = await this.verdict(ISSUE, {
-        confidential: issue.confidential,
-        projectPath: issue.projectFullPath,
-        groupRef: issue.projectGroupFullPath,
-      });
-      if (isPrivate) {
-        this.logger.safe(`Issue ${issue.projectFullPath}/${issue.iid} is private, adding to private issues`);
-        issues.push({
-          id: issue.id,
-          isPrivate: true,
-          isDirectlyRelatedToUser: issue.isDirectlyRelatedToUser,
-          projectGid: issue.projectGid,
-          issueType: issue.issueType,
-          epicId: issue.epicId,
-        } satisfies z.infer<typeof privateNetworkGraphIssueSchema>);
-      } else {
-        issues.push({
-          id: issue.id,
-          isPrivate: false,
-          isDirectlyRelatedToUser: issue.isDirectlyRelatedToUser,
-          projectGid: issue.projectGid,
-          issueType: issue.issueType,
-          epicId: issue.epicId,
-          linkedIssueIds: issue.linkedIssueIds,
-          title: issue.title,
-          webUrl: issue.webUrl,
-          projectFullPath: issue.projectFullPath,
-        } satisfies z.infer<typeof publicNetworkGraphIssueSchema>);
-      }
-    }
-    return issues;
-  }
-
-  async #processMRItems(mrItems: MRMapItem[]): Promise<z.infer<typeof networkGraphMRSchema>[]> {
-    const mrs: z.infer<typeof networkGraphMRSchema>[] = [];
-    for (const mr of mrItems) {
-      const { isPrivate } = await this.verdict(MERGE_REQUEST, {
-        confidential: false,
-        projectPath: mr.projectFullPath,
-        groupRef: mr.projectGroupFullPath,
-      });
-      if (isPrivate) {
-        this.logger.safe(`MR ${mr.projectFullPath}/${mr.id} is private, adding to private MRs`);
-        mrs.push({
-          id: mr.id,
-          isPrivate: true,
-          isDirectlyRelatedToUser: mr.isDirectlyRelatedToUser,
-          projectGid: mr.projectGid,
-          issueIds: mr.issueIds,
-          mrType: mr.mrType,
-        } satisfies z.infer<typeof privateNetWorkGraphMRSchema>);
-      } else {
-        mrs.push({
-          id: mr.id,
-          isPrivate: false,
-          isDirectlyRelatedToUser: mr.isDirectlyRelatedToUser,
-          projectGid: mr.projectGid,
-          issueIds: mr.issueIds,
-          mrType: mr.mrType,
-          title: mr.title,
-          webUrl: mr.webUrl,
-          projectFullPath: mr.projectFullPath,
-        } satisfies z.infer<typeof publicNetworkGraphMRSchema>);
-      }
-    }
-    return mrs;
   }
 }

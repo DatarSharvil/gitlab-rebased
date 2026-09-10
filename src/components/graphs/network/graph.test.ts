@@ -10,6 +10,7 @@ const publicIssue = (id: string, linkedIssueIds: string[] = [], epicId?: string)
   title: `Issue ${id}`,
   webUrl: `https://gitlab.example.com/open-group/open-project/-/issues/${id}`,
   projectGid: 'gid://gitlab/Project/1',
+  confidential: false,
   projectFullPath: 'open-group/open-project',
   issueType: ['NA'],
   linkedIssueIds,
@@ -29,6 +30,7 @@ const publicEpic = (id: string, parentId?: string): Epic => ({
   id,
   parentId,
   title: `Epic ${id}`,
+  confidential: false,
   webUrl: `https://gitlab.example.com/groups/open-group/-/epics/${id}`,
   epicType: ['NA'],
 });
@@ -41,6 +43,7 @@ const publicMergeRequest = (id: string, issueIds: string[]): MergeRequest => ({
   title: `Merge request ${id}`,
   webUrl: `https://gitlab.example.com/open-group/open-project/-/merge_requests/${id}`,
   projectGid: 'gid://gitlab/Project/1',
+  projectVisibility: 'public',
   projectFullPath: 'open-group/open-project',
   mrType: ['Authored'],
 });
