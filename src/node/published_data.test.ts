@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
 import astroConfig from '../../astro.config';
 import { EVERY_CAPABILITY } from '../shared/capabilities';
@@ -18,7 +18,7 @@ import {
 import { privateEpicSchema, publicEpicSchema } from './epics/epics_etl';
 import { buildFixtures } from './fixtures/builders';
 import { buildWorld } from './fixtures/world';
-import { privateIssueSchema, publicIssueSchema } from './issues/issue_etl';
+import { type issuesSchema, privateIssueSchema, publicIssueSchema } from './issues/issue_etl';
 import { privateMergeRequestSchema, publicMergeRequestSchema } from './merge_request/merge_request_etl';
 import {
   checkPublishedData,
@@ -26,6 +26,9 @@ import {
   PUBLISHED_DATA_DIR,
   PUBLISHED_FILES,
   PUBLISHED_SCHEMAS,
+  type PublishedData,
+  type PublishedDataFailure,
+  type PublishedDataParse,
   type PublishedFile,
 } from './published_data';
 
@@ -59,8 +62,8 @@ const firstEntry = (records: unknown, key: string): Bag => {
 const load = (file: PublishedFile): Record<string, unknown> =>
   JSON.parse(JSON.stringify(corpus[file])) as Record<string, unknown>;
 
-/** Writes the corpus with one edit applied, and reports what the build would say about it. */
-const checkWith = async (file: PublishedFile, edit: (data: Record<string, unknown>) => void, into = workDir) => {
+/** Writes the corpus with one edit applied, and returns the parse the build would get from it. */
+const parseWith = async (file: PublishedFile, edit: (data: Record<string, unknown>) => void, into = workDir) => {
   for (const name of PUBLISHED_FILES) {
     const data = load(name);
     if (name === file) edit(data);
@@ -68,6 +71,12 @@ const checkWith = async (file: PublishedFile, edit: (data: Record<string, unknow
   }
   return checkPublishedData(into);
 };
+
+const failuresOf = (parse: PublishedDataParse): PublishedDataFailure[] => (parse.success ? [] : parse.failures);
+
+/** Writes the corpus with one edit applied, and reports what the build would say about it. */
+const checkWith = async (file: PublishedFile, edit: (data: Record<string, unknown>) => void, into = workDir) =>
+  failuresOf(await parseWith(file, edit, into));
 
 beforeAll(async () => {
   workDir = mkdtempSync(join(tmpdir(), 'rebased-published-'));
@@ -121,17 +130,23 @@ describe('checkPublishedData', () => {
 
   it('names the type, not the contents, when the file is not an object at all', async () => {
     await writeFile(join(workDir, 'user_info.json'), JSON.stringify(['a-project-path']));
-    const failures = await checkPublishedData(workDir);
+    const failures = failuresOf(await checkPublishedData(workDir));
 
     expect(failures).toContainEqual({ file: 'user_info', problems: ['not an object, but array'] });
   });
 
   it('reports an unreadable file and unparseable JSON without guessing at their contents', async () => {
     await writeFile(join(workDir, 'user_info.json'), '{ not json');
-    expect(await checkPublishedData(workDir)).toContainEqual({ file: 'user_info', problems: ['is not valid JSON'] });
+    expect(failuresOf(await checkPublishedData(workDir))).toContainEqual({
+      file: 'user_info',
+      problems: ['is not valid JSON'],
+    });
 
     rmSync(join(workDir, 'user_info.json'));
-    expect(await checkPublishedData(workDir)).toContainEqual({ file: 'user_info', problems: ['could not be read'] });
+    expect(failuresOf(await checkPublishedData(workDir))).toContainEqual({
+      file: 'user_info',
+      problems: ['could not be read'],
+    });
   });
 
   // The data that fails this parse is the data we decided not to publish, and the message goes to
@@ -196,6 +211,53 @@ describe('checkPublishedData', () => {
     });
 
     expect(failures).toEqual([{ file, problems: [path] }]);
+  });
+});
+
+/**
+ * The gate reads and parses every published file already. What it returns is what a caller can
+ * have without reading them a second time, and without asserting a type across bytes on disk.
+ */
+describe('the parse checkPublishedData returns', () => {
+  const parsedWith = async (
+    file: PublishedFile,
+    edit: (data: Record<string, unknown>) => void,
+  ): Promise<PublishedData> => {
+    const parse = await parseWith(file, edit);
+    if (!parse.success) throw new Error(describePublishedDataFailures(parse.failures));
+    return parse.data;
+  };
+
+  it('carries every published file', async () => {
+    expect(Object.keys(await parsedWith('issues', () => {})).sort()).toEqual([...PUBLISHED_FILES].sort());
+  });
+
+  it('is the value the schema produced, not the bytes the file held', async () => {
+    const stray = (data: Record<string, unknown>) => {
+      firstEntry(data.publicMergeRequests, 'diffStats')[STRAY] = 'published';
+    };
+    const data = await parsedWith('authored_merge_requests', stray);
+
+    // The one position the schemas leave open, so the file parses and the key is dropped rather
+    // than reported. A caller handed the raw bytes would carry it into a page.
+    expect(await readFile(join(workDir, 'authored_merge_requests.json'), 'utf8')).toContain(STRAY);
+    expect(JSON.stringify(data.authored_merge_requests)).not.toContain(STRAY);
+  });
+
+  it('types each file as its own schema, over exactly the published files', async () => {
+    const data = await parsedWith('issues', () => {});
+
+    expectTypeOf(data.issues).toEqualTypeOf<z.infer<typeof issuesSchema>>();
+    expectTypeOf<keyof PublishedData>().toEqualTypeOf<PublishedFile>();
+  });
+
+  it('is withheld when a file does not parse, so no caller reads a half-checked set', async () => {
+    const parse = await parseWith('issues', (data) => {
+      (data.publicIssues as Record<string, unknown>[])[0].description = 'a since-deleted field';
+    });
+
+    expect(parse.success).toBe(false);
+    expect(parse).not.toHaveProperty('data');
   });
 });
 

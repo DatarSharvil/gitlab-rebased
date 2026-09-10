@@ -48,6 +48,12 @@ const runAgainst = async (options: DoubleOptions) => {
   };
 };
 
+/** Asserted against `[]` rather than against the flag, so a failure names the file it was in. */
+const gateFailures = async (outputPath: string) => {
+  const parse = await checkPublishedData(outputPath);
+  return parse.success ? [] : parse.failures;
+};
+
 describe('a run that cannot read the projects it is not a member of', () => {
   const cleaning: string[] = [];
 
@@ -73,7 +79,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
   it('writes output the published-data gate accepts', async () => {
     const { outputPath } = await run();
 
-    await expect(checkPublishedData(outputPath)).resolves.toEqual([]);
+    await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 
   /**
@@ -148,7 +154,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
     const { files, outputPath } = await run({ refusedRoutes: [route] });
 
     expect(files).toHaveLength(PUBLISHED_FILES.length);
-    await expect(checkPublishedData(outputPath)).resolves.toEqual([]);
+    await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 
   /**
@@ -173,6 +179,6 @@ describe('a run that cannot read the projects it is not a member of', () => {
     const { files, outputPath } = await run({ nullRoots: [operation] });
 
     expect(files).toHaveLength(PUBLISHED_FILES.length);
-    await expect(checkPublishedData(outputPath)).resolves.toEqual([]);
+    await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 });
