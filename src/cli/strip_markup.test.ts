@@ -54,7 +54,7 @@ describe('stripMarkupOpeners', () => {
       merged: true,
       author: null,
       reviewers: ['alice', 'bob'],
-      nested: { deep: [{ path: 'src/node/etl_processor.ts' }] },
+      nested: { deep: [{ path: 'src/cli/etl_processor.ts' }] },
     };
 
     const { value, fields, count } = stripMarkupOpeners(record);

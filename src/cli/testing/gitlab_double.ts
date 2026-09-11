@@ -103,7 +103,7 @@ const mergeRequestNode = (
   webUrl: `${WORLD.instanceUrl}/${project.fullPath}/-/merge_requests/${mergeRequest.iid}`,
   createdAt: `${WORLD.year}-03-01T00:00:00Z`,
   mergedAt: `${WORLD.year}-03-02T00:00:00Z`,
-  diffStats: [{ additions: 4, deletions: 1, path: 'src/node/client.ts' }],
+  diffStats: [{ additions: 4, deletions: 1, path: 'src/cli/client.ts' }],
   project: {
     name: project.name,
     visibility: 'public',

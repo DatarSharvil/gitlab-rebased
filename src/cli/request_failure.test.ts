@@ -22,7 +22,7 @@ const asApiRequestError = (error: unknown): ApiRequestError => {
 // The query modules, which hold every document the CLI sends and nothing with an import side
 // effect. A fragment interpolated into a document makes the raw source unparseable, so these are
 // imported rather than read as text.
-const queryModulePaths = (dir = 'src/node'): string[] =>
+const queryModulePaths = (dir = 'src/cli'): string[] =>
   readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) {
@@ -165,7 +165,7 @@ describe('naming a REST request', () => {
   // two of them either side of a mention of the path match the whole comment between.
   const REST_URL = /`([^`\n]*\/api\/v4\/[^`\n]*)`/g;
 
-  const sourcePaths = (dir = 'src/node'): string[] =>
+  const sourcePaths = (dir = 'src/cli'): string[] =>
     readdirSync(dir).flatMap((entry) => {
       const path = join(dir, entry);
       if (statSync(path).isDirectory()) {

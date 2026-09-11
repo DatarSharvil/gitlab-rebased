@@ -1,4 +1,4 @@
-import type { PublishedData } from '~/node/published_data';
+import type { PublishedData } from '~/cli/published_data';
 import type { ActivitySources } from './activity';
 import { fields } from './fields';
 import type { MergeRequestDurationSource } from './mergeRequestDurations';

@@ -7,7 +7,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
-import type { userDetailsOutputSchema } from '~/node/user_info/user_details_etl';
+import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_etl';
 import { foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { html } from '../tooltip';

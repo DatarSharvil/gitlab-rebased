@@ -9,7 +9,7 @@ import 'swiper/css/effect-creative';
 import 'swiper/css/pagination';
 
 import type { z } from 'zod';
-import type { userInfoSchema } from '~/node/user_info/user_etl';
+import type { userInfoSchema } from '~/cli/user_info/user_etl';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { audioManager } from '../../lib/audioManager';
 import { codePersonality } from '../../utils/codePersonality';

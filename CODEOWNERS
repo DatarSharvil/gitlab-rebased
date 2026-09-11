@@ -7,20 +7,20 @@
 # Everything below decides what is safe to publish. A mistake here does not
 # surface as a visible bug -- it silently publishes private data to a public
 # site. Changes want a deliberate review, not a rubber stamp.
-/src/node/capabilities/
-/src/node/issues/
-/src/node/merge_request/
-/src/node/epics/
-/src/node/network_graph/
-/src/node/user_info/
-/src/node/projects/
-/src/node/groups/
-/src/node/buckets.ts
-/src/node/etl_processor.ts
-/src/node/privacy.ts
-/src/node/published_data.ts
-/src/node/redaction.ts
-/src/node/strip_markup.ts
+/src/cli/capabilities/
+/src/cli/issues/
+/src/cli/merge_request/
+/src/cli/epics/
+/src/cli/network_graph/
+/src/cli/user_info/
+/src/cli/projects/
+/src/cli/groups/
+/src/cli/buckets.ts
+/src/cli/etl_processor.ts
+/src/cli/privacy.ts
+/src/cli/published_data.ts
+/src/cli/redaction.ts
+/src/cli/strip_markup.ts
 /src/shared/
 # The web app decides too: an island's props are what a page publishes.
 /src/utils/codeSources.ts

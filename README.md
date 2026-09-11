@@ -49,7 +49,7 @@ flowchart LR
     class D,E,G storage
 ```
 
-Located under [`src/node`](./src/node), the CLI is a Node.js based command-line tool responsible for fetching data, some summarization, and exporting the data. When you run the pipeline, we compile the CLI fresh from the source code and run it based off of your configured Environment Variables. It includes a rate limiter, access level validation, schema validation, and more. You can find more details in the [GitLab Rebased CLI](./doc/CLI.md#gitlab-rebased-cli) section.
+Located under [`src/cli`](./src/cli), the CLI is a Node.js based command-line tool responsible for fetching data, some summarization, and exporting the data. When you run the pipeline, we compile the CLI fresh from the source code and run it based off of your configured Environment Variables. It includes a rate limiter, access level validation, schema validation, and more. You can find more details in the [GitLab Rebased CLI](./doc/CLI.md#gitlab-rebased-cli) section.
 
 The Web App is a Static Web application located under [`src/pages`](./src/pages) and [`src/components`](./src/components). It's build with Astro for static compilation and Vue.js for interactivity. The Web App requires the data exported by the CLI. You can find more details in the [GitLab Rebased Web App](./doc/WebApp.md#gitlab-rebased-web-app) section.
 

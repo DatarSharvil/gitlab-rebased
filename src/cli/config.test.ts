@@ -48,8 +48,8 @@ describe('parseYear', () => {
 // stays green while a call site goes back to accepting anything.
 describe('the CLIs reject a bad year before doing any work', () => {
   it.each([
-    ['src/node/main.ts', ['-u', 'someone', '-y', '25']],
-    ['src/node/fixtures/generate.ts', ['-y', '25']],
+    ['src/cli/main.ts', ['-u', 'someone', '-y', '25']],
+    ['src/cli/fixtures/generate.ts', ['-y', '25']],
   ])('%s exits non-zero and says what a year is', async (entry, args) => {
     const failure = await run('pnpm', ['exec', 'tsx', entry, ...args]).catch((error) => error);
 
@@ -59,7 +59,7 @@ describe('the CLIs reject a bad year before doing any work', () => {
   });
 
   it('main.ts fails before it asks for a token, so the year is checked before any network call', async () => {
-    const failure = await run('pnpm', ['exec', 'tsx', 'src/node/main.ts', '-u', 'someone', '-y', 'banana'], {
+    const failure = await run('pnpm', ['exec', 'tsx', 'src/cli/main.ts', '-u', 'someone', '-y', 'banana'], {
       env: { ...process.env, GITLAB_TOKEN: '' },
     }).catch((error) => error);
 

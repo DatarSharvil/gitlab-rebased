@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { speakingGerman } from '~/node/testing/locale';
+import { speakingGerman } from '~/cli/testing/locale';
 import {
   byPath,
   filterOptions,
