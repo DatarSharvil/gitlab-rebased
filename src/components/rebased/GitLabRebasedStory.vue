@@ -13,11 +13,11 @@ import { audioManager } from '../../lib/audioManager';
 import type { userInfoSchema } from '../../node/user_info/user_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { codePersonality } from '../../utils/codePersonality';
+import { languageName } from '../../utils/languages';
 import { type StorySources, storyFigures } from '../../utils/storyFigures';
 import { storySlides } from '../../utils/storySlides';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import UserAvatar from '../UserAvatar.vue';
-import { languageName } from '../utils';
 
 type UserInfo = z.infer<typeof userInfoSchema>;
 

@@ -7,6 +7,7 @@ import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { type LanguageSource, languageTally } from '../../utils/languageTally';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
@@ -20,143 +21,14 @@ type TreemapTooltipParams = { name: string; value: number; data: { lines: number
 const props = defineProps<{
   // A language is content, so it is read off public merge requests: the page itemises them and
   // there is no route from here to a private one.
-  publicAuthoredMergeRequests: { diffStats: { path: string; additions: number; deletions: number }[] }[];
+  publicAuthoredMergeRequests: LanguageSource[];
   capabilities: RunCapabilities;
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();
 
-// Common file extension to language mapping
-const extensionToLanguage: Record<string, string> = {
-  // JavaScript/TypeScript
-  js: 'JavaScript',
-  jsx: 'JavaScript',
-  ts: 'TypeScript',
-  tsx: 'TypeScript',
-  mjs: 'JavaScript',
-  cjs: 'JavaScript',
-  // Web
-  vue: 'Vue',
-  svelte: 'Svelte',
-  html: 'HTML',
-  css: 'CSS',
-  scss: 'SCSS',
-  sass: 'Sass',
-  less: 'Less',
-  // Backend
-  py: 'Python',
-  rb: 'Ruby',
-  php: 'PHP',
-  java: 'Java',
-  kt: 'Kotlin',
-  scala: 'Scala',
-  go: 'Go',
-  rs: 'Rust',
-  c: 'C',
-  cpp: 'C++',
-  cc: 'C++',
-  h: 'C/C++',
-  hpp: 'C++',
-  cs: 'C#',
-  swift: 'Swift',
-  m: 'Objective-C',
-  // Data/Config
-  json: 'JSON',
-  yaml: 'YAML',
-  yml: 'YAML',
-  toml: 'TOML',
-  xml: 'XML',
-  sql: 'SQL',
-  graphql: 'GraphQL',
-  gql: 'GraphQL',
-  // Shell/Scripts
-  sh: 'Shell',
-  bash: 'Shell',
-  zsh: 'Shell',
-  fish: 'Shell',
-  ps1: 'PowerShell',
-  // Documentation
-  md: 'Markdown',
-  mdx: 'MDX',
-  rst: 'reStructuredText',
-  // Other
-  dockerfile: 'Docker',
-  tf: 'Terraform',
-  ex: 'Elixir',
-  exs: 'Elixir',
-  erl: 'Erlang',
-  hs: 'Haskell',
-  clj: 'Clojure',
-  r: 'R',
-  lua: 'Lua',
-  dart: 'Dart',
-};
-
-// Language colors (matching GitHub language colors)
-const languageColors: Record<string, string> = {
-  JavaScript: '#f1e05a',
-  TypeScript: '#3178c6',
-  Vue: '#41b883',
-  Python: '#3572A5',
-  Ruby: '#701516',
-  Go: '#00ADD8',
-  Rust: '#dea584',
-  Java: '#b07219',
-  'C++': '#f34b7d',
-  C: '#555555',
-  'C#': '#178600',
-  PHP: '#4F5D95',
-  Swift: '#F05138',
-  Kotlin: '#A97BFF',
-  Scala: '#c22d40',
-  HTML: '#e34c26',
-  CSS: '#563d7c',
-  SCSS: '#c6538c',
-  JSON: '#292929',
-  YAML: '#cb171e',
-  Shell: '#89e051',
-  Markdown: '#083fa1',
-  Docker: '#384d54',
-  SQL: '#e38c00',
-  GraphQL: '#e10098',
-  Elixir: '#6e4a7e',
-  Haskell: '#5e5086',
-  Svelte: '#ff3e00',
-  Terraform: '#5c4ee5',
-  Dart: '#00B4AB',
-};
-
-// Aggregate languages from file changes (only public MRs have diffStats)
-const languageData = computed(() => {
-  const langCounts = new Map<string, { lines: number; files: number }>();
-
-  props.publicAuthoredMergeRequests.forEach((mr) => {
-    mr.diffStats.forEach((file) => {
-      const parts = file.path.split('.');
-      if (parts.length > 1) {
-        const ext = parts[parts.length - 1].toLowerCase();
-        const language = extensionToLanguage[ext];
-        if (language) {
-          const existing = langCounts.get(language) || { lines: 0, files: 0 };
-          existing.lines += file.additions + file.deletions;
-          existing.files++;
-          langCounts.set(language, existing);
-        }
-      }
-    });
-  });
-
-  return Array.from(langCounts.entries())
-    .map(([name, data]) => ({
-      name,
-      value: data.files,
-      lines: data.lines,
-      files: data.files,
-      color: languageColors[name] || '#6366f1',
-    }))
-    .sort((a, b) => b.value - a.value);
-});
+const languageData = computed(() => languageTally(props.publicAuthoredMergeRequests));
 
 // Top language
 const topLanguage = computed(() => {
@@ -166,7 +38,7 @@ const topLanguage = computed(() => {
 
 // Total files
 const totalFiles = computed(() => {
-  return languageData.value.reduce((sum, lang) => sum + lang.value, 0);
+  return languageData.value.reduce((sum, lang) => sum + lang.files, 0);
 });
 
 const chartOption = computed(() => {
@@ -195,7 +67,7 @@ const chartOption = computed(() => {
         type: 'treemap',
         data: languageData.value.map((lang) => ({
           name: lang.name,
-          value: lang.value,
+          value: lang.files,
           files: lang.files,
           lines: lang.lines,
           itemStyle: {
@@ -279,7 +151,7 @@ onMounted(() => {
         >
           <div class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: lang.color }"></div>
           <span class="text-neutral-700 dark:text-neutral-300">{{ lang.name }}</span>
-          <span class="text-neutral-500">{{ ((lang.value / totalFiles) * 100).toFixed(0) }}%</span>
+          <span class="text-neutral-500">{{ ((lang.files / totalFiles) * 100).toFixed(0) }}%</span>
         </div>
       </div>
     </template>

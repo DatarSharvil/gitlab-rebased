@@ -52,6 +52,20 @@ describe('buildFixtures', () => {
     expect(extensions.filter((extension) => extension !== '').length).toBeGreaterThan(0);
   });
 
+  // The two paths the treemap and the breakdown used to read differently. `src/utils/
+  // languageTally.test.ts` asserts the two now agree over this corpus, and that claim is only
+  // worth something while the corpus still contains them.
+  it('generates a shouted extension and a dot inside a directory name', () => {
+    const { authored_merge_requests } = aFixtureBundle();
+    const paths = authored_merge_requests.publicMergeRequests.flatMap((mr) =>
+      mr.diffStats.map((diffStat) => diffStat.path),
+    );
+    const basename = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+
+    expect(paths.filter((path) => basename(path) !== basename(path).toLowerCase()).length).toBeGreaterThan(0);
+    expect(paths.filter((path) => !basename(path).includes('.') && path.includes('.')).length).toBeGreaterThan(0);
+  });
+
   // The record is what the site reads to decide whether a zero is a zero. A bundle whose record
   // says the instance has no epics, carrying epics, would render the notice over real data.
   it('withholds every gated field from a bundle whose record says the instance cannot answer', () => {
