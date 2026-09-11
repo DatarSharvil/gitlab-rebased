@@ -13,6 +13,13 @@ The fork-and-run model is load-bearing. A change that only works inside
 `gitlab-org` breaks every user, and a pipeline running in someone else's
 namespace is the product rather than a detail of how it is shipped.
 
+The two halves meet in `src/shared/`, and a module there reaches neither a
+DOM-only global nor a `node:` builtin; the common ground — `fetch`, `URL`,
+`navigator` — is fine. Only the DOM half has a compiler behind it, and only
+where the CLI imports modules: `compile:cli` typechecks those under a
+DOM-free `lib`, so `window` in one fails to compile. Elsewhere — a module only a
+component imports, or any `node:` builtin — the rule is review-only.
+
 ## Publishing vocabulary
 
 The CLI reads with a token that can see more than the internet can, and writes
