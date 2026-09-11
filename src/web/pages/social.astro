@@ -7,7 +7,7 @@ import GitLabSocialNetwork from '../components/graphs/GitLabSocialNetwork.vue';
 import GitLabStarredProjectsNetwork from '../components/graphs/GitLabStarredProjectsNetwork.vue';
 import NavBar from '../components/NavBar.astro';
 import Layout from '../layouts/Layout.astro';
-import { mrCollaboratorSources, reviewCollaborationSources, socialNetworkSources } from '../utils/socialSources';
+import { mrCollaboratorSources, reviewCollaborationSources, socialNetworkSources } from '../projections/socialSources';
 
 const published = await readPublishedData();
 const capabilities = published.run_capabilities;

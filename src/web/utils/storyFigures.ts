@@ -1,7 +1,13 @@
-import { activeDayCount, daysInYear } from './activity';
-import { mean, mergeRequestDurationsInHours } from './mergeRequestDurations';
-import { isCollaborator } from './people';
-import { type EpicBuckets, type IssueBuckets, itemised, type MergeRequestBuckets, population } from './population';
+import { activeDayCount, daysInYear } from '../figures/activity';
+import { mean, mergeRequestDurationsInHours } from '../figures/mergeRequestDurations';
+import { isCollaborator } from '../figures/people';
+import {
+  type EpicBuckets,
+  type IssueBuckets,
+  itemised,
+  type MergeRequestBuckets,
+  population,
+} from '../projections/population';
 
 /** What a figure counts an authored merge request over: aggregates, so a private one carries them. */
 interface AuthoredAggregates {

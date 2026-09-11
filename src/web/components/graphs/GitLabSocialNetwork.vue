@@ -33,7 +33,7 @@ const showDataLabels = ref(false);
 const isMobile = useIsMobile();
 
 // A collaborator is content, so the page hands over public records alone: a private record names
-// nobody who commented on it. `src/web/utils/socialSources.ts` says why the last two are spelled so.
+// nobody who commented on it. `src/web/projections/socialSources.ts` says why the last two are spelled so.
 interface Props extends InteractionSources {
   currentUser: string;
   instanceUrl: string;

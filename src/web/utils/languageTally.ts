@@ -1,5 +1,5 @@
 import { extensionOf } from '~/shared/fileExtension';
-import { type Language, languageOf } from './languages';
+import { type Language, languageOf } from '../figures/languages';
 
 /**
  * The one field a language is tallied off. Stated as what this reads rather than as the published

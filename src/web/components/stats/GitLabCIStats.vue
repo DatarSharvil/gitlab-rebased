@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { itemised, type MergeRequestBuckets, population } from '../../projections/population';
 import { ciTotals, type PipelineRecord } from '../../utils/ciStats';
 import { percentageOf } from '../../utils/percentage';
-import { itemised, type MergeRequestBuckets, population } from '../../utils/population';
 import { type ProjectPathRecord, projectFilterOptions } from '../../utils/projectFilter';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CountUp from '../countup/countup.vue';

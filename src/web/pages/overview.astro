@@ -13,7 +13,12 @@ import WeekdayHeatmap from '../components/insights/WeekdayHeatmap.vue';
 import NavBar from '../components/NavBar.astro';
 import RebasedTitle from '../components/RebasedTitle.astro';
 import Layout from '../layouts/Layout.astro';
-import { activitySources, collaborationSources, languageSources, mergeSpeedSources } from '../utils/insightSources';
+import {
+  activitySources,
+  collaborationSources,
+  languageSources,
+  mergeSpeedSources,
+} from '../projections/insightSources';
 
 const published = await readPublishedData();
 const capabilities = published.run_capabilities;

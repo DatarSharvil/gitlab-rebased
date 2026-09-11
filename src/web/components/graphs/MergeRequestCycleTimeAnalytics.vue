@@ -11,7 +11,7 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
-import { itemised, population } from '../../utils/population';
+import { itemised, population } from '../../projections/population';
 import { useDarkMode } from '../composables/useDarkMode';
 import {
   type CycleTimeMergeRequests,

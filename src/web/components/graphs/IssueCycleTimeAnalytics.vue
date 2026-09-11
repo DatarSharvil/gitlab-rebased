@@ -12,7 +12,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { itemised, population } from '../../utils/population';
+import { itemised, population } from '../../projections/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkMode } from '../composables/useDarkMode';
 import UserTitle from '../UserTitle.vue';

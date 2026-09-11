@@ -1,6 +1,6 @@
 import type { PublishedData } from '~/cli/published_data';
+import type { InteractionSources } from '../utils/interactions';
 import { fields } from './fields';
-import type { InteractionSources } from './interactions';
 import { publicMergeRequestFamilies } from './mergeRequestFamilies';
 import { itemised } from './population';
 

@@ -71,7 +71,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { population } from '../utils/population';
+import { population } from '../projections/population';
 import { pluralize } from './utils';
 
 /**

@@ -1,4 +1,4 @@
-import { isCollaborator } from './people';
+import { isCollaborator } from '../figures/people';
 
 /**
  * How closely the reader worked with each of their collaborators, the three axes the radar plots

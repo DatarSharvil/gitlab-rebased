@@ -1,7 +1,7 @@
 import type { PublishedData } from '~/cli/published_data';
-import type { ActivitySources } from './activity';
+import type { ActivitySources } from '../figures/activity';
+import type { MergeRequestDurationSource } from '../figures/mergeRequestDurations';
 import { fields } from './fields';
-import type { MergeRequestDurationSource } from './mergeRequestDurations';
 import { epicFields, issueFields, itemised, mergeRequestFields, population } from './population';
 
 /**
@@ -14,7 +14,7 @@ import { epicFields, issueFields, itemised, mergeRequestFields, population } fro
 
 /**
  * The timestamps every figure over the reader's year is folded from, read by the five islands that
- * show one. `src/web/utils/activity.ts` owns the fold, and this is the reading it declares.
+ * show one. `src/web/figures/activity.ts` owns the fold, and this is the reading it declares.
  */
 export const activitySources = (data: PublishedData): ActivitySources => ({
   authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, { shared: ['createdAt', 'mergedAt'] }),

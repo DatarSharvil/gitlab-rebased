@@ -1,6 +1,6 @@
 import type { PublishedData } from '~/cli/published_data';
+import type { StorySources } from '../utils/storyFigures';
 import { epicFields, issueFields, mergeRequestFields } from './population';
-import type { StorySources } from './storyFigures';
 
 /**
  * What the story island is handed, projected out of the published data.

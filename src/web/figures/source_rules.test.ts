@@ -1,0 +1,124 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+// What belongs in this directory, decided by walking the import graph rather than by judgement. A
+// figure computes over what a projection has already handed across, so it cannot widen a page and
+// the only question left is how many pages reach it. One page's figure belongs beside that page;
+// the figure two pages reach has nowhere else to live, which is what this directory is for.
+const FIGURES = dirname(fileURLToPath(import.meta.url));
+const WEB = dirname(FIGURES);
+const SRC = dirname(WEB);
+
+// The two directories a figure module is in: this one, and the `utils/` the page-exclusive ones
+// are still together in. A module under `components/` is not one — what belongs there is what more
+// than one page renders, which is a different axis and has its own rule.
+const FIGURE_DIRS = [FIGURES, join(WEB, 'utils')];
+
+const isSource = (path: string): boolean =>
+  path.endsWith('.vue') || path.endsWith('.astro') || (path.endsWith('.ts') && !path.endsWith('.test.ts'));
+
+// A static import, a re-export and a dynamic import, which is every way one file here names another.
+const SPECIFIER = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
+
+/** A specifier one file resolves against another. A package name is not one, and neither is `node:fs`. */
+const target = (from: string, specifier: string): string | null => {
+  const path = specifier.split(/[?#]/)[0];
+  if (path.startsWith('~/')) return join(SRC, path.slice(2));
+  return path.startsWith('.') ? resolve(dirname(from), path) : null;
+};
+
+/** Astro and Vite fill the extension in, so the same four candidates decide what a specifier named. */
+const fileAt = (base: string): string | null =>
+  [base, `${base}.ts`, `${base}.vue`, `${base}.astro`].find(
+    (candidate) => existsSync(candidate) && statSync(candidate).isFile(),
+  ) ?? null;
+
+const linksOf = (from: string): (string | null)[] =>
+  [...readFileSync(from, 'utf8').matchAll(SPECIFIER)]
+    .map(([, specifier]) => target(from, specifier))
+    .filter((base): base is string => base !== null)
+    .map(fileAt);
+
+/** Every file a page pulls in, through however many other files it takes to get there. */
+const reachedBy = (page: string): Set<string> => {
+  const seen = new Set<string>();
+  const walk = (from: string): void => {
+    if (seen.has(from)) return;
+    seen.add(from);
+    for (const link of linksOf(from)) {
+      if (link !== null && isSource(link)) walk(link);
+    }
+  };
+  walk(page);
+  return seen;
+};
+
+const pages = (): string[] =>
+  readdirSync(join(WEB, 'pages'))
+    .filter((entry) => entry.endsWith('.astro'))
+    .map((entry) => join(WEB, 'pages', entry));
+
+const modulesIn = (dir: string): string[] =>
+  readdirSync(dir)
+    .filter((entry) => entry.endsWith('.ts') && !entry.endsWith('.test.ts'))
+    .map((entry) => join(dir, entry));
+
+/** How many pages reach each figure module, counting the ones no page reaches as none. */
+const readerCount = (): Map<string, number> => {
+  const counts = new Map(FIGURE_DIRS.flatMap(modulesIn).map((module) => [module, 0]));
+  for (const page of pages()) {
+    for (const reached of reachedBy(page)) {
+      const count = counts.get(reached);
+      if (count !== undefined) counts.set(reached, count + 1);
+    }
+  }
+  return counts;
+};
+
+const named = (modules: Iterable<string>): string[] => [...modules].map((path) => relative(WEB, path)).sort();
+
+describe('the figures directory', () => {
+  it('holds every figure more than one page reads, and nothing only one page reads', () => {
+    const crossPage = [...readerCount()].filter(([, pagesReading]) => pagesReading > 1).map(([module]) => module);
+
+    expect(named(crossPage)).toEqual(named(modulesIn(FIGURES)));
+  });
+
+  // The rule above compares two computed sets, so a walk that reaches nothing fails it rather than
+  // passing. These say the walk is the whole graph: every page, every module, and no dead link
+  // quietly dropping an edge on the way.
+  it('walked the import graph of all six pages to say so', () => {
+    expect(pages()).toHaveLength(6);
+    expect(named(reachedBy(join(WEB, 'pages', 'index.astro')))).toContain(join('components', 'rebased', 'GitLabRebasedStory.vue')); // prettier-ignore
+    expect([...readerCount().values()].filter((pagesReading) => pagesReading > 0).length).toBeGreaterThan(20);
+  });
+
+  it('resolved every specifier it followed, so no figure reads as unreachable', () => {
+    const broken = [...new Set(pages().flatMap((page) => [...reachedBy(page)]))]
+      .filter((from) => linksOf(from).includes(null))
+      .map((from) => relative(WEB, from));
+
+    expect(broken).toEqual([]);
+  });
+
+  // A spelling `SPECIFIER` misses is an edge the walk never takes, which reads as a figure one
+  // fewer page than really does. These are the spellings the web app uses, and the two it does not.
+  it.each([
+    ['a static import', "import { mean } from './mergeRequestDurations';", [join('figures', 'mergeRequestDurations')]], // prettier-ignore
+    ['a type-only one, which is a reading declared', "import type { ActivitySources } from './activity';", [join('figures', 'activity')]], // prettier-ignore
+    ['a re-export', "export { isPerson } from './people';", [join('figures', 'people')]],
+    ['a dynamic import', "const { isPerson } = await import('./people');", [join('figures', 'people')]],
+    ['one reaching across on the alias', "import type { PublishedData } from '~/cli/published_data';", [join('..', 'cli', 'published_data')]], // prettier-ignore
+    ['an asset with a Vite query on it', "import icon from '../assets/icons/mr.svg?raw';", [join('assets', 'icons', 'mr.svg')]], // prettier-ignore
+    ['a package, which names no file here', "import { ref } from 'vue';", []],
+    ['a path named outside an import', "const owner = './people';", []],
+  ])('follows %s', (_case, line, expected) => {
+    const followed = [...line.matchAll(SPECIFIER)].map(([, specifier]) =>
+      target(join(FIGURES, 'people.ts'), specifier),
+    );
+
+    expect(named(followed.filter((base): base is string => base !== null))).toEqual(expected);
+  });
+});

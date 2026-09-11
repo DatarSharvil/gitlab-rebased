@@ -68,7 +68,7 @@ describe('the pages', () => {
     ['the files a page may read whole', page('const { run_capabilities: capabilities, user_details: d } = await readPublishedData();'), 0], // prettier-ignore
     ['a graph slice, which is not a family', page('const { network_graph: g } = await readPublishedData();', '<G issues={g.issues} epics={g.epics} />'), 0], // prettier-ignore
     ['a family named in prose below the fence', page('const x = 1;', '<p>See your merge requests, issues, and epics stats.</p>'), 0], // prettier-ignore
-    ['what replaced them', page("import { socialNetworkSources } from '../utils/socialSources';\nconst network = socialNetworkSources(await readPublishedData());"), 0], // prettier-ignore
+    ['what replaced them', page("import { socialNetworkSources } from '../projections/socialSources';\nconst network = socialNetworkSources(await readPublishedData());"), 0], // prettier-ignore
   ])('finds %s %i times', (_case, source, expected) => {
     expect(familiesTaken(source)).toHaveLength(expected);
   });

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { mean, median, reviewDurationsInHours } from '../../utils/mergeRequestDurations';
+import { mean, median, reviewDurationsInHours } from '../../figures/mergeRequestDurations';
+import { itemised, type MergeRequestBuckets, population } from '../../projections/population';
 import {
   byProject,
   type FilterType,
@@ -12,7 +13,6 @@ import {
   type PublicStatsMergeRequest,
   privateSummary as summarisePrivate,
 } from '../../utils/mergeRequestStats';
-import { itemised, type MergeRequestBuckets, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useIsMobile } from '../composables/useIsMobile';
 import CountUp from '../countup/countup.vue';

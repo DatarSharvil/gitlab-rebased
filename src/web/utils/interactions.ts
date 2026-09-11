@@ -1,4 +1,4 @@
-import { isCollaborator } from './people';
+import { isCollaborator } from '../figures/people';
 
 /**
  * Who the reader interacted with most, lifted out of the island so a test can reach it: no island

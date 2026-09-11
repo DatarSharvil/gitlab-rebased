@@ -4,7 +4,7 @@ import { parse } from 'vue/compiler-sfc';
 
 // The panel under the heatmap is where a reader is told how a contribution was weighed, and the
 // only place they could check. It used to say so in prose, one line per event, beside a table of
-// weights in `src/web/utils/activity.ts` that nothing held it to: either could be edited alone, and a
+// weights in `src/web/figures/activity.ts` that nothing held it to: either could be edited alone, and a
 // reader has no way of telling which of the two the figures came from. These rules close that by
 // leaving the panel no weight of its own to state.
 const HEATMAP = 'src/web/components/insights/ContributionHeatmap.vue';

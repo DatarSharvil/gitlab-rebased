@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { extensionOf } from '~/shared/fileExtension';
-import { fields } from './fields';
+import { fields } from '../projections/fields';
+import { itemised } from '../projections/population';
 import { type FileTypeTally, fileTypeTally } from './fileTypeTally';
 import { type LanguageTally, languageTally } from './languageTally';
-import { itemised } from './population';
 
 describe('languageTally', () => {
   it('counts the files and lines of each language, commonest first', () => {

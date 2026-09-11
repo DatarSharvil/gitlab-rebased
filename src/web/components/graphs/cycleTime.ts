@@ -1,6 +1,6 @@
 import type { EChartsOption } from 'echarts';
 import { computed, type Ref, ref, shallowRef } from 'vue';
-import type { EpicBuckets, IssueBuckets, MergeRequestBuckets } from '../../utils/population';
+import type { EpicBuckets, IssueBuckets, MergeRequestBuckets } from '../../projections/population';
 import { foreground, legend, toolbox } from '../charts';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../tooltip';
 

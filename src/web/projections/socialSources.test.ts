@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { carried } from '../testing/carried';
-import { type InteractionSources, interactionPaths, interactions } from './interactions';
-import { type CommittedMergeRequest, commitCollaborators, type MergeRequestRole } from './mrCollaborators';
-import { itemised, population } from './population';
+import { type InteractionSources, interactionPaths, interactions } from '../utils/interactions';
+import { type CommittedMergeRequest, commitCollaborators, type MergeRequestRole } from '../utils/mrCollaborators';
 import {
   collaborationTotals,
   largestCollaboration,
   type ProjectCollaboration,
   projectCollaborations,
-} from './reviewCollaborations';
+} from '../utils/reviewCollaborations';
+import { itemised, population } from './population';
 import { mrCollaboratorSources, reviewCollaborationSources, socialNetworkSources } from './socialSources';
 
 const reader = corpus.user_info.username;

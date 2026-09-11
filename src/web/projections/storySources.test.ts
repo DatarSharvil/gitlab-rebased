@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_data_double';
 import { carried } from '../testing/carried';
+import { storyFigures } from '../utils/storyFigures';
 import { type BucketPair, itemised, population } from './population';
-import { storyFigures } from './storyFigures';
 import { storySources } from './storySources';
 
 /** What the page handed over before it projected: whole buckets, under the names the reading uses. */

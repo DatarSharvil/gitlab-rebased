@@ -8,7 +8,7 @@ import LanguageBreakDown from '../components/graphs/LanguageBreakDown.vue';
 import NavBar from '../components/NavBar.astro';
 import GitLabCIStats from '../components/stats/GitLabCIStats.vue';
 import Layout from '../layouts/Layout.astro';
-import { ciSources, codeTimelineSources, directorySources, fileTypeSources } from '../utils/codeSources';
+import { ciSources, codeTimelineSources, directorySources, fileTypeSources } from '../projections/codeSources';
 
 const published = await readPublishedData();
 const capabilities = published.run_capabilities;

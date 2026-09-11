@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
-import { fields } from './fields';
+import { fields } from '../projections/fields';
+import { itemised } from '../projections/population';
 import { fileTypeTally } from './fileTypeTally';
-import { itemised } from './population';
 
 describe('fileTypeTally', () => {
   it('counts the files of an extension and the lines of every diff that has it', () => {

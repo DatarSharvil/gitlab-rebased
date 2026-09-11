@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
+import { ciSources } from '../projections/codeSources';
+import { itemised, population } from '../projections/population';
 import { carried } from '../testing/carried';
 import { ciTotals } from './ciStats';
-import { ciSources } from './codeSources';
-import { itemised, population } from './population';
 import { projectFilterOptions } from './projectFilter';
 
 describe('ciTotals', () => {

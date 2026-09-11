@@ -1,5 +1,5 @@
 import { extensionOf } from '~/shared/fileExtension';
-import { languageOf } from './languages';
+import { languageOf } from '../figures/languages';
 import { percentageOf } from './percentage';
 
 /**

@@ -3,7 +3,7 @@ import { readPublishedData } from '~/cli/published_data';
 import NavBar from '../components/NavBar.astro';
 import GitLabRebasedStory from '../components/rebased/GitLabRebasedStory.vue';
 import Layout from '../layouts/Layout.astro';
-import { storySources } from '../utils/storySources';
+import { storySources } from '../projections/storySources';
 
 const published = await readPublishedData();
 const capabilities = published.run_capabilities;
