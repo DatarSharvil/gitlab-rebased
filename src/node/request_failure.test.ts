@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
-import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from './capabilities/capabilities_etl';
+import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from '../shared/capabilities';
 import { errorChain } from './logger';
 import { MERGE_REQUEST_VARIANTS, type MergeRequestVariant } from './merge_request/merge_request_variants';
 import { ApiRequestError, requestFailure, requestLabel } from './request_failure';

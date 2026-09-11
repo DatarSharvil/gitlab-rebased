@@ -272,13 +272,7 @@ export interface MergeRequest extends FetchedMergeRequest {
 export interface MergeRequestNotesResponse {
   project: {
     mergeRequest: {
-      notes: {
-        pageInfo: {
-          hasNextPage: boolean;
-          endCursor: string;
-        };
-        nodes: MRNote[];
-      };
+      notes: Connection<MRNote>;
     } | null;
   } | null;
 }
@@ -286,13 +280,7 @@ export interface MergeRequestNotesResponse {
 export interface MergeRequestCommitsResponse {
   project: {
     mergeRequest: {
-      commits: {
-        pageInfo: {
-          hasNextPage: boolean;
-          endCursor: string;
-        };
-        nodes: MRCommit[];
-      };
+      commits: Connection<MRCommit>;
     } | null;
   } | null;
 }
@@ -300,13 +288,7 @@ export interface MergeRequestCommitsResponse {
 export interface MergeRequestPipelinesResponse {
   project: {
     mergeRequest: {
-      pipelines: {
-        pageInfo: {
-          hasNextPage: boolean;
-          endCursor: string;
-        };
-        nodes: FetchedMRPipeline[];
-      };
+      pipelines: Connection<FetchedMRPipeline>;
     } | null;
   } | null;
 }

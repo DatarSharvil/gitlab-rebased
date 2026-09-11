@@ -148,36 +148,22 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
   async #fetchMRNotes(projectPath: string, iid: string): Promise<MRNote[]> {
     this.logger.safe(`Fetching notes for MR ${projectPath}!${iid}`);
-    const allNotes: MRNote[] = [];
 
-    const notes = this.client.walkConnection<MergeRequestNotesResponse, MRNote>(
+    return this.client.drainConnection<MergeRequestNotesResponse, MRNote>(
       mergeRequestNotesQuery,
       { fullPath: projectPath, iid },
       (response) => this.reachable(response.project?.mergeRequest)?.notes,
     );
-
-    for await (const note of notes) {
-      allNotes.push(note);
-    }
-
-    return allNotes;
   }
 
   async #fetchMRCommits(projectPath: string, iid: string): Promise<MRCommit[]> {
     this.logger.safe(`Fetching commits for MR ${projectPath}!${iid}`);
-    const allCommits: MRCommit[] = [];
 
-    const commits = this.client.walkConnection<MergeRequestCommitsResponse, MRCommit>(
+    return this.client.drainConnection<MergeRequestCommitsResponse, MRCommit>(
       mergeRequestCommitsQuery,
       { fullPath: projectPath, iid },
       (response) => this.reachable(response.project?.mergeRequest)?.commits,
     );
-
-    for await (const commit of commits) {
-      allCommits.push(commit);
-    }
-
-    return allCommits;
   }
 
   async #fetchMRPipelines(projectPath: string, iid: string): Promise<MRPipeline[]> {

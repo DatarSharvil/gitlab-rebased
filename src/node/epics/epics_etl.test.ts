@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import { collectStrings } from '../testing/collect_strings';
+import { onePage } from '../testing/connections';
 import { permissiveDependencies } from '../testing/etl_harness';
 import {
   EpicETLProcessor,
@@ -306,8 +307,7 @@ describe('when a group answers with no group at all', () => {
     return { published, warnings };
   };
 
-  const epicRef = { nodes: [{ id: 'gid://gitlab/Epic/100', iid: '1', title: 'An ordinary epic title' }] };
-  const onePage = { pageInfo: { hasNextPage: false, endCursor: null } };
+  const epicRefs = onePage([{ id: 'gid://gitlab/Epic/100', iid: '1', title: 'An ordinary epic title' }]);
 
   it('collects no epics from it, and finishes the run', async () => {
     const { published, warnings } = await processAgainst(<T>(): Promise<T> => Promise.resolve({ group: null } as T));
@@ -321,10 +321,10 @@ describe('when a group answers with no group at all', () => {
   it('skips an epic whose details answer with no epic, and keeps the run', async () => {
     const { published, warnings } = await processAgainst(<T>(query: string): Promise<T> => {
       if (query === epicAuthoredQuery) {
-        return Promise.resolve({ group: { epics: { ...epicRef, ...onePage } } } as T);
+        return Promise.resolve({ group: { epics: epicRefs } } as T);
       }
       if (query === epicAssignedWorkItemsQuery) {
-        return Promise.resolve({ group: { workItems: { nodes: [], ...onePage } } } as T);
+        return Promise.resolve({ group: { workItems: onePage([]) } } as T);
       }
       return Promise.resolve({ group: { epic: null } } as T);
     });
@@ -336,13 +336,13 @@ describe('when a group answers with no group at all', () => {
   it('publishes the epic whose group did answer', async () => {
     const { published } = await processAgainst(<T>(query: string): Promise<T> => {
       if (query === epicAuthoredQuery) {
-        return Promise.resolve({ group: { epics: { ...epicRef, ...onePage } } } as T);
+        return Promise.resolve({ group: { epics: epicRefs } } as T);
       }
       if (query === epicAssignedWorkItemsQuery) {
-        return Promise.resolve({ group: { workItems: { nodes: [], ...onePage } } } as T);
+        return Promise.resolve({ group: { workItems: onePage([]) } } as T);
       }
       if (query === epicNotesQuery) {
-        return Promise.resolve({ group: { epic: { notes: { nodes: [], ...onePage } } } } as T);
+        return Promise.resolve({ group: { epic: { notes: onePage([]) } } } as T);
       }
       return Promise.resolve({ group: { epic: anEpic() } } as T);
     });

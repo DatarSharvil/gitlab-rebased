@@ -1,6 +1,7 @@
 import { analyzeDocument } from 'graphql-request';
 import type { GitLabTransport } from '../client';
 import { ApiRequestError, requestLabel } from '../request_failure';
+import { onePage } from './connections';
 
 /**
  * A GitLab answering for a two-project world: one the subject belongs to, and one it does not.
@@ -56,8 +57,6 @@ const REFUSED = (route: string): ApiRequestError =>
   });
 
 const gidTail = (value: string): string => value.split('/').pop() ?? value;
-
-const page = <T>(nodes: T[]) => ({ nodes, pageInfo: { hasNextPage: false, endCursor: null } });
 
 const projectRecord = (
   project: { gid: string; fullPath: string; name: string },
@@ -218,7 +217,7 @@ export const gitlabDouble = ({
         case 'getUserGroups':
           return {
             user: {
-              groupMemberships: page([
+              groupMemberships: onePage([
                 {
                   id: 'gid://gitlab/GroupMember/1',
                   group: { ...WORLD.openGroup, id: WORLD.openGroup.gid, visibility: 'public' },
@@ -236,7 +235,7 @@ export const gitlabDouble = ({
           }
           return {
             group: {
-              epics: page(
+              epics: onePage(
                 path === WORLD.openGroup.fullPath
                   ? [{ id: WORLD.epic.gid, iid: WORLD.epic.iid, title: 'An ordinary epic title' }]
                   : [],
@@ -244,22 +243,22 @@ export const gitlabDouble = ({
             },
           };
         case 'EpicsAsWorkItemAssignee':
-          return nulled || isUnreachable(path) ? { group: null } : { group: { workItems: page([]) } };
+          return nulled || isUnreachable(path) ? { group: null } : { group: { workItems: onePage([]) } };
         case 'EpicInfo':
           return nulled || isUnreachable(path) ? { group: null } : { group: { epic: epicRecord() } };
         case 'EpicNotes':
-          return nulled || isUnreachable(path) ? { group: null } : { group: { epic: { notes: page([]) } } };
+          return nulled || isUnreachable(path) ? { group: null } : { group: { epic: { notes: onePage([]) } } };
         case 'IssuesAsAuthor':
-          return { issues: page([issueNode(WORLD.openIssue, WORLD.openProject)]) };
+          return { issues: onePage([issueNode(WORLD.openIssue, WORLD.openProject)]) };
         case 'IssuesAsAssignee':
-          return { issues: page([issueNode(WORLD.closedIssue, WORLD.closedProject)]) };
+          return { issues: onePage([issueNode(WORLD.closedIssue, WORLD.closedProject)]) };
         case 'IssueNotes': {
           const issue = gidTail(String(variables.id ?? ''));
           const project = ISSUE_PROJECT[issue] === 'closed' ? WORLD.closedProject : WORLD.openProject;
           if (nulled || isUnreachable(project.fullPath)) {
             return { issue: null };
           }
-          return { issue: { notes: page([]) } };
+          return { issue: { notes: onePage([]) } };
         }
         // `projects(ids:)` filters an unreadable project out of the connection rather than
         // nulling it, which is a third arrival of the same disposition.
@@ -280,7 +279,7 @@ export const gitlabDouble = ({
         case 'AuthoredMergeRequests':
           return {
             user: {
-              authoredMergeRequests: page([
+              authoredMergeRequests: onePage([
                 mergeRequestNode(WORLD.openMergeRequest, WORLD.openProject, WORLD.openGroup),
               ]),
             },
@@ -288,23 +287,25 @@ export const gitlabDouble = ({
         case 'ReviewedMergeRequests':
           return {
             user: {
-              reviewRequestedMergeRequests: page([
+              reviewRequestedMergeRequests: onePage([
                 mergeRequestNode(WORLD.closedMergeRequest, WORLD.closedProject, WORLD.closedGroup),
               ]),
             },
           };
         case 'AssignedMergeRequests':
-          return { user: { assignedMergeRequests: page([]) } };
+          return { user: { assignedMergeRequests: onePage([]) } };
         case 'GetMRNotes':
-          return nulled || isUnreachable(path) ? { project: null } : { project: { mergeRequest: { notes: page([]) } } };
+          return nulled || isUnreachable(path)
+            ? { project: null }
+            : { project: { mergeRequest: { notes: onePage([]) } } };
         case 'GetMRCommits':
           return nulled || isUnreachable(path)
             ? { project: null }
-            : { project: { mergeRequest: { commits: page([]) } } };
+            : { project: { mergeRequest: { commits: onePage([]) } } };
         case 'GetMRPipelines':
           return nulled || isUnreachable(path)
             ? { project: null }
-            : { project: { mergeRequest: { pipelines: page([]) } } };
+            : { project: { mergeRequest: { pipelines: onePage([]) } } };
         case 'GetMRDetails':
           return nulled || isUnreachable(path) ? { project: null } : { project: { mergeRequests: { nodes: [] } } };
         case 'projectIssueEpic':

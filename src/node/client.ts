@@ -217,6 +217,23 @@ export class GitLabApiClient {
     }
   }
 
+  /**
+   * The same walk, as the array a caller with no use for the stream wanted. Nothing is caught on
+   * the way past: an array is where a short answer would be indistinguishable from a complete one,
+   * so the walk's refusals have to reach the caller.
+   */
+  async drainConnection<TResponse, TNode>(
+    graphqlQuery: string,
+    variables: Record<string, unknown>,
+    selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
+  ): Promise<TNode[]> {
+    const nodes: TNode[] = [];
+    for await (const node of this.walkConnection<TResponse, TNode>(graphqlQuery, variables, selectConnection)) {
+      nodes.push(node);
+    }
+    return nodes;
+  }
+
   async #fetch<T>(label: string, request: (signal: AbortSignal) => Promise<T>): Promise<T> {
     let attempts = 0;
     let lastError: unknown;

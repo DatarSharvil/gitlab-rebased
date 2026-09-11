@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mean, median, mergeRequestDurationsInHours } from './mergeRequestDurations';
+import { mean, median, mergeRequestDurationsInHours, reviewDurationsInHours } from './mergeRequestDurations';
 
 const mr = (createdAt: string | null, mergedAt: string | null) => ({ createdAt, mergedAt });
 
@@ -56,6 +56,34 @@ describe('mergeRequestDurationsInHours', () => {
     );
 
     expect(durations).toEqual([24, 48, 72]);
+  });
+});
+
+describe('reviewDurationsInHours', () => {
+  const hours = (...durations: number[]) => durations.map((duration) => ({ reviewDurationSeconds: duration * 3600 }));
+
+  it('reads the duration the CLI measured, in hours and ascending', () => {
+    expect(reviewDurationsInHours(hours(6, 1, 2))).toEqual([1, 2, 6]);
+  });
+
+  // The panel offers both, and the point of reading them off this list is that they are the
+  // statistics the merge durations above are read with.
+  it('is the list the panel\u2019s two figures are taken over', () => {
+    expect(median(reviewDurationsInHours(hours(1, 2, 4, 9)))).toBe(3);
+    expect(mean(reviewDurationsInHours(hours(1, 2, 6)))).toBe(3);
+  });
+
+  // The sort runs on the mapped copy; sorting in place would reorder the records a panel is listing.
+  it('leaves the records it was handed in the order they arrived', () => {
+    const records = hours(6, 1, 2);
+
+    reviewDurationsInHours(records);
+
+    expect(records.map((mr) => mr.reviewDurationSeconds)).toStrictEqual([6 * 3600, 1 * 3600, 2 * 3600]);
+  });
+
+  it('has no duration to report for a selection with no records', () => {
+    expect(reviewDurationsInHours([])).toEqual([]);
   });
 });
 

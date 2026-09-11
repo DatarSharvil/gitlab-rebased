@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { EVERY_CAPABILITY, type RunCapabilities } from '../capabilities/capabilities_etl';
+import { EVERY_CAPABILITY, type RunCapabilities } from '../../shared/capabilities';
 import { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import { GroupInfoClient } from '../groups/group_info_client';

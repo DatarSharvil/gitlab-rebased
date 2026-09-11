@@ -10,6 +10,7 @@ import { errorChain } from '../logger';
 import { PRIVATE_MILESTONE } from '../redaction';
 import { ApiRequestError } from '../request_failure';
 import { collectStrings } from '../testing/collect_strings';
+import { onePage, pagesOf } from '../testing/connections';
 import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import {
   MergeRequestETLProcessor,
@@ -406,26 +407,24 @@ describe('MergeRequestETLProcessor.transform', () => {
   });
 });
 
-const emptyConnection = { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } };
+const emptyConnection = onePage([]);
 
 /**
  * 100 / 100 / 97, the shape #46 measured: a year of merge requests that the unpaginated query
  * answered with 100 records, HTTP 200 and no error.
  */
-const pagesOf = (sizes: number[]) => {
+const mergeRequestPages = (sizes: number[]) => {
   let next = 1;
-  return sizes.map((size, index) => ({
-    nodes: Array.from({ length: size }, () =>
-      aMergeRequest({ id: `gid://gitlab/MergeRequest/${next++}`, iid: String(next) }),
-    ),
-    pageInfo: { hasNextPage: index < sizes.length - 1, endCursor: `cursor-${index}` },
-  }));
+  const nodes = (size: number) =>
+    Array.from({ length: size }, () => aMergeRequest({ id: `gid://gitlab/MergeRequest/${next++}`, iid: String(next) }));
+
+  return pagesOf(sizes.map(nodes));
 };
 
 const LIST_QUERY = mergeRequestsQuery(AUTHORED_MRS, EVERY_CAPABILITY);
 
 const extractWith = (sizes: number[], failOn?: string) => {
-  const pages = pagesOf(sizes);
+  const pages = mergeRequestPages(sizes);
   const dependencies = permissiveDependencies();
   let listRequests = 0;
 
@@ -488,7 +487,7 @@ describe('each merge request variant', () => {
     const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
       gql: <T>(query: string): Promise<T> => {
         if (query === listQuery) {
-          return Promise.resolve({ user: { [variant.connection]: pagesOf([1])[0] } } as T);
+          return Promise.resolve({ user: { [variant.connection]: mergeRequestPages([1])[0] } } as T);
         }
         if (query === additionalMRInfoQuery) {
           return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
@@ -535,7 +534,7 @@ const extractWithJobsFrom = async (respond: (url: string) => Promise<unknown>, p
   const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
     gql: <T>(query: string): Promise<T> => {
       if (query === LIST_QUERY) {
-        return Promise.resolve({ user: { authoredMergeRequests: pagesOf([1])[0] } } as T);
+        return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([1])[0] } } as T);
       }
       if (query === additionalMRInfoQuery) {
         return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
@@ -543,7 +542,7 @@ const extractWithJobsFrom = async (respond: (url: string) => Promise<unknown>, p
       if (query === mergeRequestPipelinesQuery) {
         return Promise.resolve({
           project: {
-            mergeRequest: { pipelines: { nodes: pipelines, pageInfo: { hasNextPage: false, endCursor: null } } },
+            mergeRequest: { pipelines: onePage(pipelines) },
           },
         } as T);
       }
@@ -699,7 +698,7 @@ describe('when a project answers with no project at all', () => {
     const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
       gql: <T>(query: string): Promise<T> => {
         if (query === LIST_QUERY) {
-          return Promise.resolve({ user: { authoredMergeRequests: pagesOf([1])[0] } } as T);
+          return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([1])[0] } } as T);
         }
         return Promise.resolve({ project: null } as T);
       },
@@ -749,7 +748,7 @@ describe('when a project answers with no project at all', () => {
     const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
       gql: <T>(query: string): Promise<T> => {
         if (query === LIST_QUERY) {
-          return Promise.resolve({ user: { authoredMergeRequests: pagesOf([1])[0] } } as T);
+          return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([1])[0] } } as T);
         }
         if (query === additionalMRInfoQuery) {
           return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);

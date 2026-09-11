@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import { PRIVATE_MILESTONE } from '../redaction';
 import { collectStrings } from '../testing/collect_strings';
+import { onePage } from '../testing/connections';
 import { permissiveDependencies } from '../testing/etl_harness';
 import {
   IssueETLProcessor,
@@ -433,8 +434,6 @@ describe('when an issue is in a project the token cannot read', () => {
     return { published, warnings };
   };
 
-  const onePage = { pageInfo: { hasNextPage: false, endCursor: null } };
-
   /**
    * The direction that matters: an issue whose project could not be read is published redacted,
    * never on the strength of the lookup that did not happen. `projects(ids:)` filters an
@@ -449,7 +448,7 @@ describe('when an issue is in a project the token cannot read', () => {
       if (query.includes('query ProjectDetails')) {
         return Promise.resolve({ projects: { nodes: [] } } as T);
       }
-      return Promise.resolve({ issues: { nodes: [anIssueNode()], ...onePage } } as T);
+      return Promise.resolve({ issues: onePage([anIssueNode()]) } as T);
     });
 
     expect(published.publicIssues).toEqual([]);
@@ -465,7 +464,7 @@ describe('when an issue is in a project the token cannot read', () => {
       if (query.includes('query ProjectDetails')) {
         return Promise.resolve({ projects: { nodes: [] } } as T);
       }
-      return Promise.resolve({ issues: { nodes: [anIssueNode()], ...onePage } } as T);
+      return Promise.resolve({ issues: onePage([anIssueNode()]) } as T);
     });
 
     // One issue, reached as both authored and assigned, and its notes lookup answers for neither.

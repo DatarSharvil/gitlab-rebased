@@ -1,5 +1,6 @@
 import { gql } from 'graphql-request';
-import type { RunCapabilities } from '../capabilities/capabilities_etl';
+import type { RunCapabilities } from '../../shared/capabilities';
+import type { Connection } from '../client';
 
 const issueQuery = (operationName: string, subjectFilter: string, capabilities: RunCapabilities): string => gql`
   query ${operationName}($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
@@ -181,24 +182,12 @@ export interface Issue {
 }
 
 export interface GitLabIssues {
-  issues: {
-    pageInfo: {
-      hasNextPage: boolean;
-      endCursor: string;
-    };
-    nodes: Issue[];
-  };
+  issues: Connection<Issue>;
 }
 
 export interface IssueNotesResponse {
   issue: {
-    notes: {
-      pageInfo: {
-        hasNextPage: boolean;
-        endCursor: string;
-      };
-      nodes: IssueNote[];
-    };
+    notes: Connection<IssueNote>;
   } | null;
 }
 

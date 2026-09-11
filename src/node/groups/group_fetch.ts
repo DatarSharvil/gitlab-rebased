@@ -1,4 +1,5 @@
 import { gql } from 'graphql-request';
+import type { Connection } from '../client';
 
 export const userGroupsQuery = gql`
   query getUserGroups($username: String!, $after: String) {
@@ -56,13 +57,7 @@ export interface GroupMembership {
 
 export interface UserGroupsResponse {
   user: {
-    groupMemberships: {
-      pageInfo: {
-        hasNextPage: boolean;
-        endCursor: string;
-      };
-      nodes: GroupMembership[];
-    };
+    groupMemberships: Connection<GroupMembership>;
   };
 }
 
