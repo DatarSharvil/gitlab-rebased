@@ -4,7 +4,7 @@ import { CalendarHeatmap } from 'vue3-calendar-heatmap';
 import 'vue3-calendar-heatmap/dist/style.css';
 import { gsap } from 'gsap';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { type ActivitySources, activityDays, CONTRIBUTION_WEIGHTS } from '../../utils/activity';
+import { type ActivitySources, activityDays, CONTRIBUTION_WEIGHTS } from '../../figures/activity';
 import { useDarkMode } from '../composables/useDarkMode';
 
 const props = defineProps<ActivitySources & { gitlabYear: string; capabilities: RunCapabilities }>();

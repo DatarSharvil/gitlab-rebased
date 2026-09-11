@@ -13,6 +13,8 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
+import { busiestMilestone } from '../../figures/milestones';
+import { type EpicBuckets, type IssueBuckets, itemised, population } from '../../projections/population';
 import {
   type Assignment,
   assignedTo,
@@ -22,8 +24,6 @@ import {
   mostCommented,
   weightItemTotals,
 } from '../../utils/issueEpicTrends';
-import { busiestMilestone } from '../../utils/milestones';
-import { type EpicBuckets, type IssueBuckets, itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import {
   asAxisRows,

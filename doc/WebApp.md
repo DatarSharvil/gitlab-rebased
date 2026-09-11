@@ -28,7 +28,9 @@ src/web/
 │   ├── insights/        # Heatmaps, gauges and the other derived-figure islands
 │   ├── rebased/         # The year-in-review story
 │   └── stats/           # Statistical display components
-├── utils/               # The figures each island is handed, computed from published data
+├── projections/         # What each page publishes: the published data cut down to a reading
+├── figures/             # The figures more than one page reads, computed over a projection
+├── utils/               # What one page's islands compute with, until each moves beside its island
 ├── pages/               # Astro page routes
 ├── layouts/             # Page layouts
 ├── lib/                 # The audio manager the story plays through

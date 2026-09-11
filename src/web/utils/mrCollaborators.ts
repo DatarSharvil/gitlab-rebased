@@ -1,4 +1,4 @@
-import { isCollaborator } from './people';
+import { isCollaborator } from '../figures/people';
 
 /**
  * Who committed to the merge requests the MR collaborators island has in front of the reader,

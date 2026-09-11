@@ -1,4 +1,4 @@
-import { type MergeRequestBuckets, population } from './population';
+import { type MergeRequestBuckets, population } from '../projections/population';
 
 /** The two timestamps a duration is the difference of, which is every field this reads. */
 export type MergeRequestDurationSource = MergeRequestBuckets<{ createdAt: string; mergedAt?: string | null }>;

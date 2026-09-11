@@ -1,4 +1,4 @@
-import { byMilestoneName } from './milestones';
+import { byMilestoneName } from '../figures/milestones';
 
 /**
  * The code impact timeline's two series, lifted out of the island so a test can reach them: no

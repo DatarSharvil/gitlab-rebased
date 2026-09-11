@@ -1,5 +1,5 @@
 import type { Capability } from '~/shared/capabilities';
-import { type EpicBuckets, type IssueBuckets, type MergeRequestBuckets, population } from './population';
+import { type EpicBuckets, type IssueBuckets, type MergeRequestBuckets, population } from '../projections/population';
 
 /**
  * Every figure the overview page reads off the timestamps of the four record families, and the one

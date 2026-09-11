@@ -19,13 +19,10 @@
 /src/cli/etl_processor.ts
 /src/cli/published_data.ts
 /src/shared/
-# The web app decides too: an island's props are what a page publishes.
-/src/web/utils/codeSources.ts
-/src/web/utils/insightSources.ts
-/src/web/utils/population.ts
-/src/web/utils/socialSources.ts
-/src/web/utils/statsSources.ts
-/src/web/utils/storySources.ts
+# The web app decides too: an island's props are what a page publishes, and a projection is what
+# selects them. A figure computes over what a projection already handed across, so it cannot widen
+# a page and is reviewed for correctness instead.
+/src/web/projections/
 
 [Pipeline and publishing] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
 # The pipeline is what actually puts generated output on the public internet,

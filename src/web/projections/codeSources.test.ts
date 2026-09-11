@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { carried } from '../testing/carried';
+import { dailyLines, milestoneLines, withoutMilestone } from '../utils/codeTimeline';
+import { diffImpact, languageShare } from '../utils/diffImpact';
+import { directoryImpact } from '../utils/directoryImpact';
+import { fileTypeTally } from '../utils/fileTypeTally';
+import { projectFilterOptions } from '../utils/projectFilter';
 import { codeTimelineSources, directorySources, fileTypeSources } from './codeSources';
-import { dailyLines, milestoneLines, withoutMilestone } from './codeTimeline';
-import { diffImpact, languageShare } from './diffImpact';
-import { directoryImpact } from './directoryImpact';
-import { fileTypeTally } from './fileTypeTally';
 import { itemised, population } from './population';
-import { projectFilterOptions } from './projectFilter';
 
 const FAMILIES = ['assigned_merge_requests', 'authored_merge_requests', 'reviewed_merge_requests'] as const;
 

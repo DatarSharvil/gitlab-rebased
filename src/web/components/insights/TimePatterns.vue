@@ -6,7 +6,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../../utils/activity';
+import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../../figures/activity';
 import { foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { html } from '../tooltip';

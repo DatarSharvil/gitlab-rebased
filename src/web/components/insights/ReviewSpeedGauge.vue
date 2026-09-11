@@ -11,7 +11,7 @@ import {
   mean,
   median,
   mergeRequestDurationsInHours,
-} from '../../utils/mergeRequestDurations';
+} from '../../figures/mergeRequestDurations';
 import { foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { html } from '../tooltip';

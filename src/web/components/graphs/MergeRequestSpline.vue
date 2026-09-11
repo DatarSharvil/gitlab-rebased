@@ -13,14 +13,14 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
+import { busiestMilestone } from '../../figures/milestones';
+import { itemised, type MergeRequestBuckets, population } from '../../projections/population';
 import {
   largestMergeRequest,
   milestoneTotals,
   monthlyTotals,
   type TrendMergeRequest,
 } from '../../utils/mergeRequestTrends';
-import { busiestMilestone } from '../../utils/milestones';
-import { itemised, type MergeRequestBuckets, population } from '../../utils/population';
 import {
   asAxisRows,
   axisTooltip,

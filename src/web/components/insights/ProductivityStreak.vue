@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
-import { type ActivitySources, streakFigures } from '../../utils/activity';
+import { type ActivitySources, streakFigures } from '../../figures/activity';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 

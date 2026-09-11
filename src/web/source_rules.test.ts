@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// `utils/population.ts` owns the combination of a record family's two buckets. These rules
+// `projections/population.ts` owns the combination of a record family's two buckets. These rules
 // close the routes back out of it that the components took before: reading a public bucket off a
 // family, spreading a private one into an array, and binding a control that merges nothing. Each
 // counts the sites that exist rather than judging a new one, so an addition fails here and gets
@@ -11,10 +11,15 @@ import { describe, expect, it } from 'vitest';
 const WEB = dirname(fileURLToPath(import.meta.url));
 
 // The web app is what is under `src/web/`, so the source files there are the whole of it.
-// `population.ts` is the one left out, because naming a bucket is what it is for.
+// `projections/` is the directory left out, because naming a bucket is what the modules in it are
+// for: a projection selects the fields a page publishes, and reaches both buckets to do it. The
+// exemption is wider than the module it replaces, and what it hands the widened part to is
+// `CODEOWNERS`, where the directory is the one path under `[Data handling]` for the web app.
+const PROJECTIONS = join(WEB, 'projections');
+
 const inScope = (path: string): boolean =>
   (path.endsWith('.vue') || path.endsWith('.astro') || (path.endsWith('.ts') && !path.endsWith('.test.ts'))) &&
-  path !== join(WEB, 'utils', 'population.ts');
+  dirname(path) !== PROJECTIONS;
 
 const sources = (dir: string = WEB): string[] =>
   readdirSync(dir).flatMap((entry) => {
@@ -38,7 +43,7 @@ const tally = (pattern: RegExp): Record<string, number> =>
 const PUBLIC_BUCKET = /\.public(MergeRequests|Issues|Epics)\b/g;
 const PRIVATE_SPREAD = /\.\.\.[^,;)\]]*\.private(MergeRequests|Issues|Epics)\b/g;
 
-// A username that is not a person's, named as a literal or matched as a pattern. `utils/people.ts`
+// A username that is not a person's, named as a literal or matched as a pattern. `figures/people.ts`
 // owns the answer, so it is the one file that may name one.
 const NAMES_A_NON_PERSON = /'(gitlab-bot|ghost1|unknown)'|project_\\d\+_bot/g;
 
@@ -73,15 +78,17 @@ describe('the web app source', () => {
   });
 
   it('leaves the person test to `people`, so no island answers it for itself', () => {
-    expect(Object.keys(tally(NAMES_A_NON_PERSON))).toEqual([join('utils', 'people.ts')]);
+    expect(Object.keys(tally(NAMES_A_NON_PERSON))).toEqual([join('figures', 'people.ts')]);
   });
 
-  it('read the whole web app to say so, the figure modules included and the bucket module not', () => {
+  it('read the whole web app to say so, the figure modules included and the projections not', () => {
     const read = sources().map((path) => relative(WEB, path));
 
     expect(read.length).toBeGreaterThan(50);
     expect(read).toContain(join('utils', 'storyFigures.ts'));
-    expect(read).not.toContain(join('utils', 'population.ts'));
+    expect(read).toContain(join('figures', 'people.ts'));
+    expect(read).not.toContain(join('projections', 'population.ts'));
+    expect(read).not.toContain(join('projections', 'insightSources.ts'));
   });
 
   // Three of the four rules above pass on an empty tally, so a detector that matches nothing is

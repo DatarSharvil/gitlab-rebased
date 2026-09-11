@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
+import { type EpicBuckets, type IssueBuckets, itemised, population } from '../../projections/population';
 import {
   type Assignment,
   byPath,
@@ -17,7 +18,6 @@ import {
   privateSummary as summarisePrivate,
   topLabels,
 } from '../../utils/issueEpicStats';
-import { type EpicBuckets, type IssueBuckets, itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import CountUp from '../countup/countup.vue';
 import UserTitle from '../UserTitle.vue';

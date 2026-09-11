@@ -46,8 +46,8 @@ publish: a count, a duration, a total. Private aggregates are a feature, not a
 leak. They are the reason a token with private read access earns its keep, and
 roughly thirty component call sites deliberately merge the public and private
 buckets to compute them. That merge is `population()` in
-`src/web/utils/population.ts`; `itemised()` beside it returns the public bucket
-alone, which is the only bucket content may be read from.
+`src/web/projections/population.ts`; `itemised()` beside it returns the public
+bucket alone, which is the only bucket content may be read from.
 
 **Private content** — a string or an identity originating in non-public work: a
 title, a description, a URL, a milestone name, a collaborator's username. Never
@@ -82,19 +82,22 @@ reaches a page, which is a separate question: everything written is on disk, and
 only what an island is handed is in the HTML.
 
 **Reading** — the fields one figure needs, stated as a structural type rather than
-as a published schema. `ActivitySources` in `src/web/utils/activity.ts` is one: four
+as a published schema. `ActivitySources` in `src/web/figures/activity.ts` is one: four
 record families, and of each the one or two timestamps the year's activity is
 weighed by. A whole record satisfies a reading, and so does a record cut down to
 exactly it.
 
-**Projection** — a record family cut down to a reading, through `fields()` in
-`src/web/utils/fields.ts` and the per-family helpers in `src/web/utils/population.ts`,
-which take a reading's shared keys and its public-only ones in one call. A page's
-projections live in one module named for it — `insightSources.ts`,
-`codeSources.ts`, `socialSources.ts`, `statsSources.ts`, `storySources.ts` —
-because an island's props are what the page publishes: a figure that starts
-reading another field is a change to that module rather than a silently wider
-page.
+**Projection** — a record family cut down to a reading, through `fields()` and the
+per-family helpers beside it in `src/web/projections/`, which take a reading's
+shared keys and its public-only ones in one call. A page's projections live in one
+module named for it — `insightSources.ts`, `codeSources.ts`, `socialSources.ts`,
+`statsSources.ts`, `storySources.ts` — because an island's props are what the page
+publishes: a figure that starts reading another field is a change to that module
+rather than a silently wider page.
+
+Everything under `src/web/projections/` decides what a page publishes: a figure
+computes over what a projection has already handed across, so it cannot widen a
+page. `src/web/figures/` holds the figures more than one page reads.
 
 ## Two consequences people get wrong
 

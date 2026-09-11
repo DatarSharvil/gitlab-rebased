@@ -1,4 +1,4 @@
-import { isCollaborator } from './people';
+import { isCollaborator } from '../figures/people';
 
 /**
  * Who worked together on the merge requests the reader reviewed, grouped by project, lifted out of
