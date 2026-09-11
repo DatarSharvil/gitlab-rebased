@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const SOURCE_FILE = /\.(astro|vue|ts|js|mjs)$/;
 const NOT_SHIPPED = /\.test\.ts$/;

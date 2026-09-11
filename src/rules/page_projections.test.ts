@@ -10,9 +10,7 @@ import { PUBLISHED_FILES } from '~/cli/published_data';
 // that takes a projection instead can hand over only what it selected. This counts the pages still
 // taking a family rather than judging a new one, so a page that starts taking one fails here and
 // gets ruled on in review.
-// Named with a leading underscore because Astro routes every other file in this directory, and a
-// test file it tried to render would fail the build.
-const PAGES = dirname(fileURLToPath(import.meta.url));
+const PAGES = join(dirname(fileURLToPath(import.meta.url)), '..', 'web', 'pages');
 
 /**
  * The published files a page may read whole: the capabilities each island is gated on, the reader's

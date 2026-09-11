@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 // The rules in CONTRIBUTING.md that are propositions about the source. Each counts the sites that
 // exist rather than judging a new one: an addition fails here and gets ruled on in review.
-const CLI = dirname(fileURLToPath(import.meta.url));
+const CLI = join(dirname(fileURLToPath(import.meta.url)), '..', 'cli');
 
 const sources = (dir: string = CLI): string[] =>
   readdirSync(dir).flatMap((entry) => {

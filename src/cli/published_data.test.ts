@@ -380,8 +380,9 @@ const permissiveObjectPaths = (): string[] => {
 /**
  * Read off the templates rather than off the constant: which files the schemas cover is settled by
  * PublishedData at compile time, but nothing about a type says a template took that route. This is
- * the half of that route a page has to take; `src/source_rules.test.ts` holds the other, that no
- * source file imports a published file and infers a type from the bytes on disk instead.
+ * the half of that route a page has to take; `src/rules/published_data_imports.test.ts` holds the
+ * other, that no source file imports a published file and infers a type from the bytes on disk
+ * instead.
  */
 describe('the route from a published file into a template', () => {
   const templates = async (): Promise<{ file: string; source: string }[]> => {

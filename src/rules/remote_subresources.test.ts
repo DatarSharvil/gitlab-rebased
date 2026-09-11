@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // The web app and what it shares with the CLI: both reach a browser, and a remote subresource in
 // either is published. The CLI itself renders no markup.
@@ -95,7 +95,6 @@ describe('browser-facing source', () => {
     expect(offenders).toEqual([]);
   });
 
-  // Assembled rather than written out, because the scan above reads this file too.
   const hint = (rel: string, href: string) => `<link rel="${rel}" href="${href}" />`;
 
   it.each([
