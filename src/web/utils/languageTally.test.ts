@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { publishedCorpus as corpus } from '~/cli/testing/corpus';
+import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { extensionOf } from '~/shared/fileExtension';
 import { fields } from './fields';
 import { type FileTypeTally, fileTypeTally } from './fileTypeTally';

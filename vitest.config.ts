@@ -14,8 +14,15 @@ export default defineConfig({
       // nothing imports is absent from the report rather than counted as uncovered.
       include: ['src/**/*.ts', 'astro.config.ts'],
       // Doubles and builders are covered by construction: every case a test adds covers itself.
+      // A double named for what it stands in for is matched by the suffix, wherever it sits.
       // fixtures/generate.ts is a CLI that ships fixture data, so it stays in the denominator.
-      exclude: ['src/cli/testing/**', 'src/cli/fixtures/builders.ts', 'src/cli/fixtures/world.ts'],
+      exclude: [
+        'src/cli/testing/**',
+        'src/web/testing/**',
+        'src/**/*_double.ts',
+        'src/cli/fixtures/builders.ts',
+        'src/cli/fixtures/world.ts',
+      ],
       thresholds: {
         statements: 76,
         branches: 72,
