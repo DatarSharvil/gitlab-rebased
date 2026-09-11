@@ -34,9 +34,12 @@ const SPECIFIER = /\b(?:from|import(?:\.meta\.glob)?)\s*\(?\s*(['"`])([^'"`]+)\1
 
 // Either half is enough. The directory catches an output file no schema covers yet; the file name
 // catches one read back from wherever `--outputPath` pointed. The query is Vite's, not the path's.
+// The directory is a path rather than one segment now, and it is matched slash-bounded, so a
+// directory whose name merely starts with it does not read as published data.
 const isPublished = (specifier: string): boolean => {
-  const segments = specifier.split(/[?#]/)[0].split('/');
-  return segments.includes(PUBLISHED_DATA_DIR) || PUBLISHED_FILES.some((file) => segments.at(-1) === `${file}.json`);
+  const path = specifier.split(/[?#]/)[0];
+  const fileName = path.split('/').at(-1);
+  return `/${path}`.includes(`/${PUBLISHED_DATA_DIR}/`) || PUBLISHED_FILES.some((file) => fileName === `${file}.json`);
 };
 
 const directImports = (source: string): string[] =>
@@ -84,6 +87,9 @@ describe('the source tree', () => {
     ['one asked for as text', `import raw from '${elsewhere('epics')}?raw';`, 1],
     ['one climbing out of the alias', `import data from '~/../${PUBLISHED_DATA_DIR}/issues.json';`, 1],
     ['a JSON file that is not published', "import pkg from '../../package.json';", 0],
+    ['an asset staged under the same tmp/', "import icon from '../../tmp/assets/favicon.ico';", 0],
+    ['a coverage report under the same tmp/', "import summary from '../../tmp/coverage/coverage-summary.json';", 0],
+    ['a directory whose name starts with it', `import data from '../../${PUBLISHED_DATA_DIR}-old/whatever.json';`, 0],
     ['a published file named outside an import', `const path = \`${PUBLISHED_DATA_DIR}/issues.json\`;`, 0],
     ['what replaced them', "import { readPublishedData } from '~/cli/published_data';", 0],
   ])('finds %s', (_case, line, expected) => {

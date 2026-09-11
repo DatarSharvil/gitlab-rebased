@@ -25,7 +25,7 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <
 - `-i, --instanceUrl`: GitLab instance to report on — GitLab.com, GitLab Dedicated, or self-managed
   on any edition and tier (defaults to https://gitlab.com). The pipeline passes the instance it runs
   on, so a fork needs no variable for this.
-- `-o, --outputPath`: Output path for stats JSON (defaults to "tmp")
+- `-o, --outputPath`: Output path for stats JSON (defaults to "tmp/published")
 
 ### Token Requirements
 

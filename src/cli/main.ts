@@ -6,6 +6,7 @@ import { GitLabApiClient } from './client';
 import { type ETLConfig, parseYear, saveToDotEnv } from './config';
 import { GitLabETL } from './etl';
 import { errorChain, logger } from './logger';
+import { PUBLISHED_DATA_DIR } from './published_data';
 import { verifyToken } from './token';
 
 const program = new Command();
@@ -40,7 +41,7 @@ program
     (value) => parseYear(value, 'GITLAB_YEAR'),
     new Date().getFullYear(),
   )
-  .option(`-o, --${programOptions.OUTPUT} <path>`, 'Output path for stats JSON', 'tmp')
+  .option(`-o, --${programOptions.OUTPUT} <path>`, 'Output path for stats JSON', PUBLISHED_DATA_DIR)
   .option(`-t, --${programOptions.TOKEN} <token>`, 'GitLab API token', process.env.GITLAB_TOKEN);
 
 program.parse();

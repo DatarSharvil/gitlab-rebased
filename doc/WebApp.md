@@ -101,7 +101,7 @@ The build process happens in four main steps:
 
 The data flows through the app in three main stages:
 
-- First, the CLI tool generates JSON files containing your GitLab data (like merge requests and issues) and stores them in the `tmp` directory.
+- First, the CLI tool generates JSON files containing your GitLab data (like merge requests and issues) and stores them in the `tmp/published` directory.
 
 - Next, during build time, Astro loads these files and transforms the data into a format that our components can easily use. This transformed data is cached to optimize the static site generation.
 

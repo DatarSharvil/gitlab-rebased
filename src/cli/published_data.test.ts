@@ -35,8 +35,8 @@ import {
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-// Built here rather than read from tmp/, which unit-tests runs too early to have. A suite that
-// reads generated output passes on a developer's machine for reasons CI does not have.
+// Built here rather than read from tmp/published/, which unit-tests runs too early to have. A
+// suite that reads generated output passes on a developer's machine for reasons CI does not have.
 const corpus = buildFixtures(
   buildWorld({
     year: 2026,
@@ -211,8 +211,8 @@ describe('checkPublishedData', () => {
   });
 
   // The CLI strips a key it does not declare before it writes, so the file it produces cannot carry
-  // one. A stale file, a partial run or an edited one can, and the pages import tmp/ raw — which is
-  // the case this gate exists for, at every level rather than only inside a record.
+  // one. A stale file, a partial run or an edited one can, and the pages import tmp/published/
+  // raw — which is the case this gate exists for, at every level rather than only inside a record.
   it.each([
     ['issues', STRAY, (data: Bag) => data],
     ['user_info', STRAY, (data: Bag) => data],
