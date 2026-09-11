@@ -15,6 +15,7 @@
 /src/node/user_info/
 /src/node/projects/
 /src/node/groups/
+/src/node/buckets.ts
 /src/node/etl_processor.ts
 /src/node/privacy.ts
 

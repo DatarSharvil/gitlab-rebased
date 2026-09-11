@@ -1,8 +1,6 @@
 import type { z } from 'zod';
 import type {
-  Epic,
-  Issue,
-  MergeRequest,
+  NetworkGraphInput,
   privateNetWorkGraphMRSchema,
   privateNetworkGraphEpicSchema,
   privateNetworkGraphIssueSchema,
@@ -13,6 +11,7 @@ import type {
   publicNetworkGraphIssueSchema,
   publicNetworkGraphMRSchema,
 } from '../../shared/GitLabNetworkSchema';
+import { type Bucketing, bucket, type Redaction } from '../buckets';
 import { type Classifier, EPIC, ISSUE, MERGE_REQUEST } from '../privacy';
 
 // A record is what the graph holds while it is still fetching, not the node it publishes: it
@@ -41,45 +40,17 @@ export interface GraphRecords {
   mergeRequests: MergeRequestRecord[];
 }
 
-/** What was redacted and why, for the caller to log. Deciding and reporting stay apart. */
-export interface Redaction {
-  subject: string;
-  reason: string;
-}
-
-export interface BucketedGraph {
-  graph: {
-    epics: Epic[];
-    issues: Issue[];
-    mergeRequests: MergeRequest[];
-  };
-  redacted: Redaction[];
-}
-
-// The reason a raw fact gives when it contradicts the verdict beside it. The verdict already
-// fails closed; this second test is what narrows the record's fact to the literal the public
-// node declares, so a disagreement redacts rather than ending the run at the parse.
-const RAW_FACTS = 'raw visibility facts';
-
-/** Which bucket each of the graph's records belongs in, and the node that bucket publishes. */
-export const bucketNetworkGraph = async (records: GraphRecords, classify: Classifier): Promise<BucketedGraph> => {
-  const redacted: Redaction[] = [];
-
-  const epics: Epic[] = [];
-  for (const epic of records.epics) {
-    const { isPrivate, reason } = await classify(EPIC, { confidential: epic.confidential, groupRef: epic.groupId });
-    if (isPrivate || epic.confidential) {
-      redacted.push({ subject: `Epic ${epic.id}`, reason: isPrivate ? reason : RAW_FACTS });
-      epics.push({
-        id: epic.id,
-        isDirectlyRelatedToUser: epic.isDirectlyRelatedToUser,
-        parentId: epic.parentId,
-        isPrivate: true,
-        epicType: ['NA'],
-      } satisfies z.infer<typeof privateNetworkGraphEpicSchema>);
-      continue;
-    }
-    epics.push({
+const EPIC_NODES: Bucketing<
+  EpicRecord,
+  z.infer<typeof publicNetworkGraphEpicSchema>,
+  z.infer<typeof privateNetworkGraphEpicSchema>
+> = {
+  kind: EPIC,
+  facts: (epic) => ({ confidential: epic.confidential, groupRef: epic.groupId }),
+  subject: (epic) => `Epic ${epic.id}`,
+  publish: (epic) => {
+    if (epic.confidential) return null;
+    return {
       id: epic.id,
       isDirectlyRelatedToUser: epic.isDirectlyRelatedToUser,
       parentId: epic.parentId,
@@ -88,29 +59,32 @@ export const bucketNetworkGraph = async (records: GraphRecords, classify: Classi
       confidential: epic.confidential,
       title: epic.title,
       webUrl: epic.webUrl,
-    } satisfies z.infer<typeof publicNetworkGraphEpicSchema>);
-  }
+    };
+  },
+  redact: (epic) => ({
+    id: epic.id,
+    isDirectlyRelatedToUser: epic.isDirectlyRelatedToUser,
+    parentId: epic.parentId,
+    isPrivate: true,
+    epicType: ['NA'],
+  }),
+};
 
-  const issues: Issue[] = [];
-  for (const issue of records.issues) {
-    const { isPrivate, reason } = await classify(ISSUE, {
-      confidential: issue.confidential,
-      projectPath: issue.projectFullPath,
-      groupRef: issue.projectGroupFullPath,
-    });
-    if (isPrivate || issue.confidential) {
-      redacted.push({ subject: `Issue ${issue.projectFullPath}/${issue.iid}`, reason: isPrivate ? reason : RAW_FACTS });
-      issues.push({
-        id: issue.id,
-        isPrivate: true,
-        isDirectlyRelatedToUser: issue.isDirectlyRelatedToUser,
-        projectGid: issue.projectGid,
-        issueType: issue.issueType,
-        epicId: issue.epicId,
-      } satisfies z.infer<typeof privateNetworkGraphIssueSchema>);
-      continue;
-    }
-    issues.push({
+const ISSUE_NODES: Bucketing<
+  IssueRecord,
+  z.infer<typeof publicNetworkGraphIssueSchema>,
+  z.infer<typeof privateNetworkGraphIssueSchema>
+> = {
+  kind: ISSUE,
+  facts: (issue) => ({
+    confidential: issue.confidential,
+    projectPath: issue.projectFullPath,
+    groupRef: issue.projectGroupFullPath,
+  }),
+  subject: (issue) => `Issue ${issue.projectFullPath}/${issue.iid}`,
+  publish: (issue) => {
+    if (issue.confidential) return null;
+    return {
       id: issue.id,
       isPrivate: false,
       isDirectlyRelatedToUser: issue.isDirectlyRelatedToUser,
@@ -122,29 +96,34 @@ export const bucketNetworkGraph = async (records: GraphRecords, classify: Classi
       title: issue.title,
       webUrl: issue.webUrl,
       projectFullPath: issue.projectFullPath,
-    } satisfies z.infer<typeof publicNetworkGraphIssueSchema>);
-  }
+    };
+  },
+  redact: (issue) => ({
+    id: issue.id,
+    isPrivate: true,
+    isDirectlyRelatedToUser: issue.isDirectlyRelatedToUser,
+    projectGid: issue.projectGid,
+    issueType: issue.issueType,
+    epicId: issue.epicId,
+  }),
+};
 
-  const mergeRequests: MergeRequest[] = [];
-  for (const mr of records.mergeRequests) {
-    const { isPrivate, reason } = await classify(MERGE_REQUEST, {
-      confidential: false,
-      projectPath: mr.projectFullPath,
-      groupRef: mr.projectGroupFullPath,
-    });
-    if (isPrivate || mr.projectVisibility !== 'public') {
-      redacted.push({ subject: `MR ${mr.projectFullPath}/${mr.id}`, reason: isPrivate ? reason : RAW_FACTS });
-      mergeRequests.push({
-        id: mr.id,
-        isPrivate: true,
-        isDirectlyRelatedToUser: mr.isDirectlyRelatedToUser,
-        projectGid: mr.projectGid,
-        issueIds: mr.issueIds,
-        mrType: mr.mrType,
-      } satisfies z.infer<typeof privateNetWorkGraphMRSchema>);
-      continue;
-    }
-    mergeRequests.push({
+const MR_NODES: Bucketing<
+  MergeRequestRecord,
+  z.infer<typeof publicNetworkGraphMRSchema>,
+  z.infer<typeof privateNetWorkGraphMRSchema>
+> = {
+  kind: MERGE_REQUEST,
+  // A merge request has no confidentiality flag of its own, so it contributes a flat `false`.
+  facts: (mr) => ({
+    confidential: false,
+    projectPath: mr.projectFullPath,
+    groupRef: mr.projectGroupFullPath,
+  }),
+  subject: (mr) => `MR ${mr.projectFullPath}/${mr.id}`,
+  publish: (mr) => {
+    if (mr.projectVisibility !== 'public') return null;
+    return {
       id: mr.id,
       isPrivate: false,
       isDirectlyRelatedToUser: mr.isDirectlyRelatedToUser,
@@ -155,8 +134,33 @@ export const bucketNetworkGraph = async (records: GraphRecords, classify: Classi
       title: mr.title,
       webUrl: mr.webUrl,
       projectFullPath: mr.projectFullPath,
-    } satisfies z.infer<typeof publicNetworkGraphMRSchema>);
-  }
+    };
+  },
+  redact: (mr) => ({
+    id: mr.id,
+    isPrivate: true,
+    isDirectlyRelatedToUser: mr.isDirectlyRelatedToUser,
+    projectGid: mr.projectGid,
+    issueIds: mr.issueIds,
+    mrType: mr.mrType,
+  }),
+};
 
-  return { graph: { epics, issues, mergeRequests }, redacted };
+/**
+ * Every family of the graph in the shape it publishes, and what the run owes the job log for the
+ * nodes it withheld. Unlike the three processors, a family writes its two buckets as one array:
+ * its node schema is a union, and an edge is drawn to a private node as readily as to a public one.
+ */
+export const bucketGraph = async (
+  records: GraphRecords,
+  classify: Classifier,
+): Promise<{ graph: NetworkGraphInput; redactions: Redaction[] }> => {
+  const epics = await bucket(records.epics, EPIC_NODES, classify);
+  const issues = await bucket(records.issues, ISSUE_NODES, classify);
+  const mergeRequests = await bucket(records.mergeRequests, MR_NODES, classify);
+
+  return {
+    graph: { epics: epics.published, issues: issues.published, mergeRequests: mergeRequests.published },
+    redactions: [...epics.redactions, ...issues.redactions, ...mergeRequests.redactions],
+  };
 };

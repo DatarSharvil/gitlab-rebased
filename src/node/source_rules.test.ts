@@ -38,7 +38,7 @@ const identifying = (source: string): string[] =>
   );
 
 describe('the CLI source', () => {
-  // Classifiers compute a verdict from it, three processors narrow one with it, group_etl
+  // Classifiers compute a verdict from it, four processors narrow one with it, group_etl
   // publishes it, and merge_request_etl and network_graph_etl each carry it onto a record whose
   // schema checks it.
   it('reads a raw visibility field only where a verdict is computed, narrowed or carried', () => {

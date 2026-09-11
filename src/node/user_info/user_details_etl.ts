@@ -6,6 +6,7 @@ import { ETLProcessor } from '../etl_processor';
 import type { issuesSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
 import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
+import { PROJECT } from '../privacy';
 import { type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
 
 const starredProjectSchema = z
@@ -141,22 +142,18 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
       data.details.users.nodes.map(async (user) => {
         const starredProjects = await Promise.all(
           user.starredProjects.nodes.map(async (project) => {
-            if (project.visibility !== 'public') {
-              return null;
-            }
-            const projectInfo = await this.projectInfoClient.projectPublicSettings(project.fullPath, 'fullPath');
-            if (!projectInfo.projectPublic) {
-              return null;
-            }
+            const group = project.group;
+            const { isPrivate } = await this.verdict(PROJECT, {
+              confidential: false,
+              projectPath: project.fullPath,
+              groupRef: group?.fullPath,
+            });
 
-            if (project.group) {
-              if (project.group.visibility !== 'public') {
-                return null;
-              }
-              const groupVisibility = await this.groupInfoClient.isGroupVisible(project.group.fullPath, 'fullPath');
-              if (!groupVisibility.isVisible) {
-                return null;
-              }
+            // The verdict already fails closed; the redundant test narrows it to the raw facts.
+            // A star the run cannot publish is dropped: there is no private bucket for one, and a
+            // profile that named it would be publishing somebody else's reading list.
+            if (isPrivate || project.visibility !== 'public' || (group && group.visibility !== 'public')) {
+              return null;
             }
 
             return {

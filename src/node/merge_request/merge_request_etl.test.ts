@@ -789,6 +789,8 @@ describe('privateMergeRequestSchema', () => {
     expect(privateMergeRequestSchema.safeParse(aRedactedMergeRequest()).success).toBe(true);
   });
 
+  // The field is declared on both schemas, so the pair's own difference says nothing about it and
+  // `published_data.test.ts` does not reach it. What is narrowed here is the value, not the key.
   it('carries whether there was a milestone, never which one', () => {
     expect(
       privateMergeRequestSchema.safeParse({ ...aRedactedMergeRequest(), milestone: PRIVATE_MILESTONE }).success,
@@ -796,18 +798,9 @@ describe('privateMergeRequestSchema', () => {
     expect(privateMergeRequestSchema.safeParse({ ...aRedactedMergeRequest(), milestone: undefined }).success).toBe(
       false,
     );
-  });
-
-  it('rejects statistics itemised by author, file or milestone', () => {
-    for (const content of [
-      { commentCounts: [{ author: 'a-colleague', numberOfComments: 3 }] },
-      { commitCounts: [{ author: 'a-colleague', numberOfCommits: 3 }] },
-      { fileTypeCounts: [{ extension: '.rb', count: 3 }] },
-      { milestone: 'A restricted milestone title' },
-    ]) {
-      const result = privateMergeRequestSchema.safeParse({ ...aRedactedMergeRequest(), ...content });
-      expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
-    }
+    expect(
+      privateMergeRequestSchema.safeParse({ ...aRedactedMergeRequest(), milestone: '16.11 — Acquisition' }).success,
+    ).toBe(false);
   });
 });
 

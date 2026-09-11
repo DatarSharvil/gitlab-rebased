@@ -7,16 +7,22 @@ export interface Verdict {
   reason: string;
 }
 
-/** One of the three kinds of record a run classifies, and what the checks below need to know of it. */
+/** One of the four kinds of record a run classifies, and what the checks below need to know of it. */
 export interface RecordKind {
   /** What a reason calls a record of this kind. */
-  noun: 'Issue' | 'MR' | 'Epic';
+  noun: 'Issue' | 'MR' | 'Epic' | 'Project';
+  /**
+   * Which missing reference fails this kind closed: an issue and a merge request hang off a
+   * project, an epic off a group. A project is its own project.
+   */
+  hostedBy: 'project' | 'group';
   /**
    * The project setting that has to be on beyond the project being public at all, and the reason
-   * to give when it is off. An epic hangs off a group rather than a project, so it has none.
+   * to give when it is off. A project needs nothing beyond being public, and an epic has no
+   * project to read a setting from.
    */
-  hostProject?: {
-    setting: 'issuesPublic' | 'mrsPublic';
+  furtherSetting?: {
+    name: 'issuesPublic' | 'mrsPublic';
     reasonWhenOff: string;
   };
   /** How this kind refers to its group: an epic names one by gid, a project names its own by full path. */
@@ -42,19 +48,28 @@ export type Classifier = (kind: RecordKind, facts: RecordFacts) => Promise<Verdi
 
 export const ISSUE: RecordKind = {
   noun: 'Issue',
-  hostProject: { setting: 'issuesPublic', reasonWhenOff: 'Issues are not public' },
+  hostedBy: 'project',
+  furtherSetting: { name: 'issuesPublic', reasonWhenOff: 'Issues are not public' },
   groupAddressedBy: 'fullPath',
 };
 
 export const MERGE_REQUEST: RecordKind = {
   noun: 'MR',
-  hostProject: { setting: 'mrsPublic', reasonWhenOff: 'MRs are not public' },
+  hostedBy: 'project',
+  furtherSetting: { name: 'mrsPublic', reasonWhenOff: 'MRs are not public' },
   groupAddressedBy: 'fullPath',
 };
 
 export const EPIC: RecordKind = {
   noun: 'Epic',
+  hostedBy: 'group',
   groupAddressedBy: 'gid',
+};
+
+export const PROJECT: RecordKind = {
+  noun: 'Project',
+  hostedBy: 'project',
+  groupAddressedBy: 'fullPath',
 };
 
 /**
@@ -72,7 +87,7 @@ export const classify = async (
     return { isPrivate: true, reason: `${kind.noun} is confidential` };
   }
 
-  if (kind.hostProject) {
+  if (kind.hostedBy === 'project') {
     if (!facts.projectPath) {
       return { isPrivate: true, reason: 'No project' };
     }
@@ -82,8 +97,8 @@ export const classify = async (
     if (!project.projectPublic) {
       return { isPrivate: true, reason: 'Project is not public' };
     }
-    if (!project[kind.hostProject.setting]) {
-      return { isPrivate: true, reason: kind.hostProject.reasonWhenOff };
+    if (kind.furtherSetting && !project[kind.furtherSetting.name]) {
+      return { isPrivate: true, reason: kind.furtherSetting.reasonWhenOff };
     }
   } else if (!facts.groupRef) {
     // A kind with no project hangs off its group, so a missing one is what a missing project is

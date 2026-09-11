@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { z } from 'zod';
+import { type Bucketing, type Buckets, bucket, type Redaction } from './buckets';
 import type { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
 import type { GroupInfoClient } from './groups/group_info_client';
@@ -66,6 +67,33 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
    */
   protected verdict(kind: RecordKind, facts: RecordFacts): Promise<Verdict> {
     return classify(kind, facts, this.projectInfoClient, this.groupInfoClient);
+  }
+
+  /**
+   * Which bucket each of one kind's records belongs in, with this run's classifier bound and the
+   * redaction log drained. A processor says how its kind buckets and cannot forget to report what
+   * that withheld.
+   */
+  protected async buckets<Raw, Open, Redacted>(
+    records: Raw[],
+    bucketing: Bucketing<Raw, Open, Redacted>,
+  ): Promise<Buckets<Open, Redacted>> {
+    const { publicBucket, privateBucket, redactions } = await bucket(records, bucketing, (kind, facts) =>
+      this.verdict(kind, facts),
+    );
+    this.report(redactions);
+
+    return { publicBucket, privateBucket };
+  }
+
+  /**
+   * What a bucketing withheld, in the one form a public job log may carry it. `logger.safe`
+   * withholds the line entirely under CI, which is where the log is itself published.
+   */
+  protected report(redactions: Redaction[]): void {
+    for (const { subject, reason } of redactions) {
+      this.logger.safe(`Marking ${subject} as private: ${reason}`);
+    }
   }
 
   /**

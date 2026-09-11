@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Classifier } from '../privacy';
 import {
-  bucketNetworkGraph,
+  bucketGraph,
   type EpicRecord,
   type GraphRecords,
   type IssueRecord,
@@ -64,12 +64,12 @@ const records = (overrides: Partial<GraphRecords> = {}): GraphRecords => ({
   ...overrides,
 });
 
-describe('bucketNetworkGraph', () => {
+const everyFamily = () =>
+  records({ epics: [anEpicRecord()], issues: [anIssueRecord()], mergeRequests: [aMergeRequestRecord()] });
+
+describe('bucketGraph', () => {
   it('puts a confidential epic in the private bucket', async () => {
-    const { graph } = await bucketNetworkGraph(
-      records({ epics: [anEpicRecord({ confidential: true })] }),
-      everythingPublic,
-    );
+    const { graph } = await bucketGraph(records({ epics: [anEpicRecord({ confidential: true })] }), everythingPublic);
 
     expect(graph.epics[0]).toEqual({
       id: 'gid://gitlab/Epic/1',
@@ -81,10 +81,7 @@ describe('bucketNetworkGraph', () => {
   });
 
   it('puts a confidential issue in the private bucket', async () => {
-    const { graph } = await bucketNetworkGraph(
-      records({ issues: [anIssueRecord({ confidential: true })] }),
-      everythingPublic,
-    );
+    const { graph } = await bucketGraph(records({ issues: [anIssueRecord({ confidential: true })] }), everythingPublic);
 
     expect(graph.issues[0]).toEqual({
       id: 'gid://gitlab/Issue/1',
@@ -97,7 +94,7 @@ describe('bucketNetworkGraph', () => {
   });
 
   it('puts a merge request whose project is not public in the private bucket', async () => {
-    const { graph } = await bucketNetworkGraph(
+    const { graph } = await bucketGraph(
       records({ mergeRequests: [aMergeRequestRecord({ projectVisibility: 'private' })] }),
       everythingPublic,
     );
@@ -113,14 +110,7 @@ describe('bucketNetworkGraph', () => {
   });
 
   it('redacts on the verdict alone, with every raw fact saying public', async () => {
-    const { graph } = await bucketNetworkGraph(
-      records({
-        epics: [anEpicRecord()],
-        issues: [anIssueRecord()],
-        mergeRequests: [aMergeRequestRecord()],
-      }),
-      everythingPrivate,
-    );
+    const { graph } = await bucketGraph(everyFamily(), everythingPrivate);
 
     expect([graph.epics[0], graph.issues[0], graph.mergeRequests[0]]).toEqual([
       expect.objectContaining({ isPrivate: true }),
@@ -130,18 +120,33 @@ describe('bucketNetworkGraph', () => {
   });
 
   it('carries the raw fact onto every public node, beside the verdict', async () => {
-    const { graph } = await bucketNetworkGraph(
-      records({
-        epics: [anEpicRecord()],
-        issues: [anIssueRecord()],
-        mergeRequests: [aMergeRequestRecord()],
-      }),
-      everythingPublic,
-    );
+    const { graph } = await bucketGraph(everyFamily(), everythingPublic);
 
     expect(graph.epics[0]).toMatchObject({ isPrivate: false, confidential: false });
     expect(graph.issues[0]).toMatchObject({ isPrivate: false, confidential: false });
     expect(graph.mergeRequests[0]).toMatchObject({ isPrivate: false, projectVisibility: 'public' });
+  });
+
+  // A family publishes both its buckets as one array, so a node the verdict redacted is still a
+  // node: an edge is drawn to it, and dropping it would take the edge's other end with it.
+  it('publishes both buckets of every family, in one array each', async () => {
+    const someRedacted: Classifier = async (_kind, facts) => ({
+      isPrivate: facts.confidential,
+      reason: 'private in this test',
+    });
+
+    const { graph } = await bucketGraph(
+      records({
+        epics: [anEpicRecord({ id: 'gid://gitlab/Epic/1' }), anEpicRecord({ id: 'gid://gitlab/Epic/2' })],
+        issues: [anIssueRecord({ confidential: true }), anIssueRecord({ id: 'gid://gitlab/Issue/9', iid: '9' })],
+        mergeRequests: [aMergeRequestRecord({ projectVisibility: 'private' })],
+      }),
+      someRedacted,
+    );
+
+    expect(graph.epics.map(({ isPrivate }) => isPrivate)).toEqual([false, false]);
+    expect(graph.issues.map(({ isPrivate }) => isPrivate).sort()).toEqual([false, true]);
+    expect(graph.mergeRequests.map(({ isPrivate }) => isPrivate)).toEqual([true]);
   });
 
   // What the classifier is handed is the other half of the redaction: `classify` redacts on
@@ -156,7 +161,7 @@ describe('bucketNetworkGraph', () => {
       return { isPrivate: false, reason: 'public in this test' };
     };
 
-    await bucketNetworkGraph(given(), recording);
+    await bucketGraph(given(), recording);
 
     expect(asked).toEqual([[noun, true]]);
   });
@@ -169,31 +174,19 @@ describe('bucketNetworkGraph', () => {
       return { isPrivate: false, reason: 'public in this test' };
     };
 
-    await bucketNetworkGraph(
-      records({ epics: [anEpicRecord()], issues: [anIssueRecord()], mergeRequests: [aMergeRequestRecord()] }),
-      recording,
-    );
+    await bucketGraph(everyFamily(), recording);
 
-    expect(asked).toEqual(
-      expect.arrayContaining([
-        ['Epic', { confidential: false, groupRef: 'gid://gitlab/Group/1' }],
-        ['Issue', { confidential: false, projectPath: 'open-group/open-project', groupRef: 'open-group' }],
-        ['MR', { confidential: false, projectPath: 'open-group/open-project', groupRef: 'open-group' }],
-      ]),
-    );
+    expect(asked).toEqual([
+      ['Epic', { confidential: false, groupRef: 'gid://gitlab/Group/1' }],
+      ['Issue', { confidential: false, projectPath: 'open-group/open-project', groupRef: 'open-group' }],
+      ['MR', { confidential: false, projectPath: 'open-group/open-project', groupRef: 'open-group' }],
+    ]);
   });
 
   it('names what it redacted and the reason the verdict gave, for the caller to log', async () => {
-    const { redacted } = await bucketNetworkGraph(
-      records({
-        epics: [anEpicRecord()],
-        issues: [anIssueRecord()],
-        mergeRequests: [aMergeRequestRecord()],
-      }),
-      everythingPrivate,
-    );
+    const { redactions } = await bucketGraph(everyFamily(), everythingPrivate);
 
-    expect(redacted).toEqual([
+    expect(redactions).toEqual([
       { subject: 'Epic gid://gitlab/Epic/1', reason: 'private in this test' },
       { subject: 'Issue open-group/open-project/1', reason: 'private in this test' },
       { subject: 'MR open-group/open-project/gid://gitlab/MergeRequest/1', reason: 'private in this test' },
@@ -203,7 +196,7 @@ describe('bucketNetworkGraph', () => {
   // The two causes want telling apart in the job log: one is a record the run may not publish,
   // the other a classifier that answered wrongly about one it may.
   it('blames the raw fact, not the verdict, when the two disagree', async () => {
-    const { redacted } = await bucketNetworkGraph(
+    const { redactions } = await bucketGraph(
       records({
         epics: [anEpicRecord({ confidential: true })],
         mergeRequests: [aMergeRequestRecord({ projectVisibility: 'private' })],
@@ -211,24 +204,18 @@ describe('bucketNetworkGraph', () => {
       everythingPublic,
     );
 
-    expect(redacted.map(({ reason }) => reason)).toEqual(['raw visibility facts', 'raw visibility facts']);
+    expect(redactions.map(({ reason }) => reason)).toEqual(['raw visibility facts', 'raw visibility facts']);
   });
 
   it('says nothing about a graph it published whole', async () => {
-    const { redacted } = await bucketNetworkGraph(
-      records({ epics: [anEpicRecord()], issues: [anIssueRecord()], mergeRequests: [aMergeRequestRecord()] }),
-      everythingPublic,
-    );
+    const { redactions } = await bucketGraph(everyFamily(), everythingPublic);
 
-    expect(redacted).toEqual([]);
+    expect(redactions).toEqual([]);
   });
 
   it('returns a graph the published schema accepts, on either verdict', async () => {
     for (const classifier of [everythingPublic, everythingPrivate]) {
-      const { graph } = await bucketNetworkGraph(
-        records({ epics: [anEpicRecord()], issues: [anIssueRecord()], mergeRequests: [aMergeRequestRecord()] }),
-        classifier,
-      );
+      const { graph } = await bucketGraph(everyFamily(), classifier);
 
       expect(gitLabNetworkSchema.safeParse(graph).success).toBe(true);
     }

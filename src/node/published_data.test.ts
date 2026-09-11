@@ -492,21 +492,45 @@ describe('the build gate', () => {
 // Strictness refuses an undeclared field and says nothing about one declared on purpose:
 // `epicTitle` on `publicIssueSchema` would pass every other gate here. Derived rather than
 // listed per schema, so a field swapped for another is a change to this list too.
-const RECORD_PAIRS: [z.ZodObject, z.ZodObject][] = [
-  [publicIssueSchema, privateIssueSchema],
-  [publicEpicSchema, privateEpicSchema],
-  [publicMergeRequestSchema, privateMergeRequestSchema],
-  [publicNetworkGraphIssueSchema, privateNetworkGraphIssueSchema],
-  [publicNetworkGraphEpicSchema, privateNetworkGraphEpicSchema],
-  [publicNetworkGraphMRSchema, privateNetWorkGraphMRSchema],
+interface RecordPair {
+  kind: string;
+  open: z.ZodObject;
+  redacted: z.ZodObject;
+}
+
+const RECORD_PAIRS: RecordPair[] = [
+  { kind: 'issue', open: publicIssueSchema, redacted: privateIssueSchema },
+  { kind: 'epic', open: publicEpicSchema, redacted: privateEpicSchema },
+  { kind: 'merge request', open: publicMergeRequestSchema, redacted: privateMergeRequestSchema },
+  { kind: 'graph issue node', open: publicNetworkGraphIssueSchema, redacted: privateNetworkGraphIssueSchema },
+  { kind: 'graph epic node', open: publicNetworkGraphEpicSchema, redacted: privateNetworkGraphEpicSchema },
+  { kind: 'graph merge request node', open: publicNetworkGraphMRSchema, redacted: privateNetWorkGraphMRSchema },
 ];
 
-const publishedBeyondRedaction = (): string[] => {
-  const names = RECORD_PAIRS.flatMap(([open, redacted]) => {
-    const withheld = Object.keys(redacted.shape);
-    return Object.keys(open.shape).filter((name) => !withheld.includes(name));
-  });
-  return [...new Set(names)].sort();
+/** What a public record of this kind publishes and a redacted one does not declare at all. */
+const withheldFrom = ({ open, redacted }: RecordPair): string[] =>
+  Object.keys(open.shape).filter((name) => !(name in redacted.shape));
+
+const publishedBeyondRedaction = (): string[] => [...new Set(RECORD_PAIRS.flatMap(withheldFrom))].sort();
+
+/** Every object the corpus holds, at any depth: the search space for a record a schema accepts. */
+const everyObject = (value: unknown): Bag[] => {
+  if (Array.isArray(value)) return value.flatMap(everyObject);
+  if (value !== null && typeof value === 'object') return [value as Bag, ...Object.values(value).flatMap(everyObject)];
+  return [];
+};
+
+const CORPUS_RECORDS = PUBLISHED_FILES.flatMap((file) => everyObject(corpus[file]));
+
+/**
+ * Read off a run's own output rather than written out here, so a shape no run produces cannot
+ * stand in for one a run does. Each redacted schema is strict and pins its own discriminator, so
+ * only a record of its kind parses.
+ */
+const aRedactedRecord = ({ kind, redacted }: RecordPair): Bag => {
+  const found = CORPUS_RECORDS.find((candidate) => redacted.safeParse(candidate).success);
+  if (!found) throw new Error(`the corpus holds no redacted ${kind} to assert over`);
+  return found;
 };
 
 describe('the published record surface', () => {
@@ -538,9 +562,29 @@ describe('the published record surface', () => {
     ]);
   });
 
-  // A derivation that returned nothing would satisfy any list, including the one above.
+  /**
+   * One test over every pair rather than one per record kind. Each field is merged onto a record
+   * the redacted schema already accepts, so the rejection is the field's own doing rather than a
+   * malformed record's. What this reaches is the pair's own difference; a key neither schema
+   * declares is refused by the strictness the walk above asserts.
+   */
+  it.each(RECORD_PAIRS.map((pair) => [pair.kind, pair] as const))(
+    'rejects a redacted %s carrying what a public one publishes',
+    (_kind, pair) => {
+      const known = aRedactedRecord(pair);
+
+      for (const name of withheldFrom(pair)) {
+        const result = pair.redacted.safeParse({ ...known, [name]: 'published' });
+        expect(result.success, `expected ${name} to be rejected`).toBe(false);
+      }
+    },
+  );
+
+  // A derivation that returned nothing would satisfy any list, including the one above — and an
+  // empty field list would satisfy the rejection above for every pair.
   it('reads the pairs it claims to compare', () => {
     expect(publishedBeyondRedaction()).toContain('title');
     expect(RECORD_PAIRS).toHaveLength(6);
+    expect(RECORD_PAIRS.filter((pair) => withheldFrom(pair).length === 0)).toEqual([]);
   });
 });

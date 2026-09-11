@@ -264,14 +264,6 @@ describe('privateEpicSchema', () => {
   it('accepts the shape the processor builds', () => {
     expect(privateEpicSchema.safeParse(aRedactedEpic()).success).toBe(true);
   });
-
-  it('rejects comment counts itemised by author', () => {
-    const result = privateEpicSchema.safeParse({
-      ...aRedactedEpic(),
-      commentCounts: [{ author: 'a-colleague', numberOfComments: 3 }],
-    });
-    expect(result.success).toBe(false);
-  });
 });
 
 describe('EpicETLProcessor.validate', () => {
