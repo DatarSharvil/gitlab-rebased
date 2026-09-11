@@ -51,7 +51,7 @@ flowchart LR
 
 Located under [`src/cli`](./src/cli), the CLI is a Node.js based command-line tool responsible for fetching data, some summarization, and exporting the data. When you run the pipeline, we compile the CLI fresh from the source code and run it based off of your configured Environment Variables. It includes a rate limiter, access level validation, schema validation, and more. You can find more details in the [GitLab Rebased CLI](./doc/CLI.md#gitlab-rebased-cli) section.
 
-The Web App is a Static Web application located under [`src/pages`](./src/pages) and [`src/components`](./src/components). It's build with Astro for static compilation and Vue.js for interactivity. The Web App requires the data exported by the CLI. You can find more details in the [GitLab Rebased Web App](./doc/WebApp.md#gitlab-rebased-web-app) section.
+The Web App is a Static Web application located under [`src/web`](./src/web). It's build with Astro for static compilation and Vue.js for interactivity. The Web App requires the data exported by the CLI. You can find more details in the [GitLab Rebased Web App](./doc/WebApp.md#gitlab-rebased-web-app) section.
 
 A unique aspect of this project is being able to run everything locally. You can clone this repository, install the dependencies, and run the same commands as the pipeline to generate your own build assets. This is useful if you'd like to make any custom changes or deploy the build assets to your own domain (not hosted by GitLab Pages).
 

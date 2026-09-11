@@ -14,7 +14,7 @@ import { epicFields, issueFields, itemised, mergeRequestFields, population } fro
 
 /**
  * The timestamps every figure over the reader's year is folded from, read by the five islands that
- * show one. `src/utils/activity.ts` owns the fold, and this is the reading it declares.
+ * show one. `src/web/utils/activity.ts` owns the fold, and this is the reading it declares.
  */
 export const activitySources = (data: PublishedData): ActivitySources => ({
   authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, { shared: ['createdAt', 'mergedAt'] }),

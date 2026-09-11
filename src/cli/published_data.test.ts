@@ -385,13 +385,13 @@ const permissiveObjectPaths = (): string[] => {
  */
 describe('the route from a published file into a template', () => {
   const templates = async (): Promise<{ file: string; source: string }[]> => {
-    const src = join(repoRoot, 'src');
-    const found = readdirSync(src, { recursive: true, encoding: 'utf8' })
+    const web = join(repoRoot, 'src', 'web');
+    const found = readdirSync(web, { recursive: true, encoding: 'utf8' })
       .map((entry) => entry.split(sep).join('/'))
       .filter((entry) => entry.endsWith('.astro'))
       .sort();
 
-    return Promise.all(found.map(async (file) => ({ file, source: await readFile(join(src, file), 'utf8') })));
+    return Promise.all(found.map(async (file) => ({ file, source: await readFile(join(web, file), 'utf8') })));
   };
 
   it('is taken by every page, so a page renders what a schema parsed or nothing', async () => {

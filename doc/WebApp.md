@@ -12,19 +12,37 @@ The GitLab Rebased Web App is a static web application built with Astro and Vue.
 
 ## Directory Structure
 
+The web app is everything under `src/web/`, which `astro.config.ts` sets as Astro's `srcDir` —
+that is what makes `src/web/pages/` the routes. It also ships the `src/shared/` modules it has in
+common with the CLI.
+
 ```
-src/
-├── components/           # UI Components
-│   ├── graphs/          # Data visualization components
-│   ├── stats/           # Statistical display components
+src/web/
+├── components/          # UI Components
 │   ├── composables/     # Page-wide state: the dark-mode and mobile-breakpoint sources
-│   └── countup/         # counter
+│   ├── countup/         # Counter
+│   ├── graphs/          # Data visualization components
+│   │   └── network/     # The network graph under "Impact"
+│   │       ├── filters/ # Its filter controls
+│   │       └── utils/   # What those controls filter with
+│   ├── insights/        # Heatmaps, gauges and the other derived-figure islands
+│   ├── rebased/         # The year-in-review story
+│   └── stats/           # Statistical display components
+├── utils/               # The figures each island is handed, computed from published data
 ├── pages/               # Astro page routes
 ├── layouts/             # Page layouts
-├── assets/             # Static assets
-│   └── favicons/       # Favicon assets
-└── public/             # Public static files
+├── lib/                 # The audio manager the story plays through
+├── styles/              # Stylesheets
+└── assets/              # Static assets
+    ├── 8bit/            # Story soundtrack
+    ├── favicons/        # Favicon assets
+    ├── fonts/           # The TrueType subset the OG image is drawn with
+    └── icons/           # SVGs imported by components
 ```
+
+Astro's other two directory conventions are inverted, and neither directory is under `src/web/`:
+the build writes to `public/` at the repository root, because GitLab Pages publishes whatever the
+`pages` job leaves there, and takes its static input from `tmp/assets/` instead.
 
 ## Components
 
@@ -39,9 +57,9 @@ src/
 
 ### Data Visualization
 
-- You can find a lot of the graphs in the `src/components/graphs` directory
-- You can find a lot of the stats in the `src/components/stats` directory
-- The network graph under the "Impact" section is in `src/components/graphs/network`
+- You can find a lot of the graphs in the `src/web/components/graphs` directory
+- You can find a lot of the stats in the `src/web/components/stats` directory
+- The network graph under the "Impact" section is in `src/web/components/graphs/network`
 
 ### Title Components
 
@@ -64,7 +82,7 @@ The web app includes automatic generation of assets during build:
 
 ### Favicons
 
-- Copied from `src/assets/favicons`
+- Copied from `src/web/assets/favicons`
 - Automatically distributed to build directories
 
 ## Build Process

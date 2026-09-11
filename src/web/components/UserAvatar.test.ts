@@ -17,7 +17,7 @@ describe('UserAvatar', () => {
   // single-root fallthrough. `v-if`/`v-else` keeps one element root; a second root makes it a
   // fragment, and the class is dropped with no error.
   it('renders one element root, so a parent class reaches the avatar', () => {
-    expect(renderFunctionFor('src/components/UserAvatar.vue')).not.toMatch(/Fragment/);
+    expect(renderFunctionFor('src/web/components/UserAvatar.vue')).not.toMatch(/Fragment/);
   });
 
   it('would notice a fragment root', () => {

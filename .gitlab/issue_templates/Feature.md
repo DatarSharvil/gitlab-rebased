@@ -9,7 +9,7 @@
 ### Which part
 
 - [ ] CLI — `src/cli/`, what is fetched and written to `tmp/`
-- [ ] Web app — `src/pages/`, `src/components/`, what is rendered
+- [ ] Web app — `src/web/`, what is rendered
 - [ ] Pipeline — `.gitlab-ci.yml`, how a fork runs and publishes
 
 ### Constraints this has to clear

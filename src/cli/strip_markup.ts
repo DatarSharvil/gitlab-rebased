@@ -9,7 +9,7 @@ export interface StripMarkupResult<T> {
 /**
  * Removes every `<` from every string, so an emitted value cannot open an element wherever the site
  * later assigns it to `innerHTML`. The guarantee is element-content safety, not universal safety:
- * attribute contexts keep their own mechanism, the escaping `html` tag in `src/components/tooltip.ts`.
+ * attribute contexts keep their own mechanism, the escaping `html` tag in `src/web/components/tooltip.ts`.
  */
 export const stripMarkupOpeners = <T>(data: T): StripMarkupResult<T> => {
   const fields = new Set<string>();

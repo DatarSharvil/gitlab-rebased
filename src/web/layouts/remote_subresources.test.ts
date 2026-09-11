@@ -3,7 +3,11 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// The web app and what it shares with the CLI: both reach a browser, and a remote subresource in
+// either is published. The CLI itself renders no markup.
+const BROWSER_TREE = ['web', 'shared'];
 
 const SOURCE_FILE = /\.(astro|vue|html|css|ts|js|mjs)$/;
 const SCRIPT_TAG = /<script\b[^>]*>/gi;
@@ -31,6 +35,9 @@ async function sourceFiles(dir: string): Promise<string[]> {
   return nested.flat();
 }
 
+const browserFacingFiles = async (): Promise<string[]> =>
+  (await Promise.all(BROWSER_TREE.map((dir) => sourceFiles(join(sourceRoot, dir))))).flat();
+
 function remoteSubresources(contents: string): string[] {
   const found: string[] = [];
 
@@ -57,11 +64,11 @@ function remoteConnections(contents: string): string[] {
   return found;
 }
 
-describe('source tree', () => {
+describe('browser-facing source', () => {
   it('references no remote script, stylesheet or import', async () => {
     const offenders: string[] = [];
 
-    for (const path of await sourceFiles(sourceRoot)) {
+    for (const path of await browserFacingFiles()) {
       for (const found of remoteSubresources(await readFile(path, 'utf8'))) {
         offenders.push(`${relative(sourceRoot, path)}: ${found}`);
       }
@@ -74,7 +81,7 @@ describe('source tree', () => {
   // scan cannot see, and the instance's own `dns-prefetch` passes only because its href is an
   // expression. What keeps data-driven avatars on the instance is `instanceAvatarUrl`, not this.
   it('opens no connection to a third party', async () => {
-    const scanned = await sourceFiles(sourceRoot);
+    const scanned = await browserFacingFiles();
     const offenders: string[] = [];
 
     for (const path of scanned) {

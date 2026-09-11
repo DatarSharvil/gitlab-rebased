@@ -59,8 +59,8 @@ describe('the source tree', () => {
     const read = scanned().map((path) => relative(ROOT, path));
 
     expect(read.length).toBeGreaterThan(100);
-    expect(read).toContain(join('src', 'pages', 'index.astro'));
-    expect(read).toContain(join('src', 'components', 'rebased', 'GitLabRebasedStory.vue'));
+    expect(read).toContain(join('src', 'web', 'pages', 'index.astro'));
+    expect(read).toContain(join('src', 'web', 'components', 'rebased', 'GitLabRebasedStory.vue'));
     expect(read).toContain(join('src', 'cli', 'published_data.ts'));
     expect(read).toContain('astro.config.ts');
   });

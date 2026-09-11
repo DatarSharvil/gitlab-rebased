@@ -11,14 +11,19 @@ import { publishedDataGate } from './src/cli/published_data';
 
 const buildAssetsDir = 'tmp/assets';
 const publicDir = 'public';
+const srcDir = './src/web';
 // Subset of @gitlab/fonts GitLabSans.woff2, instanced at wght 900 and converted to TrueType.
 // satori cannot read woff2, so the packaged font cannot be used directly.
-const ogFontPath = './src/assets/fonts/GitLabSans-Black.ttf';
+const ogFontPath = `${srcDir}/assets/fonts/GitLabSans-Black.ttf`;
+const faviconDir = `${srcDir}/assets/favicons`;
 
 // https://astro.build/config
 export default defineConfig({
   // Static output mode - no SSR, purely client-side rendered
   output: 'static',
+  // Astro routes `<srcDir>/pages`, and its default `./src` holds the CLI too: pointed at the wrong
+  // directory this builds a site with no pages and exits green.
+  srcDir,
   outDir: publicDir,
   publicDir: buildAssetsDir,
   integrations: [
@@ -164,7 +169,6 @@ const handleOGImage = async (username: string, year: string, pngBuffer: Buffer) 
 };
 
 const handleFavicons = async () => {
-  const faviconDir = './src/assets/favicons';
   console.log(`Copying favicons from ${faviconDir} to ${buildAssetsDir}`);
   const faviconFiles = await fs.readdir(faviconDir);
   for (const faviconFile of faviconFiles) {

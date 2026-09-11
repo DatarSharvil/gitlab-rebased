@@ -23,12 +23,12 @@
 /src/cli/strip_markup.ts
 /src/shared/
 # The web app decides too: an island's props are what a page publishes.
-/src/utils/codeSources.ts
-/src/utils/insightSources.ts
-/src/utils/population.ts
-/src/utils/socialSources.ts
-/src/utils/statsSources.ts
-/src/utils/storySources.ts
+/src/web/utils/codeSources.ts
+/src/web/utils/insightSources.ts
+/src/web/utils/population.ts
+/src/web/utils/socialSources.ts
+/src/web/utils/statsSources.ts
+/src/web/utils/storySources.ts
 
 [Pipeline and publishing] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
 # The pipeline is what actually puts generated output on the public internet,
