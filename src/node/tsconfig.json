@@ -6,6 +6,8 @@
     "module": "ES2022",
     "moduleResolution": "bundler",
     "target": "ES2022",
+    // DOM-free, which also constrains the `src/shared/` modules the glob above does not name but
+    // imports reach. Widening this stops `window` in a shared module from failing here.
     "lib": ["ES2022"],
     "types": ["node"],
     "allowJs": false,
