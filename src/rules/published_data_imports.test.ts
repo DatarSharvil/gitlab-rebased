@@ -63,7 +63,7 @@ describe('the source tree', () => {
 
     expect(read.length).toBeGreaterThan(100);
     expect(read).toContain(join('src', 'web', 'pages', 'index.astro'));
-    expect(read).toContain(join('src', 'web', 'components', 'rebased', 'GitLabRebasedStory.vue'));
+    expect(read).toContain(join('src', 'web', 'index', 'GitLabRebasedStory.vue'));
     expect(read).toContain(join('src', 'cli', 'published_data.ts'));
     expect(read).toContain('astro.config.ts');
   });

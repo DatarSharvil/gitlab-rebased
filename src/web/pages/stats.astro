@@ -1,13 +1,7 @@
 ---
 import { readPublishedData } from '~/cli/published_data';
 import Footer from '../components/Footer.astro';
-import IssueCycleTimeAnalytics from '../components/graphs/IssueCycleTimeAnalytics.vue';
-import IssueEpicSpline from '../components/graphs/IssueEpicSpline.vue';
-import MergeRequestCycleTimeAnalytics from '../components/graphs/MergeRequestCycleTimeAnalytics.vue';
-import MergeRequestSpline from '../components/graphs/MergeRequestSpline.vue';
 import NavBar from '../components/NavBar.astro';
-import IssueEpicStats from '../components/stats/IssueEpicStats.vue';
-import MergeRequestStats from '../components/stats/MergeRequestStats.vue';
 import Layout from '../layouts/Layout.astro';
 import {
   issueEpicStatSources,
@@ -17,6 +11,12 @@ import {
   mergeRequestStatSources,
   mergeRequestTrendSources,
 } from '../projections/statsSources';
+import IssueCycleTimeAnalytics from '../stats/IssueCycleTimeAnalytics.vue';
+import IssueEpicSpline from '../stats/IssueEpicSpline.vue';
+import IssueEpicStats from '../stats/IssueEpicStats.vue';
+import MergeRequestCycleTimeAnalytics from '../stats/MergeRequestCycleTimeAnalytics.vue';
+import MergeRequestSpline from '../stats/MergeRequestSpline.vue';
+import MergeRequestStats from '../stats/MergeRequestStats.vue';
 
 const published = await readPublishedData();
 const capabilities = published.run_capabilities;

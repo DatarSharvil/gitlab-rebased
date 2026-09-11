@@ -85,7 +85,7 @@ describe('the web app source', () => {
     const read = sources().map((path) => relative(WEB, path));
 
     expect(read.length).toBeGreaterThan(50);
-    expect(read).toContain(join('utils', 'storyFigures.ts'));
+    expect(read).toContain(join('index', 'storyFigures.ts'));
     expect(read).toContain(join('figures', 'people.ts'));
     expect(read).not.toContain(join('projections', 'population.ts'));
     expect(read).not.toContain(join('projections', 'insightSources.ts'));

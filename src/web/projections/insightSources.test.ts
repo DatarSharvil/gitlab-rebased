@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_data_double';
 import { activityDays, monthlyFigures, streakFigures, timeOfDayFigures, weekdayFigures } from '../figures/activity';
 import { mergeRequestDurationsInHours } from '../figures/mergeRequestDurations';
+import { topCollaborators } from '../overview/collaboratorScores';
 import { carried } from '../testing/carried';
-import { topCollaborators } from '../utils/collaboratorScores';
 import { activitySources, collaborationSources, languageSources, mergeSpeedSources } from './insightSources';
 import { itemised, population } from './population';
 

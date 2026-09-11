@@ -52,7 +52,7 @@ describe('buildFixtures', () => {
     expect(extensions.filter((extension) => extension !== '').length).toBeGreaterThan(0);
   });
 
-  // The two paths the treemap and the breakdown used to read differently. `src/web/utils/
+  // The two paths the treemap and the breakdown used to read differently. `src/web/overview/
   // languageTally.test.ts` asserts the two now agree over this corpus, and that claim is only
   // worth something while the corpus still contains them.
   it('generates a shouted extension and a dot inside a directory name', () => {

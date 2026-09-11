@@ -1,5 +1,5 @@
 import type { PublishedData } from '~/cli/published_data';
-import type { InteractionSources } from '../utils/interactions';
+import type { InteractionSources } from '../social/interactions';
 import { fields } from './fields';
 import { publicMergeRequestFamilies } from './mergeRequestFamilies';
 import { itemised } from './population';

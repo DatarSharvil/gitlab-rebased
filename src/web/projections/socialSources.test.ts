@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
-import { carried } from '../testing/carried';
-import { type InteractionSources, interactionPaths, interactions } from '../utils/interactions';
-import { type CommittedMergeRequest, commitCollaborators, type MergeRequestRole } from '../utils/mrCollaborators';
+import { type InteractionSources, interactionPaths, interactions } from '../social/interactions';
+import { type CommittedMergeRequest, commitCollaborators, type MergeRequestRole } from '../social/mrCollaborators';
 import {
   collaborationTotals,
   largestCollaboration,
   type ProjectCollaboration,
   projectCollaborations,
-} from '../utils/reviewCollaborations';
+} from '../social/reviewCollaborations';
+import { carried } from '../testing/carried';
 import { itemised, population } from './population';
 import { mrCollaboratorSources, reviewCollaborationSources, socialNetworkSources } from './socialSources';
 
