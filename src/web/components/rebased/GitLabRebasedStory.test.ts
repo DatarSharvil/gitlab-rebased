@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'vue/compiler-sfc';
 import { storySlides } from '../../utils/storySlides';
 
-// `src/utils/storySlides.ts` is the story's deck: its order, its count and so its indices. These
+// `src/web/utils/storySlides.ts` is the story's deck: its order, its count and so its indices. These
 // rules close the routes back out of it that the template took before — a block per slide, each
 // numbering itself and repeating its wash — because a template that drifts from the list animates
 // nothing and says nothing about it (`animateSlide` returns on a missed selector).
-const STORY = 'src/components/rebased/GitLabRebasedStory.vue';
+const STORY = 'src/web/components/rebased/GitLabRebasedStory.vue';
 
 const source = readFileSync(STORY, 'utf8');
 const template = parse(source, { filename: STORY }).descriptor.template?.content ?? '';

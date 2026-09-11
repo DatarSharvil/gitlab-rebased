@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
-// Read the output rather than src/pages/, so nested routes and anything getStaticPaths emits
+// Read the output rather than src/web/pages/, so nested routes and anything getStaticPaths emits
 // are covered without this file having to know how build.format maps a route to a file.
 function findPublishedPages(): string[] {
   let entries: string[];

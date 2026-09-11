@@ -3,25 +3,20 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// `src/utils/population.ts` owns the combination of a record family's two buckets. These rules
+// `utils/population.ts` owns the combination of a record family's two buckets. These rules
 // close the routes back out of it that the components took before: reading a public bucket off a
 // family, spreading a private one into an array, and binding a control that merges nothing. Each
 // counts the sites that exist rather than judging a new one, so an addition fails here and gets
 // ruled on in review.
-const SRC = dirname(dirname(fileURLToPath(import.meta.url)));
-const UTILS = join(SRC, 'utils');
+const WEB = dirname(fileURLToPath(import.meta.url));
 
-// The web app is its `.vue` and `.astro` files, and the `src/utils` modules they compute their
-// figures in. `population.ts` is the one file left out, because naming a bucket is what it is for.
+// The web app is what is under `src/web/`, so the source files there are the whole of it.
+// `population.ts` is the one left out, because naming a bucket is what it is for.
 const inScope = (path: string): boolean =>
-  path.endsWith('.vue') ||
-  path.endsWith('.astro') ||
-  (path.startsWith(UTILS) &&
-    path.endsWith('.ts') &&
-    !path.endsWith('.test.ts') &&
-    path !== join(UTILS, 'population.ts'));
+  (path.endsWith('.vue') || path.endsWith('.astro') || (path.endsWith('.ts') && !path.endsWith('.test.ts'))) &&
+  path !== join(WEB, 'utils', 'population.ts');
 
-const sources = (dir: string = SRC): string[] =>
+const sources = (dir: string = WEB): string[] =>
   readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) {
@@ -33,7 +28,7 @@ const sources = (dir: string = SRC): string[] =>
 const tally = (pattern: RegExp): Record<string, number> =>
   Object.fromEntries(
     sources()
-      .map((path) => [relative(SRC, path), [...readFileSync(path, 'utf8').matchAll(pattern)].length] as const)
+      .map((path) => [relative(WEB, path), [...readFileSync(path, 'utf8').matchAll(pattern)].length] as const)
       .filter(([, found]) => found > 0)
       .sort(),
   );
@@ -55,7 +50,7 @@ const merges = (source: string) => /\bpopulation\s*[(<]/.test(source);
 const componentsWhere = (holds: (source: string) => boolean): string[] =>
   sources()
     .filter((path) => holds(readFileSync(path, 'utf8')))
-    .map((path) => relative(SRC, path));
+    .map((path) => relative(WEB, path));
 
 describe('the web app source', () => {
   it('takes the public bucket from `itemised`, so nothing reaches past the module for one', () => {
@@ -82,7 +77,7 @@ describe('the web app source', () => {
   });
 
   it('read the whole web app to say so, the figure modules included and the bucket module not', () => {
-    const read = sources().map((path) => relative(SRC, path));
+    const read = sources().map((path) => relative(WEB, path));
 
     expect(read.length).toBeGreaterThan(50);
     expect(read).toContain(join('utils', 'storyFigures.ts'));

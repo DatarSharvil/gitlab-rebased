@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { compileTemplate, parse } from 'vue/compiler-sfc';
 import { CAPABILITY_LABELS, runCapabilitiesSchema } from '~/shared/capabilities';
 
-const SOURCE = 'src/components/CapabilityNotice.vue';
+const SOURCE = 'src/web/components/CapabilityNotice.vue';
 
 const renderFunctionFor = (path: string) => {
   const source = readFileSync(path, 'utf8');

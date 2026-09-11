@@ -48,11 +48,11 @@ GitLab Rebased generates a personal "year in review" from your GitLab activity.
 
 It has three parts:
 
-| Part     | Location                        | What it does                                                                          |
-| -------- | ------------------------------- | ------------------------------------------------------------------------------------- |
-| CLI      | `src/cli/`                      | Node.js tool that fetches your activity from the GitLab API and writes JSON to `tmp/` |
-| Web app  | `src/pages/`, `src/components/` | Astro static site with Vue islands, rendered from that JSON                           |
-| Pipeline | `.gitlab-ci.yml`                | Runs the CLI, builds the site, publishes to GitLab Pages                              |
+| Part     | Location         | What it does                                                                          |
+| -------- | ---------------- | ------------------------------------------------------------------------------------- |
+| CLI      | `src/cli/`       | Node.js tool that fetches your activity from the GitLab API and writes JSON to `tmp/` |
+| Web app  | `src/web/`       | Astro static site with Vue islands, rendered from that JSON                           |
+| Pipeline | `.gitlab-ci.yml` | Runs the CLI, builds the site, publishes to GitLab Pages                              |
 
 ## Reporting a security issue
 

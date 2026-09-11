@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'vue/compiler-sfc';
 
-const SOURCE = 'src/components/graphs/IssueEpicSpline.vue';
+const SOURCE = 'src/web/components/graphs/IssueEpicSpline.vue';
 const CHART_TAG = 'VChart';
 
 // `vue/compiler-sfc` re-exports the AST node kinds as types only, so the nodes are told apart by

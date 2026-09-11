@@ -3,13 +3,13 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 const SOURCE_FILE = /\.(astro|vue|ts|js|mjs)$/;
 const NOT_SHIPPED = /\.test\.ts$/;
 
-// The CLI runs in node and has no document to watch.
-const BROWSER_TREE = ['components', 'layouts', 'lib', 'pages', 'shared', 'utils'];
+// The web app and what it shares with the CLI. The CLI runs in node and has no document to watch.
+const BROWSER_TREE = ['web', 'shared'];
 
 /**
  * Each of these was written into component after component, so a page ran one copy per island:
@@ -18,23 +18,23 @@ const BROWSER_TREE = ['components', 'layouts', 'lib', 'pages', 'shared', 'utils'
  */
 const OWNED = [
   {
-    owner: 'components/composables/useDarkMode.ts',
+    owner: 'web/components/composables/useDarkMode.ts',
     what: 'observes the document',
     pattern: /new MutationObserver\b/g,
   },
   {
-    owner: 'components/composables/useDarkMode.ts',
+    owner: 'web/components/composables/useDarkMode.ts',
     what: 'reads the theme class',
     // `Layout.astro` and `DarkModeToggle.astro` write it; nothing else may read it.
     pattern: /classList\.contains\(['"]dark['"]\)/g,
   },
   {
-    owner: 'components/composables/useIsMobile.ts',
+    owner: 'web/components/composables/useIsMobile.ts',
     what: 'listens for a resize',
     pattern: /addEventListener\(['"]resize['"]/g,
   },
   {
-    owner: 'components/composables/useIsMobile.ts',
+    owner: 'web/components/composables/useIsMobile.ts',
     what: 'reads the viewport width',
     pattern: /window\.innerWidth\b/g,
   },

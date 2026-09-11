@@ -21,7 +21,7 @@ const LISTED = ['webUrl', 'title', 'authorUsername', 'mergedAt', 'totalLinesAdde
 /**
  * Who commented where, and who reviewed whose work. The issue and epic records are spelled
  * `publicIssueRecords` and `publicEpicRecords` rather than after their buckets: `publicIssues` and
- * `publicEpics` are what a bucket read off a family is called, and `src/components/source_rules.test.ts`
+ * `publicEpics` are what a bucket read off a family is called, and `src/web/source_rules.test.ts`
  * forbids that spelling everywhere so it cannot come back.
  */
 export const socialNetworkSources = (data: PublishedData): InteractionSources => ({
