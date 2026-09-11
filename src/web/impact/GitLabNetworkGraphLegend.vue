@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { useOpenOnWide } from '../../composables/useOpenOnWide';
 import { icons as gitlabIcons } from './data';
+import { useOpenOnWide } from './useOpenOnWide';
 
 const icons = gitlabIcons;
 const isLegendVisible = useOpenOnWide();

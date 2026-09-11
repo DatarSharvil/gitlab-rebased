@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -10,11 +10,6 @@ import { describe, expect, it } from 'vitest';
 const FIGURES = dirname(fileURLToPath(import.meta.url));
 const WEB = dirname(FIGURES);
 const SRC = dirname(WEB);
-
-// The two directories a figure module is in: this one, and the `utils/` the page-exclusive ones
-// are still together in. A module under `components/` is not one — what belongs there is what more
-// than one page renders, which is a different axis and has its own rule.
-const FIGURE_DIRS = [FIGURES, join(WEB, 'utils')];
 
 const isSource = (path: string): boolean =>
   path.endsWith('.vue') || path.endsWith('.astro') || (path.endsWith('.ts') && !path.endsWith('.test.ts'));
@@ -60,14 +55,45 @@ const pages = (): string[] =>
     .filter((entry) => entry.endsWith('.astro'))
     .map((entry) => join(WEB, 'pages', entry));
 
+/**
+ * Each page with the directory named for it, which sits beside `pages/` rather than in it: a
+ * TypeScript file under `pages/` is routed as an endpoint, so the figures' test would be one. Only
+ * the pages that have taken their islands have a directory.
+ */
+const pageDirs = (): { page: string; dir: string }[] =>
+  pages()
+    .map((page) => ({ page, dir: join(WEB, basename(page, '.astro')) }))
+    .filter(({ dir }) => existsSync(dir) && statSync(dir).isDirectory());
+
+/**
+ * The directories whose contents are decided by how many pages read them: this one, a page's own
+ * directory, and the `utils/` the pages without one are still together in. Everything in them is
+ * counted rather than the figures alone — a composable or an icon table one page reads is in the
+ * same position as a figure, and a second reader moves it to the same place. A module under
+ * `components/` is in none of them: what belongs there is what more than one page renders, which
+ * is a different axis and has its own rule.
+ */
+const decidedByReaderCount = (): string[] => [FIGURES, ...pageDirs().map(({ dir }) => dir), join(WEB, 'utils')];
+
 const modulesIn = (dir: string): string[] =>
   readdirSync(dir)
     .filter((entry) => entry.endsWith('.ts') && !entry.endsWith('.test.ts'))
     .map((entry) => join(dir, entry));
 
-/** How many pages reach each figure module, counting the ones no page reaches as none. */
+const pathsIn = (dir: string): string[] => readdirSync(dir).map((entry) => join(dir, entry));
+
+/** Every source file in a directory, which for a page's own is its islands as well as its figures. */
+const sourcesIn = (dir: string): string[] => pathsIn(dir).filter((path) => isSource(path) && statSync(path).isFile());
+
+const dirsIn = (dir: string): string[] => pathsIn(dir).filter((path) => statSync(path).isDirectory());
+
+/** How many pages reach each module in those directories, counting the ones no page reaches as none. */
 const readerCount = (): Map<string, number> => {
-  const counts = new Map(FIGURE_DIRS.flatMap(modulesIn).map((module) => [module, 0]));
+  const counts = new Map(
+    decidedByReaderCount()
+      .flatMap(modulesIn)
+      .map((module) => [module, 0]),
+  );
   for (const page of pages()) {
     for (const reached of reachedBy(page)) {
       const count = counts.get(reached);
@@ -86,11 +112,29 @@ describe('the figures directory', () => {
     expect(named(crossPage)).toEqual(named(modulesIn(FIGURES)));
   });
 
-  // The rule above compares two computed sets, so a walk that reaches nothing fails it rather than
+  // The rule above counts readers without asking which page they were, so one page's island is in
+  // the right position in another page's directory. A directory named for a page claims more than
+  // a count can check, and this is what makes the name true.
+  it('leaves a page directory holding only what its own page reads', () => {
+    const misfiled = pageDirs().flatMap(({ page, dir }) => {
+      const reached = reachedBy(page);
+      // Both rules read a directory's own entries, so a module in a subdirectory is under
+      // neither. A page's slice is the island, its figures and the figures' test — nothing to
+      // nest — so a subdirectory is reported rather than walked into.
+      return [...dirsIn(dir), ...sourcesIn(dir).filter((source) => !reached.has(source))];
+    });
+
+    expect(named(misfiled)).toEqual([]);
+  });
+
+  // The rules above compare computed sets, so a walk that reaches nothing fails them rather than
   // passing. These say the walk is the whole graph: every page, every module, and no dead link
   // quietly dropping an edge on the way.
   it('walked the import graph of all six pages to say so', () => {
     expect(pages()).toHaveLength(6);
+    // A page directory that went missing would take its modules out of both rules silently, and
+    // each reads a smaller pool as a pool with nothing wrong in it.
+    expect(named(pageDirs().map(({ dir }) => dir))).toEqual(['impact']);
     expect(named(reachedBy(join(WEB, 'pages', 'index.astro')))).toContain(join('components', 'rebased', 'GitLabRebasedStory.vue')); // prettier-ignore
     expect([...readerCount().values()].filter((pagesReading) => pagesReading > 0).length).toBeGreaterThan(20);
   });
