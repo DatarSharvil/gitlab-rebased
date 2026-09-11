@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ciTotals, type PipelineRecord, type ProjectPathRecord, projectFilterOptions } from '../../utils/ciStats';
+import { ciTotals, type PipelineRecord } from '../../utils/ciStats';
+import { percentageOf } from '../../utils/percentage';
 import { itemised, type MergeRequestBuckets, population } from '../../utils/population';
+import { type ProjectPathRecord, projectFilterOptions } from '../../utils/projectFilter';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CountUp from '../countup/countup.vue';
 import UserTitle from '../UserTitle.vue';
@@ -142,7 +144,7 @@ const formatDuration = (seconds: number): string => {
       >
         <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Success Rate</h3>
         <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
-          <CountUp :end-val="Number(ciStats.successRate)" :duration="1" :decimal-places="1" />
+          <CountUp :end-val="ciStats.successRate" :duration="1" :decimal-places="1" />
           <span class="ml-1">%</span>
         </p>
       </div>
@@ -176,7 +178,7 @@ const formatDuration = (seconds: number): string => {
                       'bg-blue-500': status === 'manual',
                       'bg-neutral-500': status === 'canceled',
                     }"
-                    :style="`width: ${(count / ciStats.totalJobs) * 100}%`"
+                    :style="`width: ${percentageOf(count, ciStats.totalJobs)}%`"
                   ></div>
                 </div>
                 <span class="text-sm text-neutral-700 dark:text-neutral-300 flex items-center">

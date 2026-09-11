@@ -1,3 +1,5 @@
+import { percentageOf } from './percentage';
+
 /**
  * The CI/CD panel's figures, lifted out of the island so a test can reach them: no island is
  * mounted by any suite, so a narrowing that dropped a field the fold reads would be caught by
@@ -12,18 +14,6 @@ export interface PipelineRecord {
   jobDuration: number;
   jobStatusCounts: { status: string; count: number }[];
 }
-
-/** The project a merge request is filtered by. A private record has no path, so this is itemised. */
-export interface ProjectPathRecord {
-  projectFullPath: string;
-}
-
-/**
- * The paths the project filter offers, `all` among them rather than ahead of them, because the
- * list is sorted as one and that is where the reader has always found it.
- */
-export const projectFilterOptions = (...families: ProjectPathRecord[][]): string[] =>
-  [...new Set(['all', ...families.flat().map((record) => record.projectFullPath)])].sort();
 
 // Estimate CO2 emissions using numbers from:
 // 1. https://www.green-coding.io/case-studies/carbon-cost-of-testing-pipelines/
@@ -55,15 +45,13 @@ export const ciTotals = (mergeRequests: PipelineRecord[]) => {
     {} as Record<string, number>,
   );
 
-  const successRate = jobStatusCounts.success ? ((jobStatusCounts.success / totalJobs) * 100).toFixed(1) : '0';
-
   const estimatedKwhUsed = (totalJobDurationSeconds / 3600) * KWH_PER_COMPUTE_HOUR;
 
   return {
     totalPipelines,
     totalJobs,
     totalPipelineDurationSeconds,
-    successRate,
+    successRate: percentageOf(jobStatusCounts.success ?? 0, totalJobs),
     jobStatusCounts,
     averagePipelineDuration: totalPipelines ? totalPipelineDurationSeconds / totalPipelines : 0,
     averageJobDuration: totalJobs ? totalJobDurationSeconds / totalJobs : 0,

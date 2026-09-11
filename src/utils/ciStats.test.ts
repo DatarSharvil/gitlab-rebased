@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { carried, publishedCorpus as corpus } from '../node/testing/corpus';
-import { ciTotals, projectFilterOptions } from './ciStats';
+import { ciTotals } from './ciStats';
 import { ciSources } from './codeSources';
 import { itemised, population } from './population';
+import { projectFilterOptions } from './projectFilter';
 
 describe('ciTotals', () => {
   const record = (over: Partial<Parameters<typeof ciTotals>[0][number]> = {}) => ({
@@ -34,7 +35,7 @@ describe('ciTotals', () => {
 
   // Dividing by a count of zero would put NaN in the panel where a figure goes.
   it('reports no average for a run with no pipelines and no jobs', () => {
-    expect(ciTotals([])).toMatchObject({ averagePipelineDuration: 0, averageJobDuration: 0, successRate: '0' });
+    expect(ciTotals([])).toMatchObject({ averagePipelineDuration: 0, averageJobDuration: 0, successRate: 0 });
   });
 
   it('adds up each job status across the records', () => {
@@ -44,7 +45,7 @@ describe('ciTotals', () => {
     ]);
 
     expect(totals.jobStatusCounts).toEqual({ success: 3, failed: 1 });
-    expect(totals.successRate).toBe('75.0');
+    expect(totals.successRate).toBe(75);
   });
 
   // A thousand hours rather than one: `carKm` is rounded to two decimals, and at one hour the
@@ -63,16 +64,6 @@ describe('ciTotals', () => {
 
     expect(charges).toBe(Math.floor(charges));
     expect(charges).toBeGreaterThan(0);
-  });
-});
-
-describe('projectFilterOptions', () => {
-  it('offers every path once, with `all` sorted among them', () => {
-    expect(projectFilterOptions([{ projectFullPath: 'z/one' }], [{ projectFullPath: 'a/two' }, { projectFullPath: 'z/one' }])).toEqual(['a/two', 'all', 'z/one']); // prettier-ignore
-  });
-
-  it('offers `all` alone when no record names a project', () => {
-    expect(projectFilterOptions()).toEqual(['all']);
   });
 });
 

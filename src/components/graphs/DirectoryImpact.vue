@@ -7,6 +7,8 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { type DirectorySource, directoryImpact } from '../../utils/directoryImpact';
+import { inProject, type ProjectPathRecord, projectPaths } from '../../utils/projectFilter';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { foreground, toolbox, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
@@ -21,15 +23,10 @@ const isMobile = useIsMobile();
 
 // A directory's impact is a sum over itemised diffs, so the page hands over public merge requests
 // alone. No file type counts, unlike the two panels beside this one: a diff's path places its lines.
-interface DirectoryMergeRequest {
-  projectFullPath: string;
-  diffStats: { path: string; additions: number; deletions: number }[];
-}
-
 const props = defineProps<{
-  publicAssignedMergeRequests: DirectoryMergeRequest[];
-  publicAuthoredMergeRequests: DirectoryMergeRequest[];
-  publicReviewedMergeRequests: DirectoryMergeRequest[];
+  publicAssignedMergeRequests: (DirectorySource & ProjectPathRecord)[];
+  publicAuthoredMergeRequests: (DirectorySource & ProjectPathRecord)[];
+  publicReviewedMergeRequests: (DirectorySource & ProjectPathRecord)[];
   capabilities: RunCapabilities;
 }>();
 
@@ -45,55 +42,13 @@ const currentMergeRequests = computed(() => {
   return byType[selectedType.value];
 });
 
-const projects = computed(() => {
-  const projectSet = new Set<string>();
-
-  for (const mr of currentMergeRequests.value) {
-    if (mr.projectFullPath) {
-      projectSet.add(mr.projectFullPath);
-    }
-  }
-
-  return Array.from(projectSet).sort();
-});
+const projects = computed(() => projectPaths(currentMergeRequests.value));
 
 const labelFor = computed(() => projectLabels(projects.value));
 
-const mergeRequests = computed(() => {
-  const mrs = currentMergeRequests.value;
+const mergeRequests = computed(() => inProject(currentMergeRequests.value, selectedProject.value));
 
-  return selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
-});
-
-const directoryStats = computed(() => {
-  const stats = new Map<string, { count: number; additions: number; deletions: number }>();
-
-  for (const mr of mergeRequests.value) {
-    for (const diff of mr.diffStats) {
-      const path = diff.path;
-      const directory = path.split('/').slice(0, -1).join('/') || '/';
-
-      const current = stats.get(directory) ?? {
-        count: 0,
-        additions: 0,
-        deletions: 0,
-      };
-      stats.set(directory, current);
-      current.count++;
-      current.additions += diff.additions;
-      current.deletions += diff.deletions;
-    }
-  }
-
-  return Array.from(stats.entries())
-    .filter(([directory]) => directory !== '/')
-    .map(([directory, data]) => ({
-      directory,
-      ...data,
-      impact: data.additions + data.deletions,
-    }))
-    .sort((a, b) => b.impact - a.impact);
-});
+const impact = computed(() => directoryImpact(mergeRequests.value));
 
 const treemapPalette = [
   '#3B82F6',
@@ -114,7 +69,7 @@ const directoryChartOption = computed<EChartsOption>(() => ({
   toolbox: toolbox({ colour: foreColor.value }),
   textStyle: { color: foreColor.value },
   title: {
-    text: `You've merged code on ${formatNumber(directoryStats.value.length)} directories`,
+    text: `You've merged code on ${formatNumber(impact.value.directories.length)} directories`,
     left: 'center',
     textStyle: { fontSize: isMobile.value ? 14 : 18, color: isDark.value ? '#9ca3af' : '#000000' },
   },
@@ -141,7 +96,7 @@ const directoryChartOption = computed<EChartsOption>(() => ({
         fontSize: isMobile.value ? 10 : 12,
         formatter: ({ name, value }: { name: string; value: unknown }) => `${name}\n${Number(value).toLocaleString()}`,
       },
-      data: directoryStats.value.map((stat, index) => ({
+      data: impact.value.directories.map((stat, index) => ({
         name: stat.directory,
         value: stat.impact,
         itemStyle: { color: treemapPalette[index % treemapPalette.length] },
@@ -149,30 +104,6 @@ const directoryChartOption = computed<EChartsOption>(() => ({
     },
   ],
 }));
-
-// Root directory stats
-const rootDirectoryStats = computed(() => {
-  const stats = {
-    count: 0,
-    additions: 0,
-    deletions: 0,
-    impact: 0,
-  };
-
-  for (const mr of mergeRequests.value) {
-    for (const diff of mr.diffStats) {
-      const directory = diff.path.split('/').slice(0, -1).join('/') || '/';
-      if (directory === '/') {
-        stats.count++;
-        stats.additions += diff.additions;
-        stats.deletions += diff.deletions;
-        stats.impact = stats.additions + stats.deletions;
-      }
-    }
-  }
-
-  return stats;
-});
 </script>
 
 <template>
@@ -204,11 +135,11 @@ const rootDirectoryStats = computed(() => {
         <VChart :option="directoryChartOption" autoresize class="w-full h-full" />
       </div>
       <div
-        v-if="rootDirectoryStats.count > 0"
+        v-if="impact.root.count > 0"
         class="mt-3 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 text-center"
       >
-        Note: {{ rootDirectoryStats.count }} files in root directory with
-        {{ formatNumber(rootDirectoryStats.impact) }} total changes were excluded
+        Note: {{ impact.root.count }} files in root directory with {{ formatNumber(impact.root.impact) }} total changes
+        were excluded
       </div>
     </template>
   </div>

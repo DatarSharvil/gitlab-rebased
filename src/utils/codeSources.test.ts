@@ -1,10 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { carried, publishedCorpus as corpus } from '../node/testing/corpus';
 import { codeTimelineSources, directorySources, fileTypeSources } from './codeSources';
+import { dailyLines, milestoneLines, withoutMilestone } from './codeTimeline';
+import { diffImpact, languageShare } from './diffImpact';
+import { directoryImpact } from './directoryImpact';
 import { fileTypeTally } from './fileTypeTally';
 import { itemised, population } from './population';
+import { projectFilterOptions } from './projectFilter';
 
 const FAMILIES = ['assigned_merge_requests', 'authored_merge_requests', 'reviewed_merge_requests'] as const;
+
+/** Each family of a projection beside the whole records it was cut from, which a figure has to match. */
+const cutFrom = <Projected>(sources: {
+  publicAssignedMergeRequests: Projected[];
+  publicAuthoredMergeRequests: Projected[];
+  publicReviewedMergeRequests: Projected[];
+}) =>
+  [
+    [sources.publicAssignedMergeRequests, itemised(corpus.assigned_merge_requests)],
+    [sources.publicAuthoredMergeRequests, itemised(corpus.authored_merge_requests)],
+    [sources.publicReviewedMergeRequests, itemised(corpus.reviewed_merge_requests)],
+  ] as const;
 
 // Each reading below claims to reach no private record. On a corpus with no private record to
 // reach, that claim costs nothing and holds anyway.
@@ -45,20 +61,55 @@ describe.each([
       expect(projected.length).toBeLessThan(population(family).length);
     }
   });
+
+  // Every island above the chart offers the same dropdown, and a projection that dropped the path
+  // would empty it without emptying the chart under it.
+  it('leaves the project filter offering the same paths', () => {
+    const sources = reading(corpus);
+    const offered = projectFilterOptions(itemised(corpus.authored_merge_requests));
+
+    expect(projectFilterOptions(sources.publicAuthoredMergeRequests)).toEqual(offered);
+    expect(offered.length).toBeGreaterThan(1);
+  });
 });
 
-describe('fileTypeSources', () => {
-  it('leaves every file-type tally unchanged, so no figure moves', () => {
-    const sources = fileTypeSources(corpus);
+// A projection is pinned by the field list above and by the figures below: the list says what the
+// island is handed, and these say the island still reads all of it. Each closes with a figure the
+// corpus makes something of, so a reading nothing is counted off cannot pass by agreeing on zero.
 
-    expect(fileTypeTally(sources.publicAuthoredMergeRequests)).toEqual(
-      fileTypeTally(itemised(corpus.authored_merge_requests)),
-    );
-    expect(fileTypeTally(sources.publicReviewedMergeRequests)).toEqual(
-      fileTypeTally(itemised(corpus.reviewed_merge_requests)),
-    );
-    expect(fileTypeTally(sources.publicAssignedMergeRequests)).toEqual(
-      fileTypeTally(itemised(corpus.assigned_merge_requests)),
-    );
+describe('fileTypeSources', () => {
+  it('leaves the file-type tally, the diff totals and the language bar unchanged, so no figure moves', () => {
+    for (const [projected, whole] of cutFrom(fileTypeSources(corpus))) {
+      expect(fileTypeTally(projected)).toEqual(fileTypeTally(whole));
+      expect(diffImpact(projected)).toEqual(diffImpact(whole));
+      expect(languageShare(fileTypeTally(projected))).toEqual(languageShare(fileTypeTally(whole)));
+    }
+
+    expect(diffImpact(itemised(corpus.authored_merge_requests)).total).toBeGreaterThan(0);
+  });
+});
+
+describe('directorySources', () => {
+  it('leaves every directory’s impact unchanged, so no tile moves', () => {
+    for (const [projected, whole] of cutFrom(directorySources(corpus))) {
+      expect(directoryImpact(projected)).toEqual(directoryImpact(whole));
+    }
+
+    expect(directoryImpact(itemised(corpus.authored_merge_requests)).directories.length).toBeGreaterThan(0);
+  });
+});
+
+describe('codeTimelineSources', () => {
+  it('leaves both series and the note under them unchanged, so no point moves', () => {
+    for (const [projected, whole] of cutFrom(codeTimelineSources(corpus))) {
+      expect(dailyLines(projected)).toEqual(dailyLines(whole));
+      expect(milestoneLines(projected)).toEqual(milestoneLines(whole));
+      expect(withoutMilestone(projected)).toBe(withoutMilestone(whole));
+    }
+
+    const whole = itemised(corpus.authored_merge_requests);
+    expect(dailyLines(whole).length).toBeGreaterThan(0);
+    expect(milestoneLines(whole).length).toBeGreaterThan(0);
+    expect(withoutMilestone(whole)).toBeGreaterThan(0);
   });
 });

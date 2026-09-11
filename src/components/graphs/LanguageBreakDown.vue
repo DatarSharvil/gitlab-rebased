@@ -2,15 +2,16 @@
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { type FileTypeSource, fileTypeTally } from '../../utils/fileTypeTally';
+import { inProject, type ProjectPathRecord, projectPaths } from '../../utils/projectFilter';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import UserTitle from '../UserTitle.vue';
 import { formatNumber, projectLabels } from '../utils';
 
 // Every figure below sums itemised content, so the page hands over public merge requests alone.
 const props = defineProps<{
-  publicAssignedMergeRequests: (FileTypeSource & { projectFullPath: string })[];
-  publicAuthoredMergeRequests: (FileTypeSource & { projectFullPath: string })[];
-  publicReviewedMergeRequests: (FileTypeSource & { projectFullPath: string })[];
+  publicAssignedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
+  publicAuthoredMergeRequests: (FileTypeSource & ProjectPathRecord)[];
+  publicReviewedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
   currentUser: string;
   instanceUrl: string;
   capabilities: RunCapabilities;
@@ -29,21 +30,9 @@ const currentMergeRequests = computed(() => {
   return byType[selectedType.value];
 });
 
-const mergeRequests = computed(() => {
-  const mrs = currentMergeRequests.value;
+const mergeRequests = computed(() => inProject(currentMergeRequests.value, selectedProject.value));
 
-  return selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
-});
-
-const projectOptions = computed(() => {
-  const options = new Set<string>();
-
-  for (const mr of currentMergeRequests.value) {
-    options.add(mr.projectFullPath);
-  }
-
-  return Array.from(options).sort();
-});
+const projectOptions = computed(() => projectPaths(currentMergeRequests.value));
 
 const labelFor = computed(() => projectLabels(projectOptions.value));
 
@@ -98,14 +87,12 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
               <div class="flex justify-between">
                 <span class="text-neutral-600 dark:text-neutral-400">Changes:</span>
                 <span class="font-medium text-neutral-900 dark:text-white">
-                  {{ formatNumber(stat.additions + stat.deletions) }}
+                  {{ formatNumber(stat.total) }}
                 </span>
               </div>
               <div class="flex justify-between">
                 <span class="text-neutral-600 dark:text-neutral-400">Ratio:</span>
-                <span class="font-medium text-neutral-900 dark:text-white">
-                  {{ ((stat.additions / (stat.additions + stat.deletions || 1)) * 100).toFixed(1) }}%
-                </span>
+                <span class="font-medium text-neutral-900 dark:text-white"> {{ stat.additionShare.toFixed(1) }}% </span>
               </div>
             </div>
           </div>

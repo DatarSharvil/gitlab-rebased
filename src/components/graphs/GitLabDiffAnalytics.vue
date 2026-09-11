@@ -13,7 +13,9 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { diffImpact, languageShare } from '../../utils/diffImpact';
 import { type FileTypeSource, fileTypeTally } from '../../utils/fileTypeTally';
+import { inProject, type ProjectPathRecord, projectFilterOptions } from '../../utils/projectFilter';
 import CalculationTooltip from '../CalculationTooltip.vue';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, axisTooltip, foreground, legend, toolbox, tooltipShell } from '../charts';
@@ -27,9 +29,9 @@ const isDark = useDarkMode();
 
 // Every figure below sums itemised content, so the page hands over public merge requests alone.
 const props = defineProps<{
-  publicAssignedMergeRequests: (FileTypeSource & { projectFullPath: string })[];
-  publicAuthoredMergeRequests: (FileTypeSource & { projectFullPath: string })[];
-  publicReviewedMergeRequests: (FileTypeSource & { projectFullPath: string })[];
+  publicAssignedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
+  publicAuthoredMergeRequests: (FileTypeSource & ProjectPathRecord)[];
+  publicReviewedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
   capabilities: RunCapabilities;
 }>();
 
@@ -46,31 +48,22 @@ const currentMergeRequests = computed(() => {
   return byType[selectedType.value];
 });
 
-const mergeRequests = computed(() => {
-  const mrs = currentMergeRequests.value;
+const mergeRequests = computed(() => inProject(currentMergeRequests.value, selectedProject.value));
 
-  return selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
-});
-
-const projectOptions = computed(() => {
-  const options = new Set<string>();
-  options.add('all');
-
-  for (const mr of currentMergeRequests.value) {
-    options.add(mr.projectFullPath);
-  }
-
-  return Array.from(options).sort();
-});
+const projectOptions = computed(() => projectFilterOptions(currentMergeRequests.value));
 
 const labelFor = computed(() => projectLabels(projectOptions.value));
 
 const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 
+// As many bars as the chart has room for, which is a decision about the chart and not about the
+// tally: the figures under the bars are over every extension.
+const topFileTypes = computed(() => fileTypeStats.value.slice(0, 10));
+
 const foreColor = computed(() => foreground('chrome', isDark.value));
 const axisLabelColor = computed(() => foreground('axis', isDark.value));
 
-const stackTotals = computed(() => fileTypeStats.value.slice(0, 10).map((stat) => stat.additions + stat.deletions));
+const stackTotals = computed(() => topFileTypes.value.map((stat) => stat.total));
 
 const fileTypeChartOption = computed<EChartsOption>(() => ({
   color: ['#4ade80', '#f87171'],
@@ -93,7 +86,7 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
     type: 'category',
     // echarts starts a category axis at the bottom; these are ranked, so the first is the top.
     inverse: true,
-    data: fileTypeStats.value.slice(0, 10).map((stat) => stat.language),
+    data: topFileTypes.value.map((stat) => stat.language),
     axisLabel: { color: axisLabelColor.value },
   },
   series: [
@@ -137,43 +130,17 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
 const fileTypeChartSeries = computed(() => [
   {
     name: 'Additions',
-    data: fileTypeStats.value.slice(0, 10).map((stat) => stat.additions),
+    data: topFileTypes.value.map((stat) => stat.additions),
   },
   {
     name: 'Deletions',
-    data: fileTypeStats.value.slice(0, 10).map((stat) => stat.deletions),
+    data: topFileTypes.value.map((stat) => stat.deletions),
   },
 ]);
 
-const totalImpact = computed(() => {
-  let additions = 0;
-  let deletions = 0;
+const totalImpact = computed(() => diffImpact(mergeRequests.value));
 
-  for (const mr of mergeRequests.value) {
-    for (const diff of mr.diffStats) {
-      additions += diff.additions;
-      deletions += diff.deletions;
-    }
-  }
-
-  return {
-    additions,
-    deletions,
-    total: additions + deletions,
-    ratio: additions / (additions + deletions),
-  };
-});
-
-const languageShare = computed(() => {
-  const totalChanges = fileTypeStats.value.reduce((sum, stat) => sum + stat.additions + stat.deletions, 0);
-  return fileTypeStats.value
-    .map((stat) => ({
-      language: stat.language,
-      color: stat.color,
-      percentage: (((stat.additions + stat.deletions) / totalChanges) * 100).toFixed(1),
-    }))
-    .sort((a, b) => Number.parseFloat(b.percentage) - Number.parseFloat(a.percentage));
-});
+const languageBands = computed(() => languageShare(fileTypeStats.value));
 </script>
 
 <template>
@@ -250,7 +217,7 @@ const languageShare = computed(() => {
         >
           <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Code Churn</h3>
           <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
-            <CountUp :end-val="totalImpact.ratio * 100" :duration="2" :decimal-places="1" />
+            <CountUp :end-val="totalImpact.additionShare" :duration="2" :decimal-places="1" />
             <span class="ml-1">%</span>
             <CalculationTooltip
               title="Code Churn Ratio"
@@ -270,24 +237,20 @@ const languageShare = computed(() => {
         <!-- Language Share Bar -->
         <div class="mb-6 relative h-6 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800">
           <div
-            v-for="(lang, index) in languageShare"
+            v-for="(lang, index) in languageBands"
             :key="index"
             class="absolute h-full transition-all"
-            :style="{
-              backgroundColor: lang.color,
-              left: languageShare.slice(0, index).reduce((sum, l) => sum + parseFloat(l.percentage), 0) + '%',
-              width: lang.percentage + '%',
-            }"
-            :title="`${lang.language}: ${lang.percentage}%`"
+            :style="{ backgroundColor: lang.color, left: lang.offset + '%', width: lang.share + '%' }"
+            :title="`${lang.language}: ${lang.share.toFixed(1)}%`"
           ></div>
         </div>
         <div class="flex flex-wrap gap-3 mb-6">
-          <div v-for="(lang, index) in languageShare.slice(0, 5)" :key="index" class="flex items-center gap-2 text-sm">
+          <div v-for="(lang, index) in languageBands.slice(0, 5)" :key="index" class="flex items-center gap-2 text-sm">
             <div class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: lang.color }"></div>
-            <span class="text-neutral-700 dark:text-neutral-300">{{ lang.language }} {{ lang.percentage }}%</span>
+            <span class="text-neutral-700 dark:text-neutral-300">{{ lang.language }} {{ lang.share.toFixed(1) }}%</span>
           </div>
-          <div v-if="languageShare.length > 5" class="text-sm text-neutral-500 dark:text-neutral-400">
-            + {{ languageShare.length - 5 }} more
+          <div v-if="languageBands.length > 5" class="text-sm text-neutral-500 dark:text-neutral-400">
+            + {{ languageBands.length - 5 }} more
           </div>
         </div>
 
