@@ -1,14 +1,14 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { z } from 'zod';
-import { type Bucketing, type Buckets, bucket, type Redaction } from './buckets';
 import type { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
 import type { GroupInfoClient } from './groups/group_info_client';
 import type { Logger } from './logger';
-import { classify, type RecordFacts, type RecordKind, type Verdict } from './privacy';
 import type { ProjectInfoClient } from './projects/project_info_client';
-import { stripMarkupOpeners } from './strip_markup';
+import { type Bucketing, type Buckets, bucket, type Redaction } from './publishability/buckets';
+import { classify, type RecordFacts, type RecordKind, type Verdict } from './publishability/privacy';
+import { stripMarkupOpeners } from './publishability/strip_markup';
 import { describeUnreachable } from './unreachable';
 
 export interface ETLProcessorOptions {

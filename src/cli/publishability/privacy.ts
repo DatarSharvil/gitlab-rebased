@@ -1,5 +1,5 @@
-import type { GroupInfoClient } from './groups/group_info_client';
-import type { ProjectInfoClient } from './projects/project_info_client';
+import type { GroupInfoClient } from '../groups/group_info_client';
+import type { ProjectInfoClient } from '../projects/project_info_client';
 
 /** A computed privacy classification, and the one fact that settled it. Only a log line reads the reason. */
 export interface Verdict {

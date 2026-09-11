@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
+import { permissiveDependencies } from '../testing/etl_harness';
 import { classify, EPIC, ISSUE, MERGE_REQUEST, PROJECT } from './privacy';
-import { permissiveDependencies } from './testing/etl_harness';
 
 // The four kinds run one sequence, so most of what can go wrong goes wrong for all four at once.
 // Each row below is a separate way for the answer, or the reason it gives, to be wrong.

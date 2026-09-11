@@ -6,7 +6,7 @@ import { ETLProcessor } from '../etl_processor';
 import type { issuesSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
 import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
-import { PROJECT } from '../privacy';
+import { PROJECT } from '../publishability/privacy';
 import { type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
 
 const starredProjectSchema = z

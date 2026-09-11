@@ -12,7 +12,7 @@ import type { issuesSchema, publicIssueSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import type { MergeRequest } from '../merge_request/merge_request_fetch';
 import { getMergeRequestStatistics } from '../merge_request/merge_request_statistics';
-import { PRIVATE_MILESTONE } from '../redaction';
+import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import type { userDetailsOutputSchema } from '../user_info/user_details_etl';
 import type { userInfoSchema } from '../user_info/user_etl';
 import {

@@ -7,7 +7,7 @@ import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { GitLabApiClient } from '../client';
 import type { ETLProcessorOptions } from '../etl_processor';
 import { errorChain } from '../logger';
-import { PRIVATE_MILESTONE } from '../redaction';
+import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { ApiRequestError } from '../request_failure';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, pagesOf } from '../testing/connections';

@@ -15,12 +15,9 @@
 /src/cli/user_info/
 /src/cli/projects/
 /src/cli/groups/
-/src/cli/buckets.ts
+/src/cli/publishability/
 /src/cli/etl_processor.ts
-/src/cli/privacy.ts
 /src/cli/published_data.ts
-/src/cli/redaction.ts
-/src/cli/strip_markup.ts
 /src/shared/
 # The web app decides too: an island's props are what a page publishes.
 /src/web/utils/codeSources.ts

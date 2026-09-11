@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { GitLabApiClient, type GitLabTransport } from '../client';
-import { PRIVATE_MILESTONE } from '../redaction';
+import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage } from '../testing/connections';
 import { permissiveDependencies } from '../testing/etl_harness';

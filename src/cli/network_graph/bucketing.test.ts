@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Classifier } from '../privacy';
+import type { Classifier } from '../publishability/privacy';
 import {
   bucketGraph,
   type EpicRecord,
