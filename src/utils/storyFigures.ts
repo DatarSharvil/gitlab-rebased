@@ -1,5 +1,6 @@
 import { activeDayCount, daysInYear } from './activity';
 import { mean, mergeRequestDurationsInHours } from './mergeRequestDurations';
+import { isCollaborator } from './people';
 import { type EpicBuckets, type IssueBuckets, itemised, type MergeRequestBuckets, population } from './population';
 
 /** What a figure counts an authored merge request over: aggregates, so a private one carries them. */
@@ -72,7 +73,6 @@ export interface StoryFigures {
 }
 
 const TOP_LANGUAGES = 6;
-const BOT_USERNAME = 'gitlab-bot';
 
 const ranked = (counts: Map<string, number>): [string, number][] => [...counts.entries()].sort((a, b) => b[1] - a[1]);
 
@@ -127,10 +127,6 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
       }
     }
   }
-  // Neither the reader nor the bot is someone the reader collaborated with.
-  collaborators.delete(username);
-  collaborators.delete(BOT_USERNAME);
-
   const [busiest] = ranked(tally(authored, (mr) => mr.mergedAt?.substring(0, 7)));
   const [leadingProject] = ranked(tally(publicAuthored, (mr) => mr.projectName));
   const cycleTimes = mergeRequestDurationsInHours(authoredMergeRequests);
@@ -145,7 +141,8 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
     totalLinesDeleted: authored.reduce((sum, mr) => sum + mr.totalLinesDeleted, 0),
     // A project id identifies private work, so it is counted and never returned.
     uniqueProjects: new Set([...authored, ...reviewed].map((mr) => mr.projectId)).size,
-    uniqueCollaborators: collaborators.size,
+    // Asked of `people.ts` rather than answered here, so this is the population the social page shows.
+    uniqueCollaborators: [...collaborators].filter((name) => isCollaborator(name, username)).length,
     topLanguages: ranked(languages).slice(0, TOP_LANGUAGES),
     activeDays,
     activeDaysPercent: Math.round((activeDays / daysInYear(year)) * 100),

@@ -9,6 +9,14 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import {
+  type InteractionActivity,
+  type InteractionDimension,
+  type InteractionSources,
+  interactionPaths,
+  interactions,
+  RANKED_INTERACTIONS,
+} from '../../utils/interactions';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { asAxisRows, foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
@@ -24,22 +32,9 @@ const isDark = useDarkMode();
 const showDataLabels = ref(false);
 const isMobile = useIsMobile();
 
-interface CommentCount {
-  author: string;
-  numberOfComments: number;
-}
-
 // A collaborator is content, so the page hands over public records alone: a private record names
 // nobody who commented on it. `src/utils/socialSources.ts` says why the last two are spelled so.
-interface Props {
-  publicAuthoredMergeRequests: {
-    projectFullPath: string;
-    commentCounts: CommentCount[];
-    reviewerUsernames: string[];
-  }[];
-  publicReviewedMergeRequests: { projectFullPath: string; commentCounts: CommentCount[]; authorUsername: string }[];
-  publicIssueRecords: { projectFullPath: string; commentCounts: CommentCount[] }[];
-  publicEpicRecords: { groupFullPath: string; commentCounts: CommentCount[] }[];
+interface Props extends InteractionSources {
   currentUser: string;
   instanceUrl: string;
   userDetails: z.infer<typeof userDetailsOutputSchema>;
@@ -88,43 +83,11 @@ const hideTooltip = () => {
   tooltipState.value.show = false;
 };
 
-// Add bot detection helper
-const isBotUser = (username: string) => {
-  return /project_\d+_bot/.test(username) || username === 'gitlab-bot' || username === 'ghost1';
-};
-
-type ChartDimension = 'merge_requests' | 'issues' | 'epics' | 'all';
-type ActivityType = 'comments' | 'reviews_received' | 'reviews_given';
-
-const selectedDimension = ref<ChartDimension>('all');
-const selectedActivity = ref<ActivityType>('comments');
+const selectedDimension = ref<InteractionDimension>('all');
+const selectedActivity = ref<InteractionActivity>('comments');
 const selectedProject = ref<string>('all');
 
-// Get unique projects/groups based on dimension
-const projectOptions = computed(() => {
-  const options = new Set<string>();
-  options.add('all');
-
-  if (selectedDimension.value === 'merge_requests' || selectedDimension.value === 'all') {
-    for (const mr of [...props.publicAuthoredMergeRequests, ...props.publicReviewedMergeRequests]) {
-      options.add(mr.projectFullPath);
-    }
-  }
-
-  if (selectedDimension.value === 'issues' || selectedDimension.value === 'all') {
-    for (const issue of props.publicIssueRecords) {
-      options.add(issue.projectFullPath);
-    }
-  }
-
-  if (selectedDimension.value === 'epics' || selectedDimension.value === 'all') {
-    for (const epic of props.publicEpicRecords) {
-      options.add(epic.groupFullPath);
-    }
-  }
-
-  return Array.from(options).sort();
-});
+const projectOptions = computed(() => interactionPaths(props, selectedDimension.value));
 
 // Create a map of usernames to their details
 const userDetailsMap = computed(() => {
@@ -139,106 +102,21 @@ const truncate = (text: string, maxLength: number) => {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 };
 
-// Aggregate all comment counts across different dimensions
-const commentStats = computed(() => {
-  const stats = new Map<string, number>();
+// Who the reader interacted with, busiest first, with the profile each name is rendered beside.
+const interactionStats = computed(() =>
+  interactions(
+    props,
+    selectedActivity.value,
+    { dimension: selectedDimension.value, path: selectedProject.value },
+    props.currentUser,
+  ).map((interaction) => ({
+    ...interaction,
+    avatarUrl: userDetailsMap.value.get(interaction.username)?.avatarUrl,
+    organization: userDetailsMap.value.get(interaction.username)?.organization,
+  })),
+);
 
-  const addComments = (counts: { author: string; numberOfComments: number }[], path: string) => {
-    if (selectedProject.value !== 'all' && selectedProject.value !== path) return;
-
-    for (const count of counts) {
-      if (count.author !== props.currentUser && !isBotUser(count.author)) {
-        stats.set(count.author, (stats.get(count.author) || 0) + count.numberOfComments);
-      }
-    }
-  };
-
-  if (selectedDimension.value === 'merge_requests' || selectedDimension.value === 'all') {
-    for (const mr of [...props.publicAuthoredMergeRequests, ...props.publicReviewedMergeRequests]) {
-      addComments(mr.commentCounts, mr.projectFullPath);
-    }
-  }
-
-  if (selectedDimension.value === 'issues' || selectedDimension.value === 'all') {
-    for (const issue of props.publicIssueRecords) {
-      addComments(issue.commentCounts, issue.projectFullPath);
-    }
-  }
-
-  if (selectedDimension.value === 'epics' || selectedDimension.value === 'all') {
-    for (const epic of props.publicEpicRecords) {
-      addComments(epic.commentCounts, epic.groupFullPath);
-    }
-  }
-
-  return Array.from(stats.entries())
-    .sort((a, b) => b[1] - a[1])
-    .map(([username, count]) => ({
-      username,
-      count,
-      avatarUrl: userDetailsMap.value.get(username)?.avatarUrl,
-      organization: userDetailsMap.value.get(username)?.organization,
-    }));
-});
-
-// Get stats for reviews received (who reviewed my MRs)
-const reviewsReceivedStats = computed(() => {
-  const stats = new Map<string, number>();
-
-  for (const mr of props.publicAuthoredMergeRequests) {
-    if (selectedProject.value !== 'all' && selectedProject.value !== mr.projectFullPath) continue;
-
-    for (const username of mr.reviewerUsernames) {
-      if (username !== props.currentUser && !isBotUser(username)) {
-        stats.set(username, (stats.get(username) || 0) + 1);
-      }
-    }
-  }
-
-  return Array.from(stats.entries())
-    .sort((a, b) => b[1] - a[1])
-    .map(([username, count]) => ({
-      username,
-      count,
-      avatarUrl: userDetailsMap.value.get(username)?.avatarUrl,
-      organization: userDetailsMap.value.get(username)?.organization,
-    }));
-});
-
-// Get stats for reviews given (whose MRs I reviewed)
-const reviewsGivenStats = computed(() => {
-  const stats = new Map<string, number>();
-
-  for (const mr of props.publicReviewedMergeRequests) {
-    if (selectedProject.value !== 'all' && selectedProject.value !== mr.projectFullPath) continue;
-
-    const author = mr.authorUsername;
-    if (author !== props.currentUser && !isBotUser(author)) {
-      stats.set(author, (stats.get(author) || 0) + 1);
-    }
-  }
-
-  return Array.from(stats.entries())
-    .sort((a, b) => b[1] - a[1])
-    .map(([username, count]) => ({
-      username,
-      count,
-      avatarUrl: userDetailsMap.value.get(username)?.avatarUrl,
-      organization: userDetailsMap.value.get(username)?.organization,
-    }));
-});
-
-// Add computed property for chart data (top 10 only)
-const chartStats = computed(() => {
-  const allStats =
-    selectedActivity.value === 'reviews_received'
-      ? reviewsReceivedStats.value
-      : selectedActivity.value === 'reviews_given'
-        ? reviewsGivenStats.value
-        : commentStats.value;
-
-  return allStats.slice(0, 10);
-});
+const chartStats = computed(() => interactionStats.value.slice(0, RANKED_INTERACTIONS));
 
 // Bar chart options for top contributors
 const labelColor = computed(() => foreground('network', isDark.value));
@@ -314,13 +192,6 @@ const barChartOption = computed<EChartsOption>(() => ({
 
 // Add computed property for grouped interactions
 const groupedInteractions = computed(() => {
-  const stats =
-    selectedActivity.value === 'reviews_received'
-      ? reviewsReceivedStats.value
-      : selectedActivity.value === 'reviews_given'
-        ? reviewsGivenStats.value
-        : commentStats.value;
-
   const title =
     selectedActivity.value === 'reviews_received'
       ? 'People who reviewed your work'
@@ -341,7 +212,7 @@ const groupedInteractions = computed(() => {
 
   return {
     title: `${title} ${subtitle}${projectFilter}`,
-    stats,
+    stats: interactionStats.value,
   };
 });
 </script>

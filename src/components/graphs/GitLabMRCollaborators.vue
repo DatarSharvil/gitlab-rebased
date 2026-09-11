@@ -9,6 +9,12 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
 import type { RunCapabilities } from '../../shared/capabilities';
+import {
+  type CommittedMergeRequest,
+  commitCollaborators,
+  type MergeRequestRole,
+  RANKED_COLLABORATORS,
+} from '../../utils/mrCollaborators';
 import { asAxisRows, foreground, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import { useIsMobile } from '../composables/useIsMobile';
@@ -23,10 +29,9 @@ const isDark = useDarkMode();
 const isMobile = useIsMobile();
 
 // A commit author is content, so the page hands over public merge requests alone: a private record
-// names nobody who committed to it. Everything below `commitCounts` is for the nested list.
-interface CollaboratorMergeRequest {
-  authorUsername: string;
-  commitCounts: { author: string; numberOfCommits: number }[];
+// names nobody who committed to it. What the fold reads is `CommittedMergeRequest`; the fields
+// below it are the nested list's.
+interface CollaboratorMergeRequest extends CommittedMergeRequest {
   webUrl: string;
   title: string;
   mergedAt?: string | null;
@@ -46,22 +51,9 @@ interface Props {
 
 const props = defineProps<Props>();
 
-type MRType = 'assigned' | 'reviewed' | 'authored';
-
-const selectedType = ref<MRType>('authored');
+const selectedType = ref<MergeRequestRole>('authored');
 const showDataLabels = ref(false);
-const includeGitLabBot = ref(false);
 
-const isGitLabBot = (username: string) => {
-  return username === 'gitlab-bot';
-};
-
-const isUnknownUser = (username: string) => {
-  return username === 'unknown';
-};
-
-// The page projected these once, so the same record is the same object every time it is grouped —
-// which is what the reference comparison in `collaboratorStats` below rests on.
 const mergeRequests = computed(() => {
   const byType = {
     assigned: props.publicAssignedMergeRequests,
@@ -71,17 +63,22 @@ const mergeRequests = computed(() => {
   return byType[selectedType.value];
 });
 
+const collaborators = computed(() => commitCollaborators(mergeRequests.value, props.currentUser, selectedType.value));
+
+/** The head of the ranking, which is what the chart and the lists below it have room for. */
+const ranked = computed(() => collaborators.value.slice(0, RANKED_COLLABORATORS));
+
 // Update the description text based on the selected type
 const descriptionText = computed(() => {
   switch (selectedType.value) {
     case 'authored':
-      return `${totalCollaborators.value} people have contributed commits to merge requests you authored. 
+      return `${collaborators.value.length} people have contributed commits to merge requests you authored. 
       This shows everyone who committed directly to your MRs, helping you identify your closest code collaborators.`;
     case 'reviewed':
-      return `${totalCollaborators.value} people have authored or contributed to merge requests you reviewed. 
+      return `${collaborators.value.length} people have authored or contributed to merge requests you reviewed. 
       This shows the developers whose code you've helped improve through code review.`;
     case 'assigned':
-      return `${totalCollaborators.value} people have contributed to merge requests assigned to you. 
+      return `${collaborators.value.length} people have contributed to merge requests assigned to you. 
       This shows everyone who committed to MRs you were responsible for.`;
     default:
       return '';
@@ -101,97 +98,6 @@ const chartTitle = computed(() => {
   }
 });
 
-// Get collaborator statistics with improved review logic
-const collaboratorStats = computed(() => {
-  const collaboratorMap = new Map<
-    string,
-    {
-      username: string;
-      commitCount: number;
-      mergeRequests: CollaboratorMergeRequest[];
-    }
-  >();
-
-  for (const mr of mergeRequests.value) {
-    if (!includeGitLabBot.value && isGitLabBot(mr.authorUsername)) continue;
-    if (isUnknownUser(mr.authorUsername)) continue;
-
-    // For reviewed MRs, count the author as a collaborator
-    if (selectedType.value === 'reviewed') {
-      const author = mr.authorUsername;
-      if (author !== props.currentUser) {
-        if (!collaboratorMap.has(author)) {
-          collaboratorMap.set(author, {
-            username: author,
-            commitCount: 0,
-            mergeRequests: [],
-          });
-        }
-        const collaborator = collaboratorMap.get(author);
-        if (collaborator) {
-          // Count all commits in the MR for the author
-          collaborator.commitCount += mr.commitCounts.reduce(
-            (sum, count) => sum + (count.author === author ? count.numberOfCommits : 0),
-            0,
-          );
-          if (!collaborator.mergeRequests.includes(mr)) {
-            collaborator.mergeRequests.push(mr);
-          }
-        }
-      }
-    }
-
-    // For authored/assigned MRs, count other committers
-    if (selectedType.value !== 'reviewed') {
-      for (const commit of mr.commitCounts) {
-        if (!includeGitLabBot.value && isGitLabBot(commit.author)) continue;
-        if (isUnknownUser(commit.author)) continue;
-
-        if (commit.author !== mr.authorUsername && commit.author !== props.currentUser) {
-          if (!collaboratorMap.has(commit.author)) {
-            collaboratorMap.set(commit.author, {
-              username: commit.author,
-              commitCount: 0,
-              mergeRequests: [],
-            });
-          }
-          const collaborator = collaboratorMap.get(commit.author);
-          if (collaborator) {
-            collaborator.commitCount += commit.numberOfCommits;
-            if (!collaborator.mergeRequests.includes(mr)) {
-              collaborator.mergeRequests.push(mr);
-            }
-          }
-        }
-      }
-    }
-  }
-
-  return Array.from(collaboratorMap.values())
-    .sort((a, b) => b.commitCount - a.commitCount)
-    .slice(0, 10);
-});
-
-// Total number of unique collaborators
-const totalCollaborators = computed(() => {
-  const uniqueCollaborators = new Set<string>();
-
-  for (const mr of mergeRequests.value) {
-    if (!includeGitLabBot.value && isGitLabBot(mr.authorUsername)) continue;
-    if (isUnknownUser(mr.authorUsername)) continue;
-
-    for (const commit of mr.commitCounts) {
-      if (!includeGitLabBot.value && isGitLabBot(commit.author)) continue;
-      if (isUnknownUser(commit.author)) continue;
-      if (commit.author !== mr.authorUsername && commit.author !== props.currentUser) {
-        uniqueCollaborators.add(commit.author);
-      }
-    }
-  }
-
-  return uniqueCollaborators.size;
-});
-
 // Bar chart options
 const labelColor = computed(() => foreground('network', isDark.value));
 
@@ -208,7 +114,7 @@ const barChartOption = computed<EChartsOption>(() => {
     // Only as a y-axis: echarts starts one at the bottom, and these are ranked. As the x-axis on
     // desktop it already runs the right way.
     inverse: isMobile.value,
-    data: collaboratorStats.value.map((c) => c.username),
+    data: ranked.value.map((c) => c.username),
     name: isMobile.value ? '' : 'Collaborator',
     nameLocation: 'middle' as const,
     nameGap: 74,
@@ -242,7 +148,7 @@ const barChartOption = computed<EChartsOption>(() => {
         name: 'Commits',
         type: 'bar' as const,
         itemStyle: { borderRadius: 4 },
-        data: collaboratorStats.value.map((c) => c.commitCount),
+        data: ranked.value.map((c) => c.commitCount),
         label: {
           show: showDataLabels.value,
           position: isMobile.value ? 'inside' : 'top',
@@ -287,18 +193,6 @@ const userDetailsMap = computed(() => {
             >
           </label>
         </div>
-
-        <div class="flex items-center w-full sm:w-auto">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="includeGitLabBot" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-          </label>
-          <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-            >Include GitLab Bot</span
-          >
-        </div>
       </div>
       <!-- MR Type Tabs -->
       <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1 w-full sm:w-auto overflow-x-auto">
@@ -311,7 +205,7 @@ const userDetailsMap = computed(() => {
               ? 'bg-blue-500 text-white'
               : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
           ]"
-          @click="selectedType = type as MRType"
+          @click="selectedType = type as MergeRequestRole"
         >
           <span v-if="type === 'authored'">Your MRs</span>
           <span v-else-if="type === 'reviewed'">Reviewed MRs</span>
@@ -334,7 +228,7 @@ const userDetailsMap = computed(() => {
       <!-- Top Collaborators Avatars -->
       <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
         <div
-          v-for="collaborator in collaboratorStats"
+          v-for="collaborator in ranked"
           :key="collaborator.username"
           class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-500 transition-colors"
         >
@@ -362,7 +256,7 @@ const userDetailsMap = computed(() => {
 
     <!-- Detailed List Section -->
     <div class="mt-6 sm:mt-8 space-y-4">
-      <div v-for="collaborator in collaboratorStats" :key="collaborator.username">
+      <div v-for="collaborator in ranked" :key="collaborator.username">
         <MergeRequestList
           :title="
             selectedType === 'reviewed'

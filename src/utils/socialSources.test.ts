@@ -1,7 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { carried, publishedCorpus as corpus } from '../node/testing/corpus';
+import { type InteractionSources, interactionPaths, interactions } from './interactions';
+import { type CommittedMergeRequest, commitCollaborators, type MergeRequestRole } from './mrCollaborators';
 import { itemised, population } from './population';
+import {
+  collaborationTotals,
+  largestCollaboration,
+  type ProjectCollaboration,
+  projectCollaborations,
+} from './reviewCollaborations';
 import { mrCollaboratorSources, reviewCollaborationSources, socialNetworkSources } from './socialSources';
+
+const reader = corpus.user_info.username;
+
+/** What the page handed over before it projected: the public bucket of each family, whole. */
+const whole: InteractionSources = {
+  publicAuthoredMergeRequests: itemised(corpus.authored_merge_requests),
+  publicReviewedMergeRequests: itemised(corpus.reviewed_merge_requests),
+  publicIssueRecords: itemised(corpus.issues),
+  publicEpicRecords: itemised(corpus.epics),
+};
 
 // Each reading below claims to reach no private record. On a corpus with no private record to
 // reach, that claim costs nothing and holds anyway.
@@ -42,6 +60,26 @@ describe('socialNetworkSources', () => {
     expect(sources.publicAuthoredMergeRequests.length).toBeLessThan(population(corpus.authored_merge_requests).length);
     expect(sources.publicIssueRecords.length).toBeLessThan(population(corpus.issues).length);
   });
+
+  // One claim per figure the projection is read for. No suite mounts the island, so a narrowing
+  // that dropped a field one ranking reads would leave the other two intact and nothing to notice.
+  it.each(['comments', 'reviews_received', 'reviews_given'] as const)(
+    'leaves the %s ranking unchanged, so the chart reads the same',
+    (activity) => {
+      const filter = { dimension: 'all', path: 'all' } as const;
+      const ranked = interactions(socialNetworkSources(corpus), activity, filter, reader);
+
+      expect(ranked).toEqual(interactions(whole, activity, filter, reader));
+      expect(ranked).not.toHaveLength(0);
+    },
+  );
+
+  it('leaves the project select offering the same paths', () => {
+    const paths = interactionPaths(socialNetworkSources(corpus), 'all');
+
+    expect(paths).toEqual(interactionPaths(whole, 'all'));
+    expect(paths.length).toBeGreaterThan(1);
+  });
 });
 
 // Both islands read a commit author themselves; the rest is what the `MergeRequestList` they nest
@@ -75,14 +113,25 @@ describe('mrCollaboratorSources', () => {
     expect(sources.publicAuthoredMergeRequests.length).toBeLessThan(population(corpus.authored_merge_requests).length);
   });
 
-  // The island groups by pushing records into a collaborator's list and asking whether one is
-  // already there, which compares by reference. Projected twice, the same merge request would be
-  // two objects and every group would list it twice.
-  it('projects each record once, so a grouping that compares by reference still holds', () => {
+  it('leaves the ranking, and the count the sentence above it quotes, unchanged on all three families', () => {
     const sources = mrCollaboratorSources(corpus);
+    // By name, commits and how many merge requests credit them: the records themselves differ,
+    // because narrowing them is what this is a test of.
+    const ranking = (mergeRequests: CommittedMergeRequest[], role: MergeRequestRole) =>
+      commitCollaborators(mergeRequests, reader, role).map(({ username, commitCount, mergeRequests: credited }) => [
+        username,
+        commitCount,
+        credited.length,
+      ]);
 
-    expect(sources.publicAuthoredMergeRequests[0]).toBe(sources.publicAuthoredMergeRequests[0]);
-    expect(new Set(sources.publicAuthoredMergeRequests).size).toBe(sources.publicAuthoredMergeRequests.length);
+    for (const [role, projected, entire] of [
+      ['assigned', sources.publicAssignedMergeRequests, itemised(corpus.assigned_merge_requests)],
+      ['authored', sources.publicAuthoredMergeRequests, itemised(corpus.authored_merge_requests)],
+      ['reviewed', sources.publicReviewedMergeRequests, itemised(corpus.reviewed_merge_requests)],
+    ] as const) {
+      expect(ranking(projected, role)).toEqual(ranking(entire, role));
+      expect(ranking(projected, role)).not.toHaveLength(0);
+    }
   });
 });
 
@@ -98,5 +147,20 @@ describe('reviewCollaborationSources', () => {
 
     expect(projected).toHaveLength(itemised(corpus.reviewed_merge_requests).length);
     expect(projected.length).toBeLessThan(population(corpus.reviewed_merge_requests).length);
+  });
+
+  it('leaves the same people grouped under the same projects, and the totals unchanged', () => {
+    const projected = projectCollaborations(reviewCollaborationSources(corpus).publicReviewedMergeRequests, reader);
+    const entire = projectCollaborations(itemised(corpus.reviewed_merge_requests), reader);
+    const grouping = (projects: ProjectCollaboration<unknown>[]) =>
+      projects.map(({ projectFullPath, mergeRequests }) => [
+        projectFullPath,
+        mergeRequests.map(({ collaborators }) => collaborators),
+      ]);
+
+    expect(grouping(projected)).toEqual(grouping(entire));
+    expect(collaborationTotals(projected)).toEqual(collaborationTotals(entire));
+    expect(largestCollaboration(projected)).toBe(largestCollaboration(entire));
+    expect(projected).not.toHaveLength(0);
   });
 });

@@ -7,6 +7,12 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '../../shared/capabilities';
+import {
+  collaborationTotals,
+  largestCollaboration,
+  projectCollaborations,
+  type ReviewedCollaboration,
+} from '../../utils/reviewCollaborations';
 import { foreground, legend, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 import MergeRequestList from '../MergeRequestList.vue';
@@ -19,14 +25,9 @@ use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent, 
 const isDark = useDarkMode();
 
 // Every merge request here is read for its commit authors, which is itemised content a private
-// record does not carry, so the page hands over public merge requests alone. Everything below
-// `projectFullPath` is for the nested list.
-interface ReviewedMergeRequest {
-  authorUsername: string;
-  commitCounts: { author: string; numberOfCommits: number }[];
-  projectId: string;
-  projectName: string;
-  projectFullPath: string;
+// record does not carry, so the page hands over public merge requests alone. What the fold reads
+// is `ReviewedCollaboration`; the fields below it are the nested list's.
+interface ReviewedMergeRequest extends ReviewedCollaboration {
   webUrl: string;
   title: string;
   mergedAt?: string | null;
@@ -44,95 +45,15 @@ interface Props {
 const props = defineProps<Props>();
 
 const showDataLabels = ref(false);
-const includeGitLabBot = ref(false);
 
-const isGitLabBot = (username: string) => {
-  return username === 'gitlab-bot';
-};
-
-const isUnknownUser = (username: string) => {
-  return username === 'unknown';
-};
-
-const mergeRequests = computed(() => props.publicReviewedMergeRequests);
-
-const projectCollaborationStats = computed(() => {
-  const projectStats = new Map<
-    string,
-    {
-      projectName: string;
-      projectFullPath: string;
-      mergeRequests: Array<{
-        mr: ReviewedMergeRequest;
-        collaborators: Array<{
-          username: string;
-          commitCount: number;
-        }>;
-      }>;
-    }
-  >();
-
-  for (const mr of mergeRequests.value) {
-    if (!includeGitLabBot.value && isGitLabBot(mr.authorUsername)) continue;
-    if (isUnknownUser(mr.authorUsername)) continue;
-
-    const mrCollaborators = new Map<string, number>();
-
-    if (mr.authorUsername !== props.currentUser) {
-      mrCollaborators.set(
-        mr.authorUsername,
-        mr.commitCounts.reduce(
-          (sum, count) => sum + (count.author === mr.authorUsername ? count.numberOfCommits : 0),
-          0,
-        ),
-      );
-    }
-
-    for (const commit of mr.commitCounts) {
-      if (!includeGitLabBot.value && isGitLabBot(commit.author)) continue;
-      if (isUnknownUser(commit.author)) continue;
-      if (commit.author !== props.currentUser) {
-        mrCollaborators.set(commit.author, (mrCollaborators.get(commit.author) || 0) + commit.numberOfCommits);
-      }
-    }
-
-    if (!projectStats.has(mr.projectId)) {
-      projectStats.set(mr.projectId, {
-        projectName: mr.projectName,
-        projectFullPath: mr.projectFullPath,
-        mergeRequests: [],
-      });
-    }
-
-    const project = projectStats.get(mr.projectId);
-    if (project) {
-      project.mergeRequests.push({
-        mr: mr,
-        collaborators: Array.from(mrCollaborators.entries()).map(([username, commitCount]) => ({
-          username,
-          commitCount,
-        })),
-      });
-    }
-  }
-
-  return Array.from(projectStats.values())
-    .map((project) => ({
-      ...project,
-      mergeRequests: project.mergeRequests.sort((a, b) => b.collaborators.length - a.collaborators.length),
-    }))
-    .sort((a, b) => b.mergeRequests.length - a.mergeRequests.length)
-    .slice(0, 10);
-});
+const projects = computed(() => projectCollaborations(props.publicReviewedMergeRequests, props.currentUser));
 
 const chartSeries = computed(() => {
-  const maxCollaborators = Math.max(
-    ...projectCollaborationStats.value.flatMap((p) => p.mergeRequests.map((mr) => mr.collaborators.length)),
-  );
+  const maxCollaborators = largestCollaboration(projects.value);
 
   return Array.from({ length: maxCollaborators }, (_, i) => ({
     name: `${i + 1} ${i === 0 ? 'collaborator' : 'collaborators'}`,
-    data: projectCollaborationStats.value.map((project) => {
+    data: projects.value.map((project) => {
       return project.mergeRequests.filter((mr) => mr.collaborators.length === i + 1).length;
     }),
   }));
@@ -140,7 +61,7 @@ const chartSeries = computed(() => {
 
 const selectProject = ({ dataIndex }: { dataIndex?: number }) => {
   if (dataIndex === undefined) return;
-  const projectName = projectCollaborationStats.value[dataIndex].projectFullPath;
+  const projectName = projects.value[dataIndex].projectFullPath;
   selectedProject.value = selectedProject.value === projectName ? null : projectName;
 };
 
@@ -166,7 +87,7 @@ const chartOption = computed<EChartsOption>(() => ({
   grid: { left: 60, right: '4%', bottom: 96, top: 56, containLabel: true },
   xAxis: {
     type: 'category',
-    data: projectCollaborationStats.value.map((p) => p.projectName),
+    data: projects.value.map((p) => p.projectName),
     name: 'Projects',
     nameLocation: 'middle',
     nameGap: 78,
@@ -196,34 +117,11 @@ const chartOption = computed<EChartsOption>(() => ({
   })),
 }));
 
-const totalStats = computed(() => {
-  const stats = {
-    totalMRs: 0,
-    totalCollaborators: new Set<string>(),
-    avgCollaboratorsPerMR: 0,
-  };
-
-  let totalCollaboratorCount = 0;
-  for (const project of projectCollaborationStats.value) {
-    stats.totalMRs += project.mergeRequests.length;
-    for (const mr of project.mergeRequests) {
-      totalCollaboratorCount += mr.collaborators.length;
-      for (const c of mr.collaborators) {
-        stats.totalCollaborators.add(c.username);
-      }
-    }
-  }
-
-  stats.avgCollaboratorsPerMR = totalCollaboratorCount / stats.totalMRs;
-
-  return stats;
-});
-
 const descriptionText = computed(() => {
-  const { totalMRs, totalCollaborators, avgCollaboratorsPerMR } = totalStats.value;
-  return `You've reviewed ${totalMRs} merge requests that involved collaboration between multiple developers. 
-    These MRs included work from ${totalCollaborators.size} unique contributors, 
-    with an average of ${avgCollaboratorsPerMR.toFixed(1)} people working on each MR.
+  const { mergeRequests, collaborators, collaboratorsPerMergeRequest } = collaborationTotals(projects.value);
+  return `You've reviewed ${mergeRequests} merge requests that involved collaboration between multiple developers. 
+    These MRs included work from ${collaborators} unique contributors, 
+    with an average of ${collaboratorsPerMergeRequest.toFixed(1)} people working on each MR.
     The chart below shows how many people collaborated on each MR, grouped by project.`;
 });
 
@@ -231,7 +129,7 @@ const selectedProject = ref<string | null>(null);
 
 const selectedProjectData = computed(() => {
   if (!selectedProject.value) return null;
-  return projectCollaborationStats.value.find((p) => p.projectFullPath === selectedProject.value);
+  return projects.value.find((p) => p.projectFullPath === selectedProject.value);
 });
 
 const groupedMergeRequests = computed(() => {
@@ -269,19 +167,6 @@ const groupedMergeRequests = computed(() => {
             ></div>
             <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
               >Show Labels</span
-            >
-          </label>
-        </div>
-
-        <!-- GitLab Bot Toggle -->
-        <div class="flex items-center">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="includeGitLabBot" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Include GitLab Bot</span
             >
           </label>
         </div>

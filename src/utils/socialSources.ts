@@ -1,5 +1,6 @@
 import type { PublishedData } from '../node/published_data';
 import { fields } from './fields';
+import type { InteractionSources } from './interactions';
 import { publicMergeRequestFamilies } from './mergeRequestFamilies';
 import { itemised } from './population';
 
@@ -23,7 +24,7 @@ const LISTED = ['webUrl', 'title', 'authorUsername', 'mergedAt', 'totalLinesAdde
  * `publicEpics` are what a bucket read off a family is called, and `src/components/source_rules.test.ts`
  * forbids that spelling everywhere so it cannot come back.
  */
-export const socialNetworkSources = (data: PublishedData) => ({
+export const socialNetworkSources = (data: PublishedData): InteractionSources => ({
   publicAuthoredMergeRequests: fields(
     itemised(data.authored_merge_requests),
     'projectFullPath',
