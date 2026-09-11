@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CAPABILITY_LABELS, type Capability } from '../shared/capabilities';
+import { CAPABILITY_LABELS, type Capability } from '~/shared/capabilities';
 
 interface Props {
   capability: Capability;

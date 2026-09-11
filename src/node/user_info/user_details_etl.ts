@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
-import { instanceAvatarUrl } from '../../shared/handleAvatarUrl';
+import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import type { epicsSchema } from '../epics/epics_etl';
 import { ETLProcessor } from '../etl_processor';
 import type { issuesSchema } from '../issues/issue_etl';

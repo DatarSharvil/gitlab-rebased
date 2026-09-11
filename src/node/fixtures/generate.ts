@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Command } from 'commander';
 import type { z } from 'zod';
-import { CAPABILITY_NAMES, type Capability, EVERY_CAPABILITY } from '../../shared/capabilities';
+import { CAPABILITY_NAMES, type Capability, EVERY_CAPABILITY } from '~/shared/capabilities';
 import { parseYear, saveToDotEnv } from '../config';
 import { logger } from '../logger';
 import { PUBLISHED_SCHEMAS } from '../published_data';

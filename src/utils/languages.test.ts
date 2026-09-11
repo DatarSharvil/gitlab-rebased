@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extensionOf } from '../shared/fileExtension';
+import { extensionOf } from '~/shared/fileExtension';
 import { LANGUAGES, languageName, languageOf } from './languages';
 
 describe('the language table', () => {

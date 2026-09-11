@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import { EVERY_CAPABILITY, type RunCapabilities } from '../../shared/capabilities';
+import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { GitLabApiClient } from '../client';
 import type { ETLProcessorOptions } from '../etl_processor';
 import { errorChain } from '../logger';

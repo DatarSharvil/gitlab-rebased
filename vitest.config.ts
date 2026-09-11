@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // Astro turns this on for its own Vite config; Vitest runs its own, and leaves it off.
+  resolve: { tsconfigPaths: true },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

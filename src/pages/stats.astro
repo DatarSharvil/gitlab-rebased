@@ -1,4 +1,5 @@
 ---
+import { readPublishedData } from '~/node/published_data';
 import Footer from '../components/Footer.astro';
 import IssueCycleTimeAnalytics from '../components/graphs/IssueCycleTimeAnalytics.vue';
 import IssueEpicSpline from '../components/graphs/IssueEpicSpline.vue';
@@ -8,7 +9,6 @@ import NavBar from '../components/NavBar.astro';
 import IssueEpicStats from '../components/stats/IssueEpicStats.vue';
 import MergeRequestStats from '../components/stats/MergeRequestStats.vue';
 import Layout from '../layouts/Layout.astro';
-import { readPublishedData } from '../node/published_data';
 import {
   issueEpicStatSources,
   issueEpicTrendSources,

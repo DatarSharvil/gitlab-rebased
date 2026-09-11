@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { publishedCorpus as corpus } from '../node/testing/corpus';
+import { publishedCorpus as corpus } from '~/node/testing/corpus';
 import { fields } from './fields';
 import { fileTypeTally } from './fileTypeTally';
 import { itemised } from './population';

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { PUBLISHED_DATA_DIR, PUBLISHED_FILES } from './node/published_data';
+import { PUBLISHED_DATA_DIR, PUBLISHED_FILES } from '~/node/published_data';
 
 // The route from the output directory into a page runs through `src/node/published_data.ts`, which
 // reads the bytes and parses each file against the schema the CLI wrote it from. An import goes
@@ -82,9 +82,10 @@ describe('the source tree', () => {
     ['one of a file no schema covers yet', `import data from '../../${PUBLISHED_DATA_DIR}/whatever.json';`, 1],
     ['one from wherever the run was told to write', `import data from '${elsewhere('issues')}';`, 1],
     ['one asked for as text', `import raw from '${elsewhere('epics')}?raw';`, 1],
+    ['one climbing out of the alias', `import data from '~/../${PUBLISHED_DATA_DIR}/issues.json';`, 1],
     ['a JSON file that is not published', "import pkg from '../../package.json';", 0],
     ['a published file named outside an import', `const path = \`${PUBLISHED_DATA_DIR}/issues.json\`;`, 0],
-    ['what replaced them', "import { readPublishedData } from '../node/published_data';", 0],
+    ['what replaced them', "import { readPublishedData } from '~/node/published_data';", 0],
   ])('finds %s', (_case, line, expected) => {
     expect(directImports(line)).toHaveLength(expected);
   });

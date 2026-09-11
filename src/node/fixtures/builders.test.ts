@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from '../../shared/capabilities';
+import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { buildFixtures } from './builders';
 import { buildWorld } from './world';
 

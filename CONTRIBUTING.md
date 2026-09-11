@@ -157,6 +157,10 @@ it from. Importing one instead types it from the bytes on disk, and
 eslint-plugin-vue lints Vue templates — `pnpm lint:fix` runs all three. Take what it
 gives you; don't hand-format.
 
+An import that crosses between the CLI, the web app and `src/shared` names its target
+`~/…`, so moving the file that holds it changes nothing. One to a neighbour in the same
+part stays relative.
+
 ## Commits and merge requests
 
 Keep commits focused and their messages explanatory: what changed and why, not just what.

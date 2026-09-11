@@ -1,5 +1,5 @@
 import type { Node } from 'v-network-graph';
-import type { Epic, Issue, MergeRequest } from '../../../shared/GitLabNetworkSchema';
+import type { Epic, Issue, MergeRequest } from '~/shared/GitLabNetworkSchema';
 
 export type NodeType = {
   data: {

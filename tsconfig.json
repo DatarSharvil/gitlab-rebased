@@ -7,6 +7,10 @@
     "jsx": "preserve",
     "strict": true,
     "noUnusedLocals": true,
-    "noUnusedParameters": true
+    "noUnusedParameters": true,
+    // Here rather than in src/node/tsconfig.json: tsx reads the tsconfig nearest the working directory, not the entry file.
+    "paths": {
+      "~/*": ["./src/*"]
+    }
   }
 }

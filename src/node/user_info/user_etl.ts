@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { instanceAvatarUrl } from '../../shared/handleAvatarUrl';
-import { httpUrlSchema } from '../../shared/httpUrlSchema';
+import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
+import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { ETLProcessor } from '../etl_processor';
 import { type GitLabUserDetails, query } from '../user_info/user_fetch';
 

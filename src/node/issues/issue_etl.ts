@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { RunCapabilities } from '../../shared/capabilities';
-import { httpUrlSchema } from '../../shared/httpUrlSchema';
+import type { RunCapabilities } from '~/shared/capabilities';
+import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import type { Bucketing } from '../buckets';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { loggableRef } from '../logger';

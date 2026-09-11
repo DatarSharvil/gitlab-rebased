@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { CAPABILITY_LABELS, type RunCapabilities, runCapabilitiesSchema } from '../../shared/capabilities';
+import { CAPABILITY_LABELS, type RunCapabilities, runCapabilitiesSchema } from '~/shared/capabilities';
 import { ETLProcessor } from '../etl_processor';
 import { ApiRequestError } from '../request_failure';
 import { tokenIsGranular } from '../token';

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { extensionOf } from '../../shared/fileExtension';
+import { extensionOf } from '~/shared/fileExtension';
 import type { MergeRequest } from './merge_request_fetch';
 
 export const mergeRequestAggregateStatisticsSchema = z.object({

@@ -1,4 +1,4 @@
-import type { Epic, Issue, MergeRequest } from '../../../../shared/GitLabNetworkSchema';
+import type { Epic, Issue, MergeRequest } from '~/shared/GitLabNetworkSchema';
 import * as Graph from '../graph';
 
 interface FilterState {

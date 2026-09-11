@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { PUBLISHED_FILES } from '../node/published_data';
+import { PUBLISHED_FILES } from '~/node/published_data';
 
 // A page's islands are `client:only`, so their props are serialised into the HTML it publishes. A
 // page that takes a record family out of the published data has the whole family to hand over —

@@ -7,8 +7,8 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
-import type { userDetailsOutputSchema } from '../../node/user_info/user_details_etl';
-import type { RunCapabilities } from '../../shared/capabilities';
+import type { userDetailsOutputSchema } from '~/node/user_info/user_details_etl';
+import type { RunCapabilities } from '~/shared/capabilities';
 import {
   type InteractionActivity,
   type InteractionDimension,

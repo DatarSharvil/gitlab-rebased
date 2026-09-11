@@ -5,8 +5,7 @@ import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
-import astroConfig from '../../astro.config';
-import { EVERY_CAPABILITY } from '../shared/capabilities';
+import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import {
   privateNetWorkGraphMRSchema,
   privateNetworkGraphEpicSchema,
@@ -14,7 +13,8 @@ import {
   publicNetworkGraphEpicSchema,
   publicNetworkGraphIssueSchema,
   publicNetworkGraphMRSchema,
-} from '../shared/GitLabNetworkSchema';
+} from '~/shared/GitLabNetworkSchema';
+import astroConfig from '../../astro.config';
 import { privateEpicSchema, publicEpicSchema } from './epics/epics_etl';
 import { buildFixtures } from './fixtures/builders';
 import { buildWorld } from './fixtures/world';

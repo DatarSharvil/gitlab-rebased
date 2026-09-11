@@ -1,5 +1,5 @@
 import { gql } from 'graphql-request';
-import type { RunCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '~/shared/capabilities';
 import type { Connection } from '../client';
 
 const issueQuery = (operationName: string, subjectFilter: string, capabilities: RunCapabilities): string => gql`

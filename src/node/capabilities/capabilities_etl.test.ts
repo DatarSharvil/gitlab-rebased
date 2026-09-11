@@ -1,11 +1,6 @@
 import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
-import {
-  EVERY_CAPABILITY,
-  NO_CAPABILITY,
-  type RunCapabilities,
-  runCapabilitiesSchema,
-} from '../../shared/capabilities';
+import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities, runCapabilitiesSchema } from '~/shared/capabilities';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
 import { mergeRequestsQuery } from '../merge_request/merge_request_fetch';

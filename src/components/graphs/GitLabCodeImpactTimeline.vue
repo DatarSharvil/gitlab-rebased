@@ -12,7 +12,7 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { RunCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '~/shared/capabilities';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from '../../utils/codeTimeline';
 import { inProject, type ProjectPathRecord, projectFilterOptions } from '../../utils/projectFilter';
 import CapabilityNotice from '../CapabilityNotice.vue';

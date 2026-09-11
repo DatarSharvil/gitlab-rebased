@@ -1,4 +1,4 @@
-import { extensionOf } from '../shared/fileExtension';
+import { extensionOf } from '~/shared/fileExtension';
 import { languageOf } from './languages';
 import { percentageOf } from './percentage';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carried, publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '../node/testing/corpus';
+import { carried, publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/node/testing/corpus';
 import { activityDays, monthlyFigures, streakFigures, timeOfDayFigures, weekdayFigures } from './activity';
 import { topCollaborators } from './collaboratorScores';
 import { activitySources, collaborationSources, languageSources, mergeSpeedSources } from './insightSources';
