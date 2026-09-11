@@ -8,7 +8,7 @@
 
 ### Which part
 
-- [ ] CLI — `src/cli/`, what is fetched and written to `tmp/`
+- [ ] CLI — `src/cli/`, what is fetched and written to `tmp/published/`
 - [ ] Web app — `src/web/`, what is rendered
 - [ ] Pipeline — `.gitlab-ci.yml`, how a fork runs and publishes
 

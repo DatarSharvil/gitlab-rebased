@@ -5,6 +5,7 @@ import type { ETLConfig } from '../config';
 import { GroupInfoClient } from '../groups/group_info_client';
 import { Logger } from '../logger';
 import { ProjectInfoClient } from '../projects/project_info_client';
+import { PUBLISHED_DATA_DIR } from '../published_data';
 
 class SilentLogger extends Logger {
   override info(): void {}
@@ -21,7 +22,7 @@ export const testConfig = (overrides: Partial<ETLConfig> = {}): ETLConfig => ({
   instanceUrl: 'https://gitlab.example.com',
   username: 'test-user',
   year: 2026,
-  outputPath: 'tmp',
+  outputPath: PUBLISHED_DATA_DIR,
   projectPath: 'test-group/test-project',
   ...overrides,
 });

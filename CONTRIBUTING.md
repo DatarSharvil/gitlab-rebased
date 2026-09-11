@@ -48,11 +48,11 @@ GitLab Rebased generates a personal "year in review" from your GitLab activity.
 
 It has three parts:
 
-| Part     | Location         | What it does                                                                          |
-| -------- | ---------------- | ------------------------------------------------------------------------------------- |
-| CLI      | `src/cli/`       | Node.js tool that fetches your activity from the GitLab API and writes JSON to `tmp/` |
-| Web app  | `src/web/`       | Astro static site with Vue islands, rendered from that JSON                           |
-| Pipeline | `.gitlab-ci.yml` | Runs the CLI, builds the site, publishes to GitLab Pages                              |
+| Part     | Location         | What it does                                                                                    |
+| -------- | ---------------- | ----------------------------------------------------------------------------------------------- |
+| CLI      | `src/cli/`       | Node.js tool that fetches your activity from the GitLab API and writes JSON to `tmp/published/` |
+| Web app  | `src/web/`       | Astro static site with Vue islands, rendered from that JSON                                     |
+| Pipeline | `.gitlab-ci.yml` | Runs the CLI, builds the site, publishes to GitLab Pages                                        |
 
 ## Reporting a security issue
 
@@ -78,7 +78,7 @@ To generate your own data you need a GitLab access token exported as `GITLAB_TOK
 Only read scopes are required — the CLI performs no writes.
 
 ```sh
-pnpm cli:run -u <your-username> -y <year>   # writes JSON into tmp/
+pnpm cli:run -u <your-username> -y <year>   # writes JSON into tmp/published/
 pnpm astro:dev                              # serve the site from that JSON
 ```
 
@@ -86,7 +86,7 @@ For everything except changing the ETL itself, generated fixtures are enough and
 token:
 
 ```sh
-pnpm fixtures:generate                      # writes the same JSON into tmp/, plus a matching .env
+pnpm fixtures:generate                      # writes the same JSON into tmp/published/, plus a matching .env
 pnpm astro:dev
 ```
 
@@ -99,7 +99,7 @@ pnpm verify
 It runs the whole gate, in the order the gate has to run in:
 
 ```sh
-pnpm fixtures:generate                # compile:vue, compile:astro and astro:build read tmp/
+pnpm fixtures:generate                # compile:vue, compile:astro and astro:build read tmp/published/
 pnpm lint                             # pnpm lint:fix first to autofix what it can
 pnpm test --coverage                  # the thresholds in vitest.config.ts are what CI enforces
 pnpm compile:cli                      # typecheck the CLI
@@ -116,9 +116,9 @@ The pipeline runs these same commands, so a failure locally is a failure in CI.
 ## Working on data handling
 
 Most of this codebase decides what is safe to publish. If your change touches a path
-under `[Data handling]` in [CODEOWNERS](CODEOWNERS), writes anything into `tmp/`, or
-renders what one of them produces, read this first. That section is the list, and a new
-processor belongs in it.
+under `[Data handling]` in [CODEOWNERS](CODEOWNERS), writes anything into
+`tmp/published/`, or renders what one of them produces, read this first. That section
+is the list, and a new processor belongs in it.
 
 The core invariant:
 
@@ -146,7 +146,7 @@ Concretely, when adding or changing a processor:
   identifier a failure has to name in `loggableRef()`. `src/cli/source_rules.test.ts` scans for both,
   and says in its own comments what it cannot see.
 
-On the reading end, a page takes `tmp/*.json` from `readPublishedData` in
+On the reading end, a page takes `tmp/published/*.json` from `readPublishedData` in
 `src/cli/published_data.ts`, which parses each file against the schema the CLI wrote
 it from. Importing one instead types it from the bytes on disk, and
 `src/source_rules.test.ts` fails on that.

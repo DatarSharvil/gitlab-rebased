@@ -112,7 +112,7 @@ visible while withholding the path.
 ## Build and verify
 
 ```
-pnpm fixtures:generate                # writes tmp/*.json with no token
+pnpm fixtures:generate                # writes tmp/published/*.json with no token
 pnpm lint                             # biome, eslint, prettier --check
 pnpm test                             # vitest — the publishability invariant suites live here
 pnpm compile:cli                      # tsc over src/cli
@@ -122,5 +122,5 @@ pnpm astro:build
 ```
 
 Run all of them; CI runs the same commands. `compile:vue` and `astro:build` read
-`tmp/*.json`, so they need `fixtures:generate` or a real CLI run before they will
-resolve their imports.
+`tmp/published/*.json`, so they need `fixtures:generate` or a real CLI run before
+they will resolve their imports.

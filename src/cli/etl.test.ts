@@ -12,8 +12,8 @@ import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE, WORLD } 
 /**
  * The whole pipeline, against a GitLab that refuses everything the subject is not a member of.
  * Nothing smaller can stand in for it: the processors hand data to each other on disk, and the
- * generated corpus executes no processor at all — `tmp/*.json` is evidence about the schemas, and
- * never about what a transform does with a refusal.
+ * generated corpus executes no processor at all — `tmp/published/*.json` is evidence about the
+ * schemas, and never about what a transform does with a refusal.
  */
 const runAgainst = async (options: DoubleOptions) => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-etl-'));

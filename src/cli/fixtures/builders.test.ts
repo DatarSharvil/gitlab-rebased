@@ -92,7 +92,7 @@ describe('buildFixtures', () => {
     expect(issues.publicIssues.filter((issue) => issue.hasBlockingIssues).length).toBeGreaterThan(0);
   });
 });
-// Built here rather than read from tmp/, which unit-tests runs too early to have (#76).
+// Built here rather than read from tmp/published/, which unit-tests runs too early to have (#76).
 const graphIssues = aFixtureBundle().network_graph.issues;
 
 describe('generated network graph issues', () => {

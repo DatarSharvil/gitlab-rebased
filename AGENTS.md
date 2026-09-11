@@ -49,8 +49,8 @@ pnpm verify
 ```
 
 It runs the gate list in `CONTRIBUTING.md` in the one order that works — fixtures
-first, because three of the later steps read `tmp/`. CI runs the same commands, so
-a failure locally is a failure in CI.
+first, because three of the later steps read `tmp/published/`. CI runs the same
+commands, so a failure locally is a failure in CI.
 
 ## Issues and merge requests
 

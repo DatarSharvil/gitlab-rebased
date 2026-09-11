@@ -147,8 +147,12 @@ export const describePublishedDataFailures = (failures: PublishedDataFailure[]):
     `Re-run the CLI on this revision to regenerate ${PUBLISHED_DATA_DIR}/.`,
   ].join('\n');
 
-/** The one directory the site reads, so a page cannot be pointed at another. */
-export const PUBLISHED_DATA_DIR = 'tmp';
+/**
+ * The one directory the site reads, so a page cannot be pointed at another. Its own directory
+ * under the gitignored `tmp/`, which other tools write to as well: a rule about what may be
+ * published has to be able to tell these files from theirs.
+ */
+export const PUBLISHED_DATA_DIR = 'tmp/published';
 
 /**
  * The published data every page renders from, typed by the schemas that parsed it. A page cannot

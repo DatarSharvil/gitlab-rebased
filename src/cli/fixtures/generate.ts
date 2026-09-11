@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import { CAPABILITY_NAMES, type Capability, EVERY_CAPABILITY } from '~/shared/capabilities';
 import { parseYear, saveToDotEnv } from '../config';
 import { logger } from '../logger';
-import { PUBLISHED_SCHEMAS } from '../published_data';
+import { PUBLISHED_DATA_DIR, PUBLISHED_SCHEMAS } from '../published_data';
 import { buildFixtures, type FixtureBundle } from './builders';
 import { buildWorld } from './world';
 
@@ -26,7 +26,7 @@ const program = new Command()
     (value) => parseYear(value),
     new Date().getFullYear(),
   )
-  .option('-o, --outputPath <path>', 'Directory the fixture JSON is written to', 'tmp')
+  .option('-o, --outputPath <path>', 'Directory the fixture JSON is written to', PUBLISHED_DATA_DIR)
   .option(
     '-s, --seed <seed>',
     'Seed for the generator, so a given seed always produces the same data',
