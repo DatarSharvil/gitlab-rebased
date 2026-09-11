@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { RunCapabilities } from '../../../shared/capabilities';
+import type { RunCapabilities } from '~/shared/capabilities';
 import { useOpenOnWide } from '../../composables/useOpenOnWide';
 import { icons as gitlabIcons } from './data';
 

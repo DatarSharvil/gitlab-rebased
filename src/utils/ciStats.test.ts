@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carried, publishedCorpus as corpus } from '../node/testing/corpus';
+import { carried, publishedCorpus as corpus } from '~/node/testing/corpus';
 import { ciTotals } from './ciStats';
 import { ciSources } from './codeSources';
 import { itemised, population } from './population';

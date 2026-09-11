@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { RunCapabilities } from '../shared/capabilities';
+import type { RunCapabilities } from '~/shared/capabilities';
 import { useDarkMode } from './composables/useDarkMode';
 import { useIsMobile } from './composables/useIsMobile';
 

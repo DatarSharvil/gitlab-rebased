@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { RunCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '~/shared/capabilities';
 import { type FileTypeSource, fileTypeTally } from '../../utils/fileTypeTally';
 import { inProject, type ProjectPathRecord, projectPaths } from '../../utils/projectFilter';
 import CapabilityNotice from '../CapabilityNotice.vue';

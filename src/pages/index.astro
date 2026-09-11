@@ -1,8 +1,8 @@
 ---
+import { readPublishedData } from '~/node/published_data';
 import NavBar from '../components/NavBar.astro';
 import GitLabRebasedStory from '../components/rebased/GitLabRebasedStory.vue';
 import Layout from '../layouts/Layout.astro';
-import { readPublishedData } from '../node/published_data';
 import { storySources } from '../utils/storySources';
 
 const published = await readPublishedData();

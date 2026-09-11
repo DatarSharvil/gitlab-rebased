@@ -1,8 +1,8 @@
 ---
+import { readPublishedData } from '~/node/published_data';
 import GitLabNetworkGraphFilters from '../components/graphs/network/GitLabNetworkGraphFilters.vue';
 import NavBar from '../components/NavBar.astro';
 import Layout from '../layouts/Layout.astro';
-import { readPublishedData } from '../node/published_data';
 
 const { network_graph: networkGraph, run_capabilities: capabilities } = await readPublishedData();
 ---

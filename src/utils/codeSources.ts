@@ -1,4 +1,4 @@
-import type { PublishedData } from '../node/published_data';
+import type { PublishedData } from '~/node/published_data';
 import { publicMergeRequestFamilies } from './mergeRequestFamilies';
 import { mergeRequestFields } from './population';
 

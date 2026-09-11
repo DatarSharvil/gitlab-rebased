@@ -1,4 +1,4 @@
-import type { Capability } from '../shared/capabilities';
+import type { Capability } from '~/shared/capabilities';
 import { type EpicBuckets, type IssueBuckets, type MergeRequestBuckets, population } from './population';
 
 /**

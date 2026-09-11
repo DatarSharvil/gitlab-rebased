@@ -11,7 +11,7 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
-import type { RunCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '~/shared/capabilities';
 import { itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useDarkMode } from '../composables/useDarkMode';

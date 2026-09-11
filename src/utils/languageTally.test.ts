@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { publishedCorpus as corpus } from '../node/testing/corpus';
-import { extensionOf } from '../shared/fileExtension';
+import { publishedCorpus as corpus } from '~/node/testing/corpus';
+import { extensionOf } from '~/shared/fileExtension';
 import { fields } from './fields';
 import { type FileTypeTally, fileTypeTally } from './fileTypeTally';
 import { type LanguageTally, languageTally } from './languageTally';

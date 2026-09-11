@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carried, publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '../node/testing/corpus';
+import { carried, publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/node/testing/corpus';
 import { type BucketPair, itemised, population } from './population';
 import { storyFigures } from './storyFigures';
 import { storySources } from './storySources';

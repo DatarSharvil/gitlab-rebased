@@ -1,4 +1,4 @@
-import type { PublishedData } from '../node/published_data';
+import type { PublishedData } from '~/node/published_data';
 import { fields } from './fields';
 import type { InteractionSources } from './interactions';
 import { publicMergeRequestFamilies } from './mergeRequestFamilies';

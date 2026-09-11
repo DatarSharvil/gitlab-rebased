@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
-import type { mergeRequestsSchema } from '../node/merge_request/merge_request_etl';
+import type { mergeRequestsSchema } from '~/node/merge_request/merge_request_etl';
 import { fields } from './fields';
 
 type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];

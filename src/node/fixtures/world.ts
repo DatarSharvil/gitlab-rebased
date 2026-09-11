@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import type { RunCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '~/shared/capabilities';
 
 export type FixtureGroup = {
   gid: string;

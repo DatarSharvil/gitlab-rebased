@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { RunCapabilities } from '../../../shared/capabilities';
-import type { Epic, Issue, MergeRequest } from '../../../shared/GitLabNetworkSchema';
+import type { RunCapabilities } from '~/shared/capabilities';
+import type { Epic, Issue, MergeRequest } from '~/shared/GitLabNetworkSchema';
 import { useDarkMode } from '../../composables/useDarkMode';
 import { useOpenOnWide } from '../../composables/useOpenOnWide';
 import ImpactTitle from '../../ImpactTitle.vue';

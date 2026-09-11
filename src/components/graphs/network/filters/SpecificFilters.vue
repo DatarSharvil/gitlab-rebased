@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import MS from 'vue-multiselect';
-import type { RunCapabilities } from '../../../../shared/capabilities';
-import type { Epic, Issue, MergeRequest } from '../../../../shared/GitLabNetworkSchema';
+import type { RunCapabilities } from '~/shared/capabilities';
+import type { Epic, Issue, MergeRequest } from '~/shared/GitLabNetworkSchema';
 import 'vue-multiselect/dist/vue-multiselect.css';
 
 interface Props {

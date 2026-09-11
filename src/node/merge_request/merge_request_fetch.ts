@@ -1,6 +1,6 @@
 import { gql } from 'graphql-request';
 import { z } from 'zod';
-import type { RunCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '~/shared/capabilities';
 import type { Connection } from '../client';
 import type { MergeRequestVariant } from './merge_request_variants';
 

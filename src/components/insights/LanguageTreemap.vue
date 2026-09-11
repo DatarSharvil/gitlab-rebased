@@ -6,7 +6,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import type { RunCapabilities } from '../../shared/capabilities';
+import type { RunCapabilities } from '~/shared/capabilities';
 import { type LanguageSource, languageTally } from '../../utils/languageTally';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { tooltipShell } from '../charts';

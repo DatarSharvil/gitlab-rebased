@@ -1,4 +1,4 @@
-import { EVERY_CAPABILITY } from '../../shared/capabilities';
+import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { buildFixtures } from '../fixtures/builders';
 import { buildWorld } from '../fixtures/world';
 

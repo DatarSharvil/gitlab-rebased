@@ -1,4 +1,5 @@
 ---
+import { readPublishedData } from '~/node/published_data';
 import Footer from '../components/Footer.astro';
 import DirectoryImpact from '../components/graphs/DirectoryImpact.vue';
 import GitLabCodeImpactTimeline from '../components/graphs/GitLabCodeImpactTimeline.vue';
@@ -7,7 +8,6 @@ import LanguageBreakDown from '../components/graphs/LanguageBreakDown.vue';
 import NavBar from '../components/NavBar.astro';
 import GitLabCIStats from '../components/stats/GitLabCIStats.vue';
 import Layout from '../layouts/Layout.astro';
-import { readPublishedData } from '../node/published_data';
 import { ciSources, codeTimelineSources, directorySources, fileTypeSources } from '../utils/codeSources';
 
 const published = await readPublishedData();
