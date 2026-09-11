@@ -1,6 +1,6 @@
 import type { Ref } from 'vue';
 import { ref, watch } from 'vue';
-import { useIsMobile } from './useIsMobile';
+import { useIsMobile } from '../components/composables/useIsMobile';
 
 /**
  * Whether a panel that would take most of a narrow screen is open: closed below the mobile

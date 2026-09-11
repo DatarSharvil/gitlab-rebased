@@ -2,14 +2,14 @@
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
-import { useDarkMode } from '../../composables/useDarkMode';
-import { useOpenOnWide } from '../../composables/useOpenOnWide';
-import ImpactTitle from '../../ImpactTitle.vue';
-import TopLevelFilters, { type UpdateFiltersEvent } from './filters/TopLevelFilters.vue';
+import { useDarkMode } from '../components/composables/useDarkMode';
+import { getFilteredData } from './filterUtils';
 import GLNG from './GitLabNetworkGraph.vue';
 import GLNGLegend from './GitLabNetworkGraphLegend.vue';
 import * as Graph from './graph';
-import { getFilteredData } from './utils/filterUtils';
+import ImpactTitle from './ImpactTitle.vue';
+import TopLevelFilters, { type UpdateFiltersEvent } from './TopLevelFilters.vue';
+import { useOpenOnWide } from './useOpenOnWide';
 
 interface Props {
   epics: Epic[];

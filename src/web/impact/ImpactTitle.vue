@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { useDarkMode } from './composables/useDarkMode';
-import { useIsMobile } from './composables/useIsMobile';
+import { useDarkMode } from '../components/composables/useDarkMode';
+import { useIsMobile } from '../components/composables/useIsMobile';
 
 const isVisible = ref(true);
 const isMobile = useIsMobile();

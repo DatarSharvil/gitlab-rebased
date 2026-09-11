@@ -1,4 +1,4 @@
-import type { GraphData } from '../graph';
+import type { GraphData } from './graph';
 
 export const NODE_COUNT_LIMIT = 2500;
 

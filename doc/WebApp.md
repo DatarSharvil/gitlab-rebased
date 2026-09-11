@@ -22,12 +22,10 @@ src/web/
 │   ├── composables/     # Page-wide state: the dark-mode and mobile-breakpoint sources
 │   ├── countup/         # Counter
 │   ├── graphs/          # Data visualization components
-│   │   └── network/     # The network graph under "Impact"
-│   │       ├── filters/ # Its filter controls
-│   │       └── utils/   # What those controls filter with
 │   ├── insights/        # Heatmaps, gauges and the other derived-figure islands
 │   ├── rebased/         # The year-in-review story
 │   └── stats/           # Statistical display components
+├── impact/              # The impact page's islands and the figures only it reads
 ├── projections/         # What each page publishes: the published data cut down to a reading
 ├── figures/             # The figures more than one page reads, computed over a projection
 ├── utils/               # What one page's islands compute with, until each moves beside its island
@@ -41,6 +39,11 @@ src/web/
     ├── fonts/           # The TrueType subset the OG image is drawn with
     └── icons/           # SVGs imported by components
 ```
+
+A page's islands and the figures only it reads sit in a directory named for the page, beside
+`pages/` rather than under it: Astro routes a TypeScript file in `pages/` as an endpoint. Only
+`impact/` has one so far; the pages still to get one keep their islands under `components/` and
+their figures in `utils/`.
 
 Astro's other two directory conventions are inverted, and neither directory is under `src/web/`:
 the build writes to `public/` at the repository root, because GitLab Pages publishes whatever the
@@ -61,12 +64,12 @@ the build writes to `public/` at the repository root, because GitLab Pages publi
 
 - You can find a lot of the graphs in the `src/web/components/graphs` directory
 - You can find a lot of the stats in the `src/web/components/stats` directory
-- The network graph under the "Impact" section is in `src/web/components/graphs/network`
+- The network graph the "Impact" page renders is in `src/web/impact`
 
 ### Title Components
 
 - `RebasedTitle.astro`: Main title component
-- `ImpactTitle.astro`/`.vue`: Impact section headers
+- `ImpactTitle.vue`: Impact page header, in `src/web/impact`
 - `NavbarTitle.astro`: Navigation bar title
 - `UserTitle.vue`: User section headers
 

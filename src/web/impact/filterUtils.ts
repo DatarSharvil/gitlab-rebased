@@ -1,5 +1,5 @@
 import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
-import * as Graph from '../graph';
+import * as Graph from './graph';
 
 interface FilterState {
   selectedMrTypes: string[];

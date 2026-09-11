@@ -4,11 +4,11 @@ import MS from 'vue-multiselect';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
 import 'vue-multiselect/dist/vue-multiselect.css';
-import * as Graph from '../graph';
-import UserPrompt from '../UserPrompt.vue';
-import { getFilteredData } from '../utils/filterUtils';
-import { validateNodeCount } from '../utils/nodeCount';
+import { getFilteredData } from './filterUtils';
+import * as Graph from './graph';
+import { validateNodeCount } from './nodeCount';
 import SpecificFilters from './SpecificFilters.vue';
+import UserPrompt from './UserPrompt.vue';
 
 interface Props {
   epics: Epic[];
