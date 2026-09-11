@@ -374,16 +374,10 @@ describe('privateIssueSchema', () => {
     expect(privateIssueSchema.safeParse({ ...aRedactedIssue(), milestone: PRIVATE_MILESTONE }).success).toBe(true);
   });
 
+  // The field is declared on both schemas, so the pair's own difference says nothing about it and
+  // `published_data.test.ts` does not reach it. What is narrowed here is the value, not the key.
   it('rejects a milestone that is not the bucket', () => {
     const result = privateIssueSchema.safeParse({ ...aRedactedIssue(), milestone: '17.6' });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects comment counts itemised by author', () => {
-    const result = privateIssueSchema.safeParse({
-      ...aRedactedIssue(),
-      commentCounts: [{ author: 'a-colleague', numberOfComments: 3 }],
-    });
     expect(result.success).toBe(false);
   });
 });

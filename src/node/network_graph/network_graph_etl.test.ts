@@ -50,56 +50,6 @@ describe('private network graph nodes', () => {
     expect(privateNetWorkGraphMRSchema.safeParse(aPrivateMRNode()).success).toBe(true);
   });
 
-  it('reject an issue node carrying a title, URL, project path, username or linked issue ids', () => {
-    for (const content of [
-      { title: 'A confidential issue title' },
-      { webUrl: 'https://gitlab.example.com/closed-group/closed-project/-/issues/1' },
-      { projectFullPath: 'closed-group/closed-project' },
-      { authorUsername: 'a-colleague' },
-      { assigneeUsernames: ['a-colleague'] },
-      { projectName: 'Closed Project' },
-      { projectGroupFullPath: 'closed-group' },
-      { projectGroupId: 'gid://gitlab/Group/1' },
-      { iid: '1' },
-      { linkedIssueIds: ['gid://gitlab/Issue/101'] },
-      { linkedIssueIds: [] },
-    ]) {
-      const result = privateNetworkGraphIssueSchema.safeParse({ ...aPrivateIssueNode(), ...content });
-      expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
-    }
-  });
-
-  it('reject an epic node carrying a title, URL, group path or username', () => {
-    for (const content of [
-      { title: 'A confidential epic title' },
-      { webUrl: 'https://gitlab.example.com/groups/closed-group/-/epics/1' },
-      { groupFullPath: 'closed-group' },
-      { authorUsername: 'a-colleague' },
-      { participantUsernames: ['a-colleague'] },
-      { groupId: 'gid://gitlab/Group/1' },
-      { iid: '1' },
-    ]) {
-      const result = privateNetworkGraphEpicSchema.safeParse({ ...aPrivateEpicNode(), ...content });
-      expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
-    }
-  });
-
-  it('reject a merge request node carrying a title, URL, project path or username', () => {
-    for (const content of [
-      { title: 'A restricted merge request title' },
-      { webUrl: 'https://gitlab.example.com/closed-group/closed-project/-/merge_requests/1' },
-      { projectFullPath: 'closed-group/closed-project' },
-      { authorUsername: 'a-colleague' },
-      { reviewerUsernames: ['a-colleague'] },
-      { projectName: 'Closed Project' },
-      { projectGroupFullPath: 'closed-group' },
-      { projectGroupId: 'gid://gitlab/Group/1' },
-    ]) {
-      const result = privateNetWorkGraphMRSchema.safeParse({ ...aPrivateMRNode(), ...content });
-      expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
-    }
-  });
-
   it('do not become writable again by declaring the key on the shared block', () => {
     // A declaration alone emits nothing, so the only mutation that means anything writes the
     // value too - which is what the union has to refuse.

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
+import type { Bucketing } from '../buckets';
 import { responseStatus } from '../client';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { MERGE_REQUEST } from '../privacy';
@@ -98,6 +99,14 @@ export const mergeRequestsSchema = z
     privateMergeRequests: z.array(privateMergeRequestSchema),
   })
   .strict();
+
+/** What both buckets carry. */
+const sharedFields = (mr: MergeRequest) => ({
+  createdAt: mr.createdAt,
+  mergedAt: mr.mergedAt,
+  mrId: mr.id,
+  projectId: mr.project.id,
+});
 
 export class MergeRequestETLProcessor extends ETLProcessor<
   { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },
@@ -343,71 +352,71 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     );
   }
 
+  /**
+   * How a merge request buckets. The labels and the milestone come from a second query answered
+   * per run, and the type from the variant this processor is, so this is built here rather than
+   * declared once at module scope.
+   */
+  #bucketing(
+    additionalInfo: Map<string, AdditionalMRInfo>,
+  ): Bucketing<MergeRequest, z.infer<typeof publicMergeRequestSchema>, z.infer<typeof privateMergeRequestSchema>> {
+    const infoFor = (mr: MergeRequest) => additionalInfo.get(`${mr.project.fullPath}:${mr.iid}`);
+
+    return {
+      kind: MERGE_REQUEST,
+      // A merge request carries no confidentiality flag of its own, so it contributes a flat `false`.
+      facts: (mr) => ({
+        confidential: false,
+        projectPath: mr.project.fullPath,
+        groupRef: mr.project.group?.fullPath,
+      }),
+      subject: (mr) => `MR ${mr.project.fullPath}!${mr.iid}`,
+      publish: (mr) => {
+        if (mr.project.visibility !== 'public') return null;
+        const stats = getMergeRequestStatistics(mr);
+        const info = infoFor(mr);
+
+        return {
+          ...sharedFields(mr),
+          ...stats.aggregate,
+          ...stats.itemised,
+          private: false,
+          projectVisibility: mr.project.visibility,
+          iid: mr.iid,
+          mrType: this.#variant.mrType,
+          projectGroupFullPath: mr.project.group?.fullPath,
+          authorUsername: mr.author.username,
+          diffStats: mr.diffStats,
+          projectName: mr.project.name,
+          projectFullPath: mr.project.fullPath,
+          title: mr.title,
+          webUrl: mr.webUrl,
+          reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
+          labels: info?.labels.nodes.map((label) => label.title),
+          milestone: info?.milestone?.title,
+        };
+      },
+      redact: (mr) => ({
+        ...sharedFields(mr),
+        ...getMergeRequestStatistics(mr).aggregate,
+        private: true,
+        milestone: infoFor(mr)?.milestone ? PRIVATE_MILESTONE : null,
+      }),
+    };
+  }
+
   protected async transform(data: {
     mergeRequests: MergeRequest[];
     additionalInfo: Map<string, AdditionalMRInfo>;
   }): Promise<z.infer<typeof mergeRequestsSchema>> {
-    const combinedMergeRequests = data.mergeRequests;
-
-    const publicMergeRequests: z.infer<typeof publicMergeRequestSchema>[] = [];
-    const privateMergeRequests: z.infer<typeof privateMergeRequestSchema>[] = [];
-
-    for (const mr of combinedMergeRequests) {
-      const mrStats = getMergeRequestStatistics(mr);
-      const { isPrivate, reason } = await this.verdict(MERGE_REQUEST, {
-        confidential: false,
-        projectPath: mr.project.fullPath,
-        groupRef: mr.project.group?.fullPath,
-      });
-      const sharedProperties = {
-        createdAt: mr.createdAt,
-        mergedAt: mr.mergedAt,
-        mrId: mr.id,
-        projectId: mr.project.id,
-      };
-
-      const additionalMRInfo = data.additionalInfo.get(`${mr.project.fullPath}:${mr.iid}`);
-
-      // The verdict already fails closed; the redundant test narrows visibility to the literal the
-      // public schema declares, so a disagreement redacts rather than ending the run.
-      if (isPrivate || mr.project.visibility !== 'public') {
-        this.logger.safe(
-          `Marking MR ${mr.project.fullPath}!${mr.iid} as private: ${isPrivate ? reason : 'raw visibility facts'}`,
-        );
-        privateMergeRequests.push({
-          ...sharedProperties,
-          ...mrStats.aggregate,
-          private: true,
-          milestone: additionalMRInfo?.milestone ? PRIVATE_MILESTONE : null,
-        } satisfies z.infer<typeof privateMergeRequestSchema>);
-        continue;
-      }
-
-      publicMergeRequests.push({
-        ...sharedProperties,
-        ...mrStats.aggregate,
-        ...mrStats.itemised,
-        private: isPrivate,
-        projectVisibility: mr.project.visibility,
-        iid: mr.iid,
-        mrType: this.#variant.mrType,
-        projectGroupFullPath: mr.project.group?.fullPath,
-        projectId: mr.project.id,
-        authorUsername: mr.author.username,
-        diffStats: mr.diffStats,
-        projectName: mr.project.name,
-        projectFullPath: mr.project.fullPath,
-        title: mr.title,
-        webUrl: mr.webUrl,
-        reviewerUsernames: mr.reviewers.nodes.map((reviewer) => reviewer.username),
-        labels: additionalMRInfo?.labels.nodes.map((label) => label.title),
-        milestone: additionalMRInfo?.milestone?.title,
-      });
-    }
+    const { publicBucket, privateBucket } = await this.buckets(
+      data.mergeRequests,
+      this.#bucketing(data.additionalInfo),
+    );
 
     return {
-      publicMergeRequests: publicMergeRequests,
-      privateMergeRequests: privateMergeRequests,
+      publicMergeRequests: publicBucket,
+      privateMergeRequests: privateBucket,
     };
   }
 }

@@ -132,9 +132,13 @@ Concretely, when adding or changing a processor:
 
 - Take the computed `isPrivate` verdict from `src/node/privacy.ts`, which owns the check
   order. A raw `visibility` field may narrow that answer
-  afterwards, as the issue, epic and merge request processors all do, but it may never stand in
+  afterwards, as every processor does, but it may never stand in
   for it. `src/node/source_rules.test.ts` counts every site that reads one, so a new read fails
   the suite until it is ruled on.
+- Say how the kind buckets — its facts, its public record, its redacted one — and hand that to
+  `bucket()` in `src/node/buckets.ts`, which runs the two tests in the one order and returns the
+  redaction log for the caller to report. A processor that buckets by hand states that order a
+  second time.
 - A record's linked objects — epics, blocking issues, ancestors — need their own verdict.
   Inheriting the parent's is not sufficient.
 - Fail closed. If visibility cannot be determined, treat the record as private.

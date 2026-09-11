@@ -24,9 +24,14 @@ may not.
 between the API and its value. Public schemas assert over raw facts.
 
 **Verdict** — a computed privacy classification: the `isPrivate` returned by
-`classify` in `src/node/privacy.ts`, which owns the check order for all three
+`classify` in `src/node/privacy.ts`, which owns the check order for all four
 record kinds. A verdict is derived, so it is the kind of thing that can be derived
 differently. It is never the only thing a public schema asserts.
+
+**Bucketing** — how one record kind reaches its buckets: the facts its verdict
+reads, the public record it publishes or withholds on its own raw facts, and the
+redacted one. `bucket()` in `src/node/buckets.ts` takes one and returns the public
+bucket, the private bucket and the redaction log; every record kind goes through it.
 
 **Private aggregate** — a scalar derived from work the user can see but must not
 publish: a count, a duration, a total. Private aggregates are a feature, not a

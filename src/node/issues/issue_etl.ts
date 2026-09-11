@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
+import type { Bucketing } from '../buckets';
 import type { RunCapabilities } from '../capabilities/capabilities_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { loggableRef } from '../logger';
@@ -83,6 +84,69 @@ export const issuesSchema = z
 
 export type IssueWithType = Issue & {
   issueType: 'Authored' | 'Assigned';
+};
+
+/** One issue with the types it was reached by merged, which is what reaches the buckets. */
+type UniqueIssue = Issue & { issueTypes: ('Authored' | 'Assigned')[] };
+
+/** What both buckets carry. The aggregate is a parameter so each bucket counts the notes once. */
+const sharedFields = (issue: UniqueIssue, aggregate: z.infer<typeof issueAggregateStatisticsSchema>) => ({
+  issueTypes: issue.issueTypes,
+  projectId: issue.project?.id ?? `gid://gitlab/Project/${issue.projectId}`,
+  createdAt: issue.createdAt,
+  closedAt: issue.closedAt,
+  // An instance that cannot answer for a field says nothing about the issue, so these read
+  // the same as a genuine absence. `run_capabilities.json` carries the difference.
+  weight: issue.weight ?? null,
+  state: issue.state,
+  hasBlockingIssues: (issue.blockedByIssues?.nodes.length ?? 0) > 0,
+  hasEpic: !!issue.epic,
+  ...aggregate,
+});
+
+const ISSUES: Bucketing<UniqueIssue, z.infer<typeof publicIssueSchema>, z.infer<typeof privateIssueSchema>> = {
+  kind: ISSUE,
+  facts: (issue) => ({
+    confidential: issue.confidential,
+    projectPath: issue.project?.fullPath,
+    groupRef: issue.project?.group?.fullPath,
+  }),
+  subject: (issue) => `issue ${loggableRef(issue.project?.fullPath)} ${issue.id}`,
+  publish: (issue) => {
+    const project = issue.project;
+    const group = project?.group;
+    // The verdict `bucket()` already took fails closed on a missing project, so `!project` is not
+    // what catches one: it is what lets the fields below read a project at all.
+    if (!project || issue.confidential || project.visibility !== 'public' || (group && group.visibility !== 'public')) {
+      return null;
+    }
+    const stats = getIssueStatistics(issue);
+
+    return {
+      ...sharedFields(issue, stats.aggregate),
+      ...stats.itemised,
+      private: false,
+      milestone: issue.milestone?.title ?? null,
+      confidential: issue.confidential,
+      iid: issue.iid,
+      projectGroupFullPath: group?.fullPath,
+      epicId: issue.epic?.id,
+      id: issue.id,
+      title: issue.title,
+      webUrl: issue.webUrl,
+      projectName: project.name,
+      projectFullPath: project.fullPath,
+      authorUsername: issue.author?.username ?? 'unknown',
+      assigneeUsernames: issue.assignees?.nodes.map((assignee) => assignee.username) ?? [],
+      labels: issue.labels.nodes.map((label) => label.title),
+    };
+  },
+  redact: (issue) => ({
+    ...sharedFields(issue, getIssueStatistics(issue).aggregate),
+    private: true,
+    issueId: issue.id,
+    milestone: issue.milestone ? PRIVATE_MILESTONE : null,
+  }),
 };
 
 export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typeof issuesSchema>> {
@@ -188,7 +252,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   }
 
   #uniqueIssuesWithTypes(issues: IssueWithType[]) {
-    const uniqueIssues = new Map<string, Issue & { issueTypes: ('Authored' | 'Assigned')[] }>();
+    const uniqueIssues = new Map<string, UniqueIssue>();
 
     for (const issue of issues) {
       const existingIssue = uniqueIssues.get(issue.id);
@@ -203,79 +267,11 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   }
 
   protected async transform(data: IssueWithType[]): Promise<z.infer<typeof issuesSchema>> {
-    const publicIssues: z.infer<typeof publicIssueSchema>[] = [];
-    const privateIssues: z.infer<typeof privateIssueSchema>[] = [];
-
-    const uniqueIssuesWithTypes = this.#uniqueIssuesWithTypes(data);
-
-    for (const issue of uniqueIssuesWithTypes) {
-      const project = issue.project;
-      const { isPrivate, reason } = await this.verdict(ISSUE, {
-        confidential: issue.confidential,
-        projectPath: project?.fullPath,
-        groupRef: project?.group?.fullPath,
-      });
-      const issueStats = getIssueStatistics(issue);
-
-      const sharedProperties = {
-        issueTypes: issue.issueTypes,
-        projectId: project?.id ?? `gid://gitlab/Project/${issue.projectId}`,
-        createdAt: issue.createdAt,
-        closedAt: issue.closedAt,
-        // An instance that cannot answer for a field says nothing about the issue, so these read
-        // the same as a genuine absence. `run_capabilities.json` carries the difference.
-        weight: issue.weight ?? null,
-        state: issue.state,
-        hasBlockingIssues: (issue.blockedByIssues?.nodes.length ?? 0) > 0,
-        hasEpic: !!issue.epic,
-        ...issueStats.aggregate,
-      };
-
-      const redact = () =>
-        privateIssues.push({
-          ...sharedProperties,
-          private: true,
-          issueId: issue.id,
-          milestone: issue.milestone ? PRIVATE_MILESTONE : null,
-        } satisfies z.infer<typeof privateIssueSchema>);
-
-      // The verdict already fails closed on a missing project; the redundant test narrows it below.
-      if (isPrivate || !project) {
-        this.logger.safe(`Marking issue ${loggableRef(project?.fullPath)} ${issue.id} as private: ${reason}`);
-        redact();
-        continue;
-      }
-
-      const group = project.group;
-      if (issue.confidential || project.visibility !== 'public' || (group && group.visibility !== 'public')) {
-        this.logger.safe(`Marking issue ${project.fullPath} ${issue.id} as private: raw visibility facts`);
-        redact();
-        continue;
-      }
-
-      publicIssues.push({
-        ...sharedProperties,
-        ...issueStats.itemised,
-        private: isPrivate,
-        milestone: issue.milestone?.title ?? null,
-        confidential: issue.confidential,
-        iid: issue.iid,
-        projectGroupFullPath: group?.fullPath,
-        epicId: issue.epic?.id,
-        id: issue.id,
-        title: issue.title,
-        webUrl: issue.webUrl,
-        projectName: project.name,
-        projectFullPath: project.fullPath,
-        authorUsername: issue.author?.username ?? 'unknown',
-        assigneeUsernames: issue.assignees?.nodes.map((assignee) => assignee.username) ?? [],
-        labels: issue.labels.nodes.map((label) => label.title),
-      });
-    }
+    const { publicBucket, privateBucket } = await this.buckets(this.#uniqueIssuesWithTypes(data), ISSUES);
 
     return {
-      publicIssues,
-      privateIssues,
+      publicIssues: publicBucket,
+      privateIssues: privateBucket,
     };
   }
 }

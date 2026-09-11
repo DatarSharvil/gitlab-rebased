@@ -15,7 +15,7 @@ import { type mergeRequestsSchema, publicMergeRequestSchema } from '../merge_req
 import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { handleProjectGid } from '../projects/project_info';
 import {
-  bucketNetworkGraph,
+  bucketGraph,
   type EpicRecord,
   type GraphRecords,
   type IssueRecord,
@@ -112,10 +112,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   }
 
   protected async transform(records: GraphRecords): Promise<z.infer<typeof gitLabNetworkSchema>> {
-    const { graph, redacted } = await bucketNetworkGraph(records, (kind, facts) => this.verdict(kind, facts));
-    for (const { subject, reason } of redacted) {
-      this.logger.safe(`Marking ${subject} as private: ${reason}`);
-    }
+    const { graph, redactions } = await bucketGraph(records, (kind, facts) => this.verdict(kind, facts));
+    this.report(redactions);
+
     return graph;
   }
 

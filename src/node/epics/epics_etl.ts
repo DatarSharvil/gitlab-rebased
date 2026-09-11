@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '../../shared/capabilities';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
+import type { Bucketing } from '../buckets';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { groupsSchema } from '../groups/group_etl';
 import { EPIC } from '../privacy';
@@ -113,6 +114,45 @@ export type EpicWithType = Epic & {
   epicType: 'Authored' | 'Assigned';
 };
 
+/** One epic with the types it was reached by merged, which is what reaches the buckets. */
+type UniqueEpic = Epic & { epicTypes: ('Authored' | 'Assigned')[] };
+
+/** What both buckets carry. The aggregate is a parameter so each bucket counts the notes once. */
+const sharedFields = (epic: UniqueEpic, aggregate: z.infer<typeof epicAggregateStatisticsSchema>) => ({
+  epicTypes: epic.epicTypes,
+  id: epic.id,
+  groupId: epic.group.id,
+  createdAt: epic.createdAt,
+  closedAt: epic.closedAt,
+  state: epic.state,
+  ...aggregate,
+});
+
+const EPICS: Bucketing<UniqueEpic, z.infer<typeof publicEpicSchema>, z.infer<typeof privateEpicSchema>> = {
+  kind: EPIC,
+  facts: (epic) => ({ confidential: epic.confidential, groupRef: epic.group.id }),
+  subject: (epic) => `epic ${epic.id}`,
+  publish: (epic) => {
+    if (epic.confidential || epic.group.visibility !== 'public') return null;
+    const stats = getEpicStatistics(epic);
+
+    return {
+      ...sharedFields(epic, stats.aggregate),
+      ...stats.itemised,
+      private: false,
+      confidential: epic.confidential,
+      ancestors: epic.ancestors.nodes.map((ancestor) => ({ id: ancestor.id })),
+      title: epic.title,
+      webUrl: epic.webUrl,
+      groupFullPath: epic.group.fullPath,
+      authorUsername: epic.author.username,
+      participantUsernames: epic.participants.nodes.map((participant) => participant.username),
+      labels: epic.labels?.nodes.map((label) => label.title) ?? [],
+    };
+  },
+  redact: (epic) => ({ ...sharedFields(epic, getEpicStatistics(epic).aggregate), private: true }),
+};
+
 export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeof epicsSchema>> {
   readonly #capabilities: RunCapabilities;
 
@@ -171,7 +211,7 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
   }
 
   #uniqueEpicsWithTypes(epics: EpicWithType[]) {
-    const uniqueEpics = new Map<string, Epic & { epicTypes: ('Authored' | 'Assigned')[] }>();
+    const uniqueEpics = new Map<string, UniqueEpic>();
 
     for (const epic of epics) {
       const existingEpic = uniqueEpics.get(epic.id);
@@ -186,12 +226,9 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
   }
 
   protected async transform(data: EpicWithType[]): Promise<z.infer<typeof epicsSchema>> {
-    const publicEpics: z.infer<typeof publicEpicSchema>[] = [];
-    const privateEpics: z.infer<typeof privateEpicSchema>[] = [];
+    const withinTheYear: UniqueEpic[] = [];
 
-    const uniqueEpicsWithTypes = this.#uniqueEpicsWithTypes(data);
-
-    for (const epic of uniqueEpicsWithTypes) {
+    for (const epic of this.#uniqueEpicsWithTypes(data)) {
       if (
         new Date(epic.createdAt).getFullYear() < this.config.year ||
         (epic.updatedAt && new Date(epic.updatedAt).getFullYear() < this.config.year)
@@ -199,60 +236,14 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
         this.logger.info(`Skipping epic ${epic.id} as it was created or updated outside of the configured year`);
         continue;
       }
-      const { isPrivate, reason } = await this.verdict(EPIC, {
-        confidential: epic.confidential,
-        groupRef: epic.group.id,
-      });
-      const epicStats = getEpicStatistics(epic);
-
-      const sharedProperties = {
-        epicTypes: epic.epicTypes,
-        id: epic.id,
-        groupId: epic.group.id,
-        createdAt: epic.createdAt,
-        closedAt: epic.closedAt,
-        state: epic.state,
-        ...epicStats.aggregate,
-      };
-
-      const redact = () =>
-        privateEpics.push({
-          ...sharedProperties,
-          private: true,
-        } satisfies z.infer<typeof privateEpicSchema>);
-
-      if (isPrivate) {
-        this.logger.safe(`Marking epic ${epic.id} as private: ${reason}`);
-        redact();
-        continue;
-      }
-
-      if (epic.confidential || epic.group.visibility !== 'public') {
-        this.logger.safe(`Marking epic ${epic.id} as private: raw visibility facts`);
-        redact();
-        continue;
-      }
-
-      publicEpics.push({
-        ...sharedProperties,
-        ...epicStats.itemised,
-        private: isPrivate,
-        confidential: epic.confidential,
-        ancestors: epic.ancestors.nodes.map((ancestor) => ({ id: ancestor.id })),
-        id: epic.id,
-        title: epic.title,
-        webUrl: epic.webUrl,
-        groupId: epic.group.id,
-        groupFullPath: epic.group.fullPath,
-        authorUsername: epic.author.username,
-        participantUsernames: epic.participants.nodes.map((participant) => participant.username),
-        labels: epic.labels?.nodes.map((label) => label.title) ?? [],
-      });
+      withinTheYear.push(epic);
     }
 
+    const { publicBucket, privateBucket } = await this.buckets(withinTheYear, EPICS);
+
     return {
-      publicEpics,
-      privateEpics,
+      publicEpics: publicBucket,
+      privateEpics: privateBucket,
     };
   }
 
