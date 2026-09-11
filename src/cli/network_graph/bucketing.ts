@@ -11,8 +11,8 @@ import type {
   publicNetworkGraphIssueSchema,
   publicNetworkGraphMRSchema,
 } from '~/shared/networkGraphSchema';
-import { type Bucketing, bucket, type Redaction } from '../buckets';
-import { type Classifier, EPIC, ISSUE, MERGE_REQUEST } from '../privacy';
+import { type Bucketing, bucket, type Redaction } from '../publishability/buckets';
+import { type Classifier, EPIC, ISSUE, MERGE_REQUEST } from '../publishability/privacy';
 
 // A record is what the graph holds while it is still fetching, not the node it publishes: it
 // carries the facts the classification and the follow-up queries need. The raw fact appears on

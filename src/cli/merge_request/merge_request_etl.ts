@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
-import type { Bucketing } from '../buckets';
 import { responseStatus } from '../client';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
-import { MERGE_REQUEST } from '../privacy';
-import { PRIVATE_MILESTONE } from '../redaction';
+import type { Bucketing } from '../publishability/buckets';
+import { MERGE_REQUEST } from '../publishability/privacy';
+import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import type {
   AdditionalMRInfo,
   AdditionalMRInfoResponse,
