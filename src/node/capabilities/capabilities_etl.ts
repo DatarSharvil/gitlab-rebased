@@ -5,14 +5,6 @@ import { ApiRequestError } from '../request_failure';
 import { tokenIsGranular } from '../token';
 import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
 
-export {
-  CAPABILITY_LABELS,
-  EVERY_CAPABILITY,
-  NO_CAPABILITY,
-  type RunCapabilities,
-  runCapabilitiesSchema,
-} from '../../shared/capabilities';
-
 interface ProbedField {
   document: string;
   typeName: string;

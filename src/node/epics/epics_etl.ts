@@ -276,18 +276,11 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
 
   async #fetchEpicNotes(epic: Epic, groupPath: string): Promise<EpicNote[]> {
     this.logger.info(`Fetching epic notes for ${epic.group.id} / ${epic.id}`);
-    const allNotes: EpicNote[] = [];
 
-    const notes = this.client.walkConnection<EpicNotesResponse, EpicNote>(
+    return this.client.drainConnection<EpicNotesResponse, EpicNote>(
       epicNotesQuery,
       { fullPath: groupPath, iid: epic.iid },
       (response) => this.reachable(response.group?.epic)?.notes,
     );
-
-    for await (const note of notes) {
-      allNotes.push(note);
-    }
-
-    return allNotes;
   }
 }

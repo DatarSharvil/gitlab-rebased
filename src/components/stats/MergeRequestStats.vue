@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { mean, median, reviewDurationsInHours } from '../../utils/mergeRequestDurations';
 import {
   byProject,
   type FilterType,
@@ -12,7 +13,6 @@ import {
   privateSummary as summarisePrivate,
 } from '../../utils/mergeRequestStats';
 import { itemised, type MergeRequestBuckets, population } from '../../utils/population';
-import { calculateReviewTimeStats } from '../../utils/reviewTimeStats';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import { useIsMobile } from '../composables/useIsMobile';
 import CountUp from '../countup/countup.vue';
@@ -73,9 +73,12 @@ const mergeRequests = computed(() =>
 // picking a month does not depend on the order the reader touched the two controls in.
 const options = computed(() => filterOptions(population(currentStats.value), filterType.value));
 
+// Kept out of `stats` so that the metric buttons, which only `stats` reads, do not re-sort the list.
+const reviewDurations = computed(() => reviewDurationsInHours(mergeRequests.value));
+
 const stats = computed(() => ({
   ...mergeRequestTotals(mergeRequests.value),
-  reviewTime: calculateReviewTimeStats(mergeRequests.value, timeMetric.value),
+  reviewTime: timeMetric.value === 'median' ? median(reviewDurations.value) : mean(reviewDurations.value),
 }));
 
 const projectMergeRequests = computed(() => byProject(mergeRequests.value));

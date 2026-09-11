@@ -19,6 +19,19 @@ export const mergeRequestDurationsInHours = (mergeRequests: MergeRequestDuration
   return durations.sort((a, b) => a - b);
 };
 
+/** The one field a review time is read off. A private record carries it: a duration is an aggregate. */
+export interface ReviewedMergeRequest {
+  reviewDurationSeconds: number;
+}
+
+/**
+ * The duration the CLI already measured, in the units and the order `mean` and `median` read.
+ * Mapped rather than sorted in place, so the records a panel is listing keep the order it listed
+ * them in.
+ */
+export const reviewDurationsInHours = (mergeRequests: ReviewedMergeRequest[]): number[] =>
+  mergeRequests.map((mr) => mr.reviewDurationSeconds / 3600).sort((a, b) => a - b);
+
 export const mean = (sorted: number[]): number =>
   sorted.length === 0 ? 0 : sorted.reduce((total, value) => total + value, 0) / sorted.length;
 

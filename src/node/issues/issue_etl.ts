@@ -1,7 +1,7 @@
 import { z } from 'zod';
+import type { RunCapabilities } from '../../shared/capabilities';
 import { httpUrlSchema } from '../../shared/httpUrlSchema';
 import type { Bucketing } from '../buckets';
-import type { RunCapabilities } from '../capabilities/capabilities_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { loggableRef } from '../logger';
 import { ISSUE } from '../privacy';
@@ -236,19 +236,12 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 
   async #fetchIssueNotes(issue: Issue): Promise<IssueNote[]> {
     this.logger.info(`Fetching notes for issue ${issue.id}`);
-    const allNotes: IssueNote[] = [];
 
-    const notes = this.client.walkConnection<IssueNotesResponse, IssueNote>(
+    return this.client.drainConnection<IssueNotesResponse, IssueNote>(
       issueNotesQuery,
       { id: issue.id },
       (response) => this.reachable(response.issue)?.notes,
     );
-
-    for await (const note of notes) {
-      allNotes.push(note);
-    }
-
-    return allNotes;
   }
 
   #uniqueIssuesWithTypes(issues: IssueWithType[]) {

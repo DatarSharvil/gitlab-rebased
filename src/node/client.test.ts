@@ -88,6 +88,8 @@ const page = (ids: number[], hasNextPage: boolean, endCursor: string | null = 'c
 
 const range = (from: number, count: number) => Array.from({ length: count }, (_, index) => from + index);
 
+// `drainConnection` is this, and the cases below could go through it — but the walk has five
+// callers of its own, and a generator is only tested by driving it.
 const collect = async <T>(walk: AsyncGenerator<T>): Promise<T[]> => {
   const collected: T[] = [];
   for await (const node of walk) {
@@ -163,6 +165,31 @@ describe('walkConnection', () => {
     await expect(
       collect(client.walkConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things)),
     ).rejects.toThrow(/cannot advance/);
+  });
+});
+
+describe('drainConnection', () => {
+  it('answers with every node of every page, in one array', async () => {
+    const pages = [page([1, 2], true), page([3], false)];
+    let requests = 0;
+
+    const client = clientWith(<T>(): Promise<T> => Promise.resolve({ things: pages[requests++] } as T));
+
+    const nodes = await client.drainConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things);
+
+    expect(nodes.map((node) => node.id)).toEqual([1, 2, 3]);
+  });
+
+  it('throws what the walk refused on, rather than answering with the pages it had', async () => {
+    let requests = 0;
+    const client = clientWith(<T>(): Promise<T> => {
+      requests++;
+      return Promise.resolve((requests === 1 ? { things: page([1, 2], true) } : { things: null }) as T);
+    });
+
+    await expect(
+      client.drainConnection<{ things: Connection<Numbered> | null }, Numbered>('query {}', {}, (r) => r.things),
+    ).rejects.toThrow(/vanished on page 2/);
   });
 });
 

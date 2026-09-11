@@ -1,4 +1,5 @@
 import { gql } from 'graphql-request';
+import type { Connection } from '../client';
 
 /**
  * `Group.epics` rather than `workItems(types: [EPIC])`: a granular token has every work item
@@ -126,25 +127,13 @@ export interface EpicRef {
 
 export interface EpicWorkItemsResponse {
   group: {
-    workItems?: {
-      pageInfo: {
-        hasNextPage: boolean;
-        endCursor: string;
-      };
-      nodes: EpicRef[];
-    };
+    workItems?: Connection<EpicRef>;
   } | null;
 }
 
 export interface EpicsResponse {
   group: {
-    epics?: {
-      pageInfo: {
-        hasNextPage: boolean;
-        endCursor: string;
-      };
-      nodes: EpicRef[];
-    };
+    epics?: Connection<EpicRef>;
   } | null;
 }
 
@@ -158,13 +147,7 @@ export interface EpicNote {
 export interface EpicNotesResponse {
   group: {
     epic: {
-      notes?: {
-        pageInfo: {
-          hasNextPage: boolean;
-          endCursor: string;
-        };
-        nodes: EpicNote[];
-      } | null;
+      notes?: Connection<EpicNote> | null;
     } | null;
   } | null;
 }

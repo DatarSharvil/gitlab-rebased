@@ -10,10 +10,10 @@ import {
   topLabels,
 } from './issueEpicStats';
 import { assignedTo, milestoneItemTotals, monthlyItemTotals, mostCommented, weightItemTotals } from './issueEpicTrends';
+import { reviewDurationsInHours } from './mergeRequestDurations';
 import { byProject, filterOptions, matchingFilter, mergeRequestTotals, privateSummary } from './mergeRequestStats';
 import { largestMergeRequest, milestoneTotals, monthlyTotals } from './mergeRequestTrends';
 import { type BucketPair, itemised, population } from './population';
-import { calculateReviewTimeStats } from './reviewTimeStats';
 import {
   issueEpicStatSources,
   issueEpicTrendSources,
@@ -102,8 +102,7 @@ describe('mergeRequestStatSources', () => {
 
     expect(mergeRequestTotals(projected)).toEqual(mergeRequestTotals(whole));
     expect(privateSummary(projected)).toEqual(privateSummary(whole));
-    expect(calculateReviewTimeStats(projected, 'median')).toBe(calculateReviewTimeStats(whole, 'median'));
-    expect(calculateReviewTimeStats(projected, 'average')).toBe(calculateReviewTimeStats(whole, 'average'));
+    expect(reviewDurationsInHours(projected)).toEqual(reviewDurationsInHours(whole));
   });
 
   it('leaves the filter offering the same months and milestones, and matching the same records', () => {

@@ -1,5 +1,11 @@
 import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
+import {
+  EVERY_CAPABILITY,
+  NO_CAPABILITY,
+  type RunCapabilities,
+  runCapabilitiesSchema,
+} from '../../shared/capabilities';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
 import { mergeRequestsQuery } from '../merge_request/merge_request_fetch';
@@ -7,14 +13,7 @@ import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants'
 import { query as projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
 import { ApiRequestError } from '../request_failure';
 import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
-import {
-  CapabilityETLProcessor,
-  EVERY_CAPABILITY,
-  fieldIsAbsent,
-  NO_CAPABILITY,
-  type RunCapabilities,
-  runCapabilitiesSchema,
-} from './capabilities_etl';
+import { CapabilityETLProcessor, fieldIsAbsent } from './capabilities_etl';
 import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
 
 /**
