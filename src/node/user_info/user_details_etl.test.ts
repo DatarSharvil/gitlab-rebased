@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { collectStrings, type ETLDependencies, permissiveDependencies } from '../testing/etl_harness';
+import { collectStrings } from '../testing/collect_strings';
+import { type ETLDependencies, permissiveDependencies } from '../testing/etl_harness';
 import { UserDetailsETLProcessor, userDetailsOutputSchema } from './user_details_etl';
 import type { UserDetailsResponse } from './user_details_fetch';
 

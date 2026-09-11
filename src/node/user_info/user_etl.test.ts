@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
+import { collectStrings } from '../testing/collect_strings';
+import { permissiveDependencies } from '../testing/etl_harness';
 import { UserETLProcessor, type userInfoSchema } from './user_etl';
 import type { GitLabUserDetails } from './user_fetch';
 

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { GitLabApiClient, type GitLabTransport } from '../client';
-import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
+import { collectStrings } from '../testing/collect_strings';
+import { permissiveDependencies } from '../testing/etl_harness';
 import {
   EpicETLProcessor,
   type EpicWithType,

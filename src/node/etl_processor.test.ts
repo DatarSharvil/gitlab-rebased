@@ -3,12 +3,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { ApiRequestError, GitLabApiClient } from './client';
+import { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
 import { ETLProcessor } from './etl_processor';
 import { GroupInfoClient } from './groups/group_info_client';
 import { errorChain, Logger } from './logger';
 import { ProjectInfoClient } from './projects/project_info_client';
+import { ApiRequestError } from './request_failure';
 import { withoutRetryBackoff } from './testing/etl_harness';
 
 class SilentLogger extends Logger {

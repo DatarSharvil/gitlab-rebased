@@ -4,11 +4,13 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { EVERY_CAPABILITY, type RunCapabilities } from '../../shared/capabilities';
-import { ApiRequestError, GitLabApiClient } from '../client';
+import { GitLabApiClient } from '../client';
 import type { ETLProcessorOptions } from '../etl_processor';
 import { errorChain } from '../logger';
 import { PRIVATE_MILESTONE } from '../redaction';
-import { collectStrings, permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
+import { ApiRequestError } from '../request_failure';
+import { collectStrings } from '../testing/collect_strings';
+import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import {
   MergeRequestETLProcessor,
   type mergeRequestsSchema,

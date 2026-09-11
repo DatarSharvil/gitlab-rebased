@@ -8,7 +8,8 @@ import {
   privateNetworkGraphEpicSchema,
   privateNetworkGraphIssueSchema,
 } from '../../shared/GitLabNetworkSchema';
-import { collectStrings, permissiveDependencies } from '../testing/etl_harness';
+import { collectStrings } from '../testing/collect_strings';
+import { permissiveDependencies } from '../testing/etl_harness';
 import { gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
 
 class TestableNetworkGraphETLProcessor extends NetworkGraphETLProcessor {

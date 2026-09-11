@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { CAPABILITY_LABELS, type RunCapabilities, runCapabilitiesSchema } from '../../shared/capabilities';
-import { ApiRequestError } from '../client';
 import { ETLProcessor } from '../etl_processor';
+import { ApiRequestError } from '../request_failure';
 import { tokenIsGranular } from '../token';
 import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
 
