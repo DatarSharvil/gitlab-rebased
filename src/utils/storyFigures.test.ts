@@ -112,9 +112,10 @@ describe('the collaborator count', () => {
     expect(counted.uniqueCollaborators).toBe(3);
   });
 
-  it('leaves out the reader and the bot, who are not collaborators', () => {
+  it('leaves out the reader and everybody the person test rules out', () => {
     const counted = figures({
-      ...authored([publicMR({ reviewerUsernames: ['reader', 'gitlab-bot', 'ada'] })]),
+      ...authored([publicMR({ reviewerUsernames: ['reader', 'gitlab-bot', 'project_8_bot', 'unknown', 'ada'] })]),
+      ...reviewed([publicMR({ authorUsername: 'ghost1' })]),
     });
 
     expect(counted.uniqueCollaborators).toBe(1);

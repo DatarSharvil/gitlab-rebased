@@ -43,6 +43,10 @@ const tally = (pattern: RegExp): Record<string, number> =>
 const PUBLIC_BUCKET = /\.public(MergeRequests|Issues|Epics)\b/g;
 const PRIVATE_SPREAD = /\.\.\.[^,;)\]]*\.private(MergeRequests|Issues|Epics)\b/g;
 
+// A username that is not a person's, named as a literal or matched as a pattern. `utils/people.ts`
+// owns the answer, so it is the one file that may name one.
+const NAMES_A_NON_PERSON = /'(gitlab-bot|ghost1|unknown)'|project_\\d\+_bot/g;
+
 const declares = (source: string) => /\bconst includePrivate = ref\(/.test(source);
 const binds = (source: string) => source.includes('v-model="includePrivate"');
 // A call, with or without the type arguments a union of two families has to spell out.
@@ -73,6 +77,10 @@ describe('the web app source', () => {
     expect(componentsWhere((source) => binds(source) && !merges(source))).toEqual([]);
   });
 
+  it('leaves the person test to `people`, so no island answers it for itself', () => {
+    expect(Object.keys(tally(NAMES_A_NON_PERSON))).toEqual([join('utils', 'people.ts')]);
+  });
+
   it('read the whole web app to say so, the figure modules included and the bucket module not', () => {
     const read = sources().map((path) => relative(SRC, path));
 
@@ -91,6 +99,17 @@ describe('the web app source', () => {
     ['what replaced them', PUBLIC_BUCKET, 'const mrs = itemised(stats);', 0],
   ])('finds %s %i times', (_case, pattern, line, expected) => {
     expect([...line.matchAll(pattern)]).toHaveLength(expected);
+  });
+
+  // The four rules the islands and the story held, which is what this one has to keep finding.
+  it.each([
+    ['a bot named inline', "if (reviewer !== props.username && reviewer !== 'gitlab-bot') {", 1],
+    ['a bot and a placeholder behind two helpers', "username === 'gitlab-bot';\nusername === 'unknown';", 2],
+    ['a pattern and a ghost', String.raw`/project_\d+_bot/.test(username) || username === 'ghost1'`, 2],
+    ['a bot held as a constant', "const BOT_USERNAME = 'gitlab-bot';", 1],
+    ['a name that merely reads like one', 'const bots = await robotics.all();', 0],
+  ])('finds %s %i times', (_case, line, expected) => {
+    expect([...line.matchAll(NAMES_A_NON_PERSON)]).toHaveLength(expected);
   });
 
   it.each([

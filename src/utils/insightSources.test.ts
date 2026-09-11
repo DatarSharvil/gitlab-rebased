@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { carried, publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '../node/testing/corpus';
 import { activityDays, monthlyFigures, streakFigures, timeOfDayFigures, weekdayFigures } from './activity';
+import { topCollaborators } from './collaboratorScores';
 import { activitySources, collaborationSources, languageSources, mergeSpeedSources } from './insightSources';
 import { mergeRequestDurationsInHours } from './mergeRequestDurations';
 import { itemised, population } from './population';
@@ -76,6 +77,26 @@ describe('the itemised projections', () => {
     ]);
     expect(carried(sources.publicReviewedMergeRequests)).toEqual(['authorUsername']);
     expect(sources.username).toBe(corpus.user_info.username);
+  });
+
+  // No suite mounts the radar, so a narrowing that dropped a field one of its axes reads would
+  // leave the page compiling and the chart short of a collaborator.
+  it('leave the collaborators the radar plots unchanged', () => {
+    const sources = collaborationSources(corpus);
+    const plotted = topCollaborators(
+      sources.publicAuthoredMergeRequests,
+      sources.publicReviewedMergeRequests,
+      sources.username,
+    );
+
+    expect(plotted).toEqual(
+      topCollaborators(
+        itemised(corpus.authored_merge_requests),
+        itemised(corpus.reviewed_merge_requests),
+        corpus.user_info.username,
+      ),
+    );
+    expect(plotted).not.toHaveLength(0);
   });
 
   it('carry the diff paths of public merge requests alone', () => {

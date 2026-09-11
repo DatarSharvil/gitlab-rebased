@@ -6,6 +6,7 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
+import { type AuthoredCollaboration, topCollaborators } from '../../utils/collaboratorScores';
 import { foreground, legend, tooltipShell } from '../charts';
 import { useDarkMode } from '../composables/useDarkMode';
 
@@ -14,11 +15,7 @@ use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendCompone
 // A collaborator is content, so they are read off public merge requests: the page itemises them
 // and there is no route from here to a private one.
 const props = defineProps<{
-  publicAuthoredMergeRequests: {
-    reviewerUsernames: string[];
-    commitCounts: { author: string; numberOfCommits: number }[];
-    commentCounts: { author: string; numberOfComments: number }[];
-  }[];
+  publicAuthoredMergeRequests: AuthoredCollaboration[];
   publicReviewedMergeRequests: { authorUsername: string }[];
   username: string;
 }>();
@@ -26,72 +23,13 @@ const props = defineProps<{
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();
 
-// Calculate collaboration scores
-const collaboratorScores = computed(() => {
-  const scores = new Map<string, { reviews: number; coauthored: number; comments: number }>();
-
-  // Reviews received from others (only public MRs have reviewer info)
-  props.publicAuthoredMergeRequests.forEach((mr) => {
-    mr.reviewerUsernames.forEach((reviewer: string) => {
-      if (reviewer !== props.username && reviewer !== 'gitlab-bot') {
-        const existing = scores.get(reviewer) || { reviews: 0, coauthored: 0, comments: 0 };
-        existing.reviews++;
-        scores.set(reviewer, existing);
-      }
-    });
-  });
-
-  // Reviews given to others (only public MRs have author info)
-  props.publicReviewedMergeRequests.forEach((mr) => {
-    if (mr.authorUsername !== props.username && mr.authorUsername !== 'gitlab-bot') {
-      const existing = scores.get(mr.authorUsername) || { reviews: 0, coauthored: 0, comments: 0 };
-      existing.reviews++;
-      scores.set(mr.authorUsername, existing);
-    }
-  });
-
-  // Co-authored work (only public MRs itemise their commits by author)
-  props.publicAuthoredMergeRequests.forEach((mr) => {
-    mr.commitCounts.forEach((commit) => {
-      if (commit.author !== props.username && commit.author !== 'gitlab-bot') {
-        const existing = scores.get(commit.author) || { reviews: 0, coauthored: 0, comments: 0 };
-        existing.coauthored += commit.numberOfCommits;
-        scores.set(commit.author, existing);
-      }
-    });
-  });
-
-  // Comments exchanged (only public MRs itemise their comments by author)
-  props.publicAuthoredMergeRequests.forEach((mr) => {
-    mr.commentCounts.forEach((comment) => {
-      if (comment.author !== props.username && comment.author !== 'gitlab-bot') {
-        const existing = scores.get(comment.author) || { reviews: 0, coauthored: 0, comments: 0 };
-        existing.comments += comment.numberOfComments;
-        scores.set(comment.author, existing);
-      }
-    });
-  });
-
-  return scores;
-});
-
-// Get top collaborators
-const topCollaborators = computed(() => {
-  const entries = Array.from(collaboratorScores.value.entries())
-    .map(([name, scores]) => ({
-      name,
-      total: scores.reviews * 2 + scores.coauthored + scores.comments,
-      ...scores,
-    }))
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 5);
-
-  return entries;
-});
+const collaborators = computed(() =>
+  topCollaborators(props.publicAuthoredMergeRequests, props.publicReviewedMergeRequests, props.username),
+);
 
 // Radar chart data
 const radarOption = computed(() => {
-  if (topCollaborators.value.length === 0) {
+  if (collaborators.value.length === 0) {
     return {
       title: {
         text: 'No collaboration data yet',
@@ -102,9 +40,9 @@ const radarOption = computed(() => {
     };
   }
 
-  const maxReviews = Math.max(...topCollaborators.value.map((c) => c.reviews), 1);
-  const maxCoauthored = Math.max(...topCollaborators.value.map((c) => c.coauthored), 1);
-  const maxComments = Math.max(...topCollaborators.value.map((c) => c.comments), 1);
+  const maxReviews = Math.max(...collaborators.value.map((c) => c.reviews), 1);
+  const maxCoauthored = Math.max(...collaborators.value.map((c) => c.coauthored), 1);
+  const maxComments = Math.max(...collaborators.value.map((c) => c.comments), 1);
 
   return {
     tooltip: {
@@ -112,7 +50,7 @@ const radarOption = computed(() => {
     },
     legend: legend({
       colour: foreground('insight', isDark.value),
-      series: topCollaborators.value.map((c) => c.name),
+      series: collaborators.value.map((c) => c.username),
       fontSize: 10,
       scroll: true,
     }),
@@ -154,9 +92,9 @@ const radarOption = computed(() => {
     series: [
       {
         type: 'radar',
-        data: topCollaborators.value.map((c, i) => ({
+        data: collaborators.value.map((c, i) => ({
           value: [c.reviews, c.coauthored, c.comments],
-          name: c.name,
+          name: c.username,
           symbol: 'circle',
           symbolSize: 6,
           lineStyle: { width: 2 },
@@ -195,8 +133,8 @@ onMounted(() => {
     <!-- Collaborator list -->
     <div class="mt-4 space-y-2">
       <div
-        v-for="(collab, index) in topCollaborators.slice(0, 3)"
-        :key="collab.name"
+        v-for="(collab, index) in collaborators.slice(0, 3)"
+        :key="collab.username"
         class="flex items-center gap-3 p-2 rounded-lg bg-white dark:bg-neutral-900/50"
       >
         <div
@@ -205,7 +143,7 @@ onMounted(() => {
           {{ index + 1 }}
         </div>
         <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-neutral-900 dark:text-white truncate">@{{ collab.name }}</div>
+          <div class="text-sm font-medium text-neutral-900 dark:text-white truncate">@{{ collab.username }}</div>
           <div class="text-xs text-neutral-500 dark:text-neutral-400">
             {{ collab.reviews }} reviews · {{ collab.comments }} comments
           </div>
