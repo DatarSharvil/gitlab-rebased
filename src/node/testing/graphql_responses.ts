@@ -1,0 +1,82 @@
+import { ClientError, type GraphQLResponse } from 'graphql-request';
+
+/** What `runRequest` saw, as `ClientError` takes it: the status, the raw body, and whatever parsed. */
+export interface CapturedResponse {
+  status: number;
+  body: string;
+  data?: unknown;
+  errors?: { message: string; extensions?: Record<string, unknown> }[];
+}
+
+export const clientErrorFrom = (response: CapturedResponse): ClientError =>
+  new ClientError({ headers: new Headers(), ...response } as unknown as GraphQLResponse, {
+    query: 'query IssuesAsAuthor($username: String!) { issues(authorUsername: $username) { nodes { title } } }',
+    variables: { username: 'someone' },
+  });
+
+// Captured from https://salsa.debian.org and https://gitlab.gnome.org: the unmodified
+// issueAuthoredQuery against a Community Edition instance, HTTP 200 with three errors and no data.
+const ceValidationErrors = [
+  {
+    message: "Field 'weight' doesn't exist on type 'Issue'",
+    locations: [{ line: 26, column: 9 }],
+    path: ['query IssuesAsAuthor', 'issues', 'nodes', 'weight'],
+    extensions: { code: 'undefinedField', typeName: 'Issue', fieldName: 'weight' },
+  },
+  {
+    message: "Field 'epic' doesn't exist on type 'Issue'",
+    locations: [{ line: 39, column: 9 }],
+    path: ['query IssuesAsAuthor', 'issues', 'nodes', 'epic'],
+    extensions: { code: 'undefinedField', typeName: 'Issue', fieldName: 'epic' },
+  },
+  {
+    message: "Field 'blockedByIssues' doesn't exist on type 'Issue'",
+    locations: [{ line: 44, column: 9 }],
+    path: ['query IssuesAsAuthor', 'issues', 'nodes', 'blockedByIssues'],
+    extensions: { code: 'undefinedField', typeName: 'Issue', fieldName: 'blockedByIssues' },
+  },
+];
+
+export const ceValidationResponse: CapturedResponse = {
+  status: 200,
+  errors: ceValidationErrors,
+  body: JSON.stringify({ errors: ceValidationErrors }),
+};
+
+/**
+ * The shape GitLab returns when one field raises and its siblings resolve: HTTP 200 carrying
+ * `errors` and `data` together, the error itself with no `extensions` at all. Captured against
+ * gitlab.com; the records are stand-ins so the assertions on it have known needles.
+ */
+export const partialResolutionResponse = (title: string): CapturedResponse => {
+  const data = {
+    issues: {
+      nodes: [
+        {
+          iid: '4181',
+          title,
+          description: 'Board deck attached, please do not circulate outside the working group.',
+          confidential: true,
+        },
+      ],
+    },
+    runners: null,
+  };
+  const errors = [
+    {
+      message:
+        "The resource that you are attempting to access does not exist or you don't have permission to perform this action",
+      locations: [{ line: 13, column: 5 }],
+      path: ['runners'],
+    },
+  ];
+
+  return { status: 200, data, errors, body: JSON.stringify({ data, errors }) };
+};
+
+// A non-2xx whose body is not GraphQL JSON. `runRequest` then builds the ClientError from
+// `{ status, headers, body }` alone, so there is no `errors` array to report from.
+export const proxyFailureResponse: CapturedResponse = {
+  status: 502,
+  body: '<!DOCTYPE html>\n<html>\n<head><title>502 Bad Gateway</title></head>\n<body>502 Bad Gateway</body>\n</html>',
+};

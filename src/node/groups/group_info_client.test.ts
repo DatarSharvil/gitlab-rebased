@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiRequestError, GitLabApiClient } from '../client';
+import { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import { Logger } from '../logger';
+import { ApiRequestError } from '../request_failure';
 import { testConfig } from '../testing/etl_harness';
 import { GroupInfoClient } from './group_info_client';
 

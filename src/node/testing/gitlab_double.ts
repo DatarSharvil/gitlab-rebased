@@ -1,5 +1,6 @@
 import { analyzeDocument } from 'graphql-request';
-import { ApiRequestError, type GitLabTransport, restRoute } from '../client';
+import type { GitLabTransport } from '../client';
+import { ApiRequestError, requestLabel } from '../request_failure';
 
 /**
  * A GitLab answering for a two-project world: one the subject belongs to, and one it does not.
@@ -45,7 +46,7 @@ export interface DoubleOptions {
   unreachable?: string[];
   /** Operations whose root resolves `null` whatever it was asked for, by operation name. */
   nullRoots?: string[];
-  /** REST routes that refuse whatever they were asked for, as `restRoute()` names them. */
+  /** REST routes that refuse whatever they were asked for, as `requestLabel()` names them. */
   refusedRoutes?: string[];
 }
 
@@ -384,7 +385,7 @@ export const gitlabDouble = ({
     const segments = (pathname.split('/api/v4/')[1] ?? '').split('/').map((segment) => decodeURIComponent(segment));
     const [collection, ref, ...rest] = segments;
     // The production matcher, so a route named here is a route the client can actually build.
-    const route = restRoute(url);
+    const route = requestLabel({ rest: url });
 
     if (refusedRoutes.some((refused) => route === `REST ${refused}`) || isUnreachable(ref)) {
       return Promise.reject(REFUSED(route));

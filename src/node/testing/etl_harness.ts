@@ -85,16 +85,3 @@ export const withoutRetryBackoff = async <T>(work: () => Promise<T>): Promise<T>
     vi.useRealTimers();
   }
 };
-
-export const collectStrings = (value: unknown): string[] => {
-  if (typeof value === 'string') {
-    return [value];
-  }
-  if (Array.isArray(value)) {
-    return value.flatMap(collectStrings);
-  }
-  if (value !== null && typeof value === 'object') {
-    return Object.values(value).flatMap(collectStrings);
-  }
-  return [];
-};
