@@ -21,8 +21,20 @@ describe('fileTypeTally', () => {
     ]);
 
     expect(tally).toEqual([
-      { extension: '.ts', count: 2, additions: 15, deletions: 3, language: 'TypeScript', color: '#3178c6' },
-      { extension: '.md', count: 1, additions: 3, deletions: 0, language: 'Markdown', color: '#083fa1' },
+      { extension: '.ts', count: 2, additions: 15, deletions: 3, total: 18, additionShare: (15 / 18) * 100, language: 'TypeScript', color: '#3178c6' }, // prettier-ignore
+      { extension: '.md', count: 1, additions: 3, deletions: 0, total: 3, additionShare: 100, language: 'Markdown', color: '#083fa1' }, // prettier-ignore
+    ]);
+  });
+
+  // The share is what the breakdown prints beside each language, and an extension whose files were
+  // all moved rather than edited changes no line at all.
+  it('reports no addition share for an extension with nothing changed under it', () => {
+    const tally = fileTypeTally([
+      { fileTypeCounts: [{ extension: '.ts', count: 1 }], diffStats: [{ path: 'a.ts', additions: 0, deletions: 0 }] },
+    ]);
+
+    expect(tally).toEqual([
+      { extension: '.ts', count: 1, additions: 0, deletions: 0, total: 0, additionShare: 0, language: 'TypeScript', color: '#3178c6' }, // prettier-ignore
     ]);
   });
 

@@ -1,5 +1,6 @@
 import { extensionOf } from '../shared/fileExtension';
 import { languageOf } from './languages';
+import { percentageOf } from './percentage';
 
 /**
  * The two fields a file-type tally is counted off, and no other. Stated as what this reads rather
@@ -21,6 +22,10 @@ interface ExtensionTotals {
 export interface FileTypeTally extends ExtensionTotals {
   language: string;
   color: string;
+  /** Every line changed under this extension, which is what its readers add up and divide by. */
+  total: number;
+  /** Additions out of that total, as a percentage, and zero where nothing changed. */
+  additionShare: number;
 }
 
 /**
@@ -54,7 +59,8 @@ export const fileTypeTally = (mergeRequests: readonly FileTypeSource[]): FileTyp
   return [...stats.values()]
     .map((totals) => {
       const { name, color } = languageOf(totals.extension);
-      return { ...totals, language: name, color };
+      const total = totals.additions + totals.deletions;
+      return { ...totals, language: name, color, total, additionShare: percentageOf(totals.additions, total) };
     })
     .sort((a, b) => b.count - a.count);
 };

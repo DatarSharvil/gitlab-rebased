@@ -13,6 +13,8 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '../../shared/capabilities';
+import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from '../../utils/codeTimeline';
+import { inProject, type ProjectPathRecord, projectFilterOptions } from '../../utils/projectFilter';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import {
   asAxisRows,
@@ -35,18 +37,10 @@ const isDark = useDarkMode();
 
 // A private merge request carries the day it merged and the milestone it was on, but not the path
 // the filter above the chart is over, so the page hands over public merge requests alone.
-interface TimelineMergeRequest {
-  projectFullPath: string;
-  mergedAt?: string | null;
-  milestone?: string | null;
-  totalLinesAdded: number;
-  totalLinesDeleted: number;
-}
-
 const props = defineProps<{
-  publicAuthoredMergeRequests: TimelineMergeRequest[];
-  publicReviewedMergeRequests: TimelineMergeRequest[];
-  publicAssignedMergeRequests: TimelineMergeRequest[];
+  publicAuthoredMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
+  publicReviewedMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
+  publicAssignedMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
   capabilities: RunCapabilities;
 }>();
 
@@ -64,122 +58,14 @@ const currentMRs = computed(() => {
   return byType[selectedType.value];
 });
 
-const projectOptions = computed(() => {
-  const options = new Set<string>();
-  options.add('all');
-
-  for (const mr of currentMRs.value) {
-    options.add(mr.projectFullPath);
-  }
-
-  return Array.from(options).sort();
-});
+const projectOptions = computed(() => projectFilterOptions(currentMRs.value));
 
 const labelFor = computed(() => projectLabels(projectOptions.value));
 
-const processDailyData = (mrs: TimelineMergeRequest[]) => {
-  const filteredMRs =
-    selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
+const mergeRequests = computed(() => inProject(currentMRs.value, selectedProject.value));
 
-  const dateMap = new Map<string, { additions: number; deletions: number }>();
-
-  for (const mr of filteredMRs) {
-    const date = mr.mergedAt ? new Date(mr.mergedAt).toISOString().split('T')[0] : '';
-    if (!date) continue; // Skip empty dates
-
-    const current = dateMap.get(date) || { additions: 0, deletions: 0 };
-    dateMap.set(date, {
-      additions: current.additions + mr.totalLinesAdded,
-      deletions: current.deletions + mr.totalLinesDeleted,
-    });
-  }
-
-  const sortedDates = Array.from(dateMap.keys())
-    .filter((date) => date) // Filter out any empty dates
-    .sort();
-
-  return {
-    dates: sortedDates,
-    series: [
-      {
-        name: 'Additions',
-        data: sortedDates
-          .map((date) => ({
-            x: date,
-            y: dateMap.get(date)?.additions || 0,
-          }))
-          .filter((item) => item.x && item.y !== null && item.y !== undefined),
-      },
-      {
-        name: 'Deletions',
-        data: sortedDates
-          .map((date) => ({
-            x: date,
-            y: -(dateMap.get(date)?.deletions || 0),
-          }))
-          .filter((item) => item.x && item.y !== null && item.y !== undefined),
-      },
-    ],
-  };
-};
-
-const processMilestoneData = (mrs: TimelineMergeRequest[]) => {
-  const filteredMRs =
-    selectedProject.value === 'all' ? mrs : mrs.filter((mr) => mr.projectFullPath === selectedProject.value);
-
-  const milestoneMap = new Map<string, { additions: number; deletions: number }>();
-
-  for (const mr of filteredMRs) {
-    if (!mr.milestone) continue; // Skip empty milestones
-
-    const current = milestoneMap.get(mr.milestone) || {
-      additions: 0,
-      deletions: 0,
-    };
-    milestoneMap.set(mr.milestone, {
-      additions: current.additions + mr.totalLinesAdded,
-      deletions: current.deletions + mr.totalLinesDeleted,
-    });
-  }
-
-  const sortedMilestones = Array.from(milestoneMap.keys())
-    .filter((milestone) => milestone) // Filter out any empty milestones
-    .sort((a, b) => {
-      const numA = Number.parseInt(a, 10);
-      const numB = Number.parseInt(b, 10);
-      if (!Number.isNaN(numA) && !Number.isNaN(numB)) {
-        return numA - numB;
-      }
-      return a.localeCompare(b);
-    });
-
-  return {
-    milestones: sortedMilestones,
-    series: [
-      {
-        name: 'Additions',
-        data: sortedMilestones
-          .map((milestone) => ({
-            x: milestone,
-            y: milestoneMap.get(milestone)?.additions || 0,
-          }))
-          .filter((item) => item.x && item.y !== null && item.y !== undefined),
-      },
-      {
-        name: 'Deletions',
-        data: sortedMilestones
-          .map((milestone) => ({
-            x: milestone,
-            y: -(milestoneMap.get(milestone)?.deletions || 0),
-          }))
-          .filter((item) => item.x && item.y !== null && item.y !== undefined),
-      },
-    ],
-  };
-};
-
-const dailyData = computed(() => processDailyData(currentMRs.value));
-const milestoneData = computed(() => processMilestoneData(currentMRs.value));
+const dailyData = computed(() => dailyLines(mergeRequests.value));
+const milestoneData = computed(() => milestoneLines(mergeRequests.value));
 
 const foreColor = computed(() => foreground('chrome', isDark.value));
 
@@ -231,12 +117,13 @@ const dailyChartOption = computed<EChartsOption>(() => ({
     areaSeries(
       'Additions',
       '#4ade80',
-      dailyData.value.series[0].data.map((d) => [d.x, d.y] as ChartValue),
+      dailyData.value.map((point) => [point.label, point.additions] as ChartValue),
     ),
+    // Mirrored below the axis, which is this chart's reading of a count the module keeps positive.
     areaSeries(
       'Deletions',
       '#ef4444',
-      dailyData.value.series[1].data.map((d) => [d.x, d.y] as ChartValue),
+      dailyData.value.map((point) => [point.label, -point.deletions] as ChartValue),
     ),
   ],
 }));
@@ -245,7 +132,7 @@ const milestoneChartOption = computed<EChartsOption>(() => ({
   ...baseChartOption.value,
   grid: { left: 56, right: '4%', bottom: 110, top: '8%', containLabel: true },
   xAxis: categoryAxis({
-    data: milestoneData.value.milestones,
+    data: milestoneData.value.map((point) => point.label),
     name: 'Milestone',
     rotate: true,
     colour: foreColor.value,
@@ -254,17 +141,17 @@ const milestoneChartOption = computed<EChartsOption>(() => ({
     areaSeries(
       'Additions',
       '#4ade80',
-      milestoneData.value.series[0].data.map((d) => d.y),
+      milestoneData.value.map((point) => point.additions),
     ),
     areaSeries(
       'Deletions',
       '#ef4444',
-      milestoneData.value.series[1].data.map((d) => d.y),
+      milestoneData.value.map((point) => -point.deletions),
     ),
   ],
 }));
 
-const mrsWithoutMilestone = computed(() => currentMRs.value.filter((mr) => !mr.milestone));
+const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
 </script>
 
 <template>
@@ -356,8 +243,8 @@ const mrsWithoutMilestone = computed(() => currentMRs.value.filter((mr) => !mr.m
               : 'Shown by date to track daily coding activity.'
           }}
         </p>
-        <p v-if="viewMode === 'milestone' && mrsWithoutMilestone.length > 0" class="mt-2">
-          Note: {{ mrsWithoutMilestone.length }} merge requests without milestones are not shown in the milestone view.
+        <p v-if="viewMode === 'milestone' && unmilestonedCount > 0" class="mt-2">
+          Note: {{ unmilestonedCount }} merge requests without milestones are not shown in the milestone view.
         </p>
       </div>
     </template>
