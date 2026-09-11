@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { itemCycleTimePoints, mergeRequestCycleTimePoints } from '../components/graphs/cycleTime';
 import { carried, publishedCorpus as corpus } from '../node/testing/corpus';
+import {
+  byPath,
+  filterOptions as itemFilterOptions,
+  matchingFilter as itemsMatchingFilter,
+  itemTotals,
+  privateSummary as privateItemSummary,
+  topLabels,
+} from './issueEpicStats';
 import { assignedTo, milestoneItemTotals, monthlyItemTotals, mostCommented, weightItemTotals } from './issueEpicTrends';
 import { byProject, filterOptions, matchingFilter, mergeRequestTotals, privateSummary } from './mergeRequestStats';
 import { largestMergeRequest, milestoneTotals, monthlyTotals } from './mergeRequestTrends';
@@ -215,6 +223,10 @@ describe('issueEpicTrendSources', () => {
 });
 
 describe('issueEpicStatSources', () => {
+  /** Which records these are, for the claims below that are about more than how many. A private
+   * record is not among them: identity is public-only on both arms of this reading. */
+  const named = (records: object[]) => records.flatMap((record) => ('id' in record ? [record.id] : []));
+
   // `private` among the folded: it is what the panel tells its two halves apart by.
   const ISSUE_FOLDED = ['commentCount', 'createdAt', 'hasBlockingIssues', 'issueTypes', 'milestone', 'private', 'projectId', 'state', 'weight']; // prettier-ignore
   const ISSUE_LISTED = ['authorUsername', 'commentCounts', 'id', 'labels', 'projectFullPath', 'title', 'webUrl'];
@@ -237,6 +249,45 @@ describe('issueEpicStatSources', () => {
 
     keepsEveryRecord(issues, corpus.issues);
     keepsEveryRecord(epics, corpus.epics);
+  });
+
+  it('leaves every figure the panel quotes unchanged, for issues and for epics', () => {
+    const { issues, epics } = issueEpicStatSources(corpus);
+
+    for (const [projected, whole] of [
+      [population(issues), population(corpus.issues)],
+      [population(epics), population(corpus.epics)],
+    ] as const) {
+      expect(itemTotals(projected)).toEqual(itemTotals(whole));
+      expect(topLabels(projected)).toEqual(topLabels(whole));
+      expect(privateItemSummary(projected)).toEqual(privateItemSummary(whole));
+    }
+  });
+
+  it('leaves the filter offering the same months, milestones and weights, and matching the same records', () => {
+    const projected = population(issueEpicStatSources(corpus).issues);
+    const whole = population(corpus.issues);
+
+    for (const filterType of ['month', 'milestone', 'weight'] as const) {
+      const options = itemFilterOptions(whole, filterType);
+
+      expect(itemFilterOptions(projected, filterType)).toEqual(options);
+      expect(options.length).toBeGreaterThan(0);
+      for (const option of options) {
+        // The survivors by name where they have one, and by count over the population, which
+        // carries private records the projection leaves nothing to name them by.
+        expect(named(itemsMatchingFilter(projected, filterType, option))).toEqual(named(itemsMatchingFilter(whole, filterType, option))); // prettier-ignore
+        expect(itemsMatchingFilter(projected, filterType, option)).toHaveLength(itemsMatchingFilter(whole, filterType, option).length); // prettier-ignore
+      }
+    }
+  });
+
+  it('leaves the records grouped under the same paths, holding the same records in the same order', () => {
+    const grouped = (records: Parameters<typeof byPath>[0]) =>
+      [...byPath(records).entries()].map(([path, items]) => [path, named(items)]);
+
+    expect(grouped(population(issueEpicStatSources(corpus).issues))).toEqual(grouped(population(corpus.issues)));
+    expect(grouped(population(issueEpicStatSources(corpus).epics))).toEqual(grouped(population(corpus.epics)));
   });
 });
 

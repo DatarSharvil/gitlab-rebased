@@ -1,3 +1,5 @@
+import { monthNameOf, monthsInOrder } from './months';
+
 /**
  * The merge request panel's figures, lifted out of the island so a test can reach them: no island
  * is mounted by any suite, so a narrowing that dropped a field a figure reads would be caught by
@@ -30,10 +32,6 @@ export type StatsMergeRequest = PublicStatsMergeRequest | PrivateStatsMergeReque
 /** Which of the two lists the reader is filtering by. */
 export type FilterType = 'month' | 'milestone';
 
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']; // prettier-ignore
-
-const monthOf = (mergedAt: string): string => new Date(mergedAt).toLocaleString('default', { month: 'long' });
-
 /**
  * The options the filter offers. A private record's merge date is an aggregate, so it puts a month
  * in the list; its milestone is one redacted placeholder, so it offers no milestone to filter on.
@@ -43,9 +41,7 @@ export const filterOptions = (mergeRequests: StatsMergeRequest[], filterType: Fi
     return [...new Set(mergeRequests.flatMap((mr) => (!mr.private && mr.milestone ? [mr.milestone] : [])))];
   }
 
-  return [...new Set(mergeRequests.flatMap((mr) => (mr.mergedAt ? [monthOf(mr.mergedAt)] : [])))].sort(
-    (a, b) => MONTHS.indexOf(a) - MONTHS.indexOf(b),
-  );
+  return monthsInOrder(mergeRequests.flatMap((mr) => (mr.mergedAt ? [mr.mergedAt] : [])));
 };
 
 /** The records the reader's filter leaves, or all of them when nothing is selected. */
@@ -62,7 +58,7 @@ export const matchingFilter = <MergeRequest extends StatsMergeRequest>(
     if (filterType === 'milestone') {
       return !mr.private && mr.milestone === selected;
     }
-    return Boolean(mr.mergedAt) && monthOf(mr.mergedAt as string) === selected;
+    return Boolean(mr.mergedAt) && monthNameOf(mr.mergedAt as string) === selected;
   });
 };
 

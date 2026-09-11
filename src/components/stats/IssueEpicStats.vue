@@ -1,55 +1,45 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '../../shared/capabilities';
-import { itemised, population } from '../../utils/population';
-import type { issueEpicStatSources } from '../../utils/statsSources';
+import {
+  type Assignment,
+  byPath,
+  type FilterType,
+  filterOptions,
+  isIssue,
+  itemTotals,
+  matchingFilter,
+  type PrivateStatsEpic,
+  type PrivateStatsIssue,
+  type PublicStatsEpic,
+  type PublicStatsIssue,
+  type StatsItem,
+  privateSummary as summarisePrivate,
+  topLabels,
+} from '../../utils/issueEpicStats';
+import { type EpicBuckets, type IssueBuckets, itemised, population } from '../../utils/population';
 import CapabilityNotice from '../CapabilityNotice.vue';
 import CountUp from '../countup/countup.vue';
 import UserTitle from '../UserTitle.vue';
 
 type IssueType = 'assigned' | 'authored';
-type ItemType = 'Assigned' | 'Authored';
 
-function capitalizeType(type: IssueType): ItemType {
-  return (type.charAt(0).toUpperCase() + type.slice(1)) as ItemType;
-}
+/** The tab the reader is on, as the role both schemas name it by. */
+const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'Authored' };
 
-// Derived from the page's reading rather than the published schemas, so a field this island starts
-// reading has to be added there first. `vue-tsc` checks the template too, which is where most of
-// the public-only reads below are.
-type Sources = ReturnType<typeof issueEpicStatSources>;
-type PublicIssue = Sources['issues']['publicIssues'][number];
-type PrivateIssue = Sources['issues']['privateIssues'][number];
-type PublicEpic = Sources['epics']['publicEpics'][number];
-type PrivateEpic = Sources['epics']['privateEpics'][number];
-type Issue = PublicIssue | PrivateIssue;
-type Epic = PublicEpic | PrivateEpic;
-type Item = Issue | Epic;
-
-interface Props {
-  selectedType?: IssueType;
-  selectedItemType?: 'issues' | 'epics';
-  includePrivate?: boolean;
-  filterType?: 'month' | 'milestone' | 'weight';
+const props = defineProps<{
   instanceUrl: string;
   currentUser: string;
-  issues: Sources['issues'];
-  epics: Sources['epics'];
+  issues: IssueBuckets<PublicStatsIssue, PrivateStatsIssue>;
+  epics: EpicBuckets<PublicStatsEpic, PrivateStatsEpic>;
   capabilities: RunCapabilities;
-}
+}>();
 
-const props = withDefaults(defineProps<Props>(), {
-  selectedType: 'authored',
-  selectedItemType: 'issues',
-  includePrivate: false,
-  filterType: 'month',
-});
-
-const selectedType = ref<IssueType>(props.selectedType);
-const selectedItemType = ref<'issues' | 'epics'>(props.selectedItemType);
-const includePrivate = ref(props.includePrivate);
+const selectedType = ref<IssueType>('authored');
+const selectedItemType = ref<'issues' | 'epics'>('issues');
+const includePrivate = ref(false);
 const selectedFilter = ref<string>('');
-const filterType = ref<'month' | 'milestone' | 'weight'>(props.filterType);
+const filterType = ref<FilterType>('month');
 const isItemOpen = ref<boolean>(false);
 
 const epicsUnavailable = computed(() => selectedItemType.value === 'epics' && !props.capabilities.epics);
@@ -59,7 +49,7 @@ const handleItemToggle = (open: boolean) => {
 };
 
 const hasPrivateItems = computed(() => {
-  const type = capitalizeType(selectedType.value);
+  const type = ROLE[selectedType.value];
   if (selectedItemType.value === 'issues') {
     return props.issues.privateIssues.some((issue) => issue.issueTypes.includes(type));
   }
@@ -68,8 +58,8 @@ const hasPrivateItems = computed(() => {
 
 // Authorship is an aggregate on both schemas, so the records are selected first and narrowed to
 // the reader's tab after, rather than each bucket being filtered and the two put back together.
-const currentStats = computed<Item[]>(() => {
-  const type = capitalizeType(selectedType.value);
+const currentStats = computed<StatsItem[]>(() => {
+  const type = ROLE[selectedType.value];
   if (selectedItemType.value === 'issues') {
     const issues = includePrivate.value ? population(props.issues) : itemised(props.issues);
     return issues.filter((issue) => issue.issueTypes.includes(type));
@@ -78,144 +68,20 @@ const currentStats = computed<Item[]>(() => {
   return epics.filter((epic) => epic.epicTypes.includes(type));
 });
 
-function isIssue(item: Item): item is Issue {
-  return 'issueTypes' in item;
-}
+const items = computed(() => matchingFilter(currentStats.value, filterType.value, selectedFilter.value));
 
-const items = computed(() => {
-  const stats = currentStats.value;
-  if (!selectedFilter.value) return stats;
+const options = computed(() => filterOptions(currentStats.value, filterType.value));
 
-  return stats.filter((item: Item) => {
-    if (filterType.value === 'weight') {
-      if (!isIssue(item)) return false;
-      return item.weight === Number.parseInt(selectedFilter.value, 10);
-    }
-    if (filterType.value === 'milestone') {
-      if (!isIssue(item)) return false;
-      return item.milestone === selectedFilter.value;
-    }
-    const month = new Date(item.createdAt).toLocaleString('default', {
-      month: 'long',
-    });
-    return month === selectedFilter.value;
-  });
-});
+const stats = computed(() => itemTotals(items.value));
 
-const filterOptions = computed(() => {
-  const stats = currentStats.value;
+const labelTally = computed(() => topLabels(items.value));
 
-  if (filterType.value === 'weight' && selectedItemType.value === 'issues') {
-    return Array.from(
-      new Set(
-        stats
-          .filter(isIssue)
-          .map((item) => item.weight)
-          .filter((w): w is number => w !== null),
-      ),
-    )
-      .sort((a, b) => a - b)
-      .map(String);
-  }
+// The tally is busiest-first, so its head is the bar every other one is drawn against.
+const busiestLabel = computed(() => labelTally.value[0]?.[1] ?? 0);
 
-  if (filterType.value === 'milestone' && selectedItemType.value === 'issues') {
-    return Array.from(
-      new Set(
-        stats
-          .filter(isIssue)
-          .map((item) => item.milestone)
-          .filter((m): m is string => m !== null),
-      ),
-    ).sort();
-  }
+const groupedItems = computed(() => byPath(items.value));
 
-  const months = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
-  return Array.from(
-    new Set(stats.map((item) => new Date(item.createdAt).toLocaleString('default', { month: 'long' }))),
-  ).sort((a, b) => months.indexOf(a as string) - months.indexOf(b as string));
-});
-
-const stats = computed(() => {
-  const totalItems = items.value.length;
-  const commentCounts = items.value.reduce((acc: number, item: Item) => acc + item.commentCount, 0);
-
-  const stateCount = items.value.reduce((acc: Record<string, number>, item: Item) => {
-    acc[item.state] = (acc[item.state] || 0) + 1;
-    return acc;
-  }, {});
-
-  const blockingIssuesCount = items.value.filter((item: Item) => isIssue(item) && item.hasBlockingIssues).length;
-
-  const projectsCount = new Set(items.value.map((item: Item) => (isIssue(item) ? item.projectId : item.groupId))).size;
-
-  const labels = items.value.reduce((acc: Record<string, number>, item: Item) => {
-    if (item.private) {
-      return acc;
-    }
-    for (const label of item.labels) {
-      acc[label] = (acc[label] || 0) + 1;
-    }
-    return acc;
-  }, {});
-
-  const totalWeight =
-    selectedItemType.value === 'issues'
-      ? items.value.reduce((acc: number, item: Item) => acc + (isIssue(item) ? item.weight || 0 : 0), 0)
-      : null;
-
-  return {
-    totalItems,
-    commentCounts,
-    totalWeight,
-    stateCount,
-    blockingIssuesCount,
-    projectsCount,
-    labels,
-  };
-});
-
-const topLabels = computed(() => {
-  return Object.entries(stats.value.labels)
-    .sort(([, a], [, b]) => (b as number) - (a as number))
-    .slice(0, 5);
-});
-
-const groupedItems = computed(() => {
-  const grouped = items.value.reduce((acc: Record<string, (PublicIssue | PublicEpic)[]>, item) => {
-    if (item.private) {
-      return acc;
-    }
-    const key = isIssue(item) ? item.projectFullPath : item.groupFullPath;
-    if (!acc[key]) {
-      acc[key] = [];
-    }
-    acc[key].push(item);
-    return acc;
-  }, {});
-
-  return Object.entries(grouped)
-    .sort(([, a], [, b]) => b.length - a.length)
-    .map(([path, items]) => ({
-      path,
-      items: items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()),
-    }));
-});
-
-const privateItemCount = computed(() => items.value.filter((item) => item.private).length);
+const privateSummary = computed(() => summarisePrivate(items.value));
 </script>
 
 <template>
@@ -273,7 +139,7 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
               class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
             >
               <option value="">All</option>
-              <option v-for="option in filterOptions" :key="option" :value="option">
+              <option v-for="option in options" :key="option" :value="option">
                 {{ option }}
               </option>
             </select>
@@ -311,7 +177,7 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
           >
             <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Comments</h3>
             <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
-              <CountUp :end-val="stats.commentCounts" :duration="2" />
+              <CountUp :end-val="stats.totalComments" :duration="2" />
             </p>
           </div>
           <div
@@ -319,7 +185,7 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
           >
             <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
             <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
-              <CountUp :end-val="stats.projectsCount" :duration="2" />
+              <CountUp :end-val="stats.projectCount" :duration="2" />
             </p>
           </div>
         </div>
@@ -367,7 +233,7 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
                   v-else
                   class="text-sm font-medium text-neutral-900 dark:text-white flex items-center tabular-nums"
                 >
-                  <CountUp :end-val="stats.totalWeight || 0" :duration="2" />
+                  <CountUp :end-val="stats.totalWeight" :duration="2" />
                 </span>
               </div>
               <div v-if="selectedItemType === 'issues'" class="flex justify-between items-center">
@@ -390,13 +256,13 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
             Top Labels
           </h3>
           <div class="space-y-3">
-            <div v-for="[label, count] in topLabels" :key="label" class="flex items-center justify-between">
+            <div v-for="[label, count] in labelTally" :key="label" class="flex items-center justify-between">
               <span class="text-sm text-neutral-700 dark:text-neutral-300 truncate max-w-[200px]">{{ label }}</span>
               <div class="flex items-center gap-2">
                 <div class="w-32 bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
                   <div
                     class="bg-green-500 h-2 rounded-full transition-all duration-500"
-                    :style="`width: ${(count / Math.max(...Object.values(stats.labels))) * 100}%`"
+                    :style="`width: ${(count / busiestLabel) * 100}%`"
                   ></div>
                 </div>
                 <span class="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center tabular-nums">
@@ -426,8 +292,8 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
         }"
       >
         <div
-          v-for="group in groupedItems"
-          :key="group.path"
+          v-for="[path, grouped] in groupedItems"
+          :key="path"
           class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0"
         >
           <details
@@ -438,9 +304,9 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
               class="flex items-center justify-between p-3 bg-white dark:bg-neutral-900/50 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
             >
               <div class="flex items-center min-w-0">
-                <span class="font-medium text-neutral-900 dark:text-white truncate">{{ group.path }}</span>
+                <span class="font-medium text-neutral-900 dark:text-white truncate">{{ path }}</span>
                 <span class="ml-2 text-sm text-neutral-500 dark:text-neutral-400 flex-shrink-0">
-                  ({{ group.items.length }})
+                  ({{ grouped.length }})
                 </span>
               </div>
               <svg
@@ -454,7 +320,7 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
             </summary>
             <div class="p-3 space-y-3 bg-white dark:bg-neutral-950">
               <div
-                v-for="item in group.items"
+                v-for="item in grouped"
                 :key="item.id"
                 class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
               >
@@ -540,14 +406,17 @@ const privateItemCount = computed(() => items.value.filter((item) => item.privat
           </details>
         </div>
 
-        <div v-if="privateItemCount > 0" class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0">
+        <div
+          v-if="privateSummary.count > 0"
+          class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0"
+        >
           <div class="flex items-center justify-between p-3 bg-white dark:bg-neutral-900/50">
             <div class="flex items-center min-w-0">
               <span class="font-medium text-neutral-900 dark:text-white truncate">
                 {{ selectedItemType === 'issues' ? 'Private projects' : 'Private groups' }}
               </span>
               <span class="ml-2 text-sm text-neutral-500 dark:text-neutral-400 flex-shrink-0">
-                ({{ privateItemCount }})
+                ({{ privateSummary.count }})
               </span>
             </div>
           </div>
