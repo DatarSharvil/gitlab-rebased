@@ -10,7 +10,7 @@ import type {
   publicNetworkGraphEpicSchema,
   publicNetworkGraphIssueSchema,
   publicNetworkGraphMRSchema,
-} from '~/shared/GitLabNetworkSchema';
+} from '~/shared/networkGraphSchema';
 import { type Bucketing, bucket, type Redaction } from '../buckets';
 import { type Classifier, EPIC, ISSUE, MERGE_REQUEST } from '../privacy';
 
