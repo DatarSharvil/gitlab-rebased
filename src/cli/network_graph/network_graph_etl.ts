@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { networkGraphEpicSchema, networkGraphIssueSchema, networkGraphMRSchema } from '~/shared/GitLabNetworkSchema';
+import { networkGraphEpicSchema, networkGraphIssueSchema, networkGraphMRSchema } from '~/shared/networkGraphSchema';
 import type { epicsSchema as epicsProcessorSchema } from '../epics/epics_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfo } from '../groups/group_info';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Epic, Issue, MergeRequest } from '~/shared/GitLabNetworkSchema';
+import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
 import { computeGraphData, type GraphData } from './graph';
 
 const publicIssue = (id: string, linkedIssueIds: string[] = [], epicId?: string): Issue => ({

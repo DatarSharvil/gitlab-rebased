@@ -6,7 +6,7 @@ import type {
   networkGraphInputSchema,
   networkGraphIssueSchema,
   networkGraphMRSchema,
-} from '~/shared/GitLabNetworkSchema';
+} from '~/shared/networkGraphSchema';
 import type { epicsSchema, publicEpicSchema } from '../epics/epics_etl';
 import type { issuesSchema, publicIssueSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';

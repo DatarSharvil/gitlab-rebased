@@ -13,7 +13,7 @@ import {
   publicNetworkGraphEpicSchema,
   publicNetworkGraphIssueSchema,
   publicNetworkGraphMRSchema,
-} from '~/shared/GitLabNetworkSchema';
+} from '~/shared/networkGraphSchema';
 import astroConfig from '../../astro.config';
 import { privateEpicSchema, publicEpicSchema } from './epics/epics_etl';
 import { buildFixtures } from './fixtures/builders';
