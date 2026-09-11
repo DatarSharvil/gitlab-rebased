@@ -18,6 +18,17 @@
 /src/node/buckets.ts
 /src/node/etl_processor.ts
 /src/node/privacy.ts
+/src/node/published_data.ts
+/src/node/redaction.ts
+/src/node/strip_markup.ts
+/src/shared/
+# The web app decides too: an island's props are what a page publishes.
+/src/utils/codeSources.ts
+/src/utils/insightSources.ts
+/src/utils/population.ts
+/src/utils/socialSources.ts
+/src/utils/statsSources.ts
+/src/utils/storySources.ts
 
 [Pipeline and publishing] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
 # The pipeline is what actually puts generated output on the public internet,
