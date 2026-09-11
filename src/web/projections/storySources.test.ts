@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_data_double';
+import { storyFigures } from '../index/storyFigures';
 import { carried } from '../testing/carried';
-import { storyFigures } from '../utils/storyFigures';
 import { type BucketPair, itemised, population } from './population';
 import { storySources } from './storySources';
 

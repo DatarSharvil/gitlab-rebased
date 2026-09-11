@@ -99,7 +99,7 @@ describe('the dependency list', () => {
     expect(read.length).toBeGreaterThan(100);
     expect(read).toContain(join('src', 'cli', 'main.ts'));
     expect(read).toContain(join('src', 'web', 'pages', 'index.astro'));
-    expect(read).toContain(join('src', 'web', 'components', 'insights', 'ContributionHeatmap.vue'));
+    expect(read).toContain(join('src', 'web', 'overview', 'ContributionHeatmap.vue'));
     expect(read).toContain(join('src', 'web', 'styles', 'fonts.css'));
     expect(read).toContain('astro.config.ts');
   });

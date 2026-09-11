@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
+import { dailyLines, milestoneLines, withoutMilestone } from '../code/codeTimeline';
+import { diffImpact, languageShare } from '../code/diffImpact';
+import { directoryImpact } from '../code/directoryImpact';
+import { fileTypeTally } from '../code/fileTypeTally';
+import { projectFilterOptions } from '../code/projectFilter';
 import { carried } from '../testing/carried';
-import { dailyLines, milestoneLines, withoutMilestone } from '../utils/codeTimeline';
-import { diffImpact, languageShare } from '../utils/diffImpact';
-import { directoryImpact } from '../utils/directoryImpact';
-import { fileTypeTally } from '../utils/fileTypeTally';
-import { projectFilterOptions } from '../utils/projectFilter';
 import { codeTimelineSources, directorySources, fileTypeSources } from './codeSources';
 import { itemised, population } from './population';
 

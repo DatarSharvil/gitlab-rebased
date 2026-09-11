@@ -57,8 +57,9 @@ const pages = (): string[] =>
 
 /**
  * Each page with the directory named for it, which sits beside `pages/` rather than in it: a
- * TypeScript file under `pages/` is routed as an endpoint, so the figures' test would be one. Only
- * the pages that have taken their islands have a directory.
+ * TypeScript file under `pages/` is routed as an endpoint, so the figures' test would be one.
+ * Every page has one now, and the filter is what makes a missing directory fail the pin below
+ * rather than throw out of a directory read.
  */
 const pageDirs = (): { page: string; dir: string }[] =>
   pages()
@@ -66,14 +67,13 @@ const pageDirs = (): { page: string; dir: string }[] =>
     .filter(({ dir }) => existsSync(dir) && statSync(dir).isDirectory());
 
 /**
- * The directories whose contents are decided by how many pages read them: this one, a page's own
- * directory, and the `utils/` the pages without one are still together in. Everything in them is
- * counted rather than the figures alone — a composable or an icon table one page reads is in the
- * same position as a figure, and a second reader moves it to the same place. A module under
- * `components/` is in none of them: what belongs there is what more than one page renders, which
- * is a different axis and has its own rule.
+ * The directories whose contents are decided by how many pages read them: this one and a page's
+ * own. Everything in them is counted rather than the figures alone — a composable or an icon table
+ * one page reads is in the same position as a figure, and a second reader moves it to the same
+ * place. A module under `components/` is in none of them: what belongs there is what more than one
+ * page renders, which is a different axis and has its own rule.
  */
-const decidedByReaderCount = (): string[] => [FIGURES, ...pageDirs().map(({ dir }) => dir), join(WEB, 'utils')];
+const decidedByReaderCount = (): string[] => [FIGURES, ...pageDirs().map(({ dir }) => dir)];
 
 const modulesIn = (dir: string): string[] =>
   readdirSync(dir)
@@ -134,8 +134,8 @@ describe('the figures directory', () => {
     expect(pages()).toHaveLength(6);
     // A page directory that went missing would take its modules out of both rules silently, and
     // each reads a smaller pool as a pool with nothing wrong in it.
-    expect(named(pageDirs().map(({ dir }) => dir))).toEqual(['impact']);
-    expect(named(reachedBy(join(WEB, 'pages', 'index.astro')))).toContain(join('components', 'rebased', 'GitLabRebasedStory.vue')); // prettier-ignore
+    expect(named(pageDirs().map(({ dir }) => dir))).toEqual(['code', 'impact', 'index', 'overview', 'social', 'stats']); // prettier-ignore
+    expect(named(reachedBy(join(WEB, 'pages', 'index.astro')))).toContain(join('index', 'GitLabRebasedStory.vue'));
     expect([...readerCount().values()].filter((pagesReading) => pagesReading > 0).length).toBeGreaterThan(20);
   });
 

@@ -1,0 +1,452 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import type { RunCapabilities } from '~/shared/capabilities';
+import CapabilityNotice from '../components/CapabilityNotice.vue';
+import CountUp from '../components/countup/countup.vue';
+import UserTitle from '../components/UserTitle.vue';
+import { type EpicBuckets, type IssueBuckets, itemised, population } from '../projections/population';
+import {
+  type Assignment,
+  byPath,
+  type FilterType,
+  filterOptions,
+  isIssue,
+  itemTotals,
+  matchingFilter,
+  type PrivateStatsEpic,
+  type PrivateStatsIssue,
+  type PublicStatsEpic,
+  type PublicStatsIssue,
+  type StatsItem,
+  privateSummary as summarisePrivate,
+  topLabels,
+} from './issueEpicStats';
+
+type IssueType = 'assigned' | 'authored';
+
+/** The tab the reader is on, as the role both schemas name it by. */
+const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'Authored' };
+
+const props = defineProps<{
+  instanceUrl: string;
+  currentUser: string;
+  issues: IssueBuckets<PublicStatsIssue, PrivateStatsIssue>;
+  epics: EpicBuckets<PublicStatsEpic, PrivateStatsEpic>;
+  capabilities: RunCapabilities;
+}>();
+
+const selectedType = ref<IssueType>('authored');
+const selectedItemType = ref<'issues' | 'epics'>('issues');
+const includePrivate = ref(false);
+const selectedFilter = ref<string>('');
+const filterType = ref<FilterType>('month');
+const isItemOpen = ref<boolean>(false);
+
+const epicsUnavailable = computed(() => selectedItemType.value === 'epics' && !props.capabilities.epics);
+
+const handleItemToggle = (open: boolean) => {
+  isItemOpen.value = open;
+};
+
+const hasPrivateItems = computed(() => {
+  const type = ROLE[selectedType.value];
+  if (selectedItemType.value === 'issues') {
+    return props.issues.privateIssues.some((issue) => issue.issueTypes.includes(type));
+  }
+  return props.epics.privateEpics.some((epic) => epic.epicTypes.includes(type));
+});
+
+// Authorship is an aggregate on both schemas, so the records are selected first and narrowed to
+// the reader's tab after, rather than each bucket being filtered and the two put back together.
+const currentStats = computed<StatsItem[]>(() => {
+  const type = ROLE[selectedType.value];
+  if (selectedItemType.value === 'issues') {
+    const issues = includePrivate.value ? population(props.issues) : itemised(props.issues);
+    return issues.filter((issue) => issue.issueTypes.includes(type));
+  }
+  const epics = includePrivate.value ? population(props.epics) : itemised(props.epics);
+  return epics.filter((epic) => epic.epicTypes.includes(type));
+});
+
+const items = computed(() => matchingFilter(currentStats.value, filterType.value, selectedFilter.value));
+
+const options = computed(() => filterOptions(currentStats.value, filterType.value));
+
+const stats = computed(() => itemTotals(items.value));
+
+const labelTally = computed(() => topLabels(items.value));
+
+// The tally is busiest-first, so its head is the bar every other one is drawn against.
+const busiestLabel = computed(() => labelTally.value[0]?.[1] ?? 0);
+
+const groupedItems = computed(() => byPath(items.value));
+
+const privateSummary = computed(() => summarisePrivate(items.value));
+</script>
+
+<template>
+  <div
+    class="gl-card p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800 flex flex-col min-h-0 h-full"
+  >
+    <div class="flex-none space-y-6">
+      <div class="flex flex-col gap-4">
+        <UserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
+        <div class="flex flex-wrap gap-3 items-center">
+          <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
+            <button
+              v-for="type in ['issues', 'epics']"
+              :key="type"
+              :class="[
+                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
+                selectedItemType === type
+                  ? 'bg-blue-500 text-white shadow-sm'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
+              ]"
+              @click="selectedItemType = type as 'issues' | 'epics'"
+            >
+              {{ type.charAt(0).toUpperCase() + type.slice(1) }}
+            </button>
+          </div>
+
+          <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
+            <button
+              v-for="type in ['authored', 'assigned']"
+              :key="type"
+              :class="[
+                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
+                selectedType === type
+                  ? 'bg-blue-500 text-white shadow-sm'
+                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
+              ]"
+              @click="selectedType = type as IssueType"
+            >
+              {{ type.charAt(0).toUpperCase() + type.slice(1) }}
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <select
+              v-model="filterType"
+              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[100px] border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+              :disabled="selectedItemType === 'epics'"
+            >
+              <option value="month">Month</option>
+              <option value="milestone">Milestone</option>
+              <option v-if="capabilities.issueWeight" value="weight">Weight</option>
+            </select>
+            <select
+              v-model="selectedFilter"
+              class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+            >
+              <option value="">All</option>
+              <option v-for="option in options" :key="option" :value="option">
+                {{ option }}
+              </option>
+            </select>
+          </div>
+
+          <div v-if="hasPrivateItems" class="flex items-center">
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
+              <div
+                class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
+              ></div>
+              <span class="ms-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 whitespace-nowrap"
+                >Include Private</span
+              >
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <template v-if="!epicsUnavailable">
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-3 gap-4">
+          <div
+            class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+          >
+            <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
+              {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
+            </h3>
+            <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
+              <CountUp :end-val="stats.totalItems" :duration="2" />
+            </p>
+          </div>
+          <div
+            class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+          >
+            <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Comments</h3>
+            <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
+              <CountUp :end-val="stats.totalComments" :duration="2" />
+            </p>
+          </div>
+          <div
+            class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+          >
+            <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>
+            <p class="mt-2 text-2xl font-bold text-neutral-900 dark:text-white flex justify-center items-center">
+              <CountUp :end-val="stats.projectCount" :duration="2" />
+            </p>
+          </div>
+        </div>
+
+        <!-- State Distribution & Additional Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800">
+            <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
+              State Distribution
+            </h3>
+            <div class="space-y-3">
+              <div v-for="(count, state) in stats.stateCount" :key="state" class="flex items-center justify-between">
+                <span class="text-sm text-neutral-700 dark:text-neutral-300">{{ state }}</span>
+                <div class="flex items-center gap-2">
+                  <div class="w-32 bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
+                    <div
+                      class="h-2 rounded-full transition-all duration-500"
+                      :class="{
+                        'bg-green-500': state === 'opened',
+                        'bg-red-500': state === 'closed',
+                        'bg-purple-500': state === 'merged',
+                      }"
+                      :style="`width: ${(count / stats.totalItems) * 100}%`"
+                    ></div>
+                  </div>
+                  <span
+                    class="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center tabular-nums"
+                  >
+                    <CountUp :end-val="count" :duration="2" />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800">
+            <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
+              Additional Stats
+            </h3>
+            <div class="space-y-4">
+              <div v-if="selectedItemType === 'issues'" class="flex justify-between items-center">
+                <span class="text-sm text-neutral-700 dark:text-neutral-300">Total Weight</span>
+                <CapabilityNotice v-if="!capabilities.issueWeight" capability="issueWeight" layout="inline" />
+                <span
+                  v-else
+                  class="text-sm font-medium text-neutral-900 dark:text-white flex items-center tabular-nums"
+                >
+                  <CountUp :end-val="stats.totalWeight" :duration="2" />
+                </span>
+              </div>
+              <div v-if="selectedItemType === 'issues'" class="flex justify-between items-center">
+                <span class="text-sm text-neutral-700 dark:text-neutral-300">Blocking Issues</span>
+                <CapabilityNotice v-if="!capabilities.issueBlocking" capability="issueBlocking" layout="inline" />
+                <span
+                  v-else
+                  class="text-sm font-medium text-neutral-900 dark:text-white flex items-center tabular-nums"
+                >
+                  <CountUp :end-val="stats.blockingIssuesCount" :duration="2" />
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Labels -->
+        <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800">
+          <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
+            Top Labels
+          </h3>
+          <div class="space-y-3">
+            <div v-for="[label, count] in labelTally" :key="label" class="flex items-center justify-between">
+              <span class="text-sm text-neutral-700 dark:text-neutral-300 truncate max-w-[200px]">{{ label }}</span>
+              <div class="flex items-center gap-2">
+                <div class="w-32 bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
+                  <div
+                    class="bg-green-500 h-2 rounded-full transition-all duration-500"
+                    :style="`width: ${(count / busiestLabel) * 100}%`"
+                  ></div>
+                </div>
+                <span class="text-sm font-medium text-neutral-700 dark:text-neutral-300 flex items-center tabular-nums">
+                  <CountUp :end-val="count" :duration="2" />
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <CapabilityNotice v-if="epicsUnavailable" capability="epics" class="flex-1 min-h-0 mt-6" />
+    <!-- Items by Project/Group -->
+    <div v-else class="flex-1 min-h-0 mt-6">
+      <div class="flex flex-col gap-4">
+        <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
+          {{ selectedItemType === 'issues' ? 'Issues' : 'Epics' }} by
+          {{ selectedItemType === 'issues' ? 'Project' : 'Group' }}
+        </h3>
+      </div>
+      <div
+        class="overflow-y-auto border border-neutral-200 dark:border-neutral-800 rounded-lg mt-2"
+        :class="{
+          'max-h-[10rem]': !isItemOpen,
+          'max-h-[40rem]': isItemOpen,
+        }"
+      >
+        <div
+          v-for="[path, grouped] in groupedItems"
+          :key="path"
+          class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0"
+        >
+          <details
+            class="group [&_summary::-webkit-details-marker]:hidden"
+            @toggle="(e: Event) => handleItemToggle((e.target as HTMLDetailsElement).open)"
+          >
+            <summary
+              class="flex items-center justify-between p-3 bg-white dark:bg-neutral-900/50 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+            >
+              <div class="flex items-center min-w-0">
+                <span class="font-medium text-neutral-900 dark:text-white truncate">{{ path }}</span>
+                <span class="ml-2 text-sm text-neutral-500 dark:text-neutral-400 flex-shrink-0">
+                  ({{ grouped.length }})
+                </span>
+              </div>
+              <svg
+                class="w-5 h-5 transition-transform group-open:rotate-180 text-neutral-500 dark:text-neutral-400 flex-shrink-0"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </summary>
+            <div class="p-3 space-y-3 bg-white dark:bg-neutral-950">
+              <div
+                v-for="item in grouped"
+                :key="item.id"
+                class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
+              >
+                <div class="flex items-start justify-between">
+                  <div class="flex-1 min-w-0">
+                    <a
+                      :href="item.webUrl"
+                      target="_blank"
+                      rel="noopener"
+                      class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium transition-colors"
+                    >
+                      {{ item.title }}
+                    </a>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                      <span
+                        class="px-2 py-1 text-xs font-medium rounded-full"
+                        :class="{
+                          'bg-green-100 text-green-700 dark:bg-green-900/50 dark:text-green-300':
+                            item.state === 'opened',
+                          'bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300': item.state === 'closed',
+                          'bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300':
+                            item.state === 'merged',
+                        }"
+                      >
+                        {{ item.state }}
+                      </span>
+                      <span
+                        v-if="isIssue(item) && item.weight"
+                        class="px-2 py-1 text-xs font-medium bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300 rounded-full"
+                      >
+                        Weight: {{ item.weight }}
+                      </span>
+                      <span
+                        v-if="isIssue(item) && item.hasBlockingIssues"
+                        class="px-2 py-1 text-xs font-medium bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300 rounded-full"
+                      >
+                        Blocking
+                      </span>
+                      <span
+                        v-for="label in (item.labels || []).slice(0, 3)"
+                        :key="label"
+                        class="px-2 py-1 text-xs bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300 rounded-full"
+                      >
+                        {{ label }}
+                      </span>
+                    </div>
+                    <div class="mt-2 text-sm text-neutral-500 dark:text-neutral-400 flex items-center gap-3">
+                      <span class="flex items-center gap-1">
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          class="h-4 w-4"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
+                          />
+                        </svg>
+                        {{ item.commentCounts.reduce((sum, count) => sum + count.numberOfComments, 0) }}
+                      </span>
+                      <span class="text-neutral-300 dark:text-neutral-600">|</span>
+                      <span>{{ new Date(item.createdAt).toLocaleDateString() }}</span>
+                      <template v-if="isIssue(item)">
+                        <span class="text-neutral-300 dark:text-neutral-600">|</span>
+                        <a
+                          :href="`${props.instanceUrl}/${item.authorUsername}`"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                        >
+                          @{{ item.authorUsername }}
+                        </a>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div
+          v-if="privateSummary.count > 0"
+          class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0"
+        >
+          <div class="flex items-center justify-between p-3 bg-white dark:bg-neutral-900/50">
+            <div class="flex items-center min-w-0">
+              <span class="font-medium text-neutral-900 dark:text-white truncate">
+                {{ selectedItemType === 'issues' ? 'Private projects' : 'Private groups' }}
+              </span>
+              <span class="ml-2 text-sm text-neutral-500 dark:text-neutral-400 flex-shrink-0">
+                ({{ privateSummary.count }})
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.gl-card {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stat-card {
+  transition: all 0.2s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+}
+</style>

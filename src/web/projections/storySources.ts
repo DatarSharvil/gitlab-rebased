@@ -1,5 +1,5 @@
 import type { PublishedData } from '~/cli/published_data';
-import type { StorySources } from '../utils/storyFigures';
+import type { StorySources } from '../index/storyFigures';
 import { epicFields, issueFields, mergeRequestFields } from './population';
 
 /**

@@ -1,0 +1,394 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import CountUp from '../components/countup/countup.vue';
+import UserTitle from '../components/UserTitle.vue';
+import { itemised, type MergeRequestBuckets, population } from '../projections/population';
+import CalculationTooltip from './CalculationTooltip.vue';
+import { ciTotals, type PipelineRecord } from './ciStats';
+import { percentageOf } from './percentage';
+import { type ProjectPathRecord, projectFilterOptions } from './projectFilter';
+
+/** Every figure here is a pipeline aggregate, which a private record carries; the path is not. */
+type CIMergeRequests = MergeRequestBuckets<PipelineRecord & ProjectPathRecord, PipelineRecord>;
+
+const props = defineProps<{
+  assignedMRs: CIMergeRequests;
+  authoredMRs: CIMergeRequests;
+  reviewedMRs: CIMergeRequests;
+  currentUser: string;
+  instanceUrl: string;
+}>();
+
+const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
+const includePrivate = ref(false);
+const isDidYouKnowCollapsed = ref(true);
+const selectedProject = ref<string>('all');
+
+const hasPrivateMRs = computed(
+  () =>
+    props.assignedMRs.privateMergeRequests.length > 0 ||
+    props.authoredMRs.privateMergeRequests.length > 0 ||
+    props.reviewedMRs.privateMergeRequests.length > 0,
+);
+
+const projectOptions = computed(() =>
+  projectFilterOptions(itemised(props.assignedMRs), itemised(props.authoredMRs), itemised(props.reviewedMRs)),
+);
+
+const currentStats = computed(() => {
+  const statsMap = {
+    assigned: props.assignedMRs,
+    reviewed: props.reviewedMRs,
+    authored: props.authoredMRs,
+  };
+  return statsMap[selectedType.value];
+});
+
+const mergeRequests = computed(() => {
+  const stats = currentStats.value;
+  // A private record carries no project path, so narrowing to one project narrows to the itemised
+  // bucket whatever the control says. Every figure below is a pipeline or job aggregate, which a
+  // private record does carry, so the control moves them all when no project is selected.
+  if (selectedProject.value !== 'all') {
+    return itemised(stats).filter((mr) => mr.projectFullPath === selectedProject.value);
+  }
+
+  return includePrivate.value ? population(stats) : itemised(stats);
+});
+
+const ciStats = computed(() => ciTotals(mergeRequests.value));
+
+const formatDuration = (seconds: number): string => {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  return `${minutes}m`;
+};
+</script>
+
+<template>
+  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
+    <div class="flex flex-col gap-4 mb-6">
+      <UserTitle :current-user="props.currentUser" title="CI/CD Impact" :instance-url="props.instanceUrl" />
+      <div class="flex flex-wrap gap-4 items-center">
+        <!-- Project Filter -->
+        <select
+          v-model="selectedProject"
+          class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[150px] max-w-[300px] flex-shrink border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+        >
+          <option v-for="option in projectOptions" :key="option" :value="option">
+            {{ option === 'all' ? 'All Projects' : option }}
+          </option>
+        </select>
+
+        <!-- MR Type Tabs -->
+        <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
+          <button
+            v-for="type in ['authored', 'reviewed', 'assigned']"
+            :key="type"
+            :class="[
+              'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
+              selectedType === type
+                ? 'bg-blue-500 text-white shadow-sm'
+                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
+            ]"
+            @click="selectedType = type as 'authored' | 'reviewed' | 'assigned'"
+          >
+            {{ type.charAt(0).toUpperCase() + type.slice(1) }}
+          </button>
+        </div>
+
+        <!-- Privacy Toggle -->
+        <div v-if="hasPrivateMRs" class="flex items-center">
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
+            <div
+              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
+            ></div>
+            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
+              >Include Private</span
+            >
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+      <div
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+      >
+        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Total Pipelines</h3>
+        <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+          <CountUp :end-val="ciStats.totalPipelines" :duration="1" />
+        </p>
+        <p class="text-sm text-neutral-600 dark:text-neutral-400">
+          Avg. Duration: {{ formatDuration(ciStats.averagePipelineDuration) }}
+        </p>
+      </div>
+      <div
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+      >
+        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Total Jobs</h3>
+        <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+          <CountUp :end-val="ciStats.totalJobs" :duration="1" />
+        </p>
+        <p class="text-sm text-neutral-600 dark:text-neutral-400">
+          Avg. Duration: {{ formatDuration(ciStats.averageJobDuration) }}
+        </p>
+      </div>
+      <div
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+      >
+        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Success Rate</h3>
+        <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+          <CountUp :end-val="ciStats.successRate" :duration="1" :decimal-places="1" />
+          <span class="ml-1">%</span>
+        </p>
+      </div>
+    </div>
+
+    <!-- Details Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
+      <!-- Left Column -->
+      <div class="space-y-4">
+        <div
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
+        >
+          <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">Job Status Distribution</h3>
+          <div class="space-y-2">
+            <div
+              v-for="(count, status) in ciStats.jobStatusCounts"
+              :key="status"
+              class="flex items-center justify-between"
+            >
+              <span class="text-sm text-neutral-700 dark:text-neutral-300">{{
+                status.charAt(0).toUpperCase() + status.slice(1)
+              }}</span>
+              <div class="flex items-center gap-2">
+                <div class="w-32 bg-neutral-200 dark:bg-neutral-600 rounded-full h-2">
+                  <div
+                    class="h-2 rounded-full"
+                    :class="{
+                      'bg-green-500': status === 'success',
+                      'bg-red-500': status === 'failed',
+                      'bg-yellow-500': status === 'skipped',
+                      'bg-blue-500': status === 'manual',
+                      'bg-neutral-500': status === 'canceled',
+                    }"
+                    :style="`width: ${percentageOf(count, ciStats.totalJobs)}%`"
+                  ></div>
+                </div>
+                <span class="text-sm text-neutral-700 dark:text-neutral-300 flex items-center">
+                  <CountUp :end-val="count" :duration="2" />
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Total Pipeline Duration Card -->
+        <div
+          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
+        >
+          <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">Total Pipeline Duration</h3>
+          <div class="text-center">
+            <div
+              class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900 mb-4"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-5 w-5 text-blue-600 dark:text-blue-300"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+            </div>
+            <p class="text-3xl font-bold text-blue-600 dark:text-blue-400">
+              {{ formatDuration(ciStats.totalPipelineDurationSeconds) }}
+            </p>
+            <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">Total time spent in pipelines</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column (Environmental Impact) -->
+      <div
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
+      >
+        <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">Environmental Impact</h3>
+        <div class="text-center">
+          <div
+            class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-100 dark:bg-green-900 mb-4"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-10 w-10 text-green-600 dark:text-green-300"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
+            </svg>
+          </div>
+          <div class="space-y-4">
+            <div>
+              <p class="text-3xl font-bold text-green-600 dark:text-green-400 flex justify-center items-center">
+                <CountUp :end-val="ciStats.kgCO2" :duration="1" :decimal-places="1" />
+                <span class="ml-1">kg</span>
+                <CalculationTooltip
+                  title="CO₂ Emissions Calculation"
+                  methodology="Based on cloud computing energy consumption with a factor of 442.17 gCO₂/kWh"
+                  source="https://www.green-coding.io/case-studies/carbon-cost-of-testing-pipelines/"
+                >
+                  CO₂
+                </CalculationTooltip>
+              </p>
+              <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">Estimated CO₂ emissions</p>
+            </div>
+
+            <div class="flex justify-center space-x-8">
+              <div>
+                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 flex justify-center items-center">
+                  <CountUp :end-val="Number(ciStats.carKm)" :duration="2" :decimal-places="2" />
+                  <CalculationTooltip
+                    title="Car Kilometers Equivalent"
+                    methodology="Calculated using EPA's conversion factors: 3.93 x 10⁻⁴ metric tons CO₂e/mile for gas vehicles"
+                    source="https://www.epa.gov/energy/greenhouse-gas-equivalencies-calculator#results"
+                  >
+                    km
+                  </CalculationTooltip>
+                </p>
+                <p class="text-sm text-neutral-600 dark:text-neutral-400">Gas car kilometers</p>
+              </div>
+
+              <div>
+                <p class="text-2xl font-bold text-purple-600 dark:text-purple-400 flex justify-center items-center">
+                  <CountUp :end-val="ciStats.smartphoneCharges" :duration="2" />
+                  <CalculationTooltip
+                    title="Smartphone Charges"
+                    methodology="Based on average smartphone charge consumption of 0.019 kWh per full charge"
+                    source="https://www.research-bl.com/ci-cd-pipelines-good-software-development-practice-but-green/"
+                  >
+                    <div class="ml-1">charges</div>
+                  </CalculationTooltip>
+                </p>
+                <p class="text-sm text-neutral-600 dark:text-neutral-400">Smartphone charges</p>
+              </div>
+            </div>
+          </div>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-4">
+            Based on average cloud computing energy consumption
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-sm text-neutral-600 dark:text-neutral-400">
+      <p class="mb-2">
+        This dashboard shows your CI/CD pipeline statistics and their estimated environmental impact. The CO₂ emissions
+        are calculated using data from the
+        <a
+          href="https://www.green-coding.io/case-studies/carbon-cost-of-testing-pipelines/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-green-600 dark:text-green-400 hover:underline inline-flex items-center"
+        >
+          Green Coding
+          <svg class="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor">
+            <path
+              d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"
+            />
+            <path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z" />
+          </svg>
+        </a>
+        and
+        <a
+          href="https://www.research-bl.com/ci-cd-pipelines-good-software-development-practice-but-green/?utm_source=chatgpt.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-green-600 dark:text-green-400 hover:underline inline-flex items-center"
+        >
+          BL Research
+          <svg class="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor">
+            <path
+              d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"
+            />
+            <path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z" />
+          </svg>
+        </a>
+        studies.
+      </p>
+      <p>
+        💡 Tip: Optimize your pipelines by removing unnecessary jobs and using efficient caching to reduce both
+        computation time and environmental impact.
+      </p>
+    </div>
+
+    <!-- New Article Reference Section -->
+    <div class="mt-6 p-4 bg-white dark:bg-neutral-900/50 rounded-lg">
+      <button
+        class="w-full flex items-center justify-between text-sm font-medium text-neutral-700 dark:text-neutral-300"
+        @click="isDidYouKnowCollapsed = !isDidYouKnowCollapsed"
+      >
+        <span>Did you know? Pipeline Energy Impact</span>
+        <svg
+          class="w-5 h-5 transition-transform duration-200"
+          :class="{ 'rotate-180': !isDidYouKnowCollapsed }"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
+            clip-rule="evenodd"
+          />
+        </svg>
+      </button>
+      <div
+        v-show="!isDidYouKnowCollapsed"
+        class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 space-y-2 transition-all duration-200"
+      >
+        <p>
+          A study of five CI/CD pipelines running every 10 minutes consumed 7,920 joules daily - enough energy to charge
+          a smartphone for 26 minutes. Over two months, this increased to 475,200 joules, equivalent to running a laptop
+          for about 2 hours and 38 minutes.
+        </p>
+        <p>
+          Annually, pipelines running at 10-minute intervals could consume 2,851,200 joules - comparable to driving 4
+          kilometers in an electric car.
+        </p>
+        <p class="mt-4">
+          <a
+            href="https://www.research-bl.com/ci-cd-pipelines-good-software-development-practice-but-green/?utm_source=chatgpt.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-green-600 dark:text-green-400 hover:underline inline-flex items-center"
+          >
+            Read more about CI/CD ecological impact
+            <svg class="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor">
+              <path
+                d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"
+              />
+              <path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z" />
+            </svg>
+          </a>
+        </p>
+      </div>
+    </div>
+  </div>
+</template>

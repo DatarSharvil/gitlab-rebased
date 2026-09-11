@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
-import { itemCycleTimePoints, mergeRequestCycleTimePoints } from '../components/graphs/cycleTime';
 import { reviewDurationsInHours } from '../figures/mergeRequestDurations';
-import { carried } from '../testing/carried';
+import { itemCycleTimePoints, mergeRequestCycleTimePoints } from '../stats/cycleTime';
 import {
   byPath,
   filterOptions as itemFilterOptions,
@@ -10,22 +9,23 @@ import {
   itemTotals,
   privateSummary as privateItemSummary,
   topLabels,
-} from '../utils/issueEpicStats';
+} from '../stats/issueEpicStats';
 import {
   assignedTo,
   milestoneItemTotals,
   monthlyItemTotals,
   mostCommented,
   weightItemTotals,
-} from '../utils/issueEpicTrends';
+} from '../stats/issueEpicTrends';
 import {
   byProject,
   filterOptions,
   matchingFilter,
   mergeRequestTotals,
   privateSummary,
-} from '../utils/mergeRequestStats';
-import { largestMergeRequest, milestoneTotals, monthlyTotals } from '../utils/mergeRequestTrends';
+} from '../stats/mergeRequestStats';
+import { largestMergeRequest, milestoneTotals, monthlyTotals } from '../stats/mergeRequestTrends';
+import { carried } from '../testing/carried';
 import { type BucketPair, itemised, population } from './population';
 import {
   issueEpicStatSources,

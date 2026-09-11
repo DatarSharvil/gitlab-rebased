@@ -1,12 +1,12 @@
 ---
 import { readPublishedData } from '~/cli/published_data';
+import DirectoryImpact from '../code/DirectoryImpact.vue';
+import GitLabCIStats from '../code/GitLabCIStats.vue';
+import GitLabCodeImpactTimeline from '../code/GitLabCodeImpactTimeline.vue';
+import GitLabDiffAnalytics from '../code/GitLabDiffAnalytics.vue';
+import LanguageBreakDown from '../code/LanguageBreakDown.vue';
 import Footer from '../components/Footer.astro';
-import DirectoryImpact from '../components/graphs/DirectoryImpact.vue';
-import GitLabCodeImpactTimeline from '../components/graphs/GitLabCodeImpactTimeline.vue';
-import GitLabDiffAnalytics from '../components/graphs/GitLabDiffAnalytics.vue';
-import LanguageBreakDown from '../components/graphs/LanguageBreakDown.vue';
 import NavBar from '../components/NavBar.astro';
-import GitLabCIStats from '../components/stats/GitLabCIStats.vue';
 import Layout from '../layouts/Layout.astro';
 import { ciSources, codeTimelineSources, directorySources, fileTypeSources } from '../projections/codeSources';
 
