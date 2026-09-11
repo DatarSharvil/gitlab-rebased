@@ -45,6 +45,7 @@ const PROJECT_NAMES = [
   'rebased-cli',
 ];
 
+// The dotted one is a versioned directory, whose dot is not the file's extension.
 const SOURCE_DIRECTORIES = [
   'src/components',
   'src/components/graphs',
@@ -54,11 +55,13 @@ const SOURCE_DIRECTORIES = [
   'src/pages',
   'doc',
   'spec/features',
+  'spec/fixtures/api.v2',
   '.gitlab/ci',
 ];
 
-// The empty one is a `Gemfile`, and it is the bucket the charts attribute lines to least like the rest.
-const FILE_EXTENSIONS = ['.ts', '.vue', '.astro', '.rb', '.md', '.yml', '.css', '.json', ''];
+// The empty one is a `Gemfile`, and it is the bucket the charts attribute lines to least like the
+// rest. The shouted one buckets with `.ts`, because case is not a language.
+const FILE_EXTENSIONS = ['.ts', '.vue', '.astro', '.rb', '.md', '.yml', '.css', '.json', '.TS', ''];
 
 // Lowercase because the jobs arrive over REST, which is not the uppercase `CiJobStatus` enum.
 const JOB_STATUSES = ['success', 'failed', 'canceled', 'skipped'];

@@ -24,8 +24,8 @@ const paths = [
 ] as const;
 
 describe('extensionOf', () => {
-  it.each(paths)('matches node extname on %j — %s', (path) => {
-    expect(extensionOf(path)).toBe(extname(path));
+  it.each(paths)('cuts %j where node extname does — %s', (path) => {
+    expect(extensionOf(path)).toBe(extname(path).toLowerCase());
   });
 
   it.each([['Gemfile'], ['Dockerfile'], ['.gitignore'], ['LICENSE']])(
@@ -34,4 +34,16 @@ describe('extensionOf', () => {
       expect(extensionOf(path)).toBe('');
     },
   );
+
+  it.each([
+    ['src/Foo.TS', 'src/foo.ts'],
+    ['README.MD', 'readme.md'],
+    ['Rakefile.RB', 'rakefile.rb'],
+  ])('buckets %j with %j, because case is not a language', (shouted, quiet) => {
+    expect(extensionOf(shouted)).toBe(extensionOf(quiet));
+  });
+
+  it('folds the case of the extension and nothing else', () => {
+    expect(extensionOf('SRC/Foo.TS')).toBe('.ts');
+  });
 });

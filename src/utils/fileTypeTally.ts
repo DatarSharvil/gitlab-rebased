@@ -1,5 +1,5 @@
-import { languageMap, languageName } from '../components/utils';
 import { extensionOf } from '../shared/fileExtension';
+import { languageOf } from './languages';
 
 /**
  * The two fields a file-type tally is counted off, and no other. Stated as what this reads rather
@@ -52,10 +52,9 @@ export const fileTypeTally = (mergeRequests: readonly FileTypeSource[]): FileTyp
   }
 
   return [...stats.values()]
-    .map((totals) => ({
-      ...totals,
-      language: languageName(totals.extension),
-      color: languageMap[totals.extension]?.color || '#808080',
-    }))
+    .map((totals) => {
+      const { name, color } = languageOf(totals.extension);
+      return { ...totals, language: name, color };
+    })
     .sort((a, b) => b.count - a.count);
 };
