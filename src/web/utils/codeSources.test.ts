@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { carried, publishedCorpus as corpus } from '~/cli/testing/corpus';
+import { publishedCorpus as corpus } from '~/cli/published_data_double';
+import { carried } from '../testing/carried';
 import { codeTimelineSources, directorySources, fileTypeSources } from './codeSources';
 import { dailyLines, milestoneLines, withoutMilestone } from './codeTimeline';
 import { diffImpact, languageShare } from './diffImpact';

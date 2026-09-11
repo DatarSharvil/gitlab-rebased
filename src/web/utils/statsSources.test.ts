@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { carried, publishedCorpus as corpus } from '~/cli/testing/corpus';
+import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { itemCycleTimePoints, mergeRequestCycleTimePoints } from '../components/graphs/cycleTime';
+import { carried } from '../testing/carried';
 import {
   byPath,
   filterOptions as itemFilterOptions,
