@@ -3,12 +3,12 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// `projections/population.ts` owns the combination of a record family's two buckets. These rules
-// close the routes back out of it that the components took before: reading a public bucket off a
-// family, spreading a private one into an array, and binding a control that merges nothing. Each
-// counts the sites that exist rather than judging a new one, so an addition fails here and gets
-// ruled on in review.
-const WEB = dirname(fileURLToPath(import.meta.url));
+// `src/web/projections/population.ts` owns the combination of a record family's two buckets. These
+// rules close the routes back out of it that the components took before: reading a public bucket
+// off a family, spreading a private one into an array, and binding a control that merges nothing.
+// Each counts the sites that exist rather than judging a new one, so an addition fails here and
+// gets ruled on in review.
+const WEB = join(dirname(fileURLToPath(import.meta.url)), '..', 'web');
 
 // The web app is what is under `src/web/`, so the source files there are the whole of it.
 // `projections/` is the directory left out, because naming a bucket is what the modules in it are
@@ -43,8 +43,8 @@ const tally = (pattern: RegExp): Record<string, number> =>
 const PUBLIC_BUCKET = /\.public(MergeRequests|Issues|Epics)\b/g;
 const PRIVATE_SPREAD = /\.\.\.[^,;)\]]*\.private(MergeRequests|Issues|Epics)\b/g;
 
-// A username that is not a person's, named as a literal or matched as a pattern. `figures/people.ts`
-// owns the answer, so it is the one file that may name one.
+// A username that is not a person's, named as a literal or matched as a pattern.
+// `src/web/figures/people.ts` owns the answer, so it is the one file that may name one.
 const NAMES_A_NON_PERSON = /'(gitlab-bot|ghost1|unknown)'|project_\\d\+_bot/g;
 
 const declares = (source: string) => /\bconst includePrivate = ref\(/.test(source);

@@ -8,8 +8,8 @@ import { PUBLISHED_DATA_DIR, PUBLISHED_FILES } from '~/cli/published_data';
 // reads the bytes and parses each file against the schema the CLI wrote it from. An import goes
 // round that: the bundler inlines whatever is on disk and infers a type from it, and neither end is
 // checked. Nothing needs one, that module included, so this counts the sites that exist rather than
-// judging a new one, as the two suites beside it do: an import fails here and is ruled on in review.
-const SRC = dirname(fileURLToPath(import.meta.url));
+// judging a new one, as the suites beside it do: an import fails here and is ruled on in review.
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = dirname(SRC);
 
 const inScope = (path: string): boolean =>

@@ -135,8 +135,8 @@ Concretely, when adding or changing a processor:
 - Take the computed `isPrivate` verdict from `src/cli/publishability/privacy.ts`, which owns
   the check order. A raw `visibility` field may narrow that answer
   afterwards, as every processor does, but it may never stand in
-  for it. `src/cli/source_rules.test.ts` counts every site that reads one, so a new read fails
-  the suite until it is ruled on.
+  for it. `src/rules/verdicts_and_logs.test.ts` counts every site that reads one, so a new read
+  fails the suite until it is ruled on.
 - Say how the kind buckets — its facts, its public record, its redacted one — and hand that to
   `bucket()` in `src/cli/publishability/buckets.ts`, which runs the two tests in the one order
   and returns the redaction log for the caller to report. A processor that buckets by hand
@@ -145,13 +145,13 @@ Concretely, when adding or changing a processor:
   Inheriting the parent's is not sufficient.
 - Fail closed. If visibility cannot be determined, treat the record as private.
 - Never log a private project path, group path, or issue title outside `logger.safe()`. Wrap an
-  identifier a failure has to name in `loggableRef()`. `src/cli/source_rules.test.ts` scans for both,
-  and says in its own comments what it cannot see.
+  identifier a failure has to name in `loggableRef()`. `src/rules/verdicts_and_logs.test.ts` scans
+  for both, and says in its own comments what it cannot see.
 
 On the reading end, a page takes `tmp/published/*.json` from `readPublishedData` in
 `src/cli/published_data.ts`, which parses each file against the schema the CLI wrote
 it from. Importing one instead types it from the bytes on disk, and
-`src/source_rules.test.ts` fails on that.
+`src/rules/published_data_imports.test.ts` fails on that.
 
 ## Style
 

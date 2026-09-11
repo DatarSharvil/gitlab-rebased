@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 // or nothing at all for an optional peer — and fails the build later, on an import inside the
 // package that needed it. This counts the dependencies no file here reaches, so an addition fails
 // here and gets ruled on in review.
-const SRC = dirname(fileURLToPath(import.meta.url));
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOT = dirname(SRC);
 
 const DECLARED_FOR: Record<string, string> = {
