@@ -49,8 +49,8 @@ const PROJECT_NAMES = [
 const SOURCE_DIRECTORIES = [
   'src/components',
   'src/components/graphs',
-  'src/node',
-  'src/node/merge_request',
+  'src/cli',
+  'src/cli/merge_request',
   'src/utils',
   'src/pages',
   'doc',

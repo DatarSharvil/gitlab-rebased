@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carried, publishedCorpus as corpus } from '~/node/testing/corpus';
+import { carried, publishedCorpus as corpus } from '~/cli/testing/corpus';
 import { type InteractionSources, interactionPaths, interactions } from './interactions';
 import { type CommittedMergeRequest, commitCollaborators, type MergeRequestRole } from './mrCollaborators';
 import { itemised, population } from './population';

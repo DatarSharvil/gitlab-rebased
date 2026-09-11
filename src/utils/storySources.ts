@@ -1,4 +1,4 @@
-import type { PublishedData } from '~/node/published_data';
+import type { PublishedData } from '~/cli/published_data';
 import { epicFields, issueFields, mergeRequestFields } from './population';
 import type { StorySources } from './storyFigures';
 

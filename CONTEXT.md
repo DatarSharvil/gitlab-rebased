@@ -31,13 +31,13 @@ may not.
 between the API and its value. Public schemas assert over raw facts.
 
 **Verdict** — a computed privacy classification: the `isPrivate` returned by
-`classify` in `src/node/privacy.ts`, which owns the check order for all four
+`classify` in `src/cli/privacy.ts`, which owns the check order for all four
 record kinds. A verdict is derived, so it is the kind of thing that can be derived
 differently. It is never the only thing a public schema asserts.
 
 **Bucketing** — how one record kind reaches its buckets: the facts its verdict
 reads, the public record it publishes or withholds on its own raw facts, and the
-redacted one. `bucket()` in `src/node/buckets.ts` takes one and returns the public
+redacted one. `bucket()` in `src/cli/buckets.ts` takes one and returns the public
 bucket, the private bucket and the redaction log; every record kind goes through it.
 
 **Private aggregate** — a scalar derived from work the user can see but must not
@@ -115,7 +115,7 @@ visible while withholding the path.
 pnpm fixtures:generate                # writes tmp/*.json with no token
 pnpm lint                             # biome, eslint, prettier --check
 pnpm test                             # vitest — the publishability invariant suites live here
-pnpm compile:cli                      # tsc over src/node
+pnpm compile:cli                      # tsc over src/cli
 pnpm astro sync && pnpm compile:vue   # vue-tsc
 pnpm compile:astro                    # astro check — the only job that sees .astro frontmatter
 pnpm astro:build

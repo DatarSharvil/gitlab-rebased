@@ -1,6 +1,6 @@
 import type { z } from 'zod';
-import type { mergeRequestsSchema } from '~/node/merge_request/merge_request_etl';
-import type { PublishedData } from '~/node/published_data';
+import type { mergeRequestsSchema } from '~/cli/merge_request/merge_request_etl';
+import type { PublishedData } from '~/cli/published_data';
 import { fields } from './fields';
 import { itemised } from './population';
 

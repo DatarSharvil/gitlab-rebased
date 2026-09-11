@@ -7,7 +7,7 @@ import relativeLinks from 'astro-relative-links';
 import satori from 'satori';
 import sharp from 'sharp';
 import svgLoader from 'vite-svg-loader';
-import { publishedDataGate } from './src/node/published_data';
+import { publishedDataGate } from './src/cli/published_data';
 
 const buildAssetsDir = 'tmp/assets';
 const publicDir = 'public';

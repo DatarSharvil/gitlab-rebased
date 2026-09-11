@@ -97,7 +97,7 @@ describe('the dependency list', () => {
     const read = scanned().map((path) => relative(ROOT, path));
 
     expect(read.length).toBeGreaterThan(100);
-    expect(read).toContain(join('src', 'node', 'main.ts'));
+    expect(read).toContain(join('src', 'cli', 'main.ts'));
     expect(read).toContain(join('src', 'pages', 'index.astro'));
     expect(read).toContain(join('src', 'components', 'insights', 'ContributionHeatmap.vue'));
     expect(read).toContain(join('src', 'styles', 'fonts.css'));

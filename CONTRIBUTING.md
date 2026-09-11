@@ -50,7 +50,7 @@ It has three parts:
 
 | Part     | Location                        | What it does                                                                          |
 | -------- | ------------------------------- | ------------------------------------------------------------------------------------- |
-| CLI      | `src/node/`                     | Node.js tool that fetches your activity from the GitLab API and writes JSON to `tmp/` |
+| CLI      | `src/cli/`                      | Node.js tool that fetches your activity from the GitLab API and writes JSON to `tmp/` |
 | Web app  | `src/pages/`, `src/components/` | Astro static site with Vue islands, rendered from that JSON                           |
 | Pipeline | `.gitlab-ci.yml`                | Runs the CLI, builds the site, publishes to GitLab Pages                              |
 
@@ -130,24 +130,24 @@ which is why this is called out here rather than left to review.
 
 Concretely, when adding or changing a processor:
 
-- Take the computed `isPrivate` verdict from `src/node/privacy.ts`, which owns the check
+- Take the computed `isPrivate` verdict from `src/cli/privacy.ts`, which owns the check
   order. A raw `visibility` field may narrow that answer
   afterwards, as every processor does, but it may never stand in
-  for it. `src/node/source_rules.test.ts` counts every site that reads one, so a new read fails
+  for it. `src/cli/source_rules.test.ts` counts every site that reads one, so a new read fails
   the suite until it is ruled on.
 - Say how the kind buckets — its facts, its public record, its redacted one — and hand that to
-  `bucket()` in `src/node/buckets.ts`, which runs the two tests in the one order and returns the
+  `bucket()` in `src/cli/buckets.ts`, which runs the two tests in the one order and returns the
   redaction log for the caller to report. A processor that buckets by hand states that order a
   second time.
 - A record's linked objects — epics, blocking issues, ancestors — need their own verdict.
   Inheriting the parent's is not sufficient.
 - Fail closed. If visibility cannot be determined, treat the record as private.
 - Never log a private project path, group path, or issue title outside `logger.safe()`. Wrap an
-  identifier a failure has to name in `loggableRef()`. `src/node/source_rules.test.ts` scans for both,
+  identifier a failure has to name in `loggableRef()`. `src/cli/source_rules.test.ts` scans for both,
   and says in its own comments what it cannot see.
 
 On the reading end, a page takes `tmp/*.json` from `readPublishedData` in
-`src/node/published_data.ts`, which parses each file against the schema the CLI wrote
+`src/cli/published_data.ts`, which parses each file against the schema the CLI wrote
 it from. Importing one instead types it from the bytes on disk, and
 `src/source_rules.test.ts` fails on that.
 

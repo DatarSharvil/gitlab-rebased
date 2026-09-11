@@ -103,7 +103,7 @@ graph TD
 #### Directory Structure
 
 ```
-src/node/
+src/cli/
 ├── main.ts                 # CLI entry point
 ├── config.ts              # Configuration management
 ├── client.ts              # GitLab API client
@@ -201,7 +201,7 @@ The Rebased CLI tries to handle data access levels as closely and best as possib
 
 When an item can be under a GitLab Group, we run permissions checks according to [Group Access Permissions](https://docs.gitlab.com/ee/user/group/access_and_permissions.html). Here are the checks we run:
 
-- Visibility is checked in [`group_info_client.ts`](src/node/groups/group_info_client.ts)
+- Visibility is checked in [`group_info_client.ts`](src/cli/groups/group_info_client.ts)
 - We validate the following:
   - The group ID in question exists
   - The group is `public` or not
@@ -213,7 +213,7 @@ When an item can be under a GitLab Group, we run permissions checks according to
 
 When an item can be under a GitLab Project, we run permissions checks according to [Project Visibility Levels](https://docs.gitlab.com/ee/administration/settings/visibility_and_access_controls.html#restrict-visibility-levels). Here are the checks we run:
 
-- Visibility is checked in [`project_info_client.ts`](src/node/projects/project_info_client.ts)
+- Visibility is checked in [`project_info_client.ts`](src/cli/projects/project_info_client.ts)
 - We validate the following:
   - The project ID in question exists
   - The project is `public` or not
