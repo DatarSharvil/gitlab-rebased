@@ -1,8 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PUBLISHED_FILES } from '~/cli/published_data';
+import { sourcesOf } from './tree';
 
 // A page's islands are `client:only`, so their props are serialised into the HTML it publishes. A
 // page that takes a record family out of the published data has the whole family to hand over —
@@ -10,7 +8,6 @@ import { PUBLISHED_FILES } from '~/cli/published_data';
 // that takes a projection instead can hand over only what it selected. This counts the pages still
 // taking a family rather than judging a new one, so a page that starts taking one fails here and
 // gets ruled on in review.
-const PAGES = join(dirname(fileURLToPath(import.meta.url)), '..', 'web', 'pages');
 
 /**
  * The published files a page may read whole: the capabilities each island is gated on, the reader's
@@ -33,14 +30,13 @@ const frontmatter = (source: string): string => /^---\r?\n([\s\S]*?)\r?\n---/.ex
 
 const familiesTaken = (source: string): string[] => [...frontmatter(source).matchAll(FAMILY)].map(([family]) => family);
 
-const pages = (): string[] => readdirSync(PAGES).filter((entry) => entry.endsWith('.astro'));
+const pages = () => sourcesOf('pages').filter(({ name }) => name.endsWith('.astro'));
 
 const tally = (): Record<string, number> =>
   Object.fromEntries(
     pages()
-      .map((page) => [page, familiesTaken(readFileSync(join(PAGES, page), 'utf8')).length] as const)
-      .filter(([, found]) => found > 0)
-      .sort(),
+      .map(({ name, source }) => [name, familiesTaken(source).length] as const)
+      .filter(([, found]) => found > 0),
   );
 
 describe('the pages', () => {
@@ -49,7 +45,7 @@ describe('the pages', () => {
   });
 
   it('are the six this rule read', () => {
-    expect(pages().sort()).toEqual(['code.astro', 'impact.astro', 'index.astro', 'overview.astro', 'social.astro', 'stats.astro']); // prettier-ignore
+    expect(pages().map(({ name }) => name)).toEqual(['code', 'impact', 'index', 'overview', 'social', 'stats'].map((page) => `src/web/pages/${page}.astro`)); // prettier-ignore
   });
 
   // The rule above expects an empty tally, so a detector that matches nothing is green forever.

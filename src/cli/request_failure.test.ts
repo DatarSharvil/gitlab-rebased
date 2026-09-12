@@ -1,7 +1,6 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
+import { sourcesOf } from '~/rules/tree';
 import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { errorChain } from './logger';
 import { MERGE_REQUEST_VARIANTS, type MergeRequestVariant } from './merge_request/merge_request_variants';
@@ -22,14 +21,7 @@ const asApiRequestError = (error: unknown): ApiRequestError => {
 // The query modules, which hold every document the CLI sends and nothing with an import side
 // effect. A fragment interpolated into a document makes the raw source unparseable, so these are
 // imported rather than read as text.
-const queryModulePaths = (dir = 'src/cli'): string[] =>
-  readdirSync(dir).flatMap((entry) => {
-    const path = join(dir, entry);
-    if (statSync(path).isDirectory()) {
-      return queryModulePaths(path);
-    }
-    return /(_fetch|queries\/[a-z_]+)\.ts$/.test(path) ? [path] : [];
-  });
+const queryModules = () => sourcesOf('cli').filter(({ name }) => /(_fetch|queries\/[a-z_]+)\.ts$/.test(name));
 
 // A floor rather than an equality, so adding a document does not fail this and hiding one does.
 // It only does the second while it equals the count, so it comes down whenever a document goes.
@@ -90,17 +82,17 @@ describe('naming a GraphQL request', () => {
       return [];
     };
 
-    for (const path of queryModulePaths()) {
-      const module: Record<string, unknown> = await import(resolve(path));
+    for (const { path, name: file } of queryModules()) {
+      const module: Record<string, unknown> = await import(path);
       for (const [name, value] of Object.entries(module)) {
         for (const document of documentsFrom(value)) {
           checked++;
           const { operationName, isMutation } = analyzeDocument(document);
           if (operationName === undefined) {
-            anonymous.push(`${path} ${name}`);
+            anonymous.push(`${file} ${name}`);
           }
           if (isMutation) {
-            mutations.push(`${path} ${name}`);
+            mutations.push(`${file} ${name}`);
           }
         }
       }
@@ -165,15 +157,6 @@ describe('naming a REST request', () => {
   // two of them either side of a mention of the path match the whole comment between.
   const REST_URL = /`([^`\n]*\/api\/v4\/[^`\n]*)`/g;
 
-  const sourcePaths = (dir = 'src/cli'): string[] =>
-    readdirSync(dir).flatMap((entry) => {
-      const path = join(dir, entry);
-      if (statSync(path).isDirectory()) {
-        return sourcePaths(path);
-      }
-      return path.endsWith('.ts') && !path.endsWith('.test.ts') ? [path] : [];
-    });
-
   // A floor rather than an equality, so adding a URL does not fail this and hiding one does.
   const EVERY_URL_THE_CLI_CAN_BUILD = 7;
 
@@ -181,8 +164,8 @@ describe('naming a REST request', () => {
     const unnamed: string[] = [];
     let checked = 0;
 
-    for (const path of sourcePaths()) {
-      for (const [, literal] of readFileSync(path, 'utf8').matchAll(REST_URL)) {
+    for (const { name, source } of sourcesOf('cli')) {
+      for (const [, literal] of source.matchAll(REST_URL)) {
         // A URL this CLI builds opens with the instance it is pointed at, which is what separates
         // one from a message that happens to quote a path.
         if (!literal.startsWith('${')) {
@@ -195,7 +178,7 @@ describe('naming a REST request', () => {
 
         checked++;
         if (requestLabel({ rest: url }) === 'REST') {
-          unnamed.push(`${path} ${literal}`);
+          unnamed.push(`${name} ${literal}`);
         }
       }
     }

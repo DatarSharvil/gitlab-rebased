@@ -2,11 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+import { ROOT } from './tree';
 
 let shimDir = '';
 
@@ -22,7 +20,7 @@ afterAll(() => {
 });
 
 async function cliRunStep(): Promise<string> {
-  const ci = await readFile(join(repoRoot, '.gitlab-ci.yml'), 'utf8');
+  const ci = await readFile(join(ROOT, '.gitlab-ci.yml'), 'utf8');
   const pagesJob = ci.split(/^pages:$/m)[1] ?? '';
   const step = pagesJob
     .split('\n')

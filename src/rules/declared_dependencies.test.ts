@@ -1,16 +1,13 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ROOT, sourcesOf } from './tree';
 
 // `pnpm-workspace.yaml` turns `autoInstallPeers` off, so a peer reaches node_modules only because
 // this manifest names it. Dropping one leaves the install green — a warning pnpm does not fail on,
 // or nothing at all for an optional peer — and fails the build later, on an import inside the
 // package that needed it. This counts the dependencies no file here reaches, so an addition fails
 // here and gets ruled on in review.
-const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ROOT = dirname(SRC);
-
 const DECLARED_FOR: Record<string, string> = {
   'd3-force': 'v-network-graph',
   graphql: 'graphql-request',
@@ -23,30 +20,6 @@ interface Manifest {
 }
 
 const readManifest = (...path: string[]): Manifest => JSON.parse(readFileSync(join(...path), 'utf8'));
-
-const inScope = (path: string): boolean =>
-  path.endsWith('.vue') ||
-  path.endsWith('.astro') ||
-  path.endsWith('.css') ||
-  (path.endsWith('.ts') && !path.endsWith('.test.ts'));
-
-const sources = (dir: string = SRC): string[] =>
-  readdirSync(dir).flatMap((entry) => {
-    const path = join(dir, entry);
-    if (statSync(path).isDirectory()) {
-      return sources(path);
-    }
-    return inScope(path) ? [path] : [];
-  });
-
-// Everything here that can name a package: the CLI, the pages and components, the stylesheets, and
-// the root configs, which reach a dependency no file under src/ mentions.
-const scanned = (): string[] => [
-  ...sources(),
-  ...readdirSync(ROOT)
-    .filter((entry) => entry.endsWith('.config.ts'))
-    .map((entry) => join(ROOT, entry)),
-];
 
 // A static import, a re-export, a dynamic import and the CSS `@import` that reaches Tailwind.
 const SPECIFIER = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
@@ -69,8 +42,10 @@ const packagesIn = (source: string): string[] =>
     .flatMap((pattern) => [...source.matchAll(pattern)].map(([, specifier]) => packageOf(specifier)))
     .filter((name): name is string => name !== null);
 
+// Everything here that can name a package: the CLI, the pages and components, the stylesheets, and
+// the root configs, which reach a dependency no file under src/ mentions.
 const unreached = (): string[] => {
-  const reached = new Set(scanned().flatMap((path) => packagesIn(readFileSync(path, 'utf8'))));
+  const reached = new Set(sourcesOf('compiled').flatMap(({ source }) => packagesIn(source)));
 
   return Object.keys(readManifest(ROOT, 'package.json').dependencies ?? {})
     .filter((name) => !reached.has(name))
@@ -94,13 +69,13 @@ describe('the dependency list', () => {
   });
 
   it('read the CLI, the pages, the components, the stylesheets and the root configs to say so', () => {
-    const read = scanned().map((path) => relative(ROOT, path));
+    const read = sourcesOf('compiled').map(({ name }) => name);
 
     expect(read.length).toBeGreaterThan(100);
-    expect(read).toContain(join('src', 'cli', 'main.ts'));
-    expect(read).toContain(join('src', 'web', 'pages', 'index.astro'));
-    expect(read).toContain(join('src', 'web', 'overview', 'ContributionHeatmap.vue'));
-    expect(read).toContain(join('src', 'web', 'styles', 'fonts.css'));
+    expect(read).toContain('src/cli/main.ts');
+    expect(read).toContain('src/web/pages/index.astro');
+    expect(read).toContain('src/web/overview/ContributionHeatmap.vue');
+    expect(read).toContain('src/web/styles/fonts.css');
     expect(read).toContain('astro.config.ts');
   });
 });

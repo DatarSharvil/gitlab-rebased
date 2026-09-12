@@ -1,0 +1,85 @@
+import { isAbsolute } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { directoriesIn, type Part, sourcesOf } from './tree';
+
+// Every rule beside this one reads the tree through `sourcesOf`, so a walk that quietly stopped
+// early, or a filter that quietly took everything, would pass each of them rather than fail it:
+// most of those rules assert an absence. These say what the walk reached and what it left out.
+const names = (part: Part): string[] => sourcesOf(part).map(({ name }) => name);
+
+describe('the source tree', () => {
+  it('walks a part to its leaves, not just its own directory', () => {
+    expect(names('cli')).toContain('src/cli/main.ts');
+    expect(names('cli')).toContain('src/cli/network_graph/queries/epic_hierarchy.ts');
+  });
+
+  it('names every file relative to the repository root, which is resolved here alone', () => {
+    for (const { path, name } of sourcesOf('browser')) {
+      expect(isAbsolute(path)).toBe(true);
+      expect(isAbsolute(name)).toBe(false);
+      expect(path.endsWith(name)).toBe(true);
+    }
+  });
+
+  // A rule counts matches in the text it is handed, so a file read as empty is a file with nothing
+  // wrong in it.
+  it('hands over the text of each file it read', () => {
+    const main = sourcesOf('cli').find(({ name }) => name === 'src/cli/main.ts');
+
+    expect(main?.source).toContain('commander');
+  });
+
+  it('takes the source files and leaves the assets and the manifests', () => {
+    expect(names('web')).toContain('src/web/styles/fonts.css');
+    expect(names('web')).not.toContain('src/web/assets/background.svg');
+    expect(names('web')).not.toContain('src/web/assets/fonts/OFL.txt');
+    expect(names('cli')).not.toContain('src/cli/tsconfig.json');
+    expect(names('cli')).not.toContain('src/cli/README.md');
+  });
+
+  // A rule that counts the sites reading something counts the ones a test helper holds, so the
+  // helpers are in and only the tests themselves are out.
+  it('leaves out the tests and keeps the helpers beside them', () => {
+    expect(names('cli')).not.toContain('src/cli/published_data.test.ts');
+    expect(names('browser')).not.toContain('src/shared/fileExtension.test.ts');
+    expect(names('cli')).toContain('src/cli/testing/gitlab_double.ts');
+    expect(names('web')).toContain('src/web/testing/carried.ts');
+  });
+
+  it('gives each part the directories it is made of and no others', () => {
+    expect(names('web')).not.toContain('src/shared/capabilities.ts');
+    expect(names('browser')).toContain('src/shared/capabilities.ts');
+    expect(names('browser')).not.toContain('src/cli/main.ts');
+    expect(names('pages').every((name) => name.startsWith('src/web/pages/'))).toBe(true);
+  });
+
+  // The root is the one directory read for its own files alone. Descending into it would take in
+  // `node_modules/` and the directories the build writes.
+  it('reads the repository root for its configs without descending into it', () => {
+    const compiled = names('compiled');
+
+    expect(compiled).toContain('astro.config.ts');
+    expect(compiled).toContain('eslint.config.mjs');
+    expect(compiled).toContain('src/cli/main.ts');
+    expect(compiled).toContain('src/web/pages/index.astro');
+    expect(compiled).toContain('src/rules/tree.ts');
+    expect(compiled.filter((name) => /^(node_modules|tmp|public|\.astro|e2e|doc)\//.test(name))).toEqual([]);
+  });
+
+  it('reports a part in one settled order, so a rule that lists what it read reads the same twice', () => {
+    expect(names('browser')).toEqual([...names('browser')].sort());
+  });
+
+  it('names the directories immediately under one, and nothing deeper', () => {
+    expect(directoriesIn('src/web')).toContain('src/web/figures');
+    expect(directoriesIn('src/web')).not.toContain('src/web/assets/icons');
+    expect(directoriesIn('src/web')).not.toContain('src/web/pages/index.astro');
+  });
+
+  // Asking the files would answer for the directories holding one, which is every directory but
+  // the kind a misfiling leaves behind.
+  it('names a directory holding no source file, which no part of the tree would surface', () => {
+    expect(names('web')).not.toContain('src/web/assets/favicons/favicon.ico');
+    expect(directoriesIn('src/web/assets')).toContain('src/web/assets/favicons');
+  });
+});

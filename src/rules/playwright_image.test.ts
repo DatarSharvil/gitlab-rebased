@@ -1,12 +1,10 @@
 import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+import { ROOT } from './tree';
 
 async function declaredVersion(): Promise<string> {
-  const manifest = JSON.parse(await readFile(join(repoRoot, 'package.json'), 'utf8'));
+  const manifest = JSON.parse(await readFile(join(ROOT, 'package.json'), 'utf8'));
   const pinned = manifest.devDependencies?.['@playwright/test'];
 
   if (!pinned) throw new Error('package.json has no `@playwright/test` devDependency');
@@ -14,7 +12,7 @@ async function declaredVersion(): Promise<string> {
 }
 
 async function imageVersions(): Promise<string[]> {
-  const ci = await readFile(join(repoRoot, '.gitlab-ci.yml'), 'utf8');
+  const ci = await readFile(join(ROOT, '.gitlab-ci.yml'), 'utf8');
   return [...ci.matchAll(/mcr\.microsoft\.com\/playwright:v(\S+?)-noble/g)].map((match) => match[1]);
 }
 
