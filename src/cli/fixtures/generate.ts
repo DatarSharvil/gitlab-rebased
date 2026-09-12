@@ -118,7 +118,6 @@ await saveToDotEnv(
     instanceUrl: options.instanceUrl,
     username: options.username,
     year,
-    projectPath: `${options.username}/gitlab-rebased`,
   },
   logger,
 );

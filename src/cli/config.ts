@@ -9,7 +9,6 @@ export interface ETLConfig {
   username: string;
   year: number;
   outputPath: string;
-  projectPath: string;
 }
 
 /**
@@ -28,8 +27,8 @@ export const parseYear = (raw: string, ciVariable?: string): number => {
   return Number(trimmed);
 };
 
-/** The fields Astro inlines into the pages, which is every field this writes. */
-type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'username' | 'year' | 'projectPath'>;
+/** The config fields Astro inlines into the pages. What this writes beyond them, it computes. */
+type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'username' | 'year'>;
 
 export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {
   logger.info('Saving config to .env file');
@@ -38,7 +37,6 @@ export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {
     PUBLIC_GITLAB_INSTANCE_URL: config.instanceUrl,
     PUBLIC_GITLAB_USERNAME: config.username,
     PUBLIC_GITLAB_YEAR: config.year,
-    PUBLIC_GITLAB_PROJECT_PATH: config.projectPath,
     PUBLIC_LAST_RUN_DATE: new Date().toISOString(),
   };
   for (const [key, value] of Object.entries(envObject)) {
