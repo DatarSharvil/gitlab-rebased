@@ -228,7 +228,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           <div class="w-full bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
             <div
               class="bg-green-500 h-2 rounded-full transition-all duration-500"
-              :style="`width: ${(stats.totalAdditions / (stats.totalAdditions + stats.totalDeletions)) * 100}%`"
+              :style="`width: ${stats.additionShare}%`"
             ></div>
           </div>
         </div>
@@ -242,7 +242,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           <div class="w-full bg-neutral-200 dark:bg-neutral-800 rounded-full h-2">
             <div
               class="bg-red-500 h-2 rounded-full transition-all duration-500"
-              :style="`width: ${(stats.totalDeletions / (stats.totalAdditions + stats.totalDeletions)) * 100}%`"
+              :style="`width: ${stats.deletionShare}%`"
             ></div>
           </div>
         </div>

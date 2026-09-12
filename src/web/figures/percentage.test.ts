@@ -7,7 +7,7 @@ describe('percentageOf', () => {
     expect(percentageOf(3, 3)).toBe(100);
   });
 
-  // Every population on the code page is one a project filter can empty, and an unguarded division
+  // Every population divided here is one a reader's filter can empty, and an unguarded division
   // puts NaN on the page where the figure goes.
   it('reports nothing rather than NaN over an empty population', () => {
     expect(percentageOf(0, 0)).toBe(0);

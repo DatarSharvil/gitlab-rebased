@@ -1,6 +1,6 @@
 import { extensionOf } from '~/shared/fileExtension';
 import { languageOf } from '../figures/languages';
-import { percentageOf } from './percentage';
+import { percentageOf } from '../figures/percentage';
 
 /**
  * The two fields a file-type tally is counted off, and no other. Stated as what this reads rather

@@ -2,10 +2,10 @@
 import { computed, ref } from 'vue';
 import CountUp from '../components/countup/countup.vue';
 import UserTitle from '../components/UserTitle.vue';
+import { percentageOf } from '../figures/percentage';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
 import CalculationTooltip from './CalculationTooltip.vue';
 import { ciTotals, type PipelineRecord } from './ciStats';
-import { percentageOf } from './percentage';
 import { type ProjectPathRecord, projectFilterOptions } from './projectFilter';
 
 /** Every figure here is a pipeline aggregate, which a private record carries; the path is not. */

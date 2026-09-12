@@ -1,4 +1,4 @@
-import { percentageOf } from './percentage';
+import { percentageOf } from '../figures/percentage';
 
 /** The CI/CD panel's figures. */
 

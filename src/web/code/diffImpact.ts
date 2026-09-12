@@ -1,5 +1,5 @@
+import { percentageOf } from '../figures/percentage';
 import type { FileTypeTally } from './fileTypeTally';
-import { percentageOf } from './percentage';
 
 /** The diff panel's headline figures and its language bar. */
 
