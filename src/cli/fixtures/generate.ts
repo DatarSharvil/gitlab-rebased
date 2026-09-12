@@ -26,7 +26,6 @@ const program = new Command()
     (value) => parseYear(value),
     new Date().getFullYear(),
   )
-  .option('-o, --outputPath <path>', 'Directory the fixture JSON is written to', PUBLISHED_DATA_DIR)
   .option(
     '-s, --seed <seed>',
     'Seed for the generator, so a given seed always produces the same data',
@@ -43,7 +42,6 @@ const options = program.opts<{
   username: string;
   instanceUrl: string;
   year: number;
-  outputPath: string;
   seed: string;
   without: string;
 }>();
@@ -105,7 +103,7 @@ const validated = Object.entries(fixtures).map(([name, data]) => {
   return [name, result.data] as const;
 });
 
-const outputPath = path.resolve(options.outputPath);
+const outputPath = path.resolve(PUBLISHED_DATA_DIR);
 await mkdir(outputPath, { recursive: true });
 for (const [name, data] of validated) {
   await writeFile(path.join(outputPath, `${name}.json`), JSON.stringify(data, null, 2));
@@ -117,11 +115,9 @@ logger.success(`Wrote ${validated.length} fixture files to ${outputPath} for ${w
 // fixtures builds a green, entirely empty page.
 await saveToDotEnv(
   {
-    token: '',
     instanceUrl: options.instanceUrl,
     username: options.username,
     year,
-    outputPath: options.outputPath,
     projectPath: `${options.username}/gitlab-rebased`,
   },
   logger,

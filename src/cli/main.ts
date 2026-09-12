@@ -21,13 +21,16 @@ console.log(
 );
 logger.pastel('Your year at GitLab, rebased ✨\n');
 
+// `outputPath` is not here to be taken from a flag: the site reads one directory and cannot be
+// pointed at another, so a run told to write elsewhere succeeds and the build then fails.
+type CommandLineOptions = Omit<ETLConfig, 'outputPath'>;
+
 const programOptions = {
   USER_NAME: 'username',
   INSTANCE: 'instanceUrl',
   YEAR: 'year',
-  OUTPUT: 'outputPath',
   TOKEN: 'token',
-} satisfies Record<string, keyof ETLConfig>;
+} satisfies Record<string, keyof CommandLineOptions>;
 
 program
   .name('gitlab-rebased')
@@ -41,12 +44,11 @@ program
     (value) => parseYear(value, 'GITLAB_YEAR'),
     new Date().getFullYear(),
   )
-  .option(`-o, --${programOptions.OUTPUT} <path>`, 'Output path for stats JSON', PUBLISHED_DATA_DIR)
   .option(`-t, --${programOptions.TOKEN} <token>`, 'GitLab API token', process.env.GITLAB_TOKEN);
 
 program.parse();
 
-const options = program.opts<ETLConfig>();
+const options: ETLConfig = { ...program.opts<CommandLineOptions>(), outputPath: PUBLISHED_DATA_DIR };
 
 if (!options.token) {
   console.error('Error: GitLab API token is required. Set GITLAB_TOKEN environment variable or use --token option.');

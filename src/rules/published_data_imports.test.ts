@@ -16,7 +16,7 @@ import { sourcesOf } from './tree';
 const SPECIFIER = /\b(?:from|import(?:\.meta\.glob)?)\s*\(?\s*(['"`])([^'"`]+)\1/g;
 
 // Either half is enough. The directory catches an output file no schema covers yet; the file name
-// catches one read back from wherever `--outputPath` pointed. The query is Vite's, not the path's.
+// catches a copy of one anywhere else in the tree. The query is Vite's, not the path's.
 // The directory is a path rather than one segment now, and it is matched slash-bounded, so a
 // directory whose name merely starts with it does not read as published data.
 const isPublished = (specifier: string): boolean => {
@@ -65,7 +65,7 @@ describe('the source tree', () => {
     ['one built from a template', `const data = await import(\`../../${PUBLISHED_DATA_DIR}/\${file}.json\`);`, 1],
     ['a glob of the whole directory', `const all = import.meta.glob('../../${PUBLISHED_DATA_DIR}/*.json');`, 1],
     ['one of a file no schema covers yet', `import data from '../../${PUBLISHED_DATA_DIR}/whatever.json';`, 1],
-    ['one from wherever the run was told to write', `import data from '${elsewhere('issues')}';`, 1],
+    ['a copy kept outside the output directory', `import data from '${elsewhere('issues')}';`, 1],
     ['one asked for as text', `import raw from '${elsewhere('epics')}?raw';`, 1],
     ['one climbing out of the alias', `import data from '~/../${PUBLISHED_DATA_DIR}/issues.json';`, 1],
     ['a JSON file that is not published', "import pkg from '../../package.json';", 0],
