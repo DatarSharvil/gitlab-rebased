@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
-import { reviewDurationsInHours } from '../figures/mergeRequestDurations';
+import { storedDurationsInHours } from '../figures/mergeRequestDurations';
 import { itemCycleTimePoints, mergeRequestCycleTimePoints } from '../stats/cycleTime';
 import {
   byPath,
@@ -90,7 +90,7 @@ describe('mergeRequestCycleTimeSources', () => {
 });
 
 describe('mergeRequestStatSources', () => {
-  const FOLDED = ['commitCount', 'mergedAt', 'private', 'projectId', 'reviewDurationSeconds', 'totalLinesAdded', 'totalLinesDeleted']; // prettier-ignore
+  const FOLDED = ['commitCount', 'mergeDurationSeconds', 'mergedAt', 'private', 'projectId', 'totalLinesAdded', 'totalLinesDeleted']; // prettier-ignore
   // The milestone among them: the filter offers a private record none, so its arm never carries one.
   const LISTED = ['authorUsername', 'milestone', 'projectName', 'title', 'webUrl'];
 
@@ -115,7 +115,7 @@ describe('mergeRequestStatSources', () => {
 
     expect(mergeRequestTotals(projected)).toEqual(mergeRequestTotals(whole));
     expect(privateSummary(projected)).toEqual(privateSummary(whole));
-    expect(reviewDurationsInHours(projected)).toEqual(reviewDurationsInHours(whole));
+    expect(storedDurationsInHours(projected)).toEqual(storedDurationsInHours(whole));
   });
 
   it('leaves the filter offering the same months and milestones, and matching the same records', () => {

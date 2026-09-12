@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { extensionOf } from '~/shared/fileExtension';
+import { spanSeconds } from '~/shared/recordSpan';
 import type { MergeRequest } from './merge_request_fetch';
 
 export const mergeRequestAggregateStatisticsSchema = z.object({
-  reviewDurationSeconds: z.number(),
+  /** The whole span from opening to merge, or `null` where `recordSpan` says there is none. */
+  mergeDurationSeconds: z.number().nullable(),
   totalLinesAdded: z.number(),
   totalLinesDeleted: z.number(),
   commentCount: z.number(),
@@ -105,9 +107,7 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
 
   return {
     aggregate: {
-      reviewDurationSeconds: mr.mergedAt
-        ? Math.round((new Date(mr.mergedAt).getTime() - new Date(mr.createdAt).getTime()) / 1000)
-        : 0,
+      mergeDurationSeconds: spanSeconds(mr.createdAt, mr.mergedAt),
       totalLinesAdded,
       totalLinesDeleted,
       commentCount: comments.length,

@@ -6,7 +6,7 @@ import { useIsMobile } from '../components/composables/useIsMobile';
 import CountUp from '../components/countup/countup.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import UserTitle from '../components/UserTitle.vue';
-import { mean, median, reviewDurationsInHours } from '../figures/mergeRequestDurations';
+import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
 import {
   byProject,
@@ -74,11 +74,11 @@ const mergeRequests = computed(() =>
 const options = computed(() => filterOptions(population(currentStats.value), filterType.value));
 
 // Kept out of `stats` so that the metric buttons, which only `stats` reads, do not re-sort the list.
-const reviewDurations = computed(() => reviewDurationsInHours(mergeRequests.value));
+const durations = computed(() => storedDurationsInHours(mergeRequests.value));
 
 const stats = computed(() => ({
   ...mergeRequestTotals(mergeRequests.value),
-  reviewTime: timeMetric.value === 'median' ? median(reviewDurations.value) : mean(reviewDurations.value),
+  timeToMerge: timeMetric.value === 'median' ? median(durations.value) : mean(durations.value),
 }));
 
 const projectMergeRequests = computed(() => byProject(mergeRequests.value));
@@ -162,12 +162,18 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       >
         <div class="flex justify-center items-center mb-2">
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">
-            Review Time
+            Time to Merge
           </h3>
         </div>
+        <!-- A selection whose records all have a span the rule withholds leaves no figure to take a
+             median of, and `median` answers an empty list with zero. Zero is a time to merge some
+             record really achieved, so the card says it has none rather than quoting one. -->
         <p class="text-2xl font-bold text-neutral-900 dark:text-white text-center flex justify-center items-center">
-          <CountUp :end-val="stats.reviewTime" :duration="1" :decimal-places="1" />
-          <span class="ml-1 text-sm font-normal text-neutral-500">hrs</span>
+          <template v-if="durations.length">
+            <CountUp :end-val="stats.timeToMerge" :duration="1" :decimal-places="1" />
+            <span class="ml-1 text-sm font-normal text-neutral-500">hrs</span>
+          </template>
+          <span v-else class="text-neutral-500">N/A</span>
         </p>
         <div class="flex justify-center mt-2 gap-1">
           <button
