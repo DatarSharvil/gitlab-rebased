@@ -1,5 +1,6 @@
 import type { EChartsOption } from 'echarts';
 import { computed, type Ref, ref, shallowRef } from 'vue';
+import { spanSeconds } from '~/shared/recordSpan';
 import { foreground, legend, toolbox } from '../components/charts';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../components/tooltip';
 import type { EpicBuckets, IssueBuckets, MergeRequestBuckets } from '../projections/population';
@@ -22,19 +23,23 @@ export type CycleTimeSelection<Meta> =
       dataPointIndex: number;
     };
 
-const millisecondsPer: Record<CycleTimeUnit, number> = {
-  days: 1000 * 60 * 60 * 24,
-  weeks: 1000 * 60 * 60 * 24 * 7,
-  months: 1000 * 60 * 60 * 24 * 30,
+const secondsPer: Record<CycleTimeUnit, number> = {
+  days: 60 * 60 * 24,
+  weeks: 60 * 60 * 24 * 7,
+  months: 60 * 60 * 24 * 30,
 };
 
 /**
- * The span from opening to closing in the unit the reader picked, or `null` for a record still in
- * flight. GitLab has records closed before they were created, so the span is a distance: a
- * negative one would plot below the axis and read as a cycle time nobody achieved.
+ * `recordSpan`'s span in the unit the reader picked, or `null` where that rule says there is none.
+ * GitLab has records closed before they were created, and this panel used to plot the distance
+ * between the two timestamps instead: a positive dot for a span nobody achieved, on a chart the
+ * page's other figures had already left the same record out of. Bad data is withheld here too.
  */
-export const cycleTimeIn = (unit: CycleTimeUnit, createdAt: string, endedAt?: string | null): number | null =>
-  endedAt ? Math.abs(new Date(endedAt).getTime() - new Date(createdAt).getTime()) / millisecondsPer[unit] : null;
+export const cycleTimeIn = (unit: CycleTimeUnit, createdAt: string, endedAt?: string | null): number | null => {
+  const seconds = spanSeconds(createdAt, endedAt);
+
+  return seconds === null ? null : seconds / secondsPer[unit];
+};
 
 /** What both panels read off every record, whichever bucket it came from. */
 type Timed = { createdAt: string };
@@ -71,8 +76,9 @@ export type MergeRequestCycleTimeMetadata = {
 };
 
 /**
- * One dot per merged record, in date order. A record still in flight, or created and merged in the
- * same instant, plots on the axis and tells the reader nothing, so it contributes no dot.
+ * One dot per merged record, in date order. A record `cycleTimeIn` gives no span for contributes
+ * no dot, and that is the only reason one goes missing here: a record merged in the instant it
+ * opened has a span of zero, which every other figure on the page counts, so it plots on the axis.
  */
 export const mergeRequestCycleTimePoints = (
   mergeRequests: CycleTimeMergeRequest[],
@@ -81,7 +87,7 @@ export const mergeRequestCycleTimePoints = (
   mergeRequests
     .flatMap((item) => {
       const cycleTime = cycleTimeIn(unit, item.createdAt, item.mergedAt);
-      if (!cycleTime) {
+      if (cycleTime === null) {
         return [];
       }
 
@@ -145,7 +151,7 @@ export const itemCycleTimePoints = (
   items
     .flatMap((item) => {
       const cycleTime = cycleTimeIn(unit, item.createdAt, item.closedAt);
-      if (!cycleTime) {
+      if (cycleTime === null) {
         return [];
       }
 

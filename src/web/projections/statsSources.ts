@@ -33,7 +33,7 @@ export const mergeRequestCycleTimeSources = (data: PublishedData) => ({
  */
 const statsFields = (family: PublishedData['assigned_merge_requests']) =>
   mergeRequestFields(family, {
-    shared: ['private', 'projectId', 'mergedAt', 'reviewDurationSeconds', 'totalLinesAdded', 'totalLinesDeleted', 'commitCount'], // prettier-ignore
+    shared: ['private', 'projectId', 'mergedAt', 'mergeDurationSeconds', 'totalLinesAdded', 'totalLinesDeleted', 'commitCount'], // prettier-ignore
     publicOnly: ['milestone', 'projectName', 'title', 'webUrl', 'authorUsername'],
   });
 

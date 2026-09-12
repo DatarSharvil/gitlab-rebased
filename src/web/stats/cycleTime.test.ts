@@ -41,9 +41,10 @@ describe('cycleTimeIn', () => {
     expect(cycleTimeIn('days', created, '')).toBeNull();
   });
 
-  // GitLab has records whose close predates their creation, and a negative dot lands off the plot.
-  it('measures a close that predates the opening as the distance between them', () => {
-    expect(cycleTimeIn('days', '2024-01-10T00:00:00Z', '2024-01-08T00:00:00Z')).toBe(2);
+  // This panel used to plot the distance instead, which put a dot on the chart for a record the
+  // page's other figures had already left out. `recordSpan` is where that rule is stated.
+  it('reports no cycle time for a close that predates the opening', () => {
+    expect(cycleTimeIn('days', '2024-01-10T00:00:00Z', '2024-01-08T00:00:00Z')).toBeNull();
   });
 });
 
@@ -74,11 +75,16 @@ describe('mergeRequestCycleTimePoints', () => {
     expect(points.map((one) => one.date.getTime())).toStrictEqual([Date.UTC(2024, 0, 5), Date.UTC(2024, 1, 1)]);
   });
 
-  // A record still in flight has no span, and one merged in the instant it was created plots on
-  // the axis and tells the reader nothing.
-  it('plots nothing for a record still open or merged the instant it opened', () => {
+  it('plots nothing for a record still open, which has no span', () => {
     expect(mergeRequestCycleTimePoints([merged({ mergedAt: null })], 'days')).toStrictEqual([]);
-    expect(mergeRequestCycleTimePoints([merged({ mergedAt: '2024-01-01T00:00:00Z' })], 'days')).toStrictEqual([]);
+  });
+
+  // Zero is a span, and the page's other figures count it. The chart used to be the one place it
+  // went missing, which is the disagreement between panels this is here to keep out.
+  it('plots a record merged in the instant it opened on the axis', () => {
+    const points = mergeRequestCycleTimePoints([merged({ mergedAt: '2024-01-01T00:00:00Z' })], 'days');
+
+    expect(points.map((one) => one.cycleTime)).toStrictEqual([0]);
   });
 
   it('carries what the detail panel shows of a public record', () => {

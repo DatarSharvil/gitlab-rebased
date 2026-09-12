@@ -6,7 +6,7 @@ import { monthNameOf, monthsInOrder } from './months';
 type Counted = {
   projectId: string;
   mergedAt?: string | null;
-  reviewDurationSeconds: number;
+  mergeDurationSeconds: number | null;
   totalLinesAdded: number;
   totalLinesDeleted: number;
   commitCount: number;

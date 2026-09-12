@@ -13,7 +13,7 @@ import {
   type MergeRequestDurationSource,
   mean,
   median,
-  mergeRequestDurationsInHours,
+  recomputedDurationsInHours,
 } from '../figures/mergeRequestDurations';
 
 use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
@@ -32,7 +32,7 @@ const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();
 
 const mergeTimeStats = computed(() => {
-  const mergeTimes = mergeRequestDurationsInHours(props.authoredMergeRequests);
+  const mergeTimes = recomputedDurationsInHours(props.authoredMergeRequests);
 
   if (mergeTimes.length === 0) {
     return { avg: 0, median: 0, fastest: 0, slowest: 0, count: 0 };

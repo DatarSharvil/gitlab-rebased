@@ -1,5 +1,5 @@
 import { activeDayCount, daysInYear } from '../figures/activity';
-import { mean, mergeRequestDurationsInHours } from '../figures/mergeRequestDurations';
+import { mean, recomputedDurationsInHours } from '../figures/mergeRequestDurations';
 import { isCollaborator } from '../figures/people';
 import {
   type EpicBuckets,
@@ -135,7 +135,7 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
   }
   const [busiest] = ranked(tally(authored, (mr) => mr.mergedAt?.substring(0, 7)));
   const [leadingProject] = ranked(tally(publicAuthored, (mr) => mr.projectName));
-  const cycleTimes = mergeRequestDurationsInHours(authoredMergeRequests);
+  const cycleTimes = recomputedDurationsInHours(authoredMergeRequests);
   const activeDays = activeDayCount(sources, year);
 
   return {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_data_double';
 import { activityDays, monthlyFigures, streakFigures, timeOfDayFigures, weekdayFigures } from '../figures/activity';
-import { mergeRequestDurationsInHours } from '../figures/mergeRequestDurations';
+import { recomputedDurationsInHours } from '../figures/mergeRequestDurations';
 import { topCollaborators } from '../overview/collaboratorScores';
 import { carried } from '../testing/carried';
 import { activitySources, collaborationSources, languageSources, mergeSpeedSources } from './insightSources';
@@ -52,8 +52,8 @@ describe('activitySources', () => {
 
 describe('mergeSpeedSources', () => {
   it('leaves every duration unchanged, so the gauge reads the same', () => {
-    expect(mergeRequestDurationsInHours(mergeSpeedSources(corpus).authoredMergeRequests)).toEqual(
-      mergeRequestDurationsInHours(corpus.authored_merge_requests),
+    expect(recomputedDurationsInHours(mergeSpeedSources(corpus).authoredMergeRequests)).toEqual(
+      recomputedDurationsInHours(corpus.authored_merge_requests),
     );
   });
 

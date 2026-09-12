@@ -11,7 +11,7 @@ import {
 const counted = {
   projectId: 'project/1',
   mergedAt: '2024-03-15T00:00:00Z',
-  reviewDurationSeconds: 0,
+  mergeDurationSeconds: 0,
   totalLinesAdded: 0,
   totalLinesDeleted: 0,
   commitCount: 0,
