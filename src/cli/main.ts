@@ -21,16 +21,22 @@ console.log(
 );
 logger.pastel('Your year at GitLab, rebased ✨\n');
 
-// `outputPath` is not here to be taken from a flag: the site reads one directory and cannot be
-// pointed at another, so a run told to write elsewhere succeeds and the build then fails.
-type CommandLineOptions = Omit<ETLConfig, 'outputPath'>;
-
 const programOptions = {
   USER_NAME: 'username',
   INSTANCE: 'instanceUrl',
   YEAR: 'year',
   TOKEN: 'token',
-} satisfies Record<string, keyof CommandLineOptions>;
+} as const satisfies Record<string, keyof Omit<ETLConfig, 'outputPath'>>;
+
+/**
+ * What the flags supply, named by the table rather than taken whole from `ETLConfig`: a field the
+ * table leaves out is then missing from the assembly below, where `ETLConfig` requires it, rather
+ * than `undefined` in a config that typechecks.
+ *
+ * `outputPath` is the field with no flag: the site reads one directory and cannot be pointed at
+ * another, so a run told to write elsewhere succeeds and the build then fails.
+ */
+type CommandLineOptions = Pick<ETLConfig, (typeof programOptions)[keyof typeof programOptions]>;
 
 program
   .name('gitlab-rebased')

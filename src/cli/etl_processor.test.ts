@@ -70,7 +70,6 @@ describe('a processor whose fetch fails part-way through', () => {
       username: 'test-user',
       year: 2026,
       outputPath,
-      projectPath: 'test-group/test-project',
     };
 
     let calls = 0;
@@ -203,7 +202,6 @@ describe('a processor handed a value a third party chose', () => {
       username: 'test-user',
       year: 2026,
       outputPath,
-      projectPath: 'test-group/test-project',
     };
     const client = new GitLabApiClient('test-token', config.instanceUrl, logger, {
       gql: () => Promise.reject(new Error('no GraphQL call expected')),
