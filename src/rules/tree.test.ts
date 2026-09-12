@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { directoriesIn, type Part, sourcesOf } from './tree';
+import { directoriesIn, filesOf, type Part, partOf, SPLIT, sourcesOf } from './tree';
 
 // Every rule beside this one reads the tree through `sourcesOf`, so a walk that quietly stopped
 // early, or a filter that quietly took everything, would pass each of them rather than fail it:
@@ -46,6 +46,17 @@ describe('the source tree', () => {
     expect(names('web')).toContain('src/web/testing/carried.ts');
   });
 
+  // A rule about where a file sits, or what it names, rules on a test as much as on a module. Left
+  // to `sourcesOf` it would read `src/rules` as one file, that part being thirteen tests and `tree`.
+  it('hands the tests over as well, to a rule the build has no say in', () => {
+    const all = filesOf('cli').map(({ name }) => name);
+
+    expect(all).toContain('src/cli/published_data.test.ts');
+    expect(all).toContain('src/cli/main.ts');
+    expect(all).not.toContain('src/cli/tsconfig.json');
+    expect(filesOf('cli').length).toBeGreaterThan(sourcesOf('cli').length);
+  });
+
   it('gives each part the directories it is made of and no others', () => {
     expect(names('web')).not.toContain('src/shared/capabilities.ts');
     expect(names('browser')).toContain('src/shared/capabilities.ts');
@@ -68,6 +79,18 @@ describe('the source tree', () => {
 
   it('reports a part in one settled order, so a rule that lists what it read reads the same twice', () => {
     expect(names('browser')).toEqual([...names('browser')].sort());
+  });
+
+  // A part of the split is a directory of `src/`, not one of the overlapping views above: a file is
+  // in exactly one, which is what lets a rule ask whether two files are in the same one.
+  it('puts every file it reads in exactly one part of the split, and the configs in none', () => {
+    expect(SPLIT).toEqual(['src/cli', 'src/rules', 'src/shared', 'src/web']);
+    expect(partOf('src/web/pages/index.astro')).toBe('src/web');
+    expect(partOf('src/shared/capabilities.ts')).toBe('src/shared');
+    expect(partOf('astro.config.ts')).toBeUndefined();
+    expect(partOf('tmp/published/user.json')).toBeUndefined();
+    // A part is not in itself, so `src/web` names the directory and never a file of it.
+    expect(partOf('src/web')).toBeUndefined();
   });
 
   it('names the directories immediately under one, and nothing deeper', () => {
