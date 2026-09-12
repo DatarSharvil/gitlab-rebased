@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import MS from 'vue-multiselect';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
-import 'vue-multiselect/dist/vue-multiselect.css';
+import '../styles/multiselect.css';
 import { getFilteredData } from './filterUtils';
 import * as Graph from './graph';
 import { validateNodeCount } from './nodeCount';
@@ -307,60 +307,3 @@ const handleIssueChange = (event: Event) => {
     />
   </div>
 </template>
-
-<style scoped>
-@reference 'tailwindcss';
-/* Custom styles for Multiselect */
-:deep(.multiselect) {
-  @apply border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-sm bg-white dark:bg-neutral-950;
-}
-
-:deep(.multiselect__tags) {
-  @apply bg-white dark:bg-neutral-950 border-none rounded-lg px-3 py-2 min-h-[42px] flex flex-wrap items-center gap-1;
-  padding-right: 30px;
-}
-
-:deep(.multiselect__tag) {
-  @apply bg-blue-500 text-white rounded-lg py-1.5 pl-3 pr-6 mr-2 mb-1.5 text-sm relative whitespace-normal break-words max-w-full;
-  line-height: 1.2;
-  display: inline-flex;
-  align-items: center;
-}
-
-:deep(.multiselect__tag-icon) {
-  @apply hover:bg-blue-600 rounded-r-lg absolute right-0 top-0 bottom-0 w-6 flex items-center justify-center;
-  line-height: 1;
-}
-
-:deep(.multiselect__input) {
-  @apply bg-transparent dark:text-neutral-100 border-none text-base py-1 m-0;
-}
-
-:deep(.multiselect__single) {
-  @apply bg-transparent dark:text-neutral-100 border-none text-base py-1 m-0;
-}
-
-:deep(.multiselect__content-wrapper) {
-  @apply bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg mt-1;
-}
-
-:deep(.multiselect__option) {
-  @apply px-3 py-2.5 text-base text-neutral-900 dark:text-neutral-100;
-}
-
-:deep(.multiselect__option--highlight) {
-  @apply bg-blue-500 text-white;
-}
-
-:deep(.multiselect__option--selected) {
-  @apply bg-blue-500 text-white;
-}
-
-:deep(.multiselect__option--selected.multiselect__option--highlight) {
-  @apply bg-blue-600 text-white;
-}
-
-:deep(.multiselect__placeholder) {
-  @apply text-neutral-500 dark:text-neutral-400 text-base m-0 py-1 px-0;
-}
-</style>
