@@ -50,6 +50,10 @@ const flagValue = (argv: string[], ...flags: string[]): string | undefined => {
   return at === -1 ? undefined : argv[at + 1];
 };
 
+/** A flag the shell left without a value, which commander then takes the next flag to be. */
+const consumingNextFlag = (argv: string[]): string[] =>
+  argv.filter((arg, at) => arg.startsWith('-') && argv[at + 1]?.startsWith('-'));
+
 describe('the pages job', () => {
   it('reports on the instance it runs on', async () => {
     const argv = argvFrom(await cliRunStep(), {
@@ -63,10 +67,18 @@ describe('the pages job', () => {
   it('gives every flag its own value when the instance URL is empty', async () => {
     const argv = argvFrom(await cliRunStep(), { CI_SERVER_URL: '', GITLAB_USER_LOGIN: 'alice' });
 
+    // An absence check passes an argv the shim never printed, so pin that the step ran.
+    expect(flagValue(argv, '-u', '--username')).toBe('alice');
     // The shell drops an unquoted empty word, and commander then reads the next flag as this
     // flag's value. Asserting on the username instead passes: the argv is only wrong to commander.
-    const consumesNextFlag = argv.filter((arg, at) => arg.startsWith('-') && argv[at + 1]?.startsWith('-'));
+    expect(consumingNextFlag(argv)).toEqual([]);
+  });
 
-    expect(consumesNextFlag).toEqual([]);
+  // It passes a detector that matches nothing too: this is the argv an unquoted empty value leaves.
+  it.each([
+    ['a flag the value went missing from', ['-i', '-u', 'alice'], ['-i']],
+    ['none where every flag got one', ['-i', 'https://gitlab.example.com', '-u', 'alice'], []],
+  ])('finds %s', (_case, argv, expected) => {
+    expect(consumingNextFlag(argv)).toEqual(expected);
   });
 });

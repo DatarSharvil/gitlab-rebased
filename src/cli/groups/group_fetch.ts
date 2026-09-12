@@ -27,21 +27,6 @@ export const userGroupsQuery = gql`
   }
 `;
 
-export const groupParentQuery = gql`
-  query getGroupParent($fullPath: ID!) {
-    group(fullPath: $fullPath) {
-      id
-      fullPath
-      visibility
-      parent {
-        id
-        fullPath
-        visibility
-      }
-    }
-  }
-`;
-
 export interface GroupNode {
   id: string;
   fullPath: string;
@@ -58,11 +43,5 @@ export interface GroupMembership {
 export interface UserGroupsResponse {
   user: {
     groupMemberships: Connection<GroupMembership>;
-  };
-}
-
-export interface GroupParentResponse {
-  group: GroupNode & {
-    parent?: GroupNode;
   };
 }
