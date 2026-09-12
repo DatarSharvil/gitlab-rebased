@@ -1,32 +1,15 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { PUBLISHED_DATA_DIR, PUBLISHED_FILES } from '~/cli/published_data';
+import { sourcesOf } from './tree';
 
 // The route from the output directory into a page runs through `src/cli/published_data.ts`, which
 // reads the bytes and parses each file against the schema the CLI wrote it from. An import goes
 // round that: the bundler inlines whatever is on disk and infers a type from it, and neither end is
 // checked. Nothing needs one, that module included, so this counts the sites that exist rather than
 // judging a new one, as the suites beside it do: an import fails here and is ruled on in review.
-const SRC = join(dirname(fileURLToPath(import.meta.url)), '..');
-const ROOT = dirname(SRC);
-
-const inScope = (path: string): boolean =>
-  path.endsWith('.vue') || path.endsWith('.astro') || (path.endsWith('.ts') && !path.endsWith('.test.ts'));
-
-const sources = (dir: string = SRC): string[] =>
-  readdirSync(dir).flatMap((entry) => {
-    const path = join(dir, entry);
-    if (statSync(path).isDirectory()) {
-      return sources(path);
-    }
-    return inScope(path) ? [path] : [];
-  });
-
-// Everything the build compiles: the CLI, the pages and components, and the config that wires the
-// gate onto the build. A published file reaching a bundle from any of them is the same defect.
-const scanned = (): string[] => [...sources(), join(ROOT, 'astro.config.ts')];
+//
+// A published file reaching a bundle from any of the compiled files is the same defect, the configs
+// that wire the gate onto the build included.
 
 // A specifier a bundler resolves: a static import or a re-export, a dynamic import, and the glob
 // that would take a directory of them at once.
@@ -47,10 +30,9 @@ const directImports = (source: string): string[] =>
 
 const tally = (): Record<string, number> =>
   Object.fromEntries(
-    scanned()
-      .map((path) => [relative(ROOT, path), directImports(readFileSync(path, 'utf8')).length] as const)
-      .filter(([, found]) => found > 0)
-      .sort(),
+    sourcesOf('compiled')
+      .map(({ name, source }) => [name, directImports(source).length] as const)
+      .filter(([, found]) => found > 0),
   );
 
 describe('the source tree', () => {
@@ -59,12 +41,12 @@ describe('the source tree', () => {
   });
 
   it('read the CLI, the pages, the components and the build config to say so', () => {
-    const read = scanned().map((path) => relative(ROOT, path));
+    const read = sourcesOf('compiled').map(({ name }) => name);
 
     expect(read.length).toBeGreaterThan(100);
-    expect(read).toContain(join('src', 'web', 'pages', 'index.astro'));
-    expect(read).toContain(join('src', 'web', 'index', 'GitLabRebasedStory.vue'));
-    expect(read).toContain(join('src', 'cli', 'published_data.ts'));
+    expect(read).toContain('src/web/pages/index.astro');
+    expect(read).toContain('src/web/index/GitLabRebasedStory.vue');
+    expect(read).toContain('src/cli/published_data.ts');
     expect(read).toContain('astro.config.ts');
   });
 

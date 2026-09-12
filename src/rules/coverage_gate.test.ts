@@ -1,14 +1,13 @@
 import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import vitestConfig from '../../vitest.config';
+import { ROOT } from './tree';
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const coverage = vitestConfig.test?.coverage;
 
 async function unitTestsCoveragePattern(): Promise<RegExp> {
-  const ci = await readFile(join(repoRoot, '.gitlab-ci.yml'), 'utf8');
+  const ci = await readFile(join(ROOT, '.gitlab-ci.yml'), 'utf8');
   const job = ci.split(/^unit-tests:$/m)[1]?.split(/^\S/m)[0] ?? '';
   const declared = job.match(/^\s*coverage:\s*'\/(.*)\/'$/m)?.[1];
 

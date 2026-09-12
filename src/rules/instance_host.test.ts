@@ -1,48 +1,28 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { dirname, join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { sourcesOf } from './tree';
 
-const sourceRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
-
-const SOURCE_FILE = /\.(astro|vue|ts|js|mjs)$/;
-const NOT_SHIPPED = /\.(test|stories)\.ts$/;
-const TEST_HELPERS = 'testing';
+// The CLI is not ruled on here: it takes the instance as a flag and defaults it to gitlab.com,
+// which is correct there.
 const HARDCODED_HOST = /\bgitlab\.com\b/g;
 
-// The web app and what it shares with the CLI. The CLI itself takes the instance as a flag and
-// defaults it to gitlab.com, which is correct there.
-const BROWSER_TREE = ['web', 'shared'];
-
 // The one link on the site that is about this project rather than the reader's instance.
-const ALLOWED = new Set(['web/components/Footer.astro']);
-
-async function sourceFiles(dir: string): Promise<string[]> {
-  const entries = await readdir(dir, { withFileTypes: true });
-  const nested = await Promise.all(
-    entries.map(async (entry) => {
-      const path = join(dir, entry.name);
-      if (entry.isDirectory()) return entry.name === TEST_HELPERS ? [] : sourceFiles(path);
-      return SOURCE_FILE.test(entry.name) && !NOT_SHIPPED.test(entry.name) ? [path] : [];
-    }),
-  );
-  return nested.flat();
-}
+const ALLOWED = new Set(['src/web/components/Footer.astro']);
 
 describe('browser-facing source', () => {
-  it('names no instance host, so every link follows the instance the run targeted', async () => {
-    const offenders: string[] = [];
-
-    for (const directory of BROWSER_TREE) {
-      for (const path of await sourceFiles(join(sourceRoot, directory))) {
-        const name = relative(sourceRoot, path);
-        if (ALLOWED.has(name)) continue;
-        for (const [found] of (await readFile(path, 'utf8')).matchAll(HARDCODED_HOST)) {
-          offenders.push(`${name}: ${found}`);
-        }
-      }
-    }
+  it('names no instance host, so every link follows the instance the run targeted', () => {
+    const offenders = sourcesOf('browser')
+      .filter(({ name }) => !ALLOWED.has(name))
+      .flatMap(({ name, source }) => [...source.matchAll(HARDCODED_HOST)].map(([found]) => `${name}: ${found}`));
 
     expect(offenders).toEqual([]);
+  });
+
+  // An absence check passes a scan that read nothing, so pin that it read something. The one file
+  // allowed to name the host doubles as the pin that this would have reported it.
+  it('read the web app and what it shares with the CLI to say so', () => {
+    const read = sourcesOf('browser');
+
+    expect(read.length).toBeGreaterThan(50);
+    expect(read.find(({ name }) => ALLOWED.has(name))?.source).toMatch(HARDCODED_HOST);
   });
 });

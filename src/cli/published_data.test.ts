@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
+import { sourcesOf } from '~/rules/tree';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import {
   privateNetWorkGraphMRSchema,
@@ -32,8 +32,6 @@ import {
   type PublishedFile,
   readPublishedData,
 } from './published_data';
-
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 // Built here rather than read from tmp/published/, which unit-tests runs too early to have. A
 // suite that reads generated output passes on a developer's machine for reasons CI does not have.
@@ -385,21 +383,11 @@ const permissiveObjectPaths = (): string[] => {
  * instead.
  */
 describe('the route from a published file into a template', () => {
-  const templates = async (): Promise<{ file: string; source: string }[]> => {
-    const web = join(repoRoot, 'src', 'web');
-    const found = readdirSync(web, { recursive: true, encoding: 'utf8' })
-      .map((entry) => entry.split(sep).join('/'))
-      .filter((entry) => entry.endsWith('.astro'))
-      .sort();
-
-    return Promise.all(found.map(async (file) => ({ file, source: await readFile(join(web, file), 'utf8') })));
-  };
-
-  it('is taken by every page, so a page renders what a schema parsed or nothing', async () => {
-    const pages = (await templates()).filter(({ file }) => file.startsWith('pages/'));
+  it('is taken by every page, so a page renders what a schema parsed or nothing', () => {
+    const pages = sourcesOf('pages').filter(({ name }) => name.endsWith('.astro'));
 
     expect(pages.length).toBeGreaterThan(0);
-    expect(pages.filter(({ source }) => !source.includes('readPublishedData(')).map(({ file }) => file)).toEqual([]);
+    expect(pages.filter(({ source }) => !source.includes('readPublishedData(')).map(({ name }) => name)).toEqual([]);
   });
 });
 
