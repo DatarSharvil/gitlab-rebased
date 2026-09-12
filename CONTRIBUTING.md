@@ -159,9 +159,10 @@ it from. Importing one instead types it from the bytes on disk, and
 eslint-plugin-vue lints Vue templates — `pnpm lint:fix` runs all three. Take what it
 gives you; don't hand-format.
 
-An import that crosses between the CLI, the web app and `src/shared` names its target
-`~/…`, so moving the file that holds it changes nothing. One to a neighbour in the same
-part stays relative.
+An import that crosses between the parts of `src/` — the CLI, the web app, the shared
+modules and the rules — names its target `~/…`, so moving the file that holds it changes
+nothing. One to a neighbour in the same part stays relative.
+`src/rules/crossing_imports.test.ts` fails a relative path that crosses.
 
 ## Commits and merge requests
 
