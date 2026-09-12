@@ -45,6 +45,8 @@ const offendingIn = (found: (contents: string) => string[]): string[] =>
   sourcesOf('browser').flatMap(({ name, source }) => found(source).map((offender) => `${name}: ${offender}`));
 
 describe('browser-facing source', () => {
+  const hint = (rel: string, href: string) => `<link rel="${rel}" href="${href}" />`;
+
   it('references no remote script, stylesheet or import', () => {
     expect(offendingIn(remoteSubresources)).toEqual([]);
   });
@@ -53,12 +55,32 @@ describe('browser-facing source', () => {
   // scan cannot see, and the instance's own `dns-prefetch` passes only because its href is an
   // expression. What keeps data-driven avatars on the instance is `instanceAvatarUrl`, not this.
   it('opens no connection to a third party', () => {
-    // An absence check passes a scan that read nothing, so pin that it read something.
-    expect(sourcesOf('browser').length).toBeGreaterThan(50);
     expect(offendingIn(remoteConnections)).toEqual([]);
   });
 
-  const hint = (rel: string, href: string) => `<link rel="${rel}" href="${href}" />`;
+  // Both rules above are absence checks, and each passes a scan that read nothing.
+  it('read the web app and what it shares with the CLI to say so', () => {
+    expect(sourcesOf('browser').length).toBeGreaterThan(50);
+  });
+
+  // They pass a detector that matches nothing too. These are the spellings a remote subresource
+  // arrives in, one per `rel` the fetching pattern names, and the same-origin ones it must leave.
+  it.each([
+    ['script', '<script src="https://cdn.example.com/chart.js"></script>'],
+    ['scheme-relative script', '<script src="//cdn.example.com/chart.js"></script>'],
+    ['stylesheet', hint('stylesheet', 'https://fonts.example.com/sans.css')],
+    ['preloaded font', hint('preload', 'https://fonts.example.com/sans.woff2')],
+    ['preloaded module', hint('modulepreload', 'https://cdn.example.com/chart.js')],
+    ['prefetched page', hint('prefetch', 'https://cdn.example.com/next.html')],
+    ['stylesheet pulled in from CSS', "@import url('https://fonts.example.com/sans.css');"],
+  ])('would notice a remote %s', (_name, markup) => {
+    expect(remoteSubresources(markup)).toHaveLength(1);
+  });
+
+  it('leaves a same-origin script and stylesheet alone', () => {
+    expect(remoteSubresources('<script src="/assets/app.js"></script>')).toEqual([]);
+    expect(remoteSubresources(hint('stylesheet', '/styles/site.css'))).toEqual([]);
+  });
 
   it.each([
     ['preconnect', hint('preconnect', 'https://secure.gravatar.com')],

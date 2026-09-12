@@ -44,7 +44,7 @@ kind goes through it.
 **Private aggregate** — a scalar derived from work the user can see but must not
 publish: a count, a duration, a total. Private aggregates are a feature, not a
 leak. They are the reason a token with private read access earns its keep, and
-roughly thirty component call sites deliberately merge the public and private
+call sites throughout the web app deliberately merge the public and private
 buckets to compute them. That merge is `population()` in
 `src/web/projections/population.ts`; `itemised()` beside it returns the public
 bucket alone, which is the only bucket content may be read from.

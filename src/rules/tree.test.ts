@@ -34,7 +34,8 @@ describe('the source tree', () => {
     expect(names('web')).not.toContain('src/web/assets/background.svg');
     expect(names('web')).not.toContain('src/web/assets/fonts/OFL.txt');
     expect(names('cli')).not.toContain('src/cli/tsconfig.json');
-    expect(names('cli')).not.toContain('src/cli/README.md');
+    // Named on a file that is there: `not.toContain` on a deleted one holds for the wrong reason.
+    expect(names('compiled')).not.toContain('README.md');
   });
 
   // A rule that counts the sites reading something counts the ones a test helper holds, so the
