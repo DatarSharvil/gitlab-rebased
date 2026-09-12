@@ -7,6 +7,9 @@
 # Everything below decides what is safe to publish. A mistake here does not
 # surface as a visible bug -- it silently publishes private data to a public
 # site. Changes want a deliberate review, not a rubber stamp.
+# A path belongs here if it writes the published files or owns the contract they
+# are written against. src/rules/data_handling_owners.test.ts holds the first half
+# to it, so a writer added outside this list fails the suite.
 /src/cli/capabilities/
 /src/cli/issues/
 /src/cli/merge_request/
@@ -16,6 +19,8 @@
 /src/cli/projects/
 /src/cli/groups/
 /src/cli/publishability/
+/src/cli/fixtures/
+/src/cli/etl.ts
 /src/cli/etl_processor.ts
 /src/cli/published_data.ts
 /src/shared/
