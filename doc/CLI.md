@@ -11,7 +11,7 @@ pnpm install
 ## Usage
 
 ```bash
-pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <output>]
+pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>]
 ```
 
 ### Required Arguments
@@ -25,7 +25,6 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [-o <
 - `-i, --instanceUrl`: GitLab instance to report on — GitLab.com, GitLab Dedicated, or self-managed
   on any edition and tier (defaults to https://gitlab.com). The pipeline passes the instance it runs
   on, so a fork needs no variable for this.
-- `-o, --outputPath`: Output path for stats JSON (defaults to "tmp/published")
 
 ### Token Requirements
 
@@ -46,7 +45,7 @@ the site shows the shortened job totals without comment.
 
 ### Output
 
-The tool generates JSON files in the specified output directory:
+The tool generates JSON files in `tmp/published/`, the one directory the site reads:
 
 - `run_capabilities.json`: What the run could not collect, and why
 - `user_info.json`: User profile and maintainer project details
