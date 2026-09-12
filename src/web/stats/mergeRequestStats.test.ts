@@ -87,11 +87,21 @@ describe('mergeRequestTotals', () => {
       totalDeletions: 5,
       totalCommits: 5,
       projectCount: 2,
+      additionShare: (11 / 16) * 100,
+      deletionShare: (5 / 16) * 100,
     });
   });
 
   it('counts a project once however many merge requests it holds', () => {
     expect(mergeRequestTotals([listed(), listed()]).projectCount).toBe(1);
+  });
+
+  // Both bars are drawn at the share, so an unguarded division would put `width: NaN%` on the page
+  // and leave them at whatever width the stylesheet last did. The filter reaches this: it offers
+  // its months over the whole population while the list is built from the public bucket alone.
+  it('takes no proportion of a selection with no lines to divide', () => {
+    expect(mergeRequestTotals([])).toMatchObject({ additionShare: 0, deletionShare: 0 });
+    expect(mergeRequestTotals([listed()])).toMatchObject({ additionShare: 0, deletionShare: 0 });
   });
 });
 

@@ -1,3 +1,4 @@
+import { percentageOf } from '../figures/percentage';
 import { monthNameOf, monthsInOrder } from './months';
 
 /** The merge request panel's figures. */
@@ -58,14 +59,26 @@ export const matchingFilter = <MergeRequest extends StatsMergeRequest>(
   });
 };
 
-/** The four figures across the top of the panel, over whichever records the filter left. */
-export const mergeRequestTotals = (mergeRequests: StatsMergeRequest[]) => ({
-  totalReviews: mergeRequests.length,
-  totalAdditions: mergeRequests.reduce((total, mr) => total + mr.totalLinesAdded, 0),
-  totalDeletions: mergeRequests.reduce((total, mr) => total + mr.totalLinesDeleted, 0),
-  totalCommits: mergeRequests.reduce((total, mr) => total + mr.commitCount, 0),
-  projectCount: new Set(mergeRequests.map((mr) => mr.projectId)).size,
-});
+/**
+ * The figures across the top of the panel and the two bars below them, over whichever records the
+ * filter left. The shares are what each bar is drawn at, taken here rather than in the markup so
+ * that a selection with no lines in it has a width to render.
+ */
+export const mergeRequestTotals = (mergeRequests: StatsMergeRequest[]) => {
+  const totalAdditions = mergeRequests.reduce((total, mr) => total + mr.totalLinesAdded, 0);
+  const totalDeletions = mergeRequests.reduce((total, mr) => total + mr.totalLinesDeleted, 0);
+  const linesChanged = totalAdditions + totalDeletions;
+
+  return {
+    totalReviews: mergeRequests.length,
+    totalAdditions,
+    totalDeletions,
+    totalCommits: mergeRequests.reduce((total, mr) => total + mr.commitCount, 0),
+    projectCount: new Set(mergeRequests.map((mr) => mr.projectId)).size,
+    additionShare: percentageOf(totalAdditions, linesChanged),
+    deletionShare: percentageOf(totalDeletions, linesChanged),
+  };
+};
 
 /** The public records grouped under the project they belong to, busiest project first. */
 export const byProject = (mergeRequests: StatsMergeRequest[]): Map<string, PublicStatsMergeRequest[]> => {
