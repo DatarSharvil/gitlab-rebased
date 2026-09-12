@@ -1,0 +1,68 @@
+@import 'vue-multiselect/dist/vue-multiselect.css';
+@reference './theme.css';
+
+/*
+ * The theme for vue-multiselect, and the only one. It imports the vendor stylesheet it overrides,
+ * and every rule that contests one of the vendor's is scoped under `.multiselect` so it wins on
+ * specificity rather than on the order the bundler emits the two sheets in.
+ */
+
+.multiselect {
+  @apply border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-sm bg-white dark:bg-neutral-950;
+}
+
+.multiselect .multiselect__tags {
+  @apply bg-white dark:bg-neutral-950 border-none rounded-lg px-3 py-2 min-h-[42px] flex flex-wrap items-center gap-1;
+  padding-right: 30px;
+}
+
+.multiselect .multiselect__tag {
+  @apply bg-blue-500 text-white rounded-lg py-1.5 pl-3 pr-6 mr-2 mb-1.5 text-sm relative whitespace-normal break-words max-w-full;
+  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+}
+
+.multiselect .multiselect__tag-icon {
+  @apply hover:bg-blue-600 rounded-r-lg absolute right-0 top-0 bottom-0 w-6 flex items-center justify-center;
+  line-height: 1;
+}
+
+/* The vendor sheet paints the × the dark green of its own tag, which this one is not. */
+.multiselect .multiselect__tag-icon::after {
+  @apply text-white;
+}
+
+/* The library's other input, `.multiselect__single`, renders only on a select without `multiple`,
+ * and every one here is multiple. */
+.multiselect .multiselect__input {
+  @apply bg-transparent text-neutral-900 dark:text-neutral-100 border-none text-base py-1 m-0;
+}
+
+.multiselect .multiselect__content-wrapper {
+  @apply bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg mt-1;
+}
+
+.multiselect .multiselect__option {
+  @apply px-3 py-2.5 text-base text-neutral-900 dark:text-neutral-100;
+}
+
+/* `::after` holds the "press enter to select" label, which the vendor sheet colours to match its
+ * own highlight rather than inheriting this one. */
+.multiselect .multiselect__option--highlight,
+.multiselect .multiselect__option--highlight::after {
+  @apply bg-blue-500 text-white;
+}
+
+.multiselect .multiselect__option--selected {
+  @apply bg-blue-500 text-white;
+}
+
+.multiselect .multiselect__option--selected.multiselect__option--highlight,
+.multiselect .multiselect__option--selected.multiselect__option--highlight::after {
+  @apply bg-blue-600 text-white;
+}
+
+.multiselect .multiselect__placeholder {
+  @apply text-neutral-500 dark:text-neutral-400 text-base m-0 py-1 px-0;
+}

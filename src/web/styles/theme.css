@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+
+/* Tailwind v4 dark mode configuration */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* GitLab Pajamas Neutral Colors - Override Tailwind defaults */
+/* New GitLab Panel UI: outer/navbar is lighter, inner cards are darker in dark mode */
+/* Border color: neutral-200 (#DCDCDE) for light mode, neutral-800 (#3A383F) for dark mode */
+@theme {
+  --color-neutral-50: #fbfafd;
+  --color-neutral-100: #ececef;
+  --color-neutral-200: #dcdcde;
+  --color-neutral-300: #bfbfc3;
+  --color-neutral-400: #a4a3a8;
+  --color-neutral-500: #89888d;
+  --color-neutral-600: #737278;
+  --color-neutral-700: #4c4b51;
+  --color-neutral-800: #3a383f;
+  --color-neutral-900: #28272d;
+  --color-neutral-925: #25232a;
+  --color-neutral-950: #18171e;
+  --color-gitlab-orange: #fc6d26;
+  --font-mono:
+    'GitLab Mono', 'JetBrains Mono', Menlo, 'DejaVu Sans Mono', 'Liberation Mono', Consolas, 'Ubuntu Mono',
+    'Courier New', monospace;
+}

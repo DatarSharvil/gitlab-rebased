@@ -10,6 +10,7 @@
     "includes": ["**", "!**/public", "!**/tmp", "!**/dist", "!**/node_modules", "!**/.git", "!**/.astro", "!**/*.svg"]
   },
   "formatter": { "enabled": false },
+  "css": { "parser": { "tailwindDirectives": true } },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
     "enabled": true,
