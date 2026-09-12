@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import { audioManager } from '../lib/audioManager';
+import { audioManager } from './audioManager';
 
 const isPlaying = ref(false);
 const isLoading = ref(false);

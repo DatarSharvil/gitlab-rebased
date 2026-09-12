@@ -18,7 +18,7 @@ common with the CLI.
 
 ```
 src/web/
-├── components/          # The chrome more than one page renders
+├── components/          # What more than one page reads that is not a figure
 │   ├── composables/     # Page-wide state: the dark-mode and mobile-breakpoint sources
 │   └── countup/         # Counter
 ├── code/                # One per page, named for it: the page's islands and the figures
@@ -31,7 +31,7 @@ src/web/
 ├── figures/             # The figures more than one page reads, computed over a projection
 ├── pages/               # Astro page routes
 ├── layouts/             # Page layouts
-├── lib/                 # The audio manager the story plays through
+├── testing/             # Helpers the web app's own tests share
 ├── styles/              # Stylesheets
 └── assets/              # Static assets
     ├── 8bit/            # Story soundtrack
@@ -41,8 +41,10 @@ src/web/
 ```
 
 A page's islands and the figures only it reads sit in a directory named for the page, beside
-`pages/` rather than under it: Astro routes a TypeScript file in `pages/` as an endpoint. What is
-left in `components/` is what more than one page renders.
+`pages/` rather than under it: Astro routes a TypeScript file in `pages/` as an endpoint. What a
+second page starts reading moves out of there, to `figures/` if it is a figure computed over a
+projection and to `components/` if it is anything else. `src/rules/module_placement.test.ts` walks
+the import graph and fails on a module left in the wrong one.
 
 Astro's other two directory conventions are inverted, and neither directory is under `src/web/`:
 the build writes to `public/` at the repository root, because GitLab Pages publishes whatever the
@@ -57,6 +59,7 @@ the build writes to `public/` at the repository root, because GitLab Pages publi
 - `NavbarUserProfile.astro`: User profile display
 - `DarkModeToggle.astro`: Theme switcher
 - `LastUpdated.astro`: Last update timestamp
+- `audioManager.ts`: The soundtrack the story plays through, driven by `MusicControl.vue`
 
 ### Data Visualization
 

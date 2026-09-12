@@ -4,12 +4,14 @@ import { basename, dirname, join } from 'node:path/posix';
 import { describe, expect, it } from 'vitest';
 import { directoriesIn, ROOT, sourcesOf } from '~/rules/tree';
 
-// What belongs in this directory, decided by walking the import graph rather than by judgement. A
-// figure computes over what a projection has already handed across, so it cannot widen a page and
-// the only question left is how many pages reach it. One page's figure belongs beside that page;
-// the figure two pages reach has nowhere else to live, which is what this directory is for.
-const FIGURES = 'src/web/figures';
-const WEB = dirname(FIGURES);
+// Which directory a module in the web app belongs in, decided by walking the import graph rather
+// than by judgement. A module a reader count decides cannot widen a page — a projection settled
+// what it sees before it saw it — so the only question left is how many pages reach it: what a
+// single page reads sits beside that page, and what two pages read has nowhere to sit but a
+// shared directory.
+const WEB = 'src/web';
+const FIGURES = `${WEB}/figures`;
+const COMPONENTS = `${WEB}/components`;
 
 const isSource = (name: string): boolean =>
   name.endsWith('.vue') || name.endsWith('.astro') || (name.endsWith('.ts') && !name.endsWith('.test.ts'));
@@ -75,7 +77,7 @@ const namesIn = (dir: string): string[] =>
 
 /**
  * Each page with the directory named for it, which sits beside `pages/` rather than in it: a
- * TypeScript file under `pages/` is routed as an endpoint, so the figures' test would be one.
+ * TypeScript file under `pages/` is routed as an endpoint, so a page's figures would each be one.
  * Every page has one now, and the filter is what makes a missing directory fail the pin below
  * rather than silently drop the page's modules out of both rules.
  */
@@ -85,26 +87,38 @@ const pageDirs = (): { page: string; dir: string }[] =>
     .filter(({ dir }) => directoriesIn(WEB).includes(dir));
 
 /**
- * The directories whose contents are decided by how many pages read them: this one and a page's
- * own. Everything in them is counted rather than the figures alone — a composable or an icon table
- * one page reads is in the same position as a figure, and a second reader moves it to the same
- * place. A module under `components/` is in none of them: what belongs there is what more than one
- * page renders, which is a different axis and has its own rule.
+ * Where what a second page starts reading goes: `figures/` if it is a figure computed over a
+ * projection, and `components/` — in whichever subdirectory it has there — if it is the chrome, a
+ * leaf an island composes, a page-wide composable or the audio manager. Which of the two is a
+ * judgement no count can make; what a count settles is that it is in one of them, and that nothing
+ * only one page reads is.
  */
-const decidedByReaderCount = (): string[] => [FIGURES, ...pageDirs().map(({ dir }) => dir)];
+const sharedDirs = (): string[] => [FIGURES, COMPONENTS, ...directoriesIn(COMPONENTS)];
 
-const modulesIn = (dir: string): string[] =>
-  namesIn(dir).filter((name) => dirname(name) === dir && name.endsWith('.ts'));
+/**
+ * The directories a reader count does not decide, because something else already has: Astro's own
+ * two, what a page publishes, the helpers a test reaches for, the stylesheets and the static
+ * assets. What that something is differs each time, which is as much as this needs to say.
+ */
+const DECIDED_OTHERWISE = ['assets', 'layouts', 'pages', 'projections', 'styles', 'testing'].map((dir) => `${WEB}/${dir}`); // prettier-ignore
 
-/** Every source file in a directory, which for a page's own is its islands as well as its figures. */
+/**
+ * The directories whose contents are decided by how many pages read them: the shared ones and each
+ * page's own. Every source in them is counted rather than the figures alone — a composable, an icon
+ * table or an island one page reads is in the same position as a figure, and a second reader moves
+ * it to the same place.
+ */
+const decidedByReaderCount = (): string[] => [...sharedDirs(), ...pageDirs().map(({ dir }) => dir)];
+
+/** Every source file a directory holds itself, which for a page's own is its islands and figures. */
 const sourcesIn = (dir: string): string[] => namesIn(dir).filter((name) => dirname(name) === dir);
 
-/** How many pages reach each module in those directories, counting the ones no page reaches as none. */
+/** How many pages reach each source in those directories, counting the ones no page reaches as none. */
 const readerCount = (): Map<string, number> => {
   const counts = new Map(
     decidedByReaderCount()
-      .flatMap(modulesIn)
-      .map((module) => [module, 0]),
+      .flatMap(sourcesIn)
+      .map((source) => [source, 0]),
   );
   for (const page of pages()) {
     for (const reached of reachedBy(page)) {
@@ -117,11 +131,23 @@ const readerCount = (): Map<string, number> => {
 
 const sorted = (names: Iterable<string>): string[] => [...names].sort();
 
-describe('the figures directory', () => {
-  it('holds every figure more than one page reads, and nothing only one page reads', () => {
-    const crossPage = [...readerCount()].filter(([, pagesReading]) => pagesReading > 1).map(([module]) => module);
+describe('where a module in the web app sits', () => {
+  it('puts everything more than one page reads in a shared directory, and nothing else there', () => {
+    const crossPage = [...readerCount()].filter(([, pagesReading]) => pagesReading > 1).map(([source]) => source);
 
-    expect(sorted(crossPage)).toEqual(sorted(modulesIn(FIGURES)));
+    expect(sorted(crossPage)).toEqual(sorted(sharedDirs().flatMap(sourcesIn)));
+  });
+
+  // Between the two lists that is every directory directly under `src/web/`. One on neither is one
+  // a module landed in for want of anywhere obvious, and so one no rule rules on: `lib/` held the
+  // audio manager alone while six pages played it.
+  it('leaves no directory undecided', () => {
+    const under = directoriesIn(WEB);
+
+    expect(under.filter((dir) => ![...decidedByReaderCount(), ...DECIDED_OTHERWISE].includes(dir))).toEqual([]);
+    // That list is the only one spelled out rather than read off the disk, so a directory renamed
+    // out from under it leaves behind a name excusing nothing, and the rule above reads as met.
+    expect(DECIDED_OTHERWISE.filter((dir) => !under.includes(dir))).toEqual([]);
   });
 
   // The rule above counts readers without asking which page they were, so one page's island is in
@@ -131,8 +157,8 @@ describe('the figures directory', () => {
     const misfiled = pageDirs().flatMap(({ page, dir }) => {
       const reached = reachedBy(page);
       // Both rules read a directory's own entries, so a module in a subdirectory is under
-      // neither. A page's slice is the island, its figures and the figures' test — nothing to
-      // nest — so a subdirectory is reported rather than walked into.
+      // neither. A page's slice is its islands, its figures and their tests — nothing to nest —
+      // so a subdirectory is reported rather than walked into.
       return [...directoriesIn(dir), ...sourcesIn(dir).filter((source) => !reached.has(source))];
     });
 
@@ -148,10 +174,10 @@ describe('the figures directory', () => {
     // each reads a smaller pool as a pool with nothing wrong in it.
     expect(sorted(pageDirs().map(({ dir }) => dir))).toEqual(['code', 'impact', 'index', 'overview', 'social', 'stats'].map((page) => `${WEB}/${page}`)); // prettier-ignore
     expect([...reachedBy(`${WEB}/pages/index.astro`)]).toContain(`${WEB}/index/GitLabRebasedStory.vue`);
-    expect([...readerCount().values()].filter((pagesReading) => pagesReading > 0).length).toBeGreaterThan(20);
+    expect([...readerCount().values()].filter((pagesReading) => pagesReading > 0).length).toBeGreaterThan(50);
   });
 
-  it('resolved every specifier it followed, so no figure reads as unreachable', () => {
+  it('resolved every specifier it followed, so no module reads as unreachable', () => {
     const broken = [...new Set(pages().flatMap((page) => [...reachedBy(page)]))].filter((from) =>
       linksOf(from).includes(null),
     );
@@ -159,7 +185,7 @@ describe('the figures directory', () => {
     expect(sorted(broken)).toEqual([]);
   });
 
-  // A spelling `SPECIFIER` misses is an edge the walk never takes, which reads as a figure one
+  // A spelling `SPECIFIER` misses is an edge the walk never takes, which reads as a module one
   // fewer page than really does. These are the spellings the web app uses, and the two it does not.
   it.each([
     ['a static import', "import { mean } from './mergeRequestDurations';", [`${FIGURES}/mergeRequestDurations`]],
