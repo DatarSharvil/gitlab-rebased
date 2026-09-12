@@ -77,9 +77,17 @@ stays boolean and the statistic is withheld rather than counted to zero.
 
 ## Page vocabulary
 
-The words above decide what the CLI may write. These two decide how much of it
+The words above decide what the CLI may write. These four decide how much of it
 reaches a page, which is a separate question: everything written is on disk, and
 only what an island is handed is in the HTML.
+
+**Figure** — a computation a page shows the result of, as against the island that
+shows it: `mean` in `src/web/figures/mergeRequestDurations.ts` is one, and so is
+`isPerson` beside it, which decides who counts as a person. A figure computes over
+what a projection has already handed across, so it cannot widen a page — which
+leaves its placement nothing about privacy to settle, and a count of readers to
+settle instead: what one page reads sits in that page's directory, and
+`src/web/figures/` holds the figures more than one page reads.
 
 **Reading** — the fields one figure needs, stated as a structural type rather than
 as a published schema. `ActivitySources` in `src/web/figures/activity.ts` is one: four
@@ -95,16 +103,19 @@ module named for it — `insightSources.ts`, `codeSources.ts`, `socialSources.ts
 publishes: a figure that starts reading another field is a change to that module
 rather than a silently wider page.
 
-Everything under `src/web/projections/` decides what a page publishes: a figure
-computes over what a projection has already handed across, so it cannot widen a
-page. `src/web/figures/` holds the figures more than one page reads.
+**Island** — a component Astro renders in the browser rather than at build time,
+named in a template with a `client:` directive. Astro serialises its props into the
+HTML, so what an island is handed is what the page publishes, which is why a page
+hands it a projection rather than the published data.
+
+Everything under `src/web/projections/` decides what a page publishes; nothing
+under `src/web/figures/` can.
 
 ## Two consequences people get wrong
 
-**"Not rendered" is not "not published."** Astro passes props to `client:only`
-islands as serialised attributes in the HTML. A field guarded in a template is
-still in the page for anyone reading source. The only field that is not exposed
-is the field that was never written.
+**"Not rendered" is not "not published."** A field guarded in a template is still
+in the serialised props for anyone reading source. The only field that is not
+exposed is the field that was never written.
 
 **A CI job log is published too.** Job logs on a public project are readable by
 anyone who can read the project, and this tool is designed to be forked into one.
@@ -112,6 +123,15 @@ Interpolating a project or group path into a log line publishes it. Use
 `logger.safe` for progress chatter, which is withheld entirely under CI, and
 `loggableRef` for identifiers inside failure messages, which keeps the failure
 visible while withholding the path.
+
+## How a file is named
+
+snake_case in the CLI and in `src/rules/`, camelCase in the web app and the shared
+modules, PascalCase for a component. A file is named for its subject, so a test
+takes the name of the module or component beside it. A test with nothing beside it
+has no subject: it asserts over the tree rather than over an export, and every one
+of those is in `src/rules/`, named for what it rules on — beside `tree.ts`, the one
+module there with a test of its own, which is how they all read the tree.
 
 ## Build and verify
 
