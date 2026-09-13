@@ -1,6 +1,7 @@
 import { relative } from 'node:path';
+import { describeRun } from '../gather';
 import { logger } from '../logger';
-import { CENSUS_FILE, capture, describeRun, EXPECTED_DIR, referenceRun } from './run';
+import { CENSUS_FILE, capture, EXPECTED_DIR, referenceRun } from './run';
 
 /**
  * Recaptures the reference run: what it published, and what it cost to publish it.

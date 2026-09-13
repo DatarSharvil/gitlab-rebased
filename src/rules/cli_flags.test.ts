@@ -57,16 +57,23 @@ describe('the flags doc/CLI.md documents', () => {
   });
 });
 
+// Every command that writes the published directory, each with whatever it insists on being told
+// before it will look at a flag it does not know.
+const WRITES_THE_SITE: [string, string[]][] = [
+  [MAIN, ['-u', 'someone']],
+  [GENERATE, ['-u', 'someone']],
+  ['src/cli/tape/record.ts', ['-u', 'someone']],
+  ['src/cli/tape/replay.ts', ['--tape', 'somewhere.json']],
+];
+
 /**
  * The site reads one directory and cannot be pointed at another. A flag that moved the run
  * elsewhere left the CLI succeeding and the build then failing on the files it had just written,
  * naming the directory the CLI had been told not to write to.
  */
 describe('the output directory', () => {
-  it.each([MAIN, GENERATE])('cannot be moved from the command line of %s', async (entry) => {
-    const failure = await run('pnpm', ['exec', 'tsx', entry, '-u', 'someone', '-o', 'somewhere']).catch(
-      (error) => error,
-    );
+  it.each(WRITES_THE_SITE)('cannot be moved from the command line of %s', async (entry, required) => {
+    const failure = await run('pnpm', ['exec', 'tsx', entry, ...required, '-o', 'somewhere']).catch((error) => error);
 
     expect(failure.code).toBe(1);
     expect(failure.stderr).toMatch(/unknown option/);

@@ -43,7 +43,12 @@ export const responseStatus = (error: unknown): number | undefined => {
  */
 const statusIsRetryable = (status: number): boolean => status === 429 || (status >= 500 && status !== 501);
 
-const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
+/**
+ * The transport the client builds for itself when it is given none: the instance, over the network,
+ * with the token on every request. Exported so a caller that means to wrap it can name the thing it
+ * is wrapping, which is the only way to stand in front of the real one rather than instead of it.
+ */
+export const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
   const gqlClient = new GraphQLClient(`${instanceUrl}/api/graphql`, {
     headers: {
       'PRIVATE-TOKEN': token,

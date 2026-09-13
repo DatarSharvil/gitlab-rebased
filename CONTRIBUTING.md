@@ -172,6 +172,31 @@ That command and `pnpm reference:report`, which writes nothing, both report what
 cost: how many API requests each processor made, and how busy the concurrency limiter was.
 Both are worth reading before adding a field that needs a fresh walk over every record.
 
+### Recording a real run
+
+The synthetic world is small, so the reference run is a floor to measure against rather
+than a picture of where a real run spends its time. For that, record one:
+
+```sh
+pnpm tape:record -u <your-username> -y <year>   # a real gather, written to a tape
+pnpm tape:replay --tape <the tape it names>     # the same gather again, offline
+```
+
+The recording is an ordinary run that also writes down every request and every answer.
+Replaying the tape drives the whole gather with no token, no network and no rate limit,
+so you can change the gather and see what it publishes differently without a real account
+being involved at all. Both commands report what the run cost, and only the recording's
+figures are a reading about a real gather — a replay answers from memory in microseconds.
+
+**A tape holds the account's private work and the public work of everyone it touches.**
+Tapes are written under `~/.gitlab-rebased/tapes`, outside any checkout, so no staging
+command can reach one. Do not move one into the repository.
+
+**A tape is frozen once recorded**, and `pnpm tape:record` refuses to write over one. A
+re-recording changes the data underneath the measurement, so a figure taken against the
+new tape cannot be compared with one taken against the old — which is the whole reason
+for keeping a tape rather than gathering again. Replacing one is deleting it by hand.
+
 ## Style
 
 [Prettier](https://prettier.io/) formats, [Biome](https://biomejs.dev/) lints, and

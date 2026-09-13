@@ -1,5 +1,6 @@
+import { describeRun } from '../gather';
 import { logger } from '../logger';
-import { describeRun, referenceRun } from './run';
+import { referenceRun } from './run';
 
 /**
  * What the reference run costs, without touching what it published. Separate from the capture

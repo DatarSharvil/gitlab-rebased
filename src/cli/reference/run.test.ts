@@ -4,12 +4,12 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { UNATTRIBUTED } from '../census';
 import { GitLabApiClient } from '../client';
+import { describeRun } from '../gather';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
 import {
   capture,
   capturedPublished,
   capturedRequests,
-  describeRun,
   EXPECTED_DIR,
   type ReferenceRun,
   type RequestCounts,
