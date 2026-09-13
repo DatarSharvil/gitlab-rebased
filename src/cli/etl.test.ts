@@ -126,12 +126,14 @@ describe('a run that cannot read the projects it is not a member of', () => {
     // Groups, issues, the reviewed merge request and the graph. The other five reached
     // everything they asked for and say nothing.
     expect(warnings).toHaveLength(4);
-    // Five rather than six: a merge request whose project the run cannot read is redacted on that
-    // fact, so the group behind it is never asked for.
+    // The pipelines walk, the label batch and the project lookup that refused. A merge request
+    // whose project the run cannot read is redacted on that fact, so the group behind it is never
+    // asked for — and neither its comments nor its commits are walked for a record that publishes
+    // nothing either walk fills.
     expect(warnings.find((line) => line.includes('[Reviewed MRs]'))).toContain(
-      'Could not read 5 of the projects and groups this step asked for: 1 refused',
+      'Could not read 3 of the projects and groups this step asked for: 1 refused',
     );
-    expect(warnings.find((line) => line.includes('[Reviewed MRs]'))).toContain('4 answered with no project or group');
+    expect(warnings.find((line) => line.includes('[Reviewed MRs]'))).toContain('2 answered with no project or group');
     expect(warnings.find((line) => line.includes('[Groups]'))).toContain('1 refused');
   });
 

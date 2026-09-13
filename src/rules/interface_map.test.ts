@@ -64,15 +64,12 @@ const published = (): Set<string> =>
  * Fields the gather pays for, publishes, and nothing reads: no page, and no later processor reading
  * the file back off disk. Each is a field to delete or a figure to write, and both are somebody's
  * decision rather than this rule's. Counted rather than judged, as the rules beside this one count:
- * a sixth fails here and is ruled on in review.
+ * a third fails here and is ruled on in review.
+ *
+ * The one left on a merge request is the assigned file's alone, and the schema the three variants
+ * share is why it stays: dropping it drops the same field from the two files that do read it.
  */
-const UNREAD = [
-  'assigned_merge_requests.mergeRequests.commentCount',
-  'assigned_merge_requests.mergeRequests.commentCounts',
-  'authored_merge_requests.mergeRequests.commentCount',
-  'issues.issues.issueId',
-  'reviewed_merge_requests.mergeRequests.commentCount',
-];
+const UNREAD = ['assigned_merge_requests.mergeRequests.commentCounts', 'issues.issues.issueId'];
 
 const PROJECTIONS = 'src/web/projections';
 const AN_EXPORT = /^export const (\w+) = /gm;

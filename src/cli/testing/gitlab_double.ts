@@ -208,6 +208,7 @@ export const gitlabDouble = (
     webUrl: `${world.instanceUrl}/${mergeRequest.project.fullPath}/-/merge_requests/${mergeRequest.iid}`,
     createdAt: mergeRequest.createdAt,
     mergedAt: mergeRequest.mergedAt,
+    commitCount: mergeRequest.commitAuthors.length,
     diffStats: mergeRequest.diffStats,
     project: projectRef(mergeRequest.project),
     author: { username: mergeRequest.author },

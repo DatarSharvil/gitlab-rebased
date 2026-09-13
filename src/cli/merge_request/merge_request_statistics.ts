@@ -8,7 +8,6 @@ export const mergeRequestAggregateStatisticsSchema = z.object({
   mergeDurationSeconds: z.number().nullable(),
   totalLinesAdded: z.number(),
   totalLinesDeleted: z.number(),
-  commentCount: z.number(),
   commitCount: z.number(),
   pipelineCount: z.number(),
   jobCount: z.number(),
@@ -110,8 +109,9 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
       mergeDurationSeconds: spanSeconds(mr.createdAt, mr.mergedAt),
       totalLinesAdded,
       totalLinesDeleted,
-      commentCount: comments.length,
-      commitCount: mr.commits?.nodes.length ?? 0,
+      // Nullable, as every `Int` on the type is. A merge request GitLab holds no diff for has no
+      // commits to count, which is a zero rather than a run to fail.
+      commitCount: mr.commitCount ?? 0,
       pipelineCount,
       pipelineDuration,
       jobCount,

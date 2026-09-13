@@ -4,7 +4,7 @@ import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { responseStatus } from '../client';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { Bucketing } from '../publishability/buckets';
-import { MERGE_REQUEST } from '../publishability/privacy';
+import { MERGE_REQUEST, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import type {
   AdditionalMRInfo,
@@ -108,6 +108,16 @@ const sharedFields = (mr: MergeRequest) => ({
   projectId: mr.project.id,
 });
 
+/**
+ * What a merge request contributes to its own verdict. A merge request carries no confidentiality
+ * flag of its own, so it contributes a flat `false`.
+ */
+const verdictFacts = (mr: MergeRequest): RecordFacts => ({
+  confidential: false,
+  projectPath: mr.project.fullPath,
+  groupRef: mr.project.group?.fullPath,
+});
+
 export class MergeRequestETLProcessor extends ETLProcessor<
   { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },
   z.infer<typeof mergeRequestsSchema>
@@ -123,6 +133,26 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
   protected getProcessorName(): string {
     return this.#variant.file;
+  }
+
+  readonly #reached = new Map<string, Promise<Verdict>>();
+
+  /**
+   * One verdict per distinct set of facts, for the run. This processor asks twice — once to decide
+   * what a record is worth fetching, and again at the bucketing to decide what to publish — and the
+   * two have to agree: a record the first ask withholds is not walked, so a second ask that came
+   * back public would publish it with the comments and commits of one that has none.
+   *
+   * They can differ because neither client remembers a lookup that failed, deliberately, so that a
+   * refusal is retried rather than cached. This holds one run's answer still; it does not cache
+   * across runs. Keyed off the whole of `facts` rather than the fields named here today, so a fact
+   * added to the classification cannot quietly collide two records onto one verdict.
+   */
+  protected override verdict(kind: RecordKind, facts: RecordFacts): Promise<Verdict> {
+    const key = JSON.stringify([kind.noun, Object.entries(facts).sort()]);
+    const reached = this.#reached.get(key) ?? super.verdict(kind, facts);
+    this.#reached.set(key, reached);
+    return reached;
   }
 
   protected getSchema(): z.ZodObject {
@@ -322,12 +352,19 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     return additionalInfo;
   }
 
+  /**
+   * The three connections a merge request's statistics are folded from, fetched for the records
+   * that publish them. The verdict comes first because it is what says which those are: a redacted
+   * merge request carries its pipeline totals and nothing else these walks fill, so the comments
+   * and the commits are two requests spent on fields it is about to leave off.
+   */
   async #attachDetails(mergeRequests: MergeRequest[]): Promise<void> {
     await Promise.all(
       mergeRequests.map(async (mr) => {
+        const { isPrivate } = await this.verdict(MERGE_REQUEST, verdictFacts(mr));
         const [notes, commits, pipelines] = await Promise.all([
-          this.#fetchMRNotes(mr.project.fullPath, mr.iid),
-          this.#fetchMRCommits(mr.project.fullPath, mr.iid),
+          isPrivate ? [] : this.#fetchMRNotes(mr.project.fullPath, mr.iid),
+          isPrivate ? [] : this.#fetchMRCommits(mr.project.fullPath, mr.iid),
           this.#fetchMRPipelines(mr.project.fullPath, mr.iid),
         ]);
 
@@ -350,12 +387,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
     return {
       kind: MERGE_REQUEST,
-      // A merge request carries no confidentiality flag of its own, so it contributes a flat `false`.
-      facts: (mr) => ({
-        confidential: false,
-        projectPath: mr.project.fullPath,
-        groupRef: mr.project.group?.fullPath,
-      }),
+      facts: verdictFacts,
       subject: (mr) => `MR ${mr.project.fullPath}!${mr.iid}`,
       publish: (mr) => {
         if (mr.project.visibility !== 'public') return null;

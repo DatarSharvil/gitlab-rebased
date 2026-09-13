@@ -23,6 +23,7 @@ const mergeRequestDetailsFragment = (capabilities: RunCapabilities): string => g
     webUrl
     createdAt
     mergedAt
+    commitCount
     ${
       capabilities.diffStats
         ? `diffStats {
@@ -225,6 +226,11 @@ export interface FetchedMergeRequest {
   webUrl: string;
   createdAt: string;
   mergedAt: string | null;
+  /**
+   * The merge request's own total, which is why the walk below is only ever made for the record
+   * that publishes who made each one.
+   */
+  commitCount: number | null;
   /** Selected only when the run can read it, so absent here and empty everywhere downstream. */
   diffStats?: DiffStats[];
   project: {
