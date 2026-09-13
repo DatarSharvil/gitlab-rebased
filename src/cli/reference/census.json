@@ -1,0 +1,15 @@
+{
+  "total": 42,
+  "byProcessor": {
+    "assigned_merge_requests": 1,
+    "authored_merge_requests": 5,
+    "epics": 4,
+    "groups": 3,
+    "issues": 8,
+    "network_graph": 7,
+    "reviewed_merge_requests": 7,
+    "run_capabilities": 5,
+    "user_details": 1,
+    "user_info": 1
+  }
+}
