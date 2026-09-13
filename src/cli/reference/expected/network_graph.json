@@ -1,0 +1,51 @@
+{
+  "epics": [
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Epic/900",
+      "epicType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary epic title",
+      "webUrl": "https://gitlab.example.com/groups/open-group/-/epics/9",
+      "isPrivate": false
+    }
+  ],
+  "issues": [
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/500",
+      "epicId": "gid://gitlab/Epic/900",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/5",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    }
+  ],
+  "mergeRequests": [
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10",
+      "issueIds": [
+        "gid://gitlab/Issue/500",
+        "gid://gitlab/Issue/700"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/1",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "publicIssues": [
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "createdAt": "2026-03-01T00:00:00Z",
+      "closedAt": null,
+      "weight": null,
+      "state": "opened",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 0,
+      "commentCounts": [],
+      "milestone": null,
+      "confidential": false,
+      "iid": "5",
+      "projectGroupFullPath": "open-group",
+      "assigneeUsernames": [],
+      "id": "gid://gitlab/Issue/500",
+      "title": "An ordinary issue title",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/5",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "authorUsername": "test-user",
+      "labels": []
+    }
+  ],
+  "privateIssues": [
+    {
+      "issueTypes": [
+        "Assigned"
+      ],
+      "projectId": "gid://gitlab/Project/3",
+      "private": true,
+      "createdAt": "2026-03-01T00:00:00Z",
+      "closedAt": null,
+      "weight": null,
+      "state": "opened",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 0,
+      "issueId": "gid://gitlab/Issue/600",
+      "milestone": null
+    }
+  ]
+}

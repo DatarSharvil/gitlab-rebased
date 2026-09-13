@@ -1,0 +1,8 @@
+{
+  "username": "test-user",
+  "name": "A Test User",
+  "avatarUrl": "https://gitlab.example.com/uploads/avatar.png",
+  "webUrl": "https://gitlab.example.com/test-user",
+  "joinedAt": "2023-01-01T00:00:00Z",
+  "bio": ""
+}

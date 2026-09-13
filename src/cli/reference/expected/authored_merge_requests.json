@@ -1,0 +1,47 @@
+{
+  "publicMergeRequests": [
+    {
+      "mrId": "gid://gitlab/MergeRequest/10",
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "projectVisibility": "public",
+      "createdAt": "2026-03-01T00:00:00Z",
+      "mergedAt": "2026-03-02T00:00:00Z",
+      "mergeDurationSeconds": 86400,
+      "totalLinesAdded": 4,
+      "totalLinesDeleted": 1,
+      "commentCount": 0,
+      "commitCount": 0,
+      "pipelineCount": 0,
+      "jobCount": 0,
+      "pipelineDuration": 0,
+      "jobDuration": 0,
+      "jobStatusCounts": [],
+      "fileTypeCounts": [
+        {
+          "extension": ".ts",
+          "count": 1
+        }
+      ],
+      "commentCounts": [],
+      "commitCounts": [],
+      "iid": "1",
+      "mrType": "Authored",
+      "projectGroupFullPath": "open-group",
+      "title": "An ordinary merge request title",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/1",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "diffStats": [
+        {
+          "additions": 4,
+          "deletions": 1,
+          "path": "src/cli/client.ts"
+        }
+      ],
+      "authorUsername": "test-user",
+      "reviewerUsernames": []
+    }
+  ],
+  "privateMergeRequests": []
+}

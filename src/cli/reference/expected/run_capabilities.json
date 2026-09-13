@@ -1,0 +1,7 @@
+{
+  "epics": true,
+  "assignedEpics": true,
+  "issueWeight": true,
+  "issueBlocking": true,
+  "diffStats": true
+}

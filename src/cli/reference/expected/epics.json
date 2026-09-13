@@ -1,0 +1,26 @@
+{
+  "publicEpics": [
+    {
+      "epicTypes": [
+        "Authored"
+      ],
+      "id": "gid://gitlab/Epic/900",
+      "groupId": "gid://gitlab/Group/2",
+      "private": false,
+      "createdAt": "2026-03-01T00:00:00Z",
+      "closedAt": null,
+      "state": "opened",
+      "commentCount": 0,
+      "commentCounts": [],
+      "confidential": false,
+      "ancestors": [],
+      "participantUsernames": [],
+      "title": "An ordinary epic title",
+      "webUrl": "https://gitlab.example.com/groups/open-group/-/epics/9",
+      "groupFullPath": "open-group",
+      "authorUsername": "test-user",
+      "labels": []
+    }
+  ],
+  "privateEpics": []
+}

@@ -153,6 +153,18 @@ On the reading end, a page takes `tmp/published/*.json` from `readPublishedData`
 it from. Importing one instead types it from the bytes on disk, and
 `src/rules/published_data_imports.test.ts` fails on that.
 
+### The reference run
+
+What the gather publishes is pinned. `src/cli/reference/expected/` holds the output of a
+run against the synthetic GitLab the test double answers for, and `pnpm test` compares a
+fresh run against it byte for byte, so any change to what is published arrives as a diff.
+If yours is intended, `pnpm reference:capture` rewrites those files — review that diff as
+published data, because it is what a real run would put on a public site.
+
+Both that command and `pnpm reference:report`, which writes nothing, report what the run
+cost: how many API requests each processor made, and how busy the concurrency limiter was.
+Both are worth reading before adding a field that needs a fresh walk over every record.
+
 ## Style
 
 [Prettier](https://prettier.io/) formats, [Biome](https://biomejs.dev/) lints, and

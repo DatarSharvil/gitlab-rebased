@@ -5,3 +5,7 @@ node_modules/
 .astro/
 pnpm-lock.yaml
 *.svg
+
+# The reference run, captured byte for byte as the CLI wrote it. Formatting it would
+# compare the gather against prettier rather than against itself.
+src/cli/reference/expected/

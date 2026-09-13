@@ -1,0 +1,23 @@
+{
+  "publicMergeRequests": [],
+  "privateMergeRequests": [
+    {
+      "mrId": "gid://gitlab/MergeRequest/20",
+      "projectId": "gid://gitlab/Project/3",
+      "private": true,
+      "createdAt": "2026-03-01T00:00:00Z",
+      "mergedAt": "2026-03-02T00:00:00Z",
+      "mergeDurationSeconds": 86400,
+      "totalLinesAdded": 4,
+      "totalLinesDeleted": 1,
+      "commentCount": 0,
+      "commitCount": 0,
+      "pipelineCount": 0,
+      "jobCount": 0,
+      "pipelineDuration": 0,
+      "jobDuration": 0,
+      "jobStatusCounts": [],
+      "milestone": null
+    }
+  ]
+}

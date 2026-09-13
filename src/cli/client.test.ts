@@ -73,6 +73,88 @@ describe('request concurrency', () => {
   });
 });
 
+/**
+ * How busy the limiter was, which is what tells a run held up by the number of requests it makes
+ * from one held up by work it did one thing at a time. A peak says a run touched the ceiling once;
+ * a mean weighted by how long each level was held says whether it lived there.
+ *
+ * Held for a real interval rather than a faked one: the measure is of elapsed time, so a clock the
+ * test moves by hand would only ever confirm the arithmetic it was moved to produce. Nothing here
+ * asserts on how long that interval turned out to be, though — a timer fires when the machine gets
+ * to it, and a first draft asserting 100ms of four 25ms sleeps went red on 99.81. What is asserted
+ * is shape: requests let go together against requests let go one at a time, and the window the
+ * limiter measured against the span the test timed on the same clock.
+ */
+describe('how occupied the limiter was', () => {
+  const HELD_MS = 25;
+  const OVERLAPPING = 4;
+
+  /** A client whose requests all stay in flight until the test lets them go. */
+  const holdingClient = () => {
+    const inFlight: (() => void)[] = [];
+    const client = clientWith(<T>(): Promise<T> => new Promise((resolve) => inFlight.push(() => resolve({} as T))));
+
+    return {
+      client,
+      /** Holds whatever is in flight for a real interval, then lets all of it go at once. */
+      release: async () => {
+        await new Promise((done) => setTimeout(done, HELD_MS));
+        for (const resolve of inFlight.splice(0)) {
+          resolve();
+        }
+      },
+    };
+  };
+
+  /** What the work took, off the clock the limiter reads, so neither reading can drift from it. */
+  const spanOf = async (work: () => Promise<void>): Promise<number> => {
+    const started = performance.now();
+    await work();
+
+    return performance.now() - started;
+  };
+
+  it('reports nothing for a client that has issued no request', () => {
+    expect(clientWith(unusedRest).occupancy).toEqual({ mean: 0, elapsedMs: 0 });
+  });
+
+  it('reports a mean at the number of requests that overlapped', async () => {
+    const { client, release } = holdingClient();
+
+    const span = await spanOf(async () => {
+      const requests = range(0, OVERLAPPING).map(() => client.fetchGql('query {}', {}));
+      await release();
+      await Promise.all(requests);
+    });
+
+    expect(client.occupancy.mean).toBeGreaterThan(OVERLAPPING - 0.5);
+    expect(client.occupancy.mean).toBeLessThanOrEqual(OVERLAPPING);
+    expect(client.occupancy.elapsedMs).toBeGreaterThan(span * 0.9);
+    expect(client.occupancy.elapsedMs).toBeLessThanOrEqual(span);
+  });
+
+  // The same requests, the same total time under the limiter, and a mean of one — so the two runs
+  // are told apart by this and not by a count, which is identical for both.
+  it('reports a mean of one for the same requests issued one after another', async () => {
+    const { client, release } = holdingClient();
+
+    const span = await spanOf(async () => {
+      for (const _ of range(0, OVERLAPPING)) {
+        const request = client.fetchGql('query {}', {});
+        await release();
+        await request;
+      }
+    });
+
+    expect(client.occupancy.mean).toBeGreaterThan(0.9);
+    expect(client.occupancy.mean).toBeLessThanOrEqual(1);
+    // Nearly the whole span rather than one hold of it, which is what makes the mean above a mean
+    // of the run: a window covering only the last request would report one as readily.
+    expect(client.occupancy.elapsedMs).toBeGreaterThan(span * 0.9);
+    expect(client.occupancy.elapsedMs).toBeLessThanOrEqual(span);
+  });
+});
+
 interface Numbered {
   id: number;
 }

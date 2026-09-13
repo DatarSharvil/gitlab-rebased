@@ -20,6 +20,9 @@
 /src/cli/groups/
 /src/cli/publishability/
 /src/cli/fixtures/
+# The committed output of the reference run, which is what a change to the gather
+# is proved against. A diff here is a change to what gets published.
+/src/cli/reference/
 /src/cli/etl.ts
 /src/cli/etl_processor.ts
 /src/cli/published_data.ts
