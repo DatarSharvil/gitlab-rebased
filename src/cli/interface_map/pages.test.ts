@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vitest';
+import { sourcesOf } from '~/rules/tree';
+import { readPage } from './pages';
+
+const PAGE = 'src/web/pages/code.astro';
+
+/** A page, assembled: a fence, and a body under it. */
+const page = (frontmatter: string, body = ''): string => `---\n${frontmatter}\n---\n\n${body}\n`;
+
+const bound = (frontmatter: string) => Object.fromEntries(readPage(PAGE, page(frontmatter)).bindings);
+
+const handedTo = (source: string, component: string) =>
+  readPage(PAGE, source).components.find((candidate) => candidate.component === component);
+
+describe('reading a page', () => {
+  describe('finds what it bound the published data to', () => {
+    it.each([
+      ['the whole of it', 'const published = await readPublishedData();', { published: { path: [] } }],
+      [
+        'one file off a bound reader',
+        'const published = await readPublishedData();\nconst capabilities = published.run_capabilities;',
+        { published: { path: [] }, capabilities: { path: ['run_capabilities'] } },
+      ],
+      [
+        'two files destructured out of the reader',
+        'const { network_graph: graph, run_capabilities: capabilities } = await readPublishedData();',
+        { graph: { path: ['network_graph'] }, capabilities: { path: ['run_capabilities'] } },
+      ],
+      [
+        'one destructured under its own name',
+        'const { user_details } = await readPublishedData();',
+        { user_details: { path: ['user_details'] } },
+      ],
+    ])('%s', (_case, frontmatter, expected) => {
+      expect(bound(frontmatter)).toEqual(expected);
+    });
+
+    it.each([
+      ['a projection of a bound reader', 'const ci = ciSources(published);'],
+      ['a projection of the reader itself', 'const ci = ciSources(await readPublishedData());'],
+    ])('%s', (_case, call) => {
+      const frontmatter = `import { ciSources } from '../projections/codeSources';\nconst published = await readPublishedData();\n${call}`;
+
+      expect(bound(frontmatter).ci).toEqual({ projection: 'ciSources', module: 'src/web/projections/codeSources' });
+    });
+
+    it('leaves a binding that is not the published data unbound', () => {
+      const frontmatter = "const gitlabYear = import.meta.env.PUBLIC_GITLAB_YEAR;\nconst n = other(something);\nconst s = 'x';"; // prettier-ignore
+
+      expect(bound(frontmatter)).toEqual({});
+    });
+
+    it('resolves a projection imported across several lines, as one page spells it', () => {
+      const frontmatter = [
+        "import {\n  activitySources,\n  languageSources,\n} from '../projections/insightSources';",
+        'const published = await readPublishedData();',
+        'const languages = languageSources(published);',
+      ].join('\n');
+
+      expect(bound(frontmatter).languages).toEqual({
+        projection: 'languageSources',
+        module: 'src/web/projections/insightSources',
+      });
+    });
+  });
+
+  describe('finds what it hands each component', () => {
+    const frontmatter = [
+      "import { ciSources } from '../projections/codeSources';",
+      'const { network_graph: graph, run_capabilities: capabilities } = await readPublishedData();',
+      'const ci = ciSources(await readPublishedData());',
+    ].join('\n');
+
+    it.each([
+      ['a projection spread whole', '<Panel client:only="vue" {...ci} />', [{ binding: 'ci', path: [] }]],
+      ['a slice of one spread', '<Panel client:only="vue" {...graph.issues} />', [{ binding: 'graph', path: ['issues'] }]], // prettier-ignore
+      ['a spread of something the page did not bind', '<Panel client:only="vue" {...rest} />', []],
+      ['a file handed by name', '<Panel client:only="vue" capabilities={capabilities} />', [{ binding: 'capabilities', path: [] }]], // prettier-ignore
+      ['a slice of one', '<Panel client:only="vue" issues={graph.issues} />', [{ binding: 'graph', path: ['issues'] }]],
+      ['a prop that is not published data', '<Panel client:only="vue" year={import.meta.env.PUBLIC_GITLAB_YEAR} />', []], // prettier-ignore
+      ['a literal prop', '<Panel client:only="vue" currentPage="/code" />', []],
+      ['a tag broken over several lines', '<Panel\n  client:only="vue"\n  {...ci}\n  capabilities={capabilities}\n/>', [{ binding: 'ci', path: [] }, { binding: 'capabilities', path: [] }]], // prettier-ignore
+    ])('%s', (_case, body, expected) => {
+      expect(handedTo(page(frontmatter, body), 'Panel')?.handed).toEqual(expected);
+    });
+
+    // A prop this cannot turn into a path is published data going somewhere the map will not
+    // report. Reported rather than dropped, or a page written slightly differently tomorrow falls
+    // quietly outside the map instead of failing.
+    const names = (expression: string) => [`\`${expression}\` names something the page bound`];
+
+    it.each([
+      ['a nested object literal', '<Panel client:only="vue" wrapped={{ inner: ci }} />', names('{ inner: ci')],
+      ['an optional chain', '<Panel client:only="vue" issues={graph?.issues} />', names('graph?.issues')],
+      ['a call', '<Panel client:only="vue" some={pick(ci)} />', names('pick(ci)')],
+      ['a ternary', '<Panel client:only="vue" either={ready ? ci : null} />', names('ready ? ci : null')],
+      // A spread is caught the same way, and used not to be: the two are one list now, because a
+      // spread the map cannot follow publishes exactly as much as a prop it cannot follow.
+      ['a spread of a call', '<Panel client:only="vue" {...pick(ci)} />', names('pick(ci)')],
+      ['a spread of a ternary', '<Panel client:only="vue" {...(ready ? ci : graph)} />', names('(ready ? ci : graph)')], // prettier-ignore
+      ['a spread of an object literal', '<Panel client:only="vue" {...{ inner: ci }} />', names('{ inner: ci')],
+      ['a spread of an optional chain', '<Panel client:only="vue" {...graph?.issues} />', names('graph?.issues')],
+      // A tag is read up to the first `>` outside a quoted value, so this one is read as far as
+      // `when={a ` and the prop after it is never seen at all.
+      ['a tag cut short by a `>` inside a prop', '<Panel client:only="vue" when={a > b} {...ci} />', ['its attributes end inside a prop']], // prettier-ignore
+      ['one naming nothing the page bound', '<Panel client:only="vue" year={import.meta.env.PUBLIC_GITLAB_YEAR} />', []], // prettier-ignore
+      ['what it does follow', '<Panel client:only="vue" {...ci} issues={graph.issues} />', []],
+    ])('reports %s, which it cannot follow', (_case, body, expected) => {
+      expect(handedTo(page(frontmatter, body), 'Panel')?.unfollowed).toEqual(expected);
+    });
+
+    it('says which components Astro renders in the browser, because those are the ones that publish', () => {
+      const body = '<Layout>\n<Panel client:only="vue" {...ci} />\n<Footer />\n</Layout>';
+      const read = readPage(PAGE, page(frontmatter, body));
+
+      expect(read.components.map(({ component, hydrated }) => [component, hydrated])).toEqual([
+        ['Layout', false],
+        ['Panel', true],
+        ['Footer', false],
+      ]);
+    });
+
+    it('takes the markup around them for markup', () => {
+      const body = '<!-- Row 1 -->\n<section class="grid">\n<svg><path d="M10 20l4-16" /></svg>\n</section>';
+
+      expect(readPage(PAGE, page(frontmatter, body)).components).toEqual([]);
+    });
+
+    it('reads the body alone, so a component named in the fence is not one the page renders', () => {
+      const body = '<Panel client:only="vue" {...ci} />';
+      const named = `${frontmatter}\n// <Other capabilities={capabilities} />`;
+
+      expect(readPage(PAGE, page(named, body)).components.map(({ component }) => component)).toEqual(['Panel']);
+    });
+  });
+
+  // The cases above are spellings, and a spelling this misses is a page publishing something the
+  // map does not show. These are the pages themselves.
+  describe('over the pages as they are', () => {
+    const pages = () =>
+      sourcesOf('pages')
+        .filter(({ name }) => name.endsWith('.astro'))
+        .map(({ name, source }) => readPage(name, source));
+
+    it('binds the published data on every one of them', () => {
+      expect(pages().filter(({ bindings }) => bindings.size === 0)).toEqual([]);
+    });
+
+    it('finds an island on every one of them, and something published in the hands of each', () => {
+      const islands = pages().flatMap(({ components }) => components.filter(({ hydrated }) => hydrated));
+
+      expect(islands.length).toBeGreaterThan(15);
+      expect(islands.filter(({ handed }) => handed.length === 0)).toEqual([]);
+    });
+
+    it('resolves every binding a component was handed', () => {
+      const dangling = pages().flatMap(({ bindings, components }) =>
+        components.flatMap(({ handed }) => handed.filter(({ binding }) => !bindings.has(binding))),
+      );
+
+      expect(dangling).toEqual([]);
+    });
+  });
+});

@@ -3,8 +3,9 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The repository root, resolved here and nowhere else. Exported for the rules that read something
- * the tree does not hold: the pipeline definition, the manifest, an installed package's manifest.
+ * The repository root, resolved here and nowhere else. Exported for whatever reads something the
+ * tree does not hold: the pipeline definition, the manifest, an installed package's manifest, the
+ * generated map of what the gather publishes.
  */
 export const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 

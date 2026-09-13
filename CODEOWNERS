@@ -28,6 +28,12 @@
 # work of everyone it touches -- and both commands here publish a run of it. What
 # is reviewed is where a recording lands, and who can reach it once it has.
 /src/cli/tape/
+# The map of every published field: how it is fetched, what that costs, and which
+# island renders it. It writes a document rather than published data, but a map
+# that is wrong about who reads a field is a reviewer misled about what a change
+# exposes.
+/src/cli/interface_map/
+/doc/DataInterfaceMap.md
 /src/cli/etl.ts
 /src/cli/etl_processor.ts
 /src/cli/published_data.ts
