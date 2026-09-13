@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { RequestCensus } from './census';
 import { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
 import { ETLProcessor } from './etl_processor';
@@ -140,6 +141,49 @@ describe('a processor whose fetch fails part-way through', () => {
     await build({ failAfter: Number.POSITIVE_INFINITY }).process(undefined);
 
     expect(await readdir(outputPath)).toEqual(['counted_records.json']);
+  });
+});
+
+/**
+ * The census attributes a request to the processor in flight when it went out, which only works if
+ * something names the processor. The name is the processor's own, so this is where it is said.
+ */
+describe('the processor a request is charged to', () => {
+  const REQUESTS = 4;
+
+  it('is the one whose run issued it', async () => {
+    const census = new RequestCensus();
+    const logger = new SilentLogger();
+    const config: ETLConfig = {
+      token: 'test-token',
+      instanceUrl: 'https://gitlab.example.com',
+      username: 'test-user',
+      year: 2026,
+      outputPath: 'unused, because nothing is saved',
+    };
+    const client = new GitLabApiClient(
+      'test-token',
+      config.instanceUrl,
+      logger,
+      census.counting({
+        gql: <T>(): Promise<T> => Promise.resolve('a record' as T),
+        rest: () => Promise.reject(new Error('no REST call expected')),
+      }),
+    );
+
+    await new CountingProcessor(
+      {
+        client,
+        logger,
+        config,
+        saveToDisk: false,
+        projectInfoClient: new ProjectInfoClient(client, logger, config),
+        groupInfoClient: new GroupInfoClient(client, logger, config),
+      },
+      REQUESTS,
+    ).process(undefined);
+
+    expect(census.byProcessor()).toEqual([{ processor: 'counted_records', requests: REQUESTS }]);
   });
 });
 

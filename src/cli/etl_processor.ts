@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { z } from 'zod';
+import { processing } from './census';
 import type { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
 import type { GroupInfoClient } from './groups/group_info_client';
@@ -36,7 +37,16 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     this.groupInfoClient = groupInfoClient;
   }
 
-  async process(incomingData: TIncomingData): Promise<TProcessedData> {
+  /**
+   * The steps, run under this processor's name, so a census can say what each one cost. Here rather
+   * than at the call site because this is where the name is: `etl.ts` gives each processor a logger
+   * prefix — `[User Info]` — and never learns the name the file on disk and the census both use.
+   */
+  process(incomingData: TIncomingData): Promise<TProcessedData> {
+    return processing(this.getProcessorName(), () => this.#run(incomingData));
+  }
+
+  async #run(incomingData: TIncomingData): Promise<TProcessedData> {
     this.logger.info(`Starting ETL process for ${this.getProcessorName()}`);
 
     try {

@@ -17,6 +17,8 @@
     "test:watch": "vitest",
     "cli:run": "tsx src/cli/main.ts",
     "fixtures:generate": "tsx src/cli/fixtures/generate.ts",
+    "reference:capture": "tsx src/cli/reference/capture.ts",
+    "reference:report": "tsx src/cli/reference/report.ts",
     "lint:fix": "biome check --write && eslint --fix --max-warnings 0 && prettier --write .",
     "lint": "biome check && eslint --max-warnings 0 && prettier --check .",
     "verify": "pnpm fixtures:generate && pnpm lint && pnpm test --coverage && pnpm compile:cli && pnpm astro sync && pnpm compile:vue && pnpm compile:astro && pnpm astro:build && pnpm test:smoke"

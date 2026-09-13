@@ -1,0 +1,14 @@
+{
+  "users": [
+    {
+      "username": "test-user",
+      "bio": null,
+      "avatarUrl": null,
+      "createdAt": "2023-01-01T00:00:00Z",
+      "groupCount": 1,
+      "jobTitle": null,
+      "organization": null,
+      "starredProjects": []
+    }
+  ]
+}

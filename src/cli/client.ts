@@ -76,18 +76,52 @@ const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
   };
 };
 
+/**
+ * How busy the limiter was over the span it was busy for. The mean is weighted by how long each
+ * level of occupancy was held, so a run that touched the ceiling once is told from one that lived
+ * there — which is the difference between a run held up by the number of requests it makes and one
+ * held up by work it did a step at a time.
+ */
+export interface Occupancy {
+  /** Requests in flight at once, averaged over `elapsedMs`. Never above `CONCURRENCY`. */
+  readonly mean: number;
+  /** From the first request taking a slot to the last one giving one back. */
+  readonly elapsedMs: number;
+}
+
 class Semaphore {
   #held = 0;
   readonly #waiting: (() => void)[] = [];
   readonly #limit: number;
 
+  /** When the first slot was taken, and when occupancy last changed: the ends of the span. */
+  #openedAt: number | undefined;
+  #changedAt = 0;
+  /** The integral of occupancy over that span, in slot-milliseconds. */
+  #slotMs = 0;
+
   constructor(limit: number) {
     this.#limit = limit;
   }
 
+  /** The only writer of `#held`, so no change to occupancy can go unweighed. */
+  #occupy(change: number): void {
+    const now = performance.now();
+    this.#slotMs += this.#held * (now - this.#changedAt);
+    this.#openedAt ??= now;
+    this.#changedAt = now;
+    this.#held += change;
+  }
+
+  get occupancy(): Occupancy {
+    const elapsedMs = this.#openedAt === undefined ? 0 : this.#changedAt - this.#openedAt;
+
+    return { mean: elapsedMs > 0 ? this.#slotMs / elapsedMs : 0, elapsedMs };
+  }
+
   async run<T>(task: () => Promise<T>): Promise<T> {
     if (this.#held < this.#limit) {
-      this.#held++;
+      this.#occupy(1);
     } else {
       await new Promise<void>((resolve) => this.#waiting.push(resolve));
     }
@@ -95,13 +129,13 @@ class Semaphore {
     try {
       return await task();
     } finally {
-      // Hand the slot straight to the next waiter. Decrementing instead lets a caller
-      // arriving before that waiter resumes take the same slot.
+      // Hand the slot straight to the next waiter, which leaves occupancy where it is.
+      // Decrementing instead lets a caller arriving before that waiter resumes take the same slot.
       const next = this.#waiting.shift();
       if (next) {
         next();
       } else {
-        this.#held--;
+        this.#occupy(-1);
       }
     }
   }
@@ -144,6 +178,11 @@ export class GitLabApiClient {
 
   /** What the run asked for and could not have. Reported once per processor, then reset. */
   readonly unreachable = new UnreachableTally();
+
+  /** How busy the limiter has been. Read-only: a census reports this, and nothing steers by it. */
+  get occupancy(): Occupancy {
+    return this.#semaphore.occupancy;
+  }
 
   /**
    * `undefined` where GitLab's answer is that it has no answer for this token, and a throw for
