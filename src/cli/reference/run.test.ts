@@ -5,7 +5,18 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { UNATTRIBUTED } from '../census';
 import { GitLabApiClient } from '../client';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
-import { capturedPublished, describeRun, EXPECTED_DIR, type ReferenceRun, referenceRun } from './run';
+import {
+  capture,
+  capturedPublished,
+  capturedRequests,
+  describeRun,
+  EXPECTED_DIR,
+  type ReferenceRun,
+  type RequestCounts,
+  referenceRun,
+  requestChanges,
+  requestsOf,
+} from './run';
 
 /**
  * The gather, end to end, against the synthetic GitLab. It is the point every later change to the
@@ -20,6 +31,7 @@ describe('the reference run', () => {
   let first: ReferenceRun;
   let second: ReferenceRun;
   let captured: Map<PublishedFile, string>;
+  let recorded: RequestCounts;
 
   beforeAll(async () => {
     // The pipeline narrates itself to the console, and there is no logger to pass that reaches the
@@ -29,6 +41,7 @@ describe('the reference run', () => {
     first = await referenceRun();
     second = await referenceRun();
     captured = await capturedPublished();
+    recorded = await capturedRequests();
   }, 60_000);
 
   afterAll(() => {
@@ -85,6 +98,24 @@ describe('the reference run', () => {
     expect([...second.published]).toEqual([...first.published]);
   });
 
+  /**
+   * One command, both artefacts. A capture that rewrote the output and left the cost behind would
+   * be a trap: the suite would go green on what was published and stay red on what it cost, with
+   * the command that is supposed to fix that already run.
+   */
+  it('captures what the run published and what it cost together', async () => {
+    const elsewhere = await mkdtemp(join(tmpdir(), 'rebased-capture-'));
+
+    try {
+      await capture(first, join(elsewhere, 'expected'), join(elsewhere, 'census.json'));
+
+      expect(await capturedPublished(join(elsewhere, 'expected'))).toEqual(first.published);
+      expect(await capturedRequests(join(elsewhere, 'census.json'))).toEqual(requestsOf(first));
+    } finally {
+      await rm(elsewhere, { recursive: true, force: true });
+    }
+  });
+
   it('charges every request it makes to a processor, leaving none unaccounted for', () => {
     expect(first.requests.map(({ processor }) => processor)).not.toContain(UNATTRIBUTED);
     expect(first.totalRequests).toBeGreaterThan(0);
@@ -102,6 +133,17 @@ describe('the reference run', () => {
   it('makes the same requests, charged the same way, when the same input is gathered again', () => {
     expect(second.requests).toEqual(first.requests);
     expect(second.totalRequests).toBe(first.totalRequests);
+  });
+
+  /**
+   * The floor. Requests only, never wall time: the same gather on a slower machine makes exactly
+   * these requests, so this fails for a change that spent them and for nothing else.
+   */
+  it('costs exactly what the committed census records', () => {
+    expect(
+      requestChanges(recorded, requestsOf(first)),
+      'The reference run no longer costs what src/cli/reference/census.json records. If that is intended — an optimisation that saves requests, or a feature worth what it spends — run `pnpm reference:capture`, and let the new figures be reviewed as part of this change.',
+    ).toEqual([]);
   });
 
   /**
@@ -130,6 +172,93 @@ describe('the reference run', () => {
       first.requests.map(({ processor, requests }) =>
         expect.stringMatching(new RegExp(`^\\s+${requests}\\s+${processor}$`)),
       ),
+    );
+  });
+});
+
+/**
+ * The record itself: read back off the disk, and put beside what a run cost. Empty where the two
+ * agree, and a sentence carrying both counts and the difference for every way they do not, which
+ * is what somebody reading a red suite has to act on.
+ */
+describe('the recorded census', () => {
+  const census = (total: number, byProcessor: Record<string, number>): RequestCounts => ({ total, byProcessor });
+
+  // The same two refusals the published capture separates, for the same reason: the command is the
+  // fix for a census that was never written, and for nothing else the filesystem says.
+  it('says what to run when the census has never been captured', async () => {
+    await expect(capturedRequests(join(EXPECTED_DIR, 'nowhere.json'))).rejects.toThrow(/reference:capture/);
+  });
+
+  it('passes on a refusal that is not a missing census', async () => {
+    const elsewhere = await mkdtemp(join(tmpdir(), 'rebased-unreadable-census-'));
+
+    try {
+      await mkdir(join(elsewhere, 'census.json'));
+
+      await expect(capturedRequests(join(elsewhere, 'census.json'))).rejects.toThrow(/EISDIR/);
+    } finally {
+      await rm(elsewhere, { recursive: true, force: true });
+    }
+  });
+
+  // Raising the record is a deliberate act, and a deliberate act is a hand edit. Both ways one goes
+  // wrong name the file, because neither the syntax error nor the schema error does, and a census a
+  // key short would otherwise read a step later as a run that changed rather than a file to fix.
+  it.each([
+    ['is not the shape a capture writes', JSON.stringify({ total: 42 })],
+    ['is not JSON at all', '{ "total": 42,'],
+  ])('refuses a census that %s', async (_, contents) => {
+    const elsewhere = await mkdtemp(join(tmpdir(), 'rebased-malformed-census-'));
+
+    try {
+      await writeFile(join(elsewhere, 'census.json'), contents);
+
+      await expect(capturedRequests(join(elsewhere, 'census.json'))).rejects.toThrow(/census\.json is not a reference/);
+    } finally {
+      await rm(elsewhere, { recursive: true, force: true });
+    }
+  });
+
+  it('reports nothing when a run costs exactly what is recorded', () => {
+    expect(requestChanges(census(3, { epics: 1, issues: 2 }), census(3, { epics: 1, issues: 2 }))).toEqual([]);
+  });
+
+  it('names a processor that got more expensive, with both counts and the difference', () => {
+    expect(requestChanges(census(3, { epics: 1, issues: 2 }), census(5, { epics: 1, issues: 4 }))).toContain(
+      'The issues processor makes 4 API requests, 2 more than the 2 recorded.',
+    );
+  });
+
+  it('names a processor that got cheaper the same way', () => {
+    expect(requestChanges(census(3, { epics: 1, issues: 2 }), census(2, { epics: 1, issues: 1 }))).toContain(
+      'The issues processor makes 1 API request, 1 fewer than the 2 recorded.',
+    );
+  });
+
+  // The two the per-processor comparison would miss if it walked one side only: a processor the
+  // record has never seen, and one the record still holds after its requests went away.
+  it('counts a processor the record has never seen up from nothing', () => {
+    expect(requestChanges(census(1, { issues: 1 }), census(4, { epics: 3, issues: 1 }))).toContain(
+      'The epics processor makes 3 API requests, 3 more than the 0 recorded.',
+    );
+  });
+
+  it('counts a processor that stopped making requests down to nothing', () => {
+    expect(requestChanges(census(4, { epics: 3, issues: 1 }), census(1, { issues: 1 }))).toContain(
+      'The epics processor makes 0 API requests, 3 fewer than the 3 recorded.',
+    );
+  });
+
+  /**
+   * And the total, which is the figure the whole exercise is about — and the one a per-processor
+   * comparison alone reports only by accident. A change that moves three requests from one
+   * processor to another costs the same and is worth knowing about; a change that adds three
+   * without moving any is a regression, and both arrive here as the same two sentences.
+   */
+  it('reports the total as well as the processors that make it up', () => {
+    expect(requestChanges(census(3, { epics: 1, issues: 2 }), census(5, { epics: 1, issues: 4 }))).toContain(
+      'The reference run makes 5 API requests, 2 more than the 3 recorded.',
     );
   });
 });

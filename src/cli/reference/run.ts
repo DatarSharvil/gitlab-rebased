@@ -1,7 +1,8 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
 import { type ProcessorRequests, RequestCensus } from '../census';
 import { GitLabApiClient, type Occupancy } from '../client';
 import { GitLabETL } from '../etl';
@@ -9,12 +10,21 @@ import { Logger } from '../logger';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, WORLD } from '../testing/gitlab_double';
 
+const REFERENCE_DIR = dirname(fileURLToPath(import.meta.url));
+
 /**
  * The output of the reference run as it was when captured, one file per published file. Committed,
  * so a change to the gather that alters what gets published arrives as a diff to review rather than
  * as a difference between two runs nobody put side by side.
  */
-export const EXPECTED_DIR = join(dirname(fileURLToPath(import.meta.url)), 'expected');
+export const EXPECTED_DIR = join(REFERENCE_DIR, 'expected');
+
+/**
+ * What that same run cost to make, in requests. Committed beside the output for the same reason:
+ * the optimisations this is the fixed point for are worth only as much as the next change leaves
+ * of them, and a saving nothing holds is one the next feature spends without anybody noticing.
+ */
+export const CENSUS_FILE = join(REFERENCE_DIR, 'census.json');
 
 export interface ReferenceRun {
   /** What the run wrote, keyed by file and byte for byte, in name order rather than the disk's. */
@@ -82,30 +92,137 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
 const isMissing = (error: unknown): boolean => error instanceof Error && 'code' in error && error.code === 'ENOENT';
 
 /**
- * The committed capture, read back for comparison against a fresh run. A published file with no
- * capture — the state a tenth processor arrives in — says what to run rather than reporting a path
- * that does not exist. Anything else the filesystem refuses is passed on as it came, because a
- * permission or a device error answered with `run the capture` sends somebody after the wrong fix.
+ * A committed capture, read back for comparison against a fresh run. One that was never written
+ * says what to run rather than reporting a path that does not exist. Anything else the filesystem
+ * refuses is passed on as it came, because a permission or a device error answered with `run the
+ * capture` sends somebody after the wrong fix.
  */
+const readCaptured = (path: string, what: string): Promise<string> =>
+  readFile(path, 'utf8').catch((error: unknown) => {
+    if (!isMissing(error)) {
+      throw error;
+    }
+    throw new Error(`${basename(path)} has no committed reference ${what} — run \`pnpm reference:capture\`.`, {
+      cause: error,
+    });
+  });
+
+/** What the run published when it was captured, byte for byte, one entry per published file. */
 export const capturedPublished = async (from: string = EXPECTED_DIR): Promise<Map<PublishedFile, string>> =>
   new Map(
     await Promise.all(
-      PUBLISHED_FILES.map(
-        async (file) =>
-          [
-            file,
-            await readFile(join(from, `${file}.json`), 'utf8').catch((error: unknown) => {
-              if (!isMissing(error)) {
-                throw error;
-              }
-              throw new Error(`${file}.json has no committed reference output — run \`pnpm reference:capture\`.`, {
-                cause: error,
-              });
-            }),
-          ] as const,
-      ),
+      PUBLISHED_FILES.map(async (file) => [file, await readCaptured(join(from, `${file}.json`), 'output')] as const),
     ),
   );
+
+/**
+ * What a run cost, in the form the capture commits: a count per processor, and the total they come
+ * to. Keyed and read back by processor name rather than held in the order the report prints them,
+ * so a change that makes one processor cheaper moves one line of the diff rather than reshuffling
+ * the ranking under it.
+ */
+export interface RequestCounts {
+  readonly total: number;
+  readonly byProcessor: Readonly<Record<string, number>>;
+}
+
+const censusShape = z.object({
+  total: z.int().nonnegative(),
+  byProcessor: z.record(z.string(), z.int().nonnegative()),
+});
+
+/**
+ * What that same run cost, parsed rather than trusted. A conflict on this file resolves to whatever
+ * the person resolving it typed, and a census that came back a key short would otherwise surface a
+ * step later as a comparison against `undefined` — which reads as a run that changed rather than as
+ * a file to put right.
+ */
+export const capturedRequests = async (from: string = CENSUS_FILE): Promise<RequestCounts> => {
+  const contents = await readCaptured(from, 'census');
+
+  try {
+    return censusShape.parse(JSON.parse(contents));
+  } catch (error) {
+    // Both ways the file goes wrong, under one sentence: neither the syntax error nor the schema
+    // error names the file it came from, and the file is the whole of what the reader has to fix.
+    throw new Error(`${basename(from)} is not a reference census: JSON with a total and a count per processor.`, {
+      cause: error,
+    });
+  }
+};
+
+/** A run's cost, shaped for the record: the same counts, by name and in name order. */
+export const requestsOf = (run: ReferenceRun): RequestCounts => ({
+  total: run.totalRequests,
+  byProcessor: Object.fromEntries(
+    [...run.requests]
+      .sort((one, other) => (one.processor < other.processor ? -1 : 1))
+      .map(({ processor, requests }) => [processor, requests]),
+  ),
+});
+
+const apiRequests = (count: number): string => `${count} API request${count === 1 ? '' : 's'}`;
+
+/**
+ * One sentence, or none where the two agree. A count that did not move says nothing, so a caller
+ * gathering these never has to decide which of them are news.
+ */
+const describeChange = (subject: string, recorded: number, observed: number): string[] => {
+  if (observed === recorded) {
+    return [];
+  }
+
+  const difference = observed > recorded ? `${observed - recorded} more` : `${recorded - observed} fewer`;
+  return [`${subject} makes ${apiRequests(observed)}, ${difference} than the ${recorded} recorded.`];
+};
+
+/**
+ * Pins a run as the one every later change is measured against: what it published, and what it
+ * cost to publish it, in one act.
+ *
+ * The output directory is emptied rather than written over, and only once the run has produced
+ * something to replace it with. A published file that was renamed or dropped otherwise leaves a
+ * capture nothing compares against, for a suite to report and a person to delete by hand — and a
+ * directory that is not exactly what the run wrote is not a capture of it. Nothing is lost that
+ * git does not hold.
+ */
+export const capture = async (
+  run: ReferenceRun,
+  expected: string = EXPECTED_DIR,
+  census: string = CENSUS_FILE,
+): Promise<void> => {
+  await rm(expected, { recursive: true, force: true });
+  await mkdir(expected, { recursive: true });
+  await Promise.all([
+    ...[...run.published].map(([file, content]) => writeFile(join(expected, `${file}.json`), content)),
+    // Formatted as prettier would: unlike the published files, this one is not in `.prettierignore`,
+    // so a capture that wrote it any other way would leave `pnpm lint` red.
+    writeFile(census, `${JSON.stringify(requestsOf(run), null, 2)}\n`),
+  ]);
+};
+
+/**
+ * Every way a fresh run's cost differs from the recorded one, and empty where it does not differ.
+ * A fall is reported as well as a rise, so that the record never stands above what the gather now
+ * costs.
+ *
+ * Walked over both sides, so a processor that arrived and one that stopped asking for anything are
+ * each counted from or to nothing rather than passing unmentioned.
+ */
+export const requestChanges = (recorded: RequestCounts, observed: RequestCounts): string[] => {
+  const processors = [...new Set([...Object.keys(recorded.byProcessor), ...Object.keys(observed.byProcessor)])].sort();
+
+  return [
+    ...processors.flatMap((processor) =>
+      describeChange(
+        `The ${processor} processor`,
+        recorded.byProcessor[processor] ?? 0,
+        observed.byProcessor[processor] ?? 0,
+      ),
+    ),
+    ...describeChange('The reference run', recorded.total, observed.total),
+  ];
+};
 
 /**
  * What the run cost, as a capture leaves behind for whoever reads the diff. The mean occupancy is

@@ -161,7 +161,14 @@ fresh run against it byte for byte, so any change to what is published arrives a
 If yours is intended, `pnpm reference:capture` rewrites those files — review that diff as
 published data, because it is what a real run would put on a public site.
 
-Both that command and `pnpm reference:report`, which writes nothing, report what the run
+What that run costs is pinned the same way. `src/cli/reference/census.json` holds the API
+requests it made, per processor and in total, and the suite fails on any difference — a
+fall as well as a rise, so a saving is banked by the change that won it. The same
+`pnpm reference:capture` rewrites the census. Spending more is allowed and is sometimes
+right, a correctness fix being the usual case; it arrives as a line in your diff, and the
+merge request is where you say what the extra requests buy.
+
+That command and `pnpm reference:report`, which writes nothing, both report what the run
 cost: how many API requests each processor made, and how busy the concurrency limiter was.
 Both are worth reading before adding a field that needs a fresh walk over every record.
 
