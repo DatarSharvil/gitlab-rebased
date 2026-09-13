@@ -24,6 +24,10 @@
 # is proved against: what it publishes, and what that costs in API requests. A diff
 # to the output is a change to what gets published.
 /src/cli/reference/
+# A tape is a recording of one real account -- its private work, and the public
+# work of everyone it touches -- and both commands here publish a run of it. What
+# is reviewed is where a recording lands, and who can reach it once it has.
+/src/cli/tape/
 /src/cli/etl.ts
 /src/cli/etl_processor.ts
 /src/cli/published_data.ts

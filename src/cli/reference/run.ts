@@ -3,9 +3,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { type ProcessorRequests, RequestCensus } from '../census';
-import { GitLabApiClient, type Occupancy } from '../client';
-import { GitLabETL } from '../etl';
+import { gather, type RunCost } from '../gather';
 import { Logger } from '../logger';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, WORLD } from '../testing/gitlab_double';
@@ -26,13 +24,9 @@ export const EXPECTED_DIR = join(REFERENCE_DIR, 'expected');
  */
 export const CENSUS_FILE = join(REFERENCE_DIR, 'census.json');
 
-export interface ReferenceRun {
+export interface ReferenceRun extends RunCost {
   /** What the run wrote, keyed by file and byte for byte, in name order rather than the disk's. */
   readonly published: ReadonlyMap<PublishedFile, string>;
-  /** What each processor asked the API for, the heaviest first. */
-  readonly requests: readonly ProcessorRequests[];
-  readonly totalRequests: number;
-  readonly occupancy: Occupancy;
 }
 
 /**
@@ -50,25 +44,16 @@ export interface ReferenceRun {
  */
 export const referenceRun = async (): Promise<ReferenceRun> => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-reference-'));
-  const census = new RequestCensus();
   const logger = new Logger();
   const config = {
-    // Never sent. The transport below answers without one, which is the point of the exercise.
-    token: 'no token',
     instanceUrl: WORLD.instanceUrl,
     username: WORLD.username,
     year: WORLD.year,
     outputPath,
   };
-  const client = new GitLabApiClient(
-    config.token,
-    config.instanceUrl,
-    logger,
-    census.counting(gitlabDouble(NOTHING_FOREIGN_IS_READABLE)),
-  );
 
   try {
-    await new GitLabETL(client, logger, config).run();
+    const cost = await gather(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), config, logger);
 
     // Read back off the disk rather than kept from the processors, so a file the run failed to
     // write is one file short here rather than one nobody looked for.
@@ -82,7 +67,7 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
       ),
     );
 
-    return { published, requests: census.byProcessor(), totalRequests: census.total, occupancy: client.occupancy };
+    return { ...cost, published };
   } finally {
     await rm(outputPath, { recursive: true, force: true });
   }
@@ -221,25 +206,5 @@ export const requestChanges = (recorded: RequestCounts, observed: RequestCounts)
       ),
     ),
     ...describeChange('The reference run', recorded.total, observed.total),
-  ];
-};
-
-/**
- * What the run cost, as a capture leaves behind for whoever reads the diff. The mean occupancy is
- * what tells a run held up by the number of requests it makes from one held up by work it did a
- * step at a time: near the limit is the first, near one is the second.
- *
- * The span is from the first slot taken to the last one given back, idle stretches included, so the
- * mean is the run's parallelism rather than its parallelism while busy. Near zero is a third
- * reading, and the one the double gives: the gather spends nearly all of that span waiting on
- * nothing, because an answer from memory costs microseconds. Latencies are what make it a reading
- * about a real gather.
- */
-export const describeRun = (run: ReferenceRun): string[] => {
-  const column = String(run.totalRequests).length;
-
-  return [
-    `${run.totalRequests} API requests over ${Math.round(run.occupancy.elapsedMs)}ms, at a mean of ${run.occupancy.mean.toFixed(2)} of ${GitLabApiClient.CONCURRENCY} concurrent`,
-    ...run.requests.map(({ processor, requests }) => `  ${String(requests).padStart(column)}  ${processor}`),
   ];
 };
