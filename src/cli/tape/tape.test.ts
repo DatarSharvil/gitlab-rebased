@@ -7,8 +7,9 @@ import { gather, type RunCost } from '../gather';
 import { Logger } from '../logger';
 import { PUBLISHED_FILES } from '../published_data';
 import { ApiRequestError, requestFailure } from '../request_failure';
-import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, WORLD } from '../testing/gitlab_double';
+import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
 import { clientErrorFrom, partialResolutionResponse } from '../testing/graphql_responses';
+import { WORLD } from '../testing/world';
 import {
   assertRecordable,
   CHECKOUT,

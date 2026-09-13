@@ -10,13 +10,34 @@
       "title": "An ordinary epic title",
       "webUrl": "https://gitlab.example.com/groups/open-group/-/epics/9",
       "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Epic/90000",
+      "epicType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary epic title 90000",
+      "webUrl": "https://gitlab.example.com/groups/acme-platform-0/-/epics/90000",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Epic/90001",
+      "epicType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary epic title 90001",
+      "webUrl": "https://gitlab.example.com/groups/acme-frontend-1/-/epics/90001",
+      "isPrivate": false
     }
   ],
   "issues": [
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/Issue/500",
-      "epicId": "gid://gitlab/Epic/900",
       "projectGid": "gid://gitlab/Project/1",
       "issueType": [
         "Authored"
@@ -27,9 +48,3676 @@
       "projectFullPath": "open-group/open-project",
       "linkedIssueIds": [],
       "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50000",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50000",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50000",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50026",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50026",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50026",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50039",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50045",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50045",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50045",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50117",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50117",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50117",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50135",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50135",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50135",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50153",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50171",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50171",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50171",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50195"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50189",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50189",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50189",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50062"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50207",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50207",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50207",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50188"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50225",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50225",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50225",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50243",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50243",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50243",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50003",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50003",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50003",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50016",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50016",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50016",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50029",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50029",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50029",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50048",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50048",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50048",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50084",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50084",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50084",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50102",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50102",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50102",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50221"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50120",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50120",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50120",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50138",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50138",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50138",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50156",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50156",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50156",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50174",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50174",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50174",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50213"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50228",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50228",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50228",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50246",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50246",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50246",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50004",
+      "projectGid": "gid://gitlab/Project/3002",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50004",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50004",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50030",
+      "projectGid": "gid://gitlab/Project/3002",
+      "issueType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50030",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50030",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50103",
+      "projectGid": "gid://gitlab/Project/3002",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50103",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50103",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50121",
+      "projectGid": "gid://gitlab/Project/3002",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50121",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50121",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50139",
+      "projectGid": "gid://gitlab/Project/3002",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50139",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50139",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50229",
+      "projectGid": "gid://gitlab/Project/3002",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50229",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50229",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50006",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50006",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50006",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50019",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50019",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50019",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50032",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50032",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50032",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50051",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50051",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50051",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50123"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50069",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50087",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50087",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50087",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50105",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50105",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50105",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50123",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50123",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50123",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50177",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50177",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50177",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50195",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50195",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50195",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50213",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50213",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50213",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50230"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50231",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50231",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50231",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50249",
+      "projectGid": "gid://gitlab/Project/3004",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50249",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50249",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50227",
+        "gid://gitlab/Issue/50228",
+        "gid://gitlab/Issue/50229",
+        "gid://gitlab/Issue/50230"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50009",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50009",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50009",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50035",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50035",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50035",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50054",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50054",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50054",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50072",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50072",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50072",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50011"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50090",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50090",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50090",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50108",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50108",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50108",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50007"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50126",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50126",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50126",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50144",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50144",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50144",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50162",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50162",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50162",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50180",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50180",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50180",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50000",
+        "gid://gitlab/Issue/50002"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50216",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50216",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50216",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50234",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50234",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50234",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50252",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50252",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50252",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50010",
+      "projectGid": "gid://gitlab/Project/3008",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50010",
+      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50010",
+      "projectFullPath": "acme-platform-8/design-system-8",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50023",
+      "projectGid": "gid://gitlab/Project/3008",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50023",
+      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50023",
+      "projectFullPath": "acme-platform-8/design-system-8",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50036",
+      "projectGid": "gid://gitlab/Project/3008",
+      "issueType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50036",
+      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50036",
+      "projectFullPath": "acme-platform-8/design-system-8",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50015"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50145",
+      "projectGid": "gid://gitlab/Project/3008",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50145",
+      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50145",
+      "projectFullPath": "acme-platform-8/design-system-8",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50217",
+      "projectGid": "gid://gitlab/Project/3008",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50217",
+      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50217",
+      "projectFullPath": "acme-platform-8/design-system-8",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50002",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50004",
+        "gid://gitlab/Issue/50005",
+        "gid://gitlab/Issue/50006",
+        "gid://gitlab/Issue/50007",
+        "gid://gitlab/Issue/50008",
+        "gid://gitlab/Issue/50009"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50011",
+      "projectGid": "gid://gitlab/Project/3009",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50011",
+      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50011",
+      "projectFullPath": "acme-frontend-9/runner-images-9",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50056",
+      "projectGid": "gid://gitlab/Project/3009",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50056",
+      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50056",
+      "projectFullPath": "acme-frontend-9/runner-images-9",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50092",
+      "projectGid": "gid://gitlab/Project/3009",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50092",
+      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50092",
+      "projectFullPath": "acme-frontend-9/runner-images-9",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50110",
+      "projectGid": "gid://gitlab/Project/3009",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50110",
+      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50110",
+      "projectFullPath": "acme-frontend-9/runner-images-9",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50021",
+        "gid://gitlab/Issue/50022"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50146",
+      "projectGid": "gid://gitlab/Project/3009",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50146",
+      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50146",
+      "projectFullPath": "acme-frontend-9/runner-images-9",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50164",
+      "projectGid": "gid://gitlab/Project/3009",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50164",
+      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50164",
+      "projectFullPath": "acme-frontend-9/runner-images-9",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50143"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50182",
+      "projectGid": "gid://gitlab/Project/3009",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50182",
+      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50182",
+      "projectFullPath": "acme-frontend-9/runner-images-9",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50200",
+      "projectGid": "gid://gitlab/Project/3009",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50200",
+      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50200",
+      "projectFullPath": "acme-frontend-9/runner-images-9",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50236",
+      "projectGid": "gid://gitlab/Project/3009",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50236",
+      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50236",
+      "projectFullPath": "acme-frontend-9/runner-images-9",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50012",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50012",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50012",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50038",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50057",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50057",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50057",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50162"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50075",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50075",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50075",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50093",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50093",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50093",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50158"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50111",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50111",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50111",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50147",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50147",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50147",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50165",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50165",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50165",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50183",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50183",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50183",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50020",
+        "gid://gitlab/Issue/50021"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50201",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50201",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50201",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50146"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50219",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50219",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50219",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50237",
+      "projectGid": "gid://gitlab/Project/3010",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50237",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50237",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50166",
+      "projectGid": "gid://gitlab/Project/3011",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50166",
+      "webUrl": "https://gitlab.example.com/open-tooling-11/auth-service-11/-/issues/50166",
+      "projectFullPath": "open-tooling-11/auth-service-11",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50202",
+      "projectGid": "gid://gitlab/Project/3011",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50202",
+      "webUrl": "https://gitlab.example.com/open-tooling-11/auth-service-11/-/issues/50202",
+      "projectFullPath": "open-tooling-11/auth-service-11",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50060",
+      "projectGid": "gid://gitlab/Project/3013",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50078",
+      "projectGid": "gid://gitlab/Project/3013",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50096",
+      "projectGid": "gid://gitlab/Project/3013",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50114",
+      "projectGid": "gid://gitlab/Project/3013",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50150",
+      "projectGid": "gid://gitlab/Project/3013",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50168",
+      "projectGid": "gid://gitlab/Project/3013",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50186",
+      "projectGid": "gid://gitlab/Project/3013",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50222",
+      "projectGid": "gid://gitlab/Project/3013",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50240",
+      "projectGid": "gid://gitlab/Project/3013",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50007",
+      "projectGid": "gid://gitlab/Project/3005",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50007",
+      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50007",
+      "projectFullPath": "acme-frontend-5/auth-service-5",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50020",
+      "projectGid": "gid://gitlab/Project/3005",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50020",
+      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50020",
+      "projectFullPath": "acme-frontend-5/auth-service-5",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50106",
+      "projectGid": "gid://gitlab/Project/3005",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50106",
+      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50106",
+      "projectFullPath": "acme-frontend-5/auth-service-5",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50249",
+        "gid://gitlab/Issue/50251"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50178",
+      "projectGid": "gid://gitlab/Project/3005",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50178",
+      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50178",
+      "projectFullPath": "acme-frontend-5/auth-service-5",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50008",
+      "projectGid": "gid://gitlab/Project/3006",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50008",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50008",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50021",
+      "projectGid": "gid://gitlab/Project/3006",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50021",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50021",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50166"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50053",
+      "projectGid": "gid://gitlab/Project/3006",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50053",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50053",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50089",
+      "projectGid": "gid://gitlab/Project/3006",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50089",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50089",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50107",
+      "projectGid": "gid://gitlab/Project/3006",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50107",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50107",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50125",
+      "projectGid": "gid://gitlab/Project/3006",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50125",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50125",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50143",
+      "projectGid": "gid://gitlab/Project/3006",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50143",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50143",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50179",
+      "projectGid": "gid://gitlab/Project/3006",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50179",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50179",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50197",
+      "projectGid": "gid://gitlab/Project/3006",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50197",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50197",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50251",
+      "projectGid": "gid://gitlab/Project/3006",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50251",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50251",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50240",
+        "gid://gitlab/Issue/50242",
+        "gid://gitlab/Issue/50243",
+        "gid://gitlab/Issue/50246",
+        "gid://gitlab/Issue/50249",
+        "gid://gitlab/Issue/50252",
+        "gid://gitlab/Issue/500"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50005",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50005",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50005",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50031",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50031",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50031",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50236"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50086",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50086",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50086",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50104",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50104",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50104",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50236"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50122",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50140",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50140",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50140",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50231"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50158",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50158",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50158",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50176",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50176",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50176",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50227"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50212",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50212",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50212",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50223",
+        "gid://gitlab/Issue/50224"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50230",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50230",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50230",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50015",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50028",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50041",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50041",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50041",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50051"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50047",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50047",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50047",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50083",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50083",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50083",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50101",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50101",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50101",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50119",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50119",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50119",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50137",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50137",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50137",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50155",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50155",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50155",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50173",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50173",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50173",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50209",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50209",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50209",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50202"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50227",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50227",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50227",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50059",
+      "projectGid": "gid://gitlab/Project/3012",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50059",
+      "webUrl": "https://gitlab.example.com/acme-platform-12/api-gateway-12/-/issues/50059",
+      "projectFullPath": "acme-platform-12/api-gateway-12",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50176",
+        "gid://gitlab/Issue/50177",
+        "gid://gitlab/Issue/50178",
+        "gid://gitlab/Issue/50179",
+        "gid://gitlab/Issue/50180"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50095",
+      "projectGid": "gid://gitlab/Project/3012",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50095",
+      "webUrl": "https://gitlab.example.com/acme-platform-12/api-gateway-12/-/issues/50095",
+      "projectFullPath": "acme-platform-12/api-gateway-12",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50113",
+      "projectGid": "gid://gitlab/Project/3012",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50113",
+      "webUrl": "https://gitlab.example.com/acme-platform-12/api-gateway-12/-/issues/50113",
+      "projectFullPath": "acme-platform-12/api-gateway-12",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50149",
+      "projectGid": "gid://gitlab/Project/3012",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50149",
+      "webUrl": "https://gitlab.example.com/acme-platform-12/api-gateway-12/-/issues/50149",
+      "projectFullPath": "acme-platform-12/api-gateway-12",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50038",
+        "gid://gitlab/Issue/50039"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50167",
+      "projectGid": "gid://gitlab/Project/3012",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50167",
+      "webUrl": "https://gitlab.example.com/acme-platform-12/api-gateway-12/-/issues/50167",
+      "projectFullPath": "acme-platform-12/api-gateway-12",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50185",
+      "projectGid": "gid://gitlab/Project/3012",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50185",
+      "webUrl": "https://gitlab.example.com/acme-platform-12/api-gateway-12/-/issues/50185",
+      "projectFullPath": "acme-platform-12/api-gateway-12",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50203",
+      "projectGid": "gid://gitlab/Project/3012",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50203",
+      "webUrl": "https://gitlab.example.com/acme-platform-12/api-gateway-12/-/issues/50203",
+      "projectFullPath": "acme-platform-12/api-gateway-12",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50221",
+      "projectGid": "gid://gitlab/Project/3012",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50221",
+      "webUrl": "https://gitlab.example.com/acme-platform-12/api-gateway-12/-/issues/50221",
+      "projectFullPath": "acme-platform-12/api-gateway-12",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50030",
+        "gid://gitlab/Issue/50031"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50062",
+      "projectGid": "gid://gitlab/Project/3015",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50062",
+      "webUrl": "https://gitlab.example.com/open-tooling-15/runner-images-15/-/issues/50062",
+      "projectFullPath": "open-tooling-15/runner-images-15",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50134",
+      "projectGid": "gid://gitlab/Project/3015",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50134",
+      "webUrl": "https://gitlab.example.com/open-tooling-15/runner-images-15/-/issues/50134",
+      "projectFullPath": "open-tooling-15/runner-images-15",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50152",
+      "projectGid": "gid://gitlab/Project/3015",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50152",
+      "webUrl": "https://gitlab.example.com/open-tooling-15/runner-images-15/-/issues/50152",
+      "projectFullPath": "open-tooling-15/runner-images-15",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50188",
+      "projectGid": "gid://gitlab/Project/3015",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50188",
+      "webUrl": "https://gitlab.example.com/open-tooling-15/runner-images-15/-/issues/50188",
+      "projectFullPath": "open-tooling-15/runner-images-15",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50224",
+      "projectGid": "gid://gitlab/Project/3015",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50224",
+      "webUrl": "https://gitlab.example.com/open-tooling-15/runner-images-15/-/issues/50224",
+      "projectFullPath": "open-tooling-15/runner-images-15",
+      "linkedIssueIds": [
+        "gid://gitlab/Issue/50051"
+      ],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50242",
+      "projectGid": "gid://gitlab/Project/3015",
+      "issueType": [
+        "NA"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50242",
+      "webUrl": "https://gitlab.example.com/open-tooling-15/runner-images-15/-/issues/50242",
+      "projectFullPath": "open-tooling-15/runner-images-15",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50223",
+      "projectGid": "gid://gitlab/Project/3014",
+      "issueType": [
+        "NA"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50002",
+      "projectGid": "gid://gitlab/Project/3000",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50002",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/issues/50002",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50013",
+      "projectGid": "gid://gitlab/Project/1",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50013",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50013",
+      "projectFullPath": "open-group/open-project",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50017",
+      "projectGid": "gid://gitlab/Project/3002",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50017",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50017",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50022",
+      "projectGid": "gid://gitlab/Project/3007",
+      "issueType": [
+        "Authored"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50022",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50022",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50033",
+      "projectGid": "gid://gitlab/Project/3005",
+      "issueType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50033",
+      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50033",
+      "projectFullPath": "acme-frontend-5/auth-service-5",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50042",
+      "projectGid": "gid://gitlab/Project/3001",
+      "issueType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50042",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50042",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "linkedIssueIds": [],
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/Issue/50044",
+      "projectGid": "gid://gitlab/Project/3003",
+      "issueType": [
+        "Assigned"
+      ],
+      "confidential": false,
+      "title": "An ordinary issue title 50044",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50044",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "linkedIssueIds": [],
+      "isPrivate": false
     }
   ],
   "mergeRequests": [
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10040",
+      "issueIds": [
+        "gid://gitlab/Issue/50117"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10040",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10040",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10041",
+      "issueIds": [
+        "gid://gitlab/Issue/50120",
+        "gid://gitlab/Issue/50121"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10041",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10041",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10042",
+      "issueIds": [
+        "gid://gitlab/Issue/50123"
+      ],
+      "projectGid": "gid://gitlab/Project/3002",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10042",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/merge_requests/10042",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10043",
+      "issueIds": [
+        "gid://gitlab/Issue/50126"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10043",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10043",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10044",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10044",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10044",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10045",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10045",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10045",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10046",
+      "issueIds": [
+        "gid://gitlab/Issue/50135"
+      ],
+      "projectGid": "gid://gitlab/Project/3002",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10046",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/merge_requests/10046",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10047",
+      "issueIds": [
+        "gid://gitlab/Issue/50138"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10047",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10047",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10049",
+      "issueIds": [
+        "gid://gitlab/Issue/50144",
+        "gid://gitlab/Issue/50145",
+        "gid://gitlab/Issue/50146"
+      ],
+      "projectGid": "gid://gitlab/Project/3000",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10049",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/merge_requests/10049",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10050",
+      "issueIds": [
+        "gid://gitlab/Issue/50147"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10050",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10050",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10051",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/3001",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10051",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/merge_requests/10051",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10052",
+      "issueIds": [
+        "gid://gitlab/Issue/50153"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10052",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10052",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10053",
+      "issueIds": [
+        "gid://gitlab/Issue/50156"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10053",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10053",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10055",
+      "issueIds": [
+        "gid://gitlab/Issue/50162"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10055",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10055",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10056",
+      "issueIds": [
+        "gid://gitlab/Issue/50165",
+        "gid://gitlab/Issue/50166"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10056",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10056",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10057",
+      "issueIds": [
+        "gid://gitlab/Issue/50168"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10057",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10057",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10058",
+      "issueIds": [
+        "gid://gitlab/Issue/50171",
+        "gid://gitlab/Issue/50172"
+      ],
+      "projectGid": "gid://gitlab/Project/3000",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10058",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/merge_requests/10058",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10059",
+      "issueIds": [
+        "gid://gitlab/Issue/50174"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10059",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10059",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10060",
+      "issueIds": [
+        "gid://gitlab/Issue/50177",
+        "gid://gitlab/Issue/50178",
+        "gid://gitlab/Issue/50179"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10060",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10060",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10061",
+      "issueIds": [
+        "gid://gitlab/Issue/50180"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10061",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10061",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10062",
+      "issueIds": [
+        "gid://gitlab/Issue/50183"
+      ],
+      "projectGid": "gid://gitlab/Project/3002",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10062",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/merge_requests/10062",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10063",
+      "issueIds": [
+        "gid://gitlab/Issue/50186"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10063",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10063",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10064",
+      "issueIds": [
+        "gid://gitlab/Issue/50189"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10064",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10064",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10065",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/3007",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10065",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/merge_requests/10065",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10066",
+      "issueIds": [
+        "gid://gitlab/Issue/50195"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10066",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10066",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10067",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10067",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10067",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10068",
+      "issueIds": [
+        "gid://gitlab/Issue/50201"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10068",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10068",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10070",
+      "issueIds": [
+        "gid://gitlab/Issue/50207"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10070",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10070",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10071",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10071",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10071",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10072",
+      "issueIds": [
+        "gid://gitlab/Issue/50213"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10072",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10072",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10073",
+      "issueIds": [
+        "gid://gitlab/Issue/50216",
+        "gid://gitlab/Issue/50217"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10073",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10073",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10074",
+      "issueIds": [
+        "gid://gitlab/Issue/50219"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10074",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10074",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10075",
+      "issueIds": [
+        "gid://gitlab/Issue/50222"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10075",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10075",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10076",
+      "issueIds": [
+        "gid://gitlab/Issue/50225"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10076",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10076",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10077",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10077",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10077",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10078",
+      "issueIds": [
+        "gid://gitlab/Issue/50231"
+      ],
+      "projectGid": "gid://gitlab/Project/3001",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10078",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/merge_requests/10078",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10079",
+      "issueIds": [
+        "gid://gitlab/Issue/50234"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10079",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10079",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10080",
+      "issueIds": [
+        "gid://gitlab/Issue/50237"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10080",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10080",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10081",
+      "issueIds": [
+        "gid://gitlab/Issue/50240"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10081",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10081",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10082",
+      "issueIds": [
+        "gid://gitlab/Issue/50243",
+        "gid://gitlab/Issue/50244"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10082",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10082",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10083",
+      "issueIds": [
+        "gid://gitlab/Issue/50246"
+      ],
+      "projectGid": "gid://gitlab/Project/3000",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10083",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/merge_requests/10083",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10084",
+      "issueIds": [
+        "gid://gitlab/Issue/50249"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10084",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10084",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10085",
+      "issueIds": [
+        "gid://gitlab/Issue/50252"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10085",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10085",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10086",
+      "issueIds": [
+        "gid://gitlab/Issue/700",
+        "gid://gitlab/Issue/50000",
+        "gid://gitlab/Issue/50001"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10086",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10086",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10088",
+      "issueIds": [
+        "gid://gitlab/Issue/50005"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10088",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10088",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10089",
+      "issueIds": [
+        "gid://gitlab/Issue/50008"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10089",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10089",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10090",
+      "issueIds": [
+        "gid://gitlab/Issue/50011"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10090",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10090",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10091",
+      "issueIds": [
+        "gid://gitlab/Issue/50014"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10091",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10091",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10093",
+      "issueIds": [
+        "gid://gitlab/Issue/50020"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10093",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10093",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10094",
+      "issueIds": [
+        "gid://gitlab/Issue/50023"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10094",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10094",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10095",
+      "issueIds": [
+        "gid://gitlab/Issue/50026",
+        "gid://gitlab/Issue/50027",
+        "gid://gitlab/Issue/50028"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10095",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10095",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10096",
+      "issueIds": [
+        "gid://gitlab/Issue/50029",
+        "gid://gitlab/Issue/50030"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10096",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10096",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10097",
+      "issueIds": [
+        "gid://gitlab/Issue/50032"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10097",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10097",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10098",
+      "issueIds": [
+        "gid://gitlab/Issue/50035",
+        "gid://gitlab/Issue/50036"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10098",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10098",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10099",
+      "issueIds": [
+        "gid://gitlab/Issue/50038"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10099",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10099",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10100",
+      "issueIds": [
+        "gid://gitlab/Issue/50041"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10100",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10100",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10101",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10101",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10101",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10102",
+      "issueIds": [
+        "gid://gitlab/Issue/50047"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10102",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10102",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10103",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/3002",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10103",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/merge_requests/10103",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10104",
+      "issueIds": [
+        "gid://gitlab/Issue/50053",
+        "gid://gitlab/Issue/50054"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10104",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10104",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10105",
+      "issueIds": [
+        "gid://gitlab/Issue/50056"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10105",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10105",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10106",
+      "issueIds": [
+        "gid://gitlab/Issue/50059",
+        "gid://gitlab/Issue/50060"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10106",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10106",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10107",
+      "issueIds": [
+        "gid://gitlab/Issue/50062"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10107",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10107",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10108",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10108",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10108",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10109",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10109",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10109",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10110",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10110",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10110",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10111",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10111",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10111",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10112",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10112",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10112",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10113",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10113",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10113",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10114",
+      "issueIds": [
+        "gid://gitlab/Issue/50083"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10114",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10114",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10115",
+      "issueIds": [
+        "gid://gitlab/Issue/50086"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10115",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10115",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10116",
+      "issueIds": [
+        "gid://gitlab/Issue/50089"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10116",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10116",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10117",
+      "issueIds": [
+        "gid://gitlab/Issue/50092",
+        "gid://gitlab/Issue/50093"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10117",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10117",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10118",
+      "issueIds": [
+        "gid://gitlab/Issue/50095",
+        "gid://gitlab/Issue/50096"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10118",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10118",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10119",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10119",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10119",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10120",
+      "issueIds": [
+        "gid://gitlab/Issue/50101",
+        "gid://gitlab/Issue/50102",
+        "gid://gitlab/Issue/50103",
+        "gid://gitlab/Issue/50104"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10120",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10120",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10121",
+      "issueIds": [
+        "gid://gitlab/Issue/50104",
+        "gid://gitlab/Issue/50105",
+        "gid://gitlab/Issue/50106"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10121",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10121",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10122",
+      "issueIds": [
+        "gid://gitlab/Issue/50107"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10122",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10122",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10123",
+      "issueIds": [
+        "gid://gitlab/Issue/50110"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10123",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10123",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10124",
+      "issueIds": [
+        "gid://gitlab/Issue/50113"
+      ],
+      "projectGid": "gid://gitlab/Project/3000",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10124",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/merge_requests/10124",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10125",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10125",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10125",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10126",
+      "issueIds": [
+        "gid://gitlab/Issue/50119",
+        "gid://gitlab/Issue/50120",
+        "gid://gitlab/Issue/50121",
+        "gid://gitlab/Issue/50122"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10126",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10126",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10127",
+      "issueIds": [
+        "gid://gitlab/Issue/50122",
+        "gid://gitlab/Issue/50123"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10127",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10127",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10128",
+      "issueIds": [
+        "gid://gitlab/Issue/50125"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10128",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10128",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10130",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10130",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10130",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10131",
+      "issueIds": [
+        "gid://gitlab/Issue/50134"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10131",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10131",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10132",
+      "issueIds": [
+        "gid://gitlab/Issue/50137",
+        "gid://gitlab/Issue/50138",
+        "gid://gitlab/Issue/50139",
+        "gid://gitlab/Issue/50140"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10132",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10132",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10133",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10133",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10133",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10134",
+      "issueIds": [
+        "gid://gitlab/Issue/50143",
+        "gid://gitlab/Issue/50144"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10134",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10134",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10135",
+      "issueIds": [
+        "gid://gitlab/Issue/50146"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10135",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10135",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10136",
+      "issueIds": [
+        "gid://gitlab/Issue/50149",
+        "gid://gitlab/Issue/50150"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10136",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10136",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10137",
+      "issueIds": [
+        "gid://gitlab/Issue/50152"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10137",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10137",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10138",
+      "issueIds": [
+        "gid://gitlab/Issue/50155"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10138",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10138",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10139",
+      "issueIds": [
+        "gid://gitlab/Issue/50158"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10139",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10139",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10140",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10140",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10140",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10141",
+      "issueIds": [
+        "gid://gitlab/Issue/50164"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10141",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10141",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10142",
+      "issueIds": [
+        "gid://gitlab/Issue/50167"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Reviewed"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10142",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10142",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10",
@@ -46,6 +3734,1319 @@
       "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/1",
       "projectFullPath": "open-group/open-project",
       "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10000",
+      "issueIds": [
+        "gid://gitlab/Issue/500"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10000",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10000",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10001",
+      "issueIds": [
+        "gid://gitlab/Issue/50000"
+      ],
+      "projectGid": "gid://gitlab/Project/3001",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10001",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/merge_requests/10001",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10002",
+      "issueIds": [
+        "gid://gitlab/Issue/50003"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10002",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10002",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10003",
+      "issueIds": [
+        "gid://gitlab/Issue/50006"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10003",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10003",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10004",
+      "issueIds": [
+        "gid://gitlab/Issue/50009"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10004",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10004",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10005",
+      "issueIds": [
+        "gid://gitlab/Issue/50012"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10005",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10005",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10006",
+      "issueIds": [
+        "gid://gitlab/Issue/50015"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10006",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10006",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10007",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10007",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10007",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10008",
+      "issueIds": [
+        "gid://gitlab/Issue/50021"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10008",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10008",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10009",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/3004",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10009",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/merge_requests/10009",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10010",
+      "issueIds": [
+        "gid://gitlab/Issue/50027"
+      ],
+      "projectGid": "gid://gitlab/Project/3005",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10010",
+      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/merge_requests/10010",
+      "projectFullPath": "acme-frontend-5/auth-service-5",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10011",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10011",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10011",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10012",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/3001",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10012",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/merge_requests/10012",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10013",
+      "issueIds": [
+        "gid://gitlab/Issue/50036"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10013",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10013",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10014",
+      "issueIds": [
+        "gid://gitlab/Issue/50039"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10014",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10014",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10016",
+      "issueIds": [
+        "gid://gitlab/Issue/50045"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10016",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10016",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10017",
+      "issueIds": [
+        "gid://gitlab/Issue/50048"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10017",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10017",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10018",
+      "issueIds": [
+        "gid://gitlab/Issue/50051"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10018",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10018",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10019",
+      "issueIds": [
+        "gid://gitlab/Issue/50054"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10019",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10019",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10020",
+      "issueIds": [
+        "gid://gitlab/Issue/50057"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10020",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10020",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10023",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10023",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10023",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10024",
+      "issueIds": [
+        "gid://gitlab/Issue/50069"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10024",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10024",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10025",
+      "issueIds": [
+        "gid://gitlab/Issue/50072"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10025",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10025",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10026",
+      "issueIds": [
+        "gid://gitlab/Issue/50075"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10026",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10026",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10027",
+      "issueIds": [
+        "gid://gitlab/Issue/50078"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10027",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10027",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10028",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10028",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10028",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10029",
+      "issueIds": [
+        "gid://gitlab/Issue/50084"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10029",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10029",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10030",
+      "issueIds": [
+        "gid://gitlab/Issue/50087"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10030",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10030",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10031",
+      "issueIds": [
+        "gid://gitlab/Issue/50090"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10031",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10031",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10032",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10032",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10032",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10033",
+      "issueIds": [
+        "gid://gitlab/Issue/50096"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10033",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10033",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10035",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10035",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10035",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10036",
+      "issueIds": [
+        "gid://gitlab/Issue/50105"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10036",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10036",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10037",
+      "issueIds": [
+        "gid://gitlab/Issue/50108"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10037",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10037",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10038",
+      "issueIds": [
+        "gid://gitlab/Issue/50111"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10038",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10038",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10039",
+      "issueIds": [
+        "gid://gitlab/Issue/50114"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Authored"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10039",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10039",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10144",
+      "issueIds": [
+        "gid://gitlab/Issue/50173"
+      ],
+      "projectGid": "gid://gitlab/Project/3005",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10144",
+      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/merge_requests/10144",
+      "projectFullPath": "acme-frontend-5/auth-service-5",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10145",
+      "issueIds": [
+        "gid://gitlab/Issue/50176"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10145",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10145",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10146",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10146",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10146",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10147",
+      "issueIds": [
+        "gid://gitlab/Issue/50182",
+        "gid://gitlab/Issue/50183"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10147",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10147",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10148",
+      "issueIds": [
+        "gid://gitlab/Issue/50185"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10148",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10148",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10149",
+      "issueIds": [
+        "gid://gitlab/Issue/50188",
+        "gid://gitlab/Issue/50189"
+      ],
+      "projectGid": "gid://gitlab/Project/3003",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10149",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/merge_requests/10149",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10150",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10150",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10150",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10151",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10151",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10151",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10152",
+      "issueIds": [
+        "gid://gitlab/Issue/50197"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10152",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10152",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10153",
+      "issueIds": [
+        "gid://gitlab/Issue/50200",
+        "gid://gitlab/Issue/50201",
+        "gid://gitlab/Issue/50202"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10153",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10153",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10154",
+      "issueIds": [
+        "gid://gitlab/Issue/50203"
+      ],
+      "projectGid": "gid://gitlab/Project/3001",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10154",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/merge_requests/10154",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10155",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10155",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10155",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10156",
+      "issueIds": [
+        "gid://gitlab/Issue/50209"
+      ],
+      "projectGid": "gid://gitlab/Project/3004",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10156",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/merge_requests/10156",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10157",
+      "issueIds": [
+        "gid://gitlab/Issue/50212"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10157",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10157",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10158",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10158",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10158",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10159",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/3000",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10159",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/merge_requests/10159",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10160",
+      "issueIds": [
+        "gid://gitlab/Issue/50221",
+        "gid://gitlab/Issue/50222",
+        "gid://gitlab/Issue/50223",
+        "gid://gitlab/Issue/50224",
+        "gid://gitlab/Issue/50225"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10160",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10160",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10161",
+      "issueIds": [
+        "gid://gitlab/Issue/50224"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10161",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10161",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10162",
+      "issueIds": [
+        "gid://gitlab/Issue/50227",
+        "gid://gitlab/Issue/50228",
+        "gid://gitlab/Issue/50229",
+        "gid://gitlab/Issue/50230"
+      ],
+      "projectGid": "gid://gitlab/Project/3004",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10162",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/merge_requests/10162",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10163",
+      "issueIds": [
+        "gid://gitlab/Issue/50230"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10163",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10163",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10164",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10164",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10164",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10165",
+      "issueIds": [
+        "gid://gitlab/Issue/50236"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10165",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10165",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10167",
+      "issueIds": [
+        "gid://gitlab/Issue/50242"
+      ],
+      "projectGid": "gid://gitlab/Project/3003",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10167",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/merge_requests/10167",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10168",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10168",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10168",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10169",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/3003",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10169",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/merge_requests/10169",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10170",
+      "issueIds": [
+        "gid://gitlab/Issue/50251"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10170",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10170",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10171",
+      "issueIds": [
+        "gid://gitlab/Issue/600"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10171",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10171",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10172",
+      "issueIds": [
+        "gid://gitlab/Issue/50001"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10172",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10172",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10173",
+      "issueIds": [
+        "gid://gitlab/Issue/50004"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10173",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10173",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10174",
+      "issueIds": [
+        "gid://gitlab/Issue/50007"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10174",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10174",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10175",
+      "issueIds": [
+        "gid://gitlab/Issue/50010"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10175",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10175",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10176",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/3006",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10176",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/merge_requests/10176",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10177",
+      "issueIds": [
+        "gid://gitlab/Issue/50016"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10177",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10177",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10178",
+      "issueIds": [
+        "gid://gitlab/Issue/50019",
+        "gid://gitlab/Issue/50020"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10178",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10178",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10180",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10180",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10180",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10181",
+      "issueIds": [
+        "gid://gitlab/Issue/50028",
+        "gid://gitlab/Issue/50029"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10181",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10181",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10182",
+      "issueIds": [
+        "gid://gitlab/Issue/50031"
+      ],
+      "projectGid": "gid://gitlab/Project/1",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10182",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/merge_requests/10182",
+      "projectFullPath": "open-group/open-project",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": true,
+      "id": "gid://gitlab/MergeRequest/10183",
+      "issueIds": [],
+      "projectGid": "gid://gitlab/Project/3000",
+      "mrType": [
+        "Assigned"
+      ],
+      "projectVisibility": "public",
+      "title": "An ordinary merge request title 10183",
+      "webUrl": "https://gitlab.example.com/acme-platform-0/api-gateway-0/-/merge_requests/10183",
+      "projectFullPath": "acme-platform-0/api-gateway-0",
+      "isPrivate": false
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10015",
+      "issueIds": [
+        "gid://gitlab/Issue/50000"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10143",
+      "issueIds": [
+        "gid://gitlab/Issue/50026"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10022",
+      "issueIds": [
+        "gid://gitlab/Issue/50039"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10034",
+      "issueIds": [
+        "gid://gitlab/Issue/50153"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10087",
+      "issueIds": [
+        "gid://gitlab/Issue/50051"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10092",
+      "issueIds": [
+        "gid://gitlab/Issue/50051"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10179",
+      "issueIds": [
+        "gid://gitlab/Issue/50069"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/20",
+      "issueIds": [
+        "gid://gitlab/Issue/50069"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10166",
+      "issueIds": [
+        "gid://gitlab/Issue/50105"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10048",
+      "issueIds": [
+        "gid://gitlab/Issue/50007"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10054",
+      "issueIds": [
+        "gid://gitlab/Issue/50008"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10129",
+      "issueIds": [
+        "gid://gitlab/Issue/50060"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10021",
+      "issueIds": [
+        "gid://gitlab/Issue/50150"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
     }
   ]
 }

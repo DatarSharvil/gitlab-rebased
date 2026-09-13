@@ -1,43 +1,9 @@
 import { analyzeDocument } from 'graphql-request';
 import type { GitLabTransport } from '../client';
 import { ApiRequestError, requestLabel } from '../request_failure';
-import { onePage } from './connections';
-
-/**
- * A GitLab answering for a two-project world: one the subject belongs to, and one it does not.
- *
- * Reachability is a property of the **object**, not of the route, because that is how it was
- * measured: an internal project outside your memberships refuses all five REST routes with `403`
- * *and* resolves `null` in GraphQL under a clean `200`. A double that refuses only one of the two
- * would let either half of a guard pass on its own.
- */
-export const WORLD = {
-  instanceUrl: 'https://gitlab.example.com',
-  username: 'test-user',
-  year: 2026,
-  openGroup: { id: 2, gid: 'gid://gitlab/Group/2', fullPath: 'open-group' },
-  openProject: {
-    id: 1,
-    gid: 'gid://gitlab/Project/1',
-    fullPath: 'open-group/open-project',
-    name: 'Open Project',
-  },
-  closedGroup: { id: 4, gid: 'gid://gitlab/Group/4', fullPath: 'closed-group' },
-  closedProject: {
-    id: 3,
-    gid: 'gid://gitlab/Project/3',
-    fullPath: 'closed-group/internal-project',
-    name: 'Internal Project',
-  },
-  /** The subject's own merge request, and one it reviewed in a fork it cannot read. */
-  openMergeRequest: { gid: 'gid://gitlab/MergeRequest/10', iid: '1' },
-  closedMergeRequest: { gid: 'gid://gitlab/MergeRequest/20', iid: '2' },
-  openIssue: { gid: 'gid://gitlab/Issue/500', iid: '5' },
-  closedIssue: { gid: 'gid://gitlab/Issue/600', iid: '6' },
-  /** Related to the open merge request, and in the project the subject cannot read. */
-  foreignIssue: { gid: 'gid://gitlab/Issue/700', iid: '7' },
-  epic: { gid: 'gid://gitlab/Epic/900', iid: '9' },
-} as const;
+import { pageFrom } from './connections';
+import type { World, WorldEpic, WorldGroup, WorldIssue, WorldMergeRequest, WorldProject } from './world';
+import { WORLD } from './world';
 
 export interface DoubleOptions {
   /**
@@ -56,155 +22,276 @@ const REFUSED = (route: string): ApiRequestError =>
     status: 403,
   });
 
+/**
+ * Asked for something the world does not hold, which is a run that has learned to ask for it since
+ * — never a refusal. `501` says so: the one 5xx the client does not send again, and not one
+ * `unreachableStatus` reads, so this can never pass for a project the token may not see.
+ */
+const NO_SUCH_THING = (what: string): ApiRequestError =>
+  new ApiRequestError(`The GitLab double has no ${what} in the world it answers for.`, { status: 501 });
+
 const gidTail = (value: string): string => value.split('/').pop() ?? value;
 
-const projectRecord = (
-  project: { gid: string; fullPath: string; name: string },
-  group: { gid: string; fullPath: string },
-) => ({
-  id: project.gid,
-  name: project.name,
-  description: '',
-  visibility: 'public' as const,
-  webUrl: `${WORLD.instanceUrl}/${project.fullPath}`,
-  fullPath: project.fullPath,
-  group: { id: group.gid, fullPath: group.fullPath, name: group.fullPath, visibility: 'public' as const },
-});
+/**
+ * The operation a document is, read once per document rather than once per request. A calibrated
+ * run asks for thousands, off a few dozen documents, and parsing each one again on the way past is
+ * the double reporting its own cost as the gather's.
+ */
+const operationNames = new Map<string, string>();
 
-const groupDetails = (group: { id: number; fullPath: string }) => ({
-  id: group.id,
-  name: group.fullPath,
-  full_path: group.fullPath,
-  visibility: 'public',
-  parent_id: null,
-  share_with_group_lock: false,
-  ip_restriction_ranges: null,
-});
+const operationOf = (document: string): string => {
+  const known = operationNames.get(document);
+  if (known !== undefined) {
+    return known;
+  }
 
-const projectDetails = (project: { id: number; fullPath: string; name: string }) => ({
-  id: project.id,
-  name: project.name,
-  path_with_namespace: project.fullPath,
-  visibility: 'public',
-  avatar_url: null,
-  issues_access_level: 'enabled',
-  repository_access_level: 'enabled',
-  merge_requests_access_level: 'enabled',
-});
-
-const mergeRequestNode = (
-  mergeRequest: { gid: string; iid: string },
-  project: { gid: string; fullPath: string; name: string },
-  group: { gid: string; fullPath: string },
-) => ({
-  id: mergeRequest.gid,
-  iid: mergeRequest.iid,
-  title: 'An ordinary merge request title',
-  webUrl: `${WORLD.instanceUrl}/${project.fullPath}/-/merge_requests/${mergeRequest.iid}`,
-  createdAt: `${WORLD.year}-03-01T00:00:00Z`,
-  mergedAt: `${WORLD.year}-03-02T00:00:00Z`,
-  diffStats: [{ additions: 4, deletions: 1, path: 'src/cli/client.ts' }],
-  project: {
-    name: project.name,
-    visibility: 'public',
-    fullPath: project.fullPath,
-    id: project.gid,
-    group: { fullPath: group.fullPath, id: group.gid, visibility: 'public' },
-  },
-  author: { username: WORLD.username },
-  reviewers: { nodes: [] },
-});
-
-const issueNode = (issue: { gid: string; iid: string }, project: { id: number; fullPath: string }) => ({
-  id: issue.gid,
-  iid: issue.iid,
-  title: 'An ordinary issue title',
-  webUrl: `${WORLD.instanceUrl}/${project.fullPath}/-/issues/${issue.iid}`,
-  createdAt: `${WORLD.year}-03-01T00:00:00Z`,
-  closedAt: null,
-  state: 'opened',
-  confidential: false,
-  projectId: String(project.id),
-  milestone: null,
-  author: { username: WORLD.username },
-  assignees: { nodes: [] },
-  weight: null,
-  labels: { nodes: [] },
-});
-
-const epicRecord = () => ({
-  id: WORLD.epic.gid,
-  iid: WORLD.epic.iid,
-  createdAt: `${WORLD.year}-03-01T00:00:00Z`,
-  updatedAt: `${WORLD.year}-03-02T00:00:00Z`,
-  closedAt: null,
-  author: { username: WORLD.username },
-  state: 'opened',
-  title: 'An ordinary epic title',
-  webUrl: `${WORLD.instanceUrl}/groups/${WORLD.openGroup.fullPath}/-/epics/${WORLD.epic.iid}`,
-  confidential: false,
-  participants: { nodes: [] },
-  labels: { nodes: [] },
-  ancestors: { nodes: [] },
-  group: { id: WORLD.openGroup.gid, fullPath: WORLD.openGroup.fullPath, visibility: 'public' },
-});
-
-const epicHierarchyNode = () => ({
-  id: WORLD.epic.gid,
-  iid: WORLD.epic.iid,
-  title: 'An ordinary epic title',
-  confidential: false,
-  webUrl: `${WORLD.instanceUrl}/groups/${WORLD.openGroup.fullPath}/-/epics/${WORLD.epic.iid}`,
-  state: 'opened',
-  author: { username: WORLD.username },
-  commenters: { nodes: [] },
-  group: {
-    visibility: 'public',
-    name: WORLD.openGroup.fullPath,
-    fullPath: WORLD.openGroup.fullPath,
-    id: WORLD.openGroup.gid,
-  },
-  issues: { nodes: [] },
-  ancestors: { nodes: [] },
-});
-
-/** Which project each issue lives in, so an issue lookup refuses exactly when its project does. */
-const ISSUE_PROJECT: Record<string, 'open' | 'closed'> = {
-  [gidTail(WORLD.openIssue.gid)]: 'open',
-  [gidTail(WORLD.closedIssue.gid)]: 'closed',
-  [gidTail(WORLD.foreignIssue.gid)]: 'closed',
+  const name = analyzeDocument(document).operationName ?? 'anonymous';
+  operationNames.set(document, name);
+  return name;
 };
 
-export const gitlabDouble = ({
-  unreachable = [],
-  nullRoots = [],
-  refusedRoutes = [],
-}: DoubleOptions = {}): GitLabTransport => {
+/**
+ * 294 of the 353 links one run read were between two issues and of the type the graph draws; the
+ * rest were a blocking link, or pointed at an epic, a task or an objective. Reproduced because the
+ * filter that drops them is the reason this field was empty for two seasons, and a world whose
+ * links all pass it cannot tell a filter that works from one that matches everything.
+ */
+const LINK_KINDS: readonly (readonly [string, string, number])[] = [
+  ['relates_to', 'issue', 294],
+  ['blocks', 'issue', 25],
+  ['is_blocked_by', 'issue', 22],
+  ['relates_to', 'incident', 4],
+  ['relates_to', 'epic', 4],
+  ['relates_to', 'task', 2],
+  ['blocks', 'key_result', 1],
+  ['relates_to', 'objective', 1],
+];
+
+const LINKS_READ = LINK_KINDS.reduce((sum, [, , weight]) => sum + weight, 0);
+
+const linkKind = (index: number): { link_type: string; issue_type: string } => {
+  let remaining = index % LINKS_READ;
+  for (const [link_type, issue_type, weight] of LINK_KINDS) {
+    remaining -= weight;
+    if (remaining < 0) {
+      return { link_type, issue_type };
+    }
+  }
+  return { link_type: 'relates_to', issue_type: 'issue' };
+};
+
+/** What a project or a group holds, by the iid the query names one of them by. */
+const byIid = <T>(records: readonly T[], within: (record: T) => string, iid: (record: T) => string) => {
+  const held = new Map<string, Map<string, T>>();
+  for (const record of records) {
+    const inside = held.get(within(record)) ?? new Map<string, T>();
+    inside.set(iid(record), record);
+    held.set(within(record), inside);
+  }
+  return held;
+};
+
+/** Everything the double is asked for by one key or another, indexed the ways the code addresses it. */
+const indexed = (world: World) => {
+  const projectsByPath = new Map(world.projects.map((project) => [project.fullPath, project]));
+  // Both spellings, because a project arrives as a numeric id from REST and as a gid from GraphQL.
+  const projectsById = new Map(
+    world.projects.flatMap((project) => [[String(project.id), project] as const, [project.gid, project] as const]),
+  );
+  const groupsByPath = new Map(world.groups.map((group) => [group.fullPath, group]));
+  const groupsById = new Map(world.groups.map((group) => [String(group.id), group]));
+  const issuesByGid = new Map(world.issues.map((issue) => [issue.gid, issue]));
+  const mergeRequestsByGid = new Map(world.mergeRequests.map((mergeRequest) => [mergeRequest.gid, mergeRequest]));
+
+  const issuesIn = byIid(
+    world.issues,
+    (issue) => issue.project.fullPath,
+    (issue) => issue.iid,
+  );
+  const mergeRequestsIn = byIid(
+    world.mergeRequests,
+    (mergeRequest) => mergeRequest.project.fullPath,
+    (mergeRequest) => mergeRequest.iid,
+  );
+  const epicsIn = byIid(
+    world.epics,
+    (epic) => epic.group.fullPath,
+    (epic) => epic.iid,
+  );
+
+  const starredBy = new Map(world.collaborators.map((collaborator) => [collaborator.username, collaborator.starred]));
+  const jobsOf = new Map(
+    world.mergeRequests.flatMap((mergeRequest) =>
+      mergeRequest.pipelines.map((pipeline) => [gidTail(pipeline.id), pipeline.jobs] as const),
+    ),
+  );
+
+  return {
+    projectsByPath,
+    projectsById,
+    groupsByPath,
+    groupsById,
+    issuesByGid,
+    mergeRequestsByGid,
+    issuesIn,
+    mergeRequestsIn,
+    epicsIn,
+    starredBy,
+    jobsOf,
+  };
+};
+
+export const gitlabDouble = (
+  { unreachable = [], nullRoots = [], refusedRoutes = [] }: DoubleOptions = {},
+  world: World = WORLD,
+): GitLabTransport => {
   const unreachableRefs = new Set(unreachable.map((entry) => entry.split(':').slice(1).join(':')));
   const isUnreachable = (ref: string | undefined): boolean =>
     ref !== undefined && (unreachableRefs.has(ref) || unreachableRefs.has(gidTail(ref)));
 
-  const openProject = projectRecord(WORLD.openProject, WORLD.openGroup);
-  const closedProject = projectRecord(WORLD.closedProject, WORLD.closedGroup);
+  const held = indexed(world);
+
+  /* The shapes the queries select a group and a project in. Four of them, and no more, because a
+     double that answered with a field nothing asked for is one a processor could read it from. */
+
+  const groupRef = (group: WorldGroup) => ({
+    id: group.gid,
+    fullPath: group.fullPath,
+    visibility: group.visibility,
+  });
+
+  const groupFields = (group: WorldGroup) => ({ ...groupRef(group), name: group.fullPath });
+
+  const projectRef = (project: WorldProject) => ({
+    id: project.gid,
+    name: project.name,
+    fullPath: project.fullPath,
+    visibility: project.visibility,
+    group: groupRef(project.group),
+  });
+
+  const projectRecord = (project: WorldProject) => ({
+    id: project.gid,
+    name: project.name,
+    description: '',
+    visibility: project.visibility,
+    webUrl: `${world.instanceUrl}/${project.fullPath}`,
+    fullPath: project.fullPath,
+    group: groupFields(project.group),
+  });
+
+  const groupDetails = (group: WorldGroup) => ({
+    id: group.id,
+    name: group.fullPath,
+    full_path: group.fullPath,
+    visibility: group.visibility,
+    parent_id: null,
+    share_with_group_lock: false,
+    ip_restriction_ranges: null,
+  });
+
+  const projectDetails = (project: WorldProject) => ({
+    id: project.id,
+    name: project.name,
+    path_with_namespace: project.fullPath,
+    visibility: project.visibility,
+    avatar_url: null,
+    issues_access_level: 'enabled',
+    repository_access_level: 'enabled',
+    merge_requests_access_level: 'enabled',
+  });
+
+  const mergeRequestNode = (mergeRequest: WorldMergeRequest) => ({
+    id: mergeRequest.gid,
+    iid: mergeRequest.iid,
+    title: mergeRequest.title,
+    webUrl: `${world.instanceUrl}/${mergeRequest.project.fullPath}/-/merge_requests/${mergeRequest.iid}`,
+    createdAt: mergeRequest.createdAt,
+    mergedAt: mergeRequest.mergedAt,
+    diffStats: mergeRequest.diffStats,
+    project: projectRef(mergeRequest.project),
+    author: { username: mergeRequest.author },
+    reviewers: { nodes: mergeRequest.reviewers.map((username) => ({ username })) },
+  });
+
+  const issueNode = (issue: WorldIssue) => ({
+    id: issue.gid,
+    iid: issue.iid,
+    title: issue.title,
+    webUrl: `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
+    createdAt: issue.createdAt,
+    closedAt: issue.closedAt,
+    state: issue.state,
+    confidential: issue.confidential,
+    projectId: String(issue.project.id),
+    milestone: issue.milestone === null ? null : { title: issue.milestone },
+    author: { username: issue.author },
+    assignees: { nodes: issue.assignees.map((username) => ({ username })) },
+    weight: issue.weight,
+    labels: { nodes: issue.labels.map((title) => ({ title })) },
+  });
+
+  const epicRecord = (epic: WorldEpic) => ({
+    id: epic.gid,
+    iid: epic.iid,
+    createdAt: epic.createdAt,
+    updatedAt: epic.createdAt,
+    closedAt: null,
+    author: { username: epic.author },
+    state: 'opened',
+    title: epic.title,
+    webUrl: `${world.instanceUrl}/groups/${epic.group.fullPath}/-/epics/${epic.iid}`,
+    confidential: false,
+    participants: { nodes: epic.participants.map((username) => ({ username })) },
+    labels: { nodes: [] },
+    ancestors: { nodes: [] },
+    group: groupRef(epic.group),
+  });
+
+  const epicHierarchyNode = (epic: WorldEpic) => ({
+    id: epic.gid,
+    iid: epic.iid,
+    title: epic.title,
+    confidential: false,
+    webUrl: `${world.instanceUrl}/groups/${epic.group.fullPath}/-/epics/${epic.iid}`,
+    state: 'opened',
+    author: { username: epic.author },
+    commenters: { nodes: epic.noteAuthors.map((username) => ({ username })) },
+    group: groupFields(epic.group),
+    issues: { nodes: [] },
+    ancestors: { nodes: [] },
+  });
+
+  const noteNodes = (authors: readonly string[]) =>
+    authors.map((username) => ({ internal: false, author: { username, name: username } }));
 
   const gql = <T>(document: string, variables: Record<string, unknown>): Promise<T> => {
-    const { operationName } = analyzeDocument(document);
-    const name = operationName ?? 'anonymous';
+    const name = operationOf(document);
 
     const path = (variables.fullPath ?? variables.projectFullPath ?? variables.groupPath) as string | undefined;
     const ids = (variables.ids ?? variables.gid) as string[] | undefined;
     const nulled = nullRoots.includes(name);
+    const after = variables.after;
+    const project = path === undefined ? undefined : held.projectsByPath.get(path);
+    /** Whichever of the three roots this operation has, when the token cannot reach what it named. */
+    const withheld = nulled || isUnreachable(path);
+
+    const mergeRequest = (): WorldMergeRequest | undefined =>
+      held.mergeRequestsIn.get(path ?? '')?.get(String(variables.iid ?? ''));
+    const epic = (): WorldEpic | undefined => held.epicsIn.get(path ?? '')?.get(String(variables.iid ?? ''));
+    const ofVariant = (variant: WorldMergeRequest['variant']) =>
+      pageFrom(world.mergeRequests.filter((candidate) => candidate.variant === variant).map(mergeRequestNode), after);
 
     const answer = (): unknown => {
       switch (name) {
         case 'UserProfile':
           return {
             user: {
-              username: WORLD.username,
+              username: world.username,
               name: 'A Test User',
-              avatarUrl: `${WORLD.instanceUrl}/uploads/avatar.png`,
-              webUrl: `${WORLD.instanceUrl}/${WORLD.username}`,
-              createdAt: `${WORLD.year - 3}-01-01T00:00:00Z`,
+              avatarUrl: `${world.instanceUrl}/uploads/avatar.png`,
+              webUrl: `${world.instanceUrl}/${world.username}`,
+              createdAt: `${world.year - 3}-01-01T00:00:00Z`,
               bio: '',
             },
           };
@@ -217,145 +304,218 @@ export const gitlabDouble = ({
         case 'getUserGroups':
           return {
             user: {
-              groupMemberships: onePage([
-                {
-                  id: 'gid://gitlab/GroupMember/1',
-                  group: { ...WORLD.openGroup, id: WORLD.openGroup.gid, visibility: 'public' },
-                },
-                {
-                  id: 'gid://gitlab/GroupMember/2',
-                  group: { ...WORLD.closedGroup, id: WORLD.closedGroup.gid, visibility: 'private' },
-                },
-              ]),
+              groupMemberships: pageFrom(
+                world.memberships.map((group, index) => ({
+                  id: `gid://gitlab/GroupMember/${index + 1}`,
+                  group: { id: group.gid, fullPath: group.fullPath, visibility: group.visibility },
+                })),
+                after,
+              ),
             },
           };
         case 'EpicsAsAuthor':
-          if (nulled || isUnreachable(path)) {
+          if (withheld) {
             return { group: null };
           }
           return {
             group: {
-              epics: onePage(
-                path === WORLD.openGroup.fullPath
-                  ? [{ id: WORLD.epic.gid, iid: WORLD.epic.iid, title: 'An ordinary epic title' }]
-                  : [],
+              epics: pageFrom(
+                [...(held.epicsIn.get(path ?? '')?.values() ?? [])]
+                  .filter((candidate) => candidate.author === world.username)
+                  .map(({ gid, iid, title }) => ({ id: gid, iid, title })),
+                after,
               ),
             },
           };
         case 'EpicsAsWorkItemAssignee':
-          return nulled || isUnreachable(path) ? { group: null } : { group: { workItems: onePage([]) } };
-        case 'EpicInfo':
-          return nulled || isUnreachable(path) ? { group: null } : { group: { epic: epicRecord() } };
-        case 'EpicNotes':
-          return nulled || isUnreachable(path) ? { group: null } : { group: { epic: { notes: onePage([]) } } };
+          if (withheld) {
+            return { group: null };
+          }
+          return {
+            group: {
+              workItems: pageFrom(
+                [...(held.epicsIn.get(path ?? '')?.values() ?? [])]
+                  .filter((candidate) => candidate.author !== world.username)
+                  .map(({ gid, iid, title }) => ({ id: gid, iid, title })),
+                after,
+              ),
+            },
+          };
+        case 'EpicInfo': {
+          const found = epic();
+          return withheld || !found ? { group: null } : { group: { epic: epicRecord(found) } };
+        }
+        case 'EpicNotes': {
+          const found = epic();
+          if (withheld || !found) {
+            return { group: null };
+          }
+          return { group: { epic: { notes: pageFrom(noteNodes(found.noteAuthors), after) } } };
+        }
         case 'IssuesAsAuthor':
-          return { issues: onePage([issueNode(WORLD.openIssue, WORLD.openProject)]) };
+          return {
+            issues: pageFrom(world.issues.filter((issue) => issue.variant === 'Authored').map(issueNode), after),
+          };
         case 'IssuesAsAssignee':
-          return { issues: onePage([issueNode(WORLD.closedIssue, WORLD.closedProject)]) };
+          return {
+            issues: pageFrom(world.issues.filter((issue) => issue.variant === 'Assigned').map(issueNode), after),
+          };
         case 'IssueNotes': {
-          const issue = gidTail(String(variables.id ?? ''));
-          const project = ISSUE_PROJECT[issue] === 'closed' ? WORLD.closedProject : WORLD.openProject;
-          if (nulled || isUnreachable(project.fullPath)) {
+          const issue = held.issuesByGid.get(String(variables.id ?? ''));
+          if (nulled || !issue || isUnreachable(issue.project.fullPath)) {
             return { issue: null };
           }
-          return { issue: { notes: onePage([]) } };
+          return { issue: { notes: pageFrom(noteNodes(issue.noteAuthors), after) } };
         }
         // `projects(ids:)` filters an unreadable project out of the connection rather than
         // nulling it, which is a third arrival of the same disposition.
         case 'ProjectDetails':
-        case 'projectDetailsGid': {
-          const wanted = (ids ?? []).filter((id) => !nulled && !isUnreachable(id));
+        case 'projectDetailsGid':
           return {
             projects: {
-              nodes: wanted.map((id) => (gidTail(id) === String(WORLD.openProject.id) ? openProject : closedProject)),
+              nodes: (ids ?? [])
+                .filter((id) => !nulled && !isUnreachable(id))
+                .map((id) => held.projectsById.get(gidTail(id)))
+                .filter((found): found is WorldProject => found !== undefined)
+                .map(projectRecord),
             },
           };
-        }
         case 'projectDetails':
-          if (nulled || isUnreachable(path)) {
+          return withheld || !project ? { project: null } : { project: projectRecord(project) };
+        case 'AuthoredMergeRequests':
+          return { user: { authoredMergeRequests: ofVariant('Authored') } };
+        case 'ReviewedMergeRequests':
+          return { user: { reviewRequestedMergeRequests: ofVariant('Reviewed') } };
+        case 'AssignedMergeRequests':
+          return { user: { assignedMergeRequests: ofVariant('Assigned') } };
+        case 'GetMRNotes': {
+          const found = mergeRequest();
+          if (withheld || !found) {
             return { project: null };
           }
-          return { project: path === WORLD.openProject.fullPath ? openProject : closedProject };
-        case 'AuthoredMergeRequests':
-          return {
-            user: {
-              authoredMergeRequests: onePage([
-                mergeRequestNode(WORLD.openMergeRequest, WORLD.openProject, WORLD.openGroup),
-              ]),
-            },
-          };
-        case 'ReviewedMergeRequests':
-          return {
-            user: {
-              reviewRequestedMergeRequests: onePage([
-                mergeRequestNode(WORLD.closedMergeRequest, WORLD.closedProject, WORLD.closedGroup),
-              ]),
-            },
-          };
-        case 'AssignedMergeRequests':
-          return { user: { assignedMergeRequests: onePage([]) } };
-        case 'GetMRNotes':
-          return nulled || isUnreachable(path)
-            ? { project: null }
-            : { project: { mergeRequest: { notes: onePage([]) } } };
-        case 'GetMRCommits':
-          return nulled || isUnreachable(path)
-            ? { project: null }
-            : { project: { mergeRequest: { commits: onePage([]) } } };
-        case 'GetMRPipelines':
-          return nulled || isUnreachable(path)
-            ? { project: null }
-            : { project: { mergeRequest: { pipelines: onePage([]) } } };
-        case 'GetMRDetails':
-          return nulled || isUnreachable(path) ? { project: null } : { project: { mergeRequests: { nodes: [] } } };
-        case 'projectIssueEpic':
-          if (nulled || isUnreachable(path)) {
+          return { project: { mergeRequest: { notes: pageFrom(noteNodes(found.noteAuthors), after) } } };
+        }
+        case 'GetMRCommits': {
+          const found = mergeRequest();
+          if (withheld || !found) {
             return { project: null };
           }
           return {
             project: {
-              ...openProject,
-              issues: {
-                nodes: [
-                  {
-                    confidential: false,
-                    id: WORLD.openIssue.gid,
-                    iid: WORLD.openIssue.iid,
-                    title: 'An ordinary issue title',
-                    webUrl: `${WORLD.instanceUrl}/${WORLD.openProject.fullPath}/-/issues/${WORLD.openIssue.iid}`,
-                    epic: {
-                      id: WORLD.epic.gid,
-                      iid: WORLD.epic.iid,
-                      title: 'An ordinary epic title',
-                      webUrl: `${WORLD.instanceUrl}/groups/${WORLD.openGroup.fullPath}/-/epics/${WORLD.epic.iid}`,
-                      group: {
-                        fullPath: WORLD.openGroup.fullPath,
-                        visibility: 'public',
-                        id: WORLD.openGroup.gid,
-                      },
-                    },
-                  },
-                ],
+              mergeRequest: {
+                commits: pageFrom(
+                  found.commitAuthors.map((username) => ({ author: { username } })),
+                  after,
+                ),
               },
             },
           };
-        case 'EpicHierarchy':
-          return nulled || isUnreachable(path) ? { group: null } : { group: { epic: epicHierarchyNode() } };
-        case 'IssueToMRs':
-          if (nulled || isUnreachable(path)) {
+        }
+        case 'GetMRPipelines': {
+          const found = mergeRequest();
+          if (withheld || !found) {
+            return { project: null };
+          }
+          return {
+            project: {
+              mergeRequest: {
+                pipelines: pageFrom(
+                  found.pipelines.map(({ id, duration, coverage }) => ({
+                    id,
+                    duration,
+                    coverage,
+                    project: { fullPath: found.project.fullPath },
+                  })),
+                  after,
+                ),
+              },
+            },
+          };
+        }
+        case 'GetMRDetails': {
+          if (withheld || !project) {
+            return { project: null };
+          }
+          const asked = new Set((variables.iids as string[] | undefined) ?? []);
+          return {
+            project: {
+              mergeRequests: {
+                nodes: [...(held.mergeRequestsIn.get(project.fullPath)?.values() ?? [])]
+                  .filter((candidate) => asked.has(candidate.iid))
+                  .map((candidate) => ({
+                    iid: candidate.iid,
+                    labels: { nodes: candidate.labels.map((title) => ({ title, color: '#428bca' })) },
+                    milestone: candidate.milestone === null ? undefined : { title: candidate.milestone },
+                  })),
+              },
+            },
+          };
+        }
+        case 'projectIssueEpic': {
+          if (withheld || !project) {
+            return { project: null };
+          }
+          const asked = new Set((variables.iids as string[] | undefined) ?? []);
+          return {
+            project: {
+              ...projectRecord(project),
+              issues: {
+                nodes: [...(held.issuesIn.get(project.fullPath)?.values() ?? [])]
+                  .filter((issue) => asked.has(issue.iid))
+                  .map((issue) => ({
+                    confidential: issue.confidential,
+                    id: issue.gid,
+                    iid: issue.iid,
+                    title: issue.title,
+                    webUrl: `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
+                    epic:
+                      issue.epic === undefined
+                        ? undefined
+                        : {
+                            id: issue.epic.gid,
+                            iid: issue.epic.iid,
+                            title: issue.epic.title,
+                            webUrl: `${world.instanceUrl}/groups/${issue.epic.group.fullPath}/-/epics/${issue.epic.iid}`,
+                            group: groupRef(issue.epic.group),
+                          },
+                  })),
+              },
+            },
+          };
+        }
+        case 'EpicHierarchy': {
+          const found = epic();
+          return withheld || !found ? { group: null } : { group: { epic: epicHierarchyNode(found) } };
+        }
+        case 'IssueToMRs': {
+          const issue = held.issuesIn.get(path ?? '')?.get(String(variables.iid ?? ''));
+          if (withheld || !issue) {
             return { project: null };
           }
           return {
             project: {
               issue: {
-                id: WORLD.openIssue.gid,
-                title: 'An ordinary issue title',
-                webUrl: `${WORLD.instanceUrl}/${WORLD.openProject.fullPath}/-/issues/${WORLD.openIssue.iid}`,
-                confidential: false,
-                relatedMergeRequests: { nodes: [] },
+                id: issue.gid,
+                title: issue.title,
+                webUrl: `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
+                confidential: issue.confidential,
+                relatedMergeRequests: {
+                  nodes: issue.relatedMergeRequests
+                    .map((gid) => held.mergeRequestsByGid.get(gid))
+                    .filter((found): found is WorldMergeRequest => found !== undefined)
+                    .map((found) => ({
+                      id: found.gid,
+                      title: found.title,
+                      webUrl: `${world.instanceUrl}/${found.project.fullPath}/-/merge_requests/${found.iid}`,
+                      author: { username: found.author },
+                      reviewers: { nodes: found.reviewers.map((username) => ({ username })) },
+                      project: projectRef(found.project),
+                    })),
+                },
               },
             },
           };
+        }
         case 'Users':
           return {
             users: {
@@ -363,11 +523,18 @@ export const gitlabDouble = ({
                 username,
                 bio: null,
                 avatarUrl: null,
-                createdAt: `${WORLD.year - 3}-01-01T00:00:00Z`,
+                createdAt: `${world.year - 3}-01-01T00:00:00Z`,
                 groupCount: 1,
                 jobTitle: null,
                 organization: null,
-                starredProjects: { nodes: [] },
+                starredProjects: {
+                  nodes: (held.starredBy.get(username) ?? []).map((starred) => ({
+                    name: starred.name,
+                    fullPath: starred.fullPath,
+                    visibility: starred.visibility,
+                    group: groupRef(starred.group),
+                  })),
+                },
               })),
             },
           };
@@ -380,7 +547,7 @@ export const gitlabDouble = ({
   };
 
   const rest = <T>(url: string): Promise<T> => {
-    const { pathname } = new URL(url);
+    const { pathname, searchParams } = new URL(url);
     // Segment by segment, and decoded one segment at a time: a project path arrives as a single
     // encoded segment, and decoding the whole path first turns it back into two.
     const segments = (pathname.split('/api/v4/')[1] ?? '').split('/').map((segment) => decodeURIComponent(segment));
@@ -393,50 +560,59 @@ export const gitlabDouble = ({
     }
 
     if (pathname.endsWith('/user')) {
-      return Promise.resolve({ username: WORLD.username } as T);
+      return Promise.resolve({ username: world.username } as T);
     }
     if (pathname.endsWith('/personal_access_tokens/self')) {
       // A legacy token, so nothing is withheld for the token's class and every query is sent.
       return Promise.resolve({ granular: false } as T);
     }
     if (collection === 'groups') {
-      return Promise.resolve(
-        groupDetails(
-          ref === WORLD.openGroup.fullPath || ref === String(WORLD.openGroup.id) ? WORLD.openGroup : WORLD.closedGroup,
-        ) as T,
-      );
+      const group = held.groupsByPath.get(ref) ?? held.groupsById.get(ref);
+      return group === undefined
+        ? Promise.reject(NO_SUCH_THING(`group ${ref}`))
+        : Promise.resolve(groupDetails(group) as T);
     }
+
+    const project = held.projectsByPath.get(ref) ?? held.projectsById.get(ref);
+
     if (rest.includes('related_issues')) {
-      // One in the project the subject can read, one in the fork it cannot.
-      return Promise.resolve([
-        {
-          id: Number(gidTail(WORLD.openIssue.gid)),
-          iid: Number(WORLD.openIssue.iid),
-          project_id: WORLD.openProject.id,
-          confidential: false,
-        },
-        {
-          id: Number(gidTail(WORLD.foreignIssue.gid)),
-          iid: Number(WORLD.foreignIssue.iid),
-          project_id: WORLD.closedProject.id,
-          confidential: false,
-        },
-      ] as T);
+      const mergeRequest =
+        project === undefined ? undefined : held.mergeRequestsIn.get(project.fullPath)?.get(rest[1] ?? '');
+      return Promise.resolve(
+        (mergeRequest?.relatedIssues ?? [])
+          .map((gid) => held.issuesByGid.get(gid))
+          .filter((issue): issue is WorldIssue => issue !== undefined)
+          .map((issue) => ({
+            id: Number(gidTail(issue.gid)),
+            iid: Number(issue.iid),
+            project_id: issue.project.id,
+            confidential: issue.confidential,
+          })) as T,
+      );
     }
     if (rest.includes('links')) {
-      return Promise.resolve([] as T);
+      const issue = project === undefined ? undefined : held.issuesIn.get(project.fullPath)?.get(rest[1] ?? '');
+      return Promise.resolve(
+        (issue?.links ?? [])
+          .map((gid) => held.issuesByGid.get(gid))
+          .filter((linked): linked is WorldIssue => linked !== undefined)
+          // The kind is the issue's own, offset by where the link sits, so one issue's links are
+          // not all of a kind and two issues do not carry the same run of them.
+          .map((linked, index) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) })) as T,
+      );
     }
     if (rest.includes('jobs')) {
-      return Promise.resolve([{ duration: 12, status: 'success' }] as T);
+      // The route paginates, and a pipeline over a page of jobs is what makes the walk over it
+      // more than a formality. A page past the end is empty, which is how the walk ends.
+      const jobs = held.jobsOf.get(rest[1] ?? '') ?? [];
+      const size = Number(searchParams.get('per_page') ?? 100);
+      const from = (Number(searchParams.get('page') ?? 1) - 1) * size;
+      return Promise.resolve(jobs.slice(from, from + size) as T);
     }
     if (collection === 'projects') {
-      return Promise.resolve(
-        projectDetails(
-          ref === WORLD.openProject.fullPath || ref === String(WORLD.openProject.id)
-            ? WORLD.openProject
-            : WORLD.closedProject,
-        ) as T,
-      );
+      return project === undefined
+        ? Promise.reject(NO_SUCH_THING(`project ${ref}`))
+        : Promise.resolve(projectDetails(project) as T);
     }
 
     throw new Error(`The GitLab double has no answer for ${pathname}`);
