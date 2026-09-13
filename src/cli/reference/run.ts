@@ -153,7 +153,8 @@ export const requestsOf = (run: ReferenceRun): RequestCounts => ({
   ),
 });
 
-const apiRequests = (count: number): string => `${count} API request${count === 1 ? '' : 's'}`;
+/** A count of requests, said once here so the report and the interface map agree on the plural. */
+export const apiRequests = (count: number): string => `${count} API request${count === 1 ? '' : 's'}`;
 
 /**
  * One sentence, or none where the two agree. A count that did not move says nothing, so a caller

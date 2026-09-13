@@ -178,6 +178,24 @@ That command and `pnpm reference:report`, which writes nothing, both report what
 cost: how many API requests each processor made, and how busy the concurrency limiter was.
 Both are worth reading before adding a field that needs a fresh walk over every record.
 
+### The data interface map
+
+[`doc/DataInterfaceMap.md`](doc/DataInterfaceMap.md) is one row per published field: which
+bucket carries it, how it is fetched, what class of cost that is, which projection takes it
+to a page and which island renders it. Read grouped by island at the bottom, it is what each
+chart costs to fill. Both readings are worth a minute before adding a field.
+
+It is generated — `pnpm map:generate` — and committed, and `pnpm test` fails when it and the
+code disagree. So a merge request that adds a field arrives with the cost of that field in
+its diff, which is the point: an expensive one is argued about at review rather than found in
+a profile a year later.
+
+Two of its columns are declared rather than derived. `src/cli/interface_map/fetching.ts` says
+how each field is fetched and what that costs, and which fields exist only for a later
+processor to read back off disk. The suite holds that declaration to the schemas in both
+directions, so it can be out of date about how a field is fetched but never about which
+fields there are — if you add one, say where it comes from there.
+
 ### Recording a real run
 
 The synthetic world is calibrated to one account, and one account is not a distribution.
