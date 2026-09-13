@@ -1,5 +1,6 @@
 import { basename } from 'node:path/posix';
 import { apiRequests } from '../reference/run';
+import { COST_CLASSES } from './fetching';
 import type { FieldRow, FileRows, InterfaceMap } from './map';
 
 /** The command that writes the map, named in the map so a reader who wants it fresh knows what to run. */
@@ -78,12 +79,8 @@ export const render = (map: InterfaceMap): string =>
     '',
     '| Cost | What it means |',
     '| --- | --- |',
-    '| `free` | Carried by a request the run makes anyway, or computed from one that was. |',
-    '| `batched` | A request per batch of records. |',
-    '| `per record` | A request per record. |',
-    '| `per record, paged` | A walk of one record’s connection: a request per page of it, per record. |',
-    '| `once per project` | A request per distinct project the records touch, however many touch it. |',
-    '| `once per group` | A request per distinct group, and one more per ancestor above it. |',
+    // Off the classes themselves, so a class added there cannot leave the table a row short.
+    ...Object.entries(COST_CLASSES).map(([cost, means]) => `| \`${cost}\` | ${means} |`),
     '',
     'Where a field arrives by more than one route, the class is the dearest of them.',
     '',

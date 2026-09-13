@@ -127,14 +127,14 @@ describe('checkPublishedData', () => {
   it('rejects a required field the output is missing', async () => {
     const failures = await checkWith('authored_merge_requests', (data) => {
       const mrs = data.privateMergeRequests as Record<string, unknown>[];
-      delete mrs[0].commentCount;
       delete mrs[0].commitCount;
+      delete mrs[0].pipelineCount;
     });
 
     expect(failures).toEqual([
       {
         file: 'authored_merge_requests',
-        problems: ['privateMergeRequests.[].commentCount', 'privateMergeRequests.[].commitCount'],
+        problems: ['privateMergeRequests.[].commitCount', 'privateMergeRequests.[].pipelineCount'],
       },
     ]);
   });

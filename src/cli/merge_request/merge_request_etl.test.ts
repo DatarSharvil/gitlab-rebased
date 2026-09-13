@@ -63,6 +63,7 @@ const aMergeRequest = (overrides: Partial<MergeRequest> = {}): MergeRequest => (
   },
   author: { username: 'author' },
   reviewers: { nodes: [] },
+  commitCount: 0,
   notes: { nodes: [] },
   commits: { nodes: [] },
   pipelines: { nodes: [] },
@@ -80,7 +81,6 @@ const aPublishedPublicMergeRequest = (): z.infer<typeof publicMergeRequestSchema
   mergeDurationSeconds: 0,
   totalLinesAdded: 0,
   totalLinesDeleted: 0,
-  commentCount: 0,
   commitCount: 0,
   fileTypeCounts: [],
   commentCounts: [],
@@ -258,7 +258,9 @@ describe('MergeRequestETLProcessor.transform', () => {
     expect(privateMergeRequests[0].milestone).toBeNull();
   });
 
-  it('counts a redacted merge request\u2019s comments and commits without naming who made them', async () => {
+  // A project the run cannot read answers the commits walk with `project: null`, and those are the
+  // same projects that get redacted: a count taken off that walk read zero for all of them.
+  it('counts a redacted merge request\u2019s commits, which were never walked', async () => {
     const dependencies = permissiveDependencies();
     vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
       projectPublic: false,
@@ -266,27 +268,22 @@ describe('MergeRequestETLProcessor.transform', () => {
       issuesPublic: false,
     });
 
-    const restricted = aMergeRequest({
-      notes: {
-        nodes: [
-          { internal: false, author: { username: 'a-colleague', name: 'A Colleague' } },
-          { internal: false, author: { username: 'a-colleague', name: 'A Colleague' } },
-        ],
-      },
-      commits: { nodes: [{ author: { username: 'another-colleague' } }] },
-    });
+    const restricted = aMergeRequest({ commitCount: 7, commits: { nodes: [] } });
 
     const { privateMergeRequests } = await transform([restricted], dependencies);
 
-    expect(privateMergeRequests[0].commentCount).toBe(2);
-    expect(privateMergeRequests[0].commitCount).toBe(1);
-
-    const published = collectStrings(privateMergeRequests);
-    expect(published).not.toContain('a-colleague');
-    expect(published).not.toContain('another-colleague');
+    expect(privateMergeRequests[0].commitCount).toBe(7);
   });
 
-  it('agrees with its own itemised counts on a published record', async () => {
+  // Every `Int` on the type is nullable, and a run that failed the whole gather over one is worse
+  // than one that publishes the zero commits GitLab is saying it has.
+  it('publishes no commits for one the API gives no count for', async () => {
+    const { publicMergeRequests } = await transform([aMergeRequest({ commitCount: null })]);
+
+    expect(publicMergeRequests[0].commitCount).toBe(0);
+  });
+
+  it('itemises a published record\u2019s comments and commits by who made them', async () => {
     const busy = aMergeRequest({
       notes: {
         nodes: [
@@ -303,10 +300,23 @@ describe('MergeRequestETLProcessor.transform', () => {
     const { publicMergeRequests } = await transform([busy]);
     const [mr] = publicMergeRequests;
 
-    expect(mr.commentCount).toBe(mr.commentCounts.reduce((sum, c) => sum + c.numberOfComments, 0));
-    expect(mr.commitCount).toBe(mr.commitCounts.reduce((sum, c) => sum + c.numberOfCommits, 0));
-    expect(mr.commentCount).toBe(4);
-    expect(mr.commitCount).toBe(2);
+    expect(mr.commentCounts).toEqual([
+      { author: 'one', numberOfComments: 2 },
+      { author: 'two', numberOfComments: 1 },
+      { author: 'unknown', numberOfComments: 1 },
+    ]);
+    expect(mr.commitCounts).toEqual([
+      { author: 'one', numberOfCommits: 1 },
+      { author: 'two', numberOfCommits: 1 },
+    ]);
+  });
+
+  // The merge request carries its own commit total, so the walk beside it is only ever asked who
+  // made them. Taking the count off that walk is what made it one every record had to pay for.
+  it('takes the commit count off the merge request rather than off the walk', async () => {
+    const { publicMergeRequests } = await transform([aMergeRequest({ commitCount: 21, commits: { nodes: [] } })]);
+
+    expect(publicMergeRequests[0].commitCount).toBe(21);
   });
 
   it('leaves a member-only note out of a published record entirely', async () => {
@@ -322,31 +332,8 @@ describe('MergeRequestETLProcessor.transform', () => {
     const { publicMergeRequests } = await transform([discussed]);
     const [mr] = publicMergeRequests;
 
-    expect(mr.commentCount).toBe(1);
     expect(mr.commentCounts).toEqual([{ author: 'a-public-commenter', numberOfComments: 1 }]);
     expect(collectStrings(publicMergeRequests)).not.toContain('a-member');
-  });
-
-  it('leaves a member-only note out of a redacted record too', async () => {
-    const dependencies = permissiveDependencies();
-    vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
-      projectPublic: false,
-      mrsPublic: false,
-      issuesPublic: false,
-    });
-
-    const discussed = aMergeRequest({
-      notes: {
-        nodes: [
-          { internal: false, author: { username: 'a-colleague', name: 'A Colleague' } },
-          { internal: true, author: { username: 'a-member', name: 'A Member' } },
-        ],
-      },
-    });
-
-    const { privateMergeRequests } = await transform([discussed], dependencies);
-
-    expect(privateMergeRequests[0].commentCount).toBe(1);
   });
 
   it('produces output the public schema accepts', async () => {
@@ -448,6 +435,53 @@ const extractWith = (sizes: number[], failOn?: string) => {
 
   return new TestableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
 };
+
+/** Which of the per-record walks a run made, over one merge request its verdict decides about. */
+const walksMadeWhen = async (projectPublic: boolean): Promise<string[]> => {
+  const dependencies = permissiveDependencies();
+  vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
+    projectPublic,
+    mrsPublic: projectPublic,
+    issuesPublic: projectPublic,
+  });
+
+  const walked: string[] = [];
+  const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+    gql: <T>(query: string): Promise<T> => {
+      if (query === LIST_QUERY) {
+        return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([1])[0] } } as T);
+      }
+      if (query === additionalMRInfoQuery) {
+        return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
+      }
+      const walk = { [mergeRequestNotesQuery]: 'notes', [mergeRequestCommitsQuery]: 'commits', [mergeRequestPipelinesQuery]: 'pipelines' }[query]; // prettier-ignore
+      walked.push(walk ?? query);
+      return Promise.resolve({
+        project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection } },
+      } as T);
+    },
+    rest: () => Promise.reject(new Error('no REST call expected')),
+  });
+
+  await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
+
+  return walked;
+};
+
+/**
+ * A redacted merge request publishes its pipeline totals and its commit total, and nothing else
+ * either walk fills. The verdict is what says so, so it is reached before the walks rather than
+ * after them.
+ */
+describe('what a merge request is worth fetching', () => {
+  it('walks the comments, the commits and the pipelines of one it will publish', async () => {
+    expect((await walksMadeWhen(true)).sort()).toEqual(['commits', 'notes', 'pipelines']);
+  });
+
+  it('walks only the pipelines of one the verdict has already redacted', async () => {
+    expect(await walksMadeWhen(false)).toEqual(['pipelines']);
+  });
+});
 
 describe('fetching merge requests', () => {
   it('collects every page, not just the first', async () => {
@@ -714,7 +748,6 @@ describe('when a project answers with no project at all', () => {
 
     expect(published.publicMergeRequests).toHaveLength(1);
     expect(published.publicMergeRequests[0]).toMatchObject({
-      commentCount: 0,
       commitCount: 0,
       pipelineCount: 0,
       jobCount: 0,
@@ -776,7 +809,6 @@ describe('privateMergeRequestSchema', () => {
     mergeDurationSeconds: 0,
     totalLinesAdded: 0,
     totalLinesDeleted: 0,
-    commentCount: 0,
     commitCount: 0,
     pipelineCount: 0,
     jobCount: 0,

@@ -8,19 +8,17 @@ import type { PublishedFile } from '../published_data';
  * already wrote for another — the class is the dearest of them, because that is the one a
  * contributor has to plan for.
  */
-export type CostClass =
-  /** Carried by a request the run makes anyway, or computed from one that was. */
-  | 'free'
-  /** A request per batch of records. */
-  | 'batched'
-  /** A request per record. */
-  | 'per record'
-  /** A walk of one record's connection: a request per page of it, per record. */
-  | 'per record, paged'
-  /** A request per distinct project the records touch, however many records touch it. */
-  | 'once per project'
-  /** A request per distinct group, and one more per ancestor above it. */
-  | 'once per group';
+export const COST_CLASSES = {
+  free: 'Carried by a request the run makes anyway, or computed from one that was.',
+  batched: 'A request per batch of records.',
+  'per record': 'A request per record.',
+  'per record, paged': 'A walk of one record\u2019s connection: a request per page of it, per record.',
+  'per public record, paged': 'The same walk, made only for a record the verdict published.',
+  'once per project': 'A request per distinct project the records touch, however many touch it.',
+  'once per group': 'A request per distinct group, and one more per ancestor above it.',
+} as const;
+
+export type CostClass = keyof typeof COST_CLASSES;
 
 /** One way a collection's fields are come by, and the fields that come by it. */
 export interface Source {
@@ -59,7 +57,7 @@ const MERGE_REQUESTS: Fetching = {
     {
       fetched: 'The merge request connection on the user this file is named for, walked once',
       cost: 'free',
-      fields: ['mrId', 'projectId', 'projectVisibility', 'createdAt', 'mergedAt', 'iid', 'projectGroupFullPath', 'title', 'webUrl', 'projectName', 'projectFullPath', 'authorUsername', 'reviewerUsernames'], // prettier-ignore
+      fields: ['mrId', 'projectId', 'projectVisibility', 'createdAt', 'mergedAt', 'iid', 'projectGroupFullPath', 'title', 'webUrl', 'projectName', 'projectFullPath', 'authorUsername', 'reviewerUsernames', 'commitCount'], // prettier-ignore
     },
     {
       fetched: 'Selected on that same walk, and only where the run\u2019s token may read a diff at all',
@@ -78,8 +76,8 @@ const MERGE_REQUESTS: Fetching = {
       cost: 'batched',
       fields: ['labels', 'milestone'],
     },
-    { fetched: 'A walk over the merge request\u2019s comments', cost: 'per record, paged', fields: ['commentCount', 'commentCounts'] }, // prettier-ignore
-    { fetched: 'A walk over the merge request\u2019s commits', cost: 'per record, paged', fields: ['commitCount', 'commitCounts'] }, // prettier-ignore
+    { fetched: 'A walk over the merge request\u2019s comments', cost: 'per public record, paged', fields: ['commentCounts'] }, // prettier-ignore
+    { fetched: 'A walk over the merge request\u2019s commits', cost: 'per public record, paged', fields: ['commitCounts'] }, // prettier-ignore
     { fetched: 'A walk over the merge request\u2019s pipelines', cost: 'per record, paged', fields: ['pipelineCount', 'pipelineDuration'] }, // prettier-ignore
     {
       fetched: 'A REST walk over every job of every one of those pipelines, a page of a hundred at a time',

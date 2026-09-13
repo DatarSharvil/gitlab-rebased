@@ -121,7 +121,7 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
   const { author, reviewers } = participants(world, mrType);
   const commenters = [author, ...reviewers, ...pickCollaborators(world, 2)];
 
-  return {
+  const fetched = {
     id: gid,
     iid,
     title: title(),
@@ -173,7 +173,11 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
         },
       })),
     },
-  };
+  } satisfies Omit<MergeRequest, 'commitCount'>;
+
+  // Read off the draw rather than drawn again, so the count and the walk beside it agree as they
+  // do in production, where the count is the merge request's own field.
+  return { ...fetched, commitCount: fetched.commits.nodes.length };
 };
 
 const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count: number): MergeRequests => {

@@ -108,6 +108,7 @@ describe('the CLI and the browser, over the same records', () => {
     webUrl: 'https://gitlab.example/mr/1',
     createdAt,
     mergedAt,
+    commitCount: 0,
     diffStats: [],
     project: { id: 'gid://gitlab/Project/1', name: 'a project', visibility: 'public', fullPath: 'group/project' },
     author: { username: 'someone' },

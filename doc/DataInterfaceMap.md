@@ -25,6 +25,7 @@ what a field adds to that count, in kind rather than in number.
 | `batched` | A request per batch of records. |
 | `per record` | A request per record. |
 | `per record, paged` | A walk of one record’s connection: a request per page of it, per record. |
+| `per public record, paged` | The same walk, made only for a record the verdict published. |
 | `once per project` | A request per distinct project the records touch, however many touch it. |
 | `once per group` | A request per distinct group, and one more per ancestor above it. |
 
@@ -105,7 +106,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `labels` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources` | `IssueEpicStats` |
 | `issueId` | private | The issues connection on the user, walked once as author and once as assignee | free | — | — |
 
-### `assigned_merge_requests` — 291 API requests
+### `assigned_merge_requests` — 281 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
@@ -118,16 +119,15 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `mergeDurationSeconds` | public, private | The span between the two timestamps that walk carried | free | `mergeRequestStatSources` | `MergeRequestStats` |
 | `totalLinesAdded` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources` | `GitLabCodeImpactTimeline`, `GitLabMRCollaborators`, `MergeRequestSpline`, `MergeRequestStats` |
 | `totalLinesDeleted` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources` | `GitLabCodeImpactTimeline`, `GitLabMRCollaborators`, `MergeRequestSpline`, `MergeRequestStats` |
-| `commentCount` | public, private | A walk over the merge request’s comments | per record, paged | — | — |
-| `commitCount` | public, private | A walk over the merge request’s commits | per record, paged | `mergeRequestStatSources` | `MergeRequestStats` |
+| `commitCount` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources` | `MergeRequestStats` |
 | `pipelineCount` | public, private | A walk over the merge request’s pipelines | per record, paged | `ciSources` | `GitLabCIStats` |
 | `jobCount` | public, private | A REST walk over every job of every one of those pipelines, a page of a hundred at a time | per record, paged | `ciSources` | `GitLabCIStats` |
 | `pipelineDuration` | public, private | A walk over the merge request’s pipelines | per record, paged | `ciSources` | `GitLabCIStats` |
 | `jobDuration` | public, private | A REST walk over every job of every one of those pipelines, a page of a hundred at a time | per record, paged | `ciSources` | `GitLabCIStats` |
 | `jobStatusCounts` | public, private | A REST walk over every job of every one of those pipelines, a page of a hundred at a time | per record, paged | `ciSources` | `GitLabCIStats` |
 | `fileTypeCounts` | public | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `fileTypeSources` | `GitLabDiffAnalytics`, `LanguageBreakDown` |
-| `commentCounts` | public | A walk over the merge request’s comments | per record, paged | — | — |
-| `commitCounts` | public | A walk over the merge request’s commits | per record, paged | `mrCollaboratorSources` | `GitLabMRCollaborators` |
+| `commentCounts` | public | A walk over the merge request’s comments | per public record, paged | — | — |
+| `commitCounts` | public | A walk over the merge request’s commits | per public record, paged | `mrCollaboratorSources` | `GitLabMRCollaborators` |
 | `milestone` | public, private | A second query for labels and milestones, ten merge requests of one project at a time | batched | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources` | `GitLabCodeImpactTimeline`, `MergeRequestSpline`, `MergeRequestStats` |
 | `iid` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
 | `mrType` | public | Which of the three files this is, which is a constant | free | read back by `network_graph` | — |
@@ -141,7 +141,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources` | `MergeRequestCycleTimeAnalytics` |
 | `labels` | public | A second query for labels and milestones, ten merge requests of one project at a time | batched | `mergeRequestCycleTimeSources` | `MergeRequestCycleTimeAnalytics` |
 
-### `reviewed_merge_requests` — 704 API requests
+### `reviewed_merge_requests` — 678 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
@@ -154,16 +154,15 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `mergeDurationSeconds` | public, private | The span between the two timestamps that walk carried | free | `mergeRequestStatSources` | `MergeRequestStats` |
 | `totalLinesAdded` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources`, `reviewCollaborationSources` | `GitLabCodeImpactTimeline`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `MergeRequestSpline`, `MergeRequestStats` |
 | `totalLinesDeleted` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources`, `reviewCollaborationSources` | `GitLabCodeImpactTimeline`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `MergeRequestSpline`, `MergeRequestStats` |
-| `commentCount` | public, private | A walk over the merge request’s comments | per record, paged | — | — |
-| `commitCount` | public, private | A walk over the merge request’s commits | per record, paged | `mergeRequestStatSources` | `MergeRequestStats` |
+| `commitCount` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources` | `MergeRequestStats` |
 | `pipelineCount` | public, private | A walk over the merge request’s pipelines | per record, paged | `ciSources` | `GitLabCIStats` |
 | `jobCount` | public, private | A REST walk over every job of every one of those pipelines, a page of a hundred at a time | per record, paged | `ciSources` | `GitLabCIStats` |
 | `pipelineDuration` | public, private | A walk over the merge request’s pipelines | per record, paged | `ciSources` | `GitLabCIStats` |
 | `jobDuration` | public, private | A REST walk over every job of every one of those pipelines, a page of a hundred at a time | per record, paged | `ciSources` | `GitLabCIStats` |
 | `jobStatusCounts` | public, private | A REST walk over every job of every one of those pipelines, a page of a hundred at a time | per record, paged | `ciSources` | `GitLabCIStats` |
 | `fileTypeCounts` | public | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `fileTypeSources` | `GitLabDiffAnalytics`, `LanguageBreakDown` |
-| `commentCounts` | public | A walk over the merge request’s comments | per record, paged | `socialNetworkSources`, `storySources` | `GitLabRebasedStory`, `GitLabSocialNetwork` |
-| `commitCounts` | public | A walk over the merge request’s commits | per record, paged | `mrCollaboratorSources`, `reviewCollaborationSources` | `GitLabMRCollaborators`, `GitLabMRReviewCollaborations` |
+| `commentCounts` | public | A walk over the merge request’s comments | per public record, paged | `socialNetworkSources`, `storySources` | `GitLabRebasedStory`, `GitLabSocialNetwork` |
+| `commitCounts` | public | A walk over the merge request’s commits | per public record, paged | `mrCollaboratorSources`, `reviewCollaborationSources` | `GitLabMRCollaborators`, `GitLabMRReviewCollaborations` |
 | `milestone` | public, private | A second query for labels and milestones, ten merge requests of one project at a time | batched | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources` | `GitLabCodeImpactTimeline`, `MergeRequestSpline`, `MergeRequestStats` |
 | `iid` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
 | `mrType` | public | Which of the three files this is, which is a constant | free | read back by `network_graph` | — |
@@ -177,7 +176,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked once | free | `mergeRequestCycleTimeSources` | `MergeRequestCycleTimeAnalytics` |
 | `labels` | public | A second query for labels and milestones, ten merge requests of one project at a time | batched | `mergeRequestCycleTimeSources` | `MergeRequestCycleTimeAnalytics` |
 
-### `authored_merge_requests` — 308 API requests
+### `authored_merge_requests` — 294 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
@@ -190,16 +189,15 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `mergeDurationSeconds` | public, private | The span between the two timestamps that walk carried | free | `mergeRequestStatSources` | `MergeRequestStats` |
 | `totalLinesAdded` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources`, `storySources` | `GitLabCodeImpactTimeline`, `GitLabMRCollaborators`, `GitLabRebasedStory`, `MergeRequestSpline`, `MergeRequestStats` |
 | `totalLinesDeleted` | public, private | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources`, `mrCollaboratorSources`, `storySources` | `GitLabCodeImpactTimeline`, `GitLabMRCollaborators`, `GitLabRebasedStory`, `MergeRequestSpline`, `MergeRequestStats` |
-| `commentCount` | public, private | A walk over the merge request’s comments | per record, paged | — | — |
-| `commitCount` | public, private | A walk over the merge request’s commits | per record, paged | `mergeRequestStatSources` | `MergeRequestStats` |
+| `commitCount` | public, private | The merge request connection on the user this file is named for, walked once | free | `mergeRequestStatSources` | `MergeRequestStats` |
 | `pipelineCount` | public, private | A walk over the merge request’s pipelines | per record, paged | `ciSources` | `GitLabCIStats` |
 | `jobCount` | public, private | A REST walk over every job of every one of those pipelines, a page of a hundred at a time | per record, paged | `ciSources` | `GitLabCIStats` |
 | `pipelineDuration` | public, private | A walk over the merge request’s pipelines | per record, paged | `ciSources` | `GitLabCIStats` |
 | `jobDuration` | public, private | A REST walk over every job of every one of those pipelines, a page of a hundred at a time | per record, paged | `ciSources` | `GitLabCIStats` |
 | `jobStatusCounts` | public, private | A REST walk over every job of every one of those pipelines, a page of a hundred at a time | per record, paged | `ciSources` | `GitLabCIStats` |
 | `fileTypeCounts` | public | Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing | free | `fileTypeSources`, `storySources` | `GitLabDiffAnalytics`, `GitLabRebasedStory`, `LanguageBreakDown` |
-| `commentCounts` | public | A walk over the merge request’s comments | per record, paged | `collaborationSources`, `socialNetworkSources` | `CollaboratorRadar`, `GitLabSocialNetwork` |
-| `commitCounts` | public | A walk over the merge request’s commits | per record, paged | `collaborationSources`, `mrCollaboratorSources`, `storySources` | `CollaboratorRadar`, `GitLabMRCollaborators`, `GitLabRebasedStory` |
+| `commentCounts` | public | A walk over the merge request’s comments | per public record, paged | `collaborationSources`, `socialNetworkSources` | `CollaboratorRadar`, `GitLabSocialNetwork` |
+| `commitCounts` | public | A walk over the merge request’s commits | per public record, paged | `collaborationSources`, `mrCollaboratorSources`, `storySources` | `CollaboratorRadar`, `GitLabMRCollaborators`, `GitLabRebasedStory` |
 | `milestone` | public, private | A second query for labels and milestones, ten merge requests of one project at a time | batched | `codeTimelineSources`, `mergeRequestStatSources`, `mergeRequestTrendSources` | `GitLabCodeImpactTimeline`, `MergeRequestSpline`, `MergeRequestStats` |
 | `iid` | public | The merge request connection on the user this file is named for, walked once | free | read back by `network_graph` | — |
 | `mrType` | public | Which of the three files this is, which is a constant | free | read back by `network_graph` | — |
@@ -280,40 +278,37 @@ because islands share files, and cutting one saves only what no other island rea
 
 | Island | Page | Taken by | Reads | Fields | API requests |
 | --- | --- | --- | --- | --- | --- |
-| `GitLabCIStats` | code | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 1303 |
-| `GitLabDiffAnalytics` | code | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 14 | 1308 |
-| `LanguageBreakDown` | code | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 14 | 1308 |
-| `DirectoryImpact` | code | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 11 | 1308 |
-| `GitLabCodeImpactTimeline` | code | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 20 | 1308 |
+| `GitLabCIStats` | code | `ciSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 18 | 1253 |
+| `GitLabDiffAnalytics` | code | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 14 | 1258 |
+| `LanguageBreakDown` | code | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 14 | 1258 |
+| `DirectoryImpact` | code | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 11 | 1258 |
+| `GitLabCodeImpactTimeline` | code | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 20 | 1258 |
 | `GitLabNetworkGraphFilters` | impact | handed whole | `network_graph`, `run_capabilities` | 34 | 541 |
-| `GitLabRebasedStory` | index | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 28 | 1148 |
-| `ContributionHeatmap` | overview | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 12 | 1147 |
-| `ProductivityStreak` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1142 |
-| `TimePatterns` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1142 |
-| `WeekdayHeatmap` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1142 |
-| `MonthlyMomentum` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1142 |
-| `CollaboratorRadar` | overview | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 1013 |
-| `LanguageTreemap` | overview | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 6 | 313 |
-| `ReviewSpeedGauge` | overview | `mergeSpeedSources` | `authored_merge_requests` | 2 | 308 |
-| `GitLabSocialNetwork` | social | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 23 | 1723 |
+| `GitLabRebasedStory` | index | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 28 | 1108 |
+| `ContributionHeatmap` | overview | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 12 | 1107 |
+| `ProductivityStreak` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1102 |
+| `TimePatterns` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1102 |
+| `WeekdayHeatmap` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1102 |
+| `MonthlyMomentum` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1102 |
+| `CollaboratorRadar` | overview | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 973 |
+| `LanguageTreemap` | overview | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 6 | 299 |
+| `ReviewSpeedGauge` | overview | `mergeSpeedSources` | `authored_merge_requests` | 2 | 294 |
+| `GitLabSocialNetwork` | social | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 23 | 1683 |
 | `GitLabStarredProjectsNetwork` | social | handed whole | `user_details` | 8 | 576 |
-| `GitLabMRCollaborators` | social | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 34 | 1884 |
-| `GitLabMRReviewCollaborations` | social | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities` | 15 | 709 |
-| `MergeRequestStats` | stats | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 41 | 1308 |
-| `MergeRequestSpline` | stats | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 29 | 1308 |
+| `GitLabMRCollaborators` | social | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 34 | 1834 |
+| `GitLabMRReviewCollaborations` | social | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities` | 15 | 683 |
+| `MergeRequestStats` | stats | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 41 | 1258 |
+| `MergeRequestSpline` | stats | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 29 | 1258 |
 | `IssueEpicStats` | stats | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 33 | 135 |
 | `IssueEpicSpline` | stats | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 19 | 135 |
 | `IssueCycleTimeAnalytics` | stats | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 20 | 135 |
-| `MergeRequestCycleTimeAnalytics` | stats | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 1303 |
+| `MergeRequestCycleTimeAnalytics` | stats | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 1253 |
 
-The reference run made 2564 API requests in all.
+The reference run made 2514 API requests in all.
 
 ## Fields nothing reads
 
 Fetched, published, and read by no page and no later processor.
 
-- `assigned_merge_requests.mergeRequests.commentCount`
 - `assigned_merge_requests.mergeRequests.commentCounts`
-- `authored_merge_requests.mergeRequests.commentCount`
 - `issues.issues.issueId`
-- `reviewed_merge_requests.mergeRequests.commentCount`
