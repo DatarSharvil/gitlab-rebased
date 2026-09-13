@@ -27,7 +27,12 @@ describe('the CLI source', () => {
   // Classifiers compute a verdict from it, four processors narrow one with it, group_etl
   // publishes it, and merge_request_etl and network_graph_etl each carry it onto a record whose
   // schema checks it.
-  it('reads a raw visibility field only where a verdict is computed, narrowed or carried', () => {
+  //
+  // The double is the one site that writes a visibility rather than reading one, and so the one
+  // whose count says nothing about what gets published: it stands where the instance does, and the
+  // field every site above reads is the field it answered with. It is counted anyway, because a
+  // list with a hole in it is a list that stops being read.
+  it('reads a raw visibility field only where a verdict is computed, narrowed, carried or answered', () => {
     expect(tally((source) => [...source.matchAll(RAW_VISIBILITY)].length)).toEqual({
       'src/cli/epics/epics_etl.ts': 2,
       'src/cli/groups/group_etl.ts': 2,
@@ -38,6 +43,7 @@ describe('the CLI source', () => {
       'src/cli/network_graph/network_graph_etl.ts': 2,
       'src/cli/projects/project_info.ts': 1,
       'src/cli/projects/project_info_client.ts': 3,
+      'src/cli/testing/gitlab_double.ts': 7,
       'src/cli/user_info/user_details_etl.ts': 2,
     });
   });

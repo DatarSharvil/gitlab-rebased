@@ -161,6 +161,12 @@ fresh run against it byte for byte, so any change to what is published arrives a
 If yours is intended, `pnpm reference:capture` rewrites those files — review that diff as
 published data, because it is what a real run would put on a public site.
 
+The world that run is driven through is calibrated: every volume in
+`src/cli/testing/world.ts` — merge requests per project, pipelines per merge request, jobs
+per pipeline, stars per collaborator — was measured off one recording of a real account,
+and each is quoted beside where it is used. Changing one changes the output and the cost
+together, so it is a recalibration rather than a tweak: say which measurement it replaces.
+
 What that run costs is pinned the same way. `src/cli/reference/census.json` holds the API
 requests it made, per processor and in total, and the suite fails on any difference — a
 fall as well as a rise, so a saving is banked by the change that won it. The same
@@ -174,8 +180,8 @@ Both are worth reading before adding a field that needs a fresh walk over every 
 
 ### Recording a real run
 
-The synthetic world is small, so the reference run is a floor to measure against rather
-than a picture of where a real run spends its time. For that, record one:
+The synthetic world is calibrated to one account, and one account is not a distribution.
+Record another to widen it, or to see what a run costs against data nobody drew:
 
 ```sh
 pnpm tape:record -u <your-username> -y <year>   # a real gather, written to a tape

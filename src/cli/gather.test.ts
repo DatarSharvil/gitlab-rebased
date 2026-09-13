@@ -6,7 +6,8 @@ import { GitLabApiClient, type GitLabTransport } from './client';
 import { describeRun, gather, type RunCost } from './gather';
 import { Logger } from './logger';
 import { PUBLISHED_FILES } from './published_data';
-import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, WORLD } from './testing/gitlab_double';
+import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
+import { WORLD } from './testing/world';
 
 const configFor = (outputPath: string) => ({
   instanceUrl: WORLD.instanceUrl,

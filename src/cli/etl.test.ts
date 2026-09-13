@@ -7,7 +7,8 @@ import { GitLabETL } from './etl';
 import { Logger } from './logger';
 import { checkPublishedData, PUBLISHED_FILES } from './published_data';
 import { testConfig } from './testing/etl_harness';
-import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE, WORLD } from './testing/gitlab_double';
+import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
+import { WORLD } from './testing/world';
 
 /**
  * The whole pipeline, against a GitLab that refuses everything the subject is not a member of.

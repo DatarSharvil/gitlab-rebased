@@ -16,3 +16,22 @@ export const pagesOf = <TNode>(pages: TNode[][]): Connection<TNode>[] =>
     nodes,
     pageInfo: { hasNextPage: index < pages.length - 1, endCursor: `cursor-${index}` },
   }));
+
+/** What every connection the CLI walks asks for, and what GitLab gives the one that asks nothing. */
+export const PAGE_SIZE = 100;
+
+/**
+ * One page of a collection, cut where the cursor the walk was last given says to. The same
+ * collection answered whatever order the pages are asked for, which is what a connection does and
+ * what a list of prepared pages cannot: the walk decides how many requests it makes, so a
+ * collection under one page is one request here and over it is two, with nothing to keep in step.
+ */
+export const pageFrom = <TNode>(nodes: readonly TNode[], after: unknown): Connection<TNode> => {
+  const from = typeof after === 'string' ? Number(after.slice('cursor-'.length)) : 0;
+  const to = from + PAGE_SIZE;
+
+  return {
+    nodes: nodes.slice(from, to),
+    pageInfo: { hasNextPage: to < nodes.length, endCursor: to < nodes.length ? `cursor-${to}` : null },
+  };
+};

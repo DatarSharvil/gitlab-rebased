@@ -6,7 +6,8 @@ import { z } from 'zod';
 import { gather, type RunCost } from '../gather';
 import { Logger } from '../logger';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
-import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, WORLD } from '../testing/gitlab_double';
+import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
+import { CALIBRATED_WORLD } from '../testing/world';
 
 const REFERENCE_DIR = dirname(fileURLToPath(import.meta.url));
 
@@ -34,26 +35,32 @@ export interface ReferenceRun extends RunCost {
  * network, no rate limit. It is the fixed point every later change to the gather is measured from:
  * what it publishes is compared against the committed capture, and what it costs is counted.
  *
+ * At the volumes a real account was measured at, because a measurement is what this is for: the
+ * world of two projects the refusal suites read answers every project lookup after the second one
+ * from memory, and a census taken over it reports a fifth of a real run as two requests.
+ *
  * The double refuses everything the subject is not a member of, which is the world that fills both
  * buckets: a run where everything is readable publishes no redaction, and so proves nothing about
  * the half of the gather that decides what to withhold.
  *
  * `etl.test.ts` drives the same gather against the same double for a different question — whether
- * it survives each shape of refusal — and keeps its own harness because it varies the world this
- * one holds fixed, and reads the output directory after the run rather than the bytes.
+ * it survives each shape of refusal — and keeps both its own harness and the smaller world, because
+ * it varies what this one holds fixed and counts the records it gets back. Which leaves one gap
+ * named rather than closed: every shape of refusal is still only ever met at two projects, so a
+ * failure that needs a refusal *and* a volume would be met by neither suite.
  */
 export const referenceRun = async (): Promise<ReferenceRun> => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-reference-'));
   const logger = new Logger();
   const config = {
-    instanceUrl: WORLD.instanceUrl,
-    username: WORLD.username,
-    year: WORLD.year,
+    instanceUrl: CALIBRATED_WORLD.instanceUrl,
+    username: CALIBRATED_WORLD.username,
+    year: CALIBRATED_WORLD.year,
     outputPath,
   };
 
   try {
-    const cost = await gather(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), config, logger);
+    const cost = await gather(gitlabDouble(NOTHING_FOREIGN_IS_READABLE, CALIBRATED_WORLD), config, logger);
 
     // Read back off the disk rather than kept from the processors, so a file the run failed to
     // write is one file short here rather than one nobody looked for.
