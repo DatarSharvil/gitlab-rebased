@@ -6,6 +6,7 @@ import { UNATTRIBUTED } from '../census';
 import { GitLabApiClient } from '../client';
 import { describeRun } from '../gather';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
+import { CALIBRATED_WORLD } from '../testing/world';
 import {
   capture,
   capturedPublished,
@@ -96,6 +97,30 @@ describe('the reference run', () => {
 
   it('publishes the same bytes when the same input is gathered again', () => {
     expect([...second.published]).toEqual([...first.published]);
+  });
+
+  /**
+   * The one thing the byte comparison cannot say: that the capture has anything for the
+   * starred-projects panel to draw. The panel draws the overlap of the subject's published stars
+   * with each collaborator's, so over an empty overlap it renders nothing — and every figure
+   * costed against it comes back at the price of deleting it.
+   *
+   * Counted rather than asserted non-empty. An overlap of one is the same artefact a step from
+   * zero, and these two numbers are what the committed capture holds.
+   */
+  it('publishes a subject whose stars the collaborators share, so the panel has a grid to draw', () => {
+    const { users } = JSON.parse(first.published.get('user_details') ?? '') as {
+      users: { username: string; starredProjects: { fullPath: string }[] }[];
+    };
+    const subject = users.find(({ username }) => username === CALIBRATED_WORLD.username);
+    const starred = new Set(subject?.starredProjects.map(({ fullPath }) => fullPath));
+    const sharing = users.filter(
+      ({ username, starredProjects }) =>
+        username !== CALIBRATED_WORLD.username && starredProjects.some(({ fullPath }) => starred.has(fullPath)),
+    );
+
+    expect(starred.size).toBe(4);
+    expect(sharing).toHaveLength(2);
   });
 
   /**

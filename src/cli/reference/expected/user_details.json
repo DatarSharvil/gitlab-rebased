@@ -1389,7 +1389,24 @@
       "groupCount": 1,
       "jobTitle": null,
       "organization": null,
-      "starredProjects": []
+      "starredProjects": [
+        {
+          "name": "docs-site-10",
+          "fullPath": "acme-infra-10/docs-site-10"
+        },
+        {
+          "name": "auth-service-11",
+          "fullPath": "open-tooling-11/auth-service-11"
+        },
+        {
+          "name": "api-gateway-12",
+          "fullPath": "acme-platform-12/api-gateway-12"
+        },
+        {
+          "name": "runner-images-15",
+          "fullPath": "open-tooling-15/runner-images-15"
+        }
+      ]
     }
   ]
 }

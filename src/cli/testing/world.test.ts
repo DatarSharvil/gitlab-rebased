@@ -45,6 +45,7 @@ describe('the synthetic world', () => {
     expect(landmarks.mergeRequests).toEqual([landmarks.openMergeRequest, landmarks.closedMergeRequest]);
     expect(landmarks.issues).toEqual([landmarks.openIssue, landmarks.closedIssue, landmarks.foreignIssue]);
     expect(landmarks.collaborators).toEqual([]);
+    expect(landmarks.starred).toEqual([]);
   });
 });
 
@@ -69,13 +70,13 @@ describe('the projects a calibrated world holds', () => {
     expect(starred.size).toBeGreaterThan(worked.size * 10);
   });
 
-  // The recording counted what the collaborators starred and never what the subject did. Named
-  // rather than closed: a figure drawn from the overlap of the two lists is empty over this world
-  // however it is measured.
-  it('gives the subject no stars of their own', () => {
-    const subject = CALIBRATED_WORLD.collaborators.find(({ username }) => username === CALIBRATED_WORLD.username);
+  // A subject starring projects nobody else does draws the same empty grid as one starring
+  // nothing, so the overlap is the property rather than the count.
+  it('gives the subject stars the collaborators share, so there is an overlap to draw', () => {
+    const shared = new Set(CALIBRATED_WORLD.collaborators.flatMap(({ starred }) => starred));
 
-    expect(subject?.starred ?? []).toEqual([]);
+    expect(CALIBRATED_WORLD.starred.length).toBeGreaterThan(0);
+    expect(CALIBRATED_WORLD.starred.filter((project) => shared.has(project))).toEqual(CALIBRATED_WORLD.starred);
   });
 
   // 186 merge requests over 10 projects, measured. Concentrated on purpose: it says the saving is
@@ -91,6 +92,7 @@ describe('the projects a calibrated world holds', () => {
       ...CALIBRATED_WORLD.mergeRequests.map(({ project }) => project),
       ...CALIBRATED_WORLD.issues.map(({ project }) => project),
       ...CALIBRATED_WORLD.collaborators.flatMap(({ starred }) => starred),
+      ...CALIBRATED_WORLD.starred,
     ]) {
       expect(CALIBRATED_WORLD.projects).toContain(project);
     }
