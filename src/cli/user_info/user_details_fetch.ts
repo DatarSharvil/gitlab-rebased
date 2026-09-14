@@ -28,6 +28,7 @@ export const userDetailsQuery = `
             endCursor
           }
           nodes {
+            id
             name
             fullPath
             visibility
@@ -48,6 +49,10 @@ export const userDetailsQuery = `
 `;
 
 const starredProjectSchema = z.object({
+  // Nothing published reads this. It is here because the run has to take a verdict on every star
+  // before it publishes any of them, and the lookup that verdict needs is batchable by id and not
+  // by path: `projects(ids:)` takes a list where `project(fullPath:)` takes one project.
+  id: z.string(),
   name: z.string(),
   fullPath: z.string(),
   visibility: z.string(),

@@ -2,11 +2,12 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, PAGE_SIZE } from '../testing/connections';
 import { type ETLDependencies, liveDependencies, permissiveDependencies } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
-import { WORLD, type WorldProject } from '../testing/world';
+import { openProjects, WORLD } from '../testing/world';
 import { UserDetailsETLProcessor, userDetailsOutputSchema } from './user_details_etl';
 import type { StarredProject, UserDetailsResponse } from './user_details_fetch';
 
@@ -23,6 +24,10 @@ class TestableUserDetailsETLProcessor extends UserDetailsETLProcessor {
   runExtract() {
     return this.extract();
   }
+
+  async runExtractAndTransform() {
+    return this.transform(await this.extract());
+  }
 }
 
 const aUser = (overrides: Partial<UserNode> = {}): UserNode => ({
@@ -38,6 +43,7 @@ const aUser = (overrides: Partial<UserNode> = {}): UserNode => ({
 });
 
 const aStarredProject = (overrides: Partial<StarredProject> = {}): StarredProject => ({
+  id: 'gid://gitlab/Project/1',
   name: 'Open Project',
   fullPath: 'open-group/open-project',
   visibility: 'public',
@@ -172,6 +178,54 @@ describe('a collaborator’s starred projects', () => {
     expect(await starredProjectsOf([aStarredProject(overrides)])).toEqual([]);
   });
 
+  const cleaning: string[] = [];
+
+  afterEach(async () => {
+    await Promise.all(cleaning.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+  });
+
+  /** The world, with one collaborator and a project apiece for it to star. */
+  const starring = (count: number) => {
+    const starred = openProjects(count, 'starred');
+
+    return { ...WORLD, projects: [...WORLD.projects, ...starred], collaborators: [{ username: 'ada-okoro', starred }] }; // prettier-ignore
+  };
+
+  /**
+   * The processor over that world, reading the one published file it needs off a real directory:
+   * `extract` seeds its usernames from what the run has already written, so there is no way in
+   * that does not go through the disk.
+   */
+  const processorOver = async (count: number) => {
+    const outputPath = await mkdtemp(join(tmpdir(), 'rebased-stars-'));
+    cleaning.push(outputPath);
+
+    const mergeRequests = {
+      publicMergeRequests: [
+        { authorUsername: 'ada-okoro', reviewerUsernames: [], commitCounts: [], commentCounts: [] },
+      ],
+    };
+    await Promise.all([
+      writeFile(join(outputPath, 'reviewed_merge_requests.json'), JSON.stringify(mergeRequests)),
+      writeFile(join(outputPath, 'authored_merge_requests.json'), JSON.stringify({ publicMergeRequests: [] })),
+      writeFile(join(outputPath, 'issues.json'), JSON.stringify({ publicIssues: [] })),
+      writeFile(join(outputPath, 'epics.json'), JSON.stringify({ publicEpics: [] })),
+    ]);
+
+    const requests = askedFor(gitlabDouble({}, starring(count)));
+    const dependencies = liveDependencies(requests.transport, {
+      outputPath,
+      instanceUrl: WORLD.instanceUrl,
+      username: WORLD.username,
+    });
+
+    return {
+      processor: new TestableUserDetailsETLProcessor(dependencies),
+      asked: vi.spyOn(dependencies.client, 'fetchGql'),
+      requests,
+    };
+  };
+
   /**
    * The connection this change is mostly about. A profile query answers for ten collaborators at
    * once, so it carries ten star connections and one cursor, and the run cannot walk any of them
@@ -181,54 +235,10 @@ describe('a collaborator’s starred projects', () => {
    */
   describe('one who stars more than a page holds', () => {
     const STARS = PAGE_SIZE + 50;
-    const cleaning: string[] = [];
 
-    afterEach(async () => {
-      await Promise.all(cleaning.splice(0).map((path) => rm(path, { recursive: true, force: true })));
-    });
-
-    /** The world, with one collaborator and a project apiece for it to star. */
-    const starring = (count: number) => {
-      const starred: WorldProject[] = Array.from({ length: count }, (_, index) => ({
-        ...WORLD.openProject,
-        id: 4000 + index,
-        gid: `gid://gitlab/Project/${4000 + index}`,
-        fullPath: `open-group/starred-${index}`,
-        name: `Starred ${index}`,
-      }));
-
-      return { ...WORLD, projects: [...WORLD.projects, ...starred], collaborators: [{ username: 'ada-okoro', starred }] }; // prettier-ignore
-    };
-
-    /**
-     * The processor over that world, reading the one published file it needs off a real directory:
-     * `extract` seeds its usernames from what the run has already written, so there is no way in
-     * that does not go through the disk.
-     */
     const extractOver = async (count: number) => {
-      const outputPath = await mkdtemp(join(tmpdir(), 'rebased-stars-'));
-      cleaning.push(outputPath);
-
-      const mergeRequests = {
-        publicMergeRequests: [
-          { authorUsername: 'ada-okoro', reviewerUsernames: [], commitCounts: [], commentCounts: [] },
-        ],
-      };
-      await Promise.all([
-        writeFile(join(outputPath, 'reviewed_merge_requests.json'), JSON.stringify(mergeRequests)),
-        writeFile(join(outputPath, 'authored_merge_requests.json'), JSON.stringify({ publicMergeRequests: [] })),
-        writeFile(join(outputPath, 'issues.json'), JSON.stringify({ publicIssues: [] })),
-        writeFile(join(outputPath, 'epics.json'), JSON.stringify({ publicEpics: [] })),
-      ]);
-
-      const dependencies = liveDependencies(gitlabDouble({}, starring(count)), {
-        outputPath,
-        instanceUrl: WORLD.instanceUrl,
-        username: WORLD.username,
-      });
-      const asked = vi.spyOn(dependencies.client, 'fetchGql');
-
-      return { collaborators: (await new TestableUserDetailsETLProcessor(dependencies).runExtract()).collaborators, asked }; // prettier-ignore
+      const { processor, asked } = await processorOver(count);
+      return { collaborators: (await processor.runExtract()).collaborators, asked };
     };
 
     it('walks on for the pages the profile query could not carry', async () => {
@@ -250,6 +260,38 @@ describe('a collaborator’s starred projects', () => {
 
       expect(collaborators[0].starred).toHaveLength(PAGE_SIZE);
       expect(asked).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  /**
+   * Every star costs a verdict and every verdict costs a project lookup, which is what makes this
+   * the most expensive thing the run does. It is also the one processor holding every record it
+   * will classify before it classifies any of them — so the half of that lookup which takes a list
+   * of ids goes out as a list, and the half that is a route per project does not.
+   */
+  describe('the project lookups its stars cost', () => {
+    const STARS = 25;
+
+    /** Every GraphQL document the run sent that is one of the two project lookups. */
+    const lookups = (documents: readonly string[]) => ({
+      byId: documents.filter((document) => document.includes('query projectDetailsGid(')).length,
+      byPath: documents.filter((document) => document.includes('query projectDetails(')).length,
+    });
+
+    it('asks for the projects by the batch rather than one at a time', async () => {
+      const { processor, requests } = await processorOver(STARS);
+
+      await processor.runExtractAndTransform();
+
+      expect(lookups(requests.documents)).toEqual({ byId: 3, byPath: 0 });
+    });
+
+    it('publishes the same stars as it would have one at a time', async () => {
+      const { processor } = await processorOver(STARS);
+
+      const { users } = await processor.runExtractAndTransform();
+
+      expect(users[0].starredProjects).toHaveLength(STARS);
     });
   });
 

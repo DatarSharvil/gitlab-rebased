@@ -4,6 +4,7 @@ import { type Logger, loggableRef } from '../logger';
 import { singleFlight } from '../single_flight';
 import { handleProjectGid, ProjectInfo } from './project_info';
 import {
+  PROJECT_BATCH,
   type ProjectDetailsFetch,
   type ProjectDetailsFullPathResponse,
   type ProjectDetailsGidResponse,
@@ -16,6 +17,18 @@ import {
 /** The three fields a caller may read of a project's group, off either of the two queries. */
 const groupOf = (group: { id: string; fullPath: string; visibility: string } | undefined) =>
   group && { id: group.id, fullPath: group.fullPath, visibility: group.visibility };
+
+/** A project as `projects(ids:)` and `project(fullPath:)` both answer for it. */
+type ProjectNode = NonNullable<ProjectDetailsFullPathResponse['project']>;
+
+/** What the REST half of a lookup adds to that, which no GraphQL field carries. */
+type ProjectDetails = {
+  avatarUrl: string;
+  permissions: Pick<
+    ProjectDetailsFetch,
+    'merge_requests_access_level' | 'issues_access_level' | 'repository_access_level'
+  >;
+};
 
 export class ProjectInfoClient {
   #fetching = singleFlight<ProjectInfo | undefined>();
@@ -55,25 +68,77 @@ export class ProjectInfoClient {
       return undefined;
     }
 
-    const fullPath = fetchedProjectInfo.projects.nodes[0].fullPath;
-    const newInfo = new ProjectInfo({
-      ...fetchedProjectInfo.projects.nodes[0],
-      id: fetchedProjectInfo.projects.nodes[0].id,
-      fullPath: fetchedProjectInfo.projects.nodes[0].fullPath,
-      name: fetchedProjectInfo.projects.nodes[0].name,
-      description: fetchedProjectInfo.projects.nodes[0].description,
-      visibility: fetchedProjectInfo.projects.nodes[0].visibility,
-      groupId: fetchedProjectInfo.projects.nodes[0].group?.id ?? null,
-      group: groupOf(fetchedProjectInfo.projects.nodes[0].group),
-      avatarUrl: projectDetails.avatarUrl,
+    return this.#remember(fetchedProjectInfo.projects.nodes[0], projectDetails);
+  }
+
+  /**
+   * Every project in a set, before anything asks for one of them.
+   *
+   * A caller holding the whole set can pay for the GraphQL half by the batch, because
+   * `projects(ids:)` answers for a list of ids and every verdict afterwards reads the cache this
+   * fills. The REST half is a route per project and stays one request each.
+   *
+   * A project this could not read is left out of the cache rather than remembered as unreadable:
+   * the first verdict on it then takes the single lookup it would have taken anyway, which is the
+   * one that fails closed and says so in the log.
+   *
+   * Which half could not read it decides what that costs. An id `projects(ids:)` drops never
+   * reaches the REST route here, so the fallback is the whole of what it spends. An id it answers
+   * for whose REST route then refuses has already spent that one request, and the fallback spends
+   * it again: one REST request more than the single lookup alone, for a project readable over
+   * GraphQL and refused over REST. Remembering the refusal instead would hold a transient one for
+   * the rest of the run, against every caller rather than this one.
+   */
+  async prefetchProjectsByProjectId(projectIds: readonly (string | number)[]): Promise<void> {
+    const wanted = [...new Set(projectIds.map((projectId) => handleProjectGid(projectId)[0]))].filter(
+      (gid) => !this.#projectIdToProjectInfo.has(gid),
+    );
+
+    const batches: string[][] = [];
+    for (let index = 0; index < wanted.length; index += PROJECT_BATCH) {
+      batches.push(wanted.slice(index, index + PROJECT_BATCH));
+    }
+
+    await Promise.all(batches.map((batch) => this.#prefetchBatch(batch)));
+  }
+
+  // The two halves in order rather than at once, which is the one place here they are not. A
+  // single lookup knows which project it is for and can ask both at the same time; a batch learns
+  // which of its ids it got an answer for only from the first half, and asking the second half
+  // for the rest would spend a REST request on every project the batch is going to leave behind —
+  // the ones that then take the single lookup as well.
+  async #prefetchBatch(gids: string[]): Promise<void> {
+    this.logger.safe(`Fetching project info for ${gids.length} projects`);
+    const fetchedProjectInfo = await this.client.fetchGql<ProjectDetailsGidResponse>(projectDetailsGidQuery, {
+      gid: gids,
+    } satisfies projectDetailsGidQueryVariables);
+
+    const nodes = fetchedProjectInfo.projects?.nodes ?? [];
+    const details = await Promise.all(nodes.map((node) => this.fetchProjectDetails(node.id, 'gid')));
+
+    nodes.forEach((node, index) => {
+      const projectDetails = details[index];
+      if (projectDetails) {
+        this.#remember(node, projectDetails);
+      }
+    });
+  }
+
+  /** One project assembled from the two halves of its lookup, cached under both of its keys. */
+  #remember(node: ProjectNode, { avatarUrl, permissions }: ProjectDetails): ProjectInfo {
+    const projectInfo = new ProjectInfo({
+      ...node,
+      groupId: node.group?.id ?? null,
+      group: groupOf(node.group),
+      avatarUrl,
       permissions: {
-        merge_requests_access_level: projectDetails.permissions.merge_requests_access_level,
-        issues_access_level: projectDetails.permissions.issues_access_level,
-        repository_access_level: projectDetails.permissions.repository_access_level,
+        merge_requests_access_level: permissions.merge_requests_access_level,
+        issues_access_level: permissions.issues_access_level,
+        repository_access_level: permissions.repository_access_level,
       },
     });
-    this.#setProjectInfo({ projectId: gid, fullPath, projectInfo: newInfo });
-    return newInfo;
+    this.#setProjectInfo({ projectId: node.id, fullPath: node.fullPath, projectInfo });
+    return projectInfo;
   }
 
   async getProjectInfoByFullPath(fullPath: string): Promise<ProjectInfo | undefined> {
@@ -99,31 +164,14 @@ export class ProjectInfoClient {
       return undefined;
     }
 
-    const newInfo = new ProjectInfo({
-      ...fetchedProjectInfo.project,
-      id: fetchedProjectInfo.project.id,
-      fullPath: fetchedProjectInfo.project.fullPath,
-      name: fetchedProjectInfo.project.name,
-      description: fetchedProjectInfo.project.description,
-      visibility: fetchedProjectInfo.project.visibility,
-      groupId: fetchedProjectInfo.project.group?.id ?? null,
-      group: groupOf(fetchedProjectInfo.project.group),
-      avatarUrl: projectDetails.avatarUrl,
-      permissions: {
-        merge_requests_access_level: projectDetails.permissions.merge_requests_access_level,
-        issues_access_level: projectDetails.permissions.issues_access_level,
-        repository_access_level: projectDetails.permissions.repository_access_level,
-      },
-    });
-    this.#setProjectInfo({ projectId: fetchedProjectInfo.project.id, fullPath, projectInfo: newInfo });
-    return newInfo;
+    return this.#remember(fetchedProjectInfo.project, projectDetails);
   }
 
   /**
    * The `undefined` here is load-bearing in the safe direction: every privacy classification of
    * every record reaches this, and a project it cannot read is not a project it can prove public.
    */
-  async fetchProjectDetails(input: string, type: 'fullPath' | 'gid') {
+  async fetchProjectDetails(input: string, type: 'fullPath' | 'gid'): Promise<ProjectDetails | undefined> {
     const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleProjectGid(input)[1];
     const projectDetails = await this.client.fetchRestIfReachable<ProjectDetailsFetch>(
       `${this.config.instanceUrl}/api/v4/projects/${urlEncoded}`,

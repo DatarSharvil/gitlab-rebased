@@ -256,7 +256,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           fields: ['username', 'bio', 'avatarUrl', 'createdAt', 'groupCount', 'jobTitle', 'organization'],
         },
         {
-          fetched: 'The stars on that same query, walked on for a collaborator who starred past a page, each classified before it is published and dropped if it fails', // prettier-ignore
+          fetched: 'The stars on that same query, walked on for a collaborator who starred past a page, each classified before it is published and dropped if it fails \u2014 the projects those verdicts read are looked up ten ids to a request, and one REST call apiece', // prettier-ignore
           cost: 'once per project',
           fields: ['starredProjects'],
         },

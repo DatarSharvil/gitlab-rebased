@@ -688,5 +688,20 @@ export const MEASURED: WorldVolumes = {
 /** The world the refusal suites read. */
 export const WORLD = buildWorld(LANDMARKS_ONLY);
 
+/**
+ * More public projects than a landmark world holds, for the suites that assert what a volume of
+ * them costs rather than what one of them is. A `WorldVolumes` cannot serve these: `projects` is
+ * what the whole measured world is built to scale, and a suite counting requests wants a count it
+ * chose.
+ */
+export const openProjects = (count: number, named: string): WorldProject[] =>
+  Array.from({ length: count }, (_, index) => ({
+    ...WORLD.openProject,
+    id: 4000 + index,
+    gid: `gid://gitlab/Project/${4000 + index}`,
+    fullPath: `${WORLD.openGroup.fullPath}/${named}-${index}`,
+    name: `${named} ${index}`,
+  }));
+
 /** And the one the reference run is measured over. */
 export const CALIBRATED_WORLD = buildWorld(MEASURED);

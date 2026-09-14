@@ -256,7 +256,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `projectFullPath` | public | The merge request files the run already wrote, or a query off an issue for one the reader did not touch | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `isPrivate` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | handed whole | `GitLabNetworkGraphFilters` |
 
-### `user_details` — 576 API requests
+### `user_details` — 369 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
@@ -267,7 +267,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `groupCount` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
 | `jobTitle` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
 | `organization` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
-| `starredProjects` | — | The stars on that same query, walked on for a collaborator who starred past a page, each classified before it is published and dropped if it fails | once per project | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
+| `starredProjects` | — | The stars on that same query, walked on for a collaborator who starred past a page, each classified before it is published and dropped if it fails — the projects those verdicts read are looked up ten ids to a request, and one REST call apiece | once per project | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
 
 ## Read by island
 
@@ -292,9 +292,9 @@ because islands share files, and cutting one saves only what no other island rea
 | `CollaboratorRadar` | overview | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 175 |
 | `LanguageTreemap` | overview | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 6 | 57 |
 | `ReviewSpeedGauge` | overview | `mergeSpeedSources` | `authored_merge_requests` | 2 | 52 |
-| `GitLabSocialNetwork` | social | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 23 | 863 |
-| `GitLabStarredProjectsNetwork` | social | handed whole | `user_details` | 8 | 576 |
-| `GitLabMRCollaborators` | social | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 34 | 809 |
+| `GitLabSocialNetwork` | social | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 23 | 656 |
+| `GitLabStarredProjectsNetwork` | social | handed whole | `user_details` | 8 | 369 |
+| `GitLabMRCollaborators` | social | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 34 | 602 |
 | `GitLabMRReviewCollaborations` | social | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities` | 15 | 127 |
 | `MergeRequestStats` | stats | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 41 | 233 |
 | `MergeRequestSpline` | stats | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 29 | 233 |
@@ -303,7 +303,7 @@ because islands share files, and cutting one saves only what no other island rea
 | `IssueCycleTimeAnalytics` | stats | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 20 | 113 |
 | `MergeRequestCycleTimeAnalytics` | stats | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 228 |
 
-The reference run made 1495 API requests in all.
+The reference run made 1288 API requests in all.
 
 ## Fields nothing reads
 

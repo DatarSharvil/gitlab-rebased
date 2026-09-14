@@ -151,6 +151,13 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
   }
 
   protected async transform(data: UserDetailsData): Promise<z.infer<typeof userDetailsOutputSchema>> {
+    // This is the one processor holding every record it will classify before it classifies any of
+    // them, which is what it takes to batch a lookup. The verdict below still addresses a project
+    // by path, and reads what this cached.
+    await this.projectInfoClient.prefetchProjectsByProjectId(
+      data.collaborators.flatMap((user) => user.starred.map((project) => project.id)),
+    );
+
     // In the order the profiles came back, rather than the order each one's stars happened to
     // finish classifying. A file ordered by how long a collaborator took to settle reshuffles
     // whenever anything above it changes, which buries every later change to it in its own diff.

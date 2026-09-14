@@ -81,6 +81,9 @@ export const permissiveDependencies = (
     mrsPublic: true,
     issuesPublic: true,
   });
+  // Warming the cache those settings would have come out of is the same suite's business, and a
+  // stubbed classifier never reads the cache: a processor that warms it asks for nothing here.
+  vi.spyOn(dependencies.projectInfoClient, 'prefetchProjectsByProjectId').mockResolvedValue();
   vi.spyOn(dependencies.groupInfoClient, 'isGroupVisible').mockResolvedValue({
     isVisible: true,
     reason: 'stubbed public in tests',
