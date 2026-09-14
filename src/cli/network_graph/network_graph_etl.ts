@@ -26,8 +26,16 @@ import {
   query as epicHierarchyQuery,
   epicIssuesQuery,
 } from './queries/epic_hierarchy';
-import type { IssueToMRsResponse } from './queries/issue_to_mrs';
-import { type IssueToMRsQuery, query as issueToMRsQuery } from './queries/issue_to_mrs';
+import {
+  type IssueRelatedMergeRequests,
+  type IssueToMRsQuery,
+  type IssueToMRsResponse,
+  query as issueToMRsQuery,
+  type RelatedMergeRequest,
+  type RelatedMergeRequestsQuery,
+  type RelatedMergeRequestsResponse,
+  relatedMergeRequestsQuery,
+} from './queries/issue_to_mrs';
 import {
   type LinkedIssue,
   type LinkedWorkItemsQuery,
@@ -70,9 +78,9 @@ type RelatedIssuesInfo = {
 const RELATED_ISSUES_PER_PAGE = 100;
 
 /**
- * As many of one project's issues as `Project.issues(iids:)` can be asked about at once. Both
- * queries that take an iid list go through this, so a page that turns out not to hold a hundred
- * moves one constant rather than two loops.
+ * As many of one project's issues as `Project.issues(iids:)` can be asked about at once. Every
+ * query that takes an iid list goes through this, so a page that turns out not to hold a hundred
+ * moves one constant rather than three loops.
  */
 const inBatches = <TRecord>(records: readonly TRecord[]): TRecord[][] => {
   const batches: TRecord[][] = [];
@@ -80,6 +88,47 @@ const inBatches = <TRecord>(records: readonly TRecord[]): TRecord[][] => {
     batches.push(records.slice(index, index + ISSUE_BATCH));
   }
   return batches;
+};
+
+/**
+ * The requests a set of the graph's issues takes: one project each, and never more issues than the
+ * connection answering can hold. Two of the three queries that ask a project about its issues by
+ * iid are cut here; the third groups by project id, because it is what resolves the path.
+ */
+const batchedByProject = <TRecord>(
+  records: Iterable<TRecord>,
+  projectFullPathOf: (record: TRecord) => string,
+): { projectFullPath: string; batch: TRecord[] }[] => {
+  const byProject = new Map<string, TRecord[]>();
+  for (const record of records) {
+    const projectFullPath = projectFullPathOf(record);
+    const held = byProject.get(projectFullPath);
+    if (held) {
+      held.push(record);
+    } else {
+      byProject.set(projectFullPath, [record]);
+    }
+  }
+
+  return [...byProject].flatMap(([projectFullPath, projectRecords]) =>
+    inBatches(projectRecords).map((batch) => ({ projectFullPath, batch })),
+  );
+};
+
+/** An issue the graph holds, in the terms the merge request query addresses and writes it back in. */
+type IssueToAsk = {
+  id: string;
+  iid: string;
+  fullPath: string;
+  projectId: string;
+  epicId: string | undefined;
+};
+
+/** And what one the batch answered for came back as: the issue, its merge requests, its group. */
+type AnsweredIssue = {
+  issue: IssueRelatedMergeRequests;
+  mergeRequests: RelatedMergeRequest[];
+  group: GroupInfo | undefined;
 };
 
 type IssueWithEpic = IssueRecord & {
@@ -443,10 +492,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   }
 
   async #getMRsForIssues(issuesFromEpics: (EpicIssueFields & { epicId: string })[]) {
-    const uniqueIssues = new Map<
-      string,
-      { iid: string; fullPath: string; projectId: string; epicId: string | undefined }
-    >();
+    const uniqueIssues = new Map<string, IssueToAsk>();
 
     for (const issue of issuesFromEpics) {
       const projectGid = handleProjectGid(issue.projectId)[0];
@@ -456,6 +502,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         continue;
       }
       uniqueIssues.set(issue.id, {
+        id: issue.id,
         iid: issue.iid,
         fullPath: projectInfo.fullPath,
         projectId: issue.projectId,
@@ -468,6 +515,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         continue;
       }
       uniqueIssues.set(issue.id, {
+        id: issue.id,
         iid: issue.iid,
         fullPath: issue.projectFullPath,
         projectId: issue.projectGid,
@@ -477,44 +525,18 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
     this.logger.info(`Found ${uniqueIssues.size} issues to fetch MRs for`);
 
-    const answers = await Promise.all(
-      Array.from(uniqueIssues.values()).map(async (issueInfo) => {
-        const response = await this.client.fetchGql<IssueToMRsResponse>(issueToMRsQuery, {
-          fullPath: issueInfo.fullPath,
-          iid: issueInfo.iid,
-        } satisfies IssueToMRsQuery);
-        const issue = this.reachable(response.project?.issue);
-        if (!issue) {
-          this.logger.info(
-            `Skipping issue ${issueInfo.iid} in ${loggableRef(issueInfo.fullPath)}: the project answered with no issue`,
-          );
-          return undefined;
-        }
-        const project = await this.projectInfoClient.getProjectInfoByProjectId(
-          handleProjectGid(issueInfo.projectId)[0],
-        );
-        if (!project) {
-          this.logger.info(`Skipping issue ${issueInfo.iid} because it is in a project that does not exist`);
-          return undefined;
-        }
-        let group: GroupInfo | undefined;
-        if (project.groupId) {
-          group = await this.groupInfoClient.getGroupInfoByGroupId(project.groupId);
-        }
-        this.logger.info(`Found ${issue.relatedMergeRequests.nodes.length} MRs for issue ${issueInfo.iid}`);
-        return { issueInfo, issue, group };
-      }),
-    );
+    const found = await this.#mergeRequestsByProject(uniqueIssues.values());
 
     // Written back once every answer is in, in the order the issues were collected rather than the
     // order the network gave them back. Both maps are published in insertion order, and every
     // request above is in flight at once, so writing as each one lands would draw the same graph in
     // a different order each run.
-    for (const answer of answers) {
+    for (const issueInfo of uniqueIssues.values()) {
+      const answer = found.get(issueInfo.id);
       if (!answer) {
         continue;
       }
-      const { issueInfo, issue, group } = answer;
+      const { issue, mergeRequests, group } = answer;
       if (!this.#issueMap.has(issue.id)) {
         this.#issueMap.set(issue.id, {
           id: issue.id,
@@ -531,7 +553,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           issueType: ['NA'],
         });
       }
-      for (const mr of issue.relatedMergeRequests.nodes) {
+      for (const mr of mergeRequests) {
         const mrMapItem = this.#mergeRequestMap.get(mr.id);
         if (mrMapItem) {
           // The edge belongs to the graph whichever end reached it first. Leaving the existing
@@ -555,6 +577,79 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         });
       }
     }
+  }
+
+  /**
+   * Every issue the graph holds, a project's at a time, and a walk on for the issue whose first
+   * page of merge requests promised more.
+   *
+   * Two ways an issue comes back with nothing, counted once each. A project the token cannot read
+   * answers with no project at all, which is one refusal however many issues rode on the request.
+   * A project that answers without an issue it was asked about — one the token may not read, or one
+   * deleted since the walk that named it — is one refusal for that issue, because a batch is the
+   * only place the two can differ and an issue silently drawn no edges is what this count exists
+   * to report. Either way the issue is absent from the answer here rather than empty in it, so
+   * nothing the graph already holds about it is overwritten with none.
+   */
+  async #mergeRequestsByProject(issues: Iterable<IssueToAsk>): Promise<Map<string, AnsweredIssue>> {
+    const answers = await Promise.all(
+      batchedByProject(issues, (issue) => issue.fullPath).map(async ({ projectFullPath, batch }) => {
+        const response = await this.client.fetchGql<IssueToMRsResponse>(issueToMRsQuery, {
+          fullPath: projectFullPath,
+          iids: batch.map((issueInfo) => issueInfo.iid),
+        } satisfies IssueToMRsQuery);
+        const project = this.reachable(response.project);
+        if (!project) {
+          this.logger.info(
+            `Skipping the merge requests of ${batch.length} issues: project ${loggableRef(projectFullPath)} answered with no project`,
+          );
+          return [];
+        }
+        // By the iid the batch named it, which is the only key that cannot disagree: an issue is
+        // asked for by iid, so matching the answer on anything else is a second identity to trust.
+        const answered = new Map((project.issues?.nodes ?? []).map((node) => [node.iid, node]));
+
+        return Promise.all(batch.map((issueInfo) => this.#answerFor(issueInfo, answered)));
+      }),
+    );
+
+    return new Map(answers.flat().filter((entry): entry is [string, AnsweredIssue] => entry !== undefined));
+  }
+
+  /**
+   * One issue of a batch, off the answer that batch came back with. The project and group lookups
+   * are per issue and a cache hit after the first of a project, which is what lets the answer carry
+   * the group rather than the write-back reaching for it.
+   */
+  async #answerFor(
+    issueInfo: IssueToAsk,
+    answered: ReadonlyMap<string, IssueRelatedMergeRequests>,
+  ): Promise<[string, AnsweredIssue] | undefined> {
+    const issue = this.reachable(answered.get(issueInfo.iid));
+    if (!issue) {
+      this.logger.info(
+        `Skipping issue ${issueInfo.iid} in ${loggableRef(issueInfo.fullPath)}: the project answered with no issue`,
+      );
+      return undefined;
+    }
+    const project = await this.projectInfoClient.getProjectInfoByProjectId(handleProjectGid(issueInfo.projectId)[0]);
+    if (!project) {
+      this.logger.info(`Skipping issue ${issueInfo.iid} because it is in a project that does not exist`);
+      return undefined;
+    }
+    let group: GroupInfo | undefined;
+    if (project.groupId) {
+      group = await this.groupInfoClient.getGroupInfoByGroupId(project.groupId);
+    }
+    const mergeRequests = await this.client.completeConnection<RelatedMergeRequestsResponse, RelatedMergeRequest>(
+      issue.relatedMergeRequests,
+      relatedMergeRequestsQuery,
+      { fullPath: issueInfo.fullPath, iid: issueInfo.iid } satisfies RelatedMergeRequestsQuery,
+      (response) => response.project?.issue?.relatedMergeRequests,
+    );
+    this.logger.info(`Found ${mergeRequests.length} MRs for issue ${issueInfo.iid}`);
+
+    return [issueInfo.id, { issue, mergeRequests, group }];
   }
 
   // Runs once #issueMap is complete: an edge is only drawn to an issue the graph already holds,
@@ -597,22 +692,8 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
    * none.
    */
   async #linksByProject(issues: IssueRecord[]): Promise<Map<string, LinkedIssue[]>> {
-    const byProject = new Map<string, IssueRecord[]>();
-    for (const issue of issues) {
-      const projectIssues = byProject.get(issue.projectFullPath);
-      if (projectIssues) {
-        projectIssues.push(issue);
-      } else {
-        byProject.set(issue.projectFullPath, [issue]);
-      }
-    }
-
-    const batches = [...byProject].flatMap(([projectFullPath, projectIssues]) =>
-      inBatches(projectIssues).map((batch) => ({ projectFullPath, batch })),
-    );
-
     const answers = await Promise.all(
-      batches.map(async ({ projectFullPath, batch }) => {
+      batchedByProject(issues, (issue) => issue.projectFullPath).map(async ({ projectFullPath, batch }) => {
         const response = await this.client.fetchGql<LinkedWorkItemsResponse>(linkedWorkItemsQuery, {
           projectFullPath,
           iids: batch.map((issue) => issue.iid),

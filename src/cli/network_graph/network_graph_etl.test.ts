@@ -11,7 +11,7 @@ import {
   privateNetworkGraphEpicSchema,
   privateNetworkGraphIssueSchema,
 } from '~/shared/networkGraphSchema';
-import { GitLabApiClient } from '../client';
+import { GitLabApiClient, type GitLabTransport } from '../client';
 import { GitLabETL } from '../etl';
 import { Logger } from '../logger';
 import { askedFor } from '../testing/asked_for';
@@ -22,6 +22,7 @@ import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { WORLD, type World } from '../testing/world';
 import { gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
 import { query as epicHierarchyQuery, epicIssuesQuery } from './queries/epic_hierarchy';
+import { type IssueToMRsResponse, query as issueToMRsQuery, relatedMergeRequestsQuery } from './queries/issue_to_mrs';
 import { linkedWorkItemsQuery } from './queries/linked_issues';
 
 class TestableNetworkGraphETLProcessor extends NetworkGraphETLProcessor {
@@ -233,6 +234,77 @@ const linkedPastTheBound = (world: World): World => {
   };
 };
 
+/**
+ * A page of issues in the open project that the reader has no part in, all under the epic it does.
+ * The graph reaches them by walking out from an issue it does have a part in, and the merge request
+ * walk is what puts them in it — which `overOnePage` cannot state, because its filler is the
+ * reader's own and the issue file it publishes puts every one of them in the graph first.
+ */
+const reachedByTheEpicWalk = (world: World): World => {
+  const under = underOneEpic(world);
+  const filler = Array.from({ length: PAGE_SIZE }, (_, index) => ({
+    ...world.openIssue,
+    gid: `gid://gitlab/Issue/${8000 + index}`,
+    iid: String(8000 + index),
+    variant: 'Related' as const,
+    epic: world.epic,
+  }));
+
+  return { ...under, issues: [...under.issues, ...filler] };
+};
+
+/**
+ * One issue naming more merge requests than a page of the batch can carry. The volumes the
+ * landmark world is built at cannot produce it — the most related merge requests one issue carried
+ * in the recording is twenty — and it is the one shape where the page riding along on the batch is
+ * not the whole of what an issue names.
+ */
+const relatedPastAPage = (world: World): World => {
+  const filler = Array.from({ length: PAGE_SIZE + 20 }, (_, index) => ({
+    ...world.openMergeRequest,
+    gid: `gid://gitlab/MergeRequest/${9000 + index}`,
+    iid: String(9000 + index),
+    // Reached from the issue's end alone, which is the end the page is on: a merge request that
+    // also named the issue back would draw the same edge off the list the run already holds.
+    relatedIssues: [],
+  }));
+
+  return {
+    ...world,
+    mergeRequests: [...world.mergeRequests, ...filler],
+    issues: world.issues.map((issue) =>
+      issue.gid === world.openIssue.gid
+        ? { ...issue, relatedMergeRequests: filler.map((mergeRequest) => mergeRequest.gid) }
+        : issue,
+    ),
+  };
+};
+
+/**
+ * The double, answering the batch as a project the token may not read does, or as a project that
+ * answers without an issue it was asked about — the node left out of the connection rather than
+ * the root nulled, which is a shape only a batch has and which nothing throws over.
+ */
+const answeringWithout = (
+  transport: GitLabTransport,
+  withheld: { project?: string; issue?: string },
+): GitLabTransport => ({
+  ...transport,
+  gql: async <T>(document: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> => {
+    const answer = await transport.gql<T>(document, variables, signal);
+    if (document !== issueToMRsQuery) {
+      return answer;
+    }
+    if (variables.fullPath === withheld.project) {
+      return { project: null } as T;
+    }
+
+    const issues = (answer as IssueToMRsResponse).project?.issues;
+    const nodes = (issues?.nodes ?? []).filter((node) => node.id !== withheld.issue);
+    return { project: { issues: issues && { ...issues, nodes } } } as T;
+  },
+});
+
 const cleaning: string[] = [];
 
 afterEach(async () => {
@@ -244,7 +316,11 @@ afterEach(async () => {
  * The whole pipeline, because the graph reads what four processors before it wrote: its epic walk
  * starts at the issues a published merge request relates to, and nothing smaller puts one there.
  */
-const runOver = async (world: World, options: DoubleOptions = {}) => {
+const runOver = async (
+  world: World,
+  options: DoubleOptions = {},
+  wrap: (transport: GitLabTransport) => GitLabTransport = (transport) => transport,
+) => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-graph-'));
   cleaning.push(outputPath);
   const printed: string[] = [];
@@ -254,7 +330,7 @@ const runOver = async (world: World, options: DoubleOptions = {}) => {
   vi.spyOn(console, 'log').mockImplementation(capture);
   vi.spyOn(console, 'error').mockImplementation(capture);
 
-  const { transport, documents, urls } = askedFor(gitlabDouble(options, world));
+  const { transport, documents, urls } = askedFor(wrap(gitlabDouble(options, world)));
   const config = testConfig({
     outputPath,
     instanceUrl: world.instanceUrl,
@@ -351,6 +427,80 @@ describe('the issue-to-issue edges', () => {
     for (const id of shared) {
       expect(fromBatch.get(id), `linked issues of ${id}`).toEqual(fromRoute.get(id));
     }
+  });
+});
+
+/**
+ * The other query this processor used to send once per issue, for the merge requests of a record
+ * whose project the run already knew. Both halves are asserted: that the batched route costs far
+ * less, and that it draws every edge the route it replaces drew.
+ */
+describe('the merge requests an issue is drawn an edge to', () => {
+  const mrsAsked = (documents: string[]) => ({
+    batches: documents.filter((document) => document === issueToMRsQuery).length,
+    continuations: documents.filter((document) => document === relatedMergeRequestsQuery).length,
+  });
+
+  /**
+   * Counted exactly rather than bounded, because the two ways this goes wrong pull in opposite
+   * directions: a request per issue is a hundred and two of them, and a batch that never cuts at
+   * the page is two. Neither reads as three.
+   */
+  it('cost one request for a page of one project\u2019s issues, not one per issue', async () => {
+    const { documents, graph } = await runOver(reachedByTheEpicWalk(WORLD));
+
+    // A hundred and one issues in the open project, so two requests, and one for the project the
+    // graph reached its foreign issue in.
+    expect(graph.issues.length).toBeGreaterThan(PAGE_SIZE);
+    expect(mrsAsked(documents).batches).toBe(3);
+  });
+
+  /**
+   * The correctness the batch is bought at the price of: a page rides along on it for every issue,
+   * and an issue that overflowed one has to be asked again on its own. Every other issue in the
+   * batch pays nothing, which is the whole trade.
+   */
+  it('are walked on for the issue one page could not carry them all of, and only for it', async () => {
+    const world = relatedPastAPage(WORLD);
+    const named = world.issues.find((issue) => issue.gid === WORLD.openIssue.gid)?.relatedMergeRequests ?? [];
+    expect(named).toHaveLength(PAGE_SIZE + 20);
+
+    const { documents, graph } = await runOver(world);
+
+    expect(mrsAsked(documents).continuations).toBe(1);
+    const drawn = graph.mergeRequests.filter((mr) => mr.issueIds.includes(WORLD.openIssue.gid)).map((mr) => mr.id);
+    expect(named.filter((gid) => !drawn.includes(gid))).toEqual([]);
+  });
+
+  /**
+   * What a batch can lose that a request per issue cannot: one unreadable record taking every
+   * record that rode with it. Both halves of the refusal are the same shape as before — the
+   * project is nulled, or the issue is simply not among the nodes — and both cost their own
+   * record and nothing else.
+   */
+  it('are drawn for the rest of a batch that held one issue the project answered with nothing for', async () => {
+    const world = reachedByTheEpicWalk(WORLD);
+    const withheld = world.issues[world.issues.length - 1].gid;
+    const [complete, short] = await Promise.all([
+      runOver(world),
+      runOver(world, {}, (transport) => answeringWithout(transport, { issue: withheld })),
+    ]);
+
+    expect(complete.graph.issues.map((issue) => issue.id)).toContain(withheld);
+    expect(short.graph.issues.map((issue) => issue.id)).not.toContain(withheld);
+    expect(short.graph.issues).toHaveLength(complete.graph.issues.length - 1);
+  });
+
+  it('are lost for the issues of a project that answers with no project at all, and for nothing else', async () => {
+    const world = reachedByTheEpicWalk(WORLD);
+    const [complete, short] = await Promise.all([
+      runOver(world),
+      runOver(world, {}, (transport) => answeringWithout(transport, { project: WORLD.openProject.fullPath })),
+    ]);
+
+    // The page of the open project's issues the epic walk reached, and nothing any other held.
+    expect(complete.graph.issues.length - short.graph.issues.length).toBe(PAGE_SIZE);
+    expect(short.graph.issues.map((issue) => issue.id)).toContain(WORLD.foreignIssue.gid);
   });
 });
 
