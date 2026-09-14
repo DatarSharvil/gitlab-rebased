@@ -79,6 +79,25 @@ describe('the projects a calibrated world holds', () => {
     expect(CALIBRATED_WORLD.starred.filter((project) => shared.has(project))).toEqual(CALIBRATED_WORLD.starred);
   });
 
+  /**
+   * And in projects its records already sit in, which is where the cursor wrapped to rather than
+   * anything chosen. Every one is looked up before `user_details` runs, so this world settles the
+   * subject's own stars for nothing: classifying only the overlap costs exactly what deleting the
+   * panel would, where a real reader pays a lookup for each project they starred that nothing else
+   * in their year touches.
+   *
+   * A gap pinned rather than a property to keep. The recalibration that gives the subject a star of
+   * their own is what makes that cost measurable, and deleting this is how it says so.
+   */
+  it('gives the subject stars in projects its records already sit in, so settling them is free', () => {
+    const worked = new Set([
+      ...CALIBRATED_WORLD.mergeRequests.map(({ project }) => project),
+      ...CALIBRATED_WORLD.issues.map(({ project }) => project),
+    ]);
+
+    expect(CALIBRATED_WORLD.starred.filter((project) => worked.has(project))).toEqual(CALIBRATED_WORLD.starred);
+  });
+
   // 186 merge requests over 10 projects, measured. Concentrated on purpose: it says the saving is
   // not in the merge requests' own project lookups, which are hits after the first ten.
   it('concentrates the merge requests in the few projects the subject works in', () => {
