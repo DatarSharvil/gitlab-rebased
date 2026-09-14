@@ -75,8 +75,8 @@ const MERGE_REQUESTS: Fetching = {
       cost: 'batched',
       fields: ['labels', 'milestone'],
     },
-    { fetched: 'One walk over the merge request\u2019s pipelines, comments and commits together, a page of each per request', cost: 'per record, paged', fields: ['pipelineCount', 'pipelineDuration', 'pipelineStatusCounts', 'jobCount', 'failedJobCount'] }, // prettier-ignore
-    { fetched: 'Selected on that same walk, and only for a merge request the verdict published', cost: 'per record, paged', fields: ['commentCounts', 'commitCounts'] }, // prettier-ignore
+    { fetched: 'One request for a page of the pipelines, comments and commits of twenty-five of a project\u2019s merge requests, and a walk on for a record whose page promised more', cost: 'batched', fields: ['pipelineCount', 'pipelineDuration', 'pipelineStatusCounts', 'jobCount', 'failedJobCount'] }, // prettier-ignore
+    { fetched: 'Selected on those same requests, and only for a merge request the verdict published', cost: 'batched', fields: ['commentCounts', 'commitCounts'] }, // prettier-ignore
     verdict(['private'], 'project'),
   ],
   readBack: {

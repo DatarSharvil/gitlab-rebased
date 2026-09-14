@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
+import type { Connection } from '../client';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { Bucketing } from '../publishability/buckets';
 import { MERGE_REQUEST, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import type {
+  ActivityLeg,
   AdditionalMRInfo,
   AdditionalMRInfoResponse,
   DiffStats,
@@ -16,7 +18,9 @@ import type {
 } from './merge_request_fetch';
 import {
   additionalMRInfoQuery,
+  LABEL_BATCH,
   MERGE_REQUEST_ACTIVITY,
+  MERGE_REQUEST_BATCH,
   mergeRequestActivityQuery,
   mergeRequestsQuery,
 } from './merge_request_fetch';
@@ -105,6 +109,26 @@ const verdictFacts = (mr: MergeRequest): RecordFacts => ({
   projectPath: mr.project.fullPath,
   groupRef: mr.project.group?.fullPath,
 });
+
+/**
+ * One activity request: the project it addresses, what the records in it are worth fetching, and
+ * those records. Both of the first two are fixed across a request — the path because the query
+ * names one project, the disposition because it is what the `@include` flags are read off.
+ */
+interface ActivityBatch {
+  projectPath: string;
+  isPrivate: boolean;
+  records: MergeRequest[];
+}
+
+/** A list cut into the requests it takes, at whatever the query asking is bounded by. */
+const inBatches = <TRecord>(records: readonly TRecord[], size: number): TRecord[][] => {
+  const batches: TRecord[][] = [];
+  for (let index = 0; index < records.length; index += size) {
+    batches.push(records.slice(index, index + size));
+  }
+  return batches;
+};
 
 export class MergeRequestETLProcessor extends ETLProcessor<
   { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },
@@ -206,12 +230,11 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
   async #fetchAdditionalInfo(mergeRequests: MergeRequest[]): Promise<Map<string, AdditionalMRInfo>> {
     const additionalInfo = new Map<string, AdditionalMRInfo>();
-    const batchSize = 10;
     const batches: { projectPath: string; iids: string[] }[] = [];
 
     for (const [projectPath, iids] of this.#groupMRsByProject(mergeRequests)) {
-      for (let i = 0; i < iids.length; i += batchSize) {
-        batches.push({ projectPath, iids: iids.slice(i, i + batchSize) });
+      for (const batch of inBatches(iids, LABEL_BATCH)) {
+        batches.push({ projectPath, iids: batch });
       }
     }
 
@@ -235,37 +258,79 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   }
 
   /**
-   * The three connections a merge request's statistics are folded from, walked together by
-   * `mergeRequestActivityQuery`, which is where what that selects and why is written down. The
-   * verdict is reached first because it is what the selection narrows on.
+   * The three connections a merge request's statistics are folded from, asked for by
+   * `mergeRequestActivityQuery` a project's merge requests at a time — which is where what that
+   * selects and why is written down. The verdict is reached first because it is what the selection
+   * narrows on, and so what decides which batch a record belongs to.
    *
-   * The merged query is all or nothing. A part of it that fails takes the other two with it and
-   * fails the run, as any one of the three did on its own — a merge request published with the
-   * comments of the connection that answered and none of the one that did not is a figure drawn to
-   * a number nobody measured.
+   * The query is all or nothing. A part of it that fails takes the whole batch with it and fails
+   * the run, as each connection did on its own — a merge request published with the comments of a
+   * connection that answered and none of one that did not is a figure drawn to a number nobody
+   * measured.
    */
   async #attachActivity(mergeRequests: MergeRequest[]): Promise<void> {
+    const classified = await Promise.all(
+      mergeRequests.map(async (mr) => ({ mr, ...(await this.verdict(MERGE_REQUEST, verdictFacts(mr))) })),
+    );
+
+    const grouped = new Map<string, ActivityBatch>();
+    for (const { mr, isPrivate } of classified) {
+      const projectPath = mr.project.fullPath;
+      const key = `${isPrivate} ${projectPath}`;
+      const group = grouped.get(key) ?? { projectPath, isPrivate, records: [] };
+      group.records.push(mr);
+      grouped.set(key, group);
+    }
+
     await Promise.all(
-      mergeRequests.map(async (mr) => {
-        const { isPrivate } = await this.verdict(MERGE_REQUEST, verdictFacts(mr));
-        this.logger.safe(`Fetching comments, commits and pipelines for MR ${mr.project.fullPath}!${mr.iid}`);
+      [...grouped.values()].flatMap(({ projectPath, isPrivate, records }) =>
+        inBatches(records, MERGE_REQUEST_BATCH).map((batch) =>
+          this.#fetchActivity({ projectPath, isPrivate, records: batch }),
+        ),
+      ),
+    );
+  }
 
-        const { notes, commits, pipelines } = await this.client.drainConnections(
-          mergeRequestActivityQuery,
-          {
-            fullPath: mr.project.fullPath,
-            iid: mr.iid,
-            withNotes: !isPrivate,
-            withCommits: !isPrivate,
-            withPipelines: true,
-          },
-          (response: MergeRequestActivityResponse) => this.reachable(response.project?.mergeRequest),
-          MERGE_REQUEST_ACTIVITY,
-        );
+  /**
+   * One batch: the first page of each selected connection for every merge request in it, and a walk
+   * on for a record whose page promised more.
+   *
+   * Two ways a record comes back with nothing, counted once each. A project the token cannot read
+   * answers with no project at all, which is one refusal however many records rode on the request.
+   * A project that answers without a record it was asked about — a merge request deleted between
+   * the list walk and this request — is one refusal for that record, because a batch is the only
+   * place the two can differ and a record silently at zero is what this count exists to report.
+   */
+  async #fetchActivity({ projectPath, isPrivate, records }: ActivityBatch): Promise<void> {
+    this.logger.safe(`Fetching comments, commits and pipelines for ${records.length} MRs in ${projectPath}`);
 
-        mr.notes = { nodes: notes };
-        mr.commits = { nodes: commits };
-        mr.pipelines = { nodes: pipelines };
+    const response = await this.client.fetchGql<MergeRequestActivityResponse>(mergeRequestActivityQuery, {
+      fullPath: projectPath,
+      iids: records.map((mr) => mr.iid),
+      withNotes: !isPrivate,
+      withCommits: !isPrivate,
+      withPipelines: true,
+    });
+    const project = this.reachable(response.project);
+    const answered = new Map((project?.mergeRequests.nodes ?? []).map((node) => [node.iid, node]));
+
+    await Promise.all(
+      records.map(async (mr) => {
+        // Already counted, once, for every record on it.
+        const found = project === undefined ? undefined : this.reachable(answered.get(mr.iid));
+        // A connection the batch did not select is absent rather than empty, and absent is the one
+        // state that costs nothing to complete: there is no page to walk on from.
+        const complete = <TResponse, TNode>(
+          first: Connection<TNode> | undefined,
+          leg: ActivityLeg<TResponse, TNode>,
+        ): Promise<TNode[]> =>
+          first === undefined
+            ? Promise.resolve([])
+            : this.client.completeConnection(first, leg.query, { fullPath: projectPath, iid: mr.iid }, leg.select);
+
+        mr.notes = { nodes: await complete(found?.notes, MERGE_REQUEST_ACTIVITY.notes) };
+        mr.commits = { nodes: await complete(found?.commits, MERGE_REQUEST_ACTIVITY.commits) };
+        mr.pipelines = { nodes: await complete(found?.pipelines, MERGE_REQUEST_ACTIVITY.pipelines) };
       }),
     );
   }
