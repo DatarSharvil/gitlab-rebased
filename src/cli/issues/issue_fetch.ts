@@ -2,6 +2,7 @@ import { gql } from 'graphql-request';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Connection } from '../client';
 import type { ProjectGroup, Visibility } from '../projects/project_info';
+import type { Bounded } from '../truncation';
 
 const issueQuery = (operationName: string, subjectFilter: string, capabilities: RunCapabilities): string => gql`
   query ${operationName}($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
@@ -33,7 +34,10 @@ const issueQuery = (operationName: string, subjectFilter: string, capabilities: 
         author {
           username
         }
-        assignees {
+        assignees(first: 100) {
+          pageInfo {
+            hasNextPage
+          }
           nodes {
             username
           }
@@ -49,16 +53,21 @@ const issueQuery = (operationName: string, subjectFilter: string, capabilities: 
             : ''
         }
         ${
+          // One, because one is the whole of what is read: the published field is whether the
+          // issue is blocked at all. Bounded at what the answer needs rather than at a page, so an
+          // issue blocked by two hundred others is answered completely by one node.
           capabilities.issueBlocking
-            ? `blockedByIssues {
+            ? `blockedByIssues(first: 1) {
           nodes {
             id
-            title
           }
         }`
             : ''
         }
-        labels {
+        labels(first: 100) {
+          pageInfo {
+            hasNextPage
+          }
           nodes {
             title
           }
@@ -95,7 +104,6 @@ export const issueNotesQuery = gql`
 
 export interface BlockedByIssue {
   id: string;
-  title: string;
 }
 
 export interface IssueLabel {
@@ -144,9 +152,7 @@ export interface Issue {
   blockedByIssues?: {
     nodes: BlockedByIssue[];
   };
-  labels: {
-    nodes: IssueLabel[];
-  };
+  labels: Bounded<IssueLabel>;
   notes?: {
     nodes: IssueNote[];
   };
@@ -154,11 +160,7 @@ export interface Issue {
   author?: {
     username: string;
   };
-  assignees?: {
-    nodes: {
-      username: string;
-    }[];
-  };
+  assignees?: Bounded<{ username: string }>;
 }
 
 export interface GitLabIssues {

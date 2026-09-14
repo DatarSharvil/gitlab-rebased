@@ -2,8 +2,17 @@ import { GraphQLClient } from 'graphql-request';
 import { z } from 'zod';
 import type { Logger } from './logger';
 import { ApiRequestError, requestFailure, requestLabel } from './request_failure';
+import { TruncationTally, truncationsIn } from './truncation';
 import { UnreachableTally, unreachableStatus } from './unreachable';
 
+/**
+ * The page GitLab hands a connection, which every query here also asks for by name. Here as well,
+ * because one thing outside a query depends on it: a batch of ids longer than a page comes back a
+ * page short, so whatever decides how long a batch is has to read the same number.
+ */
+export const CONNECTION_PAGE = 100;
+
+/** A connection the run walks: the page, and where to ask for the one after it. */
 export interface Connection<TNode> {
   nodes: TNode[];
   pageInfo: {
@@ -217,9 +226,17 @@ export class GitLabApiClient {
   // `async` so that the mutation refusal in `requestLabel` rejects rather than throwing past the
   // return type, which is the one place this method could raise before a promise existed.
   async fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
-    return this.#fetch(requestLabel({ gql: graphqlQuery }), (signal) =>
+    const answer = await this.#fetch(requestLabel({ gql: graphqlQuery }), (signal) =>
       this.#transport.gql<T>(graphqlQuery, variables, signal),
     );
+
+    // Here rather than at each reader, because a reader is exactly what an overflowed bound has
+    // none of: the nodes past the first page were never in the answer for anyone to miss.
+    for (const field of truncationsIn(answer)) {
+      this.truncated.record(field);
+    }
+
+    return answer;
   }
 
   fetchRest<T>(url: string): Promise<T> {
@@ -228,6 +245,9 @@ export class GitLabApiClient {
 
   /** What the run asked for and could not have. Reported once per processor, then reset. */
   readonly unreachable = new UnreachableTally();
+
+  /** And what it asked for, was given a page of, and could not ask the rest of. Reported the same way. */
+  readonly truncated = new TruncationTally();
 
   /** How busy the limiter has been. Read-only: a census reports this, and nothing steers by it. */
   get occupancy(): Occupancy {
@@ -259,23 +279,38 @@ export class GitLabApiClient {
    * is indistinguishable from a complete one: a connection with no `pageInfo`, a connection that
    * vanishes after a page promised more, and `hasNextPage: true` with no cursor to follow.
    */
-  async *walkConnection<TResponse, TNode>(
+  walkConnection<TResponse, TNode>(
     graphqlQuery: string,
     variables: Record<string, unknown>,
     selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
   ): AsyncGenerator<TNode> {
-    let cursor: string | null = null;
+    return this.#walk(null, graphqlQuery, variables, selectConnection);
+  }
 
-    for (let page = 1; ; page++) {
-      if (page > GitLabApiClient.MAX_PAGES) {
+  /**
+   * The walk itself, from the beginning or from a cursor a page the caller already holds ended at.
+   * A continuation starts at page two, because it does: the page numbers a refusal reports are the
+   * connection's, and a message naming the request rather than the page sends somebody to the
+   * wrong one. It is also what makes the absent-connection rule right for both — absent on page one
+   * is a nullable field with no data, and absent anywhere later contradicts a `hasNextPage`.
+   */
+  async *#walk<TResponse, TNode>(
+    from: string | null,
+    graphqlQuery: string,
+    variables: Record<string, unknown>,
+    selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
+  ): AsyncGenerator<TNode> {
+    let cursor: string | null = from;
+    const firstPage = from === null ? 1 : 2;
+
+    for (let page = firstPage; ; page++) {
+      if (page - firstPage >= GitLabApiClient.MAX_PAGES) {
         throw noEndInSight();
       }
 
       const response = await this.fetchGql<TResponse>(graphqlQuery, { ...variables, after: cursor });
       const connection = selectConnection(response);
       if (!connection) {
-        // Absent on page one is a nullable field with no data. Absent later contradicts the
-        // hasNextPage that got us here.
         if (page > 1) {
           throw vanished('The connection', page);
         }
@@ -308,6 +343,36 @@ export class GitLabApiClient {
   ): Promise<TNode[]> {
     const nodes: TNode[] = [];
     for await (const node of this.walkConnection<TResponse, TNode>(graphqlQuery, variables, selectConnection)) {
+      nodes.push(node);
+    }
+    return nodes;
+  }
+
+  /**
+   * Every node of a connection whose first page arrived on some other query's answer: that page,
+   * and the rest walked from the cursor it ended at.
+   *
+   * This is the shape a batch leaves behind. Ten records asked for in one document carry ten
+   * connections and one cursor variable between them, so none of them can be walked from there. The
+   * page rides along for nothing, and only a record that overflowed it costs a request — which is
+   * the whole trade: correctness for the accounts that need it, at no price to the ones that do not.
+   */
+  async completeConnection<TResponse, TNode>(
+    first: Connection<TNode>,
+    graphqlQuery: string,
+    variables: Record<string, unknown>,
+    selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
+  ): Promise<TNode[]> {
+    const { hasNextPage, endCursor } = pageInfoOf('The connection', first);
+    if (!hasNextPage) {
+      return first.nodes;
+    }
+    if (endCursor === null) {
+      throw cannotAdvance('The connection', 1);
+    }
+
+    const nodes = [...first.nodes];
+    for await (const node of this.#walk<TResponse, TNode>(endCursor, graphqlQuery, variables, selectConnection)) {
       nodes.push(node);
     }
     return nodes;

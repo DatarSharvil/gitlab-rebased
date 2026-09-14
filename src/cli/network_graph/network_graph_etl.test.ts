@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -16,11 +16,12 @@ import { GitLabETL } from '../etl';
 import { Logger } from '../logger';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
+import { PAGE_SIZE } from '../testing/connections';
 import { permissiveDependencies, testConfig } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
 import { WORLD, type World } from '../testing/world';
 import { gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
-import { query as epicHierarchyQuery } from './queries/epic_hierarchy';
+import { query as epicHierarchyQuery, epicIssuesQuery } from './queries/epic_hierarchy';
 
 class TestableNetworkGraphETLProcessor extends NetworkGraphETLProcessor {
   runValidate(data: z.infer<typeof gitLabNetworkSchema>) {
@@ -171,6 +172,18 @@ const underOneEpic = (world: World): World => ({
   ),
 });
 
+/** The same, with enough other issues under that epic that its first page is not the whole of it. */
+const overOnePage = (world: World): World => {
+  const filler = Array.from({ length: PAGE_SIZE }, (_, index) => ({
+    ...world.openIssue,
+    gid: `gid://gitlab/Issue/${8000 + index}`,
+    iid: String(8000 + index),
+    epic: world.epic,
+  }));
+
+  return { ...underOneEpic(world), issues: [...underOneEpic(world).issues, ...filler] };
+};
+
 /**
  * The whole pipeline, because the graph reads what four processors before it wrote: its epic walk
  * starts at the issues a published merge request relates to, and nothing smaller puts one there.
@@ -187,13 +200,12 @@ describe('the epic hierarchy the graph walks out to', () => {
    * Every issue under an epic reaches this at once, so a guard written after the request it
    * guards has never been written by the time the next caller reads it.
    */
-  it('is asked for once, however many issues under it the graph walks', async () => {
+  const runOver = async (world: World) => {
     const outputPath = await mkdtemp(join(tmpdir(), 'rebased-graph-'));
     cleaning.push(outputPath);
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
-    const world = underOneEpic(WORLD);
     const { transport, documents } = askedFor(gitlabDouble({}, world));
     const config = testConfig({
       outputPath,
@@ -205,6 +217,34 @@ describe('the epic hierarchy the graph walks out to', () => {
 
     await new GitLabETL(new GitLabApiClient(config.token, config.instanceUrl, logger, transport), logger, config).run();
 
+    const graph = JSON.parse(await readFile(join(outputPath, 'network_graph.json'), 'utf8')) as z.infer<
+      typeof gitLabNetworkSchema
+    >;
+    return { documents, graph };
+  };
+
+  it('is asked for once, however many issues under it the graph walks', async () => {
+    const { documents } = await runOver(underOneEpic(WORLD));
+
     expect(documents.filter((document) => document === epicHierarchyQuery)).toHaveLength(1);
+  });
+
+  /**
+   * An epic holds as many issues as somebody puts under it, and the hierarchy query can only ever
+   * carry the first page of them — it holds the epic and every ancestor, and one document has one
+   * cursor. Before the walk, every issue past the hundredth was simply not in the graph.
+   */
+  it('walks on for the issues under an epic that one page could not carry', async () => {
+    const world = overOnePage(WORLD);
+    const { documents, graph } = await runOver(world);
+
+    expect(documents.filter((document) => document === epicIssuesQuery)).toHaveLength(1);
+    expect(graph.issues.length).toBeGreaterThan(PAGE_SIZE);
+  });
+
+  it('asks for none of them where the first page was the whole of it', async () => {
+    const { documents } = await runOver(underOneEpic(WORLD));
+
+    expect(documents.filter((document) => document === epicIssuesQuery)).toHaveLength(0);
   });
 });

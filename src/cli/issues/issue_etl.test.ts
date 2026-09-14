@@ -7,7 +7,7 @@ import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { ApiRequestError, requestLabel } from '../request_failure';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
-import { onePage } from '../testing/connections';
+import { onePage, withinBound } from '../testing/connections';
 import { liveDependencies, permissiveDependencies } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
 import { WORLD } from '../testing/world';
@@ -50,11 +50,11 @@ const anIssue = (overrides: Partial<Issue> = {}): Issue => ({
   // The API returns a bare database id here, which is why #fetchProject builds the GID from it.
   projectId: '1',
   blockedByIssues: { nodes: [] },
-  labels: { nodes: [] },
+  labels: withinBound([]),
   notes: { nodes: [] },
   project: publicProject,
   author: { username: 'author' },
-  assignees: { nodes: [] },
+  assignees: withinBound([]),
   ...overrides,
 });
 
@@ -218,16 +218,19 @@ describe('IssueETLProcessor.transform', () => {
     expect(collectStrings(publicIssues)).not.toContain('A parent epic title');
   });
 
-  it("keeps a blocking issue's title out of published output", async () => {
+  // The query asks for one blocking issue and its id, because whether the issue is blocked is the
+  // whole of what gets published. Nothing that identifies the blocker is fetched, so nothing that
+  // identifies it can leak.
+  it('reports an issue as blocked without publishing anything about what blocks it', async () => {
     const blocked = anIssue({
-      blockedByIssues: { nodes: [{ id: 'gid://gitlab/Issue/300', title: 'A blocking issue title' }] },
+      blockedByIssues: { nodes: [{ id: 'gid://gitlab/Issue/300' }] },
     });
 
     const { publicIssues } = await transform([blocked]);
 
     expect(publicIssues).toHaveLength(1);
     expect(publicIssues[0].hasBlockingIssues).toBe(true);
-    expect(collectStrings(publicIssues)).not.toContain('A blocking issue title');
+    expect(collectStrings(publicIssues)).not.toContain('gid://gitlab/Issue/300');
   });
 
   // An instance without the enterprise fields sends none of them back. Before the capability
@@ -273,10 +276,10 @@ describe('IssueETLProcessor.transform', () => {
         weight: 3,
         milestone: { title: 'A confidential milestone title' },
         epic: { id: 'gid://gitlab/Epic/9', title: 'A parent epic title', confidential: true },
-        blockedByIssues: { nodes: [{ id: 'gid://gitlab/Issue/300', title: 'A blocking issue title' }] },
-        labels: { nodes: [{ title: 'a-label' }] },
+        blockedByIssues: { nodes: [{ id: 'gid://gitlab/Issue/300' }] },
+        labels: withinBound([{ title: 'a-label' }]),
         notes: { nodes: [{ internal: false, author: { username: 'a-commenter' } }] },
-        assignees: { nodes: [{ username: 'an-assignee' }] },
+        assignees: withinBound([{ username: 'an-assignee' }]),
       }),
     ]);
 

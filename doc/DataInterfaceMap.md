@@ -230,14 +230,14 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
 | `isDirectlyRelatedToUser` | public, private | Whether the issue is the reader’s own work, or a neighbour the graph reached through one | free | handed whole | `GitLabNetworkGraphFilters` |
-| `id` | public, private | A query for a hundred issue ids of one project, or the issue file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `epicId` | public, private | A query for a hundred issue ids of one project, or the issue file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `projectGid` | public, private | A query for a hundred issue ids of one project, or the issue file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `id` | public, private | A query for a page of issue ids of one project, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `epicId` | public, private | A query for a page of issue ids of one project, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `projectGid` | public, private | A query for a page of issue ids of one project, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `issueType` | public, private | The types the issue file already published | free | handed whole | `GitLabNetworkGraphFilters` |
-| `confidential` | public | A query for a hundred issue ids of one project, or the issue file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `title` | public | A query for a hundred issue ids of one project, or the issue file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `webUrl` | public | A query for a hundred issue ids of one project, or the issue file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `projectFullPath` | public | A query for a hundred issue ids of one project, or the issue file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `confidential` | public | A query for a page of issue ids of one project, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `title` | public | A query for a page of issue ids of one project, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `webUrl` | public | A query for a page of issue ids of one project, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `projectFullPath` | public | A query for a page of issue ids of one project, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `linkedIssueIds` | public | A REST call for the issue’s links, made for every issue in the graph | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `isPrivate` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | handed whole | `GitLabNetworkGraphFilters` |
 
@@ -267,7 +267,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `groupCount` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
 | `jobTitle` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
 | `organization` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
-| `starredProjects` | — | The stars on that same query, each classified before it is published and dropped if it fails | once per project | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
+| `starredProjects` | — | The stars on that same query, walked on for a collaborator who starred past a page, each classified before it is published and dropped if it fails | once per project | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
 
 ## Read by island
 

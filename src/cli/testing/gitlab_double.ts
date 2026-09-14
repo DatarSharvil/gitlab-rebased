@@ -1,7 +1,7 @@
 import { analyzeDocument } from 'graphql-request';
 import type { GitLabTransport } from '../client';
 import { ApiRequestError, requestLabel } from '../request_failure';
-import { pageFrom } from './connections';
+import { pageFrom, withinBound } from './connections';
 import type { World, WorldEpic, WorldGroup, WorldIssue, WorldMergeRequest, WorldProject } from './world';
 import { WORLD } from './world';
 
@@ -212,7 +212,7 @@ export const gitlabDouble = (
     diffStats: mergeRequest.diffStats,
     project: projectRef(mergeRequest.project),
     author: { username: mergeRequest.author },
-    reviewers: { nodes: mergeRequest.reviewers.map((username) => ({ username })) },
+    reviewers: withinBound(mergeRequest.reviewers.map((username) => ({ username }))),
   });
 
   const issueNode = (issue: WorldIssue) => ({
@@ -227,9 +227,9 @@ export const gitlabDouble = (
     projectId: String(issue.project.id),
     milestone: issue.milestone === null ? null : { title: issue.milestone },
     author: { username: issue.author },
-    assignees: { nodes: issue.assignees.map((username) => ({ username })) },
+    assignees: withinBound(issue.assignees.map((username) => ({ username }))),
     weight: issue.weight,
-    labels: { nodes: issue.labels.map((title) => ({ title })) },
+    labels: withinBound(issue.labels.map((title) => ({ title }))),
   });
 
   const epicRecord = (epic: WorldEpic) => ({
@@ -243,11 +243,23 @@ export const gitlabDouble = (
     title: epic.title,
     webUrl: `${world.instanceUrl}/groups/${epic.group.fullPath}/-/epics/${epic.iid}`,
     confidential: false,
-    participants: { nodes: epic.participants.map((username) => ({ username })) },
-    labels: { nodes: [] },
-    ancestors: { nodes: [] },
+    participants: withinBound(epic.participants.map((username) => ({ username }))),
+    labels: withinBound([]),
+    ancestors: withinBound([]),
     group: groupRef(epic.group),
   });
+
+  /** What the world puts under an epic, in the shape `EpicIssue` selects — a `name`, not a title. */
+  const epicIssueNodes = (epic: WorldEpic) =>
+    world.issues
+      .filter((issue) => issue.epic?.gid === epic.gid)
+      .map((issue) => ({
+        id: issue.gid,
+        iid: issue.iid,
+        name: issue.title,
+        confidential: issue.confidential,
+        projectId: String(issue.project.id),
+      }));
 
   const epicHierarchyNode = (epic: WorldEpic) => ({
     id: epic.gid,
@@ -257,10 +269,11 @@ export const gitlabDouble = (
     webUrl: `${world.instanceUrl}/groups/${epic.group.fullPath}/-/epics/${epic.iid}`,
     state: 'opened',
     author: { username: epic.author },
-    commenters: { nodes: epic.noteAuthors.map((username) => ({ username })) },
     group: groupFields(epic.group),
-    issues: { nodes: [] },
-    ancestors: { nodes: [] },
+    // The hierarchy query carries no cursor — it holds an epic and every ancestor of it, and one
+    // document has one — so this is always the first page, and the walk goes on through EpicIssues.
+    issues: pageFrom(epicIssueNodes(epic), undefined),
+    ancestors: withinBound([]),
   });
 
   const noteNodes = (authors: readonly string[]) =>
@@ -279,7 +292,11 @@ export const gitlabDouble = (
 
     const mergeRequest = (): WorldMergeRequest | undefined =>
       held.mergeRequestsIn.get(path ?? '')?.get(String(variables.iid ?? ''));
-    const epic = (): WorldEpic | undefined => held.epicsIn.get(path ?? '')?.get(String(variables.iid ?? ''));
+    // `iid` from the epic processor's two queries and `epicIid` from the graph's: one object,
+    // addressed under two names, and reading only the first left every hierarchy query answered
+    // with no epic at all.
+    const epic = (): WorldEpic | undefined =>
+      held.epicsIn.get(path ?? '')?.get(String(variables.iid ?? variables.epicIid ?? ''));
     const ofVariant = (variant: WorldMergeRequest['variant']) =>
       pageFrom(world.mergeRequests.filter((candidate) => candidate.variant === variant).map(mergeRequestNode), after);
 
@@ -373,13 +390,13 @@ export const gitlabDouble = (
         case 'ProjectDetails':
         case 'projectDetailsGid':
           return {
-            projects: {
-              nodes: (ids ?? [])
+            projects: withinBound(
+              (ids ?? [])
                 .filter((id) => !nulled && !isUnreachable(id))
                 .map((id) => held.projectsById.get(gidTail(id)))
                 .filter((found): found is WorldProject => found !== undefined)
                 .map(projectRecord),
-            },
+            ),
           };
         case 'projectDetails':
           return withheld || !project ? { project: null } : { project: projectRecord(project) };
@@ -431,15 +448,15 @@ export const gitlabDouble = (
           const asked = new Set((variables.iids as string[] | undefined) ?? []);
           return {
             project: {
-              mergeRequests: {
-                nodes: [...(held.mergeRequestsIn.get(project.fullPath)?.values() ?? [])]
+              mergeRequests: withinBound(
+                [...(held.mergeRequestsIn.get(project.fullPath)?.values() ?? [])]
                   .filter((candidate) => asked.has(candidate.iid))
                   .map((candidate) => ({
                     iid: candidate.iid,
-                    labels: { nodes: candidate.labels.map((title) => ({ title, color: '#428bca' })) },
+                    labels: withinBound(candidate.labels.map((title) => ({ title, color: '#428bca' }))),
                     milestone: candidate.milestone === null ? undefined : { title: candidate.milestone },
                   })),
-              },
+              ),
             },
           };
         }
@@ -451,8 +468,8 @@ export const gitlabDouble = (
           return {
             project: {
               ...projectRecord(project),
-              issues: {
-                nodes: [...(held.issuesIn.get(project.fullPath)?.values() ?? [])]
+              issues: withinBound(
+                [...(held.issuesIn.get(project.fullPath)?.values() ?? [])]
                   .filter((issue) => asked.has(issue.iid))
                   .map((issue) => ({
                     confidential: issue.confidential,
@@ -471,13 +488,17 @@ export const gitlabDouble = (
                             group: groupRef(issue.epic.group),
                           },
                   })),
-              },
+              ),
             },
           };
         }
         case 'EpicHierarchy': {
           const found = epic();
           return withheld || !found ? { group: null } : { group: { epic: epicHierarchyNode(found) } };
+        }
+        case 'EpicIssues': {
+          const found = epic();
+          return withheld || !found ? { group: null } : { group: { epic: { issues: pageFrom(epicIssueNodes(found), after) } } }; // prettier-ignore
         }
         case 'IssueToMRs': {
           const issue = held.issuesIn.get(path ?? '')?.get(String(variables.iid ?? ''));
@@ -491,8 +512,8 @@ export const gitlabDouble = (
                 title: issue.title,
                 webUrl: `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
                 confidential: issue.confidential,
-                relatedMergeRequests: {
-                  nodes: issue.relatedMergeRequests
+                relatedMergeRequests: withinBound(
+                  issue.relatedMergeRequests
                     .map((gid) => held.mergeRequestsByGid.get(gid))
                     .filter((found): found is WorldMergeRequest => found !== undefined)
                     .map((found) => ({
@@ -500,18 +521,18 @@ export const gitlabDouble = (
                       title: found.title,
                       webUrl: `${world.instanceUrl}/${found.project.fullPath}/-/merge_requests/${found.iid}`,
                       author: { username: found.author },
-                      reviewers: { nodes: found.reviewers.map((username) => ({ username })) },
+                      reviewers: withinBound(found.reviewers.map((username) => ({ username }))),
                       project: projectRef(found.project),
                     })),
-                },
+                ),
               },
             },
           };
         }
         case 'Users':
           return {
-            users: {
-              nodes: (variables.usernames as string[]).map((username) => ({
+            users: withinBound(
+              (variables.usernames as string[]).map((username) => ({
                 username,
                 bio: null,
                 avatarUrl: null,
@@ -519,16 +540,17 @@ export const gitlabDouble = (
                 groupCount: 1,
                 jobTitle: null,
                 organization: null,
-                starredProjects: {
-                  nodes: (held.starredBy.get(username) ?? []).map((starred) => ({
+                starredProjects: pageFrom(
+                  (held.starredBy.get(username) ?? []).map((starred) => ({
                     name: starred.name,
                     fullPath: starred.fullPath,
                     visibility: starred.visibility,
                     group: groupRef(starred.group),
                   })),
-                },
+                  after,
+                ),
               })),
-            },
+            ),
           };
         default:
           throw new Error(`The GitLab double has no answer for ${name}`);

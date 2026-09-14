@@ -208,7 +208,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     issues: {
       sources: [
         {
-          fetched: 'A query for a hundred issue ids of one project, or the issue file the run already wrote',
+          fetched: 'A query for a page of issue ids of one project, or the issue file the run already wrote, or the walk over one epic\u2019s issues', // prettier-ignore
           cost: 'per record',
           fields: ['id', 'epicId', 'projectGid', 'confidential', 'title', 'webUrl', 'projectFullPath'],
         },
@@ -261,7 +261,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           fields: ['username', 'bio', 'avatarUrl', 'createdAt', 'groupCount', 'jobTitle', 'organization'],
         },
         {
-          fetched: 'The stars on that same query, each classified before it is published and dropped if it fails',
+          fetched: 'The stars on that same query, walked on for a collaborator who starred past a page, each classified before it is published and dropped if it fails', // prettier-ignore
           cost: 'once per project',
           fields: ['starredProjects'],
         },

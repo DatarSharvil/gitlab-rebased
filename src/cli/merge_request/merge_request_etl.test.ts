@@ -10,7 +10,7 @@ import { errorChain } from '../logger';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { ApiRequestError, requestFailure } from '../request_failure';
 import { collectStrings } from '../testing/collect_strings';
-import { onePage, pagesOf } from '../testing/connections';
+import { onePage, pagesOf, withinBound } from '../testing/connections';
 import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import { clientErrorFrom } from '../testing/graphql_responses';
 import {
@@ -61,7 +61,7 @@ const aMergeRequest = (overrides: Partial<MergeRequest> = {}): MergeRequest => (
     id: 'gid://gitlab/Project/1',
   },
   author: { username: 'author' },
-  reviewers: { nodes: [] },
+  reviewers: withinBound([]),
   commitCount: 0,
   notes: { nodes: [] },
   commits: { nodes: [] },
@@ -231,7 +231,7 @@ describe('MergeRequestETLProcessor.transform', () => {
     });
 
     const additionalInfo = new Map<string, AdditionalMRInfo>([
-      ['open-group/open-project:1', { labels: { nodes: [] }, milestone: { title: '16.11 — Acquisition' } }],
+      ['open-group/open-project:1', { labels: withinBound([]), milestone: { title: '16.11 — Acquisition' } }],
     ]);
 
     const { privateMergeRequests } = await transform([aMergeRequest()], dependencies, additionalInfo);
@@ -249,7 +249,7 @@ describe('MergeRequestETLProcessor.transform', () => {
     });
 
     const additionalInfo = new Map<string, AdditionalMRInfo>([
-      ['open-group/open-project:1', { labels: { nodes: [] } }],
+      ['open-group/open-project:1', { labels: withinBound([]) }],
     ]);
 
     const { privateMergeRequests } = await transform([aMergeRequest()], dependencies, additionalInfo);
@@ -358,7 +358,7 @@ describe('MergeRequestETLProcessor.transform', () => {
 
     const populated = aMergeRequest({
       diffStats: [{ path: 'src/a.ts', additions: 3, deletions: 1 }],
-      reviewers: { nodes: [{ username: 'a-reviewer' }] },
+      reviewers: withinBound([{ username: 'a-reviewer' }]),
       notes: { nodes: [{ internal: false, author: { username: 'a-commenter', name: 'A Commenter' } }] },
       commits: { nodes: [{ author: { username: 'a-committer' } }] },
       pipelines: {
@@ -376,7 +376,7 @@ describe('MergeRequestETLProcessor.transform', () => {
     const additionalInfo = new Map([
       [
         'open-group/open-project:1',
-        { labels: { nodes: [{ title: 'a-label', color: '#000000' }] }, milestone: { title: 'A milestone title' } },
+        { labels: withinBound([{ title: 'a-label', color: '#000000' }]), milestone: { title: 'A milestone title' } },
       ],
     ]);
 

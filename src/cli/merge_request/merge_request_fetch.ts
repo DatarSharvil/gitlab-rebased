@@ -2,6 +2,7 @@ import { gql } from 'graphql-request';
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Connection, ConnectionLegs } from '../client';
+import type { Bounded } from '../truncation';
 import type { MergeRequestVariant } from './merge_request_variants';
 
 /**
@@ -12,7 +13,10 @@ import type { MergeRequestVariant } from './merge_request_variants';
  */
 const mergeRequestDetailsFragment = (capabilities: RunCapabilities): string => gql`
   fragment MergeRequestDetails on MergeRequest {
-    reviewers {
+    reviewers(first: 100) {
+      pageInfo {
+        hasNextPage
+      }
       nodes {
         username
       }
@@ -149,13 +153,25 @@ export const MERGE_REQUEST_ACTIVITY = {
   pipelines: { includeVariable: 'withPipelines', cursorVariable: 'pipelinesAfter', select: (mr: MergeRequestActivity) => mr.pipelines }, // prettier-ignore
 } satisfies ConnectionLegs<MergeRequestActivity>;
 
+/**
+ * Both connections here are bounded rather than walked. The outer one is bounded by the list of
+ * iids it is given, which is a batch well under a page; the inner one by a merge request carrying
+ * fewer labels than a page holds. Each says so with a `pageInfo`, so a bound that turns out to be
+ * wrong is a line in the job log rather than labels missing from the report.
+ */
 export const additionalMRInfoQuery = gql`
   query GetMRDetails($fullPath: ID!, $iids: [String!]!) {
     project(fullPath: $fullPath) {
-      mergeRequests(iids: $iids) {
+      mergeRequests(iids: $iids, first: 100) {
+        pageInfo {
+          hasNextPage
+        }
         nodes {
           iid
-          labels {
+          labels(first: 100) {
+            pageInfo {
+              hasNextPage
+            }
             nodes {
               title
               color
@@ -263,11 +279,7 @@ export interface FetchedMergeRequest {
   author: {
     username: string;
   };
-  reviewers: {
-    nodes: {
-      username: string;
-    }[];
-  };
+  reviewers: Bounded<{ username: string }>;
   notes?: {
     nodes: MRNote[];
   };
@@ -305,12 +317,7 @@ export interface MergeRequestActivityResponse {
 }
 
 export interface AdditionalMRInfo {
-  labels: {
-    nodes: {
-      title: string;
-      color: string;
-    }[];
-  };
+  labels: Bounded<{ title: string; color: string }>;
   milestone?: {
     title: string;
   };
@@ -318,9 +325,7 @@ export interface AdditionalMRInfo {
 
 export interface AdditionalMRInfoResponse {
   project: {
-    mergeRequests: {
-      nodes: (AdditionalMRInfo & { iid: string })[];
-    };
+    mergeRequests: Bounded<AdditionalMRInfo & { iid: string }>;
   } | null;
 }
 

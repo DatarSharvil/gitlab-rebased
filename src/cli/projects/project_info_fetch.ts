@@ -37,9 +37,13 @@ export type ProjectDetailsFullPathResponse = {
   };
 };
 
+/** Bounded by the one id it is ever given, which is the tightest bound there is: `pageInfo` says so. */
 export const projectDetailsGidQuery = `
 query projectDetailsGid($gid: [ID!]) {
-  projects(ids: $gid) {
+  projects(ids: $gid, first: 1) {
+    pageInfo {
+      hasNextPage
+    }
     nodes {
     id
     name
@@ -64,6 +68,7 @@ export type projectDetailsGidQueryVariables = {
 
 export type ProjectDetailsGidResponse = {
   projects?: {
+    pageInfo?: { hasNextPage: boolean };
     nodes?: {
       id: string;
       name: string;

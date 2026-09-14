@@ -7,7 +7,7 @@ import type { issuesSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
 import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { PROJECT } from '../publishability/privacy';
-import { type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
+import { type StarredProject, type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
 
 const starredProjectSchema = z
   .object({
@@ -35,9 +35,14 @@ export const userDetailsOutputSchema = z
   })
   .strict();
 
+/** A profile with its stars complete, whether they arrived in one page or in several. */
+type Collaborator = UserDetailsResponse['users']['nodes'][number] & {
+  starred: StarredProject[];
+};
+
 type UserDetailsData = {
   usernames: Set<string>;
-  details: UserDetailsResponse;
+  collaborators: Collaborator[];
 };
 
 export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.infer<typeof userDetailsOutputSchema>> {
@@ -121,18 +126,28 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     const responses = await Promise.all(
       batches.map((batch) => {
         this.logger.safe(`Fetching user details for batch: ${batch.join(', ')}`);
-        return this.client.fetchGql<UserDetailsResponse>(userDetailsQuery, { usernames: batch });
+        return this.client.fetchGql<UserDetailsResponse>(userDetailsQuery, { usernames: batch, after: null });
       }),
     );
 
-    return {
-      usernames: uniqueUsernames,
-      details: {
-        users: {
-          nodes: responses.flatMap((response) => response.users.nodes),
-        },
-      },
-    };
+    // In the order the batches were asked for, and the profiles within each: what this file
+    // publishes is compared byte for byte against a committed capture, and an order that followed
+    // whichever walk finished first would not survive one.
+    const collaborators = await Promise.all(
+      responses
+        .flatMap((response) => response.users.nodes)
+        .map(async (user) => ({
+          ...user,
+          starred: await this.client.completeConnection<UserDetailsResponse, StarredProject>(
+            user.starredProjects,
+            userDetailsQuery,
+            { usernames: [user.username] },
+            (response) => response.users.nodes[0]?.starredProjects,
+          ),
+        })),
+    );
+
+    return { usernames: uniqueUsernames, collaborators };
   }
 
   protected async transform(data: UserDetailsData): Promise<z.infer<typeof userDetailsOutputSchema>> {
@@ -140,9 +155,9 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     // finish classifying. A file ordered by how long a collaborator took to settle reshuffles
     // whenever anything above it changes, which buries every later change to it in its own diff.
     const users = await Promise.all(
-      data.details.users.nodes.map(async (user) => {
+      data.collaborators.map(async (user) => {
         const starredProjects = await Promise.all(
-          user.starredProjects.nodes.map(async (project) => {
+          user.starred.map(async (project) => {
             const group = project.group;
             const { isPrivate } = await this.verdict(PROJECT, {
               confidential: false,
