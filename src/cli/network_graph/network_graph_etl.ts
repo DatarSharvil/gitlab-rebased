@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { networkGraphEpicSchema, networkGraphIssueSchema, networkGraphMRSchema } from '~/shared/networkGraphSchema';
+import { batchedByProject, ISSUE_BATCH, inBatches } from '../batching';
 import type { epicsSchema as epicsProcessorSchema } from '../epics/epics_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfo } from '../groups/group_info';
@@ -46,7 +47,6 @@ import {
   linkFromWorkItem,
 } from './queries/linked_issues';
 import {
-  ISSUE_BATCH,
   type ProjectIssueEpicProject,
   type ProjectIssueEpicQuery,
   type ProjectIssueEpicResponse,
@@ -76,44 +76,6 @@ type RelatedIssuesInfo = {
 
 /** The largest page the REST API serves, which is five times the one it serves unasked. */
 const RELATED_ISSUES_PER_PAGE = 100;
-
-/**
- * As many of one project's issues as `Project.issues(iids:)` can be asked about at once. Every
- * query that takes an iid list goes through this, so a page that turns out not to hold a hundred
- * moves one constant rather than three loops.
- */
-const inBatches = <TRecord>(records: readonly TRecord[]): TRecord[][] => {
-  const batches: TRecord[][] = [];
-  for (let index = 0; index < records.length; index += ISSUE_BATCH) {
-    batches.push(records.slice(index, index + ISSUE_BATCH));
-  }
-  return batches;
-};
-
-/**
- * The requests a set of the graph's issues takes: one project each, and never more issues than the
- * connection answering can hold. Two of the three queries that ask a project about its issues by
- * iid are cut here; the third groups by project id, because it is what resolves the path.
- */
-const batchedByProject = <TRecord>(
-  records: Iterable<TRecord>,
-  projectFullPathOf: (record: TRecord) => string,
-): { projectFullPath: string; batch: TRecord[] }[] => {
-  const byProject = new Map<string, TRecord[]>();
-  for (const record of records) {
-    const projectFullPath = projectFullPathOf(record);
-    const held = byProject.get(projectFullPath);
-    if (held) {
-      held.push(record);
-    } else {
-      byProject.set(projectFullPath, [record]);
-    }
-  }
-
-  return [...byProject].flatMap(([projectFullPath, projectRecords]) =>
-    inBatches(projectRecords).map((batch) => ({ projectFullPath, batch })),
-  );
-};
 
 /** An issue the graph holds, in the terms the merge request query addresses and writes it back in. */
 type IssueToAsk = {
@@ -385,7 +347,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         this.logger.info(`Skipping project ${projectGID} because it does not exist`);
         continue;
       }
-      for (const issueBatch of inBatches(issues)) {
+      for (const issueBatch of inBatches(issues, ISSUE_BATCH)) {
         batches.push({ projectGID, projectFullPath: project.fullPath, issueBatch });
       }
     }
@@ -593,7 +555,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
    */
   async #mergeRequestsByProject(issues: Iterable<IssueToAsk>): Promise<Map<string, AnsweredIssue>> {
     const answers = await Promise.all(
-      batchedByProject(issues, (issue) => issue.fullPath).map(async ({ projectFullPath, batch }) => {
+      batchedByProject(issues, (issue) => issue.fullPath, ISSUE_BATCH).map(async ({ projectFullPath, batch }) => {
         const response = await this.client.fetchGql<IssueToMRsResponse>(issueToMRsQuery, {
           fullPath: projectFullPath,
           iids: batch.map((issueInfo) => issueInfo.iid),
@@ -693,20 +655,22 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
    */
   async #linksByProject(issues: IssueRecord[]): Promise<Map<string, LinkedIssue[]>> {
     const answers = await Promise.all(
-      batchedByProject(issues, (issue) => issue.projectFullPath).map(async ({ projectFullPath, batch }) => {
-        const response = await this.client.fetchGql<LinkedWorkItemsResponse>(linkedWorkItemsQuery, {
-          projectFullPath,
-          iids: batch.map((issue) => issue.iid),
-        } satisfies LinkedWorkItemsQuery);
-        const project = this.reachable(response.project);
-        if (!project) {
-          this.logger.info(
-            `Skipping the links of ${batch.length} issues: project ${loggableRef(projectFullPath)} answered with no project`,
-          );
-          return [];
-        }
-        return project.issues?.nodes ?? [];
-      }),
+      batchedByProject(issues, (issue) => issue.projectFullPath, ISSUE_BATCH).map(
+        async ({ projectFullPath, batch }) => {
+          const response = await this.client.fetchGql<LinkedWorkItemsResponse>(linkedWorkItemsQuery, {
+            projectFullPath,
+            iids: batch.map((issue) => issue.iid),
+          } satisfies LinkedWorkItemsQuery);
+          const project = this.reachable(response.project);
+          if (!project) {
+            this.logger.info(
+              `Skipping the links of ${batch.length} issues: project ${loggableRef(projectFullPath)} answered with no project`,
+            );
+            return [];
+          }
+          return project.issues?.nodes ?? [];
+        },
+      ),
     );
 
     const found = new Map<string, LinkedIssue[]>();

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
+import { batchedByProject, ISSUE_BATCH } from '../batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { loggableRef } from '../logger';
 import { oncePerKey } from '../once_per_key';
@@ -11,10 +12,15 @@ import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import {
   type GitLabIssues,
   type Issue,
+  type IssueComments,
+  type IssueCommentsQuery,
+  type IssueCommentsResponse,
   type IssueNote,
+  type IssueNotesQuery,
   type IssueNotesResponse,
   issueAssignedQuery,
   issueAuthoredQuery,
+  issueCommentsQuery,
   issueNotesQuery,
   type Project,
 } from './issue_fetch';
@@ -97,6 +103,16 @@ const projectOf = (project: ProjectInfo): Project => ({
 /** One issue with the types it was reached by merged, which is what reaches the buckets. */
 type UniqueIssue = Issue & { issueTypes: ('Authored' | 'Assigned')[] };
 
+/**
+ * An issue in the terms the comments batch addresses it by: the project that answers for it, the
+ * iid it is named by there, and the id the answer is written back under.
+ */
+interface IssueInProject {
+  id: string;
+  iid: string;
+  projectFullPath: string;
+}
+
 /** What both buckets carry. The aggregate is a parameter so each bucket counts the notes once. */
 const sharedFields = (issue: UniqueIssue, aggregate: z.infer<typeof issueAggregateStatisticsSchema>) => ({
   issueTypes: issue.issueTypes,
@@ -176,7 +192,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   #allAuthoredIssues: Map<string, IssueWithType> = new Map();
   #allAssignedIssues: Map<string, IssueWithType> = new Map();
   /**
-   * One issue's project and comments, fetched once however many of the two walks reached it.
+   * One issue's project, looked up once however many of the two walks reached it.
    *
    * The copy the second role gets is the one whichever walk reached the issue first returned. Both
    * walks are built from the one query document, so the two carry the same fields of the same
@@ -185,10 +201,20 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
    */
   #issueDetails = oncePerKey<Issue>();
 
+  /**
+   * The comments come after both walks rather than beside them, because the query that asks for
+   * them is rooted at a project and the walk answers with a bare project id. Every issue has to be
+   * in hand, with its project resolved, before the first batch can be cut.
+   */
   protected async extract(): Promise<IssueWithType[]> {
     await Promise.all([this.#fetchIssues('Authored'), this.#fetchIssues('Assigned')]);
 
-    return [...this.#allAuthoredIssues.values(), ...this.#allAssignedIssues.values()];
+    const reached = [...this.#allAuthoredIssues.values(), ...this.#allAssignedIssues.values()];
+    const comments = await this.#commentsByProject(reached);
+
+    // An issue the batch did not answer for publishes no comments, which is what an issue in a
+    // project the token cannot read published before this as well.
+    return reached.map((issue) => ({ ...issue, notes: { nodes: comments.get(issue.id) ?? [] } }));
   }
 
   async #fetchIssues(type: 'Authored' | 'Assigned') {
@@ -238,19 +264,79 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
       this.logger.warning(`No project found for ID ${loggableRef(issue.projectId)}; redacting the issue`);
     }
 
-    const notes = await this.#fetchIssueNotes(issue);
-
-    return { ...issue, project: project && projectOf(project), notes: { nodes: notes } };
+    return { ...issue, project: project && projectOf(project) };
   }
 
-  async #fetchIssueNotes(issue: Issue): Promise<IssueNote[]> {
-    this.logger.info(`Fetching notes for issue ${issue.id}`);
+  /**
+   * The comments of every issue the walks reached, a project's at a time, and a walk on for the
+   * issue whose first page promised more.
+   *
+   * An issue whose project would not resolve is not asked about at all. It has no path to ask down,
+   * and nothing to ask for either: a project the token cannot read holds no comments it can read.
+   *
+   * Two ways an issue the batch did ask about comes back with nothing, counted once each. A project
+   * the token cannot read answers with no project at all, which is one refusal however many issues
+   * rode on the request. A project that answers without an issue it was asked about — one deleted
+   * since the walk that named it — is one refusal for that issue, because a batch is the only place
+   * the two can differ and an issue silently published at no comments is what this count exists to
+   * report.
+   */
+  async #commentsByProject(issues: IssueWithType[]): Promise<Map<string, IssueNote[]>> {
+    const asked = new Map<string, IssueInProject>();
+    for (const issue of issues) {
+      const projectFullPath = issue.project?.fullPath;
+      if (projectFullPath !== undefined) {
+        asked.set(issue.id, { id: issue.id, iid: issue.iid, projectFullPath });
+      }
+    }
 
-    return this.client.drainConnection<IssueNotesResponse, IssueNote>(
-      issueNotesQuery,
-      { id: issue.id },
-      (response) => this.reachable(response.issue)?.notes,
+    const answers = await Promise.all(
+      batchedByProject(asked.values(), (issue) => issue.projectFullPath, ISSUE_BATCH).map(
+        async ({ projectFullPath, batch }) => {
+          this.logger.info(`Fetching comments for ${batch.length} issues in ${loggableRef(projectFullPath)}`);
+
+          const response = await this.client.fetchGql<IssueNotesResponse>(issueNotesQuery, {
+            fullPath: projectFullPath,
+            iids: batch.map((issue) => issue.iid),
+          } satisfies IssueNotesQuery);
+          const project = this.reachable(response.project);
+          if (!project) {
+            this.logger.info(
+              `Skipping the comments of ${batch.length} issues: project ${loggableRef(projectFullPath)} answered with no project`,
+            );
+            return [];
+          }
+          // By the iid the batch named it, which is the only key that cannot disagree: an issue is
+          // asked for by iid, so matching the answer on anything else is a second identity to trust.
+          const answered = new Map((project.issues?.nodes ?? []).map((node) => [node.iid, node]));
+
+          return Promise.all(batch.map((issue) => this.#commentsOf(issue, answered)));
+        },
+      ),
     );
+
+    return new Map(answers.flat().filter((entry): entry is [string, IssueNote[]] => entry !== undefined));
+  }
+
+  /** One issue of a batch, off the answer that batch came back with. */
+  async #commentsOf(
+    issue: IssueInProject,
+    answered: ReadonlyMap<string, IssueComments>,
+  ): Promise<[string, IssueNote[]] | undefined> {
+    const found = this.reachable(answered.get(issue.iid));
+    if (!found) {
+      return undefined;
+    }
+
+    return [
+      issue.id,
+      await this.client.completeConnection<IssueCommentsResponse, IssueNote>(
+        found.notes,
+        issueCommentsQuery,
+        { fullPath: issue.projectFullPath, iid: issue.iid } satisfies IssueCommentsQuery,
+        (response) => response.project?.issue?.notes,
+      ),
+    ];
   }
 
   #uniqueIssuesWithTypes(issues: IssueWithType[]) {

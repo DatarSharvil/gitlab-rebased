@@ -442,11 +442,31 @@ export const gitlabDouble = (
             issues: pageFrom(world.issues.filter((issue) => issue.variant === 'Assigned').map(issueNode), after),
           };
         case 'IssueNotes': {
-          const issue = held.issuesByGid.get(String(variables.id ?? ''));
-          if (nulled || !issue || isUnreachable(issue.project.fullPath)) {
-            return { issue: null };
+          if (withheld || !project) {
+            return { project: null };
           }
-          return { issue: { notes: pageFrom(noteNodes(issue.noteAuthors), after) } };
+          const asked = new Set((variables.iids as string[] | undefined) ?? []);
+          return {
+            project: {
+              issues: withinBound(
+                [...(held.issuesIn.get(project.fullPath)?.values() ?? [])]
+                  .filter((issue) => asked.has(issue.iid))
+                  .map((issue) => ({
+                    iid: issue.iid,
+                    // The first page, whatever the batch asked for: the cursor of this query
+                    // belongs to the outer connection, and the continuation carries its own.
+                    notes: pageFrom(noteNodes(issue.noteAuthors), undefined),
+                  })),
+              ),
+            },
+          };
+        }
+        case 'IssueComments': {
+          const issue = held.issuesIn.get(path ?? '')?.get(String(variables.iid ?? ''));
+          if (withheld || !issue) {
+            return { project: null };
+          }
+          return { project: { issue: { notes: pageFrom(noteNodes(issue.noteAuthors), after) } } };
         }
         // `projects(ids:)` filters an unreadable project out of the connection rather than
         // nulling it, which is a third arrival of the same disposition.

@@ -1,8 +1,8 @@
 import { gql } from 'graphql-request';
 import { z } from 'zod';
+import { ISSUE_BATCH } from '../../batching';
 import { CONNECTION_PAGE } from '../../client';
 import type { Bounded } from '../../truncation';
-import { ISSUE_BATCH } from './project_issue_epic';
 
 /**
  * Not strict: this is an incoming boundary, and `/links` returns the whole issue entity, which

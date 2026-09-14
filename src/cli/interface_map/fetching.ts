@@ -168,7 +168,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           cost: 'once per project',
           fields: ['projectName', 'projectFullPath', 'projectGroupFullPath'],
         },
-        { fetched: 'A walk over the issue\u2019s comments', cost: 'per record, paged', fields: ['commentCount', 'commentCounts'] }, // prettier-ignore
+        { fetched: 'One request for a page of the comments of a hundred of a project\u2019s issues, and a walk on for an issue whose page promised more', cost: 'batched', fields: ['commentCount', 'commentCounts'] }, // prettier-ignore
         verdict(['private'], 'project'),
       ],
       readBack: {
