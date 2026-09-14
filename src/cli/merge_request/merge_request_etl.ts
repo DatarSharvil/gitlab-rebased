@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
+import { inBatches } from '../batching';
 import type { Connection } from '../client';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { Bucketing } from '../publishability/buckets';
@@ -120,15 +121,6 @@ interface ActivityBatch {
   isPrivate: boolean;
   records: MergeRequest[];
 }
-
-/** A list cut into the requests it takes, at whatever the query asking is bounded by. */
-const inBatches = <TRecord>(records: readonly TRecord[], size: number): TRecord[][] => {
-  const batches: TRecord[][] = [];
-  for (let index = 0; index < records.length; index += size) {
-    batches.push(records.slice(index, index + size));
-  }
-  return batches;
-};
 
 export class MergeRequestETLProcessor extends ETLProcessor<
   { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },

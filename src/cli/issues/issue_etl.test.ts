@@ -7,10 +7,10 @@ import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { ApiRequestError, requestLabel } from '../request_failure';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
-import { onePage, withinBound } from '../testing/connections';
+import { onePage, PAGE_SIZE, withinBound } from '../testing/connections';
 import { liveDependencies, permissiveDependencies } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
-import { WORLD } from '../testing/world';
+import { WORLD, type World } from '../testing/world';
 import {
   IssueETLProcessor,
   type IssueWithType,
@@ -18,7 +18,14 @@ import {
   privateIssueSchema,
   publicIssueSchema,
 } from './issue_etl';
-import { type Issue, issueAuthoredQuery, issueNotesQuery, type Project } from './issue_fetch';
+import {
+  type Issue,
+  type IssueNotesResponse,
+  issueAuthoredQuery,
+  issueCommentsQuery,
+  issueNotesQuery,
+  type Project,
+} from './issue_fetch';
 
 class TestableIssueETLProcessor extends IssueETLProcessor {
   runTransform(issues: IssueWithType[]) {
@@ -348,10 +355,18 @@ describe('IssueETLProcessor.transform', () => {
     expect(issueNotesQuery).toMatch(/\binternal\b/);
   });
 
-  // A field the document selects but no interface declares is unreadable, so nothing
-  // else in the build can notice it.
-  it('asks for nothing else about a note', () => {
-    expect(issueNotesQuery.replace(/\s+/g, ' ')).toContain('nodes { internal author { username } }');
+  // A field the document selects but no interface declares is unreadable, so nothing else in the
+  // build can notice it. Both documents, off the one fragment: a field added to the batch and not
+  // to the continuation is a walk whose later pages come back short.
+  it.each([
+    ['the batch', issueNotesQuery],
+    ['the continuation that walks one issue\u2019s comments on', issueCommentsQuery],
+  ])('asks for nothing else about a note, on %s', (_document, query) => {
+    const document = query.replace(/\s+/g, ' ');
+
+    expect(document).toContain('fragment CommentedBy on Note { internal author { username } }');
+    // And that the fragment is the whole of the selection, so a field added beside it is caught too.
+    expect(document).toContain('nodes { ...CommentedBy }');
   });
 
   it('redacts an issue whose project cannot be resolved instead of dropping it', async () => {
@@ -410,8 +425,8 @@ describe('IssueETLProcessor.validate', () => {
 
 /**
  * The issue list is user-scoped, so it answers for issues in projects the token cannot then read
- * — 652 issues across 19 projects, on one measured account. Two roots are nullable on that path:
- * the notes lookup by issue id, and the project batch that decides publishability.
+ * — 652 issues across 19 projects, on one measured account. The project batch that decides
+ * publishability is the root that answers with nothing on that path.
  */
 describe('when an issue is in a project the token cannot read', () => {
   const anIssueNode = () => ({
@@ -429,9 +444,6 @@ describe('when an issue is in a project the token cannot read', () => {
 
   /** A project private to this token, answered the way GitLab answers for one over each protocol. */
   const refusing: GitLabTransport['gql'] = <T>(query: string): Promise<T> => {
-    if (query === issueNotesQuery) {
-      return Promise.resolve({ issue: null } as T);
-    }
     if (query === projectDetailsGidQuery) {
       return Promise.resolve({ projects: { nodes: [] } } as T);
     }
@@ -439,17 +451,18 @@ describe('when an issue is in a project the token cannot read', () => {
   };
 
   const processAgainst = async (gql: GitLabTransport['gql']) => {
-    const dependencies = permissiveDependencies(
-      {},
-      { gql, rest: () => Promise.reject(new ApiRequestError('404 Not Found', { status: 404 })) },
-    );
+    const { transport, documents } = askedFor({
+      gql,
+      rest: () => Promise.reject(new ApiRequestError('404 Not Found', { status: 404 })),
+    });
+    const dependencies = permissiveDependencies({}, transport);
     const warnings: string[] = [];
     vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
       warnings.push(message);
     });
 
     const published = await new IssueETLProcessor(dependencies).process(undefined);
-    return { published, warnings };
+    return { published, warnings, documents };
   };
 
   /**
@@ -466,15 +479,120 @@ describe('when an issue is in a project the token cannot read', () => {
     expect(collectStrings(published.privateIssues)).not.toContain('closed-group/internal-project');
   });
 
-  it('collects no notes for it, and finishes the run', async () => {
-    const { warnings } = await processAgainst(refusing);
+  /**
+   * Not asked for and refused, but never asked for at all: the comments query is rooted at the
+   * project the lookup could not read, so there is no path to ask down — and nothing readable at
+   * the end of one, because a project a token cannot read holds no comments it can read either.
+   */
+  it('asks nothing about its comments, and finishes the run', async () => {
+    const { published, documents, warnings } = await processAgainst(refusing);
 
+    expect(documents.filter((document) => document === issueNotesQuery)).toEqual([]);
+    expect(published.privateIssues[0].commentCount).toBe(0);
     // One issue, reached as both authored and assigned, and looked up once for each of that.
     // Filtered rather than counted: the redaction of each issue warns on its own account.
     const report = warnings.filter((warning) => warning.startsWith('Could not read'));
     expect(report).toHaveLength(1);
     expect(report[0]).toContain('1 not found');
-    expect(report[0]).toContain('1 answered with no project or group');
+  });
+});
+
+/**
+ * 47 issues over 20 projects, on the reference run. The query is rooted at a project and takes a
+ * list of iids, so the run asks 20 times rather than 47 — and only an issue whose comments
+ * overflowed the page riding on that answer is asked again on its own.
+ */
+describe('the comments of the issues a run reached', () => {
+  /** Both of the world's landmark issues in the one project, so a batch has two to carry. */
+  const inOneProject = (commentersByIid: Record<string, string[]> = {}): World => ({
+    ...WORLD,
+    issues: WORLD.issues.map((issue) => ({
+      ...issue,
+      project: WORLD.openProject,
+      noteAuthors: commentersByIid[issue.iid] ?? [],
+    })),
+  });
+
+  const manyCommenters = (count: number): string[] => Array.from({ length: count }, (_, index) => `commenter-${index}`);
+
+  const gather = async (world: World, over: (double: GitLabTransport) => GitLabTransport = (double) => double) => {
+    const { transport, documents } = askedFor(over(gitlabDouble({}, world)));
+    const asked: Record<string, unknown>[] = [];
+
+    const published = await new IssueETLProcessor(
+      permissiveDependencies(
+        { instanceUrl: world.instanceUrl, username: world.username, year: world.year },
+        {
+          gql: <T>(document: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> => {
+            if (document === issueNotesQuery) {
+              asked.push(variables);
+            }
+            return transport.gql<T>(document, variables, signal);
+          },
+          rest: transport.rest,
+        },
+      ),
+    ).process(undefined);
+
+    return {
+      asked,
+      documents,
+      commentCounts: Object.fromEntries(published.publicIssues.map((issue) => [issue.iid, issue.commentCount])),
+    };
+  };
+
+  it('asks one project about both of its issues by iid, rather than the API about each by id', async () => {
+    const { asked } = await gather(inOneProject());
+
+    expect(asked).toEqual([{ fullPath: 'open-group/open-project', iids: ['5', '6'] }]);
+  });
+
+  it('counts the comments each of them carries', async () => {
+    const { commentCounts } = await gather(inOneProject({ '5': ['a-commenter'], '6': manyCommenters(4) }));
+
+    expect(commentCounts).toEqual({ '5': 1, '6': 4 });
+  });
+
+  /**
+   * The page a batch carries has no cursor of its own — one document has one `$after` and this one
+   * carries a hundred issues' connections — so an issue over it is asked again on its own. Without
+   * that, a comment count comes back short with nothing said.
+   */
+  it('walks on for the issue whose comments overflowed the page the batch carried, and no other', async () => {
+    const { commentCounts, documents } = await gather(inOneProject({ '5': manyCommenters(PAGE_SIZE + 3) }));
+
+    expect(commentCounts).toEqual({ '5': PAGE_SIZE + 3, '6': 0 });
+    expect(documents.filter((document) => document === issueCommentsQuery)).toHaveLength(1);
+  });
+
+  /**
+   * The failure a batch is the only place for: a project that answers, without one of the issues it
+   * was asked about. That issue publishes no comments rather than the comments of whichever record
+   * the answer did carry.
+   */
+  it('leaves an issue the project answered without at no comments, rather than another issue\u2019s', async () => {
+    const forgetting =
+      (iid: string) =>
+      (double: GitLabTransport): GitLabTransport => ({
+        gql: async <T>(document: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> => {
+          const answer = await double.gql<T>(document, variables, signal);
+          if (document !== issueNotesQuery) {
+            return answer;
+          }
+          const { project } = answer as IssueNotesResponse;
+          return {
+            project: { issues: { ...project?.issues, nodes: (project?.issues?.nodes ?? []).filter((node) => node.iid !== iid) } }, // prettier-ignore
+          } as T;
+        },
+        rest: double.rest,
+      });
+
+    const { commentCounts } = await gather(
+      inOneProject({ '5': ['a-commenter'], '6': ['another-commenter'] }),
+      forgetting('6'),
+    );
+
+    expect(commentCounts).toEqual({ '5': 1, '6': 0 });
   });
 });
 
@@ -504,7 +622,7 @@ describe('an issue reached as both author and assignee', () => {
     return { published, documents };
   };
 
-  it('has its comments walked once', async () => {
+  it('has its comments asked for once', async () => {
     const { documents } = await gather();
 
     expect(documents.filter((document) => document === issueNotesQuery)).toHaveLength(1);

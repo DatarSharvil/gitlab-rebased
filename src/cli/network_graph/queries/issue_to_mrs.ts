@@ -1,7 +1,7 @@
 import { gql } from 'graphql-request';
+import { ISSUE_BATCH } from '../../batching';
 import { CONNECTION_PAGE, type Connection } from '../../client';
 import type { Bounded } from '../../truncation';
-import { ISSUE_BATCH } from './project_issue_epic';
 
 /**
  * One merge request an issue names, shared between the batch below and the continuation that walks
