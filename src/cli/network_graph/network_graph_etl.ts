@@ -22,12 +22,15 @@ import {
   type EpicHierarchyQuery,
   type EpicHierarchyResponse,
   type EpicIssueFields,
+  type EpicIssuesResponse,
   query as epicHierarchyQuery,
+  epicIssuesQuery,
 } from './queries/epic_hierarchy';
 import type { IssueToMRsResponse } from './queries/issue_to_mrs';
 import { type IssueToMRsQuery, query as issueToMRsQuery } from './queries/issue_to_mrs';
 import { linkedIssuesResponseSchema, linkedIssuesUrl } from './queries/linked_issues';
 import {
+  ISSUE_BATCH,
   type ProjectIssueEpicProject,
   type ProjectIssueEpicQuery,
   type ProjectIssueEpicResponse,
@@ -54,6 +57,9 @@ export interface MRRelatedIssues {
 type RelatedIssuesInfo = {
   mrsWithRelatedIssues: MRRelatedIssues[];
 };
+
+/** The largest page the REST API serves, which is five times the one it serves unasked. */
+const RELATED_ISSUES_PER_PAGE = 100;
 
 type IssueWithEpic = IssueRecord & {
   epicGroupFullPath: string;
@@ -191,8 +197,18 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         // Project ID arrives as "gid://gitlab/Project/123".
         const [projectGid, projectNumber] = handleProjectGid(mr.projectId);
 
-        const url = `${this.config.instanceUrl}/api/v4/projects/${projectNumber}/merge_requests/${mr.iid}/related_issues`;
+        // The largest page this API gives, rather than the twenty it gives by default. Bounded
+        // rather than walked: the most related issues one merge request carried in the recording
+        // the world is calibrated from is five, and a walk over a route this run cannot prove
+        // paginates would re-read the same page rather than end.
+        const url = `${this.config.instanceUrl}/api/v4/projects/${projectNumber}/merge_requests/${mr.iid}/related_issues?per_page=${RELATED_ISSUES_PER_PAGE}`; // prettier-ignore
         const issues = (await this.client.fetchRestIfReachable<GitLabRelatedIssuesAPIResponse>(url)) ?? [];
+        // A REST route says how far it got in a header the transport does not keep, so a full page
+        // is the only evidence there is. It reports a merge request with exactly a page of them as
+        // truncated, which says one page too many rather than one record too few.
+        if (issues.length >= RELATED_ISSUES_PER_PAGE) {
+          this.client.truncated.record('relatedIssues');
+        }
         const mrResult = {
           mr: mr,
           mrType,
@@ -288,8 +304,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const projects: ProjectIssueEpicProject[] = [];
     let issueCount = 0;
 
-    // Batched so a project with many related issues does not ask for them all at once.
-    const issueBatchSize = 100;
+    // Batched so a project with many related issues does not ask for them all at once, and never
+    // for more than the connection answering can hold.
+    const issueBatchSize = ISSUE_BATCH;
     const chunk = (arr: GitLabRelatedIssue[], size: number) => {
       const chunks = [];
       for (let i = 0; i < arr.length; i += size) {
@@ -375,7 +392,13 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           parentId: allEpics[allEpics.indexOf(epicNode) + 1]?.id,
           epicType: ['NA'],
         });
-        for (const issue of epicNode.issues.nodes) {
+        const issues = await this.client.completeConnection<EpicIssuesResponse, EpicIssueFields>(
+          epicNode.issues,
+          epicIssuesQuery,
+          { groupPath: epicNode.group.fullPath, epicIid: epicNode.iid } satisfies EpicHierarchyQuery,
+          (response) => response.group?.epic?.issues,
+        );
+        for (const issue of issues) {
           epicIssuesMap.set(issue.id, {
             ...issue,
             epicId: epicNode.id,

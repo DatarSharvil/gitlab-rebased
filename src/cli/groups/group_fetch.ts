@@ -4,7 +4,7 @@ import type { Connection } from '../client';
 export const userGroupsQuery = gql`
   query getUserGroups($username: String!, $after: String) {
     user(username: $username) {
-      groupMemberships(after: $after) {
+      groupMemberships(first: 100, after: $after) {
         pageInfo {
           hasNextPage
           endCursor

@@ -1,4 +1,5 @@
 import { gql } from 'graphql-request';
+import type { Bounded } from '../../truncation';
 
 interface IssueToMRsResponse {
   project: {
@@ -7,32 +8,26 @@ interface IssueToMRsResponse {
       title: string;
       webUrl: string;
       confidential: boolean;
-      relatedMergeRequests: {
-        nodes: Array<{
+      relatedMergeRequests: Bounded<{
+        id: string;
+        title: string;
+        webUrl: string;
+        author: {
+          username: string;
+        };
+        reviewers: Bounded<{ username: string }>;
+        project: {
           id: string;
-          title: string;
-          webUrl: string;
-          author: {
-            username: string;
-          };
-          reviewers: {
-            nodes: Array<{
-              username: string;
-            }>;
-          };
-          project: {
+          name: string;
+          fullPath: string;
+          visibility: 'public' | 'private';
+          group?: {
             id: string;
-            name: string;
             fullPath: string;
             visibility: 'public' | 'private';
-            group?: {
-              id: string;
-              fullPath: string;
-              visibility: 'public' | 'private';
-            };
           };
-        }>;
-      };
+        };
+      }>;
     } | null;
   } | null;
 }
@@ -50,7 +45,10 @@ export const query = gql`
         title
         webUrl
         confidential
-        relatedMergeRequests {
+        relatedMergeRequests(first: 100) {
+          pageInfo {
+            hasNextPage
+          }
           nodes {
             id
             title
@@ -58,7 +56,10 @@ export const query = gql`
             author {
               username
             }
-            reviewers {
+            reviewers(first: 100) {
+              pageInfo {
+                hasNextPage
+              }
               nodes {
                 username
               }

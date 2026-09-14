@@ -276,6 +276,66 @@ describe('drainConnection', () => {
 });
 
 /**
+ * A connection carried on a record's own query, which is the shape one document cannot walk: ten
+ * records in a batch have ten cursors and the document has one. So the first page rides along, and
+ * what is asserted here is that only a record which overflowed pays for anything more.
+ */
+describe('completeConnection', () => {
+  const neverAsked = clientWith(<T>(): Promise<T> => Promise.reject(new Error('no request expected')));
+
+  it('answers with the page it was given, and makes no request, when that page was the whole of it', async () => {
+    const nodes = await neverAsked.completeConnection<NumberedResponse, Numbered>(
+      page([1, 2], false),
+      'query {}',
+      {},
+      (r) => r.things,
+    );
+
+    expect(nodes.map((node) => node.id)).toEqual([1, 2]);
+  });
+
+  it('walks on from the cursor that page ended at, rather than fetching it again', async () => {
+    const seen: unknown[] = [];
+    const client = clientWith(<T>(_query: string, variables: Record<string, unknown>): Promise<T> => {
+      seen.push(variables.after);
+      return Promise.resolve({ things: page([3], false) } as T);
+    });
+
+    const nodes = await client.completeConnection<NumberedResponse, Numbered>(
+      page([1, 2], true, 'after-two'),
+      'query {}',
+      {},
+      (r) => r.things,
+    );
+
+    expect(nodes.map((node) => node.id)).toEqual([1, 2, 3]);
+    expect(seen).toEqual(['after-two']);
+  });
+
+  // The page numbers a refusal reports are the connection's, not the continuation's: the walk is
+  // resuming something that already has a page one, and a message that said otherwise would send
+  // somebody looking at the wrong request.
+  it('counts the page it was given as page one when it refuses', async () => {
+    const client = clientWith(<T>(): Promise<T> => Promise.resolve({ things: null } as T));
+
+    await expect(
+      client.completeConnection<{ things: Connection<Numbered> | null }, Numbered>(
+        page([1], true, 'after-one'),
+        'query {}',
+        {},
+        (r) => r.things,
+      ),
+    ).rejects.toThrow(/vanished on page 2/);
+  });
+
+  it('refuses a page that promises more and gives no cursor to follow', async () => {
+    await expect(
+      neverAsked.completeConnection<NumberedResponse, Numbered>(page([1], true, null), 'query {}', {}, (r) => r.things),
+    ).rejects.toThrow(/cannot advance/);
+  });
+});
+
+/**
  * Three connections of one merge request are three requests when each is walked on its own and one
  * when they are walked together, so what is asserted here is the request count as much as the
  * nodes: a leg that is done, and a leg the caller never asked for, both stop costing anything.

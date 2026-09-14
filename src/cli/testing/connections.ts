@@ -1,4 +1,5 @@
-import type { Connection } from '../client';
+import { CONNECTION_PAGE, type Connection } from '../client';
+import type { Bounded } from '../truncation';
 
 /**
  * The whole connection in one request: every node, and nothing the walk would ask for after it.
@@ -17,8 +18,23 @@ export const pagesOf = <TNode>(pages: TNode[][]): Connection<TNode>[] =>
     pageInfo: { hasNextPage: index < pages.length - 1, endCursor: `cursor-${index}` },
   }));
 
+/**
+ * A connection the run bounds rather than walks, answered inside its bound — which is what the
+ * double answers with everywhere, because nothing in the world it holds is over a page.
+ */
+export const withinBound = <TNode>(nodes: TNode[]): Bounded<TNode> => ({
+  nodes,
+  pageInfo: { hasNextPage: false },
+});
+
+/** And what a bound that turned out to be wrong comes back as: a page, and word of more. */
+export const overBound = <TNode>(nodes: TNode[]): Bounded<TNode> => ({
+  nodes,
+  pageInfo: { hasNextPage: true },
+});
+
 /** What every connection the CLI walks asks for, and what GitLab gives the one that asks nothing. */
-export const PAGE_SIZE = 100;
+export const PAGE_SIZE = CONNECTION_PAGE;
 
 /**
  * One page of a collection, cut where the cursor the walk was last given says to. The same

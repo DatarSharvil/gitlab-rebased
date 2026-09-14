@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
-import { onePage } from '../testing/connections';
+import { onePage, withinBound } from '../testing/connections';
 import { permissiveDependencies } from '../testing/etl_harness';
 import {
   EpicETLProcessor,
@@ -41,10 +41,10 @@ const anEpic = (overrides: Partial<Epic> = {}): Epic => ({
   title: 'An ordinary epic title',
   webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/1',
   confidential: false,
-  participants: { nodes: [] },
-  labels: { nodes: [] },
+  participants: withinBound([]),
+  labels: withinBound([]),
   notes: { nodes: [] },
-  ancestors: { nodes: [] },
+  ancestors: withinBound([]),
   group: { id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' },
   ...overrides,
 });
@@ -151,15 +151,13 @@ describe('EpicETLProcessor.transform', () => {
 
   it('keeps ancestor epic titles and URLs out of published output', async () => {
     const withAncestors = anEpic({
-      ancestors: {
-        nodes: [
-          {
-            id: 'gid://gitlab/Epic/9',
-            title: 'An ancestor epic title',
-            webUrl: 'https://gitlab.example.com/groups/closed-group/-/epics/9',
-          },
-        ],
-      },
+      ancestors: withinBound([
+        {
+          id: 'gid://gitlab/Epic/9',
+          title: 'An ancestor epic title',
+          webUrl: 'https://gitlab.example.com/groups/closed-group/-/epics/9',
+        },
+      ]),
     });
 
     const { publicEpics } = await transform([withAncestors]);
@@ -236,18 +234,16 @@ describe('EpicETLProcessor.transform', () => {
       anEpic({
         confidential: true,
         closedAt: '2026-03-03T00:00:00Z',
-        participants: { nodes: [{ username: 'a-participant' }] },
-        labels: { nodes: [{ title: 'a-label' }] },
+        participants: withinBound([{ username: 'a-participant' }]),
+        labels: withinBound([{ title: 'a-label' }]),
         notes: { nodes: [{ internal: false, author: { username: 'a-commenter' } }] },
-        ancestors: {
-          nodes: [
-            {
-              id: 'gid://gitlab/Epic/9',
-              title: 'An ancestor epic title',
-              webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/9',
-            },
-          ],
-        },
+        ancestors: withinBound([
+          {
+            id: 'gid://gitlab/Epic/9',
+            title: 'An ancestor epic title',
+            webUrl: 'https://gitlab.example.com/groups/open-group/-/epics/9',
+          },
+        ]),
       }),
     ]);
 

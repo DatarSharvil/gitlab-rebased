@@ -4,6 +4,7 @@ import {
   getMergeRequestStatistics,
   mergeRequestAggregateStatisticsSchema,
 } from '~/cli/merge_request/merge_request_statistics';
+import { withinBound } from '~/cli/testing/connections';
 import {
   mean,
   median,
@@ -112,7 +113,7 @@ describe('the CLI and the browser, over the same records', () => {
     diffStats: [],
     project: { id: 'gid://gitlab/Project/1', name: 'a project', visibility: 'public', fullPath: 'group/project' },
     author: { username: 'someone' },
-    reviewers: { nodes: [] },
+    reviewers: withinBound([]),
   });
 
   /**

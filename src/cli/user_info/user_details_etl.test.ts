@@ -1,15 +1,27 @@
-import { describe, expect, it, vi } from 'vitest';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { collectStrings } from '../testing/collect_strings';
-import { type ETLDependencies, permissiveDependencies } from '../testing/etl_harness';
+import { onePage, PAGE_SIZE } from '../testing/connections';
+import { type ETLDependencies, liveDependencies, permissiveDependencies } from '../testing/etl_harness';
+import { gitlabDouble } from '../testing/gitlab_double';
+import { WORLD, type WorldProject } from '../testing/world';
 import { UserDetailsETLProcessor, userDetailsOutputSchema } from './user_details_etl';
-import type { UserDetailsResponse } from './user_details_fetch';
+import type { StarredProject, UserDetailsResponse } from './user_details_fetch';
 
 type UserNode = UserDetailsResponse['users']['nodes'][number];
-type StarredProject = UserNode['starredProjects']['nodes'][number];
 
 class TestableUserDetailsETLProcessor extends UserDetailsETLProcessor {
   runTransform(nodes: UserNode[]) {
-    return this.transform({ usernames: new Set(nodes.map((node) => node.username)), details: { users: { nodes } } });
+    return this.transform({
+      usernames: new Set(nodes.map((node) => node.username)),
+      collaborators: nodes.map((node) => ({ ...node, starred: node.starredProjects.nodes })),
+    });
+  }
+
+  runExtract() {
+    return this.extract();
   }
 }
 
@@ -18,7 +30,7 @@ const aUser = (overrides: Partial<UserNode> = {}): UserNode => ({
   bio: null,
   avatarUrl: '/uploads/-/system/user/avatar/2731/avatar.png',
   createdAt: '2020-06-02T11:04:00Z',
-  starredProjects: { nodes: [] },
+  starredProjects: onePage([]),
   groupCount: 3,
   jobTitle: null,
   organization: null,
@@ -40,7 +52,7 @@ const processorFor = (nodes: UserNode[], dependencies: ETLDependencies = permiss
 
 /** The starred projects the transform kept for one user who stars exactly the given ones. */
 const starredProjectsOf = async (nodes: StarredProject[], dependencies?: ETLDependencies) => {
-  const { users } = await processorFor([aUser({ starredProjects: { nodes } })], dependencies);
+  const { users } = await processorFor([aUser({ starredProjects: onePage(nodes) })], dependencies);
   return users[0].starredProjects;
 };
 
@@ -160,12 +172,93 @@ describe('a collaborator’s starred projects', () => {
     expect(await starredProjectsOf([aStarredProject(overrides)])).toEqual([]);
   });
 
+  /**
+   * The connection this change is mostly about. A profile query answers for ten collaborators at
+   * once, so it carries ten star connections and one cursor, and the run cannot walk any of them
+   * from there — the first page rides along, and a collaborator who overflowed it is walked on its
+   * own afterwards. Somebody starring more than a hundred projects is ordinary; before this, every
+   * star past the hundredth was missing from the report with nothing said.
+   */
+  describe('one who stars more than a page holds', () => {
+    const STARS = PAGE_SIZE + 50;
+    const cleaning: string[] = [];
+
+    afterEach(async () => {
+      await Promise.all(cleaning.splice(0).map((path) => rm(path, { recursive: true, force: true })));
+    });
+
+    /** The world, with one collaborator and a project apiece for it to star. */
+    const starring = (count: number) => {
+      const starred: WorldProject[] = Array.from({ length: count }, (_, index) => ({
+        ...WORLD.openProject,
+        id: 4000 + index,
+        gid: `gid://gitlab/Project/${4000 + index}`,
+        fullPath: `open-group/starred-${index}`,
+        name: `Starred ${index}`,
+      }));
+
+      return { ...WORLD, projects: [...WORLD.projects, ...starred], collaborators: [{ username: 'ada-okoro', starred }] }; // prettier-ignore
+    };
+
+    /**
+     * The processor over that world, reading the one published file it needs off a real directory:
+     * `extract` seeds its usernames from what the run has already written, so there is no way in
+     * that does not go through the disk.
+     */
+    const extractOver = async (count: number) => {
+      const outputPath = await mkdtemp(join(tmpdir(), 'rebased-stars-'));
+      cleaning.push(outputPath);
+
+      const mergeRequests = {
+        publicMergeRequests: [
+          { authorUsername: 'ada-okoro', reviewerUsernames: [], commitCounts: [], commentCounts: [] },
+        ],
+      };
+      await Promise.all([
+        writeFile(join(outputPath, 'reviewed_merge_requests.json'), JSON.stringify(mergeRequests)),
+        writeFile(join(outputPath, 'authored_merge_requests.json'), JSON.stringify({ publicMergeRequests: [] })),
+        writeFile(join(outputPath, 'issues.json'), JSON.stringify({ publicIssues: [] })),
+        writeFile(join(outputPath, 'epics.json'), JSON.stringify({ publicEpics: [] })),
+      ]);
+
+      const dependencies = liveDependencies(gitlabDouble({}, starring(count)), {
+        outputPath,
+        instanceUrl: WORLD.instanceUrl,
+        username: WORLD.username,
+      });
+      const asked = vi.spyOn(dependencies.client, 'fetchGql');
+
+      return { collaborators: (await new TestableUserDetailsETLProcessor(dependencies).runExtract()).collaborators, asked }; // prettier-ignore
+    };
+
+    it('walks on for the pages the profile query could not carry', async () => {
+      const { collaborators } = await extractOver(STARS);
+
+      expect(collaborators[0].starred).toHaveLength(STARS);
+    });
+
+    it('spends one request on the profiles and one on each page past the first', async () => {
+      const { asked } = await extractOver(STARS);
+
+      expect(asked).toHaveBeenCalledTimes(2);
+    });
+
+    // Which is the trade: the walk exists for the account that needs it and is never paid for by
+    // the account that does not.
+    it('spends nothing more where the first page was the whole of it', async () => {
+      const { collaborators, asked } = await extractOver(PAGE_SIZE);
+
+      expect(collaborators[0].starred).toHaveLength(PAGE_SIZE);
+      expect(asked).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('names nothing of a star it dropped', async () => {
     const { users } = await processorFor([
       aUser({
-        starredProjects: {
-          nodes: [aStarredProject({ name: 'Acquisition Q4', fullPath: 'closed-group/acquisition', visibility: 'private' })], // prettier-ignore
-        },
+        starredProjects: onePage([
+          aStarredProject({ name: 'Acquisition Q4', fullPath: 'closed-group/acquisition', visibility: 'private' }),
+        ]),
       }),
     ]);
 

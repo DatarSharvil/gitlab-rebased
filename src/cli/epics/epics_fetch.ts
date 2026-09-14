@@ -1,5 +1,6 @@
 import { gql } from 'graphql-request';
 import type { Connection } from '../client';
+import type { Bounded } from '../truncation';
 
 /**
  * `Group.epics` rather than `workItems(types: [EPIC])`: a granular token has every work item
@@ -63,7 +64,10 @@ export const epicDetailsQuery = gql`
         author {
           username
         }
-        labels {
+        labels(first: 100) {
+          pageInfo {
+            hasNextPage
+          }
           nodes {
             title
           }
@@ -72,12 +76,18 @@ export const epicDetailsQuery = gql`
         title
         webUrl
         confidential
-        participants {
+        participants(first: 100) {
+          pageInfo {
+            hasNextPage
+          }
           nodes {
             username
           }
         }
-        ancestors {
+        ancestors(first: 100) {
+          pageInfo {
+            hasNextPage
+          }
           nodes {
             id
             webUrl
@@ -171,22 +181,12 @@ export interface Epic {
   title: string;
   webUrl: string;
   confidential: boolean;
-  participants: {
-    nodes: {
-      username: string;
-    }[];
-  };
-  labels?: {
-    nodes: {
-      title: string;
-    }[];
-  };
+  participants: Bounded<{ username: string }>;
+  labels?: Bounded<{ title: string }>;
   notes?: {
     nodes: EpicNote[];
   };
-  ancestors: {
-    nodes: EpicAncestor[];
-  };
+  ancestors: Bounded<EpicAncestor>;
   group: {
     id: string;
     fullPath: string;

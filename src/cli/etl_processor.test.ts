@@ -11,6 +11,7 @@ import { GroupInfoClient } from './groups/group_info_client';
 import { errorChain, Logger } from './logger';
 import { ProjectInfoClient } from './projects/project_info_client';
 import { ApiRequestError } from './request_failure';
+import { overBound, withinBound } from './testing/connections';
 import { withoutRetryBackoff } from './testing/etl_harness';
 
 class SilentLogger extends Logger {
@@ -21,6 +22,21 @@ class SilentLogger extends Logger {
   override debug(): void {}
   override safe(): void {}
   override pastel(): void {}
+}
+
+class CapturingLogger extends Logger {
+  readonly warnings: string[] = [];
+
+  override info(): void {}
+  override success(): void {}
+  override error(): void {}
+  override debug(): void {}
+  override safe(): void {}
+  override pastel(): void {}
+
+  override warning(message: string): void {
+    this.warnings.push(message);
+  }
 }
 
 const recordsSchema = z.object({ records: z.array(z.object({ id: z.string() })) });
@@ -187,6 +203,69 @@ describe('the processor a request is charged to', () => {
   });
 });
 
+/**
+ * The other half of the bound. Stating a bound in a query is only half a fix: the half that makes
+ * it a fix rather than a silent truncation is the run saying when the bound turned out to be
+ * wrong. Nothing else can say it — the records past the page were never in the answer, so no reader
+ * downstream has anything to miss.
+ */
+describe('a processor whose bounded connection came back over its bound', () => {
+  /** One request, whose answer the test supplies, and nothing done with what comes back. */
+  class OneRequestProcessor extends ETLProcessor<unknown, Record<string, never>> {
+    protected getProcessorName(): string {
+      return 'one_request';
+    }
+
+    protected getSchema(): z.ZodObject {
+      return z.object({});
+    }
+
+    protected extract(): Promise<unknown> {
+      return this.client.fetchGql('query {}', {});
+    }
+
+    protected async transform(): Promise<Record<string, never>> {
+      return {};
+    }
+  }
+
+  const runOver = async (answer: unknown) => {
+    const logger = new CapturingLogger();
+    const config: ETLConfig = {
+      token: 'test-token',
+      instanceUrl: 'https://gitlab.example.com',
+      username: 'test-user',
+      year: 2026,
+      outputPath: 'unused, because nothing is saved',
+    };
+    const client = new GitLabApiClient('test-token', config.instanceUrl, logger, {
+      gql: <T>(): Promise<T> => Promise.resolve(answer as T),
+      rest: () => Promise.reject(new Error('no REST call expected')),
+    });
+
+    await new OneRequestProcessor({
+      client,
+      logger,
+      config,
+      saveToDisk: false,
+      projectInfoClient: new ProjectInfoClient(client, logger, config),
+      groupInfoClient: new GroupInfoClient(client, logger, config),
+    }).process(undefined);
+
+    return logger.warnings;
+  };
+
+  it('warns, naming the field and how many records lost part of it', async () => {
+    const warnings = await runOver({ labels: overBound([]) });
+
+    expect(warnings.join('\n')).toContain('1 labels');
+  });
+
+  it('says nothing when every bound held', async () => {
+    expect(await runOver({ labels: withinBound([]) })).toEqual([]);
+  });
+});
+
 const injection = '<img src=x onerror=alert(1)>';
 
 // The schema refuses an opener, so it passes only if the strip ran before validate(). Move the
@@ -216,21 +295,6 @@ class LabelProcessor extends ETLProcessor<string[], z.infer<typeof labelsSchema>
 
   protected async transform(texts: string[]): Promise<z.infer<typeof labelsSchema>> {
     return { labels: texts.map((text) => ({ text })) };
-  }
-}
-
-class CapturingLogger extends Logger {
-  readonly warnings: string[] = [];
-
-  override info(): void {}
-  override success(): void {}
-  override error(): void {}
-  override debug(): void {}
-  override safe(): void {}
-  override pastel(): void {}
-
-  override warning(message: string): void {
-    this.warnings.push(message);
   }
 }
 

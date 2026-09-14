@@ -13,6 +13,7 @@ import type { mergeRequestsSchema, publicMergeRequestSchema } from '../merge_req
 import type { MergeRequest } from '../merge_request/merge_request_fetch';
 import { getMergeRequestStatistics } from '../merge_request/merge_request_statistics';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
+import { withinBound } from '../testing/connections';
 import type { userDetailsOutputSchema } from '../user_info/user_details_etl';
 import type { userInfoSchema } from '../user_info/user_etl';
 import {
@@ -145,7 +146,7 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
       group: { id: project.group.gid, fullPath: project.group.fullPath, visibility: 'public' },
     },
     author: { username: author },
-    reviewers: { nodes: reviewers.map((username) => ({ username })) },
+    reviewers: withinBound(reviewers.map((username) => ({ username }))),
     notes: {
       nodes: times(faker.number.int({ min: 0, max: 18 }), () => ({
         internal: faker.datatype.boolean({ probability: 0.02 }),

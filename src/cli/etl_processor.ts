@@ -10,6 +10,7 @@ import type { ProjectInfoClient } from './projects/project_info_client';
 import { type Bucketing, type Buckets, bucket, type Redaction } from './publishability/buckets';
 import { classify, type RecordFacts, type RecordKind, type Verdict } from './publishability/privacy';
 import { stripMarkupOpeners } from './publishability/strip_markup';
+import { describeTruncated } from './truncation';
 import { describeUnreachable } from './unreachable';
 
 export interface ETLProcessorOptions {
@@ -52,7 +53,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     try {
       const validatedData = this.validate(this.#strip(await this.transform(await this.extract(incomingData))));
       await this.load(validatedData);
-      this.#reportUnreachable();
+      this.#reportLosses();
       return validatedData;
     } catch (error) {
       throw new Error(`Failed to process ${this.getProcessorName()}`, { cause: error });
@@ -60,14 +61,21 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
   }
 
   /**
-   * The job log, because nothing else can carry it: `run_capabilities.json` is five flat booleans
-   * written by the first processor, before any of this happens, and a partial that says nothing is
-   * a crash that has learned to look like a success.
+   * Everything this step asked for and did not get, in the job log, because nothing else can carry
+   * it: `run_capabilities.json` is five flat booleans written by the first processor, before any of
+   * this happens, and a partial that says nothing is a crash that has learned to look like a
+   * success. Two ways of not getting it — refused outright, and answered a page short.
    */
-  #reportUnreachable(): void {
-    const message = describeUnreachable(this.client.unreachable.drain());
-    if (message !== undefined) {
-      this.logger.warning(message);
+  #reportLosses(): void {
+    const messages = [
+      describeUnreachable(this.client.unreachable.drain()),
+      describeTruncated(this.client.truncated.drain()),
+    ];
+
+    for (const message of messages) {
+      if (message !== undefined) {
+        this.logger.warning(message);
+      }
     }
   }
 
