@@ -214,7 +214,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         },
         { fetched: 'The types the issue file already published', cost: 'free', fields: ['issueType'] },
         {
-          fetched: 'A REST call for the issue\u2019s links, made for every issue in the graph',
+          fetched: 'A hundred of one project\u2019s issues at a time, or a REST call per issue for a token that connection is nulled for', // prettier-ignore
           cost: 'per record',
           fields: ['linkedIssueIds'],
         },
@@ -239,7 +239,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           fields: ['isDirectlyRelatedToUser'],
         },
         {
-          fetched: 'A REST call for the merge request\u2019s related issues, made for every one of them',
+          fetched: 'A REST call for the merge request\u2019s related issues, made for every one of them, plus the issues that reached it the other way', // prettier-ignore
           cost: 'per record',
           fields: ['issueIds'],
         },

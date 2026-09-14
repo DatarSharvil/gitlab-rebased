@@ -35,14 +35,15 @@ export class GitLabETL {
 
     // First, and on its own: the queries below are built from what it finds, and on an instance
     // without the enterprise fields GraphQL rejects the whole issues query rather than the field.
-    const capabilities = await new CapabilityETLProcessor({
+    const capabilityProcessor = new CapabilityETLProcessor({
       client: this.client,
       logger: new Logger('[Capabilities]'),
       config: this.config,
       saveToDisk: true,
       projectInfoClient,
       groupInfoClient,
-    }).process(undefined);
+    });
+    const capabilities = await capabilityProcessor.process(undefined);
 
     const processors = [
       new UserETLProcessor({
@@ -101,6 +102,9 @@ export class GitLabETL {
         projectInfoClient,
         groupInfoClient,
         capabilities,
+        // Not one of the published capabilities: it decides which request the graph's links come
+        // back on, and both of them come back with every link.
+        batchedIssueLinks: capabilityProcessor.batchedIssueLinks,
       }),
       new UserDetailsETLProcessor({
         client: this.client,

@@ -46,6 +46,20 @@ export const issueBlockingProbe = gql`
   }
 `;
 
+export const issueLinkedWorkItemsProbe = gql`
+  query ProbeIssueLinkedWorkItems($username: String!) {
+    issues(authorUsername: $username, first: 0) {
+      nodes {
+        linkedWorkItems {
+          nodes {
+            linkType
+          }
+        }
+      }
+    }
+  }
+`;
+
 export const groupEpicProbe = gql`
   query ProbeGroupEpic {
     group(fullPath: "") {

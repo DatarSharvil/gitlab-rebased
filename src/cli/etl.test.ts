@@ -146,15 +146,28 @@ describe('a run that cannot read the projects it is not a member of', () => {
   /**
    * Each of the five REST routes the CLI sends, refused on its own. A run that survives all of
    * them together could still be surviving by never reaching four of them.
+   *
+   * Which is why the link list carries the token class it is reached on: a legacy token asks a
+   * whole project's issues at once and never sends the route at all, so refusing it under one
+   * would be a case that passes by never arriving.
    */
   it.each([
-    ['/projects/:project', 'the project lookup every classification reaches'],
-    ['/groups/:group', 'the group lookup'],
-    ['/projects/:project/pipelines/:pipeline/jobs', 'the pipeline job list'],
-    ['/projects/:project/issues/:issue/links', 'the issue link list'],
-    ['/projects/:project/merge_requests/:mergeRequest/related_issues', 'a merge request\u2019s related issues'],
-  ])('finishes when %s is refused: %s', async (route) => {
-    const { files, outputPath } = await run({ refusedRoutes: [route] });
+    ['/projects/:project', 'the project lookup every classification reaches', {}],
+    ['/groups/:group', 'the group lookup', {}],
+    ['/projects/:project/pipelines/:pipeline/jobs', 'the pipeline job list', {}],
+    ['/projects/:project/issues/:issue/links', 'the link list a fine-grained token is left with', { granularToken: true }], // prettier-ignore
+    ['/projects/:project/merge_requests/:mergeRequest/related_issues', 'a merge request\u2019s related issues', {}],
+  ] satisfies [string, string, DoubleOptions][])('finishes when %s is refused: %s', async (route, _what, options) => {
+    const { files, outputPath } = await run({ ...options, refusedRoutes: [route] });
+
+    expect(files).toHaveLength(PUBLISHED_FILES.length);
+    await expect(gateFailures(outputPath)).resolves.toEqual([]);
+  });
+
+  // Every decision the token's class turns, taken the other way at once. Three queries change and
+  // the site is built from what it publishes just the same.
+  it('finishes on a fine-grained token', async () => {
+    const { files, outputPath } = await run({ ...NOTHING_FOREIGN_IS_READABLE, granularToken: true });
 
     expect(files).toHaveLength(PUBLISHED_FILES.length);
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
@@ -176,6 +189,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
     'projectIssueEpic',
     'EpicHierarchy',
     'IssueToMRs',
+    'IssueLinkedWorkItems',
   ])('finishes when %s answers with no project or group', async (operation) => {
     const { files, outputPath } = await run({ nullRoots: [operation] });
 
