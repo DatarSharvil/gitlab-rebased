@@ -136,9 +136,10 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
   }
 
   protected async transform(data: UserDetailsData): Promise<z.infer<typeof userDetailsOutputSchema>> {
-    const users: z.infer<typeof userDetailsOutputSchema>['users'] = [];
-
-    await Promise.all(
+    // In the order the profiles came back, rather than the order each one's stars happened to
+    // finish classifying. A file ordered by how long a collaborator took to settle reshuffles
+    // whenever anything above it changes, which buries every later change to it in its own diff.
+    const users = await Promise.all(
       data.details.users.nodes.map(async (user) => {
         const starredProjects = await Promise.all(
           user.starredProjects.nodes.map(async (project) => {
@@ -163,7 +164,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
           }),
         );
 
-        users.push({
+        return {
           username: user.username,
           bio: user.bio,
           avatarUrl: instanceAvatarUrl(user.avatarUrl, this.config.instanceUrl),
@@ -172,7 +173,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
           jobTitle: user.jobTitle,
           organization: user.organization,
           starredProjects: starredProjects.filter((p): p is z.infer<typeof starredProjectSchema> => p !== null),
-        });
+        };
       }),
     );
 
