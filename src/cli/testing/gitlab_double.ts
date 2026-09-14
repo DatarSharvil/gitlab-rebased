@@ -1,5 +1,6 @@
 import { analyzeDocument } from 'graphql-request';
 import { CONNECTION_PAGE, type GitLabTransport } from '../client';
+import { MERGE_REQUEST_BATCH } from '../merge_request/merge_request_fetch';
 import { ApiRequestError, requestLabel } from '../request_failure';
 import { boundedTo, pageFrom, withinBound } from './connections';
 import type { World, WorldEpic, WorldGroup, WorldIssue, WorldMergeRequest, WorldProject } from './world';
@@ -287,6 +288,20 @@ export const gitlabDouble = (
   const noteNodes = (authors: readonly string[]) =>
     authors.map((username) => ({ internal: false, author: { username, name: username } }));
 
+  /* The other two connections of a merge request's activity, in the shape the batch and the
+     continuation that walks one of them on both select. */
+
+  const commitNodes = (mergeRequest: WorldMergeRequest) =>
+    mergeRequest.commitAuthors.map((username) => ({ author: { username } }));
+
+  const pipelineNodes = (mergeRequest: WorldMergeRequest) =>
+    mergeRequest.pipelines.map(({ duration, status, totalJobs, failedJobsCount }) => ({
+      duration,
+      status,
+      totalJobs,
+      failedJobsCount,
+    }));
+
   /**
    * The links one issue answers with, in the shape the REST route hands them back. Both routes are
    * served from this: the graph reads one or the other depending on what the run's token can
@@ -430,40 +445,43 @@ export const gitlabDouble = (
           return { user: { reviewRequestedMergeRequests: ofVariant('Reviewed') } };
         case 'AssignedMergeRequests':
           return { user: { assignedMergeRequests: ofVariant('Assigned') } };
-        // Three connections off one root, each with its own cursor and its own `@include`. A leg
-        // the query did not select is left off the answer rather than nulled, which is what the
-        // directive does and what tells a narrower selection from an empty one.
+        // Three connections per record, a batch of records at a time, and the first page of each:
+        // the batch carries no cursor, so `after` is nothing here and the continuations below are
+        // where a record that overflowed a page is asked again. A connection the query did not
+        // select is left off the answer rather than nulled, which is what the `@include` directive
+        // does and what tells a narrower selection from an empty one.
         case 'GetMRActivity': {
-          const found = mergeRequest();
-          if (withheld || !found) {
+          if (withheld || !project) {
             return { project: null };
           }
+          const asked = new Set((variables.iids as string[] | undefined) ?? []);
           return {
             project: {
-              mergeRequest: {
-                ...(variables.withNotes === true && {
-                  notes: pageFrom(noteNodes(found.noteAuthors), variables.notesAfter),
-                }),
-                ...(variables.withCommits === true && {
-                  commits: pageFrom(
-                    found.commitAuthors.map((username) => ({ author: { username } })),
-                    variables.commitsAfter,
-                  ),
-                }),
-                ...(variables.withPipelines === true && {
-                  pipelines: pageFrom(
-                    found.pipelines.map(({ duration, status, totalJobs, failedJobsCount }) => ({
-                      duration,
-                      status,
-                      totalJobs,
-                      failedJobsCount,
-                    })),
-                    variables.pipelinesAfter,
-                  ),
-                }),
-              },
+              mergeRequests: boundedTo(
+                MERGE_REQUEST_BATCH,
+                [...(held.mergeRequestsIn.get(project.fullPath)?.values() ?? [])]
+                  .filter((candidate) => asked.has(candidate.iid))
+                  .map((candidate) => ({
+                    iid: candidate.iid,
+                    ...(variables.withNotes === true && { notes: pageFrom(noteNodes(candidate.noteAuthors), undefined) }), // prettier-ignore
+                    ...(variables.withCommits === true && { commits: pageFrom(commitNodes(candidate), undefined) }),
+                    ...(variables.withPipelines === true && { pipelines: pageFrom(pipelineNodes(candidate), undefined) }), // prettier-ignore
+                  })),
+              ),
             },
           };
+        }
+        case 'MRComments': {
+          const found = mergeRequest();
+          return withheld || !found ? { project: null } : { project: { mergeRequest: { notes: pageFrom(noteNodes(found.noteAuthors), after) } } }; // prettier-ignore
+        }
+        case 'MRCommits': {
+          const found = mergeRequest();
+          return withheld || !found ? { project: null } : { project: { mergeRequest: { commits: pageFrom(commitNodes(found), after) } } }; // prettier-ignore
+        }
+        case 'MRPipelines': {
+          const found = mergeRequest();
+          return withheld || !found ? { project: null } : { project: { mergeRequest: { pipelines: pageFrom(pipelineNodes(found), after) } } }; // prettier-ignore
         }
         case 'GetMRDetails': {
           if (withheld || !project) {
