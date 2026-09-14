@@ -69,6 +69,15 @@ describe('the projects a calibrated world holds', () => {
     expect(starred.size).toBeGreaterThan(worked.size * 10);
   });
 
+  // The recording counted what the collaborators starred and never what the subject did. Named
+  // rather than closed: a figure drawn from the overlap of the two lists is empty over this world
+  // however it is measured.
+  it('gives the subject no stars of their own', () => {
+    const subject = CALIBRATED_WORLD.collaborators.find(({ username }) => username === CALIBRATED_WORLD.username);
+
+    expect(subject?.starred ?? []).toEqual([]);
+  });
+
   // 186 merge requests over 10 projects, measured. Concentrated on purpose: it says the saving is
   // not in the merge requests' own project lookups, which are hits after the first ten.
   it('concentrates the merge requests in the few projects the subject works in', () => {

@@ -14,6 +14,10 @@ reads the file back off disk for a field no page reads. An em dash there is a fi
 and every one of those is listed at the bottom. “Buckets” is an em dash for a collection that is
 published in neither, which is a file with no private half to withhold.
 
+An island serialises what it is handed whether it draws it or not, so a `handed whole` row names
+every island the page passed the file to rather than every island that shows the field. Exact
+about what reaches the HTML, an upper bound on “Rendered by”.
+
 **Requests are counted per file, not per field.** The census counts what each processor spent, and
 a processor writes one file — so the count on a section is what the whole of that file cost the
 reference run, shared by every field in it. The cost column is the per-field half of the answer:
@@ -273,7 +277,9 @@ Where a field arrives by more than one route, the class is the dearest of them.
 
 What each chart costs to fill: every request the files it is handed part of cost the reference
 run. It is an upper bound rather than a saving — the column sums to more than the run made,
-because islands share files, and cutting one saves only what no other island reads.
+because islands share files, and cutting one saves only what no other island reads. Even a file
+no other island reads saves less than its count: the processors share a project and group cache,
+so a lookup the cut one paid for is made by whichever processor next needs it.
 
 | Island | Page | Taken by | Reads | Fields | API requests |
 | --- | --- | --- | --- | --- | --- |
