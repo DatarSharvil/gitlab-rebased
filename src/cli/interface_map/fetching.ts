@@ -203,8 +203,8 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     issues: {
       sources: [
         {
-          fetched: 'A query for a page of issue ids of one project, or the issue file the run already wrote, or the walk over one epic\u2019s issues', // prettier-ignore
-          cost: 'per record',
+          fetched: 'A query for a page of issue ids of one project, or the query for the merge requests those issues name, or the issue file the run already wrote, or the walk over one epic\u2019s issues', // prettier-ignore
+          cost: 'batched',
           fields: ['id', 'epicId', 'projectGid', 'confidential', 'title', 'webUrl', 'projectFullPath'],
         },
         {
@@ -224,8 +224,8 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     mergeRequests: {
       sources: [
         {
-          fetched: 'The merge request files the run already wrote, or a query off an issue for one the reader did not touch', // prettier-ignore
-          cost: 'per record',
+          fetched: 'The merge request files the run already wrote, or one request for the merge requests a page of one project\u2019s issues name, and a walk on for an issue that named more than a page of them', // prettier-ignore
+          cost: 'batched',
           fields: ['id', 'projectGid', 'projectVisibility', 'title', 'webUrl', 'projectFullPath'],
         },
         {

@@ -160,7 +160,7 @@ export const gitlabDouble = (
 
   const held = indexed(world);
 
-  /* The shapes the queries select a group and a project in. Four of them, and no more, because a
+  /* The shapes the queries select a group and a project in. Five of them, and no more, because a
      double that answered with a field nothing asked for is one a processor could read it from. */
 
   const groupRef = (group: WorldGroup) => ({
@@ -177,6 +177,14 @@ export const gitlabDouble = (
     fullPath: project.fullPath,
     visibility: project.visibility,
     group: groupRef(project.group),
+  });
+
+  /** The narrowest of them: what the graph reads off a merge request an issue names. */
+  const projectVerdict = (project: WorldProject) => ({
+    id: project.gid,
+    fullPath: project.fullPath,
+    visibility: project.visibility,
+    group: { fullPath: project.group.fullPath },
   });
 
   const projectRecord = (project: WorldProject) => ({
@@ -316,6 +324,22 @@ export const gitlabDouble = (
       .map((gid) => held.issuesByGid.get(gid))
       .filter((linked): linked is WorldIssue => linked !== undefined)
       .map((linked, index) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) }));
+
+  /**
+   * The merge requests one issue names, in the shape the fragment both the batch and its
+   * continuation select them with — served from here for the same reason the links are: a walk
+   * whose later pages came back in a different shape is one no test could tell from a short one.
+   */
+  const relatedMergeRequestNodes = (issue: WorldIssue) =>
+    issue.relatedMergeRequests
+      .map((gid) => held.mergeRequestsByGid.get(gid))
+      .filter((found): found is WorldMergeRequest => found !== undefined)
+      .map((found) => ({
+        id: found.gid,
+        title: found.title,
+        webUrl: `${world.instanceUrl}/${found.project.fullPath}/-/merge_requests/${found.iid}`,
+        project: projectVerdict(found.project),
+      }));
 
   const gql = <T>(document: string, variables: Record<string, unknown>): Promise<T> => {
     const name = operationOf(document);
@@ -575,33 +599,35 @@ export const gitlabDouble = (
           return withheld || !found ? { group: null } : { group: { epic: { issues: pageFrom(epicIssueNodes(found), after) } } }; // prettier-ignore
         }
         case 'IssueToMRs': {
+          if (withheld || !project) {
+            return { project: null };
+          }
+          const asked = new Set((variables.iids as string[] | undefined) ?? []);
+          return {
+            project: {
+              issues: withinBound(
+                [...(held.issuesIn.get(project.fullPath)?.values() ?? [])]
+                  .filter((issue) => asked.has(issue.iid))
+                  .map((issue) => ({
+                    id: issue.gid,
+                    iid: issue.iid,
+                    title: issue.title,
+                    webUrl: `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
+                    confidential: issue.confidential,
+                    // The first page, whatever the batch asked for: the cursor of this query
+                    // belongs to the outer connection, and the continuation carries its own.
+                    relatedMergeRequests: pageFrom(relatedMergeRequestNodes(issue), undefined),
+                  })),
+              ),
+            },
+          };
+        }
+        case 'IssueRelatedMergeRequests': {
           const issue = held.issuesIn.get(path ?? '')?.get(String(variables.iid ?? ''));
           if (withheld || !issue) {
             return { project: null };
           }
-          return {
-            project: {
-              issue: {
-                id: issue.gid,
-                title: issue.title,
-                webUrl: `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
-                confidential: issue.confidential,
-                relatedMergeRequests: withinBound(
-                  issue.relatedMergeRequests
-                    .map((gid) => held.mergeRequestsByGid.get(gid))
-                    .filter((found): found is WorldMergeRequest => found !== undefined)
-                    .map((found) => ({
-                      id: found.gid,
-                      title: found.title,
-                      webUrl: `${world.instanceUrl}/${found.project.fullPath}/-/merge_requests/${found.iid}`,
-                      author: { username: found.author },
-                      reviewers: withinBound(found.reviewers.map((username) => ({ username }))),
-                      project: projectRef(found.project),
-                    })),
-                ),
-              },
-            },
-          };
+          return { project: { issue: { relatedMergeRequests: pageFrom(relatedMergeRequestNodes(issue), after) } } };
         }
         case 'Users':
           return {
