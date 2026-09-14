@@ -93,6 +93,14 @@ export class GroupInfoClient {
     return newInfo;
   }
 
+  /**
+   * The whole of a group lookup, and REST for `ip_restriction_ranges` alone: GraphQL spells it
+   * nowhere, on `Group` or on any other type, introspected against `gitlab.com/api/graphql` on
+   * 2026-09-14. The rest of what `groupDetailsSchema` reads is carried there as well, and still
+   * comes off this answer — the route has no field selection, so splitting them across two
+   * transports would buy a second request and nothing else. A granular token reaches this route
+   * the same way it reaches `Group`: both declare `read_group`, and neither anything narrower.
+   */
   async fetchGroupDetails(input: string, type: 'fullPath' | 'gid'): Promise<GroupDetails | undefined> {
     const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleGroupGid(input)[1];
     // Only a refusal answers `undefined`; everything else rethrows. A `catch` around this call
