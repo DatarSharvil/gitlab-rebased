@@ -389,30 +389,10 @@ export const gitlabDouble = (
           return { user: { reviewRequestedMergeRequests: ofVariant('Reviewed') } };
         case 'AssignedMergeRequests':
           return { user: { assignedMergeRequests: ofVariant('Assigned') } };
-        case 'GetMRNotes': {
-          const found = mergeRequest();
-          if (withheld || !found) {
-            return { project: null };
-          }
-          return { project: { mergeRequest: { notes: pageFrom(noteNodes(found.noteAuthors), after) } } };
-        }
-        case 'GetMRCommits': {
-          const found = mergeRequest();
-          if (withheld || !found) {
-            return { project: null };
-          }
-          return {
-            project: {
-              mergeRequest: {
-                commits: pageFrom(
-                  found.commitAuthors.map((username) => ({ author: { username } })),
-                  after,
-                ),
-              },
-            },
-          };
-        }
-        case 'GetMRPipelines': {
+        // Three connections off one root, each with its own cursor and its own `@include`. A leg
+        // the query did not select is left off the answer rather than nulled, which is what the
+        // directive does and what tells a narrower selection from an empty one.
+        case 'GetMRActivity': {
           const found = mergeRequest();
           if (withheld || !found) {
             return { project: null };
@@ -420,15 +400,26 @@ export const gitlabDouble = (
           return {
             project: {
               mergeRequest: {
-                pipelines: pageFrom(
-                  found.pipelines.map(({ id, duration, coverage }) => ({
-                    id,
-                    duration,
-                    coverage,
-                    project: { fullPath: found.project.fullPath },
-                  })),
-                  after,
-                ),
+                ...(variables.withNotes === true && {
+                  notes: pageFrom(noteNodes(found.noteAuthors), variables.notesAfter),
+                }),
+                ...(variables.withCommits === true && {
+                  commits: pageFrom(
+                    found.commitAuthors.map((username) => ({ author: { username } })),
+                    variables.commitsAfter,
+                  ),
+                }),
+                ...(variables.withPipelines === true && {
+                  pipelines: pageFrom(
+                    found.pipelines.map(({ id, duration, coverage }) => ({
+                      id,
+                      duration,
+                      coverage,
+                      project: { fullPath: found.project.fullPath },
+                    })),
+                    variables.pipelinesAfter,
+                  ),
+                }),
               },
             },
           };

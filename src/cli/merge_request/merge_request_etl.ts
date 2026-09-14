@@ -14,20 +14,15 @@ import type {
   FetchedMRPipeline,
   GitLabMRs,
   MergeRequest,
-  MergeRequestCommitsResponse,
-  MergeRequestNotesResponse,
-  MergeRequestPipelinesResponse,
-  MRCommit,
+  MergeRequestActivityResponse,
   MRJob,
-  MRNote,
   MRPipeline,
 } from './merge_request_fetch';
 import {
   additionalMRInfoQuery,
   JOBS_PER_PAGE,
-  mergeRequestCommitsQuery,
-  mergeRequestNotesQuery,
-  mergeRequestPipelinesQuery,
+  MERGE_REQUEST_ACTIVITY,
+  mergeRequestActivityQuery,
   mergeRequestsQuery,
   pipelineJobsSchema,
   pipelineJobsUrl,
@@ -176,43 +171,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     return mrsByProject;
   }
 
-  async #fetchMRNotes(projectPath: string, iid: string): Promise<MRNote[]> {
-    this.logger.safe(`Fetching notes for MR ${projectPath}!${iid}`);
-
-    return this.client.drainConnection<MergeRequestNotesResponse, MRNote>(
-      mergeRequestNotesQuery,
-      { fullPath: projectPath, iid },
-      (response) => this.reachable(response.project?.mergeRequest)?.notes,
-    );
-  }
-
-  async #fetchMRCommits(projectPath: string, iid: string): Promise<MRCommit[]> {
-    this.logger.safe(`Fetching commits for MR ${projectPath}!${iid}`);
-
-    return this.client.drainConnection<MergeRequestCommitsResponse, MRCommit>(
-      mergeRequestCommitsQuery,
-      { fullPath: projectPath, iid },
-      (response) => this.reachable(response.project?.mergeRequest)?.commits,
-    );
-  }
-
-  async #fetchMRPipelines(projectPath: string, iid: string): Promise<MRPipeline[]> {
-    this.logger.safe(`Fetching pipelines for MR ${projectPath}!${iid}`);
-
-    const pipelines = this.client.walkConnection<MergeRequestPipelinesResponse, FetchedMRPipeline>(
-      mergeRequestPipelinesQuery,
-      { fullPath: projectPath, iid },
-      (response) => this.reachable(response.project?.mergeRequest)?.pipelines,
-    );
-
-    const pending: Promise<MRPipeline>[] = [];
-    for await (const pipeline of pipelines) {
-      pending.push(this.#withJobs(pipeline));
-    }
-
-    return Promise.all(pending);
-  }
-
   /** A short page is the only thing that ends the walk; everything else throws. */
   static readonly MAX_JOB_PAGES = 100;
 
@@ -276,7 +234,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     this.logger.info(`Found ${mergeRequests.length} ${this.#variant.mrType} MRs`);
 
     const additionalInfo = await this.#fetchAdditionalInfo(mergeRequests);
-    await this.#attachDetails(mergeRequests);
+    await this.#attachActivity(mergeRequests);
     this.#reportRefusedJobs();
 
     return { mergeRequests, additionalInfo };
@@ -353,24 +311,37 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   }
 
   /**
-   * The three connections a merge request's statistics are folded from, fetched for the records
-   * that publish them. The verdict comes first because it is what says which those are: a redacted
-   * merge request carries its pipeline totals and nothing else these walks fill, so the comments
-   * and the commits are two requests spent on fields it is about to leave off.
+   * The three connections a merge request's statistics are folded from, walked together by
+   * `mergeRequestActivityQuery`, which is where what that selects and why is written down. The
+   * verdict is reached first because it is what the selection narrows on.
+   *
+   * The merged query is all or nothing. A part of it that fails takes the other two with it and
+   * fails the run, as any one of the three did on its own — a merge request published with the
+   * comments of the connection that answered and none of the one that did not is a figure drawn to
+   * a number nobody measured.
    */
-  async #attachDetails(mergeRequests: MergeRequest[]): Promise<void> {
+  async #attachActivity(mergeRequests: MergeRequest[]): Promise<void> {
     await Promise.all(
       mergeRequests.map(async (mr) => {
         const { isPrivate } = await this.verdict(MERGE_REQUEST, verdictFacts(mr));
-        const [notes, commits, pipelines] = await Promise.all([
-          isPrivate ? [] : this.#fetchMRNotes(mr.project.fullPath, mr.iid),
-          isPrivate ? [] : this.#fetchMRCommits(mr.project.fullPath, mr.iid),
-          this.#fetchMRPipelines(mr.project.fullPath, mr.iid),
-        ]);
+        this.logger.safe(`Fetching comments, commits and pipelines for MR ${mr.project.fullPath}!${mr.iid}`);
+
+        const { notes, commits, pipelines } = await this.client.drainConnections(
+          mergeRequestActivityQuery,
+          {
+            fullPath: mr.project.fullPath,
+            iid: mr.iid,
+            withNotes: !isPrivate,
+            withCommits: !isPrivate,
+            withPipelines: true,
+          },
+          (response: MergeRequestActivityResponse) => this.reachable(response.project?.mergeRequest),
+          MERGE_REQUEST_ACTIVITY,
+        );
 
         mr.notes = { nodes: notes };
         mr.commits = { nodes: commits };
-        mr.pipelines = { nodes: pipelines };
+        mr.pipelines = { nodes: await Promise.all(pipelines.map((pipeline) => this.#withJobs(pipeline))) };
       }),
     );
   }

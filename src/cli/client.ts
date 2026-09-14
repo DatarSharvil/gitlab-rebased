@@ -20,6 +20,51 @@ const connectionShape = z.object({
   }),
 });
 
+/**
+ * Every way a walk ends other than the server reporting `hasNextPage: false`, in the one vocabulary
+ * both walks below use. Each takes the `subject` it refused over, because a walk of several
+ * connections has to say which one, and a walk of one still has to name what it was walking.
+ */
+const noEndInSight = (): Error =>
+  new Error(
+    `Connection walk exceeded ${GitLabApiClient.MAX_PAGES} pages without the server reporting hasNextPage: false`,
+  );
+
+const vanished = (subject: string, page: number): Error =>
+  new Error(`${subject} vanished on page ${page}, after page ${page - 1} reported hasNextPage: true`);
+
+const cannotAdvance = (subject: string, page: number): Error =>
+  new Error(`${subject} reported hasNextPage on page ${page} with no endCursor, so the walk cannot advance`);
+
+/** Where a page says the next one is, refusing a page that cannot say. */
+const pageInfoOf = <TNode>(subject: string, connection: Connection<TNode>): Connection<TNode>['pageInfo'] => {
+  const shape = connectionShape.safeParse(connection);
+  if (!shape.success) {
+    throw new Error(`${subject} is not walkable: it must have nodes and pageInfo { hasNextPage, endCursor }`, {
+      cause: shape.error,
+    });
+  }
+  return shape.data.pageInfo;
+};
+
+/**
+ * One connection of a query that carries several, and the two variables the walk drives it by: the
+ * cursor its next page is asked for with, and the `Boolean!` its `@include(if:)` reads. Both are
+ * the names the query declares, not values — `notesAfter` and `withNotes`, never a cursor.
+ */
+export interface ConnectionLeg<TRoot, TNode> {
+  readonly cursorVariable: string;
+  readonly includeVariable: string;
+  readonly select: (root: TRoot) => Connection<TNode> | null | undefined;
+}
+
+export type ConnectionLegs<TRoot> = Record<string, ConnectionLeg<TRoot, unknown>>;
+
+/** What each leg drained to, under the name the caller gave it. */
+export type Drained<TRoot, TLegs extends ConnectionLegs<TRoot>> = {
+  [Leg in keyof TLegs]: TLegs[Leg] extends ConnectionLeg<TRoot, infer TNode> ? TNode[] : never;
+};
+
 export interface GitLabTransport {
   gql<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T>;
   rest<T>(url: string, signal: AbortSignal): Promise<T>;
@@ -223,9 +268,7 @@ export class GitLabApiClient {
 
     for (let page = 1; ; page++) {
       if (page > GitLabApiClient.MAX_PAGES) {
-        throw new Error(
-          `Connection walk exceeded ${GitLabApiClient.MAX_PAGES} pages without the server reporting hasNextPage: false`,
-        );
+        throw noEndInSight();
       }
 
       const response = await this.fetchGql<TResponse>(graphqlQuery, { ...variables, after: cursor });
@@ -234,28 +277,20 @@ export class GitLabApiClient {
         // Absent on page one is a nullable field with no data. Absent later contradicts the
         // hasNextPage that got us here.
         if (page > 1) {
-          throw new Error(`Connection vanished on page ${page}, after page ${page - 1} reported hasNextPage: true`);
+          throw vanished('The connection', page);
         }
         return;
       }
 
-      const shape = connectionShape.safeParse(connection);
-      if (!shape.success) {
-        throw new Error('Connection is not walkable: it must have nodes and pageInfo { hasNextPage, endCursor }', {
-          cause: shape.error,
-        });
-      }
+      const { hasNextPage, endCursor } = pageInfoOf('The connection', connection);
 
       yield* connection.nodes;
 
-      const { hasNextPage, endCursor } = shape.data.pageInfo;
       if (!hasNextPage) {
         return;
       }
       if (endCursor === null) {
-        throw new Error(
-          `Connection reported hasNextPage on page ${page} with no endCursor, so the walk cannot advance`,
-        );
+        throw cannotAdvance('The connection', page);
       }
       cursor = endCursor;
     }
@@ -276,6 +311,82 @@ export class GitLabApiClient {
       nodes.push(node);
     }
     return nodes;
+  }
+
+  /**
+   * Several connections of one root, walked together: one request per round, carrying the next page
+   * of every leg that has one and nothing for the legs that are done. A record whose connections
+   * all fit in a page costs one request rather than one each, which is the whole reason to merge
+   * the queries that share a root.
+   *
+   * Which legs are wanted at all is read off `variables` rather than taken as an argument of its
+   * own, because the query is where it is already stated. The walk only ever narrows that: a leg
+   * the caller passed `false` for is never asked for and drains empty, and with every leg off no
+   * request is made. A leg the caller said nothing about is asked for, which is a query GitLab
+   * refuses outright — the `@include(if:)` variables are `Boolean!`.
+   *
+   * Refuses everything `walkConnection` refuses, and names the leg it refused over. The root is
+   * read once per round, so a caller whose root is nullable counts one refusal per record rather
+   * than one per connection it would have walked.
+   */
+  async drainConnections<TResponse, TRoot, TLegs extends ConnectionLegs<TRoot>>(
+    graphqlQuery: string,
+    variables: Record<string, unknown>,
+    selectRoot: (response: TResponse) => TRoot | null | undefined,
+    legs: TLegs,
+  ): Promise<Drained<TRoot, TLegs>> {
+    const names = Object.keys(legs);
+    const drained: Record<string, unknown[]> = Object.fromEntries(names.map((name) => [name, []]));
+    const cursors = new Map<string, string>();
+    let asking = names.filter((name) => variables[legs[name].includeVariable] !== false);
+
+    for (let page = 1; asking.length > 0; page++) {
+      if (page > GitLabApiClient.MAX_PAGES) {
+        throw noEndInSight();
+      }
+
+      const response = await this.fetchGql<TResponse>(graphqlQuery, {
+        ...variables,
+        ...Object.fromEntries(
+          names.flatMap((name) => [
+            [legs[name].includeVariable, asking.includes(name)],
+            [legs[name].cursorVariable, cursors.get(name) ?? null],
+          ]),
+        ),
+      });
+      const root = selectRoot(response);
+
+      const next: string[] = [];
+      for (const name of asking) {
+        const subject = `The ${name} connection`;
+        const connection = root === null || root === undefined ? undefined : legs[name].select(root);
+        if (!connection) {
+          // Absent on page one is a nullable field with no data. Absent later contradicts the
+          // hasNextPage that got us here.
+          if (page > 1) {
+            throw vanished(subject, page);
+          }
+          continue;
+        }
+
+        const { hasNextPage, endCursor } = pageInfoOf(subject, connection);
+        drained[name].push(...connection.nodes);
+
+        if (!hasNextPage) {
+          continue;
+        }
+        if (endCursor === null) {
+          throw cannotAdvance(subject, page);
+        }
+        cursors.set(name, endCursor);
+        next.push(name);
+      }
+      asking = next;
+    }
+
+    // The nodes of a leg are whatever its own `select` answered with, which is what `Drained` reads
+    // back off each leg. One record cannot hold three node types; the keys are the same either way.
+    return drained as Drained<TRoot, TLegs>;
   }
 
   async #fetch<T>(label: string, request: (signal: AbortSignal) => Promise<T>): Promise<T> {
