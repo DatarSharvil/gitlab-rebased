@@ -3,7 +3,6 @@ import { z } from 'zod';
 export interface GroupInfoArgs {
   id: string | number;
   fullPath: string;
-  name: string;
   visibility: string;
   parentId: string | null;
   ipRestricted: boolean;
@@ -14,7 +13,6 @@ export class GroupInfo {
   #groupId: string;
   #groupIdNumber: number;
   #fullPath: string;
-  #name: string;
   #visibility: 'private' | 'internal' | 'public';
   #parentId: string | null;
   #ipRestricted: boolean;
@@ -24,7 +22,6 @@ export class GroupInfo {
     this.#groupId = groupId;
     this.#groupIdNumber = groupIdNumber;
     this.#fullPath = groupInfo.fullPath;
-    this.#name = groupInfo.name;
     this.#visibility = this.#handleVisibility(groupInfo.visibility);
     this.#parentId = this.#validateGroupId(groupInfo.parentId);
     this.#ipRestricted = groupInfo.ipRestricted;
@@ -41,10 +38,6 @@ export class GroupInfo {
 
   get fullPath(): string {
     return this.#fullPath;
-  }
-
-  get name(): string {
-    return this.#name;
   }
 
   get visibility(): 'private' | 'internal' | 'public' {
@@ -135,7 +128,6 @@ export const isGroupGid = (id: string): boolean => {
  */
 export const groupDetailsSchema = z.object({
   id: z.number(),
-  name: z.string(),
   full_path: z.string(),
   visibility: z.enum(['private', 'internal', 'public']),
   parent_id: z.number().nullable(),
@@ -151,7 +143,6 @@ export type GroupDetails = z.infer<typeof groupDetailsSchema>;
 export const toGroupInfoArgs = (groupDetails: GroupDetails): GroupInfoArgs => ({
   id: groupDetails.id,
   fullPath: groupDetails.full_path,
-  name: groupDetails.name,
   visibility: groupDetails.visibility,
   parentId: groupDetails.parent_id ? `gid://gitlab/Group/${groupDetails.parent_id}` : null,
   ipRestricted: Boolean(groupDetails.ip_restriction_ranges),

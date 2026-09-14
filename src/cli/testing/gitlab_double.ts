@@ -160,7 +160,7 @@ export const gitlabDouble = (
 
   const held = indexed(world);
 
-  /* The shapes the queries select a group and a project in. Five of them, and no more, because a
+  /* The shapes the queries select a group and a project in. Four of them, and no more, because a
      double that answered with a field nothing asked for is one a processor could read it from. */
 
   const groupRef = (group: WorldGroup) => ({
@@ -168,8 +168,6 @@ export const gitlabDouble = (
     fullPath: group.fullPath,
     visibility: group.visibility,
   });
-
-  const groupFields = (group: WorldGroup) => ({ ...groupRef(group), name: group.fullPath });
 
   const projectRef = (project: WorldProject) => ({
     id: project.gid,
@@ -194,12 +192,11 @@ export const gitlabDouble = (
     visibility: project.visibility,
     webUrl: `${world.instanceUrl}/${project.fullPath}`,
     fullPath: project.fullPath,
-    group: groupFields(project.group),
+    group: groupRef(project.group),
   });
 
   const groupDetails = (group: WorldGroup) => ({
     id: group.id,
-    name: group.fullPath,
     full_path: group.fullPath,
     visibility: group.visibility,
     parent_id: null,
@@ -286,7 +283,7 @@ export const gitlabDouble = (
     webUrl: `${world.instanceUrl}/groups/${epic.group.fullPath}/-/epics/${epic.iid}`,
     state: 'opened',
     author: { username: epic.author },
-    group: groupFields(epic.group),
+    group: groupRef(epic.group),
     // The hierarchy query carries no cursor — it holds an epic and every ancestor of it, and one
     // document has one — so this is always the first page, and the walk goes on through EpicIssues.
     issues: pageFrom(epicIssueNodes(epic), undefined),

@@ -179,11 +179,22 @@ describe('fetchGroupDetails', () => {
   });
 
   it('names the failing fields without echoing the response', async () => {
-    const { groupInfoClient, logger } = clientFor({ ...RESPONSES.free, name: { secret: 'internal-group-name' } });
+    const { groupInfoClient, logger } = clientFor({
+      ...RESPONSES.free,
+      share_with_group_lock: { secret: 'internal-group-setting' },
+    });
 
     await expect(groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath')).resolves.toBeUndefined();
-    expect(logger.errors.join('\n')).toMatch(/name/);
-    expect(logger.errors.join('\n')).not.toMatch(/internal-group-name/);
+    expect(logger.errors.join('\n')).toMatch(/share_with_group_lock/);
+    expect(logger.errors.join('\n')).not.toMatch(/internal-group-setting/);
+  });
+
+  // The other direction of that rule: a field nothing reads must not be able to redact.
+  it('reads a response that carries no name', async () => {
+    const { name: _dropped, ...withoutName } = RESPONSES.free;
+    const { groupInfoClient } = clientFor(withoutName);
+
+    await expect(groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath')).resolves.toBeDefined();
   });
 
   // A root-level failure produces one issue with an empty path, so a bare field list would log a

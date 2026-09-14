@@ -10,7 +10,6 @@ query projectDetails($fullPath: ID!) {
     group {
       id
       fullPath
-      name
       visibility
     }
   }
@@ -31,7 +30,6 @@ export type ProjectDetailsFullPathResponse = {
     group?: {
       id: string;
       fullPath: string;
-      name: string;
       visibility: string;
     };
   };
@@ -61,7 +59,6 @@ query projectDetailsGid($gid: [ID!]) {
     group {
       id
       fullPath
-      name
       visibility
       }
     }
@@ -86,7 +83,6 @@ export type ProjectDetailsGidResponse = {
       group?: {
         id: string;
         fullPath: string;
-        name: string;
         visibility: string;
       };
     }[];
