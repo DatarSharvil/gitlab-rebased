@@ -194,7 +194,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     epics: {
       sources: [
         {
-          fetched: 'A hierarchy query per issue that names an epic, or the epic file the run already wrote',
+          fetched: 'A hierarchy query per epic the walked issues name, or the epic file the run already wrote',
           cost: 'per record',
           fields: ['id', 'title', 'webUrl', 'confidential', 'parentId'],
         },

@@ -218,12 +218,12 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
 | `isDirectlyRelatedToUser` | public, private | Whether the epic is the reader’s own work | free | handed whole | `GitLabNetworkGraphFilters` |
-| `id` | public, private | A hierarchy query per issue that names an epic, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `parentId` | public, private | A hierarchy query per issue that names an epic, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `id` | public, private | A hierarchy query per epic the walked issues name, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `parentId` | public, private | A hierarchy query per epic the walked issues name, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `epicType` | public, private | The types the epic file already published | free | handed whole | `GitLabNetworkGraphFilters` |
-| `confidential` | public | A hierarchy query per issue that names an epic, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `title` | public | A hierarchy query per issue that names an epic, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `webUrl` | public | A hierarchy query per issue that names an epic, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `confidential` | public | A hierarchy query per epic the walked issues name, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `title` | public | A hierarchy query per epic the walked issues name, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `webUrl` | public | A hierarchy query per epic the walked issues name, or the epic file the run already wrote | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `isPrivate` | public, private | The publishability verdict, off a group lookup and one per ancestor | once per group | handed whole | `GitLabNetworkGraphFilters` |
 
 **`issues`**
