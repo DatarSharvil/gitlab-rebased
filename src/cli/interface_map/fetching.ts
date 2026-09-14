@@ -171,7 +171,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         { fetched: 'Whether the issue has one, off a selection on that same walk', cost: 'free', fields: ['hasBlockingIssues', 'hasEpic'] }, // prettier-ignore
         { fetched: 'Which of the two walks found the issue', cost: 'free', fields: ['issueTypes'] },
         {
-          fetched: 'A project details query, which the walk selects none of',
+          fetched: 'The same project lookup the verdict makes, which the walk selects none of',
           cost: 'once per project',
           fields: ['projectName', 'projectFullPath', 'projectGroupFullPath'],
         },

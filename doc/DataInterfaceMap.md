@@ -76,7 +76,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `authorUsername` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | read back by `user_details` | — |
 | `labels` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources` | `IssueEpicStats` |
 
-### `issues` — 102 API requests
+### `issues` — 80 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
@@ -94,14 +94,14 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `milestone` | public, private | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `issueEpicTrendSources` | `IssueEpicSpline`, `IssueEpicStats` |
 | `confidential` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `network_graph` | — |
 | `iid` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `network_graph` | — |
-| `projectGroupFullPath` | public | A project details query, which the walk selects none of | once per project | read back by `network_graph` | — |
+| `projectGroupFullPath` | public | The same project lookup the verdict makes, which the walk selects none of | once per project | read back by `network_graph` | — |
 | `epicId` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `network_graph` | — |
 | `assigneeUsernames` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `user_details` | — |
 | `id` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources` | `IssueEpicStats` |
 | `title` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources` | `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats` |
 | `webUrl` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `issueEpicTrendSources`, `itemCycleTimeSources` | `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats` |
-| `projectName` | public | A project details query, which the walk selects none of | once per project | `itemCycleTimeSources` | `IssueCycleTimeAnalytics` |
-| `projectFullPath` | public | A project details query, which the walk selects none of | once per project | `issueEpicStatSources`, `socialNetworkSources` | `GitLabSocialNetwork`, `IssueEpicStats` |
+| `projectName` | public | The same project lookup the verdict makes, which the walk selects none of | once per project | `itemCycleTimeSources` | `IssueCycleTimeAnalytics` |
+| `projectFullPath` | public | The same project lookup the verdict makes, which the walk selects none of | once per project | `issueEpicStatSources`, `socialNetworkSources` | `GitLabSocialNetwork`, `IssueEpicStats` |
 | `authorUsername` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `issueEpicTrendSources` | `IssueEpicSpline`, `IssueEpicStats` |
 | `labels` | public | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources` | `IssueEpicStats` |
 | `issueId` | private | The issues connection on the user, walked once as author and once as assignee | free | — | — |
@@ -284,27 +284,27 @@ because islands share files, and cutting one saves only what no other island rea
 | `DirectoryImpact` | code | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 11 | 1258 |
 | `GitLabCodeImpactTimeline` | code | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 20 | 1258 |
 | `GitLabNetworkGraphFilters` | impact | handed whole | `network_graph`, `run_capabilities` | 34 | 541 |
-| `GitLabRebasedStory` | index | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 28 | 1108 |
-| `ContributionHeatmap` | overview | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 12 | 1107 |
-| `ProductivityStreak` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1102 |
-| `TimePatterns` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1102 |
-| `WeekdayHeatmap` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1102 |
-| `MonthlyMomentum` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1102 |
+| `GitLabRebasedStory` | index | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 28 | 1086 |
+| `ContributionHeatmap` | overview | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 12 | 1085 |
+| `ProductivityStreak` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1080 |
+| `TimePatterns` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1080 |
+| `WeekdayHeatmap` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1080 |
+| `MonthlyMomentum` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 1080 |
 | `CollaboratorRadar` | overview | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 973 |
 | `LanguageTreemap` | overview | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 6 | 299 |
 | `ReviewSpeedGauge` | overview | `mergeSpeedSources` | `authored_merge_requests` | 2 | 294 |
-| `GitLabSocialNetwork` | social | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 23 | 1683 |
+| `GitLabSocialNetwork` | social | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 23 | 1661 |
 | `GitLabStarredProjectsNetwork` | social | handed whole | `user_details` | 8 | 576 |
 | `GitLabMRCollaborators` | social | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 34 | 1834 |
 | `GitLabMRReviewCollaborations` | social | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities` | 15 | 683 |
 | `MergeRequestStats` | stats | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 41 | 1258 |
 | `MergeRequestSpline` | stats | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 29 | 1258 |
-| `IssueEpicStats` | stats | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 33 | 135 |
-| `IssueEpicSpline` | stats | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 19 | 135 |
-| `IssueCycleTimeAnalytics` | stats | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 20 | 135 |
+| `IssueEpicStats` | stats | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 33 | 113 |
+| `IssueEpicSpline` | stats | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 19 | 113 |
+| `IssueCycleTimeAnalytics` | stats | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 20 | 113 |
 | `MergeRequestCycleTimeAnalytics` | stats | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 1253 |
 
-The reference run made 2514 API requests in all.
+The reference run made 2492 API requests in all.
 
 ## Fields nothing reads
 

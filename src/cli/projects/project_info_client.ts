@@ -13,6 +13,10 @@ import {
   type projectDetailsGidQueryVariables,
 } from './project_info_fetch';
 
+/** The three fields a caller may read of a project's group, off either of the two queries. */
+const groupOf = (group: { id: string; fullPath: string; visibility: string } | undefined) =>
+  group && { id: group.id, fullPath: group.fullPath, visibility: group.visibility };
+
 export class ProjectInfoClient {
   #fetching = singleFlight<ProjectInfo | undefined>();
 
@@ -60,6 +64,7 @@ export class ProjectInfoClient {
       description: fetchedProjectInfo.projects.nodes[0].description,
       visibility: fetchedProjectInfo.projects.nodes[0].visibility,
       groupId: fetchedProjectInfo.projects.nodes[0].group?.id ?? null,
+      group: groupOf(fetchedProjectInfo.projects.nodes[0].group),
       avatarUrl: projectDetails.avatarUrl,
       permissions: {
         merge_requests_access_level: projectDetails.permissions.merge_requests_access_level,
@@ -102,6 +107,7 @@ export class ProjectInfoClient {
       description: fetchedProjectInfo.project.description,
       visibility: fetchedProjectInfo.project.visibility,
       groupId: fetchedProjectInfo.project.group?.id ?? null,
+      group: groupOf(fetchedProjectInfo.project.group),
       avatarUrl: projectDetails.avatarUrl,
       permissions: {
         merge_requests_access_level: projectDetails.permissions.merge_requests_access_level,

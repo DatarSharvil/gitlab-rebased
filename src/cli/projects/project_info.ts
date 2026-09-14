@@ -1,6 +1,16 @@
 import { loggableRef } from '../logger';
 import type { ProjectFeatureAccessLevel } from './project_info_fetch';
 
+/** What a project or its group may be, narrowed from the string the API answers with. */
+export type Visibility = 'private' | 'internal' | 'public';
+
+/** The group a project is in, and nothing of it a caller deciding what to publish cannot use. */
+export interface ProjectGroup {
+  id: string;
+  fullPath: string;
+  visibility: Visibility;
+}
+
 type ProjectInfoArgs = {
   id: string | number;
   fullPath: string;
@@ -9,6 +19,11 @@ type ProjectInfoArgs = {
   visibility: string;
   webUrl: string;
   groupId: string | null;
+  group?: {
+    id: string;
+    fullPath: string;
+    visibility: string;
+  };
   avatarUrl: string;
   permissions: {
     merge_requests_access_level: ProjectFeatureAccessLevel;
@@ -26,9 +41,11 @@ export class ProjectInfo {
 
   #name: string;
 
-  #visibility: 'private' | 'internal' | 'public';
+  #visibility: Visibility;
 
   #groupId: string | null;
+
+  #group: ProjectGroup | undefined;
 
   #permissions: ProjectInfoArgs['permissions'];
 
@@ -40,6 +57,7 @@ export class ProjectInfo {
     this.#name = projectInfo.name;
     this.#visibility = this.#handleVisibility(projectInfo.visibility);
     this.#groupId = this.#validateGroupId(projectInfo.groupId);
+    this.#group = this.#handleGroup(projectInfo.group);
     this.#permissions = projectInfo.permissions;
   }
 
@@ -98,6 +116,14 @@ export class ProjectInfo {
   }
 
   /**
+   * The group the project is in, where it is in one — a project need not be. Its visibility is
+   * narrowed the same way the project's is, because a caller reads the two to decide one thing.
+   */
+  get group(): ProjectGroup | undefined {
+    return this.#group;
+  }
+
+  /**
    * Individual permissions for the project
    * We can use this to check if we should be exposing the specific data to the public
    */
@@ -105,7 +131,11 @@ export class ProjectInfo {
     return this.#permissions;
   }
 
-  #handleVisibility(visibility: string): 'private' | 'internal' | 'public' {
+  #handleGroup(group: ProjectInfoArgs['group']): ProjectGroup | undefined {
+    return group && { id: group.id, fullPath: group.fullPath, visibility: this.#handleVisibility(group.visibility) };
+  }
+
+  #handleVisibility(visibility: string): Visibility {
     if (visibility === 'private') {
       return 'private';
     }

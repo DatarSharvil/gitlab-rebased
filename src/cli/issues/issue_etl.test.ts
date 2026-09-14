@@ -1,11 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import { GitLabApiClient, type GitLabTransport } from '../client';
+import { EVERY_CAPABILITY } from '~/shared/capabilities';
+import type { GitLabTransport } from '../client';
+import { projectDetailsGidQuery } from '../projects/project_info_fetch';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
+import { ApiRequestError, requestLabel } from '../request_failure';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage } from '../testing/connections';
-import { permissiveDependencies } from '../testing/etl_harness';
+import { liveDependencies, permissiveDependencies } from '../testing/etl_harness';
+import { gitlabDouble } from '../testing/gitlab_double';
+import { WORLD } from '../testing/world';
 import {
   IssueETLProcessor,
   type IssueWithType,
@@ -13,7 +18,7 @@ import {
   privateIssueSchema,
   publicIssueSchema,
 } from './issue_etl';
-import { type Issue, issueNotesQuery, type Project } from './issue_fetch';
+import { type Issue, issueAuthoredQuery, issueNotesQuery, type Project } from './issue_fetch';
 
 class TestableIssueETLProcessor extends IssueETLProcessor {
   runTransform(issues: IssueWithType[]) {
@@ -419,19 +424,28 @@ describe('when an issue is in a project the token cannot read', () => {
     labels: { nodes: [] },
   });
 
+  /** A project private to this token, answered the way GitLab answers for one over each protocol. */
+  const refusing: GitLabTransport['gql'] = <T>(query: string): Promise<T> => {
+    if (query === issueNotesQuery) {
+      return Promise.resolve({ issue: null } as T);
+    }
+    if (query === projectDetailsGidQuery) {
+      return Promise.resolve({ projects: { nodes: [] } } as T);
+    }
+    return Promise.resolve({ issues: onePage([anIssueNode()]) } as T);
+  };
+
   const processAgainst = async (gql: GitLabTransport['gql']) => {
-    const dependencies = permissiveDependencies();
+    const dependencies = permissiveDependencies(
+      {},
+      { gql, rest: () => Promise.reject(new ApiRequestError('404 Not Found', { status: 404 })) },
+    );
     const warnings: string[] = [];
     vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
       warnings.push(message);
     });
 
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
-      gql,
-      rest: () => Promise.reject(new Error('no REST call expected')),
-    });
-
-    const published = await new IssueETLProcessor({ ...dependencies, client }).process(undefined);
+    const published = await new IssueETLProcessor(dependencies).process(undefined);
     return { published, warnings };
   };
 
@@ -442,15 +456,7 @@ describe('when an issue is in a project the token cannot read', () => {
    * list — the shape the code has treated as no-data since before this ticket.
    */
   it('redacts the issue rather than publishing it', async () => {
-    const { published } = await processAgainst(<T>(query: string): Promise<T> => {
-      if (query === issueNotesQuery) {
-        return Promise.resolve({ issue: null } as T);
-      }
-      if (query.includes('query ProjectDetails')) {
-        return Promise.resolve({ projects: { nodes: [] } } as T);
-      }
-      return Promise.resolve({ issues: onePage([anIssueNode()]) } as T);
-    });
+    const { published } = await processAgainst(refusing);
 
     expect(published.publicIssues).toEqual([]);
     expect(published.privateIssues).toHaveLength(1);
@@ -458,20 +464,13 @@ describe('when an issue is in a project the token cannot read', () => {
   });
 
   it('collects no notes for it, and finishes the run', async () => {
-    const { warnings } = await processAgainst(<T>(query: string): Promise<T> => {
-      if (query === issueNotesQuery) {
-        return Promise.resolve({ issue: null } as T);
-      }
-      if (query.includes('query ProjectDetails')) {
-        return Promise.resolve({ projects: { nodes: [] } } as T);
-      }
-      return Promise.resolve({ issues: onePage([anIssueNode()]) } as T);
-    });
+    const { warnings } = await processAgainst(refusing);
 
-    // One issue, reached as both authored and assigned, and its notes lookup answers for neither.
+    // One issue, reached as both authored and assigned, and looked up once for each of that.
     // Filtered rather than counted: the redaction of each issue warns on its own account.
     const report = warnings.filter((warning) => warning.startsWith('Could not read'));
     expect(report).toHaveLength(1);
+    expect(report[0]).toContain('1 not found');
     expect(report[0]).toContain('1 answered with no project or group');
   });
 });
@@ -483,22 +482,22 @@ describe('when an issue is in a project the token cannot read', () => {
  */
 describe('an issue reached as both author and assignee', () => {
   const gather = async () => {
-    const dependencies = permissiveDependencies();
+    const double = gitlabDouble({}, WORLD);
     const { transport, documents } = askedFor({
-      gql: <T>(query: string): Promise<T> => {
-        if (query === issueNotesQuery) {
-          return Promise.resolve({ issue: { notes: onePage([]) } } as T);
-        }
-        if (query.includes('query ProjectDetails')) {
-          return Promise.resolve({ projects: { nodes: [publicProject] } } as T);
-        }
-        return Promise.resolve({ issues: onePage([anIssue()]) } as T);
-      },
-      rest: () => Promise.reject(new Error('no REST call expected')),
+      // No world the double answers for holds an issue the subject both filed and was assigned —
+      // it tells the two walks apart by which of the two an issue is. The assignee walk is
+      // answered with the author walk's page, which is one issue, reached by both.
+      gql: <T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> =>
+        requestLabel({ gql: query }) === 'GQL (IssuesAsAssignee)'
+          ? double.gql<T>(issueAuthoredQuery(EVERY_CAPABILITY), variables, signal)
+          : double.gql<T>(query, variables, signal),
+      rest: double.rest,
     });
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, transport);
 
-    const published = await new IssueETLProcessor({ ...dependencies, client }).process(undefined);
+    const published = await new IssueETLProcessor(
+      permissiveDependencies({ instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year }, transport),
+    ).process(undefined);
+
     return { published, documents };
   };
 
@@ -513,5 +512,54 @@ describe('an issue reached as both author and assignee', () => {
 
     expect(published.publicIssues).toHaveLength(1);
     expect(published.publicIssues[0].issueTypes).toEqual(['Authored', 'Assigned']);
+  });
+});
+
+/**
+ * Every issue needs its project twice over — once for the fields it publishes off it, and once for
+ * the verdict that decides whether it may publish anything at all. Both halves go through the one
+ * client, so the second reads what the first fetched.
+ */
+describe('the project an issue is in', () => {
+  const gather = async () => {
+    const { transport, documents, urls } = askedFor(gitlabDouble({}, WORLD));
+    // Nothing stubbed: what the verdict looks up for itself is half of what is counted here.
+    const dependencies = liveDependencies(transport, {
+      instanceUrl: WORLD.instanceUrl,
+      username: WORLD.username,
+      year: WORLD.year,
+    });
+
+    const published = await new IssueETLProcessor(dependencies).process(undefined);
+
+    return { published, documents, urls };
+  };
+
+  /**
+   * Two issues, in two projects, so two lookups is one apiece. Both halves are counted: the client
+   * reads a project over GraphQL and REST together, and a second cache would have shown up as a
+   * second query with the REST count unmoved.
+   */
+  it('is asked for once, not once to extract the issue and again to reach a verdict', async () => {
+    const { documents, urls } = await gather();
+    const asProject = (label: string) => label.toLowerCase().includes('project');
+
+    expect(documents.map((document) => requestLabel({ gql: document })).filter(asProject)).toEqual([
+      'GQL (projectDetailsGid)',
+      'GQL (projectDetailsGid)',
+    ]);
+    expect(urls.map((url) => requestLabel({ rest: url })).filter(asProject)).toEqual([
+      'REST /projects/:project',
+      'REST /projects/:project',
+    ]);
+  });
+
+  it('still says which project each issue is in, and which group that is under', async () => {
+    const { published } = await gather();
+
+    expect(published.publicIssues).toMatchObject([
+      { projectFullPath: 'open-group/open-project', projectName: 'Open Project', projectGroupFullPath: 'open-group' },
+    ]);
+    expect(published.privateIssues).toHaveLength(1);
   });
 });
