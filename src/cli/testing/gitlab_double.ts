@@ -1,7 +1,7 @@
 import { analyzeDocument } from 'graphql-request';
-import type { GitLabTransport } from '../client';
+import { CONNECTION_PAGE, type GitLabTransport } from '../client';
 import { ApiRequestError, requestLabel } from '../request_failure';
-import { pageFrom, withinBound } from './connections';
+import { boundedTo, pageFrom, withinBound } from './connections';
 import type { World, WorldEpic, WorldGroup, WorldIssue, WorldMergeRequest, WorldProject } from './world';
 import { WORLD } from './world';
 
@@ -15,6 +15,13 @@ export interface DoubleOptions {
   nullRoots?: string[];
   /** REST routes that refuse whatever they were asked for, as `requestLabel()` names them. */
   refusedRoutes?: string[];
+  /**
+   * The class of token the run holds, which decides two things no refusal option can stand in for:
+   * what `/personal_access_tokens/self` answers, and that `LinkedWorkItemType` resolves node by
+   * node to `null` for a granular one — silently, with no error anywhere, which is why it belongs
+   * here rather than in `refusedRoutes`. `network_graph/queries/linked_issues.ts` says why it does.
+   */
+  granularToken?: boolean;
 }
 
 const REFUSED = (route: string): ApiRequestError =>
@@ -80,6 +87,13 @@ const linkKind = (index: number): { link_type: string; issue_type: string } => {
   return { link_type: 'relates_to', issue_type: 'issue' };
 };
 
+/** The same kind under the name the work item schema gives it: `key_result` is `Key Result` there. */
+const workItemTypeName = (issueType: string): string =>
+  issueType
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+
 /** What a project or a group holds, by the iid the query names one of them by. */
 const byIid = <T>(records: readonly T[], within: (record: T) => string, iid: (record: T) => string) => {
   const held = new Map<string, Map<string, T>>();
@@ -136,7 +150,7 @@ const indexed = (world: World) => {
 };
 
 export const gitlabDouble = (
-  { unreachable = [], nullRoots = [], refusedRoutes = [] }: DoubleOptions = {},
+  { unreachable = [], nullRoots = [], refusedRoutes = [], granularToken = false }: DoubleOptions = {},
   world: World = WORLD,
 ): GitLabTransport => {
   const unreachableRefs = new Set(unreachable.map((entry) => entry.split(':').slice(1).join(':')));
@@ -273,6 +287,21 @@ export const gitlabDouble = (
   const noteNodes = (authors: readonly string[]) =>
     authors.map((username) => ({ internal: false, author: { username, name: username } }));
 
+  /**
+   * The links one issue answers with, in the shape the REST route hands them back. Both routes are
+   * served from this: the graph reads one or the other depending on what the run's token can
+   * answer, and a double that gave them different edges would let a change pass on one and break
+   * the other.
+   *
+   * The kind is the issue's own, offset by where the link sits, so one issue's links are not all
+   * of a kind and two issues do not carry the same run of them.
+   */
+  const linksOf = (issue: WorldIssue | undefined) =>
+    (issue?.links ?? [])
+      .map((gid) => held.issuesByGid.get(gid))
+      .filter((linked): linked is WorldIssue => linked !== undefined)
+      .map((linked, index) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) }));
+
   const gql = <T>(document: string, variables: Record<string, unknown>): Promise<T> => {
     const name = operationOf(document);
 
@@ -311,6 +340,7 @@ export const gitlabDouble = (
         case 'ProbeIssueWeight':
         case 'ProbeIssueEpic':
         case 'ProbeIssueBlocking':
+        case 'ProbeIssueLinkedWorkItems':
         case 'ProbeGroupEpic':
           return {};
         case 'getUserGroups':
@@ -486,6 +516,38 @@ export const gitlabDouble = (
             },
           };
         }
+        case 'IssueLinkedWorkItems': {
+          if (withheld || !project) {
+            return { project: null };
+          }
+          const asked = new Set((variables.iids as string[] | undefined) ?? []);
+          return {
+            project: {
+              issues: withinBound(
+                [...(held.issuesIn.get(project.fullPath)?.values() ?? [])]
+                  .filter((issue) => asked.has(issue.iid))
+                  .map((issue) => ({
+                    id: issue.gid,
+                    linkedWorkItems: boundedTo(
+                      CONNECTION_PAGE,
+                      granularToken
+                        ? linksOf(issue).map(() => null)
+                        : linksOf(issue).map((link) => ({
+                            linkType: link.link_type,
+                            // A work item id is the issue id, which is what lets the graph draw
+                            // the same edge off either route without rewriting one id space into
+                            // the other.
+                            workItem: {
+                              id: `gid://gitlab/WorkItem/${link.id}`,
+                              workItemType: { name: workItemTypeName(link.issue_type) },
+                            },
+                          })),
+                    ),
+                  })),
+              ),
+            },
+          };
+        }
         case 'EpicHierarchy': {
           const found = epic();
           return withheld || !found ? { group: null } : { group: { epic: epicHierarchyNode(found) } };
@@ -572,8 +634,8 @@ export const gitlabDouble = (
       return Promise.resolve({ username: world.username } as T);
     }
     if (pathname.endsWith('/personal_access_tokens/self')) {
-      // A legacy token, so nothing is withheld for the token's class and every query is sent.
-      return Promise.resolve({ granular: false } as T);
+      // Legacy unless the caller says otherwise, so nothing is withheld for the token's class.
+      return Promise.resolve({ granular: granularToken } as T);
     }
     if (collection === 'groups') {
       const group = held.groupsByPath.get(ref) ?? held.groupsById.get(ref);
@@ -601,14 +663,7 @@ export const gitlabDouble = (
     }
     if (rest.includes('links')) {
       const issue = project === undefined ? undefined : held.issuesIn.get(project.fullPath)?.get(rest[1] ?? '');
-      return Promise.resolve(
-        (issue?.links ?? [])
-          .map((gid) => held.issuesByGid.get(gid))
-          .filter((linked): linked is WorldIssue => linked !== undefined)
-          // The kind is the issue's own, offset by where the link sits, so one issue's links are
-          // not all of a kind and two issues do not carry the same run of them.
-          .map((linked, index) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) })) as T,
-      );
+      return Promise.resolve(linksOf(issue) as T);
     }
     if (collection === 'projects') {
       return project === undefined

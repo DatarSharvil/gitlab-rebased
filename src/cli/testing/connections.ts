@@ -20,7 +20,7 @@ export const pagesOf = <TNode>(pages: TNode[][]): Connection<TNode>[] =>
 
 /**
  * A connection the run bounds rather than walks, answered inside its bound — which is what the
- * double answers with everywhere, because nothing in the world it holds is over a page.
+ * double answers with wherever the world it holds cannot hold more than a page of them.
  */
 export const withinBound = <TNode>(nodes: TNode[]): Bounded<TNode> => ({
   nodes,
@@ -32,6 +32,14 @@ export const overBound = <TNode>(nodes: TNode[]): Bounded<TNode> => ({
   nodes,
   pageInfo: { hasNextPage: true },
 });
+
+/**
+ * Whichever of the two the nodes call for, cut where the query said to. For a connection whose
+ * length is a fact about the record rather than a number the caller chose: an issue holds as many
+ * links as somebody gave it, and a double that always fits is one no bound can be tested against.
+ */
+export const boundedTo = <TNode>(size: number, nodes: TNode[]): Bounded<TNode> =>
+  nodes.length > size ? overBound(nodes.slice(0, size)) : withinBound(nodes);
 
 /** What every connection the CLI walks asks for, and what GitLab gives the one that asks nothing. */
 export const PAGE_SIZE = CONNECTION_PAGE;

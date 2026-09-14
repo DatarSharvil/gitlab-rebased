@@ -34,6 +34,8 @@ export interface ETLDependencies {
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
   capabilities: RunCapabilities;
+  /** The graph asks for a project's links at once wherever the run's token lets it, and here. */
+  batchedIssueLinks: boolean;
 }
 
 const dependenciesOver = (transport: GitLabTransport | undefined, overrides: Partial<ETLConfig>): ETLDependencies => {
@@ -58,6 +60,7 @@ const dependenciesOver = (transport: GitLabTransport | undefined, overrides: Par
     projectInfoClient: new ProjectInfoClient(client, logger, config),
     groupInfoClient: new GroupInfoClient(client, logger, config),
     capabilities: EVERY_CAPABILITY,
+    batchedIssueLinks: true,
   };
 };
 

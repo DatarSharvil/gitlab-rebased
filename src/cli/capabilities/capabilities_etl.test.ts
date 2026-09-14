@@ -9,7 +9,13 @@ import { query as projectIssueEpicQuery } from '../network_graph/queries/project
 import { ApiRequestError } from '../request_failure';
 import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import { CapabilityETLProcessor, fieldIsAbsent } from './capabilities_etl';
-import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
+import {
+  groupEpicProbe,
+  issueBlockingProbe,
+  issueEpicProbe,
+  issueLinkedWorkItemsProbe,
+  issueWeightProbe,
+} from './capabilities_fetch';
 
 /**
  * What salsa.debian.org, gitlab.gnome.org, invent.kde.org and gitlab.freedesktop.org all
@@ -51,18 +57,24 @@ const legacyToken: GitLabTransport['rest'] = <T>(): Promise<T> => Promise.resolv
 
 const grantedToken: GitLabTransport['rest'] = <T>(): Promise<T> => Promise.resolve({ granular: true } as T);
 
-const probeAgainst = (
+const runProbes = async (
   gql: GitLabTransport['gql'],
   rest: GitLabTransport['rest'] = legacyToken,
-): Promise<RunCapabilities> => {
+): Promise<{ capabilities: RunCapabilities; processor: CapabilityETLProcessor }> => {
   const dependencies = permissiveDependencies();
   const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
     gql,
     rest,
   });
+  const processor = new CapabilityETLProcessor({ ...dependencies, client });
 
-  return new CapabilityETLProcessor({ ...dependencies, client }).process(undefined);
+  return { capabilities: await processor.process(undefined), processor };
 };
+
+const probeAgainst = async (
+  gql: GitLabTransport['gql'],
+  rest: GitLabTransport['rest'] = legacyToken,
+): Promise<RunCapabilities> => (await runProbes(gql, rest)).capabilities;
 
 describe('asking the instance what it can answer', () => {
   it('reports every capability on an instance that answers every field', async () => {
@@ -100,7 +112,7 @@ describe('asking the instance what it can answer', () => {
       return Promise.resolve({} as T);
     });
 
-    expect(documents).toHaveLength(4);
+    expect(documents).toHaveLength(5);
     expect(documents.every((document) => analyzeDocument(document).operationName !== undefined)).toBe(true);
   });
 
@@ -279,20 +291,63 @@ describe('emitting the query the instance can answer', () => {
 });
 
 describe('the probe documents themselves', () => {
-  const probes = [issueWeightProbe, issueEpicProbe, issueBlockingProbe, groupEpicProbe];
+  // The linked work item probe is not among them: the field is community edition, and what it
+  // answers is a question about the token rather than about the instance's edition.
+  const enterpriseProbes = [issueWeightProbe, issueEpicProbe, issueBlockingProbe, groupEpicProbe];
 
   it('name one enterprise field each, so a five-error cap can never truncate the answer', () => {
-    for (const document of probes) {
+    for (const document of enterpriseProbes) {
       const named = ENTERPRISE_FIELDS.filter((field) => document.includes(field.marker));
       expect(named).toHaveLength(1);
     }
   });
 
   it('fetch nothing on an instance that has the field', () => {
-    for (const document of probes.slice(0, 3)) {
+    for (const document of [issueWeightProbe, issueEpicProbe, issueBlockingProbe, issueLinkedWorkItemsProbe]) {
       expect(document).toContain('first: 0');
     }
     // No group has the empty path, so the epic selection never resolves.
     expect(groupEpicProbe).toContain('group(fullPath: "")');
+  });
+});
+
+/**
+ * The one thing the run measures about itself and does not publish. It decides how many requests
+ * the graph's issue-to-issue edges cost, and nothing about whether they are drawn — which is why
+ * it is not in `RunCapabilities`, and why it is asserted here rather than through the file.
+ */
+describe('whether one request can carry a hundred issues\u2019 links', () => {
+  const withoutLinkedWorkItems: GitLabTransport['gql'] = <T>(document: string): Promise<T> =>
+    document.includes('linkedWorkItems')
+      ? Promise.reject(undefinedFieldError('Issue', 'linkedWorkItems'))
+      : Promise.resolve({} as T);
+
+  const batchedFor = async (
+    gql: GitLabTransport['gql'],
+    rest: GitLabTransport['rest'] = legacyToken,
+  ): Promise<boolean> => (await runProbes(gql, rest)).processor.batchedIssueLinks;
+
+  it('it can, for a legacy token on an instance carrying the field', async () => {
+    await expect(batchedFor(enterpriseEdition)).resolves.toBe(true);
+  });
+
+  // Every node of the connection comes back `null` for one, with no error and every edge gone.
+  // `network_graph/queries/linked_issues.ts` says why, and when it was last checked.
+  it('it cannot, for a fine-grained token, however much the instance carries', async () => {
+    await expect(batchedFor(enterpriseEdition, grantedToken)).resolves.toBe(false);
+  });
+
+  // An Experiment introduced in 17.8: an older instance rejects the whole query rather than the
+  // field, so asking anyway loses every edge over one validation error.
+  it('it cannot, on an instance that predates the field', async () => {
+    await expect(batchedFor(withoutLinkedWorkItems)).resolves.toBe(false);
+  });
+
+  // Reading it early would answer for a token nothing has asked about yet, and the answer that
+  // costs nothing to give — `false` — is the one that quietly spends a request per issue.
+  it('is not answerable before the probes have run', () => {
+    expect(() => new CapabilityETLProcessor(permissiveDependencies()).batchedIssueLinks).toThrow(
+      'has not probed what its token and instance can answer',
+    );
   });
 });

@@ -28,7 +28,15 @@ import {
 } from './queries/epic_hierarchy';
 import type { IssueToMRsResponse } from './queries/issue_to_mrs';
 import { type IssueToMRsQuery, query as issueToMRsQuery } from './queries/issue_to_mrs';
-import { linkedIssuesResponseSchema, linkedIssuesUrl } from './queries/linked_issues';
+import {
+  type LinkedIssue,
+  type LinkedWorkItemsQuery,
+  type LinkedWorkItemsResponse,
+  linkedIssuesResponseSchema,
+  linkedIssuesUrl,
+  linkedWorkItemsQuery,
+  linkFromWorkItem,
+} from './queries/linked_issues';
 import {
   ISSUE_BATCH,
   type ProjectIssueEpicProject,
@@ -61,6 +69,19 @@ type RelatedIssuesInfo = {
 /** The largest page the REST API serves, which is five times the one it serves unasked. */
 const RELATED_ISSUES_PER_PAGE = 100;
 
+/**
+ * As many of one project's issues as `Project.issues(iids:)` can be asked about at once. Both
+ * queries that take an iid list go through this, so a page that turns out not to hold a hundred
+ * moves one constant rather than two loops.
+ */
+const inBatches = <TRecord>(records: readonly TRecord[]): TRecord[][] => {
+  const batches: TRecord[][] = [];
+  for (let index = 0; index < records.length; index += ISSUE_BATCH) {
+    batches.push(records.slice(index, index + ISSUE_BATCH));
+  }
+  return batches;
+};
+
 type IssueWithEpic = IssueRecord & {
   epicGroupFullPath: string;
   epicIid: string;
@@ -70,10 +91,12 @@ type IssueWithEpic = IssueRecord & {
 
 export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer<typeof gitLabNetworkSchema>> {
   readonly #capabilities: RunCapabilities;
+  readonly #batchedIssueLinks: boolean;
 
-  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
+  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities; batchedIssueLinks: boolean }) {
     super(options);
     this.#capabilities = options.capabilities;
+    this.#batchedIssueLinks = options.batchedIssueLinks;
   }
 
   #epicMap: Map<string, EpicRecord> = new Map();
@@ -306,15 +329,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
     // Batched so a project with many related issues does not ask for them all at once, and never
     // for more than the connection answering can hold.
-    const issueBatchSize = ISSUE_BATCH;
-    const chunk = (arr: GitLabRelatedIssue[], size: number) => {
-      const chunks = [];
-      for (let i = 0; i < arr.length; i += size) {
-        chunks.push(arr.slice(i, i + size));
-      }
-      return chunks;
-    };
-
     const batches: { projectGID: string; projectFullPath: string; issueBatch: GitLabRelatedIssue[] }[] = [];
     for (const [projectGID, issues] of projectGIDToIssues) {
       const project = await this.projectInfoClient.getProjectInfoByProjectId(projectGID);
@@ -322,7 +336,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         this.logger.info(`Skipping project ${projectGID} because it does not exist`);
         continue;
       }
-      for (const issueBatch of chunk(issues, issueBatchSize)) {
+      for (const issueBatch of inBatches(issues)) {
         batches.push({ projectGID, projectFullPath: project.fullPath, issueBatch });
       }
     }
@@ -463,7 +477,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
     this.logger.info(`Found ${uniqueIssues.size} issues to fetch MRs for`);
 
-    await Promise.all(
+    const answers = await Promise.all(
       Array.from(uniqueIssues.values()).map(async (issueInfo) => {
         const response = await this.client.fetchGql<IssueToMRsResponse>(issueToMRsQuery, {
           fullPath: issueInfo.fullPath,
@@ -474,56 +488,73 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           this.logger.info(
             `Skipping issue ${issueInfo.iid} in ${loggableRef(issueInfo.fullPath)}: the project answered with no issue`,
           );
-          return;
+          return undefined;
         }
         const project = await this.projectInfoClient.getProjectInfoByProjectId(
           handleProjectGid(issueInfo.projectId)[0],
         );
         if (!project) {
           this.logger.info(`Skipping issue ${issueInfo.iid} because it is in a project that does not exist`);
-          return;
+          return undefined;
         }
         let group: GroupInfo | undefined;
         if (project.groupId) {
           group = await this.groupInfoClient.getGroupInfoByGroupId(project.groupId);
         }
         this.logger.info(`Found ${issue.relatedMergeRequests.nodes.length} MRs for issue ${issueInfo.iid}`);
-        const issueMapItem = this.#issueMap.get(issue.id);
-        if (!issueMapItem) {
-          this.#issueMap.set(issue.id, {
-            id: issue.id,
-            title: issue.title,
-            webUrl: issue.webUrl,
-            linkedIssueIds: [],
-            projectGroupFullPath: group?.fullPath,
-            epicId: issueInfo.epicId,
-            isDirectlyRelatedToUser: false,
-            projectGid: handleProjectGid(issueInfo.projectId)[0],
-            projectFullPath: issueInfo.fullPath,
-            confidential: issue.confidential,
-            iid: issueInfo.iid,
-            issueType: ['NA'],
-          });
-        }
-        for (const mr of issue.relatedMergeRequests.nodes) {
-          const mrMapItem = this.#mergeRequestMap.get(mr.id);
-          if (!mrMapItem) {
-            this.#mergeRequestMap.set(mr.id, {
-              id: mr.id,
-              title: mr.title,
-              webUrl: mr.webUrl,
-              isDirectlyRelatedToUser: false,
-              projectGid: handleProjectGid(mr.project.id)[0],
-              projectFullPath: mr.project.fullPath,
-              projectGroupFullPath: mr.project.group?.fullPath,
-              projectVisibility: mr.project.visibility,
-              issueIds: [issue.id],
-              mrType: ['Unrelated'],
-            });
-          }
-        }
+        return { issueInfo, issue, group };
       }),
     );
+
+    // Written back once every answer is in, in the order the issues were collected rather than the
+    // order the network gave them back. Both maps are published in insertion order, and every
+    // request above is in flight at once, so writing as each one lands would draw the same graph in
+    // a different order each run.
+    for (const answer of answers) {
+      if (!answer) {
+        continue;
+      }
+      const { issueInfo, issue, group } = answer;
+      if (!this.#issueMap.has(issue.id)) {
+        this.#issueMap.set(issue.id, {
+          id: issue.id,
+          title: issue.title,
+          webUrl: issue.webUrl,
+          linkedIssueIds: [],
+          projectGroupFullPath: group?.fullPath,
+          epicId: issueInfo.epicId,
+          isDirectlyRelatedToUser: false,
+          projectGid: handleProjectGid(issueInfo.projectId)[0],
+          projectFullPath: issueInfo.fullPath,
+          confidential: issue.confidential,
+          iid: issueInfo.iid,
+          issueType: ['NA'],
+        });
+      }
+      for (const mr of issue.relatedMergeRequests.nodes) {
+        const mrMapItem = this.#mergeRequestMap.get(mr.id);
+        if (mrMapItem) {
+          // The edge belongs to the graph whichever end reached it first. Leaving the existing
+          // entry alone dropped it, so a merge request two issues name carried one of them.
+          if (!mrMapItem.issueIds.includes(issue.id)) {
+            mrMapItem.issueIds.push(issue.id);
+          }
+          continue;
+        }
+        this.#mergeRequestMap.set(mr.id, {
+          id: mr.id,
+          title: mr.title,
+          webUrl: mr.webUrl,
+          isDirectlyRelatedToUser: false,
+          projectGid: handleProjectGid(mr.project.id)[0],
+          projectFullPath: mr.project.fullPath,
+          projectGroupFullPath: mr.project.group?.fullPath,
+          projectVisibility: mr.project.visibility,
+          issueIds: [issue.id],
+          mrType: ['Unrelated'],
+        });
+      }
+    }
   }
 
   // Runs once #issueMap is complete: an edge is only drawn to an issue the graph already holds,
@@ -532,8 +563,84 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const issues = Array.from(this.#issueMap.values());
     this.logger.info(`Fetching linked issues for ${issues.length} issues`);
 
+    const found = this.#batchedIssueLinks ? await this.#linksByProject(issues) : await this.#linksByIssue(issues);
+
     let linksSeen = 0;
     let linksKept = 0;
+
+    for (const issueMapItem of issues) {
+      const links = found.get(issueMapItem.id);
+      if (links === undefined) {
+        continue;
+      }
+
+      issueMapItem.linkedIssueIds = linkedIssueIdsFromLinks(links, issueMapItem.id, (issueGid) =>
+        this.#issueMap.has(issueGid),
+      );
+
+      linksSeen += links.length;
+      linksKept += issueMapItem.linkedIssueIds.length;
+    }
+
+    // A filter that matches nothing looks exactly like an account with no linked issues, which is
+    // how this field stayed empty for two seasons. The counts tell the two apart in the job log.
+    this.logger.info(`Kept ${linksKept} of ${linksSeen} linked work items as issue-to-issue edges`);
+  }
+
+  /**
+   * A hundred issues of one project per request, which is what the whole of this ticket buys: the
+   * route below asks one thing about one issue the run already holds, and does it once per issue.
+   *
+   * An issue the batch asked about and the answer left out is absent here rather than empty, which
+   * is the same distinction the per-issue route draws with an undefined: an issue whose links were
+   * not read keeps whatever the graph already had for it, and does not have them overwritten with
+   * none.
+   */
+  async #linksByProject(issues: IssueRecord[]): Promise<Map<string, LinkedIssue[]>> {
+    const byProject = new Map<string, IssueRecord[]>();
+    for (const issue of issues) {
+      const projectIssues = byProject.get(issue.projectFullPath);
+      if (projectIssues) {
+        projectIssues.push(issue);
+      } else {
+        byProject.set(issue.projectFullPath, [issue]);
+      }
+    }
+
+    const batches = [...byProject].flatMap(([projectFullPath, projectIssues]) =>
+      inBatches(projectIssues).map((batch) => ({ projectFullPath, batch })),
+    );
+
+    const answers = await Promise.all(
+      batches.map(async ({ projectFullPath, batch }) => {
+        const response = await this.client.fetchGql<LinkedWorkItemsResponse>(linkedWorkItemsQuery, {
+          projectFullPath,
+          iids: batch.map((issue) => issue.iid),
+        } satisfies LinkedWorkItemsQuery);
+        const project = this.reachable(response.project);
+        if (!project) {
+          this.logger.info(
+            `Skipping the links of ${batch.length} issues: project ${loggableRef(projectFullPath)} answered with no project`,
+          );
+          return [];
+        }
+        return project.issues?.nodes ?? [];
+      }),
+    );
+
+    const found = new Map<string, LinkedIssue[]>();
+    for (const node of answers.flat()) {
+      found.set(
+        node.id,
+        (node.linkedWorkItems?.nodes ?? []).map(linkFromWorkItem).filter((link) => link !== undefined),
+      );
+    }
+    return found;
+  }
+
+  /** One request per issue, for a run whose token has every node of the connection above nulled. */
+  async #linksByIssue(issues: IssueRecord[]): Promise<Map<string, LinkedIssue[]>> {
+    const found = new Map<string, LinkedIssue[]>();
 
     await Promise.all(
       issues.map(async (issueMapItem) => {
@@ -545,19 +652,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           return;
         }
 
-        const links = linkedIssuesResponseSchema.parse(response);
-        issueMapItem.linkedIssueIds = linkedIssueIdsFromLinks(links, issueMapItem.id, (issueGid) =>
-          this.#issueMap.has(issueGid),
-        );
-
-        linksSeen += links.length;
-        linksKept += issueMapItem.linkedIssueIds.length;
+        found.set(issueMapItem.id, linkedIssuesResponseSchema.parse(response));
       }),
     );
 
-    // A filter that matches nothing looks exactly like an account with no linked issues, which is
-    // how this field stayed empty for two seasons. The counts tell the two apart in the job log.
-    this.logger.info(`Kept ${linksKept} of ${linksSeen} linked work items as issue-to-issue edges`);
+    return found;
   }
 
   async #addAuthoredAndAssignedIssuesAndEpics() {

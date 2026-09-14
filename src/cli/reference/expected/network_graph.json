@@ -2427,7 +2427,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10040",
       "issueIds": [
-        "gid://gitlab/Issue/50117"
+        "gid://gitlab/Issue/50117",
+        "gid://gitlab/Issue/50078"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2443,7 +2444,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10041",
       "issueIds": [
-        "gid://gitlab/Issue/50120"
+        "gid://gitlab/Issue/50120",
+        "gid://gitlab/Issue/50117",
+        "gid://gitlab/Issue/50078"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2459,7 +2462,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10042",
       "issueIds": [
-        "gid://gitlab/Issue/50123"
+        "gid://gitlab/Issue/50123",
+        "gid://gitlab/Issue/50078"
       ],
       "projectGid": "gid://gitlab/Project/3002",
       "mrType": [
@@ -2477,7 +2481,8 @@
       "issueIds": [
         "gid://gitlab/Issue/50126",
         "gid://gitlab/Issue/50127",
-        "gid://gitlab/Issue/50128"
+        "gid://gitlab/Issue/50128",
+        "gid://gitlab/Issue/50006"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2529,7 +2534,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10046",
       "issueIds": [
-        "gid://gitlab/Issue/50135"
+        "gid://gitlab/Issue/50135",
+        "gid://gitlab/Issue/50081"
       ],
       "projectGid": "gid://gitlab/Project/3002",
       "mrType": [
@@ -2546,7 +2552,10 @@
       "id": "gid://gitlab/MergeRequest/10047",
       "issueIds": [
         "gid://gitlab/Issue/50138",
-        "gid://gitlab/Issue/50139"
+        "gid://gitlab/Issue/50139",
+        "gid://gitlab/Issue/50081",
+        "gid://gitlab/Issue/50044",
+        "gid://gitlab/Issue/50230"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2562,7 +2571,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10049",
       "issueIds": [
-        "gid://gitlab/Issue/50144"
+        "gid://gitlab/Issue/50144",
+        "gid://gitlab/Issue/50081"
       ],
       "projectGid": "gid://gitlab/Project/3000",
       "mrType": [
@@ -2578,7 +2588,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10050",
       "issueIds": [
-        "gid://gitlab/Issue/50147"
+        "gid://gitlab/Issue/50147",
+        "gid://gitlab/Issue/50081",
+        "gid://gitlab/Issue/50119"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2594,7 +2606,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10051",
       "issueIds": [
-        "gid://gitlab/Issue/50150"
+        "gid://gitlab/Issue/50150",
+        "gid://gitlab/Issue/50081",
+        "gid://gitlab/Issue/50119"
       ],
       "projectGid": "gid://gitlab/Project/3001",
       "mrType": [
@@ -2610,7 +2624,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10052",
       "issueIds": [
-        "gid://gitlab/Issue/50153"
+        "gid://gitlab/Issue/50153",
+        "gid://gitlab/Issue/50081"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2627,7 +2642,9 @@
       "id": "gid://gitlab/MergeRequest/10053",
       "issueIds": [
         "gid://gitlab/Issue/50156",
-        "gid://gitlab/Issue/50157"
+        "gid://gitlab/Issue/50157",
+        "gid://gitlab/Issue/50081",
+        "gid://gitlab/Issue/50008"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2643,7 +2660,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10055",
       "issueIds": [
-        "gid://gitlab/Issue/50162"
+        "gid://gitlab/Issue/50162",
+        "gid://gitlab/Issue/50081",
+        "gid://gitlab/Issue/50008"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2659,7 +2678,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10056",
       "issueIds": [
-        "gid://gitlab/Issue/50165"
+        "gid://gitlab/Issue/50165",
+        "gid://gitlab/Issue/50008"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2693,7 +2713,9 @@
       "issueIds": [
         "gid://gitlab/Issue/50171",
         "gid://gitlab/Issue/50172",
-        "gid://gitlab/Issue/50173"
+        "gid://gitlab/Issue/50173",
+        "gid://gitlab/Issue/50195",
+        "gid://gitlab/Issue/50009"
       ],
       "projectGid": "gid://gitlab/Project/3000",
       "mrType": [
@@ -2711,7 +2733,9 @@
       "issueIds": [
         "gid://gitlab/Issue/50174",
         "gid://gitlab/Issue/50175",
-        "gid://gitlab/Issue/50176"
+        "gid://gitlab/Issue/50176",
+        "gid://gitlab/Issue/50195",
+        "gid://gitlab/Issue/50009"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2727,7 +2751,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10060",
       "issueIds": [
-        "gid://gitlab/Issue/50177"
+        "gid://gitlab/Issue/50177",
+        "gid://gitlab/Issue/50195",
+        "gid://gitlab/Issue/50009",
+        "gid://gitlab/Issue/50121"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2743,7 +2770,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10061",
       "issueIds": [
-        "gid://gitlab/Issue/50180"
+        "gid://gitlab/Issue/50180",
+        "gid://gitlab/Issue/50195"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2759,7 +2787,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10062",
       "issueIds": [
-        "gid://gitlab/Issue/50183"
+        "gid://gitlab/Issue/50183",
+        "gid://gitlab/Issue/50195",
+        "gid://gitlab/Issue/50233"
       ],
       "projectGid": "gid://gitlab/Project/3002",
       "mrType": [
@@ -2775,7 +2805,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10063",
       "issueIds": [
-        "gid://gitlab/Issue/50186"
+        "gid://gitlab/Issue/50186",
+        "gid://gitlab/Issue/50195",
+        "gid://gitlab/Issue/50010",
+        "gid://gitlab/Issue/50233"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2791,7 +2824,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10064",
       "issueIds": [
-        "gid://gitlab/Issue/50189"
+        "gid://gitlab/Issue/50189",
+        "gid://gitlab/Issue/50195",
+        "gid://gitlab/Issue/50010",
+        "gid://gitlab/Issue/50233"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2806,7 +2842,9 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10065",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50195"
+      ],
       "projectGid": "gid://gitlab/Project/3007",
       "mrType": [
         "Reviewed"
@@ -2837,7 +2875,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10067",
       "issueIds": [
-        "gid://gitlab/Issue/50198"
+        "gid://gitlab/Issue/50198",
+        "gid://gitlab/Issue/50048",
+        "gid://gitlab/Issue/50195",
+        "gid://gitlab/Issue/50234"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2853,7 +2894,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10068",
       "issueIds": [
-        "gid://gitlab/Issue/50201"
+        "gid://gitlab/Issue/50201",
+        "gid://gitlab/Issue/50048",
+        "gid://gitlab/Issue/50195",
+        "gid://gitlab/Issue/50011"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2869,7 +2913,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10070",
       "issueIds": [
-        "gid://gitlab/Issue/50207"
+        "gid://gitlab/Issue/50207",
+        "gid://gitlab/Issue/50123",
+        "gid://gitlab/Issue/50195"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2887,7 +2933,9 @@
       "issueIds": [
         "gid://gitlab/Issue/50210",
         "gid://gitlab/Issue/50211",
-        "gid://gitlab/Issue/50212"
+        "gid://gitlab/Issue/50212",
+        "gid://gitlab/Issue/50123",
+        "gid://gitlab/Issue/50195"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2903,7 +2951,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10072",
       "issueIds": [
-        "gid://gitlab/Issue/50213"
+        "gid://gitlab/Issue/50213",
+        "gid://gitlab/Issue/50235"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2919,7 +2968,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10073",
       "issueIds": [
-        "gid://gitlab/Issue/50216"
+        "gid://gitlab/Issue/50216",
+        "gid://gitlab/Issue/50012"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2934,7 +2984,9 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10074",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50012"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Reviewed"
@@ -2949,7 +3001,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10075",
       "issueIds": [
-        "gid://gitlab/Issue/50222"
+        "gid://gitlab/Issue/50222",
+        "gid://gitlab/Issue/50012"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -2995,7 +3048,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10078",
       "issueIds": [
-        "gid://gitlab/Issue/50231"
+        "gid://gitlab/Issue/50231",
+        "gid://gitlab/Issue/50013"
       ],
       "projectGid": "gid://gitlab/Project/3001",
       "mrType": [
@@ -3010,7 +3064,9 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10079",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50013"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Reviewed"
@@ -3075,7 +3131,8 @@
       "id": "gid://gitlab/MergeRequest/10083",
       "issueIds": [
         "gid://gitlab/Issue/50246",
-        "gid://gitlab/Issue/50247"
+        "gid://gitlab/Issue/50247",
+        "gid://gitlab/Issue/50200"
       ],
       "projectGid": "gid://gitlab/Project/3000",
       "mrType": [
@@ -3125,7 +3182,8 @@
       "issueIds": [
         "gid://gitlab/Issue/700",
         "gid://gitlab/Issue/50000",
-        "gid://gitlab/Issue/50001"
+        "gid://gitlab/Issue/50001",
+        "gid://gitlab/Issue/50089"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3140,7 +3198,10 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10088",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50201",
+        "gid://gitlab/Issue/50015"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Reviewed"
@@ -3155,7 +3216,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10089",
       "issueIds": [
-        "gid://gitlab/Issue/50008"
+        "gid://gitlab/Issue/50008",
+        "gid://gitlab/Issue/50201"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3171,7 +3233,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10090",
       "issueIds": [
-        "gid://gitlab/Issue/50011"
+        "gid://gitlab/Issue/50011",
+        "gid://gitlab/Issue/50127"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3188,7 +3251,9 @@
       "id": "gid://gitlab/MergeRequest/10091",
       "issueIds": [
         "gid://gitlab/Issue/50014",
-        "gid://gitlab/Issue/50015"
+        "gid://gitlab/Issue/50015",
+        "gid://gitlab/Issue/50090",
+        "gid://gitlab/Issue/50127"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3204,7 +3269,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10093",
       "issueIds": [
-        "gid://gitlab/Issue/50020"
+        "gid://gitlab/Issue/50020",
+        "gid://gitlab/Issue/50053"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3223,7 +3289,9 @@
         "gid://gitlab/Issue/50023",
         "gid://gitlab/Issue/50024",
         "gid://gitlab/Issue/50025",
-        "gid://gitlab/Issue/50026"
+        "gid://gitlab/Issue/50026",
+        "gid://gitlab/Issue/50165",
+        "gid://gitlab/Issue/50053"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3240,7 +3308,9 @@
       "id": "gid://gitlab/MergeRequest/10095",
       "issueIds": [
         "gid://gitlab/Issue/50026",
-        "gid://gitlab/Issue/50027"
+        "gid://gitlab/Issue/50027",
+        "gid://gitlab/Issue/50128",
+        "gid://gitlab/Issue/50053"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3256,7 +3326,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10096",
       "issueIds": [
-        "gid://gitlab/Issue/50029"
+        "gid://gitlab/Issue/50029",
+        "gid://gitlab/Issue/50128",
+        "gid://gitlab/Issue/50053"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3272,7 +3344,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10097",
       "issueIds": [
-        "gid://gitlab/Issue/50032"
+        "gid://gitlab/Issue/50032",
+        "gid://gitlab/Issue/50054",
+        "gid://gitlab/Issue/50128",
+        "gid://gitlab/Issue/50240"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3288,7 +3363,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10098",
       "issueIds": [
-        "gid://gitlab/Issue/50035"
+        "gid://gitlab/Issue/50035",
+        "gid://gitlab/Issue/50054",
+        "gid://gitlab/Issue/50017"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3305,7 +3382,9 @@
       "id": "gid://gitlab/MergeRequest/10099",
       "issueIds": [
         "gid://gitlab/Issue/50038",
-        "gid://gitlab/Issue/50039"
+        "gid://gitlab/Issue/50039",
+        "gid://gitlab/Issue/50054",
+        "gid://gitlab/Issue/50017"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3322,7 +3401,9 @@
       "id": "gid://gitlab/MergeRequest/10100",
       "issueIds": [
         "gid://gitlab/Issue/50041",
-        "gid://gitlab/Issue/50042"
+        "gid://gitlab/Issue/50042",
+        "gid://gitlab/Issue/50054",
+        "gid://gitlab/Issue/50017"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3338,7 +3419,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10101",
       "issueIds": [
-        "gid://gitlab/Issue/50044"
+        "gid://gitlab/Issue/50044",
+        "gid://gitlab/Issue/50017"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3353,7 +3435,11 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10102",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50055",
+        "gid://gitlab/Issue/50241",
+        "gid://gitlab/Issue/50017"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Reviewed"
@@ -3367,7 +3453,12 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10103",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50055",
+        "gid://gitlab/Issue/50241",
+        "gid://gitlab/Issue/50017",
+        "gid://gitlab/Issue/50018"
+      ],
       "projectGid": "gid://gitlab/Project/3002",
       "mrType": [
         "Reviewed"
@@ -3383,7 +3474,11 @@
       "id": "gid://gitlab/MergeRequest/10104",
       "issueIds": [
         "gid://gitlab/Issue/50053",
-        "gid://gitlab/Issue/50054"
+        "gid://gitlab/Issue/50054",
+        "gid://gitlab/Issue/50055",
+        "gid://gitlab/Issue/50017",
+        "gid://gitlab/Issue/50018",
+        "gid://gitlab/Issue/50167"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3399,7 +3494,11 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10105",
       "issueIds": [
-        "gid://gitlab/Issue/50056"
+        "gid://gitlab/Issue/50056",
+        "gid://gitlab/Issue/50055",
+        "gid://gitlab/Issue/50017",
+        "gid://gitlab/Issue/50018",
+        "gid://gitlab/Issue/50167"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3415,7 +3514,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10106",
       "issueIds": [
-        "gid://gitlab/Issue/50059"
+        "gid://gitlab/Issue/50059",
+        "gid://gitlab/Issue/50017",
+        "gid://gitlab/Issue/50167"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3431,7 +3532,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10107",
       "issueIds": [
-        "gid://gitlab/Issue/50062"
+        "gid://gitlab/Issue/50062",
+        "gid://gitlab/Issue/50242"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3447,7 +3549,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10108",
       "issueIds": [
-        "gid://gitlab/Issue/50065"
+        "gid://gitlab/Issue/50065",
+        "gid://gitlab/Issue/50019"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3463,7 +3566,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10109",
       "issueIds": [
-        "gid://gitlab/Issue/50068"
+        "gid://gitlab/Issue/50068",
+        "gid://gitlab/Issue/50168"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3480,7 +3584,9 @@
       "id": "gid://gitlab/MergeRequest/10110",
       "issueIds": [
         "gid://gitlab/Issue/50071",
-        "gid://gitlab/Issue/50072"
+        "gid://gitlab/Issue/50072",
+        "gid://gitlab/Issue/50168",
+        "gid://gitlab/Issue/50131"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3496,7 +3602,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10111",
       "issueIds": [
-        "gid://gitlab/Issue/50074"
+        "gid://gitlab/Issue/50074",
+        "gid://gitlab/Issue/50131",
+        "gid://gitlab/Issue/50094"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3512,7 +3620,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10112",
       "issueIds": [
-        "gid://gitlab/Issue/50077"
+        "gid://gitlab/Issue/50077",
+        "gid://gitlab/Issue/50057",
+        "gid://gitlab/Issue/50131"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3527,7 +3637,10 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10113",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50057",
+        "gid://gitlab/Issue/50020"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Reviewed"
@@ -3543,7 +3656,8 @@
       "id": "gid://gitlab/MergeRequest/10114",
       "issueIds": [
         "gid://gitlab/Issue/50083",
-        "gid://gitlab/Issue/50084"
+        "gid://gitlab/Issue/50084",
+        "gid://gitlab/Issue/50057"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3559,7 +3673,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10115",
       "issueIds": [
-        "gid://gitlab/Issue/50086"
+        "gid://gitlab/Issue/50086",
+        "gid://gitlab/Issue/50057",
+        "gid://gitlab/Issue/50132"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3576,7 +3692,9 @@
       "id": "gid://gitlab/MergeRequest/10116",
       "issueIds": [
         "gid://gitlab/Issue/50089",
-        "gid://gitlab/Issue/50090"
+        "gid://gitlab/Issue/50090",
+        "gid://gitlab/Issue/50057",
+        "gid://gitlab/Issue/50132"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3591,7 +3709,10 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10117",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50057",
+        "gid://gitlab/Issue/50132"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Reviewed"
@@ -3608,7 +3729,10 @@
       "issueIds": [
         "gid://gitlab/Issue/50095",
         "gid://gitlab/Issue/50096",
-        "gid://gitlab/Issue/50097"
+        "gid://gitlab/Issue/50097",
+        "gid://gitlab/Issue/50207",
+        "gid://gitlab/Issue/50057",
+        "gid://gitlab/Issue/50021"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3628,7 +3752,8 @@
         "gid://gitlab/Issue/50099",
         "gid://gitlab/Issue/50100",
         "gid://gitlab/Issue/50101",
-        "gid://gitlab/Issue/50102"
+        "gid://gitlab/Issue/50102",
+        "gid://gitlab/Issue/50057"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3644,7 +3769,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10120",
       "issueIds": [
-        "gid://gitlab/Issue/50101"
+        "gid://gitlab/Issue/50101",
+        "gid://gitlab/Issue/50057",
+        "gid://gitlab/Issue/50133"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3659,7 +3786,9 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10121",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50096"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Reviewed"
@@ -3707,7 +3836,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10124",
       "issueIds": [
-        "gid://gitlab/Issue/50113"
+        "gid://gitlab/Issue/50113",
+        "gid://gitlab/Issue/50171"
       ],
       "projectGid": "gid://gitlab/Project/3000",
       "mrType": [
@@ -3723,7 +3853,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10125",
       "issueIds": [
-        "gid://gitlab/Issue/50116"
+        "gid://gitlab/Issue/50116",
+        "gid://gitlab/Issue/50134"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3741,7 +3872,8 @@
       "issueIds": [
         "gid://gitlab/Issue/50119",
         "gid://gitlab/Issue/50120",
-        "gid://gitlab/Issue/50121"
+        "gid://gitlab/Issue/50121",
+        "gid://gitlab/Issue/50134"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3756,7 +3888,9 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10127",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50134"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Reviewed"
@@ -3771,7 +3905,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10128",
       "issueIds": [
-        "gid://gitlab/Issue/50125"
+        "gid://gitlab/Issue/50125",
+        "gid://gitlab/Issue/50134",
+        "gid://gitlab/Issue/50209"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3787,7 +3923,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10130",
       "issueIds": [
-        "gid://gitlab/Issue/50131"
+        "gid://gitlab/Issue/50131",
+        "gid://gitlab/Issue/50209"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3804,7 +3941,9 @@
       "id": "gid://gitlab/MergeRequest/10131",
       "issueIds": [
         "gid://gitlab/Issue/50134",
-        "gid://gitlab/Issue/50135"
+        "gid://gitlab/Issue/50135",
+        "gid://gitlab/Issue/50098",
+        "gid://gitlab/Issue/50209"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3821,7 +3960,9 @@
       "id": "gid://gitlab/MergeRequest/10132",
       "issueIds": [
         "gid://gitlab/Issue/50137",
-        "gid://gitlab/Issue/50138"
+        "gid://gitlab/Issue/50138",
+        "gid://gitlab/Issue/50098",
+        "gid://gitlab/Issue/50209"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3836,7 +3977,10 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10133",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50210",
+        "gid://gitlab/Issue/50098"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Reviewed"
@@ -3851,7 +3995,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10134",
       "issueIds": [
-        "gid://gitlab/Issue/50143"
+        "gid://gitlab/Issue/50143",
+        "gid://gitlab/Issue/50210",
+        "gid://gitlab/Issue/50173"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3867,7 +4013,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10135",
       "issueIds": [
-        "gid://gitlab/Issue/50146"
+        "gid://gitlab/Issue/50146",
+        "gid://gitlab/Issue/50210"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3883,7 +4030,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10136",
       "issueIds": [
-        "gid://gitlab/Issue/50149"
+        "gid://gitlab/Issue/50149",
+        "gid://gitlab/Issue/50210"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3899,7 +4047,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10137",
       "issueIds": [
-        "gid://gitlab/Issue/50152"
+        "gid://gitlab/Issue/50152",
+        "gid://gitlab/Issue/50210",
+        "gid://gitlab/Issue/50062"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3915,7 +4065,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10138",
       "issueIds": [
-        "gid://gitlab/Issue/50155"
+        "gid://gitlab/Issue/50155",
+        "gid://gitlab/Issue/50210",
+        "gid://gitlab/Issue/50025",
+        "gid://gitlab/Issue/50211"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3930,7 +4083,9 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10139",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50210"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Reviewed"
@@ -3945,7 +4100,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10140",
       "issueIds": [
-        "gid://gitlab/Issue/50161"
+        "gid://gitlab/Issue/50161",
+        "gid://gitlab/Issue/50210",
+        "gid://gitlab/Issue/50137"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3961,7 +4118,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10141",
       "issueIds": [
-        "gid://gitlab/Issue/50164"
+        "gid://gitlab/Issue/50164",
+        "gid://gitlab/Issue/50210"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3977,7 +4135,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10142",
       "issueIds": [
-        "gid://gitlab/Issue/50167"
+        "gid://gitlab/Issue/50167",
+        "gid://gitlab/Issue/50210",
+        "gid://gitlab/Issue/50249"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -3994,7 +4154,9 @@
       "id": "gid://gitlab/MergeRequest/10",
       "issueIds": [
         "gid://gitlab/Issue/500",
-        "gid://gitlab/Issue/700"
+        "gid://gitlab/Issue/700",
+        "gid://gitlab/Issue/50183",
+        "gid://gitlab/Issue/50034"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4009,7 +4171,11 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10000",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50146",
+        "gid://gitlab/Issue/50183",
+        "gid://gitlab/Issue/50034"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Authored"
@@ -4023,7 +4189,11 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10001",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50146",
+        "gid://gitlab/Issue/50183",
+        "gid://gitlab/Issue/50034"
+      ],
       "projectGid": "gid://gitlab/Project/3001",
       "mrType": [
         "Authored"
@@ -4038,7 +4208,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10002",
       "issueIds": [
-        "gid://gitlab/Issue/50003"
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50146",
+        "gid://gitlab/Issue/50183"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4054,7 +4226,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10003",
       "issueIds": [
-        "gid://gitlab/Issue/50006"
+        "gid://gitlab/Issue/50006",
+        "gid://gitlab/Issue/50183"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4071,7 +4244,8 @@
       "id": "gid://gitlab/MergeRequest/10004",
       "issueIds": [
         "gid://gitlab/Issue/50009",
-        "gid://gitlab/Issue/50010"
+        "gid://gitlab/Issue/50010",
+        "gid://gitlab/Issue/50183"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4087,7 +4261,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10005",
       "issueIds": [
-        "gid://gitlab/Issue/50012"
+        "gid://gitlab/Issue/50012",
+        "gid://gitlab/Issue/50183"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4103,7 +4278,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10006",
       "issueIds": [
-        "gid://gitlab/Issue/50015"
+        "gid://gitlab/Issue/50015",
+        "gid://gitlab/Issue/50183"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4118,7 +4294,11 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10007",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50036",
+        "gid://gitlab/Issue/50183",
+        "gid://gitlab/Issue/50222"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Authored"
@@ -4133,7 +4313,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10008",
       "issueIds": [
-        "gid://gitlab/Issue/50021"
+        "gid://gitlab/Issue/50021",
+        "gid://gitlab/Issue/50036",
+        "gid://gitlab/Issue/50183"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4150,7 +4332,8 @@
       "id": "gid://gitlab/MergeRequest/10009",
       "issueIds": [
         "gid://gitlab/Issue/50024",
-        "gid://gitlab/Issue/50025"
+        "gid://gitlab/Issue/50025",
+        "gid://gitlab/Issue/50183"
       ],
       "projectGid": "gid://gitlab/Project/3004",
       "mrType": [
@@ -4167,7 +4350,9 @@
       "id": "gid://gitlab/MergeRequest/10010",
       "issueIds": [
         "gid://gitlab/Issue/50027",
-        "gid://gitlab/Issue/50028"
+        "gid://gitlab/Issue/50028",
+        "gid://gitlab/Issue/50111",
+        "gid://gitlab/Issue/50183"
       ],
       "projectGid": "gid://gitlab/Project/3005",
       "mrType": [
@@ -4183,7 +4368,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10011",
       "issueIds": [
-        "gid://gitlab/Issue/50030"
+        "gid://gitlab/Issue/50030",
+        "gid://gitlab/Issue/50183"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4215,7 +4401,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10013",
       "issueIds": [
-        "gid://gitlab/Issue/50036"
+        "gid://gitlab/Issue/50036",
+        "gid://gitlab/Issue/50186"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4231,7 +4418,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10014",
       "issueIds": [
-        "gid://gitlab/Issue/50039"
+        "gid://gitlab/Issue/50039",
+        "gid://gitlab/Issue/50186",
+        "gid://gitlab/Issue/50149"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4247,7 +4436,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10016",
       "issueIds": [
-        "gid://gitlab/Issue/50045"
+        "gid://gitlab/Issue/50045",
+        "gid://gitlab/Issue/50075",
+        "gid://gitlab/Issue/50186"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4263,7 +4454,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10017",
       "issueIds": [
-        "gid://gitlab/Issue/50048"
+        "gid://gitlab/Issue/50048",
+        "gid://gitlab/Issue/50038",
+        "gid://gitlab/Issue/50075"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4294,7 +4487,8 @@
       "id": "gid://gitlab/MergeRequest/10019",
       "issueIds": [
         "gid://gitlab/Issue/50054",
-        "gid://gitlab/Issue/50055"
+        "gid://gitlab/Issue/50055",
+        "gid://gitlab/Issue/50150"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4310,7 +4504,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10020",
       "issueIds": [
-        "gid://gitlab/Issue/50057"
+        "gid://gitlab/Issue/50057",
+        "gid://gitlab/Issue/50150",
+        "gid://gitlab/Issue/50113"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4326,7 +4522,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10023",
       "issueIds": [
-        "gid://gitlab/Issue/50066"
+        "gid://gitlab/Issue/50066",
+        "gid://gitlab/Issue/50076",
+        "gid://gitlab/Issue/50002"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4341,7 +4539,10 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10024",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50076",
+        "gid://gitlab/Issue/50002"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Authored"
@@ -4356,7 +4557,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10025",
       "issueIds": [
-        "gid://gitlab/Issue/50072"
+        "gid://gitlab/Issue/50072",
+        "gid://gitlab/Issue/50002"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4373,7 +4575,8 @@
       "id": "gid://gitlab/MergeRequest/10026",
       "issueIds": [
         "gid://gitlab/Issue/50075",
-        "gid://gitlab/Issue/50076"
+        "gid://gitlab/Issue/50076",
+        "gid://gitlab/Issue/50077"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4389,7 +4592,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10027",
       "issueIds": [
-        "gid://gitlab/Issue/50078"
+        "gid://gitlab/Issue/50078",
+        "gid://gitlab/Issue/50077"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4405,7 +4609,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10028",
       "issueIds": [
-        "gid://gitlab/Issue/50081"
+        "gid://gitlab/Issue/50081",
+        "gid://gitlab/Issue/50189",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50077"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4421,7 +4628,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10029",
       "issueIds": [
-        "gid://gitlab/Issue/50084"
+        "gid://gitlab/Issue/50084",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50152",
+        "gid://gitlab/Issue/50077"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4436,7 +4646,10 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10030",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50152"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Authored"
@@ -4451,7 +4664,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10031",
       "issueIds": [
-        "gid://gitlab/Issue/50090"
+        "gid://gitlab/Issue/50090",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50078"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4468,7 +4683,9 @@
       "id": "gid://gitlab/MergeRequest/10032",
       "issueIds": [
         "gid://gitlab/Issue/50093",
-        "gid://gitlab/Issue/50094"
+        "gid://gitlab/Issue/50094",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50078"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4488,7 +4705,10 @@
         "gid://gitlab/Issue/50097",
         "gid://gitlab/Issue/50098",
         "gid://gitlab/Issue/50099",
-        "gid://gitlab/Issue/50100"
+        "gid://gitlab/Issue/50100",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50078",
+        "gid://gitlab/Issue/50004"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4504,7 +4724,11 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10035",
       "issueIds": [
-        "gid://gitlab/Issue/50102"
+        "gid://gitlab/Issue/50102",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50078",
+        "gid://gitlab/Issue/50116",
+        "gid://gitlab/Issue/50004"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4520,7 +4744,11 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10036",
       "issueIds": [
-        "gid://gitlab/Issue/50105"
+        "gid://gitlab/Issue/50105",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50078",
+        "gid://gitlab/Issue/50116",
+        "gid://gitlab/Issue/50004"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4536,7 +4764,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10037",
       "issueIds": [
-        "gid://gitlab/Issue/50108"
+        "gid://gitlab/Issue/50108",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50078",
+        "gid://gitlab/Issue/50116"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4552,7 +4783,11 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10038",
       "issueIds": [
-        "gid://gitlab/Issue/50111"
+        "gid://gitlab/Issue/50111",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50078",
+        "gid://gitlab/Issue/50191",
+        "gid://gitlab/Issue/50005"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4568,7 +4803,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10039",
       "issueIds": [
-        "gid://gitlab/Issue/50114"
+        "gid://gitlab/Issue/50114",
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50078",
+        "gid://gitlab/Issue/50191"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4586,7 +4824,8 @@
       "issueIds": [
         "gid://gitlab/Issue/50173",
         "gid://gitlab/Issue/50174",
-        "gid://gitlab/Issue/50175"
+        "gid://gitlab/Issue/50175",
+        "gid://gitlab/Issue/50210"
       ],
       "projectGid": "gid://gitlab/Project/3005",
       "mrType": [
@@ -4621,7 +4860,8 @@
         "gid://gitlab/Issue/50179",
         "gid://gitlab/Issue/50180",
         "gid://gitlab/Issue/50181",
-        "gid://gitlab/Issue/50182"
+        "gid://gitlab/Issue/50182",
+        "gid://gitlab/Issue/50101"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4637,7 +4877,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10147",
       "issueIds": [
-        "gid://gitlab/Issue/50182"
+        "gid://gitlab/Issue/50182",
+        "gid://gitlab/Issue/50101"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4652,7 +4893,9 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10148",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50213"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Assigned"
@@ -4667,7 +4910,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10149",
       "issueIds": [
-        "gid://gitlab/Issue/50188"
+        "gid://gitlab/Issue/50188",
+        "gid://gitlab/Issue/50213",
+        "gid://gitlab/Issue/50176"
       ],
       "projectGid": "gid://gitlab/Project/3003",
       "mrType": [
@@ -4683,7 +4928,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10150",
       "issueIds": [
-        "gid://gitlab/Issue/50191"
+        "gid://gitlab/Issue/50191",
+        "gid://gitlab/Issue/50139",
+        "gid://gitlab/Issue/50176"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4699,7 +4946,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10151",
       "issueIds": [
-        "gid://gitlab/Issue/50194"
+        "gid://gitlab/Issue/50194",
+        "gid://gitlab/Issue/50139",
+        "gid://gitlab/Issue/50176"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4714,7 +4963,11 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10152",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50139",
+        "gid://gitlab/Issue/50065",
+        "gid://gitlab/Issue/50251"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Assigned"
@@ -4729,7 +4982,10 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10153",
       "issueIds": [
-        "gid://gitlab/Issue/50200"
+        "gid://gitlab/Issue/50200",
+        "gid://gitlab/Issue/50139",
+        "gid://gitlab/Issue/50028",
+        "gid://gitlab/Issue/50251"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4745,7 +5001,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10154",
       "issueIds": [
-        "gid://gitlab/Issue/50203"
+        "gid://gitlab/Issue/50203",
+        "gid://gitlab/Issue/50139",
+        "gid://gitlab/Issue/50028"
       ],
       "projectGid": "gid://gitlab/Project/3001",
       "mrType": [
@@ -4790,7 +5048,10 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10157",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50066",
+        "gid://gitlab/Issue/50252"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Assigned"
@@ -4805,7 +5066,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10158",
       "issueIds": [
-        "gid://gitlab/Issue/50215"
+        "gid://gitlab/Issue/50215",
+        "gid://gitlab/Issue/50029",
+        "gid://gitlab/Issue/50066"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4821,7 +5084,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10159",
       "issueIds": [
-        "gid://gitlab/Issue/50218"
+        "gid://gitlab/Issue/50218",
+        "gid://gitlab/Issue/50029",
+        "gid://gitlab/Issue/50215"
       ],
       "projectGid": "gid://gitlab/Project/3000",
       "mrType": [
@@ -4837,7 +5102,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10160",
       "issueIds": [
-        "gid://gitlab/Issue/50221"
+        "gid://gitlab/Issue/50221",
+        "gid://gitlab/Issue/50215"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4852,7 +5118,9 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10161",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50215"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Assigned"
@@ -4881,7 +5149,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10163",
       "issueIds": [
-        "gid://gitlab/Issue/50230"
+        "gid://gitlab/Issue/50230",
+        "gid://gitlab/Issue/50030"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4899,7 +5168,8 @@
       "issueIds": [
         "gid://gitlab/Issue/50233",
         "gid://gitlab/Issue/50234",
-        "gid://gitlab/Issue/50235"
+        "gid://gitlab/Issue/50235",
+        "gid://gitlab/Issue/50030"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4929,7 +5199,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10167",
       "issueIds": [
-        "gid://gitlab/Issue/50242"
+        "gid://gitlab/Issue/50242",
+        "gid://gitlab/Issue/50105"
       ],
       "projectGid": "gid://gitlab/Project/3003",
       "mrType": [
@@ -4975,7 +5246,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10170",
       "issueIds": [
-        "gid://gitlab/Issue/50251"
+        "gid://gitlab/Issue/50251",
+        "gid://gitlab/Issue/50143"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -4990,7 +5262,9 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10171",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50143"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Assigned"
@@ -5005,7 +5279,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10172",
       "issueIds": [
-        "gid://gitlab/Issue/50001"
+        "gid://gitlab/Issue/50001",
+        "gid://gitlab/Issue/50143"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -5021,7 +5296,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10173",
       "issueIds": [
-        "gid://gitlab/Issue/50004"
+        "gid://gitlab/Issue/50004",
+        "gid://gitlab/Issue/50032"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -5037,7 +5313,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10174",
       "issueIds": [
-        "gid://gitlab/Issue/50007"
+        "gid://gitlab/Issue/50007",
+        "gid://gitlab/Issue/50181"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -5053,7 +5330,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10175",
       "issueIds": [
-        "gid://gitlab/Issue/50010"
+        "gid://gitlab/Issue/50010",
+        "gid://gitlab/Issue/50144"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -5069,7 +5347,9 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10176",
       "issueIds": [
-        "gid://gitlab/Issue/50013"
+        "gid://gitlab/Issue/50013",
+        "gid://gitlab/Issue/50144",
+        "gid://gitlab/Issue/50107"
       ],
       "projectGid": "gid://gitlab/Project/3006",
       "mrType": [
@@ -5087,7 +5367,9 @@
       "issueIds": [
         "gid://gitlab/Issue/50016",
         "gid://gitlab/Issue/50017",
-        "gid://gitlab/Issue/50018"
+        "gid://gitlab/Issue/50018",
+        "gid://gitlab/Issue/50144",
+        "gid://gitlab/Issue/50107"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -5102,7 +5384,11 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10178",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50144",
+        "gid://gitlab/Issue/50107",
+        "gid://gitlab/Issue/50033"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Assigned"
@@ -5117,7 +5403,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10180",
       "issueIds": [
-        "gid://gitlab/Issue/50025"
+        "gid://gitlab/Issue/50025",
+        "gid://gitlab/Issue/50033"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -5135,7 +5422,8 @@
       "issueIds": [
         "gid://gitlab/Issue/50028",
         "gid://gitlab/Issue/50029",
-        "gid://gitlab/Issue/50030"
+        "gid://gitlab/Issue/50030",
+        "gid://gitlab/Issue/50108"
       ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
@@ -5150,7 +5438,10 @@
     {
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10182",
-      "issueIds": [],
+      "issueIds": [
+        "gid://gitlab/Issue/50108",
+        "gid://gitlab/Issue/50071"
+      ],
       "projectGid": "gid://gitlab/Project/1",
       "mrType": [
         "Assigned"
@@ -5165,7 +5456,8 @@
       "isDirectlyRelatedToUser": true,
       "id": "gid://gitlab/MergeRequest/10183",
       "issueIds": [
-        "gid://gitlab/Issue/50034"
+        "gid://gitlab/Issue/50034",
+        "gid://gitlab/Issue/50071"
       ],
       "projectGid": "gid://gitlab/Project/3000",
       "mrType": [
@@ -5181,7 +5473,10 @@
       "isDirectlyRelatedToUser": false,
       "id": "gid://gitlab/MergeRequest/20",
       "issueIds": [
-        "gid://gitlab/Issue/500"
+        "gid://gitlab/Issue/500",
+        "gid://gitlab/Issue/50146",
+        "gid://gitlab/Issue/50183",
+        "gid://gitlab/Issue/50034"
       ],
       "projectGid": "gid://gitlab/Project/3",
       "mrType": [
@@ -5193,7 +5488,9 @@
       "isDirectlyRelatedToUser": false,
       "id": "gid://gitlab/MergeRequest/10143",
       "issueIds": [
-        "gid://gitlab/Issue/50026"
+        "gid://gitlab/Issue/50026",
+        "gid://gitlab/Issue/50210",
+        "gid://gitlab/Issue/50212"
       ],
       "projectGid": "gid://gitlab/Project/3",
       "mrType": [
@@ -5205,7 +5502,11 @@
       "isDirectlyRelatedToUser": false,
       "id": "gid://gitlab/MergeRequest/10022",
       "issueIds": [
-        "gid://gitlab/Issue/50039"
+        "gid://gitlab/Issue/50039",
+        "gid://gitlab/Issue/50225",
+        "gid://gitlab/Issue/50150",
+        "gid://gitlab/Issue/50113",
+        "gid://gitlab/Issue/50076"
       ],
       "projectGid": "gid://gitlab/Project/3",
       "mrType": [
@@ -5217,7 +5518,9 @@
       "isDirectlyRelatedToUser": false,
       "id": "gid://gitlab/MergeRequest/10048",
       "issueIds": [
-        "gid://gitlab/Issue/50081"
+        "gid://gitlab/Issue/50081",
+        "gid://gitlab/Issue/50044",
+        "gid://gitlab/Issue/50007"
       ],
       "projectGid": "gid://gitlab/Project/3",
       "mrType": [
@@ -5229,7 +5532,9 @@
       "isDirectlyRelatedToUser": false,
       "id": "gid://gitlab/MergeRequest/10054",
       "issueIds": [
-        "gid://gitlab/Issue/50081"
+        "gid://gitlab/Issue/50081",
+        "gid://gitlab/Issue/50157",
+        "gid://gitlab/Issue/50008"
       ],
       "projectGid": "gid://gitlab/Project/3",
       "mrType": [
@@ -5241,7 +5546,9 @@
       "isDirectlyRelatedToUser": false,
       "id": "gid://gitlab/MergeRequest/10034",
       "issueIds": [
-        "gid://gitlab/Issue/50003"
+        "gid://gitlab/Issue/50003",
+        "gid://gitlab/Issue/50078",
+        "gid://gitlab/Issue/50004"
       ],
       "projectGid": "gid://gitlab/Project/3",
       "mrType": [
@@ -5265,7 +5572,8 @@
       "isDirectlyRelatedToUser": false,
       "id": "gid://gitlab/MergeRequest/10069",
       "issueIds": [
-        "gid://gitlab/Issue/50195"
+        "gid://gitlab/Issue/50195",
+        "gid://gitlab/Issue/50011"
       ],
       "projectGid": "gid://gitlab/Project/3",
       "mrType": [
@@ -5277,7 +5585,34 @@
       "isDirectlyRelatedToUser": false,
       "id": "gid://gitlab/MergeRequest/10092",
       "issueIds": [
-        "gid://gitlab/Issue/50090"
+        "gid://gitlab/Issue/50090",
+        "gid://gitlab/Issue/50053"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10021",
+      "issueIds": [
+        "gid://gitlab/Issue/50150",
+        "gid://gitlab/Issue/50113",
+        "gid://gitlab/Issue/50076"
+      ],
+      "projectGid": "gid://gitlab/Project/3",
+      "mrType": [
+        "Unrelated"
+      ],
+      "isPrivate": true
+    },
+    {
+      "isDirectlyRelatedToUser": false,
+      "id": "gid://gitlab/MergeRequest/10015",
+      "issueIds": [
+        "gid://gitlab/Issue/50186"
       ],
       "projectGid": "gid://gitlab/Project/3",
       "mrType": [
@@ -5301,31 +5636,8 @@
       "isDirectlyRelatedToUser": false,
       "id": "gid://gitlab/MergeRequest/10179",
       "issueIds": [
-        "gid://gitlab/Issue/50107"
-      ],
-      "projectGid": "gid://gitlab/Project/3",
-      "mrType": [
-        "Unrelated"
-      ],
-      "isPrivate": true
-    },
-    {
-      "isDirectlyRelatedToUser": false,
-      "id": "gid://gitlab/MergeRequest/10021",
-      "issueIds": [
-        "gid://gitlab/Issue/50150"
-      ],
-      "projectGid": "gid://gitlab/Project/3",
-      "mrType": [
-        "Unrelated"
-      ],
-      "isPrivate": true
-    },
-    {
-      "isDirectlyRelatedToUser": false,
-      "id": "gid://gitlab/MergeRequest/10015",
-      "issueIds": [
-        "gid://gitlab/Issue/50186"
+        "gid://gitlab/Issue/50107",
+        "gid://gitlab/Issue/50033"
       ],
       "projectGid": "gid://gitlab/Project/3",
       "mrType": [

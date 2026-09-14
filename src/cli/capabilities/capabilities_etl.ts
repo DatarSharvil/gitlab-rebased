@@ -3,7 +3,13 @@ import { CAPABILITY_LABELS, type RunCapabilities, runCapabilitiesSchema } from '
 import { ETLProcessor } from '../etl_processor';
 import { ApiRequestError } from '../request_failure';
 import { tokenIsGranular } from '../token';
-import { groupEpicProbe, issueBlockingProbe, issueEpicProbe, issueWeightProbe } from './capabilities_fetch';
+import {
+  groupEpicProbe,
+  issueBlockingProbe,
+  issueEpicProbe,
+  issueLinkedWorkItemsProbe,
+  issueWeightProbe,
+} from './capabilities_fetch';
 
 interface ProbedField {
   document: string;
@@ -15,6 +21,7 @@ const PROBES = {
   issueWeight: { document: issueWeightProbe, typeName: 'Issue', fieldName: 'weight' },
   issueEpic: { document: issueEpicProbe, typeName: 'Issue', fieldName: 'epic' },
   issueBlocking: { document: issueBlockingProbe, typeName: 'Issue', fieldName: 'blockedByIssues' },
+  issueLinkedWorkItems: { document: issueLinkedWorkItemsProbe, typeName: 'Issue', fieldName: 'linkedWorkItems' },
   groupEpic: { document: groupEpicProbe, typeName: 'Group', fieldName: 'epic' },
 } satisfies Record<string, ProbedField>;
 
@@ -64,7 +71,32 @@ export const capabilitiesFrom = ({ fields, granularToken }: CapabilityEvidence):
   diffStats: !granularToken,
 });
 
+/**
+ * Whether one request can carry a hundred issues' links, rather than one issue's. Both halves are
+ * measured rather than assumed: the field is an Experiment introduced in 17.8, so an older instance
+ * rejects the whole query rather than the field, and a granular token has every node of the
+ * connection nulled — `network_graph/queries/linked_issues.ts` says why.
+ *
+ * Deliberately not a published capability. Every entry in `RunCapabilities` is a statement about
+ * what the report can show, and this is one about how many requests it takes to show it: both
+ * classes of token end up with every link, so listing it beside the others would put "this run
+ * cannot collect linked issues" in the job log of a run that collected all of them.
+ */
+export const batchedIssueLinks = ({ fields, granularToken }: CapabilityEvidence): boolean =>
+  fields.issueLinkedWorkItems && !granularToken;
+
 export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, RunCapabilities> {
+  #evidence: CapabilityEvidence | undefined;
+
+  /** Readable once `process` has resolved, which is the only moment anything has been measured. */
+  get batchedIssueLinks(): boolean {
+    if (this.#evidence === undefined) {
+      throw new Error('The run has not probed what its token and instance can answer yet.');
+    }
+
+    return batchedIssueLinks(this.#evidence);
+  }
+
   protected getProcessorName(): string {
     return 'run_capabilities';
   }
@@ -80,10 +112,11 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
       tokenIsGranular(this.client, this.config.instanceUrl),
     ]);
 
-    return {
+    this.#evidence = {
       fields: Object.fromEntries(names.map((name, index) => [name, present[index]])) as ProbeResults,
       granularToken,
     };
+    return this.#evidence;
   }
 
   async #isPresent(field: ProbedField): Promise<boolean> {
