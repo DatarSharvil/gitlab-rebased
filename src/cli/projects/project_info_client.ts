@@ -21,9 +21,15 @@ const groupOf = (group: { id: string; fullPath: string; visibility: string } | u
 /** A project as `projects(ids:)` and `project(fullPath:)` both answer for it. */
 type ProjectNode = NonNullable<ProjectDetailsFullPathResponse['project']>;
 
-/** What the REST half of a lookup adds to that, which no GraphQL field carries. */
+/**
+ * What the REST half of a lookup adds to that. `repository_access_level` is the whole of why the
+ * half is still made: `Project` carries an access level for `issues`, `forking` and
+ * `merge_requests` and no other feature, so nothing in the schema answers it — introspected
+ * against `gitlab.com/api/graphql` on 2026-09-14. The other two are carried there, and are read
+ * here anyway, so that both operands of the merge request check in `projectPublicSettings` come
+ * off one transport in one spelling: GraphQL answers `ENABLED` where REST answers `enabled`.
+ */
 type ProjectDetails = {
-  avatarUrl: string;
   permissions: Pick<
     ProjectDetailsFetch,
     'merge_requests_access_level' | 'issues_access_level' | 'repository_access_level'
@@ -125,12 +131,11 @@ export class ProjectInfoClient {
   }
 
   /** One project assembled from the two halves of its lookup, cached under both of its keys. */
-  #remember(node: ProjectNode, { avatarUrl, permissions }: ProjectDetails): ProjectInfo {
+  #remember(node: ProjectNode, { permissions }: ProjectDetails): ProjectInfo {
     const projectInfo = new ProjectInfo({
       ...node,
       groupId: node.group?.id ?? null,
       group: groupOf(node.group),
-      avatarUrl,
       permissions: {
         merge_requests_access_level: permissions.merge_requests_access_level,
         issues_access_level: permissions.issues_access_level,
@@ -187,7 +192,6 @@ export class ProjectInfoClient {
         issues_access_level: projectDetails.issues_access_level,
         repository_access_level: projectDetails.repository_access_level,
       },
-      avatarUrl: projectDetails.avatar_url,
     };
   }
 

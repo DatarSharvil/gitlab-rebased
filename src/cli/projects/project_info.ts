@@ -24,7 +24,6 @@ type ProjectInfoArgs = {
     fullPath: string;
     visibility: string;
   };
-  avatarUrl: string;
   permissions: {
     merge_requests_access_level: ProjectFeatureAccessLevel;
     issues_access_level: ProjectFeatureAccessLevel;
