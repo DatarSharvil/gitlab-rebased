@@ -183,6 +183,19 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     }
   }
 
+  /**
+   * One REST request per published merge request, with no GraphQL field to batch it onto. Checked
+   * against gitlab.com on 2026-09-14. `MergeRequest.linkedWorkItems` refuses a second merge request
+   * in one document, so a batch of a hundred costs the hundred requests this already does, and
+   * `MergeRequest.workItemRelations` resolves to `null` unless a flag still marked work-in-progress
+   * is on for the project. Both also carry a narrower edge than this route: they surface only the
+   * `merge_request_issues` rows, whereas this route additionally extracts issue references from the
+   * notes and the commit messages.
+   *
+   * Not for the reason `queries/linked_issues.ts` gives for the other REST route here:
+   * `MergeRequestWorkItemRelation` declares `authorize_granular_token`, so a granular token is not
+   * what keeps this one REST.
+   */
   async #getRelatedIssuesForMRs(): Promise<RelatedIssuesInfo> {
     // First read the authored MRs file to get the list of public MRs
     const mrFilePaths = [
