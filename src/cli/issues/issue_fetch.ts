@@ -1,6 +1,7 @@
 import { gql } from 'graphql-request';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Connection } from '../client';
+import type { ProjectGroup, Visibility } from '../projects/project_info';
 
 const issueQuery = (operationName: string, subjectFilter: string, capabilities: RunCapabilities): string => gql`
   query ${operationName}($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
@@ -92,24 +93,6 @@ export const issueNotesQuery = gql`
   }
 `;
 
-export const projectDetailsQuery = gql`
-  query ProjectDetails($ids: [ID!]!) {
-    projects(ids: $ids) {
-      nodes {
-        id
-        name
-        fullPath
-        visibility
-        group {
-          id
-          fullPath
-          visibility
-        }
-      }
-    }
-  }
-`;
-
 export interface BlockedByIssue {
   id: string;
   title: string;
@@ -132,16 +115,13 @@ export interface IssueNote {
   };
 }
 
+/** What the shared project client holds, in the fields an issue reads off its project. */
 export interface Project {
   id: string;
   name: string;
   fullPath: string;
-  visibility: 'public' | 'private';
-  group?: {
-    id: string;
-    fullPath: string;
-    visibility: 'public' | 'private';
-  };
+  visibility: Visibility;
+  group?: ProjectGroup;
 }
 
 export interface Issue {
@@ -189,10 +169,4 @@ export interface IssueNotesResponse {
   issue: {
     notes: Connection<IssueNote>;
   } | null;
-}
-
-export interface ProjectResponse {
-  projects: {
-    nodes: Project[];
-  };
 }

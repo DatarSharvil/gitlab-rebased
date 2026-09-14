@@ -25,7 +25,7 @@ const queryModules = () => sourcesOf('cli').filter(({ name }) => /(_fetch|querie
 
 // A floor rather than an equality, so adding a document does not fail this and hiding one does.
 // It only does the second while it equals the count, so it comes down whenever a document goes.
-const EVERY_DOCUMENT_THE_CLI_CAN_SEND = 33;
+const EVERY_DOCUMENT_THE_CLI_CAN_SEND = 32;
 
 describe('naming a GraphQL request', () => {
   it('names the operation that failed, which the query text supplies for free', () => {

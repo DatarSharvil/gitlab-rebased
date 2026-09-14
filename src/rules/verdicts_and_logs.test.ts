@@ -26,7 +26,9 @@ const identifying = (source: string): string[] =>
 describe('the CLI source', () => {
   // Classifiers compute a verdict from it, four processors narrow one with it, group_etl
   // publishes it, and merge_request_etl and network_graph_etl each carry it onto a record whose
-  // schema checks it.
+  // schema checks it. The project client answers for a project's group as well as the project, so
+  // the group's visibility is read where the project's is — narrowed on the way in, and carried to
+  // the issue that narrows a verdict with it.
   //
   // The double is the one site that writes a visibility rather than reading one, and so the one
   // whose count says nothing about what gets published: it stands where the instance does, and the
@@ -38,11 +40,11 @@ describe('the CLI source', () => {
       'src/cli/groups/group_etl.ts': 2,
       'src/cli/groups/group_info.ts': 2,
       'src/cli/groups/group_info_client.ts': 1,
-      'src/cli/issues/issue_etl.ts': 2,
+      'src/cli/issues/issue_etl.ts': 3,
       'src/cli/merge_request/merge_request_etl.ts': 2,
       'src/cli/network_graph/network_graph_etl.ts': 2,
-      'src/cli/projects/project_info.ts': 1,
-      'src/cli/projects/project_info_client.ts': 3,
+      'src/cli/projects/project_info.ts': 2,
+      'src/cli/projects/project_info_client.ts': 4,
       'src/cli/testing/gitlab_double.ts': 7,
       'src/cli/user_info/user_details_etl.ts': 2,
     });

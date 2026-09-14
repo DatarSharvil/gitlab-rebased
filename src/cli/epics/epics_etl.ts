@@ -3,6 +3,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { groupsSchema } from '../groups/group_etl';
+import { oncePerKey } from '../once_per_key';
 import type { Bucketing } from '../publishability/buckets';
 import { EPIC } from '../publishability/privacy';
 import type {
@@ -171,6 +172,13 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
 
   #allAuthoredEpics: Map<string, EpicWithType> = new Map();
   #allAssignedEpics: Map<string, EpicWithType> = new Map();
+  /**
+   * One epic's details and comments, fetched once however many of the two walks reached it.
+   *
+   * Keyed by the group and the iid, which is the pair both requests are addressed by and the one
+   * the two walks agree on: the work item connection calls a shared epic by its work item id.
+   */
+  #epicDetails = oncePerKey<Epic | undefined>();
 
   protected async extract(incomingData: unknown): Promise<EpicWithType[]> {
     const groups = groupsSchema.parse(incomingData);
@@ -248,6 +256,19 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
   }
 
   async #collectEpicDetails(ref: EpicRef, groupPath: string, epicType: 'Authored' | 'Assigned') {
+    const epic = await this.#epicDetails(`${groupPath}/${ref.iid}`, () => this.#fetchEpicDetails(ref, groupPath));
+    if (!epic) {
+      return;
+    }
+
+    if (epicType === 'Authored') {
+      this.#allAuthoredEpics.set(epic.id, { ...epic, epicType });
+    } else {
+      this.#allAssignedEpics.set(epic.id, { ...epic, epicType });
+    }
+  }
+
+  async #fetchEpicDetails(ref: EpicRef, groupPath: string): Promise<Epic | undefined> {
     this.logger.info(`Fetching epic details for ${ref.id}`);
 
     const response = await this.client.fetchGql<EpicDetailsResponse>(epicDetailsQuery, {
@@ -258,20 +279,10 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
     const epic = this.reachable(response.group?.epic);
     if (!epic) {
       this.logger.info(`Skipping epic ${ref.id}: its group answered with no epic`);
-      return;
+      return undefined;
     }
 
-    const epicWithNotes: EpicWithType = {
-      ...epic,
-      notes: { nodes: await this.#fetchEpicNotes(epic, groupPath) },
-      epicType,
-    };
-
-    if (epicType === 'Authored') {
-      this.#allAuthoredEpics.set(epic.id, epicWithNotes);
-    } else {
-      this.#allAssignedEpics.set(epic.id, epicWithNotes);
-    }
+    return { ...epic, notes: { nodes: await this.#fetchEpicNotes(epic, groupPath) } };
   }
 
   async #fetchEpicNotes(epic: Epic, groupPath: string): Promise<EpicNote[]> {

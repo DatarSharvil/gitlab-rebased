@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { GitLabApiClient, type GitLabTransport } from '../client';
+import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage } from '../testing/connections';
 import { permissiveDependencies } from '../testing/etl_harness';
@@ -11,7 +12,13 @@ import {
   privateEpicSchema,
   publicEpicSchema,
 } from './epics_etl';
-import { type Epic, epicAssignedWorkItemsQuery, epicAuthoredQuery, epicNotesQuery } from './epics_fetch';
+import {
+  type Epic,
+  epicAssignedWorkItemsQuery,
+  epicAuthoredQuery,
+  epicDetailsQuery,
+  epicNotesQuery,
+} from './epics_fetch';
 
 class TestableEpicETLProcessor extends EpicETLProcessor {
   runTransform(epics: EpicWithType[]) {
@@ -349,5 +356,55 @@ describe('when a group answers with no group at all', () => {
 
     expect(published.publicEpics).toHaveLength(1);
     expect(published.publicEpics[0]).toMatchObject({ id: 'gid://gitlab/Epic/100', private: false });
+  });
+});
+
+/**
+ * The same duplication the issue walks have, and one request worse: an epic the subject filed and
+ * was then assigned comes back from the author walk and from the work item walk, and its details
+ * and its comments are both fetched twice — for a second copy `transform` merges away.
+ */
+describe('an epic reached as both author and assignee', () => {
+  const GROUPS = { groups: [{ id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' as const }] };
+  const epicRef = { id: 'gid://gitlab/Epic/100', iid: '1', title: 'An ordinary epic title' };
+
+  const gather = async () => {
+    const dependencies = permissiveDependencies();
+    const { transport, documents } = askedFor({
+      gql: <T>(query: string): Promise<T> => {
+        if (query === epicAuthoredQuery) {
+          return Promise.resolve({ group: { epics: onePage([epicRef]) } } as T);
+        }
+        if (query === epicAssignedWorkItemsQuery) {
+          // The same epic, addressed as the work item it also is: another id, the same iid, and
+          // the iid is what both the details query and the comment walk are keyed by.
+          const workItem = { ...epicRef, id: 'gid://gitlab/WorkItem/100' };
+          return Promise.resolve({ group: { workItems: onePage([workItem]) } } as T);
+        }
+        if (query === epicNotesQuery) {
+          return Promise.resolve({ group: { epic: { notes: onePage([]) } } } as T);
+        }
+        return Promise.resolve({ group: { epic: anEpic() } } as T);
+      },
+      rest: () => Promise.reject(new Error('no REST call expected')),
+    });
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, transport);
+
+    const published = await new EpicETLProcessor({ ...dependencies, client }).process(GROUPS);
+    return { published, documents };
+  };
+
+  it('has its details fetched once and its comments walked once', async () => {
+    const { documents } = await gather();
+
+    expect(documents.filter((document) => document === epicDetailsQuery)).toHaveLength(1);
+    expect(documents.filter((document) => document === epicNotesQuery)).toHaveLength(1);
+  });
+
+  it('is still published carrying both of the roles that reached it', async () => {
+    const { published } = await gather();
+
+    expect(published.publicEpics).toHaveLength(1);
+    expect(published.publicEpics[0].epicTypes).toEqual(['Authored', 'Assigned']);
   });
 });

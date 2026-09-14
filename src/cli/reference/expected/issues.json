@@ -126,641 +126,6 @@
       "issueTypes": [
         "Authored"
       ],
-      "projectId": "gid://gitlab/Project/3002",
-      "private": false,
-      "createdAt": "2026-02-12T09:18:00.000Z",
-      "closedAt": "2026-06-09T16:10:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 0,
-      "commentCounts": [],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50004",
-      "projectGroupFullPath": "acme-infra-2",
-      "assigneeUsernames": [
-        "hugo-petrov"
-      ],
-      "id": "gid://gitlab/Issue/50004",
-      "title": "An ordinary issue title 50004",
-      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50004",
-      "projectName": "design-system-2",
-      "projectFullPath": "acme-infra-2/design-system-2",
-      "authorUsername": "test-user",
-      "labels": [
-        "tech debt",
-        "ux"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3004",
-      "private": false,
-      "createdAt": "2026-09-11T13:03:00.000Z",
-      "closedAt": null,
-      "weight": null,
-      "state": "opened",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 1,
-      "commentCounts": [
-        {
-          "author": "finn-tran",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50006",
-      "projectGroupFullPath": "acme-platform-4",
-      "assigneeUsernames": [],
-      "id": "gid://gitlab/Issue/50006",
-      "title": "An ordinary issue title 50006",
-      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50006",
-      "projectName": "docs-site-4",
-      "projectFullPath": "acme-platform-4/docs-site-4",
-      "authorUsername": "test-user",
-      "labels": [
-        "performance",
-        "flaky test"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3006",
-      "private": false,
-      "createdAt": "2026-03-08T14:18:00.000Z",
-      "closedAt": "2026-07-14T04:40:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 0,
-      "commentCounts": [],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50008",
-      "projectGroupFullPath": "acme-infra-6",
-      "assigneeUsernames": [],
-      "id": "gid://gitlab/Issue/50008",
-      "title": "An ordinary issue title 50008",
-      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50008",
-      "projectName": "api-gateway-6",
-      "projectFullPath": "acme-infra-6/api-gateway-6",
-      "authorUsername": "test-user",
-      "labels": [
-        "database",
-        "ci",
-        "dependency"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3003",
-      "private": false,
-      "createdAt": "2026-03-05T16:45:00.000Z",
-      "closedAt": null,
-      "weight": null,
-      "state": "opened",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 5,
-      "commentCounts": [
-        {
-          "author": "bo-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-sato",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50005",
-      "projectGroupFullPath": "open-tooling-3",
-      "assigneeUsernames": [
-        "ada-petrov"
-      ],
-      "id": "gid://gitlab/Issue/50005",
-      "title": "An ordinary issue title 50005",
-      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50005",
-      "projectName": "runner-images-3",
-      "projectFullPath": "open-tooling-3/runner-images-3",
-      "authorUsername": "test-user",
-      "labels": [
-        "ux",
-        "performance",
-        "flaky test",
-        "database",
-        "ci",
-        "dependency",
-        "backend"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "createdAt": "2026-07-30T20:49:00.000Z",
-      "closedAt": "2026-11-10T03:43:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 0,
-      "commentCounts": [],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50013",
-      "projectGroupFullPath": "open-group",
-      "assigneeUsernames": [
-        "gita-sato"
-      ],
-      "id": "gid://gitlab/Issue/50013",
-      "title": "An ordinary issue title 50013",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50013",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "authorUsername": "test-user",
-      "labels": []
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3010",
-      "private": false,
-      "createdAt": "2026-09-21T17:49:00.000Z",
-      "closedAt": "2026-06-19T11:00:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 0,
-      "commentCounts": [],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50012",
-      "projectGroupFullPath": "acme-infra-10",
-      "assigneeUsernames": [
-        "hugo-quinn",
-        "esme-sato",
-        "finn-petrov",
-        "esme-rios",
-        "hugo-okoro",
-        "dara-tran",
-        "finn-sato",
-        "cleo-sato",
-        "dara-petrov",
-        "ada-sato",
-        "finn-rios",
-        "dara-sato",
-        "gita-okoro"
-      ],
-      "id": "gid://gitlab/Issue/50012",
-      "title": "An ordinary issue title 50012",
-      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50012",
-      "projectName": "docs-site-10",
-      "projectFullPath": "acme-infra-10/docs-site-10",
-      "authorUsername": "test-user",
-      "labels": [
-        "frontend",
-        "bug"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3008",
-      "private": false,
-      "createdAt": "2026-02-07T12:40:00.000Z",
-      "closedAt": null,
-      "weight": null,
-      "state": "opened",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 5,
-      "commentCounts": [
-        {
-          "author": "cleo-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-okoro",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50010",
-      "projectGroupFullPath": "acme-platform-8",
-      "assigneeUsernames": [
-        "dara-okoro"
-      ],
-      "id": "gid://gitlab/Issue/50010",
-      "title": "An ordinary issue title 50010",
-      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50010",
-      "projectName": "design-system-8",
-      "projectFullPath": "acme-platform-8/design-system-8",
-      "authorUsername": "test-user",
-      "labels": [
-        "dependency"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3002",
-      "private": false,
-      "createdAt": "2026-10-08T01:19:00.000Z",
-      "closedAt": "2026-09-29T10:12:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 2,
-      "commentCounts": [
-        {
-          "author": "finn-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-tran",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50017",
-      "projectGroupFullPath": "acme-infra-2",
-      "assigneeUsernames": [],
-      "id": "gid://gitlab/Issue/50017",
-      "title": "An ordinary issue title 50017",
-      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50017",
-      "projectName": "design-system-2",
-      "projectFullPath": "acme-infra-2/design-system-2",
-      "authorUsername": "test-user",
-      "labels": [
-        "tech debt"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3005",
-      "private": false,
-      "createdAt": "2026-07-01T06:43:00.000Z",
-      "closedAt": null,
-      "weight": null,
-      "state": "opened",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 10,
-      "commentCounts": [
-        {
-          "author": "cleo-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-ulloa",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50007",
-      "projectGroupFullPath": "acme-frontend-5",
-      "assigneeUsernames": [
-        "hugo-tran"
-      ],
-      "id": "gid://gitlab/Issue/50007",
-      "title": "An ordinary issue title 50007",
-      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50007",
-      "projectName": "auth-service-5",
-      "projectFullPath": "acme-frontend-5/auth-service-5",
-      "authorUsername": "test-user",
-      "labels": [
-        "flaky test",
-        "database",
-        "ci",
-        "dependency"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3007",
-      "private": false,
-      "createdAt": "2026-02-14T20:31:00.000Z",
-      "closedAt": "2026-06-19T03:58:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 9,
-      "commentCounts": [
-        {
-          "author": "test-user",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "gita-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-sato",
-          "numberOfComments": 1
-        },
-        {
-          "author": "esme-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-quinn",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50009",
-      "projectGroupFullPath": "open-tooling-7",
-      "assigneeUsernames": [
-        "bo-okoro"
-      ],
-      "id": "gid://gitlab/Issue/50009",
-      "title": "An ordinary issue title 50009",
-      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50009",
-      "projectName": "web-client-7",
-      "projectFullPath": "open-tooling-7/web-client-7",
-      "authorUsername": "test-user",
-      "labels": [
-        "ci",
-        "dependency",
-        "backend",
-        "frontend",
-        "bug",
-        "feature",
-        "documentation",
-        "security",
-        "tech debt"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3009",
-      "private": false,
-      "createdAt": "2026-11-16T22:55:00.000Z",
-      "closedAt": "2026-07-15T14:35:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 7,
-      "commentCounts": [
-        {
-          "author": "dara-ulloa",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "test-user",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-quinn",
-          "numberOfComments": 2
-        },
-        {
-          "author": "finn-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-sato",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50011",
-      "projectGroupFullPath": "acme-frontend-9",
-      "assigneeUsernames": [
-        "dara-rios",
-        "bo-rios"
-      ],
-      "id": "gid://gitlab/Issue/50011",
-      "title": "An ordinary issue title 50011",
-      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50011",
-      "projectName": "runner-images-9",
-      "projectFullPath": "acme-frontend-9/runner-images-9",
-      "authorUsername": "test-user",
-      "labels": [
-        "backend",
-        "frontend",
-        "bug",
-        "feature",
-        "documentation",
-        "security",
-        "tech debt"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3006",
-      "private": false,
-      "createdAt": "2026-07-21T05:29:00.000Z",
-      "closedAt": "2026-08-04T23:17:00.000Z",
-      "weight": 140,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 1,
-      "commentCounts": [
-        {
-          "author": "gita-sato",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50021",
-      "projectGroupFullPath": "acme-infra-6",
-      "assigneeUsernames": [],
-      "id": "gid://gitlab/Issue/50021",
-      "title": "An ordinary issue title 50021",
-      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50021",
-      "projectName": "api-gateway-6",
-      "projectFullPath": "acme-infra-6/api-gateway-6",
-      "authorUsername": "test-user",
-      "labels": [
-        "database",
-        "ci",
-        "dependency",
-        "backend"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/3008",
-      "private": false,
-      "createdAt": "2026-11-26T03:13:00.000Z",
-      "closedAt": "2026-09-09T17:09:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 1,
-      "commentCounts": [
-        {
-          "author": "test-user",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50023",
-      "projectGroupFullPath": "acme-platform-8",
-      "assigneeUsernames": [],
-      "id": "gid://gitlab/Issue/50023",
-      "title": "An ordinary issue title 50023",
-      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50023",
-      "projectName": "design-system-8",
-      "projectFullPath": "acme-platform-8/design-system-8",
-      "authorUsername": "test-user",
-      "labels": [
-        "dependency"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
-      "projectId": "gid://gitlab/Project/1",
-      "private": false,
-      "createdAt": "2026-10-23T16:59:00.000Z",
-      "closedAt": "2026-01-02T08:13:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 0,
-      "commentCounts": [],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50026",
-      "projectGroupFullPath": "open-group",
-      "assigneeUsernames": [
-        "bo-tran"
-      ],
-      "id": "gid://gitlab/Issue/50026",
-      "title": "An ordinary issue title 50026",
-      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50026",
-      "projectName": "Open Project",
-      "projectFullPath": "open-group/open-project",
-      "authorUsername": "test-user",
-      "labels": [
-        "bug"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
       "projectId": "gid://gitlab/Project/3001",
       "private": false,
       "createdAt": "2026-07-15T11:44:00.000Z",
@@ -858,34 +223,50 @@
       "issueTypes": [
         "Authored"
       ],
-      "projectId": "gid://gitlab/Project/3004",
+      "projectId": "gid://gitlab/Project/3002",
       "private": false,
-      "createdAt": "2026-05-01T13:22:00.000Z",
-      "closedAt": "2026-10-23T08:37:00.000Z",
+      "createdAt": "2026-02-12T09:18:00.000Z",
+      "closedAt": "2026-06-09T16:10:00.000Z",
       "weight": null,
       "state": "closed",
       "hasBlockingIssues": false,
       "hasEpic": false,
-      "commentCount": 12,
+      "commentCount": 0,
+      "commentCounts": [],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50004",
+      "projectGroupFullPath": "acme-infra-2",
+      "assigneeUsernames": [
+        "hugo-petrov"
+      ],
+      "id": "gid://gitlab/Issue/50004",
+      "title": "An ordinary issue title 50004",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50004",
+      "projectName": "design-system-2",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "authorUsername": "test-user",
+      "labels": [
+        "tech debt",
+        "ux"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3003",
+      "private": false,
+      "createdAt": "2026-03-05T16:45:00.000Z",
+      "closedAt": null,
+      "weight": null,
+      "state": "opened",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 5,
       "commentCounts": [
         {
-          "author": "gita-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "ada-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-quinn",
+          "author": "bo-rios",
           "numberOfComments": 1
         },
         {
@@ -893,11 +274,104 @@
           "numberOfComments": 1
         },
         {
-          "author": "esme-sato",
+          "author": "esme-ulloa",
           "numberOfComments": 1
         },
         {
-          "author": "bo-rios",
+          "author": "ada-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-sato",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50005",
+      "projectGroupFullPath": "open-tooling-3",
+      "assigneeUsernames": [
+        "ada-petrov"
+      ],
+      "id": "gid://gitlab/Issue/50005",
+      "title": "An ordinary issue title 50005",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50005",
+      "projectName": "runner-images-3",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "authorUsername": "test-user",
+      "labels": [
+        "ux",
+        "performance",
+        "flaky test",
+        "database",
+        "ci",
+        "dependency",
+        "backend"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3004",
+      "private": false,
+      "createdAt": "2026-09-11T13:03:00.000Z",
+      "closedAt": null,
+      "weight": null,
+      "state": "opened",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 1,
+      "commentCounts": [
+        {
+          "author": "finn-tran",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50006",
+      "projectGroupFullPath": "acme-platform-4",
+      "assigneeUsernames": [],
+      "id": "gid://gitlab/Issue/50006",
+      "title": "An ordinary issue title 50006",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50006",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "authorUsername": "test-user",
+      "labels": [
+        "performance",
+        "flaky test"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3005",
+      "private": false,
+      "createdAt": "2026-07-01T06:43:00.000Z",
+      "closedAt": null,
+      "weight": null,
+      "state": "opened",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 10,
+      "commentCounts": [
+        {
+          "author": "cleo-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-okoro",
           "numberOfComments": 1
         },
         {
@@ -905,40 +379,340 @@
           "numberOfComments": 1
         },
         {
+          "author": "bo-sato",
+          "numberOfComments": 1
+        },
+        {
           "author": "finn-petrov",
           "numberOfComments": 1
         },
         {
-          "author": "dara-ulloa",
+          "author": "ada-rios",
           "numberOfComments": 1
         },
         {
-          "author": "gita-okoro",
+          "author": "ada-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-ulloa",
           "numberOfComments": 1
         }
       ],
       "milestone": null,
       "confidential": false,
-      "iid": "50019",
-      "projectGroupFullPath": "acme-platform-4",
-      "assigneeUsernames": [],
-      "id": "gid://gitlab/Issue/50019",
-      "title": "An ordinary issue title 50019",
-      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50019",
-      "projectName": "docs-site-4",
-      "projectFullPath": "acme-platform-4/docs-site-4",
+      "iid": "50007",
+      "projectGroupFullPath": "acme-frontend-5",
+      "assigneeUsernames": [
+        "hugo-tran"
+      ],
+      "id": "gid://gitlab/Issue/50007",
+      "title": "An ordinary issue title 50007",
+      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50007",
+      "projectName": "auth-service-5",
+      "projectFullPath": "acme-frontend-5/auth-service-5",
       "authorUsername": "test-user",
       "labels": [
-        "performance",
         "flaky test",
         "database",
+        "ci",
+        "dependency"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3006",
+      "private": false,
+      "createdAt": "2026-03-08T14:18:00.000Z",
+      "closedAt": "2026-07-14T04:40:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 0,
+      "commentCounts": [],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50008",
+      "projectGroupFullPath": "acme-infra-6",
+      "assigneeUsernames": [],
+      "id": "gid://gitlab/Issue/50008",
+      "title": "An ordinary issue title 50008",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50008",
+      "projectName": "api-gateway-6",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "authorUsername": "test-user",
+      "labels": [
+        "database",
+        "ci",
+        "dependency"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3007",
+      "private": false,
+      "createdAt": "2026-02-14T20:31:00.000Z",
+      "closedAt": "2026-06-19T03:58:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 9,
+      "commentCounts": [
+        {
+          "author": "test-user",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-quinn",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50009",
+      "projectGroupFullPath": "open-tooling-7",
+      "assigneeUsernames": [
+        "bo-okoro"
+      ],
+      "id": "gid://gitlab/Issue/50009",
+      "title": "An ordinary issue title 50009",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50009",
+      "projectName": "web-client-7",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "authorUsername": "test-user",
+      "labels": [
         "ci",
         "dependency",
         "backend",
         "frontend",
         "bug",
-        "feature"
+        "feature",
+        "documentation",
+        "security",
+        "tech debt"
       ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3008",
+      "private": false,
+      "createdAt": "2026-02-07T12:40:00.000Z",
+      "closedAt": null,
+      "weight": null,
+      "state": "opened",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 5,
+      "commentCounts": [
+        {
+          "author": "cleo-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-okoro",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50010",
+      "projectGroupFullPath": "acme-platform-8",
+      "assigneeUsernames": [
+        "dara-okoro"
+      ],
+      "id": "gid://gitlab/Issue/50010",
+      "title": "An ordinary issue title 50010",
+      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50010",
+      "projectName": "design-system-8",
+      "projectFullPath": "acme-platform-8/design-system-8",
+      "authorUsername": "test-user",
+      "labels": [
+        "dependency"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3009",
+      "private": false,
+      "createdAt": "2026-11-16T22:55:00.000Z",
+      "closedAt": "2026-07-15T14:35:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 7,
+      "commentCounts": [
+        {
+          "author": "dara-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "test-user",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-quinn",
+          "numberOfComments": 2
+        },
+        {
+          "author": "finn-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-sato",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50011",
+      "projectGroupFullPath": "acme-frontend-9",
+      "assigneeUsernames": [
+        "dara-rios",
+        "bo-rios"
+      ],
+      "id": "gid://gitlab/Issue/50011",
+      "title": "An ordinary issue title 50011",
+      "webUrl": "https://gitlab.example.com/acme-frontend-9/runner-images-9/-/issues/50011",
+      "projectName": "runner-images-9",
+      "projectFullPath": "acme-frontend-9/runner-images-9",
+      "authorUsername": "test-user",
+      "labels": [
+        "backend",
+        "frontend",
+        "bug",
+        "feature",
+        "documentation",
+        "security",
+        "tech debt"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3010",
+      "private": false,
+      "createdAt": "2026-09-21T17:49:00.000Z",
+      "closedAt": "2026-06-19T11:00:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 0,
+      "commentCounts": [],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50012",
+      "projectGroupFullPath": "acme-infra-10",
+      "assigneeUsernames": [
+        "hugo-quinn",
+        "esme-sato",
+        "finn-petrov",
+        "esme-rios",
+        "hugo-okoro",
+        "dara-tran",
+        "finn-sato",
+        "cleo-sato",
+        "dara-petrov",
+        "ada-sato",
+        "finn-rios",
+        "dara-sato",
+        "gita-okoro"
+      ],
+      "id": "gid://gitlab/Issue/50012",
+      "title": "An ordinary issue title 50012",
+      "webUrl": "https://gitlab.example.com/acme-infra-10/docs-site-10/-/issues/50012",
+      "projectName": "docs-site-10",
+      "projectFullPath": "acme-infra-10/docs-site-10",
+      "authorUsername": "test-user",
+      "labels": [
+        "frontend",
+        "bug"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "createdAt": "2026-07-30T20:49:00.000Z",
+      "closedAt": "2026-11-10T03:43:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 0,
+      "commentCounts": [],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50013",
+      "projectGroupFullPath": "open-group",
+      "assigneeUsernames": [
+        "gita-sato"
+      ],
+      "id": "gid://gitlab/Issue/50013",
+      "title": "An ordinary issue title 50013",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50013",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "authorUsername": "test-user",
+      "labels": []
     },
     {
       "issueTypes": [
@@ -1034,6 +808,130 @@
         "ux",
         "performance",
         "flaky test"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3002",
+      "private": false,
+      "createdAt": "2026-10-08T01:19:00.000Z",
+      "closedAt": "2026-09-29T10:12:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 2,
+      "commentCounts": [
+        {
+          "author": "finn-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-tran",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50017",
+      "projectGroupFullPath": "acme-infra-2",
+      "assigneeUsernames": [],
+      "id": "gid://gitlab/Issue/50017",
+      "title": "An ordinary issue title 50017",
+      "webUrl": "https://gitlab.example.com/acme-infra-2/design-system-2/-/issues/50017",
+      "projectName": "design-system-2",
+      "projectFullPath": "acme-infra-2/design-system-2",
+      "authorUsername": "test-user",
+      "labels": [
+        "tech debt"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3004",
+      "private": false,
+      "createdAt": "2026-05-01T13:22:00.000Z",
+      "closedAt": "2026-10-23T08:37:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 12,
+      "commentCounts": [
+        {
+          "author": "gita-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "ada-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "esme-sato",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "finn-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-ulloa",
+          "numberOfComments": 1
+        },
+        {
+          "author": "gita-okoro",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50019",
+      "projectGroupFullPath": "acme-platform-4",
+      "assigneeUsernames": [],
+      "id": "gid://gitlab/Issue/50019",
+      "title": "An ordinary issue title 50019",
+      "webUrl": "https://gitlab.example.com/acme-platform-4/docs-site-4/-/issues/50019",
+      "projectName": "docs-site-4",
+      "projectFullPath": "acme-platform-4/docs-site-4",
+      "authorUsername": "test-user",
+      "labels": [
+        "performance",
+        "flaky test",
+        "database",
+        "ci",
+        "dependency",
+        "backend",
+        "frontend",
+        "bug",
+        "feature"
       ]
     },
     {
@@ -1139,6 +1037,43 @@
       "labels": [
         "flaky test",
         "database"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3006",
+      "private": false,
+      "createdAt": "2026-07-21T05:29:00.000Z",
+      "closedAt": "2026-08-04T23:17:00.000Z",
+      "weight": 140,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 1,
+      "commentCounts": [
+        {
+          "author": "gita-sato",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50021",
+      "projectGroupFullPath": "acme-infra-6",
+      "assigneeUsernames": [],
+      "id": "gid://gitlab/Issue/50021",
+      "title": "An ordinary issue title 50021",
+      "webUrl": "https://gitlab.example.com/acme-infra-6/api-gateway-6/-/issues/50021",
+      "projectName": "api-gateway-6",
+      "projectFullPath": "acme-infra-6/api-gateway-6",
+      "authorUsername": "test-user",
+      "labels": [
+        "database",
+        "ci",
+        "dependency",
+        "backend"
       ]
     },
     {
@@ -1252,6 +1187,71 @@
     },
     {
       "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3008",
+      "private": false,
+      "createdAt": "2026-11-26T03:13:00.000Z",
+      "closedAt": "2026-09-09T17:09:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 1,
+      "commentCounts": [
+        {
+          "author": "test-user",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50023",
+      "projectGroupFullPath": "acme-platform-8",
+      "assigneeUsernames": [],
+      "id": "gid://gitlab/Issue/50023",
+      "title": "An ordinary issue title 50023",
+      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50023",
+      "projectName": "design-system-8",
+      "projectFullPath": "acme-platform-8/design-system-8",
+      "authorUsername": "test-user",
+      "labels": [
+        "dependency"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/1",
+      "private": false,
+      "createdAt": "2026-10-23T16:59:00.000Z",
+      "closedAt": "2026-01-02T08:13:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 0,
+      "commentCounts": [],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50026",
+      "projectGroupFullPath": "open-group",
+      "assigneeUsernames": [
+        "bo-tran"
+      ],
+      "id": "gid://gitlab/Issue/50026",
+      "title": "An ordinary issue title 50026",
+      "webUrl": "https://gitlab.example.com/open-group/open-project/-/issues/50026",
+      "projectName": "Open Project",
+      "projectFullPath": "open-group/open-project",
+      "authorUsername": "test-user",
+      "labels": [
+        "bug"
+      ]
+    },
+    {
+      "issueTypes": [
         "Assigned"
       ],
       "projectId": "gid://gitlab/Project/3001",
@@ -1323,132 +1323,6 @@
         "tech debt",
         "ux",
         "performance"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Assigned"
-      ],
-      "projectId": "gid://gitlab/Project/3005",
-      "private": false,
-      "createdAt": "2026-01-05T23:37:00.000Z",
-      "closedAt": null,
-      "weight": null,
-      "state": "opened",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 3,
-      "commentCounts": [
-        {
-          "author": "test-user",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-petrov",
-          "numberOfComments": 1
-        },
-        {
-          "author": "cleo-ulloa",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": "17.9",
-      "confidential": false,
-      "iid": "50033",
-      "projectGroupFullPath": "acme-frontend-5",
-      "assigneeUsernames": [
-        "test-user"
-      ],
-      "id": "gid://gitlab/Issue/50033",
-      "title": "An ordinary issue title 50033",
-      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50033",
-      "projectName": "auth-service-5",
-      "projectFullPath": "acme-frontend-5/auth-service-5",
-      "authorUsername": "hugo-petrov",
-      "labels": [
-        "flaky test",
-        "database"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Assigned"
-      ],
-      "projectId": "gid://gitlab/Project/3008",
-      "private": false,
-      "createdAt": "2026-11-18T19:39:00.000Z",
-      "closedAt": "2026-09-07T22:29:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 0,
-      "commentCounts": [],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50036",
-      "projectGroupFullPath": "acme-platform-8",
-      "assigneeUsernames": [
-        "test-user",
-        "cleo-quinn",
-        "cleo-sato"
-      ],
-      "id": "gid://gitlab/Issue/50036",
-      "title": "An ordinary issue title 50036",
-      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50036",
-      "projectName": "design-system-8",
-      "projectFullPath": "acme-platform-8/design-system-8",
-      "authorUsername": "dara-tran",
-      "labels": [
-        "dependency",
-        "backend"
-      ]
-    },
-    {
-      "issueTypes": [
-        "Assigned"
-      ],
-      "projectId": "gid://gitlab/Project/3007",
-      "private": false,
-      "createdAt": "2026-06-27T11:05:00.000Z",
-      "closedAt": "2026-08-04T04:12:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 3,
-      "commentCounts": [
-        {
-          "author": "gita-tran",
-          "numberOfComments": 1
-        },
-        {
-          "author": "dara-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "finn-petrov",
-          "numberOfComments": 1
-        }
-      ],
-      "milestone": null,
-      "confidential": false,
-      "iid": "50035",
-      "projectGroupFullPath": "open-tooling-7",
-      "assigneeUsernames": [
-        "test-user"
-      ],
-      "id": "gid://gitlab/Issue/50035",
-      "title": "An ordinary issue title 50035",
-      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50035",
-      "projectName": "web-client-7",
-      "projectFullPath": "open-tooling-7/web-client-7",
-      "authorUsername": "ada-okoro",
-      "labels": [
-        "ci",
-        "dependency",
-        "backend",
-        "frontend"
       ]
     },
     {
@@ -1587,22 +1461,63 @@
       "issueTypes": [
         "Assigned"
       ],
-      "projectId": "gid://gitlab/Project/3001",
+      "projectId": "gid://gitlab/Project/3005",
       "private": false,
-      "createdAt": "2026-08-16T04:34:00.000Z",
+      "createdAt": "2026-01-05T23:37:00.000Z",
       "closedAt": null,
       "weight": null,
       "state": "opened",
       "hasBlockingIssues": false,
       "hasEpic": false,
-      "commentCount": 7,
+      "commentCount": 3,
       "commentCounts": [
         {
-          "author": "finn-tran",
+          "author": "test-user",
           "numberOfComments": 1
         },
         {
-          "author": "cleo-rios",
+          "author": "bo-petrov",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-ulloa",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": "17.9",
+      "confidential": false,
+      "iid": "50033",
+      "projectGroupFullPath": "acme-frontend-5",
+      "assigneeUsernames": [
+        "test-user"
+      ],
+      "id": "gid://gitlab/Issue/50033",
+      "title": "An ordinary issue title 50033",
+      "webUrl": "https://gitlab.example.com/acme-frontend-5/auth-service-5/-/issues/50033",
+      "projectName": "auth-service-5",
+      "projectFullPath": "acme-frontend-5/auth-service-5",
+      "authorUsername": "hugo-petrov",
+      "labels": [
+        "flaky test",
+        "database"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Assigned"
+      ],
+      "projectId": "gid://gitlab/Project/3007",
+      "private": false,
+      "createdAt": "2026-06-27T11:05:00.000Z",
+      "closedAt": "2026-08-04T04:12:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 3,
+      "commentCounts": [
+        {
+          "author": "gita-tran",
           "numberOfComments": 1
         },
         {
@@ -1610,84 +1525,63 @@
           "numberOfComments": 1
         },
         {
-          "author": "bo-quinn",
+          "author": "finn-petrov",
           "numberOfComments": 1
-        },
-        {
-          "author": "hugo-okoro",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-okoro",
-          "numberOfComments": 2
         }
       ],
       "milestone": null,
       "confidential": false,
-      "iid": "50042",
-      "projectGroupFullPath": "acme-frontend-1",
+      "iid": "50035",
+      "projectGroupFullPath": "open-tooling-7",
       "assigneeUsernames": [
         "test-user"
       ],
-      "id": "gid://gitlab/Issue/50042",
-      "title": "An ordinary issue title 50042",
-      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50042",
-      "projectName": "web-client-1",
-      "projectFullPath": "acme-frontend-1/web-client-1",
-      "authorUsername": "dara-tran",
+      "id": "gid://gitlab/Issue/50035",
+      "title": "An ordinary issue title 50035",
+      "webUrl": "https://gitlab.example.com/open-tooling-7/web-client-7/-/issues/50035",
+      "projectName": "web-client-7",
+      "projectFullPath": "open-tooling-7/web-client-7",
+      "authorUsername": "ada-okoro",
       "labels": [
-        "security",
-        "tech debt",
-        "ux",
-        "performance",
-        "flaky test"
+        "ci",
+        "dependency",
+        "backend",
+        "frontend"
       ]
     },
     {
       "issueTypes": [
         "Assigned"
       ],
-      "projectId": "gid://gitlab/Project/3003",
+      "projectId": "gid://gitlab/Project/3008",
       "private": false,
-      "createdAt": "2026-04-29T02:52:00.000Z",
-      "closedAt": null,
+      "createdAt": "2026-11-18T19:39:00.000Z",
+      "closedAt": "2026-09-07T22:29:00.000Z",
       "weight": null,
-      "state": "opened",
+      "state": "closed",
       "hasBlockingIssues": false,
       "hasEpic": false,
-      "commentCount": 5,
-      "commentCounts": [
-        {
-          "author": "ada-quinn",
-          "numberOfComments": 2
-        },
-        {
-          "author": "bo-rios",
-          "numberOfComments": 1
-        },
-        {
-          "author": "bo-quinn",
-          "numberOfComments": 1
-        },
-        {
-          "author": "hugo-sato",
-          "numberOfComments": 1
-        }
-      ],
+      "commentCount": 0,
+      "commentCounts": [],
       "milestone": null,
       "confidential": false,
-      "iid": "50044",
-      "projectGroupFullPath": "open-tooling-3",
+      "iid": "50036",
+      "projectGroupFullPath": "acme-platform-8",
       "assigneeUsernames": [
-        "test-user"
+        "test-user",
+        "cleo-quinn",
+        "cleo-sato"
       ],
-      "id": "gid://gitlab/Issue/50044",
-      "title": "An ordinary issue title 50044",
-      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50044",
-      "projectName": "runner-images-3",
-      "projectFullPath": "open-tooling-3/runner-images-3",
-      "authorUsername": "ada-okoro",
-      "labels": []
+      "id": "gid://gitlab/Issue/50036",
+      "title": "An ordinary issue title 50036",
+      "webUrl": "https://gitlab.example.com/acme-platform-8/design-system-8/-/issues/50036",
+      "projectName": "design-system-8",
+      "projectFullPath": "acme-platform-8/design-system-8",
+      "authorUsername": "dara-tran",
+      "labels": [
+        "dependency",
+        "backend"
+      ]
     },
     {
       "issueTypes": [
@@ -1797,6 +1691,112 @@
         "documentation",
         "security"
       ]
+    },
+    {
+      "issueTypes": [
+        "Assigned"
+      ],
+      "projectId": "gid://gitlab/Project/3001",
+      "private": false,
+      "createdAt": "2026-08-16T04:34:00.000Z",
+      "closedAt": null,
+      "weight": null,
+      "state": "opened",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 7,
+      "commentCounts": [
+        {
+          "author": "finn-tran",
+          "numberOfComments": 1
+        },
+        {
+          "author": "cleo-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "dara-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-okoro",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-okoro",
+          "numberOfComments": 2
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50042",
+      "projectGroupFullPath": "acme-frontend-1",
+      "assigneeUsernames": [
+        "test-user"
+      ],
+      "id": "gid://gitlab/Issue/50042",
+      "title": "An ordinary issue title 50042",
+      "webUrl": "https://gitlab.example.com/acme-frontend-1/web-client-1/-/issues/50042",
+      "projectName": "web-client-1",
+      "projectFullPath": "acme-frontend-1/web-client-1",
+      "authorUsername": "dara-tran",
+      "labels": [
+        "security",
+        "tech debt",
+        "ux",
+        "performance",
+        "flaky test"
+      ]
+    },
+    {
+      "issueTypes": [
+        "Assigned"
+      ],
+      "projectId": "gid://gitlab/Project/3003",
+      "private": false,
+      "createdAt": "2026-04-29T02:52:00.000Z",
+      "closedAt": null,
+      "weight": null,
+      "state": "opened",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 5,
+      "commentCounts": [
+        {
+          "author": "ada-quinn",
+          "numberOfComments": 2
+        },
+        {
+          "author": "bo-rios",
+          "numberOfComments": 1
+        },
+        {
+          "author": "bo-quinn",
+          "numberOfComments": 1
+        },
+        {
+          "author": "hugo-sato",
+          "numberOfComments": 1
+        }
+      ],
+      "milestone": null,
+      "confidential": false,
+      "iid": "50044",
+      "projectGroupFullPath": "open-tooling-3",
+      "assigneeUsernames": [
+        "test-user"
+      ],
+      "id": "gid://gitlab/Issue/50044",
+      "title": "An ordinary issue title 50044",
+      "webUrl": "https://gitlab.example.com/open-tooling-3/runner-images-3/-/issues/50044",
+      "projectName": "runner-images-3",
+      "projectFullPath": "open-tooling-3/runner-images-3",
+      "authorUsername": "ada-okoro",
+      "labels": []
     }
   ],
   "privateIssues": [
@@ -1820,22 +1820,6 @@
       "issueTypes": [
         "Authored"
       ],
-      "projectId": "gid://gitlab/Project/3000",
-      "private": true,
-      "createdAt": "2026-11-05T09:15:00.000Z",
-      "closedAt": "2026-09-09T06:30:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 1,
-      "issueId": "gid://gitlab/Issue/50015",
-      "milestone": null
-    },
-    {
-      "issueTypes": [
-        "Authored"
-      ],
       "projectId": "gid://gitlab/Project/3",
       "private": true,
       "createdAt": "2026-02-04T14:37:00.000Z",
@@ -1846,6 +1830,22 @@
       "hasEpic": false,
       "commentCount": 0,
       "issueId": "gid://gitlab/Issue/50014",
+      "milestone": null
+    },
+    {
+      "issueTypes": [
+        "Authored"
+      ],
+      "projectId": "gid://gitlab/Project/3000",
+      "private": true,
+      "createdAt": "2026-11-05T09:15:00.000Z",
+      "closedAt": "2026-09-09T06:30:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 1,
+      "issueId": "gid://gitlab/Issue/50015",
       "milestone": null
     },
     {
@@ -1948,6 +1948,54 @@
       "issueTypes": [
         "Assigned"
       ],
+      "projectId": "gid://gitlab/Project/3006",
+      "private": true,
+      "createdAt": "2026-03-03T14:47:00.000Z",
+      "closedAt": null,
+      "weight": null,
+      "state": "opened",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 13,
+      "issueId": "gid://gitlab/Issue/50034",
+      "milestone": null
+    },
+    {
+      "issueTypes": [
+        "Assigned"
+      ],
+      "projectId": "gid://gitlab/Project/3009",
+      "private": true,
+      "createdAt": "2026-08-30T16:15:00.000Z",
+      "closedAt": "2026-08-18T14:04:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 3,
+      "issueId": "gid://gitlab/Issue/50037",
+      "milestone": null
+    },
+    {
+      "issueTypes": [
+        "Assigned"
+      ],
+      "projectId": "gid://gitlab/Project/3010",
+      "private": true,
+      "createdAt": "2026-05-02T19:54:00.000Z",
+      "closedAt": "2026-05-11T03:19:00.000Z",
+      "weight": null,
+      "state": "closed",
+      "hasBlockingIssues": false,
+      "hasEpic": false,
+      "commentCount": 10,
+      "issueId": "gid://gitlab/Issue/50038",
+      "milestone": null
+    },
+    {
+      "issueTypes": [
+        "Assigned"
+      ],
       "projectId": "gid://gitlab/Project/1",
       "private": true,
       "createdAt": "2026-05-08T10:51:00.000Z",
@@ -1980,22 +2028,6 @@
       "issueTypes": [
         "Assigned"
       ],
-      "projectId": "gid://gitlab/Project/3009",
-      "private": true,
-      "createdAt": "2026-08-30T16:15:00.000Z",
-      "closedAt": "2026-08-18T14:04:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 3,
-      "issueId": "gid://gitlab/Issue/50037",
-      "milestone": null
-    },
-    {
-      "issueTypes": [
-        "Assigned"
-      ],
       "projectId": "gid://gitlab/Project/3002",
       "private": true,
       "createdAt": "2026-05-25T01:34:00.000Z",
@@ -2006,38 +2038,6 @@
       "hasEpic": false,
       "commentCount": 6,
       "issueId": "gid://gitlab/Issue/50043",
-      "milestone": null
-    },
-    {
-      "issueTypes": [
-        "Assigned"
-      ],
-      "projectId": "gid://gitlab/Project/3006",
-      "private": true,
-      "createdAt": "2026-03-03T14:47:00.000Z",
-      "closedAt": null,
-      "weight": null,
-      "state": "opened",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 13,
-      "issueId": "gid://gitlab/Issue/50034",
-      "milestone": null
-    },
-    {
-      "issueTypes": [
-        "Assigned"
-      ],
-      "projectId": "gid://gitlab/Project/3010",
-      "private": true,
-      "createdAt": "2026-05-02T19:54:00.000Z",
-      "closedAt": "2026-05-11T03:19:00.000Z",
-      "weight": null,
-      "state": "closed",
-      "hasBlockingIssues": false,
-      "hasEpic": false,
-      "commentCount": 10,
-      "issueId": "gid://gitlab/Issue/50038",
       "milestone": null
     }
   ]

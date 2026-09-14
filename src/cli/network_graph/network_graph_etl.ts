@@ -10,6 +10,7 @@ import { loggableRef } from '../logger';
 import { type mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { handleProjectGid } from '../projects/project_info';
+import { singleFlight } from '../single_flight';
 import {
   bucketGraph,
   type EpicRecord,
@@ -338,13 +339,12 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   ): Promise<(EpicIssueFields & { epicId: string })[]> {
     const processedEpics = new Set<string>();
     const epicIssuesMap = new Map<string, EpicIssueFields & { epicId: string }>();
+    // Every issue under an epic reaches this at once, and the set below is written only once the
+    // request it guards has come back, so on its own it stops nothing: each of them misses and
+    // asks again for the hierarchy the others are already waiting on.
+    const walking = singleFlight<void>();
 
-    // Helper function to process an epic and its ancestors
-    const processEpicAndAncestors = async (groupPath: string, epicIid: string) => {
-      if (processedEpics.has(`${groupPath}/${epicIid}`)) {
-        return;
-      }
-
+    const walkFrom = async (groupPath: string, epicIid: string) => {
       const epicData = await this.client.fetchGql<EpicHierarchyResponse>(epicHierarchyQuery, {
         groupPath,
         epicIid,
@@ -385,6 +385,15 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         processedEpics.add(`${epicNode.group.fullPath}/${epicNode.iid}`);
       }
       this.logger.info(`Processed ${epic.id} and ${epic?.ancestors?.nodes?.length ?? 0} epics`);
+    };
+
+    // Helper function to process an epic and its ancestors, once between all the issues under it
+    const processEpicAndAncestors = async (groupPath: string, epicIid: string) => {
+      if (processedEpics.has(`${groupPath}/${epicIid}`)) {
+        return;
+      }
+
+      await walking(`${groupPath}/${epicIid}`, () => walkFrom(groupPath, epicIid));
     };
 
     await Promise.all(

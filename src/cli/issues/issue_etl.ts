@@ -3,10 +3,11 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { loggableRef } from '../logger';
+import { oncePerKey } from '../once_per_key';
+import type { ProjectInfo } from '../projects/project_info';
 import type { Bucketing } from '../publishability/buckets';
 import { ISSUE } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import { singleFlight } from '../single_flight';
 import {
   type GitLabIssues,
   type Issue,
@@ -16,8 +17,6 @@ import {
   issueAuthoredQuery,
   issueNotesQuery,
   type Project,
-  type ProjectResponse,
-  projectDetailsQuery,
 } from './issue_fetch';
 import { getIssueStatistics, issueAggregateStatisticsSchema, issueItemisedStatisticsSchema } from './issue_statistics';
 
@@ -85,6 +84,15 @@ export const issuesSchema = z
 export type IssueWithType = Issue & {
   issueType: 'Authored' | 'Assigned';
 };
+
+/** What the shared client holds of a project, in the fields an issue publishes and buckets on. */
+const projectOf = (project: ProjectInfo): Project => ({
+  id: project.projectId,
+  name: project.name,
+  fullPath: project.fullPath,
+  visibility: project.visibility,
+  group: project.group,
+});
 
 /** One issue with the types it was reached by merged, which is what reaches the buckets. */
 type UniqueIssue = Issue & { issueTypes: ('Authored' | 'Assigned')[] };
@@ -167,18 +175,15 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 
   #allAuthoredIssues: Map<string, IssueWithType> = new Map();
   #allAssignedIssues: Map<string, IssueWithType> = new Map();
-  #projectCache: Map<string, Project> = new Map();
-  #fetchingProject = singleFlight<Project | undefined>();
-
-  async #fetchProject(projectId: string): Promise<Project | undefined> {
-    return this.#fetchingProject(projectId, async () => {
-      this.logger.info(`Fetching project details for ${projectId}`);
-      const response = await this.client.fetchGql<ProjectResponse>(projectDetailsQuery, {
-        ids: [`gid://gitlab/Project/${projectId}`],
-      });
-      return response.projects.nodes[0];
-    });
-  }
+  /**
+   * One issue's project and comments, fetched once however many of the two walks reached it.
+   *
+   * The copy the second role gets is the one whichever walk reached the issue first returned. Both
+   * walks are built from the one query document, so the two carry the same fields of the same
+   * issue — and `#uniqueIssuesWithTypes` keeps the first copy and takes nothing but the role off
+   * the second, so no published value comes from the copy that is dropped.
+   */
+  #issueDetails = oncePerKey<Issue>();
 
   protected async extract(): Promise<IssueWithType[]> {
     await Promise.all([this.#fetchIssues('Authored'), this.#fetchIssues('Assigned')]);
@@ -199,39 +204,43 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
       (response) => response.issues,
     );
 
-    const processing: Promise<void>[] = [];
+    const processing: Promise<IssueWithType>[] = [];
     for await (const issue of issues) {
       processing.push(this.#processIssue(issue, type));
     }
 
-    await Promise.all(processing);
+    // Collected in the order the walk answered rather than the order each issue's details settled.
+    // A map filled as each one finishes is a reading of how long each one took, so it moves under
+    // any change to what this asks for — and an output diff that is mostly rows changing places
+    // hides the change somebody has to approve.
+    const collected = type === 'Authored' ? this.#allAuthoredIssues : this.#allAssignedIssues;
+    for (const issue of await Promise.all(processing)) {
+      collected.set(issue.id, issue);
+    }
   }
 
-  async #processIssue(issue: Issue, type: 'Authored' | 'Assigned') {
+  async #processIssue(issue: Issue, type: 'Authored' | 'Assigned'): Promise<IssueWithType> {
     this.logger.info(`Processing issue ${issue.id} of type ${type}`);
 
-    if (!this.#projectCache.has(issue.projectId)) {
-      const project = await this.#fetchProject(issue.projectId);
-      if (project) {
-        this.#projectCache.set(issue.projectId, project);
-      } else {
-        this.logger.warning(`No project found for ID ${loggableRef(issue.projectId)}; redacting the issue`);
-      }
+    const details = await this.#issueDetails(issue.id, () => this.#fetchDetails(issue));
+
+    return { ...details, issueType: type };
+  }
+
+  /**
+   * The shared client rather than a cache of this processor's own: the verdict on every issue
+   * reads the same project back out of it by full path, which a second lookup here would have
+   * paid for twice.
+   */
+  async #fetchDetails(issue: Issue): Promise<Issue> {
+    const project = await this.projectInfoClient.getProjectInfoByProjectId(issue.projectId);
+    if (!project) {
+      this.logger.warning(`No project found for ID ${loggableRef(issue.projectId)}; redacting the issue`);
     }
 
     const notes = await this.#fetchIssueNotes(issue);
-    const issueWithDetails: IssueWithType = {
-      ...issue,
-      project: this.#projectCache.get(issue.projectId),
-      notes: { nodes: notes },
-      issueType: type,
-    };
 
-    if (type === 'Authored') {
-      this.#allAuthoredIssues.set(issue.id, issueWithDetails);
-    } else {
-      this.#allAssignedIssues.set(issue.id, issueWithDetails);
-    }
+    return { ...issue, project: project && projectOf(project), notes: { nodes: notes } };
   }
 
   async #fetchIssueNotes(issue: Issue): Promise<IssueNote[]> {

@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
-import { GitLabApiClient } from '../client';
+import { GitLabApiClient, type GitLabTransport } from '../client';
 import type { ETLConfig } from '../config';
 import { GroupInfoClient } from '../groups/group_info_client';
 import { Logger } from '../logger';
@@ -36,36 +36,57 @@ export interface ETLDependencies {
   capabilities: RunCapabilities;
 }
 
-export const permissiveDependencies = (overrides: Partial<ETLConfig> = {}): ETLDependencies => {
+const dependenciesOver = (transport: GitLabTransport | undefined, overrides: Partial<ETLConfig>): ETLDependencies => {
   const config = testConfig(overrides);
   const logger = new SilentLogger();
-  const client = new GitLabApiClient(config.token, config.instanceUrl, logger);
+  const client = new GitLabApiClient(config.token, config.instanceUrl, logger, transport);
 
-  vi.spyOn(client, 'fetchGql').mockRejectedValue(new Error('unexpected GraphQL call in a publishability test'));
-  vi.spyOn(client, 'fetchRest').mockRejectedValue(new Error('unexpected REST call in a publishability test'));
-
-  const projectInfoClient = new ProjectInfoClient(client, logger, config);
-  vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue({
-    projectPublic: true,
-    mrsPublic: true,
-    issuesPublic: true,
-  });
-
-  const groupInfoClient = new GroupInfoClient(client, logger, config);
-  vi.spyOn(groupInfoClient, 'isGroupVisible').mockResolvedValue({
-    isVisible: true,
-    reason: 'stubbed public in tests',
-  });
+  // No transport is no permission to reach the API at all. Refused at the client rather than at
+  // the transport, because a refusal the transport makes is one the client sends four more times.
+  if (transport === undefined) {
+    vi.spyOn(client, 'fetchGql').mockRejectedValue(new Error('unexpected GraphQL call in a publishability test'));
+    vi.spyOn(client, 'fetchRest').mockRejectedValue(new Error('unexpected REST call in a publishability test'));
+  }
 
   return {
     client,
     logger,
     config,
     saveToDisk: false,
-    projectInfoClient,
-    groupInfoClient,
+    // Over the same client the processor is given, because a processor reaches the API through
+    // these as well as through the client itself.
+    projectInfoClient: new ProjectInfoClient(client, logger, config),
+    groupInfoClient: new GroupInfoClient(client, logger, config),
     capabilities: EVERY_CAPABILITY,
   };
+};
+
+/** Everything a processor takes, with every answer coming from the transport and nothing stubbed. */
+export const liveDependencies = (transport: GitLabTransport, overrides: Partial<ETLConfig> = {}): ETLDependencies =>
+  dependenciesOver(transport, overrides);
+
+/**
+ * The same, with the classifier stubbed permissive, so that a suite about a transform is not also
+ * a suite about the verdict. A suite that gives no transport gets a client that refuses every
+ * request besides, because a transform has nothing to ask the API for.
+ */
+export const permissiveDependencies = (
+  overrides: Partial<ETLConfig> = {},
+  transport?: GitLabTransport,
+): ETLDependencies => {
+  const dependencies = dependenciesOver(transport, overrides);
+
+  vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
+    projectPublic: true,
+    mrsPublic: true,
+    issuesPublic: true,
+  });
+  vi.spyOn(dependencies.groupInfoClient, 'isGroupVisible').mockResolvedValue({
+    isVisible: true,
+    reason: 'stubbed public in tests',
+  });
+
+  return dependencies;
 };
 
 /**
