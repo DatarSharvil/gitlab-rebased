@@ -1,7 +1,7 @@
 import { gql } from 'graphql-request';
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
-import type { Connection } from '../client';
+import type { Connection, ConnectionLegs } from '../client';
 import type { MergeRequestVariant } from './merge_request_variants';
 
 /**
@@ -68,11 +68,34 @@ export const mergeRequestsQuery = (variant: MergeRequestVariant, capabilities: R
   }
 `;
 
-export const mergeRequestNotesQuery = gql`
-  query GetMRNotes($fullPath: ID!, $iid: String!, $after: String) {
+/**
+ * The three connections a merge request's statistics are folded from, off the one root all three
+ * addressed when they were three queries. Each carries its own cursor and its own `@include`, so a
+ * round asks for a page of whichever connections still have one: a merge request whose comments,
+ * commits and pipelines each fit in a page costs one request rather than three.
+ *
+ * `@include` is also how a redacted merge request is narrowed. It publishes its pipeline totals and
+ * nothing the other two fill, so they are left off the query rather than fetched and discarded —
+ * which no longer saves a round trip, because the pipelines still need one, but does save the
+ * server the work and the run the response.
+ *
+ * gitlab.com scores this at 53 of its complexity limit of 250 with all three selected, and 27 with
+ * the pipelines alone, so the budget a field added here spends is not the one to worry about.
+ */
+export const mergeRequestActivityQuery = gql`
+  query GetMRActivity(
+    $fullPath: ID!
+    $iid: String!
+    $withNotes: Boolean!
+    $withCommits: Boolean!
+    $withPipelines: Boolean!
+    $notesAfter: String
+    $commitsAfter: String
+    $pipelinesAfter: String
+  ) {
     project(fullPath: $fullPath) {
       mergeRequest(iid: $iid) {
-        notes(filter: ONLY_COMMENTS, first: 100, after: $after) {
+        notes(filter: ONLY_COMMENTS, first: 100, after: $notesAfter) @include(if: $withNotes) {
           pageInfo {
             hasNextPage
             endCursor
@@ -85,16 +108,7 @@ export const mergeRequestNotesQuery = gql`
             }
           }
         }
-      }
-    }
-  }
-`;
-
-export const mergeRequestCommitsQuery = gql`
-  query GetMRCommits($fullPath: ID!, $iid: String!, $after: String) {
-    project(fullPath: $fullPath) {
-      mergeRequest(iid: $iid) {
-        commits(first: 100, after: $after) {
+        commits(first: 100, after: $commitsAfter) @include(if: $withCommits) {
           pageInfo {
             hasNextPage
             endCursor
@@ -105,16 +119,7 @@ export const mergeRequestCommitsQuery = gql`
             }
           }
         }
-      }
-    }
-  }
-`;
-
-export const mergeRequestPipelinesQuery = gql`
-  query GetMRPipelines($fullPath: ID!, $iid: String!, $after: String) {
-    project(fullPath: $fullPath) {
-      mergeRequest(iid: $iid) {
-        pipelines(first: 100, after: $after) {
+        pipelines(first: 100, after: $pipelinesAfter) @include(if: $withPipelines) {
           pageInfo {
             hasNextPage
             endCursor
@@ -132,6 +137,17 @@ export const mergeRequestPipelinesQuery = gql`
     }
   }
 `;
+
+/**
+ * Which two variables drive each connection of the query above, and where its page lands in the
+ * answer. Beside the query rather than at the call site because they are that query's own
+ * vocabulary: a variable renamed in one and not the other is a walk that asks for page one forever.
+ */
+export const MERGE_REQUEST_ACTIVITY = {
+  notes: { includeVariable: 'withNotes', cursorVariable: 'notesAfter', select: (mr: MergeRequestActivity) => mr.notes },
+  commits: { includeVariable: 'withCommits', cursorVariable: 'commitsAfter', select: (mr: MergeRequestActivity) => mr.commits }, // prettier-ignore
+  pipelines: { includeVariable: 'withPipelines', cursorVariable: 'pipelinesAfter', select: (mr: MergeRequestActivity) => mr.pipelines }, // prettier-ignore
+} satisfies ConnectionLegs<MergeRequestActivity>;
 
 export const additionalMRInfoQuery = gql`
   query GetMRDetails($fullPath: ID!, $iids: [String!]!) {
@@ -271,31 +287,20 @@ export interface MergeRequest extends FetchedMergeRequest {
   diffStats: DiffStats[];
 }
 
+/** Each connection is optional because an `@include(if: false)` leaves its field off the answer. */
+export interface MergeRequestActivity {
+  notes?: Connection<MRNote>;
+  commits?: Connection<MRCommit>;
+  pipelines?: Connection<FetchedMRPipeline>;
+}
+
 /**
  * `project` resolves `null` for a project outside the token's reach — a clean `200` with no
  * `errors` entry beside it — so the nullability is what stands in for the error there is none of.
  */
-export interface MergeRequestNotesResponse {
+export interface MergeRequestActivityResponse {
   project: {
-    mergeRequest: {
-      notes: Connection<MRNote>;
-    } | null;
-  } | null;
-}
-
-export interface MergeRequestCommitsResponse {
-  project: {
-    mergeRequest: {
-      commits: Connection<MRCommit>;
-    } | null;
-  } | null;
-}
-
-export interface MergeRequestPipelinesResponse {
-  project: {
-    mergeRequest: {
-      pipelines: Connection<FetchedMRPipeline>;
-    } | null;
+    mergeRequest: MergeRequestActivity | null;
   } | null;
 }
 

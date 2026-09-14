@@ -12,8 +12,7 @@ export const COST_CLASSES = {
   free: 'Carried by a request the run makes anyway, or computed from one that was.',
   batched: 'A request per batch of records.',
   'per record': 'A request per record.',
-  'per record, paged': 'A walk of one record\u2019s connection: a request per page of it, per record.',
-  'per public record, paged': 'The same walk, made only for a record the verdict published.',
+  'per record, paged': 'A walk of one record\u2019s connections: a request per page of them, per record.',
   'once per project': 'A request per distinct project the records touch, however many touch it.',
   'once per group': 'A request per distinct group, and one more per ancestor above it.',
 } as const;
@@ -76,9 +75,8 @@ const MERGE_REQUESTS: Fetching = {
       cost: 'batched',
       fields: ['labels', 'milestone'],
     },
-    { fetched: 'A walk over the merge request\u2019s comments', cost: 'per public record, paged', fields: ['commentCounts'] }, // prettier-ignore
-    { fetched: 'A walk over the merge request\u2019s commits', cost: 'per public record, paged', fields: ['commitCounts'] }, // prettier-ignore
-    { fetched: 'A walk over the merge request\u2019s pipelines', cost: 'per record, paged', fields: ['pipelineCount', 'pipelineDuration'] }, // prettier-ignore
+    { fetched: 'One walk over the merge request\u2019s pipelines, comments and commits together, a page of each per request', cost: 'per record, paged', fields: ['pipelineCount', 'pipelineDuration'] }, // prettier-ignore
+    { fetched: 'Selected on that same walk, and only for a merge request the verdict published', cost: 'per record, paged', fields: ['commentCounts', 'commitCounts'] }, // prettier-ignore
     {
       fetched: 'A REST walk over every job of every one of those pipelines, a page of a hundred at a time',
       cost: 'per record, paged',

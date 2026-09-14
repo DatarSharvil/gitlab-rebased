@@ -166,9 +166,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
    */
   it.each([
     'projectDetails',
-    'GetMRNotes',
-    'GetMRCommits',
-    'GetMRPipelines',
+    'GetMRActivity',
     'GetMRDetails',
     'IssueNotes',
     'EpicsAsAuthor',

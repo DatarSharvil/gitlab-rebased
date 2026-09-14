@@ -8,10 +8,11 @@ import { GitLabApiClient } from '../client';
 import type { ETLProcessorOptions } from '../etl_processor';
 import { errorChain } from '../logger';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import { ApiRequestError } from '../request_failure';
+import { ApiRequestError, requestFailure } from '../request_failure';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, pagesOf } from '../testing/connections';
 import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
+import { clientErrorFrom } from '../testing/graphql_responses';
 import {
   MergeRequestETLProcessor,
   type mergeRequestsSchema,
@@ -22,9 +23,7 @@ import {
   type AdditionalMRInfo,
   additionalMRInfoQuery,
   type MergeRequest,
-  mergeRequestCommitsQuery,
-  mergeRequestNotesQuery,
-  mergeRequestPipelinesQuery,
+  mergeRequestActivityQuery,
   mergeRequestsQuery,
 } from './merge_request_fetch';
 import { AUTHORED_MRS, MERGE_REQUEST_VARIANTS, type MergeRequestVariant } from './merge_request_variants';
@@ -390,7 +389,7 @@ describe('MergeRequestETLProcessor.transform', () => {
   });
 
   it('asks the API which notes are internal', () => {
-    expect(mergeRequestNotesQuery).toMatch(/\binternal\b/);
+    expect(mergeRequestActivityQuery).toMatch(/\binternal\b/);
   });
 });
 
@@ -410,7 +409,7 @@ const mergeRequestPages = (sizes: number[]) => {
 
 const LIST_QUERY = mergeRequestsQuery(AUTHORED_MRS, EVERY_CAPABILITY);
 
-const extractWith = (sizes: number[], failOn?: string) => {
+const extractWith = (sizes: number[], activityFailure?: unknown) => {
   const pages = mergeRequestPages(sizes);
   const dependencies = permissiveDependencies();
   let listRequests = 0;
@@ -423,8 +422,8 @@ const extractWith = (sizes: number[], failOn?: string) => {
       if (query === additionalMRInfoQuery) {
         return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
       }
-      if (failOn !== undefined && query === failOn) {
-        return Promise.reject(new ApiRequestError('403 Forbidden', { status: 403 }));
+      if (activityFailure !== undefined && query === mergeRequestActivityQuery) {
+        return Promise.reject(activityFailure);
       }
       return Promise.resolve({
         project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection } },
@@ -436,8 +435,14 @@ const extractWith = (sizes: number[], failOn?: string) => {
   return new TestableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
 };
 
-/** Which of the per-record walks a run made, over one merge request its verdict decides about. */
-const walksMadeWhen = async (projectPublic: boolean): Promise<string[]> => {
+/**
+ * Every request a run made over one merge request its verdict decides about, apart from the two it
+ * makes over the whole list. The document is reported beside the variables, so a run that reached
+ * the per-record connections some other way is one request off rather than one unexamined.
+ */
+const perRecordRequestsWhen = async (
+  projectPublic: boolean,
+): Promise<{ query: string; variables: Record<string, unknown> }[]> => {
   const dependencies = permissiveDependencies();
   vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
     projectPublic,
@@ -445,17 +450,16 @@ const walksMadeWhen = async (projectPublic: boolean): Promise<string[]> => {
     issuesPublic: projectPublic,
   });
 
-  const walked: string[] = [];
+  const perRecord: { query: string; variables: Record<string, unknown> }[] = [];
   const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
-    gql: <T>(query: string): Promise<T> => {
+    gql: <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
       if (query === LIST_QUERY) {
         return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([1])[0] } } as T);
       }
       if (query === additionalMRInfoQuery) {
         return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
       }
-      const walk = { [mergeRequestNotesQuery]: 'notes', [mergeRequestCommitsQuery]: 'commits', [mergeRequestPipelinesQuery]: 'pipelines' }[query]; // prettier-ignore
-      walked.push(walk ?? query);
+      perRecord.push({ query, variables });
       return Promise.resolve({
         project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection } },
       } as T);
@@ -465,21 +469,29 @@ const walksMadeWhen = async (projectPublic: boolean): Promise<string[]> => {
 
   await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
 
-  return walked;
+  return perRecord;
 };
 
 /**
- * A redacted merge request publishes its pipeline totals and its commit total, and nothing else
- * either walk fills. The verdict is what says so, so it is reached before the walks rather than
- * after them.
+ * One request per merge request, whatever the verdict, and the verdict decides what that request
+ * selects rather than whether it is made. A redacted merge request publishes its pipeline totals
+ * and nothing else these connections fill.
  */
 describe('what a merge request is worth fetching', () => {
-  it('walks the comments, the commits and the pipelines of one it will publish', async () => {
-    expect((await walksMadeWhen(true)).sort()).toEqual(['commits', 'notes', 'pipelines']);
+  it('takes the comments, the commits and the pipelines of one it will publish in one request', async () => {
+    const [request, ...rest] = await perRecordRequestsWhen(true);
+
+    expect(rest).toEqual([]);
+    expect(request.query).toBe(mergeRequestActivityQuery);
+    expect(request.variables).toMatchObject({ withNotes: true, withCommits: true, withPipelines: true });
   });
 
-  it('walks only the pipelines of one the verdict has already redacted', async () => {
-    expect(await walksMadeWhen(false)).toEqual(['pipelines']);
+  it('leaves the comments and the commits of one the verdict has redacted off that same request', async () => {
+    const [request, ...rest] = await perRecordRequestsWhen(false);
+
+    expect(rest).toEqual([]);
+    expect(request.query).toBe(mergeRequestActivityQuery);
+    expect(request.variables).toMatchObject({ withNotes: false, withCommits: false, withPipelines: true });
   });
 });
 
@@ -573,15 +585,10 @@ const extractWithJobsFrom = async (respond: (url: string) => Promise<unknown>, p
       if (query === additionalMRInfoQuery) {
         return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
       }
-      if (query === mergeRequestPipelinesQuery) {
-        return Promise.resolve({
-          project: {
-            mergeRequest: { pipelines: onePage(pipelines) },
-          },
-        } as T);
-      }
       return Promise.resolve({
-        project: { mergeRequest: { notes: emptyConnection, commits: emptyConnection } },
+        project: {
+          mergeRequest: { notes: emptyConnection, commits: emptyConnection, pipelines: onePage(pipelines) },
+        },
       } as T);
     },
     rest: <T>(url: string): Promise<T> => respond(url) as Promise<T>,
@@ -699,16 +706,56 @@ describe('when a pipeline refuses its job list', () => {
   });
 });
 
-describe('when a merge request detail walk fails', () => {
-  it.each([
-    ['notes', mergeRequestNotesQuery],
-    ['commits', mergeRequestCommitsQuery],
-    ['pipelines', mergeRequestPipelinesQuery],
-  ])('fails the run rather than returning a merge request with no %s', async (_label, query) => {
-    const error = await extractWith([1], query).then(
+/**
+ * Three queries could fail one at a time; one query fails whole. The shape that decides what that
+ * means is GitLab's answer to a field that raised beside fields that resolved — HTTP 200 carrying
+ * `data` for the parts that answered and `errors` for the part that did not — because that is the
+ * only way a merged query can half-succeed, and the two halves arrive together.
+ *
+ * `graphql-request` refuses such a response outright, and this is where the project agrees with it:
+ * the run fails. Reading the `data` beside the `errors` would publish a merge request counted from
+ * the connections that answered, with the one that raised silently at zero, and no run that
+ * followed would be able to tell that from a merge request with nothing to count.
+ */
+describe('when part of the merged query fails', () => {
+  const partlyRaised = (part: 'notes' | 'commits' | 'pipelines') => {
+    const resolved = { notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection, [part]: null };
+    const data = { project: { mergeRequest: resolved } };
+    const errors = [
+      {
+        message:
+          "The resource that you are attempting to access does not exist or you don't have permission to perform this action",
+        path: ['project', 'mergeRequest', part],
+      },
+    ];
+
+    return requestFailure({ gql: clientErrorFrom({ status: 200, data, errors, body: JSON.stringify({ data, errors }) }) }); // prettier-ignore
+  };
+
+  const failureFrom = (rejection: unknown): Promise<unknown> =>
+    extractWith([1], rejection).then(
       () => null,
       (thrown: unknown) => thrown,
     );
+
+  it.each(['notes', 'commits', 'pipelines'] as const)(
+    'fails the run when the %s part raised and the other two resolved',
+    async (part) => {
+      const error = await failureFrom(await partlyRaised(part));
+
+      expect(error).toBeInstanceOf(Error);
+      expect(errorChain(error).join('\n')).toMatch(/does not exist or you don't have permission/);
+    },
+  );
+
+  it('names the merged operation, so a failure says which request the run lost', async () => {
+    const error = await failureFrom(await partlyRaised('pipelines'));
+
+    expect(errorChain(error).join('\n')).toMatch(/GQL \(GetMRActivity\)/);
+  });
+
+  it('fails the run on a refusal of the whole request, as each of the three did on its own', async () => {
+    const error = await failureFrom(new ApiRequestError('403 Forbidden', { status: 403 }));
 
     expect(error).toBeInstanceOf(Error);
     expect(errorChain(error).join('\n')).toMatch(/403 Forbidden/);
@@ -761,14 +808,16 @@ describe('when a project answers with no project at all', () => {
     expect(published.publicMergeRequests[0].milestone).toBeUndefined();
   });
 
-  // Four lookups per merge request go through a nullable project root — notes, commits, pipelines
-  // and the label batch — and a count is the one thing the per-request log lines cannot give.
+  // Two lookups per merge request go through a nullable project root — the merged query over its
+  // three connections, and the label batch — and a count is the one thing the per-request log
+  // lines cannot give. It was four before the three became one, so this counts records rather
+  // than connections: one unreadable merge request is one refusal.
   it('says in the log how many lookups answered with nothing', async () => {
     const { warnings } = await processWithNullProject();
 
     expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('Could not read 4');
-    expect(warnings[0]).toContain('4 answered with no project or group');
+    expect(warnings[0]).toContain('Could not read 2');
+    expect(warnings[0]).toContain('2 answered with no project or group');
   });
 
   it('says nothing when every project answered', async () => {
