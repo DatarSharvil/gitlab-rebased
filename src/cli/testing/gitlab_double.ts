@@ -536,6 +536,7 @@ export const gitlabDouble = (
                 organization: null,
                 starredProjects: pageFrom(
                   (held.starredBy.get(username) ?? []).map((starred) => ({
+                    id: starred.gid,
                     name: starred.name,
                     fullPath: starred.fullPath,
                     visibility: starred.visibility,

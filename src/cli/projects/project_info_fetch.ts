@@ -37,10 +37,17 @@ export type ProjectDetailsFullPathResponse = {
   };
 };
 
-/** Bounded by the one id it is ever given, which is the tightest bound there is: `pageInfo` says so. */
+/**
+ * How many ids one `projects(ids:)` goes out with. `first:` below is what decides how many nodes
+ * come back, so a batch longer than it arrives short — the two are the same number here on purpose
+ * rather than by coincidence, and `pageInfo` is what says so if they ever part.
+ */
+export const PROJECT_BATCH = 10;
+
+/** Bounded by the ids it is given, which is the tightest bound there is: `pageInfo` says so. */
 export const projectDetailsGidQuery = `
 query projectDetailsGid($gid: [ID!]) {
-  projects(ids: $gid, first: 1) {
+  projects(ids: $gid, first: ${PROJECT_BATCH}) {
     pageInfo {
       hasNextPage
     }

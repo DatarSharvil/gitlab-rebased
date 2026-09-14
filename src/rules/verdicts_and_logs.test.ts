@@ -44,7 +44,7 @@ describe('the CLI source', () => {
       'src/cli/merge_request/merge_request_etl.ts': 2,
       'src/cli/network_graph/network_graph_etl.ts': 2,
       'src/cli/projects/project_info.ts': 2,
-      'src/cli/projects/project_info_client.ts': 4,
+      'src/cli/projects/project_info_client.ts': 2,
       'src/cli/testing/gitlab_double.ts': 7,
       'src/cli/user_info/user_details_etl.ts': 2,
     });

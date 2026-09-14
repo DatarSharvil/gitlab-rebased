@@ -1,5 +1,5 @@
 {
-  "total": 1495,
+  "total": 1288,
   "byProcessor": {
     "assigned_merge_requests": 54,
     "authored_merge_requests": 52,
@@ -9,7 +9,7 @@
     "network_graph": 564,
     "reviewed_merge_requests": 122,
     "run_capabilities": 5,
-    "user_details": 576,
+    "user_details": 369,
     "user_info": 1
   }
 }
