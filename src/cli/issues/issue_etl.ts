@@ -209,25 +209,27 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
       (response) => response.issues,
     );
 
-    const processing: Promise<void>[] = [];
+    const processing: Promise<IssueWithType>[] = [];
     for await (const issue of issues) {
       processing.push(this.#processIssue(issue, type));
     }
 
-    await Promise.all(processing);
+    // Collected in the order the walk answered rather than the order each issue's details settled.
+    // A map filled as each one finishes is a reading of how long each one took, so it moves under
+    // any change to what this asks for — and an output diff that is mostly rows changing places
+    // hides the change somebody has to approve.
+    const collected = type === 'Authored' ? this.#allAuthoredIssues : this.#allAssignedIssues;
+    for (const issue of await Promise.all(processing)) {
+      collected.set(issue.id, issue);
+    }
   }
 
-  async #processIssue(issue: Issue, type: 'Authored' | 'Assigned') {
+  async #processIssue(issue: Issue, type: 'Authored' | 'Assigned'): Promise<IssueWithType> {
     this.logger.info(`Processing issue ${issue.id} of type ${type}`);
 
     const details = await this.#issueDetails(issue.id, () => this.#fetchDetails(issue));
-    const issueWithDetails: IssueWithType = { ...details, issueType: type };
 
-    if (type === 'Authored') {
-      this.#allAuthoredIssues.set(issue.id, issueWithDetails);
-    } else {
-      this.#allAssignedIssues.set(issue.id, issueWithDetails);
-    }
+    return { ...details, issueType: type };
   }
 
   async #fetchDetails(issue: Issue): Promise<Issue> {
