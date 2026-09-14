@@ -120,6 +120,8 @@ export interface World {
   readonly issues: readonly WorldIssue[];
   readonly epics: readonly WorldEpic[];
   readonly collaborators: readonly WorldCollaborator[];
+  /** The subject's own stars, which the starred-projects panel intersects with each collaborator's. */
+  readonly starred: readonly WorldProject[];
   /** A group the subject belongs to, and one it does not: the two the refusal suites name. */
   readonly openGroup: WorldGroup;
   readonly openProject: WorldProject;
@@ -153,6 +155,8 @@ export interface WorldVolumes {
   readonly epics: number;
   readonly collaborators: number;
   readonly starredProjects: number;
+  /** And of those, how many the subject stars too. */
+  readonly subjectStarredProjects: number;
 }
 
 /* The measurements: one row per figure, each the quantiles of it over the recording named above. */
@@ -608,6 +612,17 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     starred: times(drawnFrom(STARRED_PROJECTS_PER_COLLABORATOR, draw()), () => starrable[star++ % starrable.length]),
   }));
 
+  /**
+   * And the subject's own, off the same cursor after the collaborators, so every one is a project a
+   * collaborator starred too. Counted rather than drawn from the distribution above, because that
+   * distribution comes up empty two times in five and an empty list is what this one rules out.
+   *
+   * Shared to the last star, which is the trade: the overlap and the subject's own list are one
+   * list here, so a change that tells them apart measures as free. The recording's subject
+   * overlapped on the single project it starred, which is all it says about how far apart they run.
+   */
+  const starred = times(volumes.subjectStarredProjects, () => starrable[star++ % starrable.length]);
+
   return {
     instanceUrl: INSTANCE_URL,
     username: USERNAME,
@@ -619,6 +634,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     issues,
     epics,
     collaborators: starring,
+    starred,
     openGroup,
     openProject,
     closedGroup,
@@ -654,6 +670,7 @@ export const LANDMARKS_ONLY: WorldVolumes = {
   epics: 1,
   collaborators: 0,
   starredProjects: 0,
+  subjectStarredProjects: 0,
 };
 
 /**
@@ -666,6 +683,11 @@ export const LANDMARKS_ONLY: WorldVolumes = {
  * - 53 collaborators, between them starring 240 of those projects
  * - 256 issues walked by the graph, over 18 projects, of which 47 are the subject's own
  * - 3 epics, over the groups the epic search asked
+ *
+ * All but `subjectStarredProjects`. The recording holds the subject's stars too — its profile came
+ * back in the same batch as the collaborators' — but it starred one project and that project was
+ * private, so none of it survives publication. The collaborators' mean stands in, 6.42 rounded
+ * down.
  */
 export const MEASURED: WorldVolumes = {
   groups: 132,
@@ -683,6 +705,7 @@ export const MEASURED: WorldVolumes = {
   epics: 3,
   collaborators: 53,
   starredProjects: 240,
+  subjectStarredProjects: 6,
 };
 
 /** The world the refusal suites read. */

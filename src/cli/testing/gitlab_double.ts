@@ -134,7 +134,12 @@ const indexed = (world: World) => {
     (epic) => epic.iid,
   );
 
-  const starredBy = new Map(world.collaborators.map((collaborator) => [collaborator.username, collaborator.starred]));
+  // The subject among them: the run reaches its own profile through the same query, and a map of
+  // the collaborators alone answers for it with nothing.
+  const starredBy = new Map<string, readonly WorldProject[]>([
+    ...world.collaborators.map((collaborator) => [collaborator.username, collaborator.starred] as const),
+    [world.username, world.starred],
+  ]);
 
   return {
     projectsByPath,
