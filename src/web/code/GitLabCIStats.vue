@@ -4,7 +4,6 @@ import CountUp from '../components/countup/countup.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { percentageOf } from '../figures/percentage';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
-import CalculationTooltip from './CalculationTooltip.vue';
 import { ciTotals, type PipelineRecord } from './ciStats';
 import { type ProjectPathRecord, projectFilterOptions } from './projectFilter';
 
@@ -21,7 +20,6 @@ const props = defineProps<{
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
 const includePrivate = ref(false);
-const isDidYouKnowCollapsed = ref(true);
 const selectedProject = ref<string>('all');
 
 const hasPrivateMRs = computed(
@@ -47,8 +45,8 @@ const currentStats = computed(() => {
 const mergeRequests = computed(() => {
   const stats = currentStats.value;
   // A private record carries no project path, so narrowing to one project narrows to the itemised
-  // bucket whatever the control says. Every figure below is a pipeline or job aggregate, which a
-  // private record does carry, so the control moves them all when no project is selected.
+  // bucket whatever the control says. Every figure below is a pipeline aggregate, which a private
+  // record does carry, so the control moves them all when no project is selected.
   if (selectedProject.value !== 'all') {
     return itemised(stats).filter((mr) => mr.projectFullPath === selectedProject.value);
   }
@@ -65,6 +63,12 @@ const formatDuration = (seconds: number): string => {
     return `${hours}h ${minutes}m`;
   }
   return `${minutes}m`;
+};
+
+/** `WAITING_FOR_RESOURCE` as a person would read it. The published value is GitLab's own enum. */
+const statusLabel = (status: string): string => {
+  const words = status.replace(/_/g, ' ').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
 };
 </script>
 
@@ -136,7 +140,7 @@ const formatDuration = (seconds: number): string => {
           <CountUp :end-val="ciStats.totalJobs" :duration="1" />
         </p>
         <p class="text-sm text-neutral-600 dark:text-neutral-400">
-          Avg. Duration: {{ formatDuration(ciStats.averageJobDuration) }}
+          <CountUp :end-val="ciStats.totalFailedJobs" :duration="1" /> failed
         </p>
       </div>
       <div
@@ -147,92 +151,56 @@ const formatDuration = (seconds: number): string => {
           <CountUp :end-val="ciStats.successRate" :duration="1" :decimal-places="1" />
           <span class="ml-1">%</span>
         </p>
+        <p class="text-sm text-neutral-600 dark:text-neutral-400">Share of all pipelines that passed</p>
       </div>
     </div>
 
     <!-- Details Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
-      <!-- Left Column -->
-      <div class="space-y-4">
-        <div
-          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
-        >
-          <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">Job Status Distribution</h3>
-          <div class="space-y-2">
-            <div
-              v-for="(count, status) in ciStats.jobStatusCounts"
-              :key="status"
-              class="flex items-center justify-between"
-            >
-              <span class="text-sm text-neutral-700 dark:text-neutral-300">{{
-                status.charAt(0).toUpperCase() + status.slice(1)
-              }}</span>
-              <div class="flex items-center gap-2">
-                <div class="w-32 bg-neutral-200 dark:bg-neutral-600 rounded-full h-2">
-                  <div
-                    class="h-2 rounded-full"
-                    :class="{
-                      'bg-green-500': status === 'success',
-                      'bg-red-500': status === 'failed',
-                      'bg-yellow-500': status === 'skipped',
-                      'bg-blue-500': status === 'manual',
-                      'bg-neutral-500': status === 'canceled',
-                    }"
-                    :style="`width: ${percentageOf(count, ciStats.totalJobs)}%`"
-                  ></div>
-                </div>
-                <span class="text-sm text-neutral-700 dark:text-neutral-300 flex items-center">
-                  <CountUp :end-val="count" :duration="2" />
-                </span>
+      <div
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
+      >
+        <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">Pipeline Status Distribution</h3>
+        <div class="space-y-2">
+          <div
+            v-for="(count, status) in ciStats.pipelineStatusCounts"
+            :key="status"
+            class="flex items-center justify-between"
+          >
+            <span class="text-sm text-neutral-700 dark:text-neutral-300">{{ statusLabel(status) }}</span>
+            <div class="flex items-center gap-2">
+              <div class="w-32 bg-neutral-200 dark:bg-neutral-600 rounded-full h-2">
+                <div
+                  class="h-2 rounded-full"
+                  :class="{
+                    'bg-green-500': status === 'SUCCESS',
+                    'bg-red-500': status === 'FAILED',
+                    'bg-yellow-500': status === 'SKIPPED',
+                    'bg-blue-500': status === 'MANUAL',
+                    'bg-neutral-500': status === 'CANCELED',
+                    'bg-indigo-500': status === 'RUNNING',
+                  }"
+                  :style="`width: ${percentageOf(count, ciStats.totalPipelines)}%`"
+                ></div>
               </div>
+              <span class="text-sm text-neutral-700 dark:text-neutral-300 flex items-center">
+                <CountUp :end-val="count" :duration="2" />
+              </span>
             </div>
-          </div>
-        </div>
-
-        <!-- Total Pipeline Duration Card -->
-        <div
-          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
-        >
-          <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">Total Pipeline Duration</h3>
-          <div class="text-center">
-            <div
-              class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900 mb-4"
-            >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5 text-blue-600 dark:text-blue-300"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            </div>
-            <p class="text-3xl font-bold text-blue-600 dark:text-blue-400">
-              {{ formatDuration(ciStats.totalPipelineDurationSeconds) }}
-            </p>
-            <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">Total time spent in pipelines</p>
           </div>
         </div>
       </div>
 
-      <!-- Right Column (Environmental Impact) -->
+      <!-- Total Pipeline Duration Card -->
       <div
-        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-700/50 transition-colors"
+        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
       >
-        <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">Environmental Impact</h3>
+        <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">Total Pipeline Duration</h3>
         <div class="text-center">
-          <div
-            class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-green-100 dark:bg-green-900 mb-4"
-          >
+          <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900 mb-4">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              class="h-10 w-10 text-green-600 dark:text-green-300"
+              class="h-5 w-5 text-blue-600 dark:text-blue-300"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -241,153 +209,15 @@ const formatDuration = (seconds: number): string => {
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 stroke-width="2"
-                d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
               />
             </svg>
           </div>
-          <div class="space-y-4">
-            <div>
-              <p class="text-3xl font-bold text-green-600 dark:text-green-400 flex justify-center items-center">
-                <CountUp :end-val="ciStats.kgCO2" :duration="1" :decimal-places="1" />
-                <span class="ml-1">kg</span>
-                <CalculationTooltip
-                  title="CO₂ Emissions Calculation"
-                  methodology="Based on cloud computing energy consumption with a factor of 442.17 gCO₂/kWh"
-                  source="https://www.green-coding.io/case-studies/carbon-cost-of-testing-pipelines/"
-                >
-                  CO₂
-                </CalculationTooltip>
-              </p>
-              <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">Estimated CO₂ emissions</p>
-            </div>
-
-            <div class="flex justify-center space-x-8">
-              <div>
-                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400 flex justify-center items-center">
-                  <CountUp :end-val="Number(ciStats.carKm)" :duration="2" :decimal-places="2" />
-                  <CalculationTooltip
-                    title="Car Kilometers Equivalent"
-                    methodology="Calculated using EPA's conversion factors: 3.93 x 10⁻⁴ metric tons CO₂e/mile for gas vehicles"
-                    source="https://www.epa.gov/energy/greenhouse-gas-equivalencies-calculator#results"
-                  >
-                    km
-                  </CalculationTooltip>
-                </p>
-                <p class="text-sm text-neutral-600 dark:text-neutral-400">Gas car kilometers</p>
-              </div>
-
-              <div>
-                <p class="text-2xl font-bold text-purple-600 dark:text-purple-400 flex justify-center items-center">
-                  <CountUp :end-val="ciStats.smartphoneCharges" :duration="2" />
-                  <CalculationTooltip
-                    title="Smartphone Charges"
-                    methodology="Based on average smartphone charge consumption of 0.019 kWh per full charge"
-                    source="https://www.research-bl.com/ci-cd-pipelines-good-software-development-practice-but-green/"
-                  >
-                    <div class="ml-1">charges</div>
-                  </CalculationTooltip>
-                </p>
-                <p class="text-sm text-neutral-600 dark:text-neutral-400">Smartphone charges</p>
-              </div>
-            </div>
-          </div>
-          <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-4">
-            Based on average cloud computing energy consumption
+          <p class="text-3xl font-bold text-blue-600 dark:text-blue-400">
+            {{ formatDuration(ciStats.totalPipelineDurationSeconds) }}
           </p>
+          <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">Total time spent in pipelines</p>
         </div>
-      </div>
-    </div>
-
-    <div class="text-sm text-neutral-600 dark:text-neutral-400">
-      <p class="mb-2">
-        This dashboard shows your CI/CD pipeline statistics and their estimated environmental impact. The CO₂ emissions
-        are calculated using data from the
-        <a
-          href="https://www.green-coding.io/case-studies/carbon-cost-of-testing-pipelines/"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-green-600 dark:text-green-400 hover:underline inline-flex items-center"
-        >
-          Green Coding
-          <svg class="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor">
-            <path
-              d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"
-            />
-            <path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z" />
-          </svg>
-        </a>
-        and
-        <a
-          href="https://www.research-bl.com/ci-cd-pipelines-good-software-development-practice-but-green/?utm_source=chatgpt.com"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="text-green-600 dark:text-green-400 hover:underline inline-flex items-center"
-        >
-          BL Research
-          <svg class="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor">
-            <path
-              d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"
-            />
-            <path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z" />
-          </svg>
-        </a>
-        studies.
-      </p>
-      <p>
-        💡 Tip: Optimize your pipelines by removing unnecessary jobs and using efficient caching to reduce both
-        computation time and environmental impact.
-      </p>
-    </div>
-
-    <!-- New Article Reference Section -->
-    <div class="mt-6 p-4 bg-white dark:bg-neutral-900/50 rounded-lg">
-      <button
-        class="w-full flex items-center justify-between text-sm font-medium text-neutral-700 dark:text-neutral-300"
-        @click="isDidYouKnowCollapsed = !isDidYouKnowCollapsed"
-      >
-        <span>Did you know? Pipeline Energy Impact</span>
-        <svg
-          class="w-5 h-5 transition-transform duration-200"
-          :class="{ 'rotate-180': !isDidYouKnowCollapsed }"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-        >
-          <path
-            fill-rule="evenodd"
-            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-            clip-rule="evenodd"
-          />
-        </svg>
-      </button>
-      <div
-        v-show="!isDidYouKnowCollapsed"
-        class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 space-y-2 transition-all duration-200"
-      >
-        <p>
-          A study of five CI/CD pipelines running every 10 minutes consumed 7,920 joules daily - enough energy to charge
-          a smartphone for 26 minutes. Over two months, this increased to 475,200 joules, equivalent to running a laptop
-          for about 2 hours and 38 minutes.
-        </p>
-        <p>
-          Annually, pipelines running at 10-minute intervals could consume 2,851,200 joules - comparable to driving 4
-          kilometers in an electric car.
-        </p>
-        <p class="mt-4">
-          <a
-            href="https://www.research-bl.com/ci-cd-pipelines-good-software-development-practice-but-green/?utm_source=chatgpt.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-green-600 dark:text-green-400 hover:underline inline-flex items-center"
-          >
-            Read more about CI/CD ecological impact
-            <svg class="w-4 h-4 ml-1" viewBox="0 0 20 20" fill="currentColor">
-              <path
-                d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"
-              />
-              <path d="M5 5a2 2 0 00-2 2v8a2 2 0 002 2h8a2 2 0 002-2v-3a1 1 0 10-2 0v3H5V7h3a1 1 0 000-2H5z" />
-            </svg>
-          </a>
-        </p>
       </div>
     </div>
   </div>

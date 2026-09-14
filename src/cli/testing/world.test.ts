@@ -131,20 +131,20 @@ describe('the volumes a calibrated world is drawn at', () => {
     expect(median(pipelines)).toBe(3);
   });
 
-  it('draws 17.84 jobs per pipeline over a median of 12', () => {
-    const jobs = mergeRequests.flatMap((mergeRequest) => mergeRequest.pipelines.map(({ jobs }) => jobs.length));
+  // The panel draws one bar per status, so a world of one status renders a chart that cannot show
+  // whether the others reach it — and a colour the site does not map goes unseen either way.
+  it('gives the pipelines more than one status, so the distribution has more than one bar', () => {
+    const statuses = new Set(mergeRequests.flatMap(({ pipelines }) => pipelines.map(({ status }) => status)));
 
-    expect(mean(jobs)).toBeGreaterThan(14);
-    expect(mean(jobs)).toBeLessThan(22);
-    expect(median(jobs)).toBe(12);
+    expect(statuses.size).toBeGreaterThan(1);
+    expect(statuses).toContain('SUCCESS');
   });
 
-  // The walk over a pipeline's jobs asks for a hundred at a time and stops on a short page, so a
-  // world whose busiest pipeline holds ninety-nine never asks for a second page of one.
-  it('gives some pipelines more jobs than one page holds, so the job walk pages', () => {
-    const jobs = mergeRequests.flatMap((mergeRequest) => mergeRequest.pipelines.map(({ jobs }) => jobs.length));
+  // 7 of the 525 on the recording, and the case a total silently read as a zero before.
+  it('leaves some pipelines unfinished, reporting no duration', () => {
+    const durations = mergeRequests.flatMap(({ pipelines }) => pipelines.map(({ duration }) => duration));
 
-    expect(jobs.filter((count) => count >= 100).length).toBeGreaterThan(0);
+    expect(durations.filter((duration) => duration === null).length).toBeGreaterThan(0);
   });
 
   // 104 of them, measured, against a page of 100.

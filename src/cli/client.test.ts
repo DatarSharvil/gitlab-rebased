@@ -677,17 +677,19 @@ describe('the client the CLI actually builds', () => {
     return errorChain(await client.fetchRest(url).catch((caught: unknown) => caught));
   };
 
-  // A real refusal, verbatim: this is the one that ended an end-to-end run, and the cause was in
-  // the body of the very first response.
+  // The shape a granular refusal arrives in, from the one that ended an end-to-end run: an error
+  // code, and a description naming the permission. Only that permission is this route's rather than
+  // the recorded one's, because the route the refusal was recorded on is no longer one the CLI can
+  // build. What the assertion is about is the cause reaching the log and the project path not.
   const GRANULAR_REFUSAL = JSON.stringify({
     error: 'insufficient_granular_scope',
     error_description:
-      'Access denied: This operation requires a fine-grained personal access token with the following project permissions: [Pipeline: Read].',
+      'Access denied: This operation requires a fine-grained personal access token with the following project permissions: [Merge request: Read].',
   });
 
   it('names the route and what the server said, without naming the project', async () => {
     const chain = await restChain(
-      'https://gitlab.example.com/api/v4/projects/closed-group%2Fclosed-project/pipelines/2287102464/jobs?per_page=100&page=1',
+      'https://gitlab.example.com/api/v4/projects/closed-group%2Fclosed-project/merge_requests/2287102464/related_issues',
       restResponds(403, GRANULAR_REFUSAL, {
         'content-type': 'application/json',
         'content-length': String(Buffer.byteLength(GRANULAR_REFUSAL)),
@@ -695,8 +697,8 @@ describe('the client the CLI actually builds', () => {
     );
 
     expect(chain).toEqual([
-      'Failed to fetch REST /projects/:project/pipelines/:pipeline/jobs after 1 attempts',
-      '  caused by: 403 Forbidden — Access denied: This operation requires a fine-grained personal access token with the following project permissions: [Pipeline: Read]. [insufficient_granular_scope]',
+      'Failed to fetch REST /projects/:project/merge_requests/:mergeRequest/related_issues after 1 attempts',
+      '  caused by: 403 Forbidden — Access denied: This operation requires a fine-grained personal access token with the following project permissions: [Merge request: Read]. [insufficient_granular_scope]',
     ]);
 
     for (const line of chain) {

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
-import { responseStatus } from '../client';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { Bucketing } from '../publishability/buckets';
 import { MERGE_REQUEST, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
@@ -11,21 +10,15 @@ import type {
   AdditionalMRInfoResponse,
   DiffStats,
   FetchedMergeRequest,
-  FetchedMRPipeline,
   GitLabMRs,
   MergeRequest,
   MergeRequestActivityResponse,
-  MRJob,
-  MRPipeline,
 } from './merge_request_fetch';
 import {
   additionalMRInfoQuery,
-  JOBS_PER_PAGE,
   MERGE_REQUEST_ACTIVITY,
   mergeRequestActivityQuery,
   mergeRequestsQuery,
-  pipelineJobsSchema,
-  pipelineJobsUrl,
 } from './merge_request_fetch';
 import {
   getMergeRequestStatistics,
@@ -171,60 +164,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     return mrsByProject;
   }
 
-  /** A short page is the only thing that ends the walk; everything else throws. */
-  static readonly MAX_JOB_PAGES = 100;
-
-  #pipelinesRefusingJobs = 0;
-
-  async #withJobs(pipeline: FetchedMRPipeline): Promise<MRPipeline> {
-    if (pipeline.project === null) {
-      return { ...pipeline, jobs: { nodes: [] } };
-    }
-
-    const jobs: MRJob[] = [];
-    for (let page = 1; ; page++) {
-      let response: unknown;
-      try {
-        response = await this.client.fetchRest<unknown>(
-          pipelineJobsUrl(
-            this.config.instanceUrl,
-            pipeline.project.fullPath,
-            Number(pipeline.id.split('/').pop()),
-            page,
-          ),
-        );
-      } catch (error) {
-        // A project that hides its job logs answers 404 to members and non-members alike, and to
-        // a legacy token too, so this is the project's setting rather than the token's class. A
-        // fine-grained token is refused with 403 on any project the user is not a member of,
-        // which is the project's reach rather than its settings. The pipeline itself still counts.
-        const status = responseStatus(error);
-        if (status === 403) {
-          this.#pipelinesRefusingJobs++;
-        }
-        if (status === 403 || status === 404) {
-          return { ...pipeline, jobs: { nodes: [] } };
-        }
-        throw error;
-      }
-
-      const parsed = pipelineJobsSchema.parse(response);
-      // A job GitLab reports no duration for has not finished, and adding it to a total would
-      // count it as instant. Filtered after the page is sized, so a page of unfinished jobs does
-      // not read as the last one.
-      jobs.push(...parsed.filter((job): job is MRJob => job.duration !== null));
-
-      if (parsed.length < JOBS_PER_PAGE) {
-        return { ...pipeline, jobs: { nodes: jobs } };
-      }
-      if (page >= MergeRequestETLProcessor.MAX_JOB_PAGES) {
-        throw new Error(
-          `Pipeline ${pipeline.id} returned more than ${MergeRequestETLProcessor.MAX_JOB_PAGES * JOBS_PER_PAGE} jobs without a short page`,
-        );
-      }
-    }
-  }
-
   protected async extract(): Promise<{ mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> }> {
     const { year } = this.config;
     const startDate = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0)).toISOString();
@@ -235,23 +174,8 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
     const additionalInfo = await this.#fetchAdditionalInfo(mergeRequests);
     await this.#attachActivity(mergeRequests);
-    this.#reportRefusedJobs();
 
     return { mergeRequests, additionalInfo };
-  }
-
-  // The site cannot say this: `GitLabCIStats.vue` gets no capability record, and the pipeline
-  // totals beside the shortened job totals are GraphQL's and stay complete.
-  #reportRefusedJobs(): void {
-    if (this.#pipelinesRefusingJobs === 0) {
-      return;
-    }
-
-    this.logger.warning(
-      `Job details for ${this.#pipelinesRefusingJobs} ${this.#variant.mrType} MR pipeline(s) were refused: ` +
-        'a fine-grained token cannot read the jobs of a project you are not a member of, so the CI job ' +
-        'statistics are short. A legacy token reads them.',
-    );
   }
 
   async #fetchMergeRequests(startDate: string, endDate: string): Promise<MergeRequest[]> {
@@ -341,7 +265,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
         mr.notes = { nodes: notes };
         mr.commits = { nodes: commits };
-        mr.pipelines = { nodes: await Promise.all(pipelines.map((pipeline) => this.#withJobs(pipeline))) };
+        mr.pipelines = { nodes: pipelines };
       }),
     );
   }

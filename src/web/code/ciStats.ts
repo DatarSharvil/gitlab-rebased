@@ -2,38 +2,25 @@ import { percentageOf } from '../figures/percentage';
 
 /** The CI/CD panel's figures. */
 
-/** The pipeline and job aggregates one merge request contributes. A private record carries them all. */
+/** The pipeline aggregates one merge request contributes. A private record carries them all. */
 export interface PipelineRecord {
   pipelineCount: number;
-  jobCount: number;
   pipelineDuration: number;
-  jobDuration: number;
-  jobStatusCounts: { status: string; count: number }[];
+  jobCount: number;
+  failedJobCount: number;
+  /** `PipelineStatusEnum` as GitLab spells it, so `SUCCESS` rather than `success`. */
+  pipelineStatusCounts: { status: string; count: number }[];
 }
-
-// Estimate CO2 emissions using numbers from:
-// 1. https://www.green-coding.io/case-studies/carbon-cost-of-testing-pipelines/
-// 2. https://cloud.google.com/sustainability/region-carbon#data > us-east1
-const KWH_PER_COMPUTE_HOUR = 3.57 / 1000;
-/** kWh per full smartphone charge. */
-const KWH_PER_CHARGE = 0.019;
-/** EPA: 3.93 × 10⁻⁴ metric tons CO₂e per mile for gas vehicles. */
-const CO2_PER_MILE = 0.000393;
-/** EPA: 3.94 × 10⁻⁴ metric tons CO₂ per kWh of electricity used. */
-const CO2_PER_KWH = 0.000394;
-const KM_PER_MILE = 1.60934;
-/** gCO₂ per kWh, from the Green Coding study above. */
-const GRAMS_CO2_PER_KWH = 442.1738473;
 
 export const ciTotals = (mergeRequests: PipelineRecord[]) => {
   const totalPipelines = mergeRequests.reduce((acc, mr) => acc + mr.pipelineCount, 0);
-  const totalJobs = mergeRequests.reduce((acc, mr) => acc + mr.jobCount, 0);
   const totalPipelineDurationSeconds = mergeRequests.reduce((acc, mr) => acc + mr.pipelineDuration, 0);
-  const totalJobDurationSeconds = mergeRequests.reduce((acc, mr) => acc + mr.jobDuration, 0);
+  const totalJobs = mergeRequests.reduce((acc, mr) => acc + mr.jobCount, 0);
+  const totalFailedJobs = mergeRequests.reduce((acc, mr) => acc + mr.failedJobCount, 0);
 
-  const jobStatusCounts = mergeRequests.reduce(
+  const pipelineStatusCounts = mergeRequests.reduce(
     (acc, mr) => {
-      for (const { status, count } of mr.jobStatusCounts) {
+      for (const { status, count } of mr.pipelineStatusCounts) {
         acc[status] = (acc[status] || 0) + count;
       }
       return acc;
@@ -41,19 +28,15 @@ export const ciTotals = (mergeRequests: PipelineRecord[]) => {
     {} as Record<string, number>,
   );
 
-  const estimatedKwhUsed = (totalJobDurationSeconds / 3600) * KWH_PER_COMPUTE_HOUR;
-
   return {
     totalPipelines,
-    totalJobs,
     totalPipelineDurationSeconds,
-    successRate: percentageOf(jobStatusCounts.success ?? 0, totalJobs),
-    jobStatusCounts,
+    totalJobs,
+    totalFailedJobs,
+    // Over every pipeline counted, not over the statuses named: one that is still running, or was
+    // skipped, did not pass, and leaving it out would rate a run against only its finished half.
+    successRate: percentageOf(pipelineStatusCounts.SUCCESS ?? 0, totalPipelines),
+    pipelineStatusCounts,
     averagePipelineDuration: totalPipelines ? totalPipelineDurationSeconds / totalPipelines : 0,
-    averageJobDuration: totalJobs ? totalJobDurationSeconds / totalJobs : 0,
-    // Whole charges: a phone is not partly charged.
-    smartphoneCharges: Math.floor(estimatedKwhUsed / KWH_PER_CHARGE),
-    carKm: (((estimatedKwhUsed * CO2_PER_KWH) / CO2_PER_MILE) * KM_PER_MILE).toFixed(2),
-    kgCO2: (estimatedKwhUsed * GRAMS_CO2_PER_KWH) / 1000,
   };
 };

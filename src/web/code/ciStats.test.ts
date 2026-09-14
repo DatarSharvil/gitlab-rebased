@@ -9,62 +9,65 @@ import { projectFilterOptions } from './projectFilter';
 describe('ciTotals', () => {
   const record = (over: Partial<Parameters<typeof ciTotals>[0][number]> = {}) => ({
     pipelineCount: 0,
-    jobCount: 0,
     pipelineDuration: 0,
-    jobDuration: 0,
-    jobStatusCounts: [],
+    jobCount: 0,
+    failedJobCount: 0,
+    pipelineStatusCounts: [],
     ...over,
   });
 
-  it('sums the pipelines and jobs of every record it is given', () => {
+  it('sums the pipelines of every record it is given', () => {
     const totals = ciTotals([
-      record({ pipelineCount: 2, jobCount: 5, pipelineDuration: 60, jobDuration: 30 }),
-      record({ pipelineCount: 3, jobCount: 1, pipelineDuration: 40, jobDuration: 10 }),
+      record({ pipelineCount: 2, pipelineDuration: 60 }),
+      record({ pipelineCount: 3, pipelineDuration: 40 }),
     ]);
 
     expect(totals.totalPipelines).toBe(5);
-    expect(totals.totalJobs).toBe(6);
     expect(totals.totalPipelineDurationSeconds).toBe(100);
   });
 
-  it('averages each duration over the count it belongs to', () => {
-    const totals = ciTotals([record({ pipelineCount: 2, jobCount: 4, pipelineDuration: 60, jobDuration: 40 })]);
+  // Both off the pipeline's own totals, so they cost no walk over the jobs they count.
+  it('sums the jobs and the failures of every record it is given', () => {
+    const totals = ciTotals([record({ jobCount: 12, failedJobCount: 1 }), record({ jobCount: 30, failedJobCount: 3 })]);
 
-    expect(totals.averagePipelineDuration).toBe(30);
-    expect(totals.averageJobDuration).toBe(10);
+    expect(totals.totalJobs).toBe(42);
+    expect(totals.totalFailedJobs).toBe(4);
+  });
+
+  it('averages the duration over the pipelines it belongs to', () => {
+    expect(ciTotals([record({ pipelineCount: 2, pipelineDuration: 60 })]).averagePipelineDuration).toBe(30);
   });
 
   // Dividing by a count of zero would put NaN in the panel where a figure goes.
-  it('reports no average for a run with no pipelines and no jobs', () => {
-    expect(ciTotals([])).toMatchObject({ averagePipelineDuration: 0, averageJobDuration: 0, successRate: 0 });
+  it('reports no average for a run with no pipelines', () => {
+    expect(ciTotals([])).toMatchObject({ averagePipelineDuration: 0, successRate: 0 });
   });
 
-  it('adds up each job status across the records', () => {
+  it('adds up each pipeline status across the records', () => {
     const totals = ciTotals([
-      record({ jobCount: 3, jobStatusCounts: [{ status: 'success', count: 2 }, { status: 'failed', count: 1 }] }), // prettier-ignore
-      record({ jobCount: 1, jobStatusCounts: [{ status: 'success', count: 1 }] }),
+      record({ pipelineCount: 3, pipelineStatusCounts: [{ status: 'SUCCESS', count: 2 }, { status: 'FAILED', count: 1 }] }), // prettier-ignore
+      record({ pipelineCount: 1, pipelineStatusCounts: [{ status: 'SUCCESS', count: 1 }] }),
     ]);
 
-    expect(totals.jobStatusCounts).toEqual({ success: 3, failed: 1 });
+    expect(totals.pipelineStatusCounts).toEqual({ SUCCESS: 3, FAILED: 1 });
     expect(totals.successRate).toBe(75);
   });
 
-  // A thousand hours rather than one: `carKm` is rounded to two decimals, and at one hour the
-  // rounding is the whole figure.
-  it('scales the environmental figures off the time spent in jobs', () => {
-    const doubled = ciTotals([record({ jobDuration: 7_200_000 })]);
-    const single = ciTotals([record({ jobDuration: 3_600_000 })]);
+  // A pipeline still running, or skipped, did not pass: the denominator is every pipeline counted.
+  it('rates success against the pipelines counted, not the statuses named', () => {
+    const totals = ciTotals([record({ pipelineCount: 4, pipelineStatusCounts: [{ status: 'SUCCESS', count: 1 }] })]);
 
-    expect(doubled.kgCO2).toBeCloseTo(single.kgCO2 * 2);
-    expect(Number(doubled.carKm)).toBeCloseTo(Number(single.carKm) * 2);
+    expect(totals.successRate).toBe(25);
   });
 
-  // A phone is not partly charged, so the figure is floored rather than doubling exactly.
-  it('counts whole smartphone charges', () => {
-    const charges = ciTotals([record({ jobDuration: 3_600_000 })]).smartphoneCharges;
+  // A status with no colour on the panel still has a count, so nothing here drops one it cannot name.
+  it('keeps a status the panel has no colour for', () => {
+    const totals = ciTotals([
+      record({ pipelineCount: 1, pipelineStatusCounts: [{ status: 'WAITING_FOR_RESOURCE', count: 1 }] }),
+    ]);
 
-    expect(charges).toBe(Math.floor(charges));
-    expect(charges).toBeGreaterThan(0);
+    expect(totals.pipelineStatusCounts).toEqual({ WAITING_FOR_RESOURCE: 1 });
+    expect(totals.successRate).toBe(0);
   });
 });
 
@@ -82,8 +85,8 @@ describe('ciSources', () => {
   it('carries the pipeline aggregates on both buckets and the project path on the public one', () => {
     const { authoredMRs } = ciSources(corpus);
 
-    expect(carried(itemised(authoredMRs))).toEqual(['jobCount', 'jobDuration', 'jobStatusCounts', 'pipelineCount', 'pipelineDuration', 'projectFullPath']); // prettier-ignore
-    expect(carried(authoredMRs.privateMergeRequests)).toEqual(['jobCount', 'jobDuration', 'jobStatusCounts', 'pipelineCount', 'pipelineDuration']); // prettier-ignore
+    expect(carried(itemised(authoredMRs))).toEqual(['failedJobCount', 'jobCount', 'pipelineCount', 'pipelineDuration', 'pipelineStatusCounts', 'projectFullPath']); // prettier-ignore
+    expect(carried(authoredMRs.privateMergeRequests)).toEqual(['failedJobCount', 'jobCount', 'pipelineCount', 'pipelineDuration', 'pipelineStatusCounts']); // prettier-ignore
   });
 
   it('keeps every record of every family, public and private alike', () => {

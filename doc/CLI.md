@@ -39,9 +39,7 @@ It verifies only that the token belongs to the account being reported on.
 A fine-grained token collects less. GitLab exposes no type carrying diff line counts to one, and an
 epic you were assigned rather than authored is reachable only as a work item, which it may not
 read either. `run_capabilities.json` records both, and the site says so where the figures would
-have been. It is also refused the CI jobs of a pipeline that ran in a project you are not a member
-of — that one is not a run capability, so the run warns with a count of the pipelines affected and
-the site shows the shortened job totals without comment.
+have been.
 
 ### Output
 
