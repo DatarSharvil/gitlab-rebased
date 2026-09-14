@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
+import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage } from '../testing/connections';
 import { permissiveDependencies } from '../testing/etl_harness';
@@ -471,6 +472,46 @@ describe('when an issue is in a project the token cannot read', () => {
     // Filtered rather than counted: the redaction of each issue warns on its own account.
     const report = warnings.filter((warning) => warning.startsWith('Could not read'));
     expect(report).toHaveLength(1);
-    expect(report[0]).toContain('2 answered with no project or group');
+    expect(report[0]).toContain('1 answered with no project or group');
+  });
+});
+
+/**
+ * The two walks are per role and the issue list is not, so an issue the subject filed and was
+ * then assigned comes back from both — and everything fetched about it on the way past is
+ * fetched twice, for a second copy `transform` merges away.
+ */
+describe('an issue reached as both author and assignee', () => {
+  const gather = async () => {
+    const dependencies = permissiveDependencies();
+    const { transport, documents } = askedFor({
+      gql: <T>(query: string): Promise<T> => {
+        if (query === issueNotesQuery) {
+          return Promise.resolve({ issue: { notes: onePage([]) } } as T);
+        }
+        if (query.includes('query ProjectDetails')) {
+          return Promise.resolve({ projects: { nodes: [publicProject] } } as T);
+        }
+        return Promise.resolve({ issues: onePage([anIssue()]) } as T);
+      },
+      rest: () => Promise.reject(new Error('no REST call expected')),
+    });
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, transport);
+
+    const published = await new IssueETLProcessor({ ...dependencies, client }).process(undefined);
+    return { published, documents };
+  };
+
+  it('has its comments walked once', async () => {
+    const { documents } = await gather();
+
+    expect(documents.filter((document) => document === issueNotesQuery)).toHaveLength(1);
+  });
+
+  it('is still published carrying both of the roles that reached it', async () => {
+    const { published } = await gather();
+
+    expect(published.publicIssues).toHaveLength(1);
+    expect(published.publicIssues[0].issueTypes).toEqual(['Authored', 'Assigned']);
   });
 });

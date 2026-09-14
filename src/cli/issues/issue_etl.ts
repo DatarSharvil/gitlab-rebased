@@ -3,6 +3,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import { loggableRef } from '../logger';
+import { oncePerKey } from '../once_per_key';
 import type { Bucketing } from '../publishability/buckets';
 import { ISSUE } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
@@ -167,6 +168,15 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 
   #allAuthoredIssues: Map<string, IssueWithType> = new Map();
   #allAssignedIssues: Map<string, IssueWithType> = new Map();
+  /**
+   * One issue's project and comments, fetched once however many of the two walks reached it.
+   *
+   * The copy the second role gets is the one whichever walk reached the issue first returned. Both
+   * walks are built from the one query document, so the two carry the same fields of the same
+   * issue — and `#uniqueIssuesWithTypes` keeps the first copy and takes nothing but the role off
+   * the second, so no published value comes from the copy that is dropped.
+   */
+  #issueDetails = oncePerKey<Issue>();
   #projectCache: Map<string, Project> = new Map();
   #fetchingProject = singleFlight<Project | undefined>();
 
@@ -210,6 +220,17 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   async #processIssue(issue: Issue, type: 'Authored' | 'Assigned') {
     this.logger.info(`Processing issue ${issue.id} of type ${type}`);
 
+    const details = await this.#issueDetails(issue.id, () => this.#fetchDetails(issue));
+    const issueWithDetails: IssueWithType = { ...details, issueType: type };
+
+    if (type === 'Authored') {
+      this.#allAuthoredIssues.set(issue.id, issueWithDetails);
+    } else {
+      this.#allAssignedIssues.set(issue.id, issueWithDetails);
+    }
+  }
+
+  async #fetchDetails(issue: Issue): Promise<Issue> {
     if (!this.#projectCache.has(issue.projectId)) {
       const project = await this.#fetchProject(issue.projectId);
       if (project) {
@@ -220,18 +241,8 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     }
 
     const notes = await this.#fetchIssueNotes(issue);
-    const issueWithDetails: IssueWithType = {
-      ...issue,
-      project: this.#projectCache.get(issue.projectId),
-      notes: { nodes: notes },
-      issueType: type,
-    };
 
-    if (type === 'Authored') {
-      this.#allAuthoredIssues.set(issue.id, issueWithDetails);
-    } else {
-      this.#allAssignedIssues.set(issue.id, issueWithDetails);
-    }
+    return { ...issue, project: this.#projectCache.get(issue.projectId), notes: { nodes: notes } };
   }
 
   async #fetchIssueNotes(issue: Issue): Promise<IssueNote[]> {
