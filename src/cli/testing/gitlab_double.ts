@@ -120,11 +120,6 @@ const indexed = (world: World) => {
   );
 
   const starredBy = new Map(world.collaborators.map((collaborator) => [collaborator.username, collaborator.starred]));
-  const jobsOf = new Map(
-    world.mergeRequests.flatMap((mergeRequest) =>
-      mergeRequest.pipelines.map((pipeline) => [gidTail(pipeline.id), pipeline.jobs] as const),
-    ),
-  );
 
   return {
     projectsByPath,
@@ -137,7 +132,6 @@ const indexed = (world: World) => {
     mergeRequestsIn,
     epicsIn,
     starredBy,
-    jobsOf,
   };
 };
 
@@ -428,11 +422,11 @@ export const gitlabDouble = (
                 }),
                 ...(variables.withPipelines === true && {
                   pipelines: pageFrom(
-                    found.pipelines.map(({ id, duration, coverage }) => ({
-                      id,
+                    found.pipelines.map(({ duration, status, totalJobs, failedJobsCount }) => ({
                       duration,
-                      coverage,
-                      project: { fullPath: found.project.fullPath },
+                      status,
+                      totalJobs,
+                      failedJobsCount,
                     })),
                     variables.pipelinesAfter,
                   ),
@@ -561,7 +555,7 @@ export const gitlabDouble = (
   };
 
   const rest = <T>(url: string): Promise<T> => {
-    const { pathname, searchParams } = new URL(url);
+    const { pathname } = new URL(url);
     // Segment by segment, and decoded one segment at a time: a project path arrives as a single
     // encoded segment, and decoding the whole path first turns it back into two.
     const segments = (pathname.split('/api/v4/')[1] ?? '').split('/').map((segment) => decodeURIComponent(segment));
@@ -614,14 +608,6 @@ export const gitlabDouble = (
           // not all of a kind and two issues do not carry the same run of them.
           .map((linked, index) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) })) as T,
       );
-    }
-    if (rest.includes('jobs')) {
-      // The route paginates, and a pipeline over a page of jobs is what makes the walk over it
-      // more than a formality. A page past the end is empty, which is how the walk ends.
-      const jobs = held.jobsOf.get(rest[1] ?? '') ?? [];
-      const size = Number(searchParams.get('per_page') ?? 100);
-      const from = (Number(searchParams.get('page') ?? 1) - 1) * size;
-      return Promise.resolve(jobs.slice(from, from + size) as T);
     }
     if (collection === 'projects') {
       return project === undefined

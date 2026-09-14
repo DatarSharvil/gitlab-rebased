@@ -24,9 +24,9 @@ import {
   filePath,
   laterTimestamp,
   pickCollaborators,
-  pickJobStatus,
   pickLabels,
   pickMilestone,
+  pickPipelineStatus,
   pickProject,
   title,
 } from './world';
@@ -159,20 +159,16 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
       })),
     },
     pipelines: {
-      // Derived rather than drawn: another faker call here shifts every draw after it, and the
-      // whole corpus downstream moves for a field no page reads.
-      nodes: times(faker.number.int({ min: 0, max: 6 }), (index) => ({
-        id: `gid://gitlab/Ci::Pipeline/${iid}${index}`,
-        project: { fullPath: project.fullPath },
-        duration: faker.number.int({ min: 60, max: 2400 }),
-        coverage: faker.number.float({ min: 42, max: 97, fractionDigits: 2 }),
-        jobs: {
-          nodes: times(faker.number.int({ min: 1, max: 9 }), () => ({
-            duration: faker.number.int({ min: 5, max: 900 }),
-            status: pickJobStatus(),
-          })),
-        },
-      })),
+      nodes: times(faker.number.int({ min: 0, max: 6 }), () => {
+        const status = pickPipelineStatus();
+        const totalJobs = faker.number.int({ min: 1, max: 40 });
+        return {
+          duration: faker.number.int({ min: 60, max: 2400 }),
+          status,
+          totalJobs,
+          failedJobsCount: status === 'FAILED' ? faker.number.int({ min: 1, max: Math.min(totalJobs, 5) }) : 0,
+        };
+      }),
     },
   } satisfies Omit<MergeRequest, 'commitCount'>;
 

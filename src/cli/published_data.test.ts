@@ -223,8 +223,8 @@ describe('checkPublishedData', () => {
     ],
     [
       'authored_merge_requests',
-      `privateMergeRequests.[].jobStatusCounts.[].${STRAY}`,
-      (data: Bag) => firstEntry(data.privateMergeRequests, 'jobStatusCounts'),
+      `privateMergeRequests.[].pipelineStatusCounts.[].${STRAY}`,
+      (data: Bag) => firstEntry(data.privateMergeRequests, 'pipelineStatusCounts'),
     ],
   ])('rejects a stray key in %s.json at %s', async (file, path, pick) => {
     const failures = await checkWith(file as PublishedFile, (data) => {

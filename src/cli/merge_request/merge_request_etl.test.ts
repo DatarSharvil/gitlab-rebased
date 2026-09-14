@@ -11,7 +11,7 @@ import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { ApiRequestError, requestFailure } from '../request_failure';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, pagesOf, withinBound } from '../testing/connections';
-import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
+import { permissiveDependencies } from '../testing/etl_harness';
 import { clientErrorFrom } from '../testing/graphql_responses';
 import {
   MergeRequestETLProcessor,
@@ -85,10 +85,10 @@ const aPublishedPublicMergeRequest = (): z.infer<typeof publicMergeRequestSchema
   commentCounts: [],
   commitCounts: [],
   pipelineCount: 0,
-  jobCount: 0,
   pipelineDuration: 0,
-  jobDuration: 0,
-  jobStatusCounts: [],
+  jobCount: 0,
+  failedJobCount: 0,
+  pipelineStatusCounts: [],
   iid: '1',
   mrType: 'Authored',
   projectGroupFullPath: null,
@@ -361,17 +361,7 @@ describe('MergeRequestETLProcessor.transform', () => {
       reviewers: withinBound([{ username: 'a-reviewer' }]),
       notes: { nodes: [{ internal: false, author: { username: 'a-commenter', name: 'A Commenter' } }] },
       commits: { nodes: [{ author: { username: 'a-committer' } }] },
-      pipelines: {
-        nodes: [
-          {
-            id: 'gid://gitlab/Ci::Pipeline/1',
-            project: { fullPath: 'open-group/open-project' },
-            duration: 60,
-            coverage: 90,
-            jobs: { nodes: [{ duration: 30, status: 'success' }] },
-          },
-        ],
-      },
+      pipelines: { nodes: [{ duration: 60, status: 'SUCCESS', totalJobs: 12, failedJobsCount: 0 }] },
     });
     const additionalInfo = new Map([
       [
@@ -563,149 +553,6 @@ describe('each merge request variant', () => {
   });
 });
 
-const extractWithJobsFrom = async (respond: (url: string) => Promise<unknown>, pipelineIds: number[] = [7]) => {
-  const dependencies = permissiveDependencies();
-  const warnings: string[] = [];
-  vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
-    warnings.push(message);
-  });
-
-  const pipelines = pipelineIds.map((id) => ({
-    id: `gid://gitlab/Ci::Pipeline/${id}`,
-    project: { fullPath: 'open-group/open-project' },
-    duration: 60,
-    coverage: 90,
-  }));
-
-  const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
-    gql: <T>(query: string): Promise<T> => {
-      if (query === LIST_QUERY) {
-        return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([1])[0] } } as T);
-      }
-      if (query === additionalMRInfoQuery) {
-        return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
-      }
-      return Promise.resolve({
-        project: {
-          mergeRequest: { notes: emptyConnection, commits: emptyConnection, pipelines: onePage(pipelines) },
-        },
-      } as T);
-    },
-    rest: <T>(url: string): Promise<T> => respond(url) as Promise<T>,
-  });
-
-  const { mergeRequests } = await new TestableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
-
-  return { pipelines: mergeRequests[0].pipelines?.nodes ?? [], warnings };
-};
-
-const extractWithJobPages = (jobPageSizes: number[]) => {
-  const jobUrls: string[] = [];
-
-  return extractWithJobsFrom((url) => {
-    jobUrls.push(url);
-    const page = Number(new URL(url).searchParams.get('page'));
-    const size = jobPageSizes[page - 1] ?? 0;
-    return Promise.resolve(Array.from({ length: size }, () => ({ duration: 1, status: 'success' })));
-  }).then(({ pipelines }) => ({ jobs: pipelines[0].jobs.nodes, jobUrls }));
-};
-
-const extractWithJobsRefused = (status: number, pipelineIds: number[] = [7]) =>
-  extractWithJobsFrom(
-    () => Promise.reject(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status })),
-    pipelineIds,
-  );
-
-/**
- * The `jobs` connection this replaced took GitLab's default hundred with no cursor, and a real
- * pipeline was measured at 322, so every job past the hundredth was missing from these figures.
- * A short page is the only thing that ends the walk.
- */
-describe('fetching a pipeline\u2019s jobs', () => {
-  it('collects every page, not just the first', async () => {
-    const { jobs, jobUrls } = await extractWithJobPages([100, 100, 41]);
-
-    expect(jobs).toHaveLength(241);
-    expect(jobUrls).toHaveLength(3);
-  });
-
-  it('stops on a short page without asking for another', async () => {
-    const { jobs, jobUrls } = await extractWithJobPages([41]);
-
-    expect(jobs).toHaveLength(41);
-    expect(jobUrls).toHaveLength(1);
-  });
-
-  // A server that never returns a short page would otherwise be walked forever, one request at a
-  // time, with nothing in the log to say so.
-  it('gives up rather than walking a page that is always full', async () => {
-    const error = await extractWithJobPages(Array.from({ length: 200 }, () => 100)).then(
-      () => null,
-      (thrown: unknown) => thrown,
-    );
-
-    expect(error).toBeInstanceOf(Error);
-    expect(errorChain(error).join('\n')).toMatch(/without a short page/);
-  });
-
-  it('asks for a full page each time, so the page size and the terminator agree', async () => {
-    const { jobUrls } = await extractWithJobPages([100, 1]);
-
-    expect(jobUrls.map((url) => new URL(url).searchParams.get('per_page'))).toEqual(['100', '100']);
-    expect(jobUrls.map((url) => new URL(url).searchParams.get('page'))).toEqual(['1', '2']);
-  });
-});
-
-/**
- * Two refusals, one disposition. A project that hides its job logs answers 404; a fine-grained
- * token is refused with 403 on any project its owner is not a member of, `read_pipeline_job`
- * being enabled by no policy rule and no role. Either way the pipeline still counts and losing
- * the whole run over it costs far more than the jobs do.
- */
-describe('when a pipeline refuses its job list', () => {
-  it.each([403, 404])('finishes the run with no jobs for that pipeline, on a %i', async (status) => {
-    const { pipelines } = await extractWithJobsRefused(status);
-
-    expect(pipelines).toHaveLength(1);
-    expect(pipelines[0].jobs.nodes).toEqual([]);
-    expect(pipelines[0].duration).toBe(60);
-  });
-
-  it.each([500, 401])('still fails the run on a %i, which is neither', async (status) => {
-    const error = await withoutRetryBackoff(() =>
-      extractWithJobsRefused(status).then(
-        () => null,
-        (thrown: unknown) => thrown,
-      ),
-    );
-
-    expect(error).toBeInstanceOf(Error);
-    expect(errorChain(error).join('\n')).toMatch(new RegExp(`Failed to fetch REST API: ${status}`));
-  });
-
-  // The page cannot say this: `GitLabCIStats.vue` gets no capability record, and the pipeline
-  // totals beside the short job total are GraphQL's and stay complete.
-  it('says in the log how many pipelines were refused, and that the token is why', async () => {
-    const { warnings } = await extractWithJobsRefused(403, [7, 8, 9]);
-
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toMatch(/\b3\b.*pipeline/);
-    expect(warnings[0]).toMatch(/fine-grained token/);
-  });
-
-  it('counts only what was refused, not what the project withheld', async () => {
-    const { warnings } = await extractWithJobsRefused(404, [7, 8, 9]);
-
-    expect(warnings).toEqual([]);
-  });
-
-  it('says nothing when every pipeline answered', async () => {
-    const { warnings } = await extractWithJobsFrom(() => Promise.resolve([{ duration: 1, status: 'success' }]));
-
-    expect(warnings).toEqual([]);
-  });
-});
-
 /**
  * Three queries could fail one at a time; one query fails whole. The shape that decides what that
  * means is GitLab's answer to a field that raised beside fields that resolved — HTTP 200 carrying
@@ -797,7 +644,7 @@ describe('when a project answers with no project at all', () => {
     expect(published.publicMergeRequests[0]).toMatchObject({
       commitCount: 0,
       pipelineCount: 0,
-      jobCount: 0,
+      pipelineDuration: 0,
     });
   });
 
@@ -860,10 +707,10 @@ describe('privateMergeRequestSchema', () => {
     totalLinesDeleted: 0,
     commitCount: 0,
     pipelineCount: 0,
-    jobCount: 0,
     pipelineDuration: 0,
-    jobDuration: 0,
-    jobStatusCounts: [],
+    jobCount: 0,
+    failedJobCount: 0,
+    pipelineStatusCounts: [],
     milestone: null,
   });
 

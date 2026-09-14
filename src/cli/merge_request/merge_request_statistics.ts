@@ -10,10 +10,11 @@ export const mergeRequestAggregateStatisticsSchema = z.object({
   totalLinesDeleted: z.number(),
   commitCount: z.number(),
   pipelineCount: z.number(),
-  jobCount: z.number(),
   pipelineDuration: z.number(),
-  jobDuration: z.number(),
-  jobStatusCounts: z.array(
+  jobCount: z.number(),
+  failedJobCount: z.number(),
+  /** `PipelineStatusEnum` as GitLab spells it, so the page displays a value nothing here reworded. */
+  pipelineStatusCounts: z.array(
     z
       .object({
         status: z.string(),
@@ -89,18 +90,16 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
   let pipelineCount = 0;
   let pipelineDuration = 0;
   let jobCount = 0;
-  let jobDuration = 0;
-  const jobStatusCounts = new Map<string, number>();
+  let failedJobCount = 0;
+  const pipelineStatusCounts = new Map<string, number>();
 
   if (mr.pipelines) {
     for (const pipeline of mr.pipelines.nodes) {
       pipelineCount++;
-      pipelineDuration += pipeline.duration;
-      for (const job of pipeline.jobs.nodes) {
-        jobCount++;
-        jobDuration += job.duration;
-        jobStatusCounts.set(job.status, (jobStatusCounts.get(job.status) || 0) + 1);
-      }
+      pipelineDuration += pipeline.duration ?? 0;
+      jobCount += pipeline.totalJobs;
+      failedJobCount += pipeline.failedJobsCount;
+      pipelineStatusCounts.set(pipeline.status, (pipelineStatusCounts.get(pipeline.status) || 0) + 1);
     }
   }
 
@@ -115,8 +114,8 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
       pipelineCount,
       pipelineDuration,
       jobCount,
-      jobDuration,
-      jobStatusCounts: Array.from(jobStatusCounts.entries()).map(([status, count]) => ({
+      failedJobCount,
+      pipelineStatusCounts: Array.from(pipelineStatusCounts.entries()).map(([status, count]) => ({
         status,
         count,
       })),

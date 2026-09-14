@@ -169,7 +169,6 @@ const REST_ROUTES = [
   '/personal_access_tokens/self',
   '/groups/:group',
   '/projects/:project',
-  '/projects/:project/pipelines/:pipeline/jobs',
   '/projects/:project/issues/:issue/links',
   '/projects/:project/merge_requests/:mergeRequest/related_issues',
 ];

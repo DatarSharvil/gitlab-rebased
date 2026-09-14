@@ -36,16 +36,12 @@ export interface WorldProject {
   readonly group: WorldGroup;
 }
 
-export interface WorldJob {
-  readonly duration: number;
-  readonly status: string;
-}
-
 export interface WorldPipeline {
-  readonly id: string;
-  readonly duration: number;
-  readonly coverage: number | null;
-  readonly jobs: readonly WorldJob[];
+  /** Null for a pipeline that has not finished, which is the state its status is worth reading in. */
+  readonly duration: number | null;
+  readonly status: string;
+  readonly totalJobs: number;
+  readonly failedJobsCount: number;
 }
 
 export type MergeRequestVariant = 'Authored' | 'Reviewed' | 'Assigned';
@@ -167,12 +163,12 @@ const NOTES_PER_MERGE_REQUEST: Measured = [0, 1, 1, 1, 4, 12, 19, 47, 99];
 const COMMITS_PER_MERGE_REQUEST: Measured = [0, 1, 1, 1, 1, 3, 5, 20, 21];
 /** Over 144 merge requests, mean 3.65. */
 const PIPELINES_PER_MERGE_REQUEST: Measured = [0, 1, 2, 3, 4, 5, 7, 35, 40];
-/** Over 570 pipelines, mean 17.84. The top twentieth sit at the hundred one job page holds. */
-const JOBS_PER_PIPELINE: Measured = [0, 1, 9, 12, 12, 27, 100, 100, 100];
 /** Over 518 pipelines, in seconds, mean 457. */
 const PIPELINE_SECONDS: Measured = [0, 13, 195, 276, 301, 428, 1609, 5677, 11153];
-/** Over 9565 jobs, in seconds, mean 603. */
-const JOB_SECONDS: Measured = [0, 3, 21, 95, 372, 1310, 2216, 3931, 4894];
+/** Over 519 pipelines, mean 19.60. The pipeline reports this itself; nothing walks its jobs. */
+const JOBS_PER_PIPELINE: Measured = [1, 1, 9, 10, 12, 12, 12, 75, 362];
+/** Over the 108 pipelines that failed one, mean 1.94. A pipeline that did not fail fails no job. */
+const FAILED_JOBS_PER_FAILED_PIPELINE: Measured = [1, 1, 1, 1, 1, 2, 3, 4, 5];
 /** Over 186 merge requests, mean 2.72. */
 const DIFF_STAT_FILES_PER_MERGE_REQUEST: Measured = [0, 1, 1, 2, 2, 6, 7, 15, 29];
 /** Over 186 merge requests, mean 1.60. */
@@ -192,8 +188,6 @@ const STARRED_PROJECTS_PER_COLLABORATOR: Measured = [0, 0, 0, 1, 8, 15, 30, 41, 
 /** Over 506 changed files, mean 14.99 added and 8.00 deleted. */
 const ADDITIONS_PER_FILE: Measured = [0, 1, 1, 4, 12, 41, 75, 153, 437];
 const DELETIONS_PER_FILE: Measured = [0, 0, 0, 1, 4, 11, 29, 144, 309];
-/** Over the 379 pipelines that reported one, mean 95.92 per cent. */
-const PIPELINE_COVERAGE: Measured = [41.36, 94.35, 94.91, 94.97, 98, 98.37, 99.62, 99.64, 99.66];
 /** Over 47 issues, mean 3.45; and over the 145 merge requests the label query answered for, 3.16. */
 const LABELS_PER_ISSUE: Measured = [0, 1, 1, 3, 5, 7, 8, 9, 9];
 const LABELS_PER_MERGE_REQUEST: Measured = [0, 0, 1, 4, 4, 4, 5, 12, 13];
@@ -209,7 +203,7 @@ const PARTICIPANTS_PER_EPIC: Measured = [5, 5, 5, 5, 8, 11, 11, 11, 11];
  */
 const MERGE_REQUESTS_PER_PROJECT = [140, 14, 7, 6, 5, 4, 4, 3, 2, 1];
 
-/* The proportions, each measured over the same recording. */
+/* The proportions, each off the same recording — read from it, or where said so, folded out of it. */
 
 /** 216 of the 249 projects looked up were public, 31 private and 2 internal — the last two alike here. */
 const PROJECT_IS_PUBLIC = 216 / 249;
@@ -226,16 +220,20 @@ const ISSUE_HAS_WEIGHT = 1 / 47;
 const ISSUE_WEIGHT = 140;
 /** 6 of the 145 merge requests the label query answered for carried a milestone. */
 const MERGE_REQUEST_HAS_MILESTONE = 6 / 145;
-/** 379 of 525 pipelines reported a coverage figure. */
-const PIPELINE_HAS_COVERAGE = 379 / 525;
+/** 518 of 525 pipelines reported a duration; the rest had not finished. */
+const PIPELINE_REPORTS_DURATION = 518 / 525;
 
-/** The mix over 10171 jobs. `manual` is here because a real account has them and nothing else would. */
-const JOB_STATUSES: readonly (readonly [string, number])[] = [
-  ['success', 9208],
-  ['canceled', 495],
-  ['failed', 210],
-  ['skipped', 144],
-  ['manual', 114],
+/**
+ * Replaces the mix over 10171 jobs, which went with the walk that fetched them. The recording
+ * predates the `status` field, so this is folded out of it rather than read off it: GitLab's own
+ * precedence over a pipeline's jobs — any failure fails it, else any cancellation cancels it, else
+ * all-skipped skips it — applied to the 519 recorded pipelines that held a job. Neither `SKIPPED`
+ * nor `MANUAL` survives that fold, because a fifth of the pipelines carry a failure.
+ */
+const PIPELINE_STATUSES: readonly (readonly [string, number])[] = [
+  ['SUCCESS', 406],
+  ['FAILED', 108],
+  ['CANCELED', 5],
 ];
 
 const GROUP_NAMES = ['acme-platform', 'acme-frontend', 'acme-infra', 'open-tooling'];
@@ -556,15 +554,22 @@ export const buildWorld = (volumes: WorldVolumes): World => {
         milestone: draw() < MERGE_REQUEST_HAS_MILESTONE ? pick(MILESTONES, draw()) : null,
         noteAuthors: times(drawnFrom(NOTES_PER_MERGE_REQUEST, draw()), () => someone()),
         commitAuthors: times(drawnFrom(COMMITS_PER_MERGE_REQUEST, draw()), () => someone()),
-        pipelines: times(drawnFrom(PIPELINES_PER_MERGE_REQUEST, draw()), (run) => ({
-          id: `gid://gitlab/Ci::Pipeline/${id}${run}`,
-          duration: drawnFrom(PIPELINE_SECONDS, draw()),
-          coverage: draw() < PIPELINE_HAS_COVERAGE ? drawnFrom(PIPELINE_COVERAGE, draw(), 2) : null,
-          jobs: times(drawnFrom(JOBS_PER_PIPELINE, draw()), () => ({
-            duration: drawnFrom(JOB_SECONDS, draw()),
-            status: weighted(JOB_STATUSES, draw()),
-          })),
-        })),
+        pipelines: times(drawnFrom(PIPELINES_PER_MERGE_REQUEST, draw()), () => {
+          // One draw decides both, because they are one fact: a pipeline that reports no duration
+          // is one still running, and a running pipeline is the only thing `RUNNING` can be.
+          const finished = draw() < PIPELINE_REPORTS_DURATION;
+          const status = finished ? weighted(PIPELINE_STATUSES, draw()) : 'RUNNING';
+          const totalJobs = drawnFrom(JOBS_PER_PIPELINE, draw());
+          return {
+            duration: finished ? drawnFrom(PIPELINE_SECONDS, draw()) : null,
+            status,
+            totalJobs,
+            // Bounded by the jobs there are: the two are drawn from separate measurements, and a
+            // pipeline of one job that failed four of them is a corpus no instance would answer.
+            failedJobsCount:
+              status === 'FAILED' ? Math.min(totalJobs, drawnFrom(FAILED_JOBS_PER_FAILED_PIPELINE, draw())) : 0,
+          };
+        }),
         relatedIssues: times(drawnFrom(RELATED_ISSUES_PER_MERGE_REQUEST, draw()), (offset) => {
           return issues[(index * 3 + offset) % issues.length].gid;
         }),

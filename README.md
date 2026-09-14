@@ -74,11 +74,9 @@ the link preselects `read_api`, the only scope needed.
 set Project, Group, Merge Request, Work Item, Pipeline, Code and Member to **Read** on the
 **Group and project** tab, and User to **Read** on the **User** tab.
 
-Three things it cannot read: GitLab exposes the types carrying diff line counts to no fine-grained
+Two things it cannot read: GitLab exposes the types carrying diff line counts to no fine-grained
 token, and an epic you were assigned rather than authored is reachable only as a work item, which
-it also may not read — your Rebased says so where both sets of figures would have been. It is also
-refused the CI jobs of a pipeline that ran in a project you are not a member of; the run says how
-many pipelines that cost you, and the site shows the shortened job totals without comment.
+it also may not read — your Rebased says so where both sets of figures would have been.
 
 **A record whose project or group the token cannot read at all is published redacted**, and the run
 counts those in the job log. That is any private project you are not a member of, whichever token

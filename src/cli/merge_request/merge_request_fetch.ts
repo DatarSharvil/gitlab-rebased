@@ -1,5 +1,4 @@
 import { gql } from 'graphql-request';
-import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Connection, ConnectionLegs } from '../client';
 import type { Bounded } from '../truncation';
@@ -83,8 +82,9 @@ export const mergeRequestsQuery = (variant: MergeRequestVariant, capabilities: R
  * which no longer saves a round trip, because the pipelines still need one, but does save the
  * server the work and the run the response.
  *
- * gitlab.com scores this at 53 of its complexity limit of 250 with all three selected, and 27 with
- * the pipelines alone, so the budget a field added here spends is not the one to worry about.
+ * gitlab.com scored this at 53 of its complexity limit of 250 with all three selected, and 27 with
+ * the pipelines alone — measured when a pipeline carried four fields rather than two, so both are
+ * ceilings now. The budget a field added here spends is not the one to worry about.
  */
 export const mergeRequestActivityQuery = gql`
   query GetMRActivity(
@@ -129,12 +129,10 @@ export const mergeRequestActivityQuery = gql`
             endCursor
           }
           nodes {
-            id
             duration
-            coverage
-            project {
-              fullPath
-            }
+            status
+            totalJobs
+            failedJobsCount
           }
         }
       }
@@ -206,50 +204,23 @@ export interface MRCommit {
   };
 }
 
-export interface MRJob {
-  duration: number;
+/**
+ * Every field here rides on the connection above, so the CI panel costs no request of its own. The
+ * job totals were a REST walk over every pipeline until #149, which is a third of a run's requests
+ * for two numbers the pipeline reports itself.
+ */
+export interface MRPipeline {
+  /** Nullable, as most `Int`s are: a pipeline still running reports none, 7 of 525 on the recording. */
+  duration: number | null;
+  /** `PipelineStatusEnum`, so `SUCCESS` rather than the REST spelling the job walk answered with. */
   status: string;
+  /**
+   * `Int!` both, unlike the duration beside them. They count the trigger and bridge jobs the REST
+   * walk could not see, so they read about 2% above what it did and never below.
+   */
+  totalJobs: number;
+  failedJobsCount: number;
 }
-
-export interface FetchedMRPipeline {
-  id: string;
-  duration: number;
-  coverage: number;
-  // A merge request from a fork runs its pipelines in the fork, so the jobs are not under the
-  // project the merge request was opened against.
-  project: { fullPath: string } | null;
-}
-
-/** A pipeline the ETL has attached its jobs to, which arrive over REST rather than with it. */
-export interface MRPipeline extends FetchedMRPipeline {
-  jobs: {
-    nodes: MRJob[];
-  };
-}
-
-/**
- * REST rather than the `jobs` connection: a granular token has every `CiJob` filtered out of it,
- * silently and with no error, so the connection answers zero jobs where a legacy token answers
- * hundreds. Not strict — a job carries far more than the two fields the statistics read.
- */
-export const pipelineJobsSchema = z.array(
-  z.object({
-    duration: z.number().nullable(),
-    status: z.string(),
-  }),
-);
-
-/**
- * The page is walked rather than taken, because this endpoint paginates and a busy pipeline
- * exceeds one page — 322 jobs on one measured. The `jobs` connection this replaced took GitLab's
- * default hundred with no cursor, so every job past the hundredth has been missing from these
- * statistics for as long as they have existed.
- */
-export const JOBS_PER_PAGE = 100;
-
-export const pipelineJobsUrl = (instanceUrl: string, projectPath: string, pipelineId: number, page: number): string =>
-  `${instanceUrl}/api/v4/projects/${encodeURIComponent(projectPath)}/pipelines/${pipelineId}/jobs` +
-  `?per_page=${JOBS_PER_PAGE}&page=${page}`;
 
 export interface FetchedMergeRequest {
   id: string;
@@ -303,7 +274,7 @@ export interface MergeRequest extends FetchedMergeRequest {
 export interface MergeRequestActivity {
   notes?: Connection<MRNote>;
   commits?: Connection<MRCommit>;
-  pipelines?: Connection<FetchedMRPipeline>;
+  pipelines?: Connection<MRPipeline>;
 }
 
 /**

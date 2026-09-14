@@ -63,8 +63,8 @@ const SOURCE_DIRECTORIES = [
 // rest. The shouted one buckets with `.ts`, because case is not a language.
 const FILE_EXTENSIONS = ['.ts', '.vue', '.astro', '.rb', '.md', '.yml', '.css', '.json', '.TS', ''];
 
-// Lowercase because the jobs arrive over REST, which is not the uppercase `CiJobStatus` enum.
-const JOB_STATUSES = ['success', 'failed', 'canceled', 'skipped'];
+// Uppercase because a pipeline's status arrives on the GraphQL connection as `PipelineStatusEnum`.
+const PIPELINE_STATUSES = ['SUCCESS', 'FAILED', 'CANCELED', 'SKIPPED'];
 
 const LABELS = ['backend', 'frontend', 'bug', 'feature', 'documentation', 'security', 'tech debt', 'ux'];
 
@@ -118,8 +118,10 @@ export const pickLabels = (): string[] => faker.helpers.arrayElements(LABELS, { 
 export const pickMilestone = (): string | null =>
   faker.datatype.boolean({ probability: 0.6 }) ? faker.helpers.arrayElement(MILESTONES) : null;
 
-export const pickJobStatus = (): string =>
-  faker.helpers.weightedArrayElement(JOB_STATUSES.map((status, index) => ({ value: status, weight: 8 - index * 2 })));
+export const pickPipelineStatus = (): string =>
+  faker.helpers.weightedArrayElement(
+    PIPELINE_STATUSES.map((status, index) => ({ value: status, weight: 8 - index * 2 })),
+  );
 
 export const filePath = (): string =>
   `${faker.helpers.arrayElement(SOURCE_DIRECTORIES)}/${faker.hacker.noun().replace(/\s+/g, '_')}${faker.helpers.arrayElement(FILE_EXTENSIONS)}`;

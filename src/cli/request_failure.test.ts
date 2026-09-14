@@ -113,10 +113,6 @@ describe('naming a REST request', () => {
     ['https://gitlab.com/api/v4/personal_access_tokens/self', 'REST /personal_access_tokens/self'],
     ['https://gitlab.com/api/v4/groups/gitlab-org%2Fcharts', 'REST /groups/:group'],
     ['https://gitlab.com/api/v4/projects/gitlab-org%2Fgitlab', 'REST /projects/:project'],
-    [
-      'https://gitlab.com/api/v4/projects/7/pipelines/42/jobs?per_page=100&page=1',
-      'REST /projects/:project/pipelines/:pipeline/jobs',
-    ],
     ['https://gitlab.com/api/v4/projects/7/issues/3/links', 'REST /projects/:project/issues/:issue/links'],
     [
       'https://gitlab.com/api/v4/projects/7/merge_requests/3/related_issues',
@@ -158,7 +154,7 @@ describe('naming a REST request', () => {
   const REST_URL = /`([^`\n]*\/api\/v4\/[^`\n]*)`/g;
 
   // A floor rather than an equality, so adding a URL does not fail this and hiding one does.
-  const EVERY_URL_THE_CLI_CAN_BUILD = 7;
+  const EVERY_URL_THE_CLI_CAN_BUILD = 6;
 
   it('has a template for every REST URL the CLI builds', () => {
     const unnamed: string[] = [];
