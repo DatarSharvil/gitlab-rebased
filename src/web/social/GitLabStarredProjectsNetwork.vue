@@ -73,12 +73,14 @@ const usersWithCommonStars = computed(() => {
     .map((user) => {
       const commonProjects = user.starredProjects.filter((p) => currentUserProjects.has(p.fullPath));
 
+      // No total beside the overlap. The list one would count has already had every star the run
+      // cannot publish dropped out of it, and the query that fetched it takes a page rather than
+      // the whole connection — so its length is neither what they starred nor what the run saw.
       return {
         username: user.username,
         avatarUrl: user.avatarUrl,
         organization: user.organization,
         commonProjectsCount: commonProjects.length,
-        totalStarredCount: user.starredProjects.length,
         commonProjects,
       };
     })
@@ -204,7 +206,7 @@ const truncate = (text: string, maxLength: number) => {
 
         <div class="-mt-5 px-2">
           <span class="text-sm text-neutral-600 dark:text-neutral-400">
-            Out of all of your Merged Requests, Issues, and Epics,
+            Out of all of your Merged Requests, Issues, and Epics, at least
             {{ usersWithCommonStars.length }} people have starred the same projects as you!
           </span>
         </div>
@@ -272,11 +274,6 @@ const truncate = (text: string, maxLength: number) => {
                       class="px-2 py-1 text-sm bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100 rounded-full"
                     >
                       {{ user.commonProjectsCount }} common stars
-                    </span>
-                    <span
-                      class="px-2 py-1 text-sm bg-neutral-100 text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100 rounded-full"
-                    >
-                      {{ user.totalStarredCount }} total stars
                     </span>
                   </div>
                   <div class="mt-2">
