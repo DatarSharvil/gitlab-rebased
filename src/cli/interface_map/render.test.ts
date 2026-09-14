@@ -84,6 +84,14 @@ describe('the rendered map', () => {
     expect(render(map())).toContain('| `ContributionHeatmap` | overview | `activitySources` | `issues` | 2 | 102 |');
   });
 
+  it('says a handed-whole row names who was passed the file, not who shows the field', () => {
+    expect(render(map())).toContain('rather than every island that shows the field');
+  });
+
+  it('says a file only one island reads still saves less than its count', () => {
+    expect(render(map())).toContain('the processors share a project and group cache');
+  });
+
   it('names a field nothing reads, which is the finding this document exists to surface', () => {
     const rendered = render(map({ unread: ['issues.issues.issueId'] }));
 
