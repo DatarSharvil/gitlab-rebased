@@ -55,7 +55,11 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
   }
 
   async #collectUniqueUsernames(): Promise<Set<string>> {
-    const uniqueUsernames = new Set<string>();
+    // The reader among them. The files below name whoever worked on a published record, which is
+    // the reader only where they authored or commented on one — and every star list this processor
+    // publishes is taken against the reader's own, so a run that missed their profile would settle
+    // each collaborator's stars against nothing and publish an empty panel.
+    const uniqueUsernames = new Set<string>([this.config.username]);
 
     const [reviewedMRs, authoredMRs, issues, epics] = await Promise.all([
       readFile(`${this.config.outputPath}/${REVIEWED_MRS.file}.json`, 'utf-8'),
@@ -151,11 +155,27 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
   }
 
   protected async transform(data: UserDetailsData): Promise<z.infer<typeof userDetailsOutputSchema>> {
+    /**
+     * What this file holds for a person is the projects they and the reader both starred: the panel
+     * draws that overlap and nothing else, and settling a star costs a project lookup and a group
+     * lookup. Over the reader's own profile the rule is the identity, so it serves every row.
+     *
+     * Fetched whole all the same — the stars ride along on the profile query, and asking for fewer
+     * would cost the same request and bound the reader's own list with it (!189).
+     */
+    const reader = data.collaborators.find((user) => user.username === this.config.username);
+    if (reader === undefined) {
+      this.logger.warning('No profile came back for the reader, so no star can be shared and the panel drawing them will be empty'); // prettier-ignore
+    }
+
+    const readerStars = new Set(reader?.starred.map(({ fullPath }) => fullPath));
+    const bothStarred = (user: Collaborator) => user.starred.filter(({ fullPath }) => readerStars.has(fullPath));
+
     // This is the one processor holding every record it will classify before it classifies any of
     // them, which is what it takes to batch a lookup. The verdict below still addresses a project
     // by path, and reads what this cached.
     await this.projectInfoClient.prefetchProjectsByProjectId(
-      data.collaborators.flatMap((user) => user.starred.map((project) => project.id)),
+      data.collaborators.flatMap((user) => bothStarred(user).map((project) => project.id)),
     );
 
     // In the order the profiles came back, rather than the order each one's stars happened to
@@ -164,7 +184,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     const users = await Promise.all(
       data.collaborators.map(async (user) => {
         const starredProjects = await Promise.all(
-          user.starred.map(async (project) => {
+          bothStarred(user).map(async (project) => {
             const group = project.group;
             const { isPrivate } = await this.verdict(PROJECT, {
               confidential: false,

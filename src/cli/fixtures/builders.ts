@@ -477,23 +477,31 @@ const buildUserInfo = (world: FixtureWorld): z.infer<typeof userInfoSchema> => (
   bio: faker.person.bio(),
 });
 
-const buildUserDetails = (world: FixtureWorld): z.infer<typeof userDetailsOutputSchema> => ({
-  users: [world.username, ...world.collaborators].map((username) => ({
-    username,
-    bio: faker.datatype.boolean({ probability: 0.6 }) ? faker.person.bio() : null,
-    avatarUrl: faker.datatype.boolean({ probability: 0.2 })
-      ? null
-      : `${world.instanceUrl}/uploads/-/system/user/avatar/${faker.number.int({ min: 2, max: 9999 })}/avatar.png`,
-    createdAt: `${world.year - faker.number.int({ min: 1, max: 9 })}-06-02T11:04:00Z`,
-    groupCount: faker.number.int({ min: 0, max: 12 }),
-    jobTitle: faker.datatype.boolean({ probability: 0.7 }) ? faker.person.jobTitle() : null,
-    organization: faker.datatype.boolean({ probability: 0.5 }) ? faker.company.name() : null,
-    starredProjects: faker.helpers.arrayElements(world.projects, { min: 0, max: 5 }).map((project) => ({
-      name: project.name,
-      fullPath: project.fullPath,
+const buildUserDetails = (world: FixtureWorld): z.infer<typeof userDetailsOutputSchema> => {
+  // The subject's own stars, and every other list drawn out of them: what this file holds for a
+  // person is the projects they and the subject both starred, so nobody else's can go outside it.
+  const starred = faker.helpers.arrayElements(world.projects, { min: 4, max: 9 });
+
+  return {
+    users: [world.username, ...world.collaborators].map((username) => ({
+      username,
+      bio: faker.datatype.boolean({ probability: 0.6 }) ? faker.person.bio() : null,
+      avatarUrl: faker.datatype.boolean({ probability: 0.2 })
+        ? null
+        : `${world.instanceUrl}/uploads/-/system/user/avatar/${faker.number.int({ min: 2, max: 9999 })}/avatar.png`,
+      createdAt: `${world.year - faker.number.int({ min: 1, max: 9 })}-06-02T11:04:00Z`,
+      groupCount: faker.number.int({ min: 0, max: 12 }),
+      jobTitle: faker.datatype.boolean({ probability: 0.7 }) ? faker.person.jobTitle() : null,
+      organization: faker.datatype.boolean({ probability: 0.5 }) ? faker.company.name() : null,
+      starredProjects: (username === world.username ? starred : faker.helpers.arrayElements(starred)).map(
+        (project) => ({
+          name: project.name,
+          fullPath: project.fullPath,
+        }),
+      ),
     })),
-  })),
-});
+  };
+};
 
 export const buildFixtures = (world: FixtureWorld): FixtureBundle => {
   const ids = new Ids();

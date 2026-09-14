@@ -260,18 +260,18 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `projectFullPath` | public | The merge request files the run already wrote, or one request for the merge requests a page of one project’s issues name, and a walk on for an issue that named more than a page of them | batched | handed whole | `GitLabNetworkGraphFilters` |
 | `isPrivate` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | handed whole | `GitLabNetworkGraphFilters` |
 
-### `user_details` — 369 API requests
+### `user_details` — 6 API requests
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `username` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
-| `bio` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
-| `avatarUrl` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
-| `createdAt` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
-| `groupCount` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
-| `jobTitle` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
-| `organization` | — | A profile query, ten usernames at a time, over every collaborator the files above name | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
-| `starredProjects` | — | The stars on that same query, walked on for a collaborator who starred past a page, each classified before it is published and dropped if it fails — the projects those verdicts read are looked up ten ids to a request, and one REST call apiece | once per project | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
+| `username` | — | A profile query, ten usernames at a time, over every collaborator the files above name and the reader besides | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
+| `bio` | — | A profile query, ten usernames at a time, over every collaborator the files above name and the reader besides | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
+| `avatarUrl` | — | A profile query, ten usernames at a time, over every collaborator the files above name and the reader besides | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
+| `createdAt` | — | A profile query, ten usernames at a time, over every collaborator the files above name and the reader besides | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
+| `groupCount` | — | A profile query, ten usernames at a time, over every collaborator the files above name and the reader besides | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
+| `jobTitle` | — | A profile query, ten usernames at a time, over every collaborator the files above name and the reader besides | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
+| `organization` | — | A profile query, ten usernames at a time, over every collaborator the files above name and the reader besides | batched | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
+| `starredProjects` | — | The stars on that same query, walked on for anyone who starred past a page, and kept only where the reader starred the same project — each of those classified before it is published and dropped if it fails, over projects looked up ten ids to a request and one REST call apiece | once per project | handed whole | `GitLabMRCollaborators`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork` |
 
 ## Read by island
 
@@ -298,9 +298,9 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `CollaboratorRadar` | overview | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 45 |
 | `LanguageTreemap` | overview | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 6 | 23 |
 | `ReviewSpeedGauge` | overview | `mergeSpeedSources` | `authored_merge_requests` | 2 | 17 |
-| `GitLabSocialNetwork` | social | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 23 | 492 |
-| `GitLabStarredProjectsNetwork` | social | handed whole | `user_details` | 8 | 369 |
-| `GitLabMRCollaborators` | social | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 34 | 441 |
+| `GitLabSocialNetwork` | social | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 23 | 129 |
+| `GitLabStarredProjectsNetwork` | social | handed whole | `user_details` | 8 | 6 |
+| `GitLabMRCollaborators` | social | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 34 | 78 |
 | `GitLabMRReviewCollaborations` | social | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities` | 15 | 33 |
 | `MergeRequestStats` | stats | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 41 | 72 |
 | `MergeRequestSpline` | stats | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 29 | 72 |
@@ -309,7 +309,7 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `IssueCycleTimeAnalytics` | stats | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 20 | 79 |
 | `MergeRequestCycleTimeAnalytics` | stats | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 66 |
 
-The reference run made 794 API requests in all.
+The reference run made 431 API requests in all.
 
 ## Fields nothing reads
 

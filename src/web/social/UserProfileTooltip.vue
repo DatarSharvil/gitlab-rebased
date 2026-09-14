@@ -76,9 +76,9 @@ const tooltipStyle = computed(() => {
           <div v-if="createdAt">Joined {{ formattedDate }}</div>
         </div>
 
-        <!-- Starred Projects -->
+        <!-- The projects the two of you both starred, which is all this file holds of anybody's. -->
         <div v-if="starredProjects?.length" class="space-y-1">
-          <h4 class="text-neutral-700 dark:text-neutral-300 font-medium">Starred Projects</h4>
+          <h4 class="text-neutral-700 dark:text-neutral-300 font-medium">Projects you both starred</h4>
           <ul class="space-y-1">
             <li v-for="project in starredProjects.slice(0, 3)" :key="project.fullPath">
               <a
