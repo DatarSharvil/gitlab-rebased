@@ -4,10 +4,7 @@ import { type Logger, loggableRef } from '../logger';
 import { singleFlight } from '../single_flight';
 import { type GroupDetails, GroupInfo, groupDetailsSchema, handleGroupGid, toGroupInfoArgs } from './group_info';
 
-/**
- * The type, never the value. An issue with no path is the whole response failing to be an object,
- * where there is no field to name and the type is the entire diagnosis.
- */
+/** The type, never the value: this reaches a public job log. */
 const jsonType = (value: unknown): string => {
   if (value === null) {
     return 'null';
@@ -51,7 +48,6 @@ export class GroupInfoClient {
 
     this.#setGroupInfo({ groupId: gid, fullPath: groupDetails.full_path, groupInfo: newInfo });
 
-    // If there's a parent, fetch it recursively
     if (groupDetails.parent_id) {
       await this.getGroupInfoByGroupId(groupDetails.parent_id);
     }
@@ -94,18 +90,13 @@ export class GroupInfoClient {
   }
 
   /**
-   * The whole of a group lookup, and REST for `ip_restriction_ranges` alone: GraphQL spells it
-   * nowhere, on `Group` or on any other type, introspected against `gitlab.com/api/graphql` on
-   * 2026-09-14. The rest of what `groupDetailsSchema` reads is carried there as well, and still
-   * comes off this answer — the route has no field selection, so splitting them across two
-   * transports would buy a second request and nothing else. A granular token reaches this route
-   * the same way it reaches `Group`: both declare `read_group`, and neither anything narrower.
+   * REST for `ip_restriction_ranges` alone: GraphQL spells it nowhere, on `Group` or any type (2026-09-14).
+   * The rest comes off the same answer because the route has no field selection; splitting would buy a request.
+   * A granular token reaches this route as it reaches `Group`: both declare `read_group` and nothing narrower.
    */
   async fetchGroupDetails(input: string, type: 'fullPath' | 'gid'): Promise<GroupDetails | undefined> {
     const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleGroupGid(input)[1];
-    // Only a refusal answers `undefined`; everything else rethrows. A `catch` around this call
-    // swallowed every failure and reported the group as not visible, so a transient 500 redacted a
-    // record silently — the one place on the retry path where a 5xx never reached the classifier.
+    // Only a refusal answers `undefined`; a `catch` here would redact a record on a transient 500.
     const response = await this.client.fetchRestIfReachable<unknown>(
       `${this.config.instanceUrl}/api/v4/groups/${urlEncoded}`,
     );
@@ -116,8 +107,7 @@ export class GroupInfoClient {
 
     const parsed = groupDetailsSchema.safeParse(response);
     if (!parsed.success) {
-      // Field names only. The response carries a third party's group configuration, and this
-      // message reaches a public CI job log.
+      // Field names only: this message reaches a public CI job log.
       const fields = parsed.error.issues
         .map((issue) => issue.path.join('.') || `not an object, but ${jsonType(response)}`)
         .join(', ');
@@ -154,7 +144,6 @@ export class GroupInfoClient {
       return { isVisible: false, reason: 'Group is not public' };
     }
 
-    // If there's a parent, check its visibility and IP restrictions recursively
     if (groupInfo.parentId) {
       return this.isGroupVisible(groupInfo.parentId, 'gid');
     }

@@ -11,10 +11,7 @@ export interface ETLConfig {
   outputPath: string;
 }
 
-/**
- * Four digits with no leading zero, not any finite number: `Date.UTC` maps 0-99 onto 1900-1999,
- * so `25`, `0` and `0025` alike silently report on 1925 or 1900 instead of failing.
- */
+/** `Date.UTC` maps 0-99 onto 1900-1999, so `25` and `0025` would silently report on 1925 rather than fail. */
 export const parseYear = (raw: string, ciVariable?: string): number => {
   const trimmed = raw.trim();
   if (!trimmed) {
@@ -27,7 +24,7 @@ export const parseYear = (raw: string, ciVariable?: string): number => {
   return Number(trimmed);
 };
 
-/** The config fields Astro inlines into the pages. What this writes beyond them, it computes. */
+/** Astro inlines these into the pages; what `saveToDotEnv` writes beyond them, it computes. */
 type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'username' | 'year'>;
 
 export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {

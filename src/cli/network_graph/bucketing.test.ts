@@ -9,9 +9,7 @@ import {
 } from './bucketing';
 import { gitLabNetworkSchema } from './network_graph_etl';
 
-// The bucketing runs on records alone: no file staged on disk, no transport, and a classifier
-// that is a function. The two below are the answers a classifier can give, so a test can hold
-// one still and vary the record's own facts against it.
+// The two below are the answers a classifier can give, so a test can hold one still and vary the facts.
 const everythingPublic: Classifier = async () => ({ isPrivate: false, reason: 'public in this test' });
 const everythingPrivate: Classifier = async () => ({ isPrivate: true, reason: 'private in this test' });
 
@@ -127,8 +125,7 @@ describe('bucketGraph', () => {
     expect(graph.mergeRequests[0]).toMatchObject({ isPrivate: false, projectVisibility: 'public' });
   });
 
-  // A family publishes both its buckets as one array, so a node the verdict redacted is still a
-  // node: an edge is drawn to it, and dropping it would take the edge's other end with it.
+  // A redacted node is still a node: an edge is drawn to it, and dropping it takes the other end with it.
   it('publishes both buckets of every family, in one array each', async () => {
     const someRedacted: Classifier = async (_kind, facts) => ({
       isPrivate: facts.confidential,
@@ -149,8 +146,7 @@ describe('bucketGraph', () => {
     expect(graph.mergeRequests.map(({ isPrivate }) => isPrivate)).toEqual([true]);
   });
 
-  // What the classifier is handed is the other half of the redaction: `classify` redacts on
-  // `confidential` before it asks anything, which is only reached if the flag gets that far.
+  // `classify` redacts on `confidential` before it asks anything, so this is reached only if the flag got that far.
   it.each([
     ['an epic', () => records({ epics: [anEpicRecord({ confidential: true })] }), 'Epic'],
     ['an issue', () => records({ issues: [anIssueRecord({ confidential: true })] }), 'Issue'],
@@ -193,8 +189,7 @@ describe('bucketGraph', () => {
     ]);
   });
 
-  // The two causes want telling apart in the job log: one is a record the run may not publish,
-  // the other a classifier that answered wrongly about one it may.
+  // Told apart in the job log: a record the run may not publish, against a classifier that answered wrongly.
   it('blames the raw fact, not the verdict, when the two disagree', async () => {
     const { redactions } = await bucketGraph(
       records({

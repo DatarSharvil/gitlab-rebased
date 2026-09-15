@@ -1,20 +1,6 @@
 import type { Capability } from '~/shared/capabilities';
 import { type EpicBuckets, type IssueBuckets, type MergeRequestBuckets, population } from '../projections/population';
 
-/**
- * Every figure the overview page reads off the timestamps of the four record families, and the one
- * walk over them they are all folded from.
- *
- * Every bucket key comes off the UTC timestamp, so an hour, a weekday or a month is the one the
- * work happened in rather than the one the reader happens to be in. The API writes UTC ISO-8601,
- * which is what the slicing below reads.
- */
-
-/**
- * The timestamps activity is weighed by, and no other field. Stated as what this reads rather than
- * as the published schemas, so a whole bucket satisfies it and a projection down to these fields
- * satisfies it too — which is what lets a page hand an island the fields it reads and no more.
- */
 export interface ActivitySources {
   authoredMergeRequests: MergeRequestBuckets<{ createdAt: string; mergedAt?: string | null }>;
   reviewedMergeRequests: MergeRequestBuckets<{ createdAt: string }>;
@@ -22,15 +8,10 @@ export interface ActivitySources {
   epics?: EpicBuckets<{ createdAt: string; closedAt: string | null }>;
 }
 
-/** One kind of thing that counts as a contribution, and what a reader is told it is worth. */
 interface ContributionWeight {
   label: string;
   weight: number;
-  /**
-   * The capability a run needs to reach this kind of record, or null where every run reaches it. A
-   * run without it counted no such event because it could see none, which is not the same as there
-   * having been none — so the weight is withheld rather than quoted against a figure of zero.
-   */
+  // A run without the capability saw no such event; the weight is withheld rather than quoted as zero.
   capability: Capability | null;
 }
 
@@ -46,26 +27,14 @@ const WEIGHT = {
 
 type ActivityEvent = keyof typeof WEIGHT;
 
-/**
- * What the contribution panel tells the reader the fold did, taken from the fold's own table
- * rather than restated beside it: the panel renders these entries, so there is no second copy of a
- * weight for this one to fall out of step with.
- */
 export const CONTRIBUTION_WEIGHTS: readonly ContributionWeight[] = Object.values(WEIGHT);
 
-/** One thing that happened, placed on the UTC calendar. */
 interface Moment {
   event: ActivityEvent;
-  /** The UTC calendar day, `YYYY-MM-DD`. */
   day: string;
-  /** The UTC hour, 0–23. */
   hour: number;
 }
 
-/**
- * Every event of the reported year, in one walk of the four families. Both buckets of each: a date
- * is an aggregate rather than content, so private work counts towards every figure below.
- */
 const moments = (sources: ActivitySources, year: string | number): Moment[] => {
   const prefix = `${Number(year)}-`;
   const found: Moment[] = [];
@@ -74,11 +43,13 @@ const moments = (sources: ActivitySources, year: string | number): Moment[] => {
     if (!timestamp?.startsWith(prefix)) {
       return;
     }
+    // The API writes UTC ISO-8601, so day is the `YYYY-MM-DD` and hour the 0–23 the work happened in.
     found.push({ event, day: timestamp.slice(0, 10), hour: Number(timestamp.slice(11, 13)) });
   };
 
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics } = sources;
 
+  // Both buckets: a date is an aggregate rather than content, so private work counts here too.
   for (const mergeRequest of population(authoredMergeRequests)) {
     add('authoredOpened', mergeRequest.createdAt);
     add('authoredMerged', mergeRequest.mergedAt);
@@ -101,7 +72,6 @@ const moments = (sources: ActivitySources, year: string | number): Moment[] => {
   return found;
 };
 
-/** The weighted contributions of each bucket, whatever the bucket is keyed by. */
 const weighed = <Key>(events: Moment[], keyOf: (moment: Moment) => Key): Map<Key, number> => {
   const buckets = new Map<Key, number>();
 
@@ -113,22 +83,16 @@ const weighed = <Key>(events: Moment[], keyOf: (moment: Moment) => Key): Map<Key
   return buckets;
 };
 
-/** How many of these keys fall in each bucket. */
 const counted = <Key>(keys: Key[]): Map<Key, number> =>
   keys.reduce((buckets, key) => buckets.set(key, (buckets.get(key) ?? 0) + 1), new Map<Key, number>());
 
-/** One entry per slot of a fixed axis, in order, whether or not anything landed in it. */
 const along = (slots: number, buckets: Map<number, number>): number[] =>
   Array.from({ length: slots }, (_, slot) => buckets.get(slot) ?? 0);
 
 const sum = (numbers: number[]): number => numbers.reduce((total, number) => total + number, 0);
 
-/**
- * The fullest slot and how full: the first of them where several hold as much. Every caller peaks
- * over an axis of fixed length, which is the precondition — an axis with no slots has no fullest
- * one, and this would name slot -1.
- */
 const peak = (slots: number[]): { slot: number; total: number } => {
+  // Callers peak over an axis of fixed length; one with no slots would be named slot -1 here.
   const total = Math.max(...slots, 0);
   return { slot: slots.indexOf(total), total };
 };
@@ -137,7 +101,6 @@ const monthOf = (day: string): number => Number(day.slice(5, 7)) - 1;
 
 const weekdayOf = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay();
 
-/** Days since the epoch, so the gap between two days is a subtraction. */
 const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / 86_400_000;
 
 export const activityDays = (sources: ActivitySources, year: string | number): Map<string, number> =>
@@ -151,7 +114,6 @@ export const daysInYear = (year: string | number): number => {
   return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365;
 };
 
-/** The four stretches the time-of-day panel splits the day into, covering it once each. */
 const DAY_PARTS = [
   { part: 'night', from: 0 },
   { part: 'morning', from: 6 },
@@ -161,15 +123,12 @@ const DAY_PARTS = [
 
 export type DayPart = (typeof DAY_PARTS)[number]['part'];
 
-/** Which stretch of the day an hour falls in, so a panel colouring one reads no boundary of its own. */
 export const dayPartOf = (hour: number): DayPart =>
   [...DAY_PARTS].reverse().find(({ from }) => hour >= from)?.part ?? 'night';
 
 export interface TimeOfDayFigures {
-  /** Weighted contributions per UTC hour, 24 entries. */
   hourly: number[];
   peakHour: { hour: number; contributions: number };
-  /** The four parts of the day, in clock order, which sum to the hourly total. */
   parts: { part: DayPart; contributions: number }[];
   busiestPart: DayPart;
 }
@@ -195,9 +154,8 @@ export const timeOfDayFigures = (sources: ActivitySources, year: string | number
   };
 };
 
-/** The weekday the most contributions landed on, read by both islands that name one. */
 export interface BusiestWeekday {
-  /** 0 is Sunday, as `Date.getUTCDay` numbers them. */
+  // 0 is Sunday, as `Date.getUTCDay` numbers them.
   weekday: number;
   contributions: number;
 }
@@ -212,14 +170,11 @@ const busiestWeekdayOf = (events: Moment[]): BusiestWeekday => {
   return { weekday: slot, contributions: total };
 };
 
-/** Three-hour slots, so a week of activity fits a readable grid. */
 const SLOT_HOURS = 3;
 const SLOTS = 24 / SLOT_HOURS;
 
 export interface WeekdayFigures {
-  /** One cell per weekday and three-hour UTC slot, weekday-major. */
   cells: { weekday: number; slot: number; contributions: number }[];
-  /** The contributions of the fullest cell, which the grid's colour scale runs to. */
   peakCell: number;
   busiestWeekday: BusiestWeekday;
 }
@@ -241,7 +196,6 @@ export const weekdayFigures = (sources: ActivitySources, year: string | number):
   };
 };
 
-/** A run of consecutive active days, and the days it ran between. */
 export interface Streak {
   days: number;
   from: string;
@@ -252,27 +206,17 @@ const NO_STREAK: Streak = { days: 0, from: '', to: '' };
 
 export interface StreakFigures {
   activeDays: number;
-  /** Active days as a share of the year, to the nearest whole percent. */
   consistencyPercent: number;
   longest: Streak;
-  /** The run in progress on the day the report is read, or on the day the reported year closed. */
   current: Streak;
   busiestWeekday: BusiestWeekday;
   busiestMonth: { month: number; activeDays: number };
 }
 
-/**
- * The day the current streak is measured back from: the day the report is read, until the reported
- * year is over and every reading of it is a reading of how that year ended. Without the clamp a
- * report of a year gone by shows no streak at all, however the year ended.
- *
- * Clamped at that end only, deliberately. A year read before it began — a mistyped year, or a
- * report built early — needs no floor: the fold holds no day of that year for a run to reach, so
- * a floor would change nothing.
- */
 const lastDayOf = (year: string | number, asOf: Date): string => {
   const read = asOf.toISOString().slice(0, 10);
   const yearEnd = `${Number(year)}-12-31`;
+  // Unclamped, a year gone by shows no streak; a floor would buy nothing, as no day of it is folded.
   return read < yearEnd ? read : yearEnd;
 };
 
@@ -292,13 +236,8 @@ const longestRun = (days: number[], active: string[]): Streak => {
   return longest;
 };
 
-/**
- * The run of consecutive active days reaching the reference day, or the day before it: a report
- * read in the small hours would otherwise show a streak of nothing until its reader got to work.
- * The run carries the days it ran between, so a reader shown one that stopped yesterday can see
- * that it did rather than take the reference day on trust.
- */
 const runEndingOn = (days: number[], active: string[], reference: number): Streak => {
+  // Falls back to the day before: a report read in the small hours would otherwise show no streak.
   const end = days.includes(reference) ? days.indexOf(reference) : days.indexOf(reference - 1);
   if (end < 0) {
     return NO_STREAK;
@@ -330,20 +269,15 @@ export const streakFigures = (sources: ActivitySources, year: string | number, a
 };
 
 export interface MonthlyFigures {
-  /** One entry per month of the year, in order, whether or not anything landed in it. */
   mergeRequestsMerged: number[];
   issuesClosed: number[];
   epicsClosed: number[];
   bestMonth: { month: number; delivered: number };
-  /** Whether the second half of the year merged more than the first. */
   trend: 'up' | 'down' | 'stable';
 }
 
-/**
- * How often one event happened in each month. A count rather than a weight: the three series are
- * read against each other on one axis, and weighing them would scale them apart for nothing.
- */
 const monthlyCount = (events: Moment[], event: ActivityEvent): number[] =>
+  // A count rather than a weight: three series share one axis, and weighing scales them apart.
   along(12, counted(events.filter((moment) => moment.event === event).map((moment) => monthOf(moment.day))));
 
 export const monthlyFigures = (sources: ActivitySources, year: string | number): MonthlyFigures => {

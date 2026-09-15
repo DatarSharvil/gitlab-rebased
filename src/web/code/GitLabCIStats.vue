@@ -7,7 +7,7 @@ import { itemised, type MergeRequestBuckets, population } from '../projections/p
 import { ciTotals, type PipelineRecord } from './ciStats';
 import { type ProjectPathRecord, projectFilterOptions } from './projectFilter';
 
-/** Every figure here is a pipeline aggregate, which a private record carries; the path is not. */
+// A private record carries the pipeline aggregates; it carries no path.
 type CIMergeRequests = MergeRequestBuckets<PipelineRecord & ProjectPathRecord, PipelineRecord>;
 
 const props = defineProps<{
@@ -44,9 +44,7 @@ const currentStats = computed(() => {
 
 const mergeRequests = computed(() => {
   const stats = currentStats.value;
-  // A private record carries no project path, so narrowing to one project narrows to the itemised
-  // bucket whatever the control says. Every figure below is a pipeline aggregate, which a private
-  // record does carry, so the control moves them all when no project is selected.
+  // A private record carries no path, so a project selection narrows to the itemised bucket regardless.
   if (selectedProject.value !== 'all') {
     return itemised(stats).filter((mr) => mr.projectFullPath === selectedProject.value);
   }
@@ -65,7 +63,7 @@ const formatDuration = (seconds: number): string => {
   return `${minutes}m`;
 };
 
-/** `WAITING_FOR_RESOURCE` as a person would read it. The published value is GitLab's own enum. */
+// `WAITING_FOR_RESOURCE` as a person would read it; the published value is GitLab's own enum.
 const statusLabel = (status: string): string => {
   const words = status.replace(/_/g, ' ').toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -77,7 +75,6 @@ const statusLabel = (status: string): string => {
     <div class="flex flex-col gap-4 mb-6">
       <UserTitle :current-user="props.currentUser" title="CI/CD Impact" :instance-url="props.instanceUrl" />
       <div class="flex flex-wrap gap-4 items-center">
-        <!-- Project Filter -->
         <select
           v-model="selectedProject"
           class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[150px] max-w-[300px] flex-shrink border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
@@ -87,7 +84,6 @@ const statusLabel = (status: string): string => {
           </option>
         </select>
 
-        <!-- MR Type Tabs -->
         <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
           <button
             v-for="type in ['authored', 'reviewed', 'assigned']"
@@ -104,7 +100,6 @@ const statusLabel = (status: string): string => {
           </button>
         </div>
 
-        <!-- Privacy Toggle -->
         <div v-if="hasPrivateMRs" class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
@@ -119,7 +114,6 @@ const statusLabel = (status: string): string => {
       </div>
     </div>
 
-    <!-- Stats Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
       <div
         class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
@@ -155,7 +149,6 @@ const statusLabel = (status: string): string => {
       </div>
     </div>
 
-    <!-- Details Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
       <div
         class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
@@ -191,7 +184,6 @@ const statusLabel = (status: string): string => {
         </div>
       </div>
 
-      <!-- Total Pipeline Duration Card -->
       <div
         class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
       >

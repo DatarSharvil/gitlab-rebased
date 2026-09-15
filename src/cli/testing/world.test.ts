@@ -8,11 +8,7 @@ const median = (values: readonly number[]): number => {
   return sorted[Math.floor(sorted.length / 2)];
 };
 
-/**
- * A world is an input to the reference run, and the reference run is compared byte for byte against
- * a committed capture. Anything that moves the world moves that capture, so the one property every
- * other assertion here rests on is that nothing moves it by itself.
- */
+// Anything that moves the world moves the committed capture, which every assertion here rests on.
 describe('the synthetic world', () => {
   it('builds the same world from the same volumes, so the reference run has one input', () => {
     expect(buildWorld(MEASURED)).toEqual(buildWorld(MEASURED));
@@ -25,8 +21,7 @@ describe('the synthetic world', () => {
     expect(fewer.mergeRequests.filter(({ variant }) => variant === 'Authored')).toHaveLength(3);
   });
 
-  // The landmarks are the two-project world the refusal suites read: one object the subject can
-  // reach and one it cannot, named rather than counted. Every volume above them is population.
+  // The landmarks: one object the subject can reach and one it cannot. Every volume above them is population.
   it('holds the landmarks whatever the volumes, so a suite that names one finds it at any size', () => {
     for (const world of [WORLD, CALIBRATED_WORLD]) {
       expect(world.projects).toContain(world.openProject);
@@ -49,15 +44,9 @@ describe('the synthetic world', () => {
   });
 });
 
-/**
- * The measurement the whole ticket turns on. A run looks a project up once and remembers it, so a
- * world of two projects answers every later lookup from memory — and an expansion that is a fifth
- * of a real run costs two requests in the synthetic one.
- *
- * The projects come from where they come from in a real account, which is not where it looks: the
- * merge requests sit in a handful of projects and are nearly all cache hits, and the distinct
- * projects arrive one at a time through the stars on the collaborators' profiles.
- */
+// A run looks a project up once and remembers it, so a world of two projects answers every later lookup from
+// memory: an expansion that is a fifth of a real run costs two requests in the synthetic one.
+// The distinct projects arrive through the stars on collaborators' profiles, not the merge requests' own.
 describe('the projects a calibrated world holds', () => {
   it('holds enough of them that a lookup cache cannot answer from a handful of entries', () => {
     expect(CALIBRATED_WORLD.projects.length).toBeGreaterThan(200);
@@ -70,8 +59,7 @@ describe('the projects a calibrated world holds', () => {
     expect(starred.size).toBeGreaterThan(worked.size * 10);
   });
 
-  // A subject starring projects nobody else does draws the same empty grid as one starring
-  // nothing, so the overlap is the property rather than the count.
+  // Starring projects nobody else does draws the same empty grid, so the overlap is the property, not the count.
   it('gives the subject stars the collaborators share, so there is an overlap to draw', () => {
     const shared = new Set(CALIBRATED_WORLD.collaborators.flatMap(({ starred }) => starred));
 
@@ -79,16 +67,8 @@ describe('the projects a calibrated world holds', () => {
     expect(CALIBRATED_WORLD.starred.filter((project) => shared.has(project))).toEqual(CALIBRATED_WORLD.starred);
   });
 
-  /**
-   * And in projects its records already sit in, which is where the cursor wrapped to rather than
-   * anything chosen. Every one is looked up before `user_details` runs, so this world settles the
-   * subject's own stars for nothing: classifying only the overlap costs exactly what deleting the
-   * panel would, where a real reader pays a lookup for each project they starred that nothing else
-   * in their year touches.
-   *
-   * A gap pinned rather than a property to keep. The recalibration that gives the subject a star of
-   * their own is what makes that cost measurable, and deleting this is how it says so.
-   */
+  // Every one is looked up before `user_details` runs, so this world settles the subject's own stars for nothing.
+  // A gap pinned, not a property to keep: the recalibration that gives the subject its own star deletes this.
   it('gives the subject stars in projects its records already sit in, so settling them is free', () => {
     const worked = new Set([
       ...CALIBRATED_WORLD.mergeRequests.map(({ project }) => project),
@@ -98,8 +78,7 @@ describe('the projects a calibrated world holds', () => {
     expect(CALIBRATED_WORLD.starred.filter((project) => worked.has(project))).toEqual(CALIBRATED_WORLD.starred);
   });
 
-  // 186 merge requests over 10 projects, measured. Concentrated on purpose: it says the saving is
-  // not in the merge requests' own project lookups, which are hits after the first ten.
+  // 186 merge requests over 10 projects, measured: the saving is not in their own lookups, hits after the first ten.
   it('concentrates the merge requests in the few projects the subject works in', () => {
     const projects = new Set(CALIBRATED_WORLD.mergeRequests.map(({ project }) => project));
 
@@ -125,15 +104,9 @@ describe('the projects a calibrated world holds', () => {
   });
 });
 
-/**
- * Each figure below is the one measured over the recording named in `world.ts`, and the tolerance
- * is what a draw of this size lands within. A distribution stated by its quantiles reproduces the
- * median exactly and the mean to within a tenth, which is the accuracy the figures were read to.
- *
- * The tails matter as much as the means: a world where every merge request has the median number
- * of pipelines never pages a connection, and a world where no pipeline exceeds a hundred jobs
- * never walks the second page of one.
- */
+// Each figure is the one measured over the recording named in `world.ts`, and the tolerance is what a draw of
+// this size lands within: quantiles reproduce the median exactly and the mean to within a tenth.
+// The tails matter as much as the means: a world where no pipeline exceeds a hundred jobs never pages one.
 describe('the volumes a calibrated world is drawn at', () => {
   const mergeRequests = CALIBRATED_WORLD.mergeRequests;
 
@@ -161,8 +134,7 @@ describe('the volumes a calibrated world is drawn at', () => {
     expect(median(pipelines)).toBe(3);
   });
 
-  // The panel draws one bar per status, so a world of one status renders a chart that cannot show
-  // whether the others reach it — and a colour the site does not map goes unseen either way.
+  // The panel draws one bar per status, so a world of one status renders a chart that shows nothing.
   it('gives the pipelines more than one status, so the distribution has more than one bar', () => {
     const statuses = new Set(mergeRequests.flatMap(({ pipelines }) => pipelines.map(({ status }) => status)));
 
@@ -184,11 +156,8 @@ describe('the volumes a calibrated world is drawn at', () => {
     expect(reviewed.length).toBeGreaterThan(100);
   });
 
-  /**
-   * The widest tolerance here, because this is the shortest draw: 53 collaborators, over a
-   * distribution whose top twentieth is five times its mean. The measured figure was read off the
-   * same 53, and a mean either side of it says only that the tail landed in a different place.
-   */
+  // The widest tolerance here, because this is the shortest draw: 53 collaborators, over a distribution whose
+  // top twentieth is five times its mean. A mean either side says only that the tail landed elsewhere.
   it('draws 6.42 starred projects per collaborator over a median of 1', () => {
     const starred = CALIBRATED_WORLD.collaborators.map((collaborator) => collaborator.starred.length);
 
@@ -208,8 +177,7 @@ describe('the volumes a calibrated world is drawn at', () => {
     );
   });
 
-  // Measured at 216 public, 31 private and 2 internal of the 249 looked up. A world of public
-  // projects publishes no redaction, and so proves nothing about the half that withholds.
+  // Measured at 216 public, 31 private and 2 internal of 249: a world of public projects publishes no redaction.
   it('leaves some projects readable but not public, so both buckets fill', () => {
     const visibilities = new Set(CALIBRATED_WORLD.projects.map(({ visibility }) => visibility));
 

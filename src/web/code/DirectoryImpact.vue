@@ -21,8 +21,7 @@ use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComp
 const isDark = useDarkMode();
 const isMobile = useIsMobile();
 
-// A directory's impact is a sum over itemised diffs, so the page hands over public merge requests
-// alone. No file type counts, unlike the two panels beside this one: a diff's path places its lines.
+// A diff's path is content and places its lines, so this takes public records and no file type counts.
 const props = defineProps<{
   publicAssignedMergeRequests: (DirectorySource & ProjectPathRecord)[];
   publicAuthoredMergeRequests: (DirectorySource & ProjectPathRecord)[];
@@ -107,7 +106,6 @@ const directoryChartOption = computed<EChartsOption>(() => ({
 </script>
 
 <template>
-  <!-- Directory Impact -->
   <div class="p-4 sm:p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
     <h3 class="text-base sm:text-lg font-semibold mb-4 text-neutral-900 dark:text-white">Directory Impact</h3>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />

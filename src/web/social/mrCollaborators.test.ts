@@ -84,8 +84,7 @@ describe('commitCollaborators', () => {
     expect(commitCollaborators([mr], 'reader', 'reviewed')).toEqual([]);
   });
 
-  // The person test says who is counted, not which merge requests are read: the placeholder is
-  // never credited, and the people who committed alongside it still are.
+  // The person test says who is counted, not which merge requests are read: the placeholder is never credited.
   it('credits the committers on a merge request nobody authored, and never the placeholder', () => {
     const mr = committedMR({ authorUsername: 'unknown', commitCounts: [{ author: 'ada', numberOfCommits: 1 }] });
 

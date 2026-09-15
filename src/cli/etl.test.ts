@@ -10,12 +10,7 @@ import { testConfig } from './testing/etl_harness';
 import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
 import { WORLD } from './testing/world';
 
-/**
- * The whole pipeline, against a GitLab that refuses everything the subject is not a member of.
- * Nothing smaller can stand in for it: the processors hand data to each other on disk, and the
- * generated corpus executes no processor at all — `tmp/published/*.json` is evidence about the
- * schemas, and never about what a transform does with a refusal.
- */
+// Nothing smaller stands in: the processors hand data to each other on disk, and the corpus runs none.
 const runAgainst = async (options: DoubleOptions) => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-etl-'));
   const printed: string[] = [];
@@ -75,19 +70,14 @@ describe('a run that cannot read the projects it is not a member of', () => {
     expect(files.sort()).toEqual(PUBLISHED_FILES.map((file) => `${file}.json`).sort());
   });
 
-  // The gate the build itself runs. A run that completes and writes something the site cannot
-  // parse has moved the failure rather than fixed it.
+  // A run that completes and writes something the site cannot parse has moved the failure, not fixed it.
   it('writes output the published-data gate accepts', async () => {
     const { outputPath } = await run();
 
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 
-  /**
-   * The one fallback on this path where the wrong choice is a disclosure rather than a gap: the
-   * merge request the subject reviewed is in a fork it cannot read, so nothing about that project
-   * may reach a published file.
-   */
+  // The one fallback here where the wrong choice is a disclosure: nothing about that fork may be published.
   it('publishes nothing about a project it could not read', async () => {
     const { published, read } = await run();
 
@@ -115,21 +105,13 @@ describe('a run that cannot read the projects it is not a member of', () => {
     expect(issues.privateIssues).toHaveLength(1);
   });
 
-  /**
-   * Turning a crash into a partial is only half the job: a report that is short and says nothing
-   * is the failure this class arrives as. The counts are asserted rather than merely emitted —
-   * a number nobody checks is a document that decays.
-   */
+  // A report that is short and says nothing is the failure, so the counts are asserted, not merely emitted.
   it('says in the log what each step could not read, and how much', async () => {
     const { warnings } = await run();
 
-    // Groups, issues, the reviewed merge request and the graph. The other five reached
-    // everything they asked for and say nothing.
+    // Groups, issues, the reviewed MR and the graph; the other five reached everything and say nothing.
     expect(warnings).toHaveLength(4);
-    // The pipelines walk, the label batch and the project lookup that refused. A merge request
-    // whose project the run cannot read is redacted on that fact, so the group behind it is never
-    // asked for — and neither its comments nor its commits are walked for a record that publishes
-    // nothing either walk fills.
+    // The pipelines walk, the label batch and the refused project lookup: a redacted MR is asked nothing more.
     expect(warnings.find((line) => line.includes('[Reviewed MRs]'))).toContain(
       'Could not read 3 of the projects and groups this step asked for: 1 refused',
     );
@@ -143,14 +125,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
     expect(warnings).toEqual([]);
   });
 
-  /**
-   * Each of the five REST routes the CLI sends, refused on its own. A run that survives all of
-   * them together could still be surviving by never reaching four of them.
-   *
-   * Which is why the link list carries the token class it is reached on: a legacy token asks a
-   * whole project's issues at once and never sends the route at all, so refusing it under one
-   * would be a case that passes by never arriving.
-   */
+  // Each of the five REST routes on its own: a run surviving all together could be skipping four of them.
   it.each([
     ['/projects/:project', 'the project lookup every classification reaches', {}],
     ['/groups/:group', 'the group lookup', {}],
@@ -164,8 +139,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 
-  // Every decision the token's class turns, taken the other way at once. Three queries change and
-  // the site is built from what it publishes just the same.
+  // Every decision the token's class turns, taken the other way: three queries change, the site still builds.
   it('finishes on a fine-grained token', async () => {
     const { files, outputPath } = await run({ ...NOTHING_FOREIGN_IS_READABLE, granularToken: true });
 
@@ -173,10 +147,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 
-  /**
-   * And each GraphQL root that resolves `null` for a project or group the token may not read.
-   * This is the half that carries no error at all, so no `catch` anywhere can stand in for it.
-   */
+  // The half that carries no error at all, so no `catch` anywhere can stand in for it.
   it.each([
     'projectDetails',
     'GetMRActivity',

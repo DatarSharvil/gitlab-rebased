@@ -11,44 +11,18 @@ import { CALIBRATED_WORLD } from '../testing/world';
 
 const REFERENCE_DIR = dirname(fileURLToPath(import.meta.url));
 
-/**
- * The output of the reference run as it was when captured, one file per published file. Committed,
- * so a change to the gather that alters what gets published arrives as a diff to review rather than
- * as a difference between two runs nobody put side by side.
- */
+// Committed, so a change to what the gather publishes arrives as a diff to review.
 export const EXPECTED_DIR = join(REFERENCE_DIR, 'expected');
 
-/**
- * What that same run cost to make, in requests. Committed beside the output for the same reason:
- * the optimisations this is the fixed point for are worth only as much as the next change leaves
- * of them, and a saving nothing holds is one the next feature spends without anybody noticing.
- */
+// Committed too: a saving nothing holds is one the next feature spends without anybody noticing.
 export const CENSUS_FILE = join(REFERENCE_DIR, 'census.json');
 
 export interface ReferenceRun extends RunCost {
-  /** What the run wrote, keyed by file and byte for byte, in name order rather than the disk's. */
+  /** Byte for byte, in name order rather than the disk's. */
   readonly published: ReadonlyMap<PublishedFile, string>;
 }
 
-/**
- * The gather, end to end, against the synthetic GitLab the double answers for — no token, no
- * network, no rate limit. It is the fixed point every later change to the gather is measured from:
- * what it publishes is compared against the committed capture, and what it costs is counted.
- *
- * At the volumes a real account was measured at, because a measurement is what this is for: the
- * world of two projects the refusal suites read answers every project lookup after the second one
- * from memory, and a census taken over it reports a fifth of a real run as two requests.
- *
- * The double refuses everything the subject is not a member of, which is the world that fills both
- * buckets: a run where everything is readable publishes no redaction, and so proves nothing about
- * the half of the gather that decides what to withhold.
- *
- * `etl.test.ts` drives the same gather against the same double for a different question — whether
- * it survives each shape of refusal — and keeps both its own harness and the smaller world, because
- * it varies what this one holds fixed and counts the records it gets back. Which leaves one gap
- * named rather than closed: every shape of refusal is still only ever met at two projects, so a
- * failure that needs a refusal *and* a volume would be met by neither suite.
- */
+// Gap: every shape of refusal is only ever met at two projects, so a failure needing both is met by no suite.
 export const referenceRun = async (): Promise<ReferenceRun> => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-reference-'));
   const logger = new Logger();
@@ -60,6 +34,8 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
   };
 
   try {
+    // Calibrated volumes: over a world of two projects, a census reports a fifth of a real run as two requests.
+    // Refusing everything foreign fills both buckets: a world where all is readable publishes no redaction.
     const cost = await gather(gitlabDouble(NOTHING_FOREIGN_IS_READABLE, CALIBRATED_WORLD), config, logger);
 
     // Read back off the disk rather than kept from the processors, so a file the run failed to
@@ -80,17 +56,11 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
   }
 };
 
-/** A file that is not there, as against one that could not be read: only the first has that fix. */
 const isMissing = (error: unknown): boolean => error instanceof Error && 'code' in error && error.code === 'ENOENT';
 
-/**
- * A committed capture, read back for comparison against a fresh run. One that was never written
- * says what to run rather than reporting a path that does not exist. Anything else the filesystem
- * refuses is passed on as it came, because a permission or a device error answered with `run the
- * capture` sends somebody after the wrong fix.
- */
 const readCaptured = (path: string, what: string): Promise<string> =>
   readFile(path, 'utf8').catch((error: unknown) => {
+    // Only a missing file gets that message: a permission error answered with it sends somebody after the wrong fix.
     if (!isMissing(error)) {
       throw error;
     }
@@ -99,7 +69,6 @@ const readCaptured = (path: string, what: string): Promise<string> =>
     });
   });
 
-/** What the run published when it was captured, byte for byte, one entry per published file. */
 export const capturedPublished = async (from: string = EXPECTED_DIR): Promise<Map<PublishedFile, string>> =>
   new Map(
     await Promise.all(
@@ -107,12 +76,7 @@ export const capturedPublished = async (from: string = EXPECTED_DIR): Promise<Ma
     ),
   );
 
-/**
- * What a run cost, in the form the capture commits: a count per processor, and the total they come
- * to. Keyed and read back by processor name rather than held in the order the report prints them,
- * so a change that makes one processor cheaper moves one line of the diff rather than reshuffling
- * the ranking under it.
- */
+// Keyed by processor rather than held in print order, so a cheaper processor moves one line of the diff.
 export interface RequestCounts {
   readonly total: number;
   readonly byProcessor: Readonly<Record<string, number>>;
@@ -123,27 +87,20 @@ const censusShape = z.object({
   byProcessor: z.record(z.string(), z.int().nonnegative()),
 });
 
-/**
- * What that same run cost, parsed rather than trusted. A conflict on this file resolves to whatever
- * the person resolving it typed, and a census that came back a key short would otherwise surface a
- * step later as a comparison against `undefined` — which reads as a run that changed rather than as
- * a file to put right.
- */
+// Parsed, not trusted: a conflict resolved by hand would otherwise surface as a comparison against `undefined`.
 export const capturedRequests = async (from: string = CENSUS_FILE): Promise<RequestCounts> => {
   const contents = await readCaptured(from, 'census');
 
   try {
     return censusShape.parse(JSON.parse(contents));
   } catch (error) {
-    // Both ways the file goes wrong, under one sentence: neither the syntax error nor the schema
-    // error names the file it came from, and the file is the whole of what the reader has to fix.
+    // Neither the syntax error nor the schema error names the file it came from, which is what the reader fixes.
     throw new Error(`${basename(from)} is not a reference census: JSON with a total and a count per processor.`, {
       cause: error,
     });
   }
 };
 
-/** A run's cost, shaped for the record: the same counts, by name and in name order. */
 export const requestsOf = (run: ReferenceRun): RequestCounts => ({
   total: run.totalRequests,
   byProcessor: Object.fromEntries(
@@ -153,13 +110,10 @@ export const requestsOf = (run: ReferenceRun): RequestCounts => ({
   ),
 });
 
-/** A count of requests, said once here so the report and the interface map agree on the plural. */
+// Said once here, so the report and the interface map agree on the plural.
 export const apiRequests = (count: number): string => `${count} API request${count === 1 ? '' : 's'}`;
 
-/**
- * One sentence, or none where the two agree. A count that did not move says nothing, so a caller
- * gathering these never has to decide which of them are news.
- */
+// Empty where the two agree, so a caller gathering these never has to decide which are news.
 const describeChange = (subject: string, recorded: number, observed: number): string[] => {
   if (observed === recorded) {
     return [];
@@ -169,39 +123,22 @@ const describeChange = (subject: string, recorded: number, observed: number): st
   return [`${subject} makes ${apiRequests(observed)}, ${difference} than the ${recorded} recorded.`];
 };
 
-/**
- * Pins a run as the one every later change is measured against: what it published, and what it
- * cost to publish it, in one act.
- *
- * The output directory is emptied rather than written over, and only once the run has produced
- * something to replace it with. A published file that was renamed or dropped otherwise leaves a
- * capture nothing compares against, for a suite to report and a person to delete by hand — and a
- * directory that is not exactly what the run wrote is not a capture of it. Nothing is lost that
- * git does not hold.
- */
 export const capture = async (
   run: ReferenceRun,
   expected: string = EXPECTED_DIR,
   census: string = CENSUS_FILE,
 ): Promise<void> => {
+  // Emptied rather than written over: a renamed or dropped file would otherwise leave a stale capture behind.
   await rm(expected, { recursive: true, force: true });
   await mkdir(expected, { recursive: true });
   await Promise.all([
     ...[...run.published].map(([file, content]) => writeFile(join(expected, `${file}.json`), content)),
-    // Formatted as prettier would: unlike the published files, this one is not in `.prettierignore`,
-    // so a capture that wrote it any other way would leave `pnpm lint` red.
+    // Formatted as prettier would: this file is not in `.prettierignore`, so any other way leaves `pnpm lint` red.
     writeFile(census, `${JSON.stringify(requestsOf(run), null, 2)}\n`),
   ]);
 };
 
-/**
- * Every way a fresh run's cost differs from the recorded one, and empty where it does not differ.
- * A fall is reported as well as a rise, so that the record never stands above what the gather now
- * costs.
- *
- * Walked over both sides, so a processor that arrived and one that stopped asking for anything are
- * each counted from or to nothing rather than passing unmentioned.
- */
+// A fall is reported as well as a rise, so the record never stands above what the gather now costs.
 export const requestChanges = (recorded: RequestCounts, observed: RequestCounts): string[] => {
   const processors = [...new Set([...Object.keys(recorded.byProcessor), ...Object.keys(observed.byProcessor)])].sort();
 

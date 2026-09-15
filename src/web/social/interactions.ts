@@ -1,18 +1,11 @@
 import { isCollaborator } from '../figures/people';
 
-/** Who the reader interacted with most. */
-
 interface CommentCount {
   author: string;
   numberOfComments: number;
 }
 
-/**
- * What this island reads of the four record families. Stated as what it reads rather than as the
- * published schemas, so a whole bucket satisfies it and a projection down to exactly these fields
- * satisfies it too — which is what lets the page hand over the fields it reads and no more.
- * `socialSources.ts` projects to this list.
- */
+// A read shape, not the published schemas: a bucket satisfies it, and so does a projection to exactly these fields.
 export interface InteractionSources {
   publicAuthoredMergeRequests: {
     projectFullPath: string;
@@ -24,40 +17,26 @@ export interface InteractionSources {
   publicEpicRecords: { groupFullPath: string; commentCounts: CommentCount[] }[];
 }
 
-/** Which record family the reader has narrowed the island to. */
 export type InteractionDimension = 'all' | 'merge_requests' | 'issues' | 'epics';
 
-/** Which interaction they are ranking people by. */
 export type InteractionActivity = 'comments' | 'reviews_received' | 'reviews_given';
 
-/** The two selects above the chart. `all` is either one unnarrowed. */
+// `all` is either one unnarrowed.
 export interface InteractionFilter {
   dimension: InteractionDimension;
   path: string;
 }
 
-/** One person, and how many of the chosen interactions they had with the reader. */
 export interface Interaction {
   username: string;
   count: number;
 }
 
-/**
- * How many the chart ranks. Exported rather than applied here, because the list below the chart
- * offers all of them and says how many that is.
- */
+// Exported, not applied here: the list below the chart offers all of them and says how many that is.
 export const RANKED_INTERACTIONS = 10;
 
 const EVERYTHING = 'all';
 
-/**
- * The comments on each record of the families the reader has narrowed to, and the path the record
- * hangs from — a project for a merge request or an issue, a group for an epic. One walk, so the
- * paths the select offers are the paths the tally is over.
- *
- * The two kinds of path share a list safely: GitLab draws group and project paths from one route
- * namespace, so no group path is ever a project path and one path names one thing.
- */
 const commentedOn = (
   sources: InteractionSources,
   dimension: InteractionDimension,
@@ -77,6 +56,7 @@ const commentedOn = (
   }
   if (within('epics')) {
     for (const epic of sources.publicEpicRecords) {
+      // GitLab draws group and project paths from one namespace, so no group path is ever a project path.
       commented.push({ commentCounts: epic.commentCounts, path: epic.groupFullPath });
     }
   }
@@ -84,16 +64,10 @@ const commentedOn = (
   return commented;
 };
 
-/** Every project and group path the chosen family is counted under, and the option for all of them. */
+// One walk with the tally below, so the paths the select offers are the paths the tally is over.
 export const interactionPaths = (sources: InteractionSources, dimension: InteractionDimension): string[] =>
   [...new Set([EVERYTHING, ...commentedOn(sources, dimension).map(({ path }) => path)])].sort();
 
-/**
- * Who the reader interacted with most, by the chosen interaction: comments left on their work,
- * reviews of it, or reviews they gave. Busiest first.
- *
- * A review is only ever a merge request's, so the family select narrows the comment tally alone.
- */
 export const interactions = (
   sources: InteractionSources,
   activity: InteractionActivity,
@@ -118,6 +92,7 @@ export const interactions = (
     }
   }
 
+  // A review is only ever a merge request's, so the family select narrows the comment tally alone.
   if (activity === 'reviews_received') {
     for (const mr of sources.publicAuthoredMergeRequests) {
       if (under(mr.projectFullPath)) {

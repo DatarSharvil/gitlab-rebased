@@ -28,9 +28,7 @@ use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent])
 const isDark = useDarkMode();
 const isMobile = useIsMobile();
 
-// A commit author is content, so the page hands over public merge requests alone: a private record
-// names nobody who committed to it. What the fold reads is `CommittedMergeRequest`; the fields
-// below it are the nested list's.
+// A commit author is content, so the page hands over public merge requests alone: a private record names nobody.
 interface CollaboratorMergeRequest extends CommittedMergeRequest {
   webUrl: string;
   title: string;
@@ -65,10 +63,8 @@ const mergeRequests = computed(() => {
 
 const collaborators = computed(() => commitCollaborators(mergeRequests.value, props.currentUser, selectedType.value));
 
-/** The head of the ranking, which is what the chart and the lists below it have room for. */
 const ranked = computed(() => collaborators.value.slice(0, RANKED_COLLABORATORS));
 
-// Update the description text based on the selected type
 const descriptionText = computed(() => {
   switch (selectedType.value) {
     case 'authored':
@@ -98,7 +94,6 @@ const chartTitle = computed(() => {
   }
 });
 
-// Bar chart options
 const labelColor = computed(() => foreground('network', isDark.value));
 
 const barChartOption = computed<EChartsOption>(() => {
@@ -111,8 +106,7 @@ const barChartOption = computed<EChartsOption>(() => {
   };
   const collaboratorAxis = {
     type: 'category' as const,
-    // Only as a y-axis: echarts starts one at the bottom, and these are ranked. As the x-axis on
-    // desktop it already runs the right way.
+    // Only as a y-axis, which echarts starts at the bottom; as the x-axis on desktop it already runs the right way.
     inverse: isMobile.value,
     data: ranked.value.map((c) => c.username),
     name: isMobile.value ? '' : 'Collaborator',
@@ -165,7 +159,6 @@ const truncate = (text: string, maxLength: number) => {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 };
 
-// Create a map of usernames to their details
 const userDetailsMap = computed(() => {
   const map = new Map();
   for (const user of props.userDetails.users) {
@@ -181,7 +174,6 @@ const userDetailsMap = computed(() => {
       <UserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
 
       <div class="flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-center">
-        <!-- Data Labels Toggle -->
         <div class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
@@ -194,7 +186,6 @@ const userDetailsMap = computed(() => {
           </label>
         </div>
       </div>
-      <!-- MR Type Tabs -->
       <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1 w-full sm:w-auto overflow-x-auto">
         <button
           v-for="type in ['authored', 'reviewed', 'assigned']"
@@ -225,7 +216,6 @@ const userDetailsMap = computed(() => {
         <VChart :option="barChartOption" autoresize class="w-full h-full" />
       </div>
 
-      <!-- Top Collaborators Avatars -->
       <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
         <div
           v-for="collaborator in ranked"
@@ -254,7 +244,6 @@ const userDetailsMap = computed(() => {
       </div>
     </div>
 
-    <!-- Detailed List Section -->
     <div class="mt-6 sm:mt-8 space-y-4">
       <div v-for="collaborator in ranked" :key="collaborator.username">
         <MergeRequestList

@@ -1,19 +1,4 @@
-/**
- * A connection is walked or it is bounded, and the query is where it says which.
- *
- * A **walked** connection selects the cursor its next page is asked for with, and `walkConnection`
- * follows that cursor until the server reports there is nothing after it. A **bounded** connection
- * selects `hasNextPage` alone: no cursor, because what limits it is something this run can point
- * at — the list of ids it asked for, a depth GitLab caps, a field only ever read for whether it is
- * empty.
- *
- * Which leaves one answer neither kind accounts for: a bounded connection reporting a page there
- * is no way to ask for. That is a bound that turned out to be wrong, and it is the whole reason
- * this file exists. The alternative is what the gather did until now — a full page, read as the
- * whole of it, and records missing from the report with nothing said.
- */
-
-/** A connection the run bounds rather than walks: everything it asked for, and whether that was all. */
+/** Selects `hasNextPage` alone: what limits it is a bound this run set, not a cursor to follow. */
 export interface Bounded<TNode> {
   nodes: TNode[];
   pageInfo: {
@@ -21,15 +6,7 @@ export interface Bounded<TNode> {
   };
 }
 
-/**
- * A connection that came back over its bound. Read off the shape rather than off a list of fields,
- * so a connection added to a query is watched from the moment it selects a page info — there is no
- * second place to remember to register it in.
- *
- * The cursor is what makes a connection walked, so selecting one on a connection nothing walks
- * would take it out of this quietly. `Bounded` has no cursor to read, which is what stops a
- * selection nobody can use from being added on purpose.
- */
+/** Off the shape, not a field list, so a connection added to a query is watched with nowhere to register it. */
 const overflowed = (value: object): boolean => {
   const pageInfo = (value as { pageInfo?: unknown }).pageInfo;
 
@@ -37,15 +14,12 @@ const overflowed = (value: object): boolean => {
     typeof pageInfo === 'object' &&
     pageInfo !== null &&
     (pageInfo as { hasNextPage?: unknown }).hasNextPage === true &&
+    // A cursor is what makes a connection walked; with none, a further page is a bound that was wrong.
     !('endCursor' in pageInfo)
   );
 };
 
-/**
- * Every bounded connection in one answer that held more than its bound, by the field it hangs off.
- * One entry per record rather than per field, because the count a reader acts on is how many
- * records lost something.
- */
+/** One entry per record rather than per field: the count a reader acts on is how many records lost something. */
 export const truncationsIn = (answer: unknown): string[] => {
   const found: string[] = [];
 
@@ -71,11 +45,7 @@ export const truncationsIn = (answer: unknown): string[] => {
   return found;
 };
 
-/**
- * How many records lost part of each field. A count rather than an inventory, for the reason
- * `UnreachableTally` gives: the loss is a property of the run, and naming the records it happened
- * to would publish them.
- */
+/** A count rather than an inventory: naming the records the loss happened to would publish them. */
 export class TruncationTally {
   #counts = new Map<string, number>();
 
@@ -83,7 +53,6 @@ export class TruncationTally {
     this.#counts.set(field, (this.#counts.get(field) ?? 0) + 1);
   }
 
-  /** Reads the counts and resets them, so each processor reports its own losses, and once. */
   drain(): ReadonlyMap<string, number> {
     const counts = this.#counts;
     this.#counts = new Map();

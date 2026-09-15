@@ -4,10 +4,7 @@ import { ISSUE_BATCH } from '../../batching';
 import { CONNECTION_PAGE } from '../../client';
 import type { Bounded } from '../../truncation';
 
-/**
- * Not strict: this is an incoming boundary, and `/links` returns the whole issue entity, which
- * gains fields with GitLab releases. Only the three the filter reads are declared.
- */
+/** Not strict: `/links` returns the whole issue entity, which gains fields with GitLab releases. */
 export const linkedIssuesResponseSchema = z.array(
   z.object({
     id: z.number(),
@@ -19,16 +16,8 @@ export const linkedIssuesResponseSchema = z.array(
 export type LinkedIssue = z.infer<typeof linkedIssuesResponseSchema>[number];
 
 /**
- * One request per issue, which is what a granular token is left with, and the one statement of why
- * every other site here points back at: `Issue.linkedWorkItems` resolves every node to `null` for
- * one. The connection's element type, `LinkedWorkItemType`, declares no `authorize_granular_token`,
- * and a type declaring none denies a granular token by design rather than by omission, so no
- * selection of it survives — not even `linkType` alone. Measured against gitlab.com on 2026-09-14,
- * and unchanged since the note this replaces.
- *
- * This route takes no page, which is why no bound is stated here: one issue in the recording
- * `src/cli/testing/world.ts` is calibrated from answered with 55 links, and a route serving twenty
- * unasked could not have.
+ * `Issue.linkedWorkItems` nulls every node for a granular token: `LinkedWorkItemType` authorizes none (2026-09-14).
+ * No bound is stated because this route takes no page: one issue in the recording answered with 55 links.
  */
 export const linkedIssuesUrl = (instanceUrl: string, projectId: number, issueIid: string): string =>
   `${instanceUrl}/api/v4/projects/${projectId}/issues/${issueIid}/links`;
@@ -53,14 +42,8 @@ export interface LinkedWorkItemsResponse {
 }
 
 /**
- * The same links, a project's issues at a time, for a run whose token the connection answers.
- *
- * Both connections are bounded rather than walked: the outer one by the iids it is handed, the
- * inner one by a hundred, against the 55 links the most-linked issue in the recording answered
- * with. Which is a bound the route above does not have, so it is the one place the two can
- * disagree — and the `pageInfo` on each is what says when they do. Nothing here reads it:
- * `GitLabApiClient.fetchGql` records every bounded connection that came back over its bound, off
- * the shape of the answer, because a reader is exactly what an overflowed bound has none of.
+ * Both connections are bounded, the inner one by a page against the recording's most-linked issue at 55.
+ * Nothing here reads the `pageInfo`: `fetchGql` records an overflowed bound off the shape of the answer.
  */
 export const linkedWorkItemsQuery = gql`
   query IssueLinkedWorkItems($projectFullPath: ID!, $iids: [String!]) {
@@ -91,24 +74,14 @@ export const linkedWorkItemsQuery = gql`
   }
 `;
 
-/**
- * The connection's node in the shape the REST route answers with, which is where the filter that
- * reads both of them lives. A work item id is the issue id — `work_items` is a view over `issues`,
- * and the two share one key space — so only its tail carries over.
- *
- * Lower casing is the whole of the translation the type name needs, rather than a general inverse
- * of the REST spelling: the filter keeps `issue` and nothing else, `Issue` lower cases to it, and
- * no other name does. `Key Result` comes back as `key result` rather than as `key_result`, and is
- * dropped either way.
- *
- * A node the token may not read arrives as `null` rather than as an absence, and drops out here:
- * the graph draws no edge to something it was not allowed to see the other end of.
- */
 export const linkFromWorkItem = (node: LinkedWorkItemNode | null): LinkedIssue | undefined => {
+  // `work_items` is a view over `issues` and shares its key space, so only the tail carries over.
   const id = Number(node?.workItem?.id.split('/').pop());
+  // A node the token may not read arrives as `null`: the graph draws no edge to an end it could not see.
   if (!node?.workItem || !Number.isFinite(id)) {
     return undefined;
   }
 
+  // The filter keeps `issue` and nothing else, which `Issue` lower cases to and no other name does.
   return { id, issue_type: node.workItem.workItemType.name.toLowerCase(), link_type: node.linkType };
 };

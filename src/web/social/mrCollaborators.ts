@@ -1,37 +1,25 @@
 import { isCollaborator } from '../figures/people';
 
-/** Who committed to the merge requests the MR collaborators island has in front of the reader. */
-
-/** What a collaborator is read off a merge request; everything else a record carries is for a nested list. */
 export interface CommittedMergeRequest {
   authorUsername: string;
   commitCounts: { author: string; numberOfCommits: number }[];
 }
 
-/** Which of the reader's three merge request families the island is showing. */
 export type MergeRequestRole = 'assigned' | 'authored' | 'reviewed';
 
-/** One collaborator, with the merge requests they are credited through. */
 export interface CommitCollaborator<MergeRequest> {
   username: string;
   commitCount: number;
   mergeRequests: MergeRequest[];
 }
 
-/**
- * How many collaborators the bar chart ranks. Exported rather than applied here, because the
- * sentence above the chart counts all of them — one fold, so the two cannot disagree.
- */
+// Exported, not applied here: the sentence above the chart counts all of them, so the two cannot disagree.
 export const RANKED_COLLABORATORS = 10;
 
-/**
- * Who one merge request credits, and with how many commits. On the family the reader reviewed that
- * is the author, whose work the review was of; on the other two it is everybody who committed to
- * somebody else's merge request.
- */
 const creditedBy = (mr: CommittedMergeRequest, reader: string, role: MergeRequestRole): Map<string, number> => {
   const credited = new Map<string, number>();
 
+  // On a merge request the reader reviewed the collaborator is its author; elsewhere it is everyone but the author.
   if (role === 'reviewed') {
     if (isCollaborator(mr.authorUsername, reader)) {
       const ownCommits = mr.commitCounts
@@ -50,7 +38,6 @@ const creditedBy = (mr: CommittedMergeRequest, reader: string, role: MergeReques
   return credited;
 };
 
-/** Everybody those merge requests credit, busiest first, and each of the merge requests that did. */
 export const commitCollaborators = <MergeRequest extends CommittedMergeRequest>(
   mergeRequests: MergeRequest[],
   reader: string,

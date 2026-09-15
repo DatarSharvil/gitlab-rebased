@@ -47,8 +47,7 @@ describe('what the pages hand their islands', () => {
     const { islands } = await consumption(pages());
     const gauge = islands.find(({ island }) => island === 'ReviewSpeedGauge');
 
-    // The gauge is handed a count of the reviews given rather than the records counted, so the
-    // reviewed family reaches it through no field at all.
+    // The gauge is handed a count of the reviews, not the records, so the reviewed family reaches it by no field.
     expect(gauge?.handed).toEqual([
       {
         projection: 'mergeSpeedSources',
@@ -66,9 +65,7 @@ describe('what the pages hand their islands', () => {
     expect(fieldsOf(graph as IslandFields)).toContain('run_capabilities.run_capabilities.diffStats');
   });
 
-  // A field an island got from a file handed over whole was selected by no projection, and one it
-  // got from a projection was selected by that one. Summing the two over an island credits the
-  // capabilities to every projection the same island happened to be handed.
+  // Summing the two would credit the capabilities to every projection the same island happened to be handed.
   it('credits each field to the prop that carried it', async () => {
     const { islands } = await consumption(pages());
     const radar = islands.find(({ island }) => island === 'CollaboratorRadar');
@@ -93,8 +90,7 @@ describe('what the pages hand their islands', () => {
     expect((await consumption(pages())).unfollowed).toEqual([]);
   });
 
-  // The rule above passes on a walk that reported nothing, and a walk that followed nothing reports
-  // nothing. These are the three ways a page can have published data somewhere this cannot see it.
+  // The rule above passes on a walk that followed nothing: these are the three ways it can miss published data.
   describe('says so when it cannot', () => {
     const page = (body: string): SourceFile => ({
       path: '',

@@ -9,32 +9,23 @@ import {
   population,
 } from '../projections/population';
 
-/** What a figure counts an authored merge request over: aggregates, so a private one carries them. */
+// A private merge request carries aggregates, so these are the private arm of the family below.
 interface AuthoredAggregates {
   createdAt: string;
+  // An optional field is the gap the compiler leaves; `storySources.test.ts` pins the field lists exactly.
   mergedAt?: string | null;
   projectId: string;
   totalLinesAdded: number;
   totalLinesDeleted: number;
 }
 
-/** Less is counted over a reviewed one: no lines of its own, and no figure reads the date it merged. */
+// Smaller than the authored set: a reviewed merge request has no lines, and no figure reads its merge date.
 interface ReviewedAggregates {
   createdAt: string;
   projectId: string;
 }
 
-/**
- * What the story reads its figures from: the fields below, and the reader, who is the one username
- * a figure is counted against rather than counted as a collaborator. Stated as what the figures
- * read rather than as the published schemas, so a whole bucket satisfies it and a bucket projected
- * down to exactly these fields satisfies it too.
- *
- * `storySources` projects to this list, and the compiler holds most of the two together: a figure
- * reaching for a field absent here does not compile, and nor does a projection that dropped a
- * required one. An optional field is the gap — a projection without `mergedAt` satisfies
- * `mergedAt?` — which is why `storySources.test.ts` pins the field lists exactly.
- */
+// A read shape, not the published schemas: a bucket satisfies it, and so does a projection to these fields.
 export interface StorySources {
   authoredMergeRequests: MergeRequestBuckets<
     AuthoredAggregates & {
@@ -50,14 +41,11 @@ export interface StorySources {
     ReviewedAggregates
   >;
   issues: IssueBuckets<{ createdAt: string; closedAt: string | null }>;
-  // Required, where the reading `ActivitySources` declares leaves it optional: a run that reached no
-  // epic writes the family with both buckets empty rather than leaving it out, and an omitted one
-  // would count zero epics without the capability notice that says why.
+  // Required where `ActivitySources` leaves it optional: an omitted family counts zero epics with no notice why.
   epics: EpicBuckets<{ createdAt: string; closedAt: string | null }>;
   username: string;
 }
 
-/** Every number and label the story slides show, computed once from the record families. */
 export interface StoryFigures {
   totalAuthoredMRs: number;
   totalReviewedMRs: number;
@@ -74,7 +62,6 @@ export interface StoryFigures {
   mostActiveProject: [string, number];
   totalComments: number;
   averageMRCycleTime: number;
-  /** How many merge requests the average is over, which the slide quotes beside it. */
   totalMergedMRs: number;
 }
 
@@ -96,16 +83,10 @@ const tally = <T>(records: T[], key: (record: T) => string | null | undefined): 
 const monthName = (month: string): string =>
   new Date(`${month}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-/**
- * The figures the story presents, each over the widest population its own fields allow. A count, a
- * line total, a date and a duration are aggregates, so they read `population` and private work
- * counts towards the year. A language, a project name and a collaborator are content, so they read
- * `itemised` and the figure is over public work alone. So is the reader's comment count: a private
- * merge request carries how many comments it drew, but not who left them.
- */
 export const storyFigures = (sources: StorySources, year: string | number): StoryFigures => {
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics, username } = sources;
 
+  // Aggregates read `population`, so private work counts; content reads `itemised` and is over public work alone.
   const authored = population(authoredMergeRequests);
   const reviewed = population(reviewedMergeRequests);
   const publicAuthored = itemised(authoredMergeRequests);
@@ -125,6 +106,7 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
     }
   }
   let totalComments = 0;
+  // A private merge request carries how many comments it drew, but not who left them.
   for (const mr of publicReviewed) {
     collaborators.add(mr.authorUsername);
     for (const comment of mr.commentCounts) {

@@ -35,8 +35,7 @@ type ChartValue = number | [string | number, number];
 
 const isDark = useDarkMode();
 
-// A private merge request carries the day it merged and the milestone it was on, but not the path
-// the filter above the chart is over, so the page hands over public merge requests alone.
+// A private record carries the day and the milestone, but not the path the filter above is over.
 const props = defineProps<{
   publicAuthoredMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
   publicReviewedMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
@@ -159,7 +158,6 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
     <div class="flex flex-col gap-4 mb-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">Code Impact Timeline</h2>
       <div v-if="capabilities.diffStats" class="flex flex-wrap gap-4 items-center">
-        <!-- Project Filter -->
         <select
           v-model="selectedProject"
           class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] max-w-full sm:max-w-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
@@ -169,7 +167,6 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
           </option>
         </select>
 
-        <!-- MR Type Tabs -->
         <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
           <button
             v-for="type in ['authored', 'reviewed', 'assigned']"
@@ -186,7 +183,6 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
           </button>
         </div>
 
-        <!-- View Mode Toggle -->
         <div class="flex gap-2">
           <button
             :class="[
@@ -212,7 +208,6 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
           </button>
         </div>
 
-        <!-- Data Labels Toggle -->
         <div class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />

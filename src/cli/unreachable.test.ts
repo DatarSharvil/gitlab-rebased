@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { describeUnreachable, UnreachableTally, unreachableStatus } from './unreachable';
 
 describe('unreachableStatus', () => {
-  // The two statuses one disposition arrives with, kept apart because their causes are: a project
-  // outside the token's reach against a project that is private to you whatever token you hold.
+  // Kept apart because the causes are: outside the token's reach, against private whatever token you hold.
   it.each([
     [403, 'refused'],
     [404, 'notFound'],
@@ -11,8 +10,7 @@ describe('unreachableStatus', () => {
     expect(unreachableStatus(status)).toBe(kind);
   });
 
-  // Every one of these is a failure the run must not read as an empty project: two of them are
-  // transient, one is the token being wrong, and the last is no response at all.
+  // None of these may be read as an empty project: two transient, one a wrong token, one no response.
   it.each([[500], [503], [401], [429], [undefined]])('leaves %s for the caller to throw', (status) => {
     expect(unreachableStatus(status)).toBeUndefined();
   });
@@ -33,8 +31,7 @@ describe('UnreachableTally', () => {
     expect(tally.drain()).toEqual({ refused: 2, notFound: 1, absent: 1 });
   });
 
-  // What makes the report per-processor rather than cumulative: nine processors sharing one client
-  // would otherwise each restate every loss the ones before them had.
+  // Nine processors share one client, so a cumulative tally has each restating the losses before it.
   it('resets on being read, so a second reader sees only what happened since', () => {
     const tally = new UnreachableTally();
     tally.record('refused');
@@ -58,8 +55,7 @@ describe('describeUnreachable', () => {
     expect(message).toContain('4 answered with no project or group');
   });
 
-  // A mechanism built to make absence visible has published a false statement here before, so
-  // each clause is printed only by the count that earned it.
+  // This has printed a false clause before, so each is printed only by the count that earned it.
   it('names only the causes that happened', () => {
     const message = describeUnreachable({ refused: 0, notFound: 2, absent: 0 });
 

@@ -78,11 +78,8 @@ class Ids {
 
 const iidOf = (gid: string): string => gid.split('/').pop() ?? '1';
 
-/**
- * Each file is one GitLab query, so the bucket already asserts the user's relationship to
- * every record in it. Sampling author and reviewers independently produces records that
- * could not have been returned by the query that is supposed to have produced them.
- */
+// Each file is one query, so the bucket already asserts the user's relationship to every record in it: sampling
+// author and reviewers independently produces records that query could not have returned.
 const participants = (world: FixtureWorld, mrType: MrType): { author: string; reviewers: string[] } => {
   const other = () => faker.helpers.arrayElement(world.collaborators);
   switch (mrType) {
@@ -108,12 +105,8 @@ const commitAuthors = (world: FixtureWorld, author: string, count: number): stri
   );
 };
 
-/**
- * All three merge request queries filter on `mergedAfter`/`mergedBefore`, so the merge date
- * is the one field guaranteed to fall inside the year and an unmerged merge request is never
- * returned at all. `createdAt` carries no such bound — anchoring on the merge and working
- * backwards is what puts a December-of-the-previous-year opening in the data, as production does.
- */
+// All three queries filter on `mergedAfter`/`mergedBefore`, so the merge date is the one field guaranteed to fall
+// inside the year. Anchoring there and working back is what puts a December-of-the-previous-year opening in the data.
 const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids, mrType: MrType): MergeRequest => {
   const mergedAt = activityTimestamp(world.year);
   const createdAt = earlierTimestamp(mergedAt, 14 * 24);
@@ -172,8 +165,7 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
     },
   } satisfies Omit<MergeRequest, 'commitCount'>;
 
-  // Read off the draw rather than drawn again, so the count and the walk beside it agree as they
-  // do in production, where the count is the merge request's own field.
+  // Read off the draw rather than drawn again, so the count and the walk beside it agree as in production.
   return { ...fetched, commitCount: fetched.commits.nodes.length };
 };
 
@@ -410,8 +402,7 @@ const buildNetworkGraph = (
       webUrl: mr.webUrl,
       projectFullPath: mr.projectFullPath,
     })),
-    // A private merge request only ever reaches the graph through an issue it is linked to, and
-    // that path types it `Unrelated`: the ETL never learns the user's role in work it redacted.
+    // A private merge request reaches the graph only through a linked issue, and that path types it `Unrelated`.
     ...set.privateMergeRequests.map((mr) => ({
       isPrivate: true as const,
       isDirectlyRelatedToUser: true,
@@ -422,8 +413,7 @@ const buildNetworkGraph = (
     })),
   ]);
 
-  // Second-degree neighbours: work the user never touched, reachable only through
-  // a shared issue. Without them the graph is a star and the filters have nothing to filter.
+  // Second-degree neighbours: without them the graph is a star and the filters have nothing to filter.
   for (let index = 0; index < VOLUMES.networkNeighbours; index++) {
     const project = pickProject(world);
     const gid = ids.gid('MergeRequest');
@@ -442,8 +432,8 @@ const buildNetworkGraph = (
     });
   }
 
-  // The API reports a relates_to link from both ends, so a public pair is symmetric here too;
-  // a link to a private issue survives on the public side alone, which the graph must still draw.
+  // The API reports a relates_to link from both ends, so a public pair is symmetric; a link to a private issue
+  // survives on the public side alone, which the graph must still draw.
   const publicGraphIssues = graphIssues.filter((issue) => !issue.isPrivate);
   const linkedIssueIdsById = new Map<string, Set<string>>(publicGraphIssues.map((issue) => [issue.id, new Set()]));
   const privateIssueIds = graphIssues.filter((issue) => issue.isPrivate).map((issue) => issue.id);
@@ -478,8 +468,7 @@ const buildUserInfo = (world: FixtureWorld): z.infer<typeof userInfoSchema> => (
 });
 
 const buildUserDetails = (world: FixtureWorld): z.infer<typeof userDetailsOutputSchema> => {
-  // The subject's own stars, and every other list drawn out of them: what this file holds for a
-  // person is the projects they and the subject both starred, so nobody else's can go outside it.
+  // Every other list is drawn out of these: this file holds only what a person and the subject both starred.
   const starred = faker.helpers.arrayElements(world.projects, { min: 4, max: 9 });
 
   return {
@@ -512,8 +501,7 @@ export const buildFixtures = (world: FixtureWorld): FixtureBundle => {
   const assigned = buildMergeRequests(world, ids, 'Assigned', VOLUMES.assignedMergeRequests);
 
   return {
-    // Every field the capabilities gate is built from this same record, so a bundle claiming an
-    // instance has no epics cannot also carry them.
+    // Every gated field is built from this same record, so a bundle claiming no epics cannot also carry them.
     run_capabilities: world.capabilities,
     user_info: buildUserInfo(world),
     epics,

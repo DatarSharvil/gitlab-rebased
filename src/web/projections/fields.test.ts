@@ -13,8 +13,7 @@ describe('fields', () => {
     expect(fields([publicMR('1')], 'mrId')).toEqual([{ mrId: '1' }]);
   });
 
-  // A page projects for every record, so a projection that invents a key invents it thousands of
-  // times over — and an explicit undefined is a key the record never carried.
+  // An explicit undefined is a key the record never carried, invented once per record.
   it('omits a field the record does not carry rather than adding it as undefined', () => {
     const projected = fields([publicMR('1')], 'mrId', 'mergedAt');
 

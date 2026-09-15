@@ -12,13 +12,9 @@ import { filesOf, partOf, SPLIT } from './tree';
 /** A static import, a re-export and a dynamic import, spelled relatively: an alias is not one, and neither is a package. */
 const RELATIVE = /\b(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g;
 
-/** What a relative specifier names, as a path from the root: `..` resolved and any Vite query dropped. */
 const targetOf = (from: string, specifier: string): string => join(dirname(from), specifier.split(/[?#]/)[0]);
 
-/**
- * The specifiers in one file that leave the part it is in. A target in no part is not one of them:
- * that is how a file names an asset, or something the build wrote.
- */
+// A target in no part is not a crossing: that is how a file names an asset, or something the build wrote.
 const crossings = (from: string, source: string): string[] =>
   [...source.matchAll(RELATIVE)]
     .map(([, specifier]) => specifier)
@@ -38,12 +34,7 @@ const GENERATE = 'src/cli/fixtures/generate.ts';
 /** This file, which is in a part and is read by the rule like any other. */
 const SELF = 'src/rules/crossing_imports.test.ts';
 
-/**
- * A line for a case below, assembled rather than written out. A specifier spelled literally here is
- * one the rule reads as this file's own, resolved from `src/rules/` and not from the file the case
- * names — the cases would be cases against themselves. Interpolating the specifier is what stops
- * the regex matching the source text; `verdicts_and_logs` assembles its log calls for the reason.
- */
+// Interpolating the specifier is what stops the regex reading these cases as this file's own imports.
 const line = (before: string, to: string, close = ';'): string => `${before}'${to}'${close}`;
 
 describe('an import that crosses between parts of the tree', () => {

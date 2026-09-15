@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, type ShallowRef } from 'vue';
 import { sharedFlag } from './sharedFlag';
 
-/** A source the test drives by hand, counting how many times it is subscribed to at once. */
 function fakeSource() {
   let value = false;
   let subscriptions = 0;
@@ -23,7 +22,6 @@ function fakeSource() {
     get subscriptions() {
       return subscriptions;
     },
-    /** What the source does when nothing is watching it: the value moves and no one is told. */
     setQuietly(next: boolean) {
       value = next;
     },
@@ -36,7 +34,6 @@ function fakeSource() {
 
 const scopes: ReturnType<typeof effectScope>[] = [];
 
-/** A component's hold on the flag: it reads inside a scope, and lets go when the scope stops. */
 function reader(use: () => Readonly<ShallowRef<boolean>>) {
   const scope = effectScope();
   scopes.push(scope);

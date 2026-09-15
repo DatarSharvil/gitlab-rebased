@@ -33,7 +33,6 @@ use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent
 
 const isDark = useDarkMode();
 
-/** What the nested `MergeRequestList` renders, which a private record has none of. */
 type Listed = { title: string; webUrl: string; authorUsername: string };
 type Milestoned = TrendMergeRequest & { milestone?: string | null };
 type PublicMergeRequest = Milestoned & Listed;
@@ -66,8 +65,7 @@ const hasPrivateMRs = computed(
 const monthlySeries = (mrs: MergeRequests) =>
   monthlyTotals(includePrivate.value ? population(mrs) : itemised(mrs), metricMode.value, sortMode.value);
 
-// A private record's milestone is one redacted placeholder, so it names no milestone this chart
-// has an axis entry for. Unlike the monthly chart above, there is no private half to include.
+// `itemised`, not `population`: a private record's milestone is one placeholder, with no axis entry.
 const milestoneSeries = (mrs: MergeRequests) => milestoneTotals(itemised(mrs), metricMode.value, sortMode.value);
 
 const monthlyData = computed(() => ({
@@ -82,8 +80,7 @@ const milestoneData = computed(() => ({
   reviewed: milestoneSeries(props.reviewedMRs),
 }));
 
-// Narrowing both halves by the one predicate keeps them a pair, so every count a heading shows is
-// the population of the list under it rather than the length of the rows that list can show.
+// Both halves narrowed by the one predicate, so a heading's count is the population, not the rows shown.
 const byRole = (keep: (mr: MergeRequest) => boolean) => {
   const narrow = (mrs: MergeRequests) => {
     const listed = itemised(mrs).filter(keep);
@@ -195,7 +192,6 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
     <div class="flex flex-col gap-4 mb-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">Merge Request Trends</h2>
       <div class="flex flex-wrap gap-4">
-        <!-- View Mode Toggle -->
         <div class="flex gap-2">
           <button
             :class="[
@@ -221,7 +217,6 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
           </button>
         </div>
 
-        <!-- Metric Mode Toggle -->
         <div class="flex gap-2">
           <button
             :class="[
@@ -248,7 +243,6 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
           </button>
         </div>
 
-        <!-- Sort Mode Toggle -->
         <div class="flex gap-2">
           <button
             :class="[
@@ -274,7 +268,6 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
           </button>
         </div>
 
-        <!-- Data Labels Toggle -->
         <div class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
@@ -287,7 +280,6 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
           </label>
         </div>
 
-        <!-- Privacy Toggle -->
         <div v-if="hasPrivateMRs" class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
@@ -399,7 +391,6 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
         />
       </div>
     </div>
-    <!-- Open MRs Section -->
     <button
       v-if="openMRs.count"
       class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 mt-4"

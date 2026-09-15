@@ -42,12 +42,10 @@ const { user_info: userInfo } = await readPublishedData();
     </svg>
   </button>
 
-  <!-- Dropdown menu -->
   <div
     id="user-dropdown"
     class="hidden absolute right-0 top-full mt-2 w-full sm:w-72 max-w-[90vw] bg-white dark:bg-neutral-950 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden z-50 transition-all duration-200"
   >
-    <!-- User info header -->
     <div
       class="p-4 bg-gradient-to-br from-blue-500/5 to-purple-500/5 dark:from-blue-500/10 dark:to-purple-500/10 border-b border-neutral-200 dark:border-neutral-800"
     >
@@ -81,7 +79,6 @@ const { user_info: userInfo } = await readPublishedData();
       {userInfo.bio && <p class="mt-3 text-xs text-neutral-600 dark:text-neutral-400 line-clamp-2">{userInfo.bio}</p>}
     </div>
 
-    <!-- Actions -->
     <div class="p-2">
       <a
         href={userInfo.webUrl}

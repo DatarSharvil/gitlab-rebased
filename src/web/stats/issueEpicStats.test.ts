@@ -111,8 +111,7 @@ describe('filterOptions', () => {
     expect(filterOptions(records, 'milestone')).toStrictEqual(['17.0', '17.1']);
   });
 
-  // An epic carries neither, so the two lists it could be filtered by are empty rather than
-  // silently the months, which no epic would then match.
+  // Empty rather than silently the months, which no epic would then match.
   it('offers an epic no weight and no milestone', () => {
     const records = [listedEpic(), redactedEpic()];
 
@@ -120,8 +119,7 @@ describe('filterOptions', () => {
     expect(filterOptions(records, 'milestone')).toStrictEqual([]);
   });
 
-  // The panel hands one family over at a time, so nothing asks this today. Handed both, the two
-  // lists come from the issues among them, which is the population `matchingFilter` then keeps.
+  // The panel hands one family over at a time, so nothing asks this today.
   it('reads the weights and milestones of the issues among a mixed population', () => {
     const records = [listedIssue({ weight: 3, milestone: '17.0' }), listedEpic()];
 
@@ -203,15 +201,13 @@ describe('itemTotals', () => {
     expect(totals.totalWeight).toBe(7);
   });
 
-  // An epic carries no weight at all, so the figure the epics tab withholds is a zero either way.
   it('sums no weight over epics, which carry none', () => {
     expect(itemTotals([listedEpic(), redactedEpic()]).totalWeight).toBe(0);
   });
 });
 
 describe('topLabels', () => {
-  // A private record carries no label to tally: labels are content, so the projection keeps them
-  // off that bucket entirely. Its other figures are still counted, which is why the two mix here.
+  // Labels are content, so the projection keeps them off the private bucket entirely.
   it('tallies the labels of the public records over a population holding both', () => {
     const tally = topLabels([
       listedIssue({ labels: ['bug', 'frontend'] }),

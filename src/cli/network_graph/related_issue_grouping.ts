@@ -28,12 +28,6 @@ export const groupRelatedIssuesByProject = (
 
 export const issueNodeGid = (issue: Pick<GitLabRelatedIssue, 'id'>): string => `gid://gitlab/Issue/${issue.id}`;
 
-/**
- * Three clauses, each dropping something the graph must not draw: a link type other than
- * `relates_to`, because the edge is rendered undirected; a target that is not an issue, since
- * epics and tasks share the issue id space and would key a node that means something else; and a
- * target the graph does not already hold, so no edge dangles and no new object is disclosed.
- */
 export const linkedIssueIdsFromLinks = (
   links: LinkedIssue[],
   selfIssueGid: string,
@@ -42,10 +36,12 @@ export const linkedIssueIdsFromLinks = (
   const linkedIssueIds = new Set<string>();
 
   for (const link of links) {
+    // The edge is rendered undirected, and epics and tasks share the issue id space.
     if (link.link_type !== 'relates_to' || link.issue_type !== 'issue') {
       continue;
     }
     const issueGid = issueNodeGid(link);
+    // A target the graph does not hold would dangle, and disclose an object nothing else published.
     if (issueGid !== selfIssueGid && isIssueInGraph(issueGid)) {
       linkedIssueIds.add(issueGid);
     }

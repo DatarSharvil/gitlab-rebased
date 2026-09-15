@@ -3,7 +3,6 @@ import { apiRequests } from '../reference/run';
 import { COST_CLASSES } from './fetching';
 import type { FieldRow, FileRows, InterfaceMap } from './map';
 
-/** The command that writes the map, named in the map so a reader who wants it fresh knows what to run. */
 export const GENERATED_BY = 'pnpm map:generate';
 
 const table = (headings: string[], rows: string[][]): string[] => [
@@ -15,7 +14,7 @@ const table = (headings: string[], rows: string[][]): string[] => [
 
 const code = (name: string): string => `\`${name}\``;
 
-/** A list of names, or an em dash where there are none: an empty cell reads as a cell nobody filled in. */
+// An em dash rather than nothing: an empty cell reads as a cell nobody filled in.
 const names = (values: readonly string[]): string =>
   values.length === 0 ? '—' : values.map((value) => (value.includes(' ') ? value : code(value))).join(', ');
 
@@ -47,13 +46,6 @@ const fileSection = ({ file, requests, rows }: FileRows): string[] => {
   ];
 };
 
-/**
- * The map as a document.
- *
- * Two readings of the same rows. Down the page it answers what is gathered and what for; grouped by
- * island at the bottom it is a cost per chart, which is what turns "is this one worth the wait"
- * into a number rather than an argument.
- */
 export const render = (map: InterfaceMap): string =>
   [
     '# Data interface map',

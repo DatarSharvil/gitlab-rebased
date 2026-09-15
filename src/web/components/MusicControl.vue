@@ -15,11 +15,9 @@ const toggleMusic = async () => {
   }
 };
 
-// Sync state on mount
 onMounted(async () => {
   isPlaying.value = audioManager.isPlaying;
 
-  // Check if music should auto-start based on preference
   const pref = audioManager.loadPreference();
   if (pref === true && !audioManager.isPlaying) {
     await audioManager.start();
@@ -27,7 +25,6 @@ onMounted(async () => {
   }
 });
 
-// Keep local state in sync (for when navigating between pages)
 const syncInterval = ref<ReturnType<typeof setInterval> | null>(null);
 onMounted(() => {
   syncInterval.value = setInterval(() => {

@@ -12,12 +12,10 @@ const animatedCurrent = ref(0);
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// The day the reader opened the page, which is what makes the current streak current. A report of
-// a year gone by is read long after it closed, and the module clamps to the year's end.
+// `new Date()` is what makes the current streak current; the module clamps a year already gone to its end.
 const figures = computed(() => streakFigures(props, props.gitlabYear, new Date()));
 
-// UTC, like the day keys the figures are folded from: a local rendering of one moves a day west
-// of UTC, so the range under the streak would name a day the streak does not cover.
+// UTC, like the day keys the figures are folded from: a local rendering moves a day west and names the wrong one.
 const formatDate = (day: string) =>
   day
     ? new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -32,7 +30,6 @@ onMounted(() => {
     );
   }
 
-  // Animate numbers
   gsap.to(animatedStreak, {
     value: figures.value.longest.days,
     duration: 2,
@@ -60,7 +57,6 @@ onMounted(() => {
     <p class="text-sm text-neutral-500 dark:text-neutral-400 mb-6">Your longest consecutive contribution days</p>
 
     <div class="flex flex-col items-center justify-center py-4">
-      <!-- Fire animation for streak -->
       <div class="relative mb-4">
         <div class="text-6xl animate-bounce-slow">🔥</div>
         <div class="absolute -top-2 -right-2 text-2xl animate-pulse">✨</div>
@@ -77,9 +73,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Additional Stats -->
     <div class="mt-6 space-y-3">
-      <!-- Current Streak -->
       <div
         class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/30 dark:to-orange-900/30 border border-amber-200 dark:border-amber-800"
       >
@@ -101,7 +95,6 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Busiest Day -->
       <div
         class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/30 dark:to-red-900/30 border border-orange-200 dark:border-orange-800"
       >
@@ -122,7 +115,6 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Most Productive Month -->
       <div
         class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-800"
       >
@@ -143,7 +135,6 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Consistency -->
       <div
         class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/30 border border-emerald-200 dark:border-emerald-800"
       >

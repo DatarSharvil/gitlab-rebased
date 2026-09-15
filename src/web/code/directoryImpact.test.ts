@@ -24,8 +24,6 @@ describe('directoryImpact', () => {
     expect(directories.map((entry) => entry.directory)).toEqual(['b', 'c', 'a']);
   });
 
-  // A file at the root belongs to no directory the treemap could draw a tile for, so the note
-  // under the chart reports it instead — and the same walk has to produce both.
   it('counts the files at the repository root apart, and draws no tile for them', () => {
     const { directories, root } = directoryImpact([merged(['README.md', 3, 1], ['src/a.ts', 1, 1])]);
 

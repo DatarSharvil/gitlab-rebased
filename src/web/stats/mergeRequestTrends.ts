@@ -1,13 +1,9 @@
 import { byMilestoneName } from '../figures/milestones';
 
-/** The merge request trend chart's series. */
-
-/** Whether a series counts merge requests or the lines they changed. */
 export type TrendMetric = 'count' | 'lines';
-/** Which of a merge request's two dates it is plotted against. */
 export type TrendSort = 'merged' | 'created';
 
-/** What a point on either series is weighed by. A private record carries all of it. */
+// A private record carries every field here: all of them are aggregates.
 export interface TrendMergeRequest {
   createdAt: string;
   mergedAt?: string | null;
@@ -18,7 +14,6 @@ export interface TrendMergeRequest {
 const weigh = (mergeRequest: TrendMergeRequest, metric: TrendMetric): number =>
   metric === 'count' ? 1 : mergeRequest.totalLinesAdded + mergeRequest.totalLinesDeleted;
 
-/** One entry per month of the year, in order, whether or not anything landed in it. */
 export const monthlyTotals = (mergeRequests: TrendMergeRequest[], metric: TrendMetric, sortBy: TrendSort): number[] => {
   const months = new Array(12).fill(0);
 
@@ -33,11 +28,7 @@ export const monthlyTotals = (mergeRequests: TrendMergeRequest[], metric: TrendM
   return months;
 };
 
-/**
- * One entry per milestone that has anything in it, numbered milestones in numeric order and the
- * rest alphabetically. A private record's milestone is one redacted placeholder, so it names no
- * milestone this chart has an axis entry for and only the itemised bucket reaches here.
- */
+// A private record's milestone is one redacted placeholder, so it has no axis entry here.
 export const milestoneTotals = (
   mergeRequests: (TrendMergeRequest & { milestone?: string | null })[],
   metric: TrendMetric,
@@ -57,7 +48,6 @@ export const milestoneTotals = (
   return [...milestones.entries()].sort(([a], [b]) => byMilestoneName(a, b));
 };
 
-/** The merge request the prose under the chart calls the reader's largest, or none if there are none. */
 export const largestMergeRequest = <MergeRequest extends { totalLinesAdded: number; totalLinesDeleted: number }>(
   mergeRequests: MergeRequest[],
 ): MergeRequest | null =>

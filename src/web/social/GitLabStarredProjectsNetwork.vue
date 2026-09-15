@@ -73,9 +73,7 @@ const usersWithCommonStars = computed(() => {
     .map((user) => {
       const commonProjects = user.starredProjects.filter((p) => currentUserProjects.has(p.fullPath));
 
-      // No total beside the overlap. The list one would count has already had every star the run
-      // cannot publish dropped out of it, and the query that fetched it takes a page rather than
-      // the whole connection — so its length is neither what they starred nor what the run saw.
+      // No total beside the overlap: the list is both redacted and page-limited, so its length means nothing.
       return {
         username: user.username,
         avatarUrl: user.avatarUrl,
@@ -144,8 +142,7 @@ const chartOption = computed<EChartsOption>(() => ({
       ${starred === 1 ? '⭐ Starred' : 'Not starred'}`;
     },
   },
-  // echarts throws "Heatmap must use with visualMap" without this, and it owns the cell fill, so
-  // a cell may only set its own border.
+  // echarts throws "Heatmap must use with visualMap" without this, and it owns the cell fill.
   visualMap: {
     type: 'piecewise',
     orient: 'horizontal',
@@ -196,7 +193,6 @@ const truncate = (text: string, maxLength: number) => {
   <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
     <div class="space-y-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-neutral-100">Starred Projects</h2>
-      <!-- Heatmap Chart -->
       <div
         class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto"
       >
@@ -211,7 +207,6 @@ const truncate = (text: string, maxLength: number) => {
           </span>
         </div>
 
-        <!-- Top Users with Common Stars -->
         <div class="mt-4 flex flex-wrap gap-2">
           <div
             v-for="user in usersWithCommonStars.slice(0, 8)"
@@ -233,7 +228,6 @@ const truncate = (text: string, maxLength: number) => {
         </div>
       </div>
 
-      <!-- Detailed List -->
       <div class="space-y-4">
         <details class="group">
           <summary
@@ -305,7 +299,6 @@ const truncate = (text: string, maxLength: number) => {
       </div>
     </div>
 
-    <!-- User Profile Tooltip -->
     <UserProfileTooltip
       v-if="tooltipState.userData"
       :show="tooltipState.show"

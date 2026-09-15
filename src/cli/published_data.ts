@@ -9,11 +9,7 @@ import { gitLabNetworkSchema } from './network_graph/network_graph_etl';
 import { userDetailsOutputSchema } from './user_info/user_details_etl';
 import { userInfoSchema } from './user_info/user_etl';
 
-/**
- * The files the site imports from the output directory, and the schema each must satisfy.
- * The CLI parses against these on the way out and the build parses against these on the way
- * in, so the two ends of the pipe cannot drift apart into separate lists.
- */
+/** The CLI parses on the way out and the build on the way in, so the two ends cannot drift into separate lists. */
 export const PUBLISHED_SCHEMAS = {
   run_capabilities: runCapabilitiesSchema,
   user_info: userInfoSchema,
@@ -39,10 +35,7 @@ export interface PublishedDataFailure {
   problems: string[];
 }
 
-/**
- * Every file or none: a caller reading a set where some files parsed and some did not would be
- * reading data the gate is about to fail the build over.
- */
+/** Every file or none: a partial set is data the gate is about to fail the build over. */
 export type PublishedDataParse =
   { success: true; data: PublishedData } | { success: false; failures: PublishedDataFailure[] };
 
@@ -53,10 +46,7 @@ interface PublishedFileValue {
 
 const REPORTED_PROBLEMS = 5;
 
-/**
- * The type, never the value. An issue with no path is the whole file failing to be an object,
- * where there is no field to name and the type is the entire diagnosis.
- */
+/** The type, never the value: the value is the data we decided not to publish. */
 const jsonType = (value: unknown): string => {
   if (value === null) {
     return 'null';
@@ -64,23 +54,17 @@ const jsonType = (value: unknown): string => {
   return Array.isArray(value) ? 'array' : typeof value;
 };
 
-// An array index is a count of records, not a field name, so a file whose every record carries
-// the same bad field reports one path rather than one per record.
+// An array index is a count of records, not a field name, so one bad field reports one path.
 const fieldPath = (segments: PropertyKey[]): string =>
   segments.map((segment) => (typeof segment === 'number' ? '[]' : String(segment))).join('.');
 
-/**
- * Field paths only, never the wording zod chose and never a value from the file. This message
- * reaches a public CI job log, and the data that fails this parse is the data we decided not
- * to publish.
- */
+/** Field paths only, never zod's wording and never a value: this message reaches a public CI job log. */
 const problemPaths = (error: z.ZodError, data: unknown): string[] => {
   const paths = error.issues.flatMap((issue) => {
     if (issue.code === 'unrecognized_keys') {
       return issue.keys.map((key) => fieldPath([...issue.path, key]));
     }
-    // An empty path is the whole file failing to be an object. That reading holds only while no
-    // schema here carries a root-level check of its own, which a test pins.
+    // An empty path is the whole file failing to be an object, which holds only while no schema checks a root.
     return [fieldPath(issue.path) || `not an object, but ${jsonType(data)}`];
   });
   return [...new Set(paths)];
@@ -117,11 +101,7 @@ const checkFile = async (
   return { file, problems };
 };
 
-/**
- * Parses every file the site is about to inline into a page. The CLI validates what it writes,
- * but nothing has ever validated what the build reads, so output from an older CLI, a partial
- * run or an edited file reached published HTML unchecked. Returns what it parsed.
- */
+/** The build validates what it reads: an older CLI's output or an edited file would reach published HTML. */
 export const checkPublishedData = async (outputPath: string): Promise<PublishedDataParse> => {
   const checked = await Promise.all(PUBLISHED_FILES.map((file) => checkFile(outputPath, file)));
 
@@ -135,8 +115,7 @@ export const checkPublishedData = async (outputPath: string): Promise<PublishedD
   if (failures.length > 0) {
     return { success: false, failures };
   }
-  // Each value is what the schema for its own file returned, which is the pairing PublishedData
-  // states. Object.fromEntries loses that pairing, and this cast is where it is put back.
+  // `Object.fromEntries` loses the file-to-schema pairing `PublishedData` states; the cast puts it back.
   return { success: true, data: Object.fromEntries(parsed) as PublishedData };
 };
 
@@ -147,18 +126,10 @@ export const describePublishedDataFailures = (failures: PublishedDataFailure[]):
     `Re-run the CLI on this revision to regenerate ${PUBLISHED_DATA_DIR}/.`,
   ].join('\n');
 
-/**
- * The one directory the site reads, so a page cannot be pointed at another. Its own directory
- * under the gitignored `tmp/`, which other tools write to as well: a rule about what may be
- * published has to be able to tell these files from theirs.
- */
+/** Its own directory under `tmp/`: a rule about what may be published must tell these files from other tools'. */
 export const PUBLISHED_DATA_DIR = 'tmp/published';
 
-/**
- * The published data every page renders from, typed by the schemas that parsed it. A page cannot
- * report a failure — its frontmatter runs inside the build the gate exists to stop — so this
- * throws the gate's diagnostic rather than handing back a half-checked set.
- */
+/** Throws rather than hand back a half-checked set: a page's frontmatter runs inside the build the gate stops. */
 export const readPublishedData = async (outputPath: string = PUBLISHED_DATA_DIR): Promise<PublishedData> => {
   const parse = await checkPublishedData(outputPath);
   if (!parse.success) {
@@ -170,8 +141,7 @@ export const readPublishedData = async (outputPath: string = PUBLISHED_DATA_DIR)
 export const publishedDataGate = (outputPath: string = PUBLISHED_DATA_DIR) => ({
   name: 'published-data',
   hooks: {
-    // Ahead of the first page, so unparseable data is one message naming every bad file rather
-    // than whichever page happened to render first.
+    // Ahead of the first page, so bad data is one message naming every file, not whichever rendered first.
     'astro:build:start': async (): Promise<void> => {
       await readPublishedData(outputPath);
     },

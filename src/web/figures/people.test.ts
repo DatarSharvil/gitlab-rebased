@@ -6,8 +6,7 @@ describe('isPerson', () => {
     expect(isPerson('ada')).toBe(true);
   });
 
-  // The four rules this replaced, each of which was the whole answer somewhere. Keeping the widest
-  // is what stops two figures on one site counting different populations.
+  // One rule for every figure, so two on one page cannot count different populations.
   it.each([
     ['the per-project bot one island matched by pattern', 'project_7_bot'],
     ['a later bot of the same project, which the pattern also matches', 'project_7_bot2'],

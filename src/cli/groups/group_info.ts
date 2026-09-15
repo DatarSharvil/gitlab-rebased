@@ -48,16 +48,11 @@ export class GroupInfo {
     return this.#parentId;
   }
 
-  /**
-   * Whether the group restricts access to a set of IP ranges.
-   */
   get ipRestricted(): boolean {
     return this.#ipRestricted;
   }
 
-  /**
-   * Prevent sharing a project with another group within this group.
-   */
+  /** Prevents sharing a project in this group with another group. */
   get shareWithGroupLock(): boolean {
     return this.#shareWithGroupLock;
   }
@@ -122,9 +117,8 @@ export const isGroupGid = (id: string): boolean => {
 };
 
 /**
- * Only the fields the visibility classification reads. `GET /groups/:id` returns upwards of
- * fifty, and this schema gates publishability: every field named here that the classification
- * does not read is another way for an unrelated API change to redact a whole group's records.
+ * Only what the classification reads, of the fifty-odd `GET /groups/:id` returns.
+ * A field named here that it does not read is another way an API change redacts a whole group's records.
  */
 export const groupDetailsSchema = z.object({
   id: z.number(),
@@ -132,9 +126,8 @@ export const groupDetailsSchema = z.object({
   visibility: z.enum(['private', 'internal', 'public']),
   parent_id: z.number().nullable(),
   share_with_group_lock: z.boolean().nullable(),
-  // Absent unless the instance licenses `group_ip_restriction` (Premium), null unless ranges are
-  // set, and a comma-joined string when they are. Never an array, and absence is not a
-  // restriction — an instance without the feature has nothing to restrict access with.
+  // Absent without the Premium feature, null unless ranges are set, a comma-joined string when they are.
+  // Absence is not a restriction: an instance without the feature has nothing to restrict access with.
   ip_restriction_ranges: z.string().nullish(),
 });
 

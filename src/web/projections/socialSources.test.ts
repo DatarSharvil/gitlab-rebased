@@ -14,7 +14,6 @@ import { mrCollaboratorSources, reviewCollaborationSources, socialNetworkSources
 
 const reader = corpus.user_info.username;
 
-/** What the page handed over before it projected: the public bucket of each family, whole. */
 const whole: InteractionSources = {
   publicAuthoredMergeRequests: itemised(corpus.authored_merge_requests),
   publicReviewedMergeRequests: itemised(corpus.reviewed_merge_requests),
@@ -22,8 +21,6 @@ const whole: InteractionSources = {
   publicEpicRecords: itemised(corpus.epics),
 };
 
-// Each reading below claims to reach no private record. On a corpus with no private record to
-// reach, that claim costs nothing and holds anyway.
 it('has a private record in every family the social page reads, so reaching none of them is a claim worth making', () => {
   expect(corpus.assigned_merge_requests.privateMergeRequests.length).toBeGreaterThan(0);
   expect(corpus.authored_merge_requests.privateMergeRequests.length).toBeGreaterThan(0);
@@ -62,8 +59,7 @@ describe('socialNetworkSources', () => {
     expect(sources.publicIssueRecords.length).toBeLessThan(population(corpus.issues).length);
   });
 
-  // One claim per figure the projection is read for. No suite mounts the island, so a narrowing
-  // that dropped a field one ranking reads would leave the other two intact and nothing to notice.
+  // No suite mounts the island, so a field dropped from one ranking leaves the other two intact.
   it.each(['comments', 'reviews_received', 'reviews_given'] as const)(
     'leaves the %s ranking unchanged, so the chart reads the same',
     (activity) => {
@@ -83,8 +79,7 @@ describe('socialNetworkSources', () => {
   });
 });
 
-// Both islands read a commit author themselves; the rest is what the `MergeRequestList` they nest
-// renders.
+// Both islands read a commit author themselves; the rest is what the nested `MergeRequestList` renders.
 const COLLABORATOR_FIELDS = [
   'authorUsername',
   'commitCounts',
@@ -116,8 +111,7 @@ describe('mrCollaboratorSources', () => {
 
   it('leaves the ranking, and the count the sentence above it quotes, unchanged on all three families', () => {
     const sources = mrCollaboratorSources(corpus);
-    // By name, commits and how many merge requests credit them: the records themselves differ,
-    // because narrowing them is what this is a test of.
+    // The records themselves differ — narrowing them is what this tests — so compare by name.
     const ranking = (mergeRequests: CommittedMergeRequest[], role: MergeRequestRole) =>
       commitCollaborators(mergeRequests, reader, role).map(({ username, commitCount, mergeRequests: credited }) => [
         username,

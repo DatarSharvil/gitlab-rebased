@@ -59,8 +59,7 @@ describe('computeGraphData linked issue edges', () => {
     expect(issueLinks([publicIssue('2', ['9']), publicIssue('9', ['2'])])).toEqual(['issue-2 issue-9']);
   });
 
-  // A private issue publishes no linkedIssueIds, so this pair exists on the public side only.
-  // Ordering the two ids and drawing the greater one would drop it.
+  // A private issue publishes no linkedIssueIds, so ordering the ids and drawing the greater one would drop this.
   it('draws a link to a private issue whose id sorts below the public one', () => {
     expect(issueLinks([publicIssue('9', ['2']), privateIssue('2')])).toEqual(['issue-2 issue-9']);
   });
@@ -69,7 +68,6 @@ describe('computeGraphData linked issue edges', () => {
     expect(issueLinks([publicIssue('2', ['9']), privateIssue('9')])).toEqual(['issue-2 issue-9']);
   });
 
-  // The id comparison this replaced refused a self-link as a side effect of the ordering.
   // computeGraphData is also called straight from stories and tests, which the ETL does not filter.
   it('draws no self-loop when an issue links to itself', () => {
     expect(issueLinks([publicIssue('1', ['1'])])).toEqual([]);
@@ -98,8 +96,7 @@ const edgeKinds = ({ edges }: GraphData) =>
   [...new Set(Object.values(edges).map((edge) => `${edge.source.split('-')[0]}->${edge.target.split('-')[0]}`))].sort();
 
 describe('computeGraphData edge endpoints', () => {
-  // v-network-graph discards an edge naming an absent node, so a dangling one is invisible on the
-  // page; graph.ts walks the same edges with no such filter and reads a depth off the phantom.
+  // v-network-graph discards an edge naming an absent node; graph.ts walks it anyway and reads a depth off it.
   it('names no node absent from the graph', () => {
     const graph = computeGraphData({
       epics: [publicEpic('1'), publicEpic('2', '1')],

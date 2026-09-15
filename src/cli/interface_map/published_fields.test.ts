@@ -5,7 +5,6 @@ import { type PublishedRecords, publishedRecords } from './published_fields';
 
 const forFile = (file: string) => publishedRecords().filter((records) => records.file === file);
 
-/** What the map calls a set of records: the collection, and which bucket of it where there are two. */
 const label = ({ collection, bucket }: PublishedRecords): string => (bucket ? `${collection} (${bucket})` : collection);
 
 const fieldsOf = (file: string, bucket: string): readonly string[] =>
@@ -33,8 +32,7 @@ describe('the published fields', () => {
       'mergeRequests (public)',
       'mergeRequests (private)',
     ]);
-    // The arms are told apart by the flag rather than by their order, which differs between the
-    // graph's three families: the epic union declares the private arm first and the other two last.
+    // Told apart by the flag, not order: the epic union declares the private arm first and the other two last.
     expect(fieldsOf('network_graph', 'issues (public)')).toContain('linkedIssueIds');
     expect(fieldsOf('network_graph', 'issues (private)')).not.toContain('linkedIssueIds');
   });
@@ -61,9 +59,7 @@ describe('the published fields', () => {
     expect(fieldsOf('network_graph', 'epics (public)')).toContain('parentId');
   });
 
-  // The walk above reads zod's own view of a schema, which no published schema states in a type.
-  // These are the four shapes the published schemas are built out of, so a fifth one arriving
-  // fails here rather than dropping its fields out of the map.
+  // The four shapes the published schemas are built out of, so a fifth fails here rather than dropping its fields.
   it.each([
     ['a family in two named buckets', { publicThings: z.array(z.object({ a: z.string() })) }, ['things (public)']],
     ['a collection in one', { things: z.array(z.object({ a: z.string() })) }, ['things']],
@@ -84,9 +80,7 @@ describe('the published fields', () => {
     expect(publishedRecords({ file: z.object(shape) }).map(label)).toEqual(expected);
   });
 
-  // And a fifth shape must not read as a file with nothing published in it. The map is only worth
-  // what it is exhaustive about, so a schema this cannot read stops the generator rather than
-  // quietly leaving its fields out — which a regenerate-and-commit would then make look intended.
+  // A fifth shape stops the generator rather than quietly leaving its fields out of the map.
   it.each([
     ['a file that is not an object', z.array(z.object({ a: z.string() }))],
     ['records this reads no fields off', z.object({ things: z.array(z.string()) })],

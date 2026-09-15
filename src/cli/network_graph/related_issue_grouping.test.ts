@@ -75,8 +75,7 @@ describe('linkedIssueIdsFromLinks', () => {
     expect(linkedIssueIdsFromLinks([link(2)], 'gid://gitlab/Issue/1', inGraph([]))).toEqual([]);
   });
 
-  // Epics and tasks are rows in the same table as issues, so their ids key an Issue gid that
-  // means something else entirely.
+  // Epics and tasks share the issue table, so their ids key an Issue gid that means something else.
   it('drops a linked item that is not an issue', () => {
     for (const issueType of ['epic', 'task', 'objective', 'incident']) {
       expect(
@@ -107,9 +106,7 @@ describe('linkedIssueIdsFromLinks', () => {
   });
 
   // Captured verbatim from gitlab.com on 31 Aug 2026: GET /projects/gitlab-org%2Fgitlab/issues/487062/links.
-  // The hand-built cases above invent the vocabulary; this one does not, so it pins the spelling
-  // of `relates_to` and of the `issue` type to something the API actually returned — and it is the
-  // same subject, and the same three kept ids, as the GraphQL response this route replaced.
+  // The cases above invent the vocabulary; this one pins `relates_to` and `issue` to what the API returned.
   it('keeps exactly the related issues out of a real API response', () => {
     const captured = [
       { id: 174654540, iid: 766, issue_type: 'issue', link_type: 'relates_to' },
@@ -142,8 +139,7 @@ describe('linkedIssuesResponseSchema', () => {
     expect(linkedIssuesResponseSchema.parse([link])).toEqual([link]);
   });
 
-  // GitLab returns the whole issue entity here and adds to it every release, so rejecting an
-  // undeclared field would fail a run over something nothing reads.
+  // GitLab adds to this entity every release, so rejecting an undeclared field would fail a run over nothing.
   it('keeps a response carrying fields it does not declare', () => {
     expect(linkedIssuesResponseSchema.parse([{ ...link, title: 'anything', weight: 3 }])).toEqual([link]);
   });
@@ -152,8 +148,7 @@ describe('linkedIssuesResponseSchema', () => {
     expect(linkedIssuesResponseSchema.parse([])).toEqual([]);
   });
 
-  // Each of the three is read unguarded, so an absence would be `undefined` compared against a
-  // string and drop the link silently rather than saying anything.
+  // Each of the three is read unguarded, so an absence would drop the link silently.
   it.each(['id', 'issue_type', 'link_type'])('refuses a response missing %s', (field) => {
     const { [field]: _dropped, ...withoutField } = link as Record<string, unknown>;
     expect(() => linkedIssuesResponseSchema.parse([withoutField])).toThrow();
@@ -165,9 +160,8 @@ describe('linkedIssuesResponseSchema', () => {
 });
 
 /**
- * The two routes have to agree, and the double cannot prove it: it builds the connection's answer
- * out of the REST one, so a test driven through it round-trips this adapter rather than checking
- * it. The nodes below are what gitlab.com answered on 2026-09-14, copied rather than constructed.
+ * The double builds the connection's answer out of the REST one, so a test through it round-trips this adapter.
+ * The nodes below are what gitlab.com answered on 2026-09-14, copied rather than constructed.
  */
 describe('linkFromWorkItem', () => {
   const node = (linkType: string, id: number, typeName: string): LinkedWorkItemNode => ({
@@ -183,8 +177,7 @@ describe('linkFromWorkItem', () => {
     });
   });
 
-  // The two spellings are not inverses of each other, and do not have to be: the filter keeps
-  // `issue` alone, and no other work item type lower cases into it.
+  // The filter keeps `issue` alone, and no other work item type lower cases into it.
   it.each(['Epic', 'Task', 'Incident', 'Objective', 'Key Result'])(
     'answers a %s with a type the filter drops',
     (name) => {

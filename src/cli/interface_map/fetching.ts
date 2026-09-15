@@ -1,13 +1,6 @@
 import type { PublishedFile } from '../published_data';
 
-/**
- * What a field costs to gather, in the only unit that survives a change of machine and of account:
- * what the run has to ask for to have it.
- *
- * Where a field arrives by more than one route — off a query for one record and off a file the run
- * already wrote for another — the class is the dearest of them, because that is the one a
- * contributor has to plan for.
- */
+// Requests, not seconds: the only unit that survives a change of machine and of account.
 export const COST_CLASSES = {
   free: 'Carried by a request the run makes anyway, or computed from one that was.',
   batched: 'A request per batch of records.',
@@ -19,9 +12,7 @@ export const COST_CLASSES = {
 
 export type CostClass = keyof typeof COST_CLASSES;
 
-/** One way a collection's fields are come by, and the fields that come by it. */
 export interface Source {
-  /** How it is fetched, in a phrase: the connection walked, the query issued, the call made. */
   readonly fetched: string;
   readonly cost: CostClass;
   readonly fields: readonly string[];
@@ -29,15 +20,11 @@ export interface Source {
 
 export interface Fetching {
   readonly sources: readonly Source[];
-  /**
-   * A field no page ever reads, against the processor that reads the published file back off disk
-   * for it. The gather is a pipeline through the output directory as well as a list of files, and
-   * these are the fields that exist for the later half of it.
-   */
+  /** Field to the later processor that reads the published file back off disk for it. */
   readonly readBack?: Readonly<Record<string, string>>;
 }
 
-/** The verdict is one field's value and several requests' cost, in the same shape four times over. */
+// One field's value for several requests' cost, in the same shape four times over.
 const verdict = (fields: string[], hosted: 'project' | 'group'): Source =>
   hosted === 'project'
     ? { fetched: 'The publishability verdict, off a project lookup and a group lookup', cost: 'once per project', fields } // prettier-ignore
@@ -47,10 +34,7 @@ const verdict = (fields: string[], hosted: 'project' | 'group'): Source =>
         fields,
       };
 
-/**
- * The three merge request files are one processor run three times over one schema, so they are
- * fetched identically and differ only in which connection on the user is walked.
- */
+// One processor run three times over one schema, so the three files differ only in the connection walked.
 const MERGE_REQUESTS: Fetching = {
   sources: [
     {
@@ -88,17 +72,9 @@ const MERGE_REQUESTS: Fetching = {
   },
 };
 
-/**
- * How every published field is come by, and what that costs.
- *
- * Declared rather than derived: no query says which field of a schema it fills, and a field folded
- * out of three others says less about its cost than a sentence does. `src/rules/interface_map.test.ts`
- * holds the declaration to the schemas in both directions, so it can be out of date about how a
- * field is fetched but never about which fields there are.
- *
- * Keyed by file and then by collection, because the graph publishes three collections in one file
- * and a field name means a different thing in each.
- */
+// Declared, not derived: no query says which field it fills, and `src/rules/interface_map.test.ts` holds
+// this to the schemas, so it can be stale about how a field is fetched but never about which fields exist.
+// Keyed by file then collection: network_graph publishes three collections, and a field name differs in each.
 const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
   run_capabilities: {
     run_capabilities: {
@@ -266,15 +242,13 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
   },
 };
 
-/** How a collection is fetched, or nothing where the declaration has never heard of it. */
 export const fetchingOf = (file: PublishedFile, collection: string): Fetching | undefined =>
   FETCHING[file]?.[collection];
 
-/** What fetches one field, or nothing where the declaration is short of it. */
+// First match wins: a field that arrives by more than one route must list its dearest source first.
 export const sourceOf = (file: PublishedFile, collection: string, field: string): Source | undefined =>
   fetchingOf(file, collection)?.sources.find((source) => source.fields.includes(field));
 
-/** Every collection the declaration covers, and every field it claims each one has. */
 export const declared = (): { file: PublishedFile; collection: string; fields: string[] }[] =>
   Object.entries(FETCHING).flatMap(([file, collections]) =>
     Object.entries(collections).map(([collection, { sources, readBack }]) => ({

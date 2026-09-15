@@ -23,7 +23,6 @@ const hasActiveFilters = computed(() => {
 
 <template>
   <div class="fixed top-20 right-4 z-40 flex flex-col gap-4">
-    <!-- Legend Toggle Button (always visible) -->
     <button
       class="ml-auto bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
       :class="{ 'rotate-180': !isLegendVisible }"
@@ -45,7 +44,6 @@ const hasActiveFilters = computed(() => {
       </svg>
     </button>
 
-    <!-- Legend and Filters with transition -->
     <Transition
       enter-active-class="transition-all duration-300 ease-out"
       leave-active-class="transition-all duration-300 ease-in"
@@ -53,7 +51,6 @@ const hasActiveFilters = computed(() => {
       leave-to-class="translate-x-full opacity-0"
     >
       <div v-show="isLegendVisible" class="flex flex-col gap-4 w-[calc(100vw-2rem)] sm:w-auto max-w-sm">
-        <!-- Legend -->
         <div
           class="bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4 overflow-x-auto"
         >
@@ -61,7 +58,6 @@ const hasActiveFilters = computed(() => {
             <h3 class="text-sm font-semibold text-neutral-900 dark:text-white">Legend</h3>
           </div>
           <div class="space-y-2">
-            <!-- Epic -->
             <div v-if="capabilities.epics" class="flex items-center gap-2 min-w-max">
               <div class="flex items-center gap-2">
                 <div class="w-6 h-6 rounded-full bg-purple-500 dark:bg-purple-600 flex items-center justify-center">
@@ -72,7 +68,6 @@ const hasActiveFilters = computed(() => {
               <span class="text-xs text-neutral-500 dark:text-neutral-400">(Created by you)</span>
             </div>
 
-            <!-- Issue -->
             <div class="flex items-center gap-2 min-w-max">
               <div class="flex items-center gap-2">
                 <div class="w-6 h-6 rounded-full bg-blue-500 dark:bg-blue-600 flex items-center justify-center">
@@ -83,7 +78,6 @@ const hasActiveFilters = computed(() => {
               <span class="text-xs text-neutral-500 dark:text-neutral-400">(Created by you)</span>
             </div>
 
-            <!-- Merge Request -->
             <div class="flex items-center gap-2 min-w-max">
               <div class="flex items-center gap-2">
                 <div class="w-6 h-6 rounded-full bg-green-500 dark:bg-green-600 flex items-center justify-center">
@@ -93,7 +87,6 @@ const hasActiveFilters = computed(() => {
               </div>
             </div>
 
-            <!-- Related -->
             <div class="flex items-center gap-2 min-w-max">
               <div class="flex items-center gap-2">
                 <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 flex items-center justify-center">
@@ -114,14 +107,12 @@ const hasActiveFilters = computed(() => {
           </div>
         </div>
 
-        <!-- Active Filters -->
         <div
           v-if="hasActiveFilters"
           class="bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4"
         >
           <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">Active Filters</h3>
           <div class="space-y-2">
-            <!-- MR Types -->
             <div v-if="selectedMrTypes.length > 0" class="space-y-1">
               <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400">MR Types</span>
               <div class="flex flex-wrap gap-2">
@@ -135,7 +126,6 @@ const hasActiveFilters = computed(() => {
               </div>
             </div>
 
-            <!-- User Created Content -->
             <div v-if="showUserCreatedEpics || showUserCreatedIssues" class="space-y-1">
               <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400">User Created Content</span>
               <div class="flex flex-wrap gap-2">

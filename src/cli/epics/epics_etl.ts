@@ -32,10 +32,8 @@ const epicItemisedStatisticsSchema = z.object({
   ),
 });
 
-// The redacted schema declares every key it carries and shares no block with the public one. That
-// is not enough to keep a key added above off a private epic: the push site below spreads a
-// shared object, and `satisfies` runs no excess-property check through a spread. The test that
-// parses the redacted output is what catches it.
+// `satisfies` runs no excess-property check through a spread, so the redacted-output test is what
+// catches a key added here reaching a private epic.
 export const publicEpicSchema = z
   .object({
     epicTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
@@ -47,9 +45,7 @@ export const publicEpicSchema = z
     state: z.string(),
     ...epicAggregateStatisticsSchema.shape,
     ...epicItemisedStatisticsSchema.shape,
-    // Nothing renders these three. They are read back off disk: `network_graph_etl` needs
-    // `confidential` to decide whether a graph node is private and `ancestors` to draw the parent
-    // edge; `user_details_etl` needs `participantUsernames` to seed the collaborator profile fetch.
+    // Not rendered: `network_graph_etl` and `user_details_etl` read them off disk, one to decide a node's privacy.
     confidential: z.literal(false),
     ancestors: z.array(
       z
@@ -115,10 +111,9 @@ export type EpicWithType = Epic & {
   epicType: 'Authored' | 'Assigned';
 };
 
-/** One epic with the types it was reached by merged, which is what reaches the buckets. */
 type UniqueEpic = Epic & { epicTypes: ('Authored' | 'Assigned')[] };
 
-/** What both buckets carry. The aggregate is a parameter so each bucket counts the notes once. */
+/** The aggregate is a parameter so each bucket counts the notes once. */
 const sharedFields = (epic: UniqueEpic, aggregate: z.infer<typeof epicAggregateStatisticsSchema>) => ({
   epicTypes: epic.epicTypes,
   id: epic.id,
@@ -172,12 +167,7 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
 
   #allAuthoredEpics: Map<string, EpicWithType> = new Map();
   #allAssignedEpics: Map<string, EpicWithType> = new Map();
-  /**
-   * One epic's details and comments, fetched once however many of the two walks reached it.
-   *
-   * Keyed by the group and the iid, which is the pair both requests are addressed by and the one
-   * the two walks agree on: the work item connection calls a shared epic by its work item id.
-   */
+  /** Keyed by group and iid: the work item connection calls a shared epic by its work item id, so ids disagree. */
   #epicDetails = oncePerKey<Epic | undefined>();
 
   protected async extract(incomingData: unknown): Promise<EpicWithType[]> {

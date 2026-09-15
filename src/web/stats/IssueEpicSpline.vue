@@ -42,9 +42,7 @@ use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent
 
 const isDark = useDarkMode();
 
-/** What every series is weighed by, on either family and either bucket. */
 type Counted = { createdAt: string; commentCount: number };
-/** What the nested `IssueList` renders, and the prose links the hottest item by. */
 type Listed = { title: string; webUrl: string };
 
 type PublicIssue = Counted &
@@ -77,9 +75,7 @@ const unavailable = computed<keyof RunCapabilities | null>(() => {
   return null;
 });
 
-// The authored half of the run still arrives, so the chart is drawn without the series rather
-// than replaced by a notice. Plotting the series anyway would draw a flat zero, which reads as
-// "you were assigned none" rather than "this run could not ask".
+// A flat zero would read as "you were assigned none" rather than "this run could not ask".
 const assignedSeriesMissing = computed(() => itemType.value === 'epics' && !props.capabilities.assignedEpics);
 
 const withoutMissingAssigned = <T extends { name: string }>(series: T[]): T[] =>
@@ -97,13 +93,9 @@ const hasPrivateItems = computed(() => {
   return props.epics.privateEpics.length > 0;
 });
 
-/**
- * The records behind one series: the family the reader is on, the buckets the control includes,
- * and the role that series is for. `family` is a union of the two, and inference cannot see
- * through one into a bucket pair, so the record types are named here rather than deduced.
- */
 const itemsFor = (assignment: Assignment): Item[] => {
   const family = itemType.value === 'issues' ? props.issues : props.epics;
+  // Inference cannot see through the union of the two families into a bucket pair, so these are named.
   const source: Item[] = includePrivate.value
     ? population<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family)
     : itemised<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family);
@@ -122,9 +114,7 @@ const milestoneData = computed(() => bySeries((items) => milestoneItemTotals(ite
 
 const weightData = computed(() => bySeries((items) => weightItemTotals(items, metricMode.value)));
 
-// Narrowing both halves by the one predicate keeps them a pair, so the count in the heading is
-// the population of the two lists under it and not the length of the rows it can show. Epics
-// carry no milestone, so the epics tab has nothing to list.
+// Both halves narrowed alike, so a heading's count is the population; epics carry no milestone to list.
 const itemsWithoutMilestone = computed(() => {
   const withoutMilestone = (assignment: Assignment) => {
     const keep = (item: PublicIssue | PrivateIssue) => !item.milestone && item.issueTypes.includes(assignment);
@@ -143,8 +133,7 @@ const itemsWithoutMilestone = computed(() => {
 
 const foreColor = computed(() => foreground('chrome', isDark.value));
 
-// Keyed by name, not position: the assigned series is dropped when the run could not collect it,
-// and a colour taken by index would then hand its blue to the authored one.
+// Keyed by name, not index: the assigned series can be dropped, handing its blue to the authored one.
 const seriesColours: Record<string, string> = { Assigned: '#3B82F6', Authored: '#10B981' };
 
 const areaSeries = (series: { name: string; data: number[] }[]) =>
@@ -295,7 +284,6 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
         {{ itemType === 'issues' ? 'Issue' : 'Epic' }} Trends
       </h2>
       <div class="flex flex-wrap gap-4">
-        <!-- Item Type Toggle -->
         <div class="flex gap-2">
           <button
             :class="[
@@ -321,7 +309,6 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
           </button>
         </div>
 
-        <!-- View Mode Toggle -->
         <div class="flex gap-2">
           <button
             :class="[
@@ -358,7 +345,6 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
           </button>
         </div>
 
-        <!-- Metric Mode Toggle -->
         <div class="flex gap-2">
           <button
             :class="[
@@ -384,7 +370,6 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
           </button>
         </div>
 
-        <!-- Data Labels Toggle -->
         <div class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
@@ -397,7 +382,6 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
           </label>
         </div>
 
-        <!-- Privacy Toggle -->
         <div v-if="hasPrivateItems" class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="includePrivate" type="checkbox" class="sr-only peer" />

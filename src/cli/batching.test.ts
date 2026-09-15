@@ -10,7 +10,6 @@ describe('inBatches', () => {
     expect(inBatches([1, 2], 10)).toEqual([[1, 2]]);
   });
 
-  // The shape a caller with nothing to ask about gets: no batches, and so no requests.
   it('makes no batch at all out of nothing', () => {
     expect(inBatches([], 10)).toEqual([]);
   });
@@ -32,8 +31,7 @@ describe('batchedByProject', () => {
     ]);
   });
 
-  // The bound the query answering has. A project holding more records than one request can carry
-  // is asked twice rather than answered one record short.
+  // A project over the bound is asked twice rather than answered one record short.
   it('cuts a project holding more records than a batch can carry', () => {
     const batched = batchedByProject(
       [inProject('group/one', '1'), inProject('group/one', '2'), inProject('group/one', '3')],

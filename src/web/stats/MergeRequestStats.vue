@@ -69,8 +69,7 @@ const mergeRequests = computed(() =>
   ),
 );
 
-// The options are offered over the whole population whatever the include-private control says, so
-// picking a month does not depend on the order the reader touched the two controls in.
+// Offered over the whole population whatever the toggle says, so the control order cannot change them.
 const options = computed(() => filterOptions(population(currentStats.value), filterType.value));
 
 // Kept out of `stats` so that the metric buttons, which only `stats` reads, do not re-sort the list.
@@ -93,7 +92,6 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
     <div class="flex flex-col gap-4">
       <UserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
       <div class="flex flex-col sm:flex-row flex-wrap gap-3 items-start sm:items-center">
-        <!-- MR Type Tabs -->
         <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1 w-full sm:w-auto overflow-x-auto">
           <button
             v-for="type in ['authored', 'assigned', 'reviewed']"
@@ -110,7 +108,6 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           </button>
         </div>
 
-        <!-- Filter Controls -->
         <div class="flex flex-wrap gap-2 w-full sm:w-auto">
           <select
             v-model="filterType"
@@ -130,7 +127,6 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           </select>
         </div>
 
-        <!-- Privacy Toggle -->
         <div v-if="hasPrivateMRs" class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
@@ -145,7 +141,6 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       </div>
     </div>
 
-    <!-- Stats Grid -->
     <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 my-6">
       <div
         class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
@@ -165,9 +160,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
             Time to Merge
           </h3>
         </div>
-        <!-- A selection whose records all have a span the rule withholds leaves no figure to take a
-             median of, and `median` answers an empty list with zero. Zero is a time to merge some
-             record really achieved, so the card says it has none rather than quoting one. -->
+        <!-- `median` answers an empty list with zero, and zero is a time some record really achieved. -->
         <p class="text-2xl font-bold text-neutral-900 dark:text-white text-center flex justify-center items-center">
           <template v-if="durations.length">
             <CountUp :end-val="stats.timeToMerge" :duration="1" :decimal-places="1" />
@@ -211,7 +204,6 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       </div>
     </div>
 
-    <!-- Code Changes -->
     <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg mb-6 border border-neutral-200 dark:border-neutral-800">
       <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
         Code Changes
@@ -249,7 +241,6 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       </div>
     </div>
 
-    <!-- Projects List -->
     <div class="flex-1 overflow-hidden">
       <div class="flex flex-col gap-4">
         <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">Projects</h3>

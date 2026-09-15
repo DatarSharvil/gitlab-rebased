@@ -103,7 +103,6 @@ watch(
   <div class="space-y-4">
     <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">Specific Filters</h3>
 
-    <!-- Project Filter -->
     <div>
       <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"> Filter by Projects </label>
       <Multiselect
@@ -118,7 +117,6 @@ watch(
       />
     </div>
 
-    <!-- Epic Filter -->
     <div v-if="capabilities.epics">
       <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"> Search Epics </label>
       <Multiselect
@@ -133,7 +131,6 @@ watch(
       />
     </div>
 
-    <!-- Issue Filter -->
     <div>
       <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"> Search Issues </label>
       <Multiselect
@@ -148,7 +145,6 @@ watch(
       />
     </div>
 
-    <!-- MR Filter -->
     <div>
       <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
         Search Merge Requests

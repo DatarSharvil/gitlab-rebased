@@ -33,8 +33,7 @@ export const calculateEpicDescendants = (
 
 export const getEpicNodeSize = (epicId: string, epics: Epic[]): number => {
   const { directChildren, totalDescendants } = calculateEpicDescendants(epicId, epics);
-  // Base size is 28, increase by 4 for each direct child and 2 for each descendant
-  // We've capped the maximum size increase to maintain readability
+  // Capped so a node with many descendants stays readable.
   const maxSizeIncrease = 20;
   const sizeIncrease = Math.min(directChildren * 4 + totalDescendants * 2, maxSizeIncrease);
   const nodeSize = 28 + sizeIncrease;
@@ -45,11 +44,6 @@ function truncateText(text: string, maxLength: number): string {
   return text.length > maxLength ? `${text.substring(0, maxLength)}...` : text;
 }
 
-/**
- * Compute the graph data from raw data
- * exported by the CLI Tool.
- * See the CLI Tool README for more information.
- */
 export const computeGraphData = ({
   epics,
   issues,
@@ -106,10 +100,9 @@ export const computeGraphData = ({
     }
     if (!issue.isPrivate && issue.linkedIssueIds) {
       for (const linkedIssueId of issue.linkedIssueIds) {
-        // A private issue publishes no links, so a public-to-private pair is carried by one side
-        // only. Keying on the pair draws it once either way; comparing the ids would drop it.
-        // Comparing them also refused a self-link, which the pair key does not, so it is refused here.
+        // A private issue publishes no links, so an id comparison would drop a public-to-private pair.
         const pairKey = [issue.id, linkedIssueId].sort().join('\u0000');
+        // The pair key does not refuse a self-link, which an id comparison did, so it is refused here.
         if (linkedIssueId === issue.id || drawnIssueLinks.has(pairKey)) {
           continue;
         }

@@ -1,16 +1,7 @@
-/**
- * The population the synthetic GitLab answers for, at the volumes a real account was measured at.
- *
- * Every figure below was read off one recording of a real gather — gitlab.com, a full year, 2784
- * requests — and is quoted where it is used, so changing one is argued against the measurement it
- * replaces rather than adjusted until a test passes.
- *
- * No clock and no shared generator behind it: what a run over this world publishes is compared
- * byte for byte against a committed capture, and a fixed point that moves on its own is not one.
- *
- * An issue names its merge requests by id and a merge request its issues, because a world holding
- * the cycle would be one no comparison could walk.
- */
+// Every figure below was read off one recording of a real gather — gitlab.com, a full year, 2784 requests — so
+// changing one is argued against the measurement it replaces rather than adjusted until a test passes.
+// No clock and no shared generator: a fixed point that moves on its own is not one.
+// Records point at each other by id, because a world holding the cycle would be one no comparison could walk.
 
 import { dealt, drawnFrom, type Measured, pick, sequence, shuffled, weighted } from './measured';
 
@@ -33,7 +24,7 @@ export interface WorldProject {
 }
 
 interface WorldPipeline {
-  /** Null for a pipeline that has not finished, which is the state its status is worth reading in. */
+  /** Null for a pipeline that has not finished. */
   readonly duration: number | null;
   readonly status: string;
   readonly totalJobs: number;
@@ -59,7 +50,7 @@ export interface WorldMergeRequest {
   readonly noteAuthors: readonly string[];
   readonly commitAuthors: readonly string[];
   readonly pipelines: readonly WorldPipeline[];
-  /** The issues this merge request closes or mentions, by issue id. */
+  /** By issue id. */
   readonly relatedIssues: readonly string[];
 }
 
@@ -108,7 +99,7 @@ export interface World {
   readonly instanceUrl: string;
   readonly username: string;
   readonly year: number;
-  /** The groups the subject belongs to, which is where the search for its epics starts. */
+  /** Where the search for the subject's epics starts. */
   readonly memberships: readonly WorldGroup[];
   readonly groups: readonly WorldGroup[];
   readonly projects: readonly WorldProject[];
@@ -116,7 +107,7 @@ export interface World {
   readonly issues: readonly WorldIssue[];
   readonly epics: readonly WorldEpic[];
   readonly collaborators: readonly WorldCollaborator[];
-  /** The subject's own stars, which the starred-projects panel intersects with each collaborator's. */
+  /** The subject's own, which the panel intersects with each collaborator's. */
   readonly starred: readonly WorldProject[];
   /** A group the subject belongs to, and one it does not: the two the refusal suites name. */
   readonly openGroup: WorldGroup;
@@ -133,7 +124,7 @@ export interface World {
   readonly epic: WorldEpic;
 }
 
-/** How many of each thing the world holds, the landmarks counted among them. */
+// The landmarks are counted among these.
 interface WorldVolumes {
   readonly groups: number;
   readonly groupMemberships: number;
@@ -196,11 +187,7 @@ const ASSIGNEES_PER_ISSUE: Measured = [0, 0, 0, 1, 1, 2, 3, 13, 13];
 /** The whole sample, which is two epics: they carried 5 participants and 11. */
 const PARTICIPANTS_PER_EPIC: Measured = [5, 5, 5, 5, 8, 11, 11, 11, 11];
 
-/**
- * 186 merge requests over 10 projects, and that concentration is itself a finding: a merge
- * request's own project is a cache hit after the first few, so the projects a run spends its
- * lookups on are not the ones it found merge requests in.
- */
+/** 186 merge requests over 10 projects: a merge request's own project is a cache hit after the first few. */
 const MERGE_REQUESTS_PER_PROJECT = [140, 14, 7, 6, 5, 4, 4, 3, 2, 1];
 
 /* The proportions, each off the same recording — read from it, or where said so, folded out of it. */
@@ -223,13 +210,9 @@ const MERGE_REQUEST_HAS_MILESTONE = 6 / 145;
 /** 518 of 525 pipelines reported a duration; the rest had not finished. */
 const PIPELINE_REPORTS_DURATION = 518 / 525;
 
-/**
- * Replaces the mix over 10171 jobs, which went with the walk that fetched them. The recording
- * predates the `status` field, so this is folded out of it rather than read off it: GitLab's own
- * precedence over a pipeline's jobs — any failure fails it, else any cancellation cancels it, else
- * all-skipped skips it — applied to the 519 recorded pipelines that held a job. Neither `SKIPPED`
- * nor `MANUAL` survives that fold, because a fifth of the pipelines carry a failure.
- */
+// Folded, not read: the recording predates `status`, so GitLab's precedence over a pipeline's jobs is applied
+// to the 519 recorded pipelines that held one, replacing the mix over 10171 jobs.
+// Neither `SKIPPED` nor `MANUAL` survives the fold, because a fifth of the pipelines carry a failure.
 const PIPELINE_STATUSES: readonly (readonly [string, number])[] = [
   ['SUCCESS', 406],
   ['FAILED', 108],
@@ -240,8 +223,7 @@ const GROUP_NAMES = ['acme-platform', 'acme-frontend', 'acme-infra', 'open-tooli
 const PROJECT_NAMES = ['api-gateway', 'web-client', 'design-system', 'runner-images', 'docs-site', 'auth-service'];
 const GIVEN_NAMES = ['ada', 'bo', 'cleo', 'dara', 'esme', 'finn', 'gita', 'hugo'];
 const FAMILY_NAMES = ['okoro', 'petrov', 'quinn', 'rios', 'sato', 'tran', 'ulloa', 'vance'];
-// Thirteen, because a merge request carried thirteen: a shorter pool caps the draw below the
-// measurement and quietly turns the tail into the pool's length.
+// Thirteen, because a merge request carried thirteen: a shorter pool caps the draw below the measurement.
 const LABELS = [
   'backend',
   'frontend',
@@ -258,8 +240,7 @@ const LABELS = [
   'dependency',
 ];
 const MILESTONES = ['17.8', '17.9', '18.0'];
-// A versioned directory and an extensionless file, because both are shapes a language chart gets
-// wrong, and `fixtures/world.ts` says why at more length.
+// A versioned directory and an extensionless file, shapes a language chart gets wrong; `fixtures/world.ts` says why.
 const SOURCE_PATHS = [
   'src/cli/client.ts',
   'src/web/pages/index.astro',
@@ -282,11 +263,7 @@ const YEAR = 2026;
 const times = <T>(count: number, build: (index: number) => T): T[] =>
   Array.from({ length: Math.max(0, Math.round(count)) }, (_, index) => build(index));
 
-/**
- * A share of the year, floored to the minute. Spread rather than lifelike: nothing in this world
- * reads a weekday or an hour, and what a spread buys is a run whose charts are drawn from more
- * than one bar.
- */
+// Spread rather than lifelike: nothing reads a weekday or an hour, and a spread draws charts from more than one bar.
 const during = (year: number, draw: number): string => {
   const start = Date.UTC(year, 0, 1);
   const end = Date.UTC(year + 1, 0, 1) - 1;
@@ -317,8 +294,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     visibility: 'public',
     group: openGroup,
   };
-  // Public, and unreachable: the run is refused it rather than told it is private, which is the
-  // arrival this project is here for.
+  // Public, and unreachable: the run is refused it rather than told it is private.
   const closedProject: WorldProject = {
     id: 3,
     gid: 'gid://gitlab/Project/3',
@@ -395,8 +371,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
       state: closed ? 'closed' : 'opened',
       confidential: draw() < kind.confidential,
       author: variant === 'Authored' ? USERNAME : someone(),
-      // The subject is the first assignee of an issue assigned to it, and the measured count
-      // covers it, so an issue that would have had one assignee has the subject and nobody else.
+      // The measured count covers the subject, so an issue that would have had one assignee has it and nobody else.
       assignees: [
         ...(variant === 'Assigned' ? [USERNAME] : []),
         ...times(drawnFrom(ASSIGNEES_PER_ISSUE, draw()) - (variant === 'Assigned' ? 1 : 0), () => someone()),
@@ -436,8 +411,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
   const closedIssue = landmarkIssue(600, '6', 'Assigned', closedProject);
   const foreignIssue = landmarkIssue(700, '7', 'Related', closedProject);
 
-  // The subject's own issues, over the projects it files them in. An apportionment rather than a
-  // measurement: 47 issues over 13 projects was measured, how they divided between them was not.
+  // An apportionment, not a measurement: 47 issues over 13 projects was measured, how they divided was not.
   const issueProjects = projects.slice(0, Math.max(1, volumes.issueProjects));
   const ownIssues = times(volumes.authoredIssues + volumes.assignedIssues - 2, (index) =>
     issueAt(
@@ -448,9 +422,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     ),
   );
 
-  // And the issues the subject has no part in, which the graph only ever reaches by walking out
-  // from one it does. 256 of them over 18 projects: the graph is the heaviest processor of the ten
-  // because of what it asks per issue, not because of the projects they are in.
+  // 256 over 18 projects: the graph is the heaviest of the ten processors for what it asks per issue, not where.
   const graphProjects = projects.slice(0, Math.max(1, volumes.relatedIssueProjects));
   const otherIssues = times(volumes.relatedIssues - 1, (index) =>
     issueAt(GENERATED_ISSUE + ownIssues.length + index, 'Related', graphProjects[index % graphProjects.length], {
@@ -513,8 +485,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     project: closedProject,
   };
 
-  // Which project each merge request sits in: the measured shares, dealt and then shuffled, so the
-  // concentration is the one that was measured without the variants following from it.
+  // Dealt then shuffled, so the measured concentration holds without the variants following from it.
   const workedIn = projects.slice(0, Math.max(1, volumes.mergeRequestProjects));
   const variants: MergeRequestVariant[] = [
     ...times(volumes.authoredMergeRequests - 1, () => 'Authored' as const),
@@ -555,8 +526,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
         noteAuthors: times(drawnFrom(NOTES_PER_MERGE_REQUEST, draw()), () => someone()),
         commitAuthors: times(drawnFrom(COMMITS_PER_MERGE_REQUEST, draw()), () => someone()),
         pipelines: times(drawnFrom(PIPELINES_PER_MERGE_REQUEST, draw()), () => {
-          // One draw decides both, because they are one fact: a pipeline that reports no duration
-          // is one still running, and a running pipeline is the only thing `RUNNING` can be.
+          // One draw decides both: a pipeline that reports no duration is one still running.
           const finished = draw() < PIPELINE_REPORTS_DURATION;
           const status = finished ? weighted(PIPELINE_STATUSES, draw()) : 'RUNNING';
           const totalJobs = drawnFrom(JOBS_PER_PIPELINE, draw());
@@ -564,8 +534,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
             duration: finished ? drawnFrom(PIPELINE_SECONDS, draw()) : null,
             status,
             totalJobs,
-            // Bounded by the jobs there are: the two are drawn from separate measurements, and a
-            // pipeline of one job that failed four of them is a corpus no instance would answer.
+            // Bounded by the jobs there are: a pipeline of one job that failed four is a corpus no instance answers.
             failedJobsCount:
               status === 'FAILED' ? Math.min(totalJobs, drawnFrom(FAILED_JOBS_PER_FAILED_PIPELINE, draw())) : 0,
           };
@@ -577,7 +546,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     }),
   ];
 
-  // Both of the graph's edges out of an issue, filled once every record they point at exists.
+  // Filled once every record they point at exists.
   for (const [index, issue] of issues.entries()) {
     issue.links = times(
       drawnFrom(LINKS_PER_ISSUE, draw()),
@@ -589,18 +558,11 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     );
   }
 
-  /**
-   * The stars, which is where a run meets nearly every project it looks up: eighteen projects hold
-   * every record the subject has a part in, and two hundred and thirty more arrive one at a time on
-   * the profiles of the people who wrote them. Taken off the far end for that reason — the 240
-   * starred projects overlapped the ones the records sit in by 10, and these by 9.
-   *
-   * Dealt off a cursor rather than drawn, which is a trade worth naming: the distinct count is the
-   * measured one and every starrable project is starred, but a project is starred once or twice
-   * where a real one was starred 1.42 times on average and up to 13. So the lookups a run makes are
-   * the measured number and the hits it takes are a floor, and a change that wins by caching a star
-   * better wins less here than it will against a real account.
-   */
+  // Where a run meets nearly every project it looks up: 18 hold every record the subject has a part in, and 230
+  // more arrive on the profiles of the people who wrote them. Taken off the far end for that reason — the 240
+  // starred overlapped the ones the records sit in by 10, and these by 9.
+  // Dealt off a cursor, not drawn: a project is starred once or twice where a real one was starred 1.42 times on
+  // average and up to 13, so the lookups are the measured number and the hits a floor.
   const starrable = projects.slice(Math.max(0, projects.length - volumes.starredProjects));
   let star = 0;
   const starring: WorldCollaborator[] = collaborators.map((username) => ({
@@ -608,15 +570,10 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     starred: times(drawnFrom(STARRED_PROJECTS_PER_COLLABORATOR, draw()), () => starrable[star++ % starrable.length]),
   }));
 
-  /**
-   * And the subject's own, off the same cursor after the collaborators, so every one is a project a
-   * collaborator starred too. Counted rather than drawn from the distribution above, because that
-   * distribution comes up empty two times in five and an empty list is what this one rules out.
-   *
-   * Shared to the last star, which is the trade: the overlap and the subject's own list are one
-   * list here, so a change that tells them apart measures as free. The recording's subject
-   * overlapped on the single project it starred, which is all it says about how far apart they run.
-   */
+  // Off the same cursor after the collaborators, so every one is a project a collaborator starred too. Counted,
+  // not drawn: that distribution comes up empty two times in five, which is what this one rules out.
+  // Shared to the last star, so a change telling the overlap from the subject's own list measures as free; the
+  // recording's subject overlapped on the single project it starred.
   const starred = times(volumes.subjectStarredProjects, () => starrable[star++ % starrable.length]);
 
   return {
@@ -644,12 +601,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
   };
 };
 
-/**
- * The named objects and nothing else: one project the subject belongs to and one it does not,
- * which is the smallest world that fills both buckets. The suites that vary what a run is refused
- * read this one, because what they assert is the shape of a refusal rather than a volume, and two
- * projects state that shape in records a reader can count.
- */
+// The smallest world that fills both buckets: two projects state the shape of a refusal in records a reader counts.
 export const LANDMARKS_ONLY: WorldVolumes = {
   groups: 2,
   groupMemberships: 2,
@@ -669,22 +621,10 @@ export const LANDMARKS_ONLY: WorldVolumes = {
   subjectStarredProjects: 0,
 };
 
-/**
- * And the volumes one real account was measured at, which is what the reference run is driven
- * through. Each is from the recording named at the top of this file:
- *
- * - 41 authored, 104 reviewed and 41 assigned merge requests, over 10 projects
- * - 29 authored and 18 assigned issues, over 13 projects
- * - 249 distinct projects looked up, in 132 groups, of which the subject belongs to 12
- * - 53 collaborators, between them starring 240 of those projects
- * - 256 issues walked by the graph, over 18 projects, of which 47 are the subject's own
- * - 3 epics, over the groups the epic search asked
- *
- * All but `subjectStarredProjects`. The recording holds the subject's stars too — its profile came
- * back in the same batch as the collaborators' — but it starred one project and that project was
- * private, so none of it survives publication. The collaborators' mean stands in, 6.42 rounded
- * down.
- */
+// The volumes one real account was measured at, each from the recording named at the top of this file.
+// The graph walked 256 issues, 47 of them the subject's own, which is why `relatedIssues` is 209.
+// `subjectStarredProjects` is the exception: the subject starred one project and it was private, so the
+// collaborators' mean stands in, 6.42 rounded down.
 export const MEASURED: WorldVolumes = {
   groups: 132,
   groupMemberships: 12,
@@ -704,15 +644,9 @@ export const MEASURED: WorldVolumes = {
   subjectStarredProjects: 6,
 };
 
-/** The world the refusal suites read. */
 export const WORLD = buildWorld(LANDMARKS_ONLY);
 
-/**
- * More public projects than a landmark world holds, for the suites that assert what a volume of
- * them costs rather than what one of them is. A `WorldVolumes` cannot serve these: `projects` is
- * what the whole measured world is built to scale, and a suite counting requests wants a count it
- * chose.
- */
+// Not a `WorldVolumes` field: `projects` scales the whole world, and a suite counting requests wants a count it chose.
 export const openProjects = (count: number, named: string): WorldProject[] =>
   Array.from({ length: count }, (_, index) => ({
     ...WORLD.openProject,
@@ -722,5 +656,4 @@ export const openProjects = (count: number, named: string): WorldProject[] =>
     name: `${named} ${index}`,
   }));
 
-/** And the one the reference run is measured over. */
 export const CALIBRATED_WORLD = buildWorld(MEASURED);

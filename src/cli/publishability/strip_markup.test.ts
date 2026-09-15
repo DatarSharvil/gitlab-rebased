@@ -71,8 +71,7 @@ describe('stripMarkupOpeners', () => {
     expect(value.groupFullPath).toBeUndefined();
   });
 
-  // The walk rebuilds any object with own enumerable keys, which is what reaches JSON.stringify and
-  // what a z.object() accepts. Recursing only into literals would let this one through unstripped.
+  // Recursing only into object literals would let this one through unstripped.
   it('strips a string held by something that is not an object literal', () => {
     class Record {
       constructor(public title: string) {}

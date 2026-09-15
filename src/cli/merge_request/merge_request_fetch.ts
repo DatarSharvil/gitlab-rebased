@@ -4,12 +4,7 @@ import { CONNECTION_PAGE, type Connection } from '../client';
 import type { Bounded } from '../truncation';
 import type { MergeRequestVariant } from './merge_request_variants';
 
-/**
- * `diffStats` is `[DiffStats!]`, so a token that may not read the element type does not get a
- * null back: the non-null element propagates and GitLab answers `200` with a field error, which
- * fails the whole page rather than the one field. Asking only when the run can read it is the
- * only way the query survives.
- */
+/** `diffStats` is `[DiffStats!]`: a token that cannot read the element fails the page, not just the field. */
 const mergeRequestDetailsFragment = (capabilities: RunCapabilities): string => gql`
   fragment MergeRequestDetails on MergeRequest {
     reviewers(first: 100) {
@@ -71,26 +66,10 @@ export const mergeRequestsQuery = (variant: MergeRequestVariant, capabilities: R
   }
 `;
 
-/**
- * How many of a project's merge requests one activity request asks about. Cut to GitLab's query
- * complexity rather than to the page, which is what every other batch here is bounded by: three
- * connections of a hundred nodes cost about 2.6 points per merge request, and gitlab.com refused
- * the document outright at 75 of them — 251 against a limit of 250. Measured 2026-09-14; this
- * batch scores 118, and that headroom is what a field added to any of the three spends.
- *
- * The answer scales with the batch as well as the score does: about 255 nodes at the rates
- * `src/cli/testing/world.ts` records, and 7500 for 25 records that each fill all three pages.
- */
+/** Cut to query complexity, not page size: this batch scores 118 of gitlab.com's 250. Measured 2026-09-14. */
 export const MERGE_REQUEST_BATCH = 25;
 
-/**
- * What each connection's nodes carry, shared between the batch below and the continuation that
- * walks one record's connection on past its first page — off one fragment, because a field added
- * to the page and not to the continuation is a walk whose later pages come back short.
- *
- * One constant per connection rather than one holding all three: GitLab refuses a document that
- * defines a fragment it does not use, and each continuation uses exactly one of them.
- */
+/** One fragment per connection: GitLab refuses a document that defines a fragment it does not use. */
 const COMMENTED_BY = gql`
   fragment CommentedBy on Note {
     internal
@@ -109,11 +88,7 @@ const COMMITTED_BY = gql`
   }
 `;
 
-/**
- * Every field here rides on a connection the run pays for anyway, so the CI panel costs no request
- * of its own. The job totals were a REST walk over every pipeline until #149, which is a third of a
- * run's requests for two numbers the pipeline reports itself.
- */
+/** Rides on a connection the batch pays for anyway, so the CI panel costs no request of its own. */
 const PIPELINE_TOTALS = gql`
   fragment PipelineTotals on Pipeline {
     duration
@@ -124,25 +99,9 @@ const PIPELINE_TOTALS = gql`
 `;
 
 /**
- * The three connections a merge request's statistics are folded from, a project's merge requests at
- * a time. `GetMRDetails` below asks a project for its merge requests by iid for labels and
- * milestones; this asks the same way, and the 186 merge requests of the reference run stop costing
- * 186 requests.
- *
- * `@include` is how a redacted merge request is narrowed. It publishes its pipeline totals and
- * nothing the other two fill, so they are left off the query rather than fetched and discarded.
- * The flags are per request, so a project holding records of both dispositions is one request per
- * disposition — which every project in the reference run is one of, because a verdict is taken on a
- * project and a group and every merge request in a project shares both.
- *
- * The cursors cannot be variables of this query. One document has one `$after` per connection and
- * this one carries twenty-five of each, so the same cursor would be applied to all of them. The
- * first page rides along on the batch, and only a record that overflowed one is asked again —
- * through the three continuations below, which is what `completeConnection` is for.
- *
- * The outer connection is bounded rather than walked, by the iids it is handed. It says so with a
- * `pageInfo`, so a batch cut wrong is a line in the job log rather than merge requests silently
- * counted at zero.
+ * `@include` narrows a redacted record: what it cannot publish is left off, not fetched and discarded.
+ * The cursors cannot be variables: one `$after` per connection per document, and this carries 25 of each.
+ * The outer connection is bounded by the iids it is handed; its `pageInfo` is what reports a batch cut wrong.
  */
 export const mergeRequestActivityQuery = gql`
   ${COMMENTED_BY}
@@ -196,9 +155,7 @@ export const mergeRequestActivityQuery = gql`
   }
 `;
 
-/* The rest of one connection of one merge request, for the record whose first page promised more.
-   One document per connection, because a document that carried all three would ask for the two a
-   record had finished as well as the one it had not. */
+/* One document per connection: one carrying all three would ask for the two a record had finished. */
 
 const mergeRequestCommentsQuery = gql`
   ${COMMENTED_BY}
@@ -260,20 +217,12 @@ const mergeRequestPipelinesQuery = gql`
   }
 `;
 
-/**
- * One connection of the batch continued: the document that asks for the rest of it, and where that
- * document's page lands in the answer. The pair rather than either alone, because a continuation
- * matched with the wrong selector is a walk that asks for page one forever.
- */
+/** The pair rather than either alone: a continuation matched with the wrong selector asks for page one forever. */
 export interface ActivityLeg<TResponse, TNode> {
   readonly query: string;
   readonly select: (response: TResponse) => Connection<TNode> | null | undefined;
 }
 
-/**
- * The three of them, beside the queries rather than at the call site because they are those
- * queries' own vocabulary.
- */
 export const MERGE_REQUEST_ACTIVITY = {
   notes: { query: mergeRequestCommentsQuery, select: (response: MRCommentsResponse) => response.project?.mergeRequest?.notes } satisfies ActivityLeg<MRCommentsResponse, MRNote>, // prettier-ignore
   commits: { query: mergeRequestCommitsQuery, select: (response: MRCommitsResponse) => response.project?.mergeRequest?.commits } satisfies ActivityLeg<MRCommitsResponse, MRCommit>, // prettier-ignore
@@ -283,12 +232,7 @@ export const MERGE_REQUEST_ACTIVITY = {
 /** How many of a project's merge requests one label query asks about, well under a page. */
 export const LABEL_BATCH = 10;
 
-/**
- * Both connections here are bounded rather than walked. The outer one is bounded by the list of
- * iids it is given, which is a batch well under a page; the inner one by a merge request carrying
- * fewer labels than a page holds. Each says so with a `pageInfo`, so a bound that turns out to be
- * wrong is a line in the job log rather than labels missing from the report.
- */
+/** Both connections are bounded by what they ask for; the `pageInfo` is what reports a bound cut wrong. */
 export const additionalMRInfoQuery = gql`
   query GetMRDetails($fullPath: ID!, $iids: [String!]!) {
     project(fullPath: $fullPath) {
@@ -339,12 +283,9 @@ export interface MRCommit {
 export interface MRPipeline {
   /** Nullable, as most `Int`s are: a pipeline still running reports none, 7 of 525 on the recording. */
   duration: number | null;
-  /** `PipelineStatusEnum`, so `SUCCESS` rather than the REST spelling the job walk answered with. */
+  /** `PipelineStatusEnum`, so `SUCCESS` rather than `success`. */
   status: string;
-  /**
-   * `Int!` both, unlike the duration beside them. They count the trigger and bridge jobs the REST
-   * walk could not see, so they read about 2% above what it did and never below.
-   */
+  /** Counts the trigger and bridge jobs too, about 2% above the per-pipeline job lists. */
   totalJobs: number;
   failedJobsCount: number;
 }
@@ -356,10 +297,7 @@ export interface FetchedMergeRequest {
   webUrl: string;
   createdAt: string;
   mergedAt: string | null;
-  /**
-   * The merge request's own total, which is why the walk below is only ever made for the record
-   * that publishes who made each one.
-   */
+  /** The merge request's own total, so the commits walk is only for the record that publishes each author. */
   commitCount: number | null;
   /** Selected only when the run can read it, so absent here and empty everywhere downstream. */
   diffStats?: DiffStats[];
@@ -389,19 +327,12 @@ export interface FetchedMergeRequest {
   };
 }
 
-/**
- * A merge request the ETL has filled the omitted diff on, so every reader past that one point
- * iterates a list rather than testing for one.
- */
+/** The ETL has filled the omitted diff, so every reader past that point iterates rather than tests. */
 export interface MergeRequest extends FetchedMergeRequest {
   diffStats: DiffStats[];
 }
 
-/**
- * One merge request on the batch's answer: the iid it was asked for by, and the first page of each
- * connection the batch selected. Each connection is optional because an `@include(if: false)`
- * leaves its field off the answer, which is what tells a narrower selection from an empty one.
- */
+/** Optional because `@include(if: false)` leaves the field off, which is what tells narrowed from empty. */
 export interface MergeRequestActivity {
   iid: string;
   notes?: Connection<MRNote>;
@@ -409,19 +340,15 @@ export interface MergeRequestActivity {
   pipelines?: Connection<MRPipeline>;
 }
 
-/**
- * `project` resolves `null` for a project outside the token's reach — a clean `200` with no
- * `errors` entry beside it — so the nullability is what stands in for the error there is none of.
- */
+/** `project` resolves `null` for a project outside the token's reach — a clean `200`, no `errors` beside it. */
 export interface MergeRequestActivityResponse {
   project: {
     mergeRequests: Bounded<MergeRequestActivity>;
   } | null;
 }
 
-/* What each continuation answers with. A merge request the token cannot read nulls the same two
-   roots the batch does, and a connection the run is no longer allowed to read leaves the walk to
-   refuse rather than answering it short. */
+/* A merge request the token cannot read nulls the same two roots, and the walk refuses rather than
+   answering short. */
 
 export interface MRCommentsResponse {
   project: { mergeRequest: { notes: Connection<MRNote> } | null } | null;

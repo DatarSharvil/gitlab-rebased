@@ -21,11 +21,10 @@ class SilentLogger extends Logger {
 
 /**
  * Real `GET /api/v4/groups/:id` responses, reduced to the fields the classification reads.
- * `ip_restriction_ranges` is exposed only where `group_ip_restriction` is licensed, so it is
- * absent from every instance below Premium — which includes gitlab.com's own Free plan.
+ * `ip_restriction_ranges` is exposed only where `group_ip_restriction` is licensed, so it is absent below Premium.
  */
 const RESPONSES = {
-  // gitlab.com, Ultimate (gitlab-org): the only shape the code was ever written against.
+  // gitlab.com, Ultimate (gitlab-org).
   premium: {
     id: 9970,
     name: 'GitLab.org',
@@ -86,8 +85,7 @@ describe('isGroupVisible', () => {
     await expect(groupInfoClient.isGroupVisible('network', 'fullPath')).resolves.toMatchObject({ isVisible: true });
   });
 
-  // Every other redaction reason also answers `isVisible: false`, so a schema that rejected the
-  // comma-joined string outright would pass this on the fail-closed path without ever reading it.
+  // Every other reason also answers `isVisible: false`, so a schema that rejected the string would pass this.
   it('redacts a group that really does restrict access by IP range, on that ground', async () => {
     const { groupInfoClient, logger } = clientFor(RESTRICTED);
     await expect(groupInfoClient.isGroupVisible('gitlab-org', 'fullPath')).resolves.toEqual({
@@ -120,8 +118,7 @@ describe('isGroupVisible', () => {
       cause: new ApiRequestError(`${status} Forbidden`, { status }),
     });
 
-  // A group outside the token's reach and a group that is private to you are the same disposition
-  // from different causes, and redacting is the safe direction for both.
+  // Unreachable and private are the same disposition from different causes; redacting is safe for both.
   it.each([
     [403, { refused: 1, notFound: 0, absent: 0 }],
     [404, { refused: 0, notFound: 1, absent: 0 }],
@@ -132,11 +129,7 @@ describe('isGroupVisible', () => {
     expect(api.unreachable.drain()).toEqual(counts);
   });
 
-  /**
-   * This call used to be wrapped in a `catch` that returned `undefined` for everything, so a
-   * transient server error redacted a record and said nothing — and #121 made 5xx retryable
-   * everywhere except here, because here it never reached the retry classifier as a failure.
-   */
+  /** A `catch` around this call would redact a record on a transient server error and say nothing. */
   it('fails the run on a server error rather than redacting over it', async () => {
     const { groupInfoClient } = clientRejecting(
       new Error('Failed to fetch REST /groups/:group after 5 attempts', {
@@ -197,8 +190,7 @@ describe('fetchGroupDetails', () => {
     await expect(groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath')).resolves.toBeDefined();
   });
 
-  // A root-level failure produces one issue with an empty path, so a bare field list would log a
-  // dangling colon and say nothing at all about a response that is not a group.
+  // A root-level failure has one issue with an empty path, so a bare field list would log a dangling colon.
   it.each([
     ['an array', [], 'array'],
     ['a JSON string', 'unauthorized', 'string'],

@@ -35,7 +35,6 @@ export const userDetailsOutputSchema = z
   })
   .strict();
 
-/** A profile with its stars complete, whether they arrived in one page or in several. */
 type Collaborator = UserDetailsResponse['users']['nodes'][number] & {
   starred: StarredProject[];
 };
@@ -55,10 +54,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
   }
 
   async #collectUniqueUsernames(): Promise<Set<string>> {
-    // The reader among them. The files below name whoever worked on a published record, which is
-    // the reader only where they authored or commented on one — and every star list this processor
-    // publishes is taken against the reader's own, so a run that missed their profile would settle
-    // each collaborator's stars against nothing and publish an empty panel.
+    // The reader is seeded: every star list is taken against theirs, and the files below may not name them.
     const uniqueUsernames = new Set<string>([this.config.username]);
 
     const [reviewedMRs, authoredMRs, issues, epics] = await Promise.all([
@@ -134,9 +130,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
       }),
     );
 
-    // In the order the batches were asked for, and the profiles within each: what this file
-    // publishes is compared byte for byte against a committed capture, and an order that followed
-    // whichever walk finished first would not survive one.
+    // In the order the batches were asked for: this file is compared byte for byte against a committed capture.
     const collaborators = await Promise.all(
       responses
         .flatMap((response) => response.users.nodes)
@@ -155,32 +149,21 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
   }
 
   protected async transform(data: UserDetailsData): Promise<z.infer<typeof userDetailsOutputSchema>> {
-    /**
-     * What this file holds for a person is the projects they and the reader both starred: the panel
-     * draws that overlap and nothing else, and settling a star costs a project lookup and a group
-     * lookup. Over the reader's own profile the rule is the identity, so it serves every row.
-     *
-     * Fetched whole all the same — the stars ride along on the profile query, and asking for fewer
-     * would cost the same request and bound the reader's own list with it (!189).
-     */
     const reader = data.collaborators.find((user) => user.username === this.config.username);
     if (reader === undefined) {
       this.logger.warning('No profile came back for the reader, so no star can be shared and the panel drawing them will be empty'); // prettier-ignore
     }
 
     const readerStars = new Set(reader?.starred.map(({ fullPath }) => fullPath));
+    // Fetched whole: the stars ride along on the profile query, and asking for fewer would bound the reader's (!189).
     const bothStarred = (user: Collaborator) => user.starred.filter(({ fullPath }) => readerStars.has(fullPath));
 
-    // This is the one processor holding every record it will classify before it classifies any of
-    // them, which is what it takes to batch a lookup. The verdict below still addresses a project
-    // by path, and reads what this cached.
+    // The verdict below addresses a project by path and reads what this cached, so the prefetch comes first.
     await this.projectInfoClient.prefetchProjectsByProjectId(
       data.collaborators.flatMap((user) => bothStarred(user).map((project) => project.id)),
     );
 
-    // In the order the profiles came back, rather than the order each one's stars happened to
-    // finish classifying. A file ordered by how long a collaborator took to settle reshuffles
-    // whenever anything above it changes, which buries every later change to it in its own diff.
+    // In the order the profiles came back, not the order their stars settled; a reshuffled file buries real changes.
     const users = await Promise.all(
       data.collaborators.map(async (user) => {
         const starredProjects = await Promise.all(
@@ -192,9 +175,8 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
               groupRef: group?.fullPath,
             });
 
-            // The verdict already fails closed; the redundant test narrows it to the raw facts.
-            // A star the run cannot publish is dropped: there is no private bucket for one, and a
-            // profile that named it would be publishing somebody else's reading list.
+            // The verdict already fails closed; this narrows it to the raw facts.
+            // A star it cannot publish is dropped: a profile naming it would publish somebody else's reading list.
             if (isPrivate || project.visibility !== 'public' || (group && group.visibility !== 'public')) {
               return null;
             }

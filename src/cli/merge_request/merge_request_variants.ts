@@ -1,13 +1,8 @@
-/**
- * One of the three lists of merge requests a run publishes: which connection on `user` holds it,
- * and which file it lands in. The three differ in nothing else.
- */
 export interface MergeRequestVariant {
   /** The published file, which `network_graph_etl` and `user_details_etl` read back off disk. */
   file: string;
   /** Names the GraphQL operation, and is carried onto every public record the variant publishes. */
   mrType: 'Authored' | 'Reviewed' | 'Assigned';
-  /** The connection on `user` this variant walks. */
   connection: string;
 }
 

@@ -25,7 +25,6 @@ describe('monthlyTotals', () => {
     expect(monthlyTotals([mr({ lines: 40 }), mr({ lines: 2 })], 'lines', 'merged')[2]).toBe(42);
   });
 
-  // A merge request still open has no merge date to plot against, but it has a creation date.
   it('leaves an unmerged record out of the merged view and keeps it in the created one', () => {
     expect(monthlyTotals([mr({ mergedAt: null })], 'count', 'merged').every((month) => month === 0)).toBe(true);
     expect(monthlyTotals([mr({ mergedAt: null })], 'count', 'created')[0]).toBe(1);

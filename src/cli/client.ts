@@ -5,14 +5,9 @@ import { ApiRequestError, requestFailure, requestLabel } from './request_failure
 import { TruncationTally, truncationsIn } from './truncation';
 import { UnreachableTally, unreachableStatus } from './unreachable';
 
-/**
- * The page GitLab hands a connection, which every query here also asks for by name. Here as well,
- * because one thing outside a query depends on it: a batch of ids longer than a page comes back a
- * page short, so whatever decides how long a batch is has to read the same number.
- */
+/** A batch of ids longer than a page comes back a page short, so whatever sizes a batch reads this too. */
 export const CONNECTION_PAGE = 100;
 
-/** A connection the run walks: the page, and where to ask for the one after it. */
 export interface Connection<TNode> {
   nodes: TNode[];
   pageInfo: {
@@ -29,11 +24,7 @@ const connectionShape = z.object({
   }),
 });
 
-/**
- * Every way a walk ends other than the server reporting `hasNextPage: false`, in the one vocabulary
- * both walks below use. Each carries the page it refused on, because a refusal that said only what
- * happened leaves the request it happened to unfindable in a job log.
- */
+/** Each carries the page it refused on: a refusal without one is unfindable in a job log. */
 const noEndInSight = (): Error =>
   new Error(
     `Connection walk exceeded ${GitLabApiClient.MAX_PAGES} pages without the server reporting hasNextPage: false`,
@@ -45,7 +36,6 @@ const vanished = (page: number): Error =>
 const cannotAdvance = (page: number): Error =>
   new Error(`The connection reported hasNextPage on page ${page} with no endCursor, so the walk cannot advance`);
 
-/** Where a page says the next one is, refusing a page that cannot say. */
 const pageInfoOf = <TNode>(connection: Connection<TNode>): Connection<TNode>['pageInfo'] => {
   const shape = connectionShape.safeParse(connection);
   if (!shape.success) {
@@ -61,29 +51,16 @@ export interface GitLabTransport {
   rest<T>(url: string, signal: AbortSignal): Promise<T>;
 }
 
-/**
- * `#fetch` wraps whatever it gave up on, so a caller reading a status looks exactly one cause
- * down — the same place `fieldIsAbsent` reads its `extensions` from.
- */
 export const responseStatus = (error: unknown): number | undefined => {
+  // `#fetch` wraps whatever it gave up on, so a status is exactly one cause down, never deeper.
   const cause = error instanceof Error ? error.cause : undefined;
   return cause instanceof ApiRequestError ? cause.status : undefined;
 };
 
-/**
- * The whole 5xx range, because GitLab reports one condition under two codes: a statement timeout
- * is `503` from `graphql_controller.rb` and a bare `500` from Grape's catch-all, so a list holding
- * `502`/`503`/`504` and not `500` retried half of it. The range also covers whatever a proxy in
- * front of a self-managed instance emits, which no list can enumerate. `501` is the exception —
- * RFC 9110 §15.6.2 makes it the one 5xx a server states is permanent.
- */
+/** The range, not a list: one statement timeout arrives as `503` or `500`. `501` is permanent, RFC 9110 §15.6.2. */
 const statusIsRetryable = (status: number): boolean => status === 429 || (status >= 500 && status !== 501);
 
-/**
- * The transport the client builds for itself when it is given none: the instance, over the network,
- * with the token on every request. Exported so a caller that means to wrap it can name the thing it
- * is wrapping, which is the only way to stand in front of the real one rather than instead of it.
- */
+/** Exported so a caller that means to wrap the real transport can name it, rather than stand in for it. */
 export const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
   const gqlClient = new GraphQLClient(`${instanceUrl}/api/graphql`, {
     headers: {
@@ -117,12 +94,6 @@ export const httpTransport = (token: string, instanceUrl: string): GitLabTranspo
   };
 };
 
-/**
- * How busy the limiter was over the span it was busy for. The mean is weighted by how long each
- * level of occupancy was held, so a run that touched the ceiling once is told from one that lived
- * there — which is the difference between a run held up by the number of requests it makes and one
- * held up by work it did a step at a time.
- */
 export interface Occupancy {
   /** Requests in flight at once, averaged over `elapsedMs`. Never above `CONCURRENCY`. */
   readonly mean: number;
@@ -135,10 +106,8 @@ class Semaphore {
   readonly #waiting: (() => void)[] = [];
   readonly #limit: number;
 
-  /** When the first slot was taken, and when occupancy last changed: the ends of the span. */
   #openedAt: number | undefined;
   #changedAt = 0;
-  /** The integral of occupancy over that span, in slot-milliseconds. */
   #slotMs = 0;
 
   constructor(limit: number) {
@@ -170,7 +139,6 @@ class Semaphore {
     try {
       return await task();
     } finally {
-      // Hand the slot straight to the next waiter, which leaves occupancy where it is.
       // Decrementing instead lets a caller arriving before that waiter resumes take the same slot.
       const next = this.#waiting.shift();
       if (next) {
@@ -205,15 +173,13 @@ export class GitLabApiClient {
     this.#semaphore = new Semaphore(GitLabApiClient.CONCURRENCY);
   }
 
-  // `async` so that the mutation refusal in `requestLabel` rejects rather than throwing past the
-  // return type, which is the one place this method could raise before a promise existed.
+  // `async` so `requestLabel`'s mutation refusal rejects rather than throwing past the return type.
   async fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
     const answer = await this.#fetch(requestLabel({ gql: graphqlQuery }), (signal) =>
       this.#transport.gql<T>(graphqlQuery, variables, signal),
     );
 
-    // Here rather than at each reader, because a reader is exactly what an overflowed bound has
-    // none of: the nodes past the first page were never in the answer for anyone to miss.
+    // Here rather than at each reader: the nodes past the first page were never in the answer to miss.
     for (const field of truncationsIn(answer)) {
       this.truncated.record(field);
     }
@@ -225,28 +191,22 @@ export class GitLabApiClient {
     return this.#fetch(requestLabel({ rest: url }), (signal) => this.#transport.rest<T>(url, signal));
   }
 
-  /** What the run asked for and could not have. Reported once per processor, then reset. */
+  /** Reported once per processor, then reset. */
   readonly unreachable = new UnreachableTally();
 
-  /** And what it asked for, was given a page of, and could not ask the rest of. Reported the same way. */
+  /** Reported the same way. */
   readonly truncated = new TruncationTally();
 
-  /** How busy the limiter has been. Read-only: a census reports this, and nothing steers by it. */
   get occupancy(): Occupancy {
     return this.#semaphore.occupancy;
   }
 
-  /**
-   * `undefined` where GitLab's answer is that it has no answer for this token, and a throw for
-   * everything else — so a `500` is never read as an empty project. Returning the possibility
-   * rather than throwing it is what makes each caller state its own fallback, because the type
-   * gives it nothing else to do.
-   */
   async fetchRestIfReachable<T>(url: string): Promise<T | undefined> {
     try {
       return await this.fetchRest<T>(url);
     } catch (error) {
       const kind = unreachableStatus(responseStatus(error));
+      // Everything but GitLab's own "no answer for this token", so a `500` is never an empty project.
       if (kind === undefined) {
         throw error;
       }
@@ -255,12 +215,6 @@ export class GitLabApiClient {
     }
   }
 
-  /**
-   * Yields every node of a paginated connection, terminating on `hasNextPage === false` and on
-   * nothing else. Everything that would end a walk early instead throws, because a short answer
-   * is indistinguishable from a complete one: a connection with no `pageInfo`, a connection that
-   * vanishes after a page promised more, and `hasNextPage: true` with no cursor to follow.
-   */
   walkConnection<TResponse, TNode>(
     graphqlQuery: string,
     variables: Record<string, unknown>,
@@ -269,13 +223,6 @@ export class GitLabApiClient {
     return this.#walk(null, graphqlQuery, variables, selectConnection);
   }
 
-  /**
-   * The walk itself, from the beginning or from a cursor a page the caller already holds ended at.
-   * A continuation starts at page two, because it does: the page numbers a refusal reports are the
-   * connection's, and a message naming the request rather than the page sends somebody to the
-   * wrong one. It is also what makes the absent-connection rule right for both — absent on page one
-   * is a nullable field with no data, and absent anywhere later contradicts a `hasNextPage`.
-   */
   async *#walk<TResponse, TNode>(
     from: string | null,
     graphqlQuery: string,
@@ -283,6 +230,7 @@ export class GitLabApiClient {
     selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
   ): AsyncGenerator<TNode> {
     let cursor: string | null = from;
+    // A continuation starts at page two: the page a refusal names is the connection's, not the request's.
     const firstPage = from === null ? 1 : 2;
 
     for (let page = firstPage; ; page++) {
@@ -293,6 +241,7 @@ export class GitLabApiClient {
       const response = await this.fetchGql<TResponse>(graphqlQuery, { ...variables, after: cursor });
       const connection = selectConnection(response);
       if (!connection) {
+        // Absent on page one is a nullable field with no data; absent later contradicts a `hasNextPage`.
         if (page > 1) {
           throw vanished(page);
         }
@@ -313,11 +262,6 @@ export class GitLabApiClient {
     }
   }
 
-  /**
-   * The same walk, as the array a caller with no use for the stream wanted. Nothing is caught on
-   * the way past: an array is where a short answer would be indistinguishable from a complete one,
-   * so the walk's refusals have to reach the caller.
-   */
   async drainConnection<TResponse, TNode>(
     graphqlQuery: string,
     variables: Record<string, unknown>,
@@ -330,15 +274,7 @@ export class GitLabApiClient {
     return nodes;
   }
 
-  /**
-   * Every node of a connection whose first page arrived on some other query's answer: that page,
-   * and the rest walked from the cursor it ended at.
-   *
-   * This is the shape a batch leaves behind. Ten records asked for in one document carry ten
-   * connections and one cursor variable between them, so none of them can be walked from there. The
-   * page rides along for nothing, and only a record that overflowed it costs a request — which is
-   * the whole trade: correctness for the accounts that need it, at no price to the ones that do not.
-   */
+  /** A batch's connections share one cursor variable, so only a record that overflowed its page is walked. */
   async completeConnection<TResponse, TNode>(
     first: Connection<TNode>,
     graphqlQuery: string,
@@ -398,11 +334,8 @@ export class GitLabApiClient {
   }
 
   #isRetryable(error: unknown): boolean {
-    // No status means no response to read one from: a reset socket, a refused connection, a DNS
-    // failure and the request timeout all land here, and undici reports the first three with the
-    // bare message `fetch failed` and the reason on `cause.code`. Replaying one is safe because
-    // every operation this client sends is a read, which RFC 9110 §9.2.2 permits repeating
-    // regardless of method — the GraphQL half rides on POST, so the method alone would not say so.
+    // No status means no response: replaying is safe because every operation here is a read, POST
+    // or not, which RFC 9110 §9.2.2 permits repeating regardless of method.
     if (!(error instanceof ApiRequestError) || error.status === undefined) {
       return true;
     }
@@ -417,7 +350,6 @@ export class GitLabApiClient {
     const baseDelay = this.#isRateLimitError(error) ? GitLabApiClient.BASE_DELAY_MS * 5 : GitLabApiClient.BASE_DELAY_MS;
     const exponentialDelay = Math.min(baseDelay * 2 ** attempt, GitLabApiClient.MAX_DELAY_MS);
 
-    // Jitter, so concurrent retries do not re-collide.
     return exponentialDelay + Math.random() * 1000;
   }
 }

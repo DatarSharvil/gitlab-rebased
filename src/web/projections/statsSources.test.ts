@@ -36,10 +36,7 @@ import {
   mergeRequestTrendSources,
 } from './statsSources';
 
-/**
- * A projection keeps the family it came from: as many public records as the public bucket, as many
- * in all as the population, and fewer public than that — so the private half really did reach it.
- */
+// Fewer public than the population, so the private half really did reach the projection.
 const keepsEveryRecord = (projected: BucketPair<object, object>, family: BucketPair<object, object>) => {
   expect(population(projected)).toHaveLength(population(family).length);
   expect(itemised(projected)).toHaveLength(itemised(family).length);
@@ -48,8 +45,6 @@ const keepsEveryRecord = (projected: BucketPair<object, object>, family: BucketP
 
 const MR_FAMILIES = ['assigned_merge_requests', 'authored_merge_requests', 'reviewed_merge_requests'] as const;
 
-// Every claim below is about a projection that still reaches private records. On a corpus with
-// none to reach, none of them costs anything.
 it('has a private record in every family the stats page reads, so counting them is a claim worth making', () => {
   for (const family of MR_FAMILIES) {
     expect(corpus[family].privateMergeRequests.length).toBeGreaterThan(0);
@@ -235,16 +230,14 @@ describe('issueEpicTrendSources', () => {
 });
 
 describe('issueEpicStatSources', () => {
-  /** Which records these are, for the claims below that are about more than how many. A private
-   * record is not among them: identity is public-only on both arms of this reading. */
+  // A private record is not among them: identity is public-only on both arms of this reading.
   const named = (records: object[]) => records.flatMap((record) => ('id' in record ? [record.id] : []));
 
   // `private` among the folded: it is what the panel tells its two halves apart by.
   const ISSUE_FOLDED = ['commentCount', 'createdAt', 'hasBlockingIssues', 'issueTypes', 'milestone', 'private', 'projectId', 'state', 'weight']; // prettier-ignore
   const ISSUE_LISTED = ['authorUsername', 'commentCounts', 'id', 'labels', 'projectFullPath', 'title', 'webUrl'];
   const EPIC_FOLDED = ['commentCount', 'createdAt', 'epicTypes', 'groupId', 'private', 'state'];
-  // `id` among the listed on both arms, though a private epic declares one: the listing keys its
-  // rows on it and drops the private records first, so no arm of this reading publishes theirs.
+  // `id` is listed on both arms: the listing drops the private records before it keys a row.
   const EPIC_LISTED = ['commentCounts', 'groupFullPath', 'id', 'labels', 'title', 'webUrl'];
 
   it('carries what the panel folds on both buckets and what the grouped listing renders on the public one', () => {
@@ -286,8 +279,7 @@ describe('issueEpicStatSources', () => {
       expect(itemFilterOptions(projected, filterType)).toEqual(options);
       expect(options.length).toBeGreaterThan(0);
       for (const option of options) {
-        // The survivors by name where they have one, and by count over the population, which
-        // carries private records the projection leaves nothing to name them by.
+        // By name where there is one, and by count over the population, which holds records with none.
         expect(named(itemsMatchingFilter(projected, filterType, option))).toEqual(named(itemsMatchingFilter(whole, filterType, option))); // prettier-ignore
         expect(itemsMatchingFilter(projected, filterType, option)).toHaveLength(itemsMatchingFilter(whole, filterType, option).length); // prettier-ignore
       }

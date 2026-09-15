@@ -16,7 +16,7 @@ defineProps<{
       class="opacity-0 invisible group-hover:opacity-100 group-hover:visible absolute z-50 w-64 p-4 mt-2 text-sm bg-white dark:bg-neutral-800 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800 transition-all duration-200 ease-in-out"
       style="left: 50%; transform: translateX(-50%); min-width: 250px"
     >
-      <!-- Add invisible overlay to extend hover area -->
+      <!-- Extends the hover area across the gap, so the pointer can reach the panel. -->
       <div class="absolute -top-2 left-0 right-0 h-2 bg-transparent"></div>
 
       <h4 class="font-medium text-neutral-900 dark:text-white mb-2">{{ title }}</h4>

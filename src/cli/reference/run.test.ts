@@ -19,15 +19,6 @@ import {
   requestsOf,
 } from './run';
 
-/**
- * The gather, end to end, against the synthetic GitLab. It is the point every later change to the
- * gather is measured from: what it publishes is committed beside it, so a change that alters the
- * output says so as a diff rather than as a number somebody has to notice, and what it costs is
- * counted, so a change that makes the run more expensive is a fact rather than an impression.
- *
- * Run twice, because two of the questions here are about a second run: whether the same input
- * publishes the same bytes, and whether it costs the same.
- */
 describe('the reference run', () => {
   let first: ReferenceRun;
   let second: ReferenceRun;
@@ -35,11 +26,11 @@ describe('the reference run', () => {
   let recorded: RequestCounts;
 
   beforeAll(async () => {
-    // The pipeline narrates itself to the console, and there is no logger to pass that reaches the
-    // one each processor builds for itself.
+    // No logger to pass reaches the one each processor builds for itself.
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
     first = await referenceRun();
+    // Run twice: two of the questions here are about a second run.
     second = await referenceRun();
     captured = await capturedPublished();
     recorded = await capturedRequests();
@@ -53,11 +44,7 @@ describe('the reference run', () => {
     expect([...first.published.keys()].sort()).toEqual([...PUBLISHED_FILES].sort());
   });
 
-  /**
-   * Byte for byte, on purpose. A comparison that ignored a field would be one that cannot see a
-   * change to it, and every loosening has to be argued for by a diff that proves it necessary.
-   * Nothing has yet.
-   */
+  // Byte for byte on purpose: a comparison that ignored a field could not see a change to it.
   it.each(PUBLISHED_FILES)('publishes %s exactly as it is committed', (file) => {
     expect(
       first.published.get(file),
@@ -65,15 +52,12 @@ describe('the reference run', () => {
     ).toBe(captured.get(file));
   });
 
-  // The state a tenth processor arrives in: a published file the capture has never seen. A missing
-  // path is the diagnosis nobody can act on; the command that fixes it is the one that can.
+  // The state a tenth processor arrives in: a missing path is the diagnosis nobody can act on, the command is not.
   it('says what to run when a published file has no capture at all', async () => {
     await expect(capturedPublished(join(EXPECTED_DIR, 'nowhere'))).rejects.toThrow(/reference:capture/);
   });
 
-  // And says it only then. A capture that is there and unreadable has some other fix, and a run
-  // answering every refusal the filesystem makes with the same sentence sends somebody after the
-  // wrong one. Every capture is present here, so nothing but the unreadable one can be the cause.
+  // Every capture is present here, so nothing but the unreadable one can be the cause.
   it('passes on a refusal that is not a missing capture', async () => {
     const elsewhere = await mkdtemp(join(tmpdir(), 'rebased-unreadable-'));
     const [unreadable, ...readable] = PUBLISHED_FILES;
@@ -99,15 +83,8 @@ describe('the reference run', () => {
     expect([...second.published]).toEqual([...first.published]);
   });
 
-  /**
-   * The one thing the byte comparison cannot say: that the capture has anything for the
-   * starred-projects panel to draw. The panel draws the overlap of the subject's published stars
-   * with each collaborator's, so over an empty overlap it renders nothing — and every figure
-   * costed against it comes back at the price of deleting it.
-   *
-   * Counted rather than asserted non-empty. An overlap of one is the same artefact a step from
-   * zero, and these two numbers are what the committed capture holds.
-   */
+  // The byte comparison cannot say the panel has anything to draw: over an empty overlap it renders nothing.
+  // Counted, not asserted non-empty: an overlap of one is the same artefact a step from zero.
   it('publishes a subject whose stars the collaborators share, so the panel has a grid to draw', () => {
     const { users } = JSON.parse(first.published.get('user_details') ?? '') as {
       users: { username: string; starredProjects: { fullPath: string }[] }[];
@@ -123,11 +100,7 @@ describe('the reference run', () => {
     expect(sharing).toHaveLength(2);
   });
 
-  /**
-   * One command, both artefacts. A capture that rewrote the output and left the cost behind would
-   * be a trap: the suite would go green on what was published and stay red on what it cost, with
-   * the command that is supposed to fix that already run.
-   */
+  // A capture that rewrote the output and left the cost behind would go green on one and stay red on the other.
   it('captures what the run published and what it cost together', async () => {
     const elsewhere = await mkdtemp(join(tmpdir(), 'rebased-capture-'));
 
@@ -146,11 +119,7 @@ describe('the reference run', () => {
     expect(first.totalRequests).toBeGreaterThan(0);
   });
 
-  /**
-   * Every processor the pipeline runs, including the one whose output nothing saves. A count that
-   * landed on one processor for the work of another would still add up, and would send the next
-   * change to optimise the wrong one.
-   */
+  // A count landing on the wrong processor still adds up, and sends the next change to optimise the wrong one.
   it('charges requests to each of the processors that make them', () => {
     expect(first.requests.map(({ processor }) => processor).sort()).toEqual([...PUBLISHED_FILES, 'groups'].sort());
   });
@@ -160,10 +129,7 @@ describe('the reference run', () => {
     expect(second.totalRequests).toBe(first.totalRequests);
   });
 
-  /**
-   * The floor. Requests only, never wall time: the same gather on a slower machine makes exactly
-   * these requests, so this fails for a change that spent them and for nothing else.
-   */
+  // Requests only, never wall time: the same gather on a slower machine makes exactly these requests.
   it('costs exactly what the committed census records', () => {
     expect(
       requestChanges(recorded, requestsOf(first)),
@@ -171,23 +137,15 @@ describe('the reference run', () => {
     ).toEqual([]);
   });
 
-  /**
-   * The question the count alone cannot answer: whether the run is long because of how many
-   * requests it makes, or because of work it did a step at a time that could have overlapped.
-   *
-   * Only that it is reported, and within its bounds. The figure against the double is a fraction of
-   * one, because an answer from memory costs microseconds and the span is nearly all idle — what
-   * the arithmetic itself does with overlapping and with serial requests is pinned in
-   * `client.test.ts`, where the two are held apart for a real interval.
-   */
+  // A fraction of one against the double: an answer from memory costs microseconds, and the span is nearly all idle.
+  // Only that it is reported and within bounds: the arithmetic is pinned in `client.test.ts`, over a real interval.
   it('reports how busy the concurrency limiter was', () => {
     expect(first.occupancy.elapsedMs).toBeGreaterThan(0);
     expect(first.occupancy.mean).toBeGreaterThan(0);
     expect(first.occupancy.mean).toBeLessThanOrEqual(GitLabApiClient.CONCURRENCY);
   });
 
-  // A measurement nobody can read is one nobody acts on, so the capture leaves both readings behind
-  // in the form somebody comparing two runs would want them: a headline, then a row per processor.
+  // A measurement nobody can read is one nobody acts on: a headline, then a row per processor.
   it('says all of that in one report', () => {
     const [headline, ...perProcessor] = describeRun(first);
 
@@ -201,16 +159,10 @@ describe('the reference run', () => {
   });
 });
 
-/**
- * The record itself: read back off the disk, and put beside what a run cost. Empty where the two
- * agree, and a sentence carrying both counts and the difference for every way they do not, which
- * is what somebody reading a red suite has to act on.
- */
 describe('the recorded census', () => {
   const census = (total: number, byProcessor: Record<string, number>): RequestCounts => ({ total, byProcessor });
 
-  // The same two refusals the published capture separates, for the same reason: the command is the
-  // fix for a census that was never written, and for nothing else the filesystem says.
+  // The same two refusals, for the same reason as the published capture above.
   it('says what to run when the census has never been captured', async () => {
     await expect(capturedRequests(join(EXPECTED_DIR, 'nowhere.json'))).rejects.toThrow(/reference:capture/);
   });
@@ -227,9 +179,7 @@ describe('the recorded census', () => {
     }
   });
 
-  // Raising the record is a deliberate act, and a deliberate act is a hand edit. Both ways one goes
-  // wrong name the file, because neither the syntax error nor the schema error does, and a census a
-  // key short would otherwise read a step later as a run that changed rather than a file to fix.
+  // Raising the record is a deliberate act, and a deliberate act is a hand edit: both shapes arrive that way.
   it.each([
     ['is not the shape a capture writes', JSON.stringify({ total: 42 })],
     ['is not JSON at all', '{ "total": 42,'],
@@ -261,8 +211,7 @@ describe('the recorded census', () => {
     );
   });
 
-  // The two the per-processor comparison would miss if it walked one side only: a processor the
-  // record has never seen, and one the record still holds after its requests went away.
+  // The two a per-processor comparison would miss if it walked one side only.
   it('counts a processor the record has never seen up from nothing', () => {
     expect(requestChanges(census(1, { issues: 1 }), census(4, { epics: 3, issues: 1 }))).toContain(
       'The epics processor makes 3 API requests, 3 more than the 0 recorded.',
@@ -275,12 +224,7 @@ describe('the recorded census', () => {
     );
   });
 
-  /**
-   * And the total, which is the figure the whole exercise is about — and the one a per-processor
-   * comparison alone reports only by accident. A change that moves three requests from one
-   * processor to another costs the same and is worth knowing about; a change that adds three
-   * without moving any is a regression, and both arrive here as the same two sentences.
-   */
+  // A change that moves three requests between processors costs the same; one that adds three is a regression.
   it('reports the total as well as the processors that make it up', () => {
     expect(requestChanges(census(3, { epics: 1, issues: 2 }), census(5, { epics: 1, issues: 4 }))).toContain(
       'The reference run makes 5 API requests, 2 more than the 3 recorded.',

@@ -4,18 +4,8 @@ import type { MergeRequestDurationSource } from '../figures/mergeRequestDuration
 import { fields } from './fields';
 import { epicFields, issueFields, itemised, mergeRequestFields, population } from './population';
 
-/**
- * What each insight island on the overview page is handed, projected out of the published data.
- *
- * An island's props are serialised into the page, so the fields a page selects here are the fields
- * it publishes. Every projection below is the field list of one reading, and a figure that starts
- * reading another field is a change to this file rather than a silently wider page.
- */
+// An island's props are serialised into the page, so the fields selected here are the fields published.
 
-/**
- * The timestamps every figure over the reader's year is folded from, read by the five islands that
- * show one. `src/web/figures/activity.ts` owns the fold, and this is the reading it declares.
- */
 export const activitySources = (data: PublishedData): ActivitySources => ({
   authoredMergeRequests: mergeRequestFields(data.authored_merge_requests, { shared: ['createdAt', 'mergedAt'] }),
   reviewedMergeRequests: mergeRequestFields(data.reviewed_merge_requests, { shared: ['createdAt'] }),
@@ -23,11 +13,7 @@ export const activitySources = (data: PublishedData): ActivitySources => ({
   epics: epicFields(data.epics, { shared: ['createdAt', 'closedAt'] }),
 });
 
-/**
- * The durations the gauge is over, and the number of reviews given beside it. A count, not a
- * bucket: the gauge reads no field of a reviewed merge request, and a bucket handed over for its
- * length publishes every record in it.
- */
+// A count, not a bucket: a bucket handed over for its length publishes every record in it.
 export const mergeSpeedSources = (
   data: PublishedData,
 ): { authoredMergeRequests: MergeRequestDurationSource; reviewsGiven: number } => ({
@@ -35,10 +21,7 @@ export const mergeSpeedSources = (
   reviewsGiven: population(data.reviewed_merge_requests).length,
 });
 
-/**
- * Who the reader worked with. Itemised, so the public bucket alone: a collaborator is content, and
- * the private bucket has no reader here to publish it for.
- */
+// Itemised: a collaborator is an identity, so only the public bucket may be read from.
 export const collaborationSources = (data: PublishedData) => ({
   publicAuthoredMergeRequests: fields(
     itemised(data.authored_merge_requests),
@@ -50,7 +33,7 @@ export const collaborationSources = (data: PublishedData) => ({
   username: data.user_info.username,
 });
 
-/** The paths a language is read off, itemised for the same reason. */
+// Itemised: a diff's path is content.
 export const languageSources = (data: PublishedData) => ({
   publicAuthoredMergeRequests: fields(itemised(data.authored_merge_requests), 'diffStats'),
 });

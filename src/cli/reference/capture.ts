@@ -3,14 +3,7 @@ import { describeRun } from '../gather';
 import { logger } from '../logger';
 import { CENSUS_FILE, capture, EXPECTED_DIR, referenceRun } from './run';
 
-/**
- * Recaptures the reference run: what it published, and what it cost to publish it.
- *
- * Deliberate, and separate from the suite that compares against it: a flag on the test that
- * accepted whatever the run produced would be run reflexively on a red suite, which is the one
- * moment the difference wants reading. What lands here lands in the diff of the change that caused
- * it — the output reviewed as published data, the census as the price of the change.
- */
+// Not an --update flag on the comparing suite: that gets run reflexively on red, when the difference wants reading.
 const run = await referenceRun();
 await capture(run);
 

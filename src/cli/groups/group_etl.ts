@@ -46,7 +46,6 @@ export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof gr
       }
     };
 
-    // Walks up the parent chain, so it recurses rather than iterating a known list.
     const fetchGroupInfo = async (input: string): Promise<void> => {
       if (processedPaths.has(input)) {
         this.logger.info(`Already processed ${loggableRef(input)}, skipping`);

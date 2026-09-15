@@ -119,8 +119,7 @@ const transform = (
   });
 };
 
-// What `process()` runs: transform, then validate. A schema guard is only worth what the caller
-// that reaches it is worth.
+// Transform then validate, as `process()` does: a schema guard is only worth the caller that reaches it.
 const publish = async (mergeRequests: MergeRequest[]): Promise<z.infer<typeof mergeRequestsSchema>> => {
   const processor = new TestableMergeRequestETLProcessor(permissiveDependencies());
   return processor.runValidate(await processor.runTransform({ mergeRequests, additionalInfo: new Map() }));
@@ -207,7 +206,6 @@ describe('MergeRequestETLProcessor.transform', () => {
     expect(privateMergeRequests).toHaveLength(1);
   });
 
-  // The shape a classifier bug takes: the raw response contradicts the verdict.
   it('redacts one whose project is not public, even when the classifier says it is', async () => {
     const dependencies = permissiveDependencies();
     const inPrivateProject = aMergeRequest({
@@ -262,8 +260,7 @@ describe('MergeRequestETLProcessor.transform', () => {
     expect(privateMergeRequests[0].milestone).toBeNull();
   });
 
-  // A project the run cannot read answers the commits walk with `project: null`, and those are the
-  // same projects that get redacted: a count taken off that walk read zero for all of them.
+  // A redacted project answers the commits walk with `project: null`, so a count taken off it reads zero.
   it('counts a redacted merge request\u2019s commits, which were never walked', async () => {
     const dependencies = permissiveDependencies();
     vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
@@ -279,8 +276,7 @@ describe('MergeRequestETLProcessor.transform', () => {
     expect(privateMergeRequests[0].commitCount).toBe(7);
   });
 
-  // Every `Int` on the type is nullable, and a run that failed the whole gather over one is worse
-  // than one that publishes the zero commits GitLab is saying it has.
+  // Failing the gather over one nullable `Int` is worse than publishing the zero GitLab is reporting.
   it('publishes no commits for one the API gives no count for', async () => {
     const { publicMergeRequests } = await transform([aMergeRequest({ commitCount: null })]);
 
@@ -315,8 +311,6 @@ describe('MergeRequestETLProcessor.transform', () => {
     ]);
   });
 
-  // The merge request carries its own commit total, so the walk beside it is only ever asked who
-  // made them. Taking the count off that walk is what made it one every record had to pay for.
   it('takes the commit count off the merge request rather than off the walk', async () => {
     const { publicMergeRequests } = await transform([aMergeRequest({ commitCount: 21, commits: { nodes: [] } })]);
 
@@ -348,11 +342,8 @@ describe('MergeRequestETLProcessor.transform', () => {
     }
   });
 
-  // The redacted branch is built by spreading a shared object, and TypeScript runs no
-  // excess-property check through a spread. A key the redacted schema does not declare
-  // reaches this record with `compile:cli` green, and its `satisfies` cannot see it. So the
-  // fixture fills every field the builder leaves empty: a key written only where one of them
-  // is populated is invisible here otherwise.
+  // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
+  // The fixture fills every field the builder leaves empty; a key written only under one is invisible here.
   it('produces redacted output the redacted schema accepts', async () => {
     const dependencies = permissiveDependencies();
     vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
@@ -388,11 +379,7 @@ describe('MergeRequestETLProcessor.transform', () => {
   });
 });
 
-/**
- * What the batch is cut to, which is a fact about the query rather than about the caller: a run
- * that asked for more merge requests than the connection answering holds would come back records
- * short, and the `pageInfo` beside it is what says so.
- */
+/** A run that asked for more merge requests than the connection holds would come back records short. */
 describe('the activity query', () => {
   it('asks for as many merge requests as the batch the caller cuts to', () => {
     expect(mergeRequestActivityQuery).toContain(`first: ${MERGE_REQUEST_BATCH}`);
@@ -401,11 +388,7 @@ describe('the activity query', () => {
 
 const emptyConnection = onePage([]);
 
-/**
- * What the batch answers with: one node per iid it was asked about, each carrying the first page of
- * every connection the request selected. Built off the variables rather than off a list, so a fake
- * cannot answer for a merge request the run did not ask about.
- */
+/** Built off the variables rather than a list, so the fake cannot answer for a record the run did not ask about. */
 const activityAnswer = (variables: Record<string, unknown>) => ({
   project: {
     mergeRequests: withinBound(
@@ -419,10 +402,7 @@ const activityAnswer = (variables: Record<string, unknown>) => ({
   },
 });
 
-/**
- * 100 / 100 / 97, the shape #46 measured: a year of merge requests that the unpaginated query
- * answered with 100 records, HTTP 200 and no error.
- */
+/** 100 / 100 / 97, the shape #46 measured: the unpaginated query answered 100 records, `200`, no error. */
 const mergeRequestPages = (sizes: number[]) => {
   let next = 1;
   const nodes = (size: number) =>
@@ -457,11 +437,7 @@ const extractWith = (sizes: number[], activityFailure?: unknown) => {
   return new TestableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
 };
 
-/**
- * Every request a run made over the merge requests its verdict decides about, apart from the two
- * it makes over the whole list. The document is reported beside the variables, so a run that
- * reached those connections some other way is one request off rather than one unexamined.
- */
+/** The document is reported beside the variables, so a run that reached them another way is one request off. */
 const activityRequestsWhen = async (
   publishable: (projectPath: string) => boolean,
   records: MergeRequest[] = mergeRequestPages([1])[0].nodes,
@@ -492,11 +468,7 @@ const activityRequestsWhen = async (
   return activity;
 };
 
-/**
- * The verdict decides what a request selects rather than whether it is made, and so which batch a
- * record belongs to: a redacted merge request publishes its pipeline totals and nothing else these
- * connections fill, so a batch of them asks for the pipelines alone.
- */
+/** The verdict decides what a request selects, not whether it is made: a redacted record asks for pipelines alone. */
 describe('what a merge request is worth fetching', () => {
   it('takes the comments, the commits and the pipelines of one it will publish in one request', async () => {
     const [request, ...rest] = await activityRequestsWhen(() => true);
@@ -520,11 +492,7 @@ describe('what a merge request is worth fetching', () => {
     expect(request.variables).toMatchObject({ fullPath: 'open-group/open-project', iids: ['2'] });
   });
 
-  /**
-   * Both dispositions in one run, which is what makes the disposition part of the grouping rather
-   * than a flag read once: a record redacted after the batch it rode in was selected would be
-   * published with the comments of one that was not.
-   */
+  /** A record redacted after its batch was selected would publish the comments of one that was not. */
   it('asks separately for records of each disposition, as each verdict says', async () => {
     const closed = {
       name: 'Closed Project',
@@ -564,13 +532,7 @@ describe('fetching merge requests', () => {
   });
 });
 
-/**
- * The saving itself, counted the way the graph's batched routes are: whole gathers against the
- * double, with every document written down. Each of the 186 merge requests of the reference run
- * cost a request of its own here until they were asked for a project at a time.
- */
 describe('the activity of a project\u2019s merge requests', () => {
-  /** The reader's own merge requests in one project, numbered from `from`, with `comments` each. */
   const authored = (project: WorldProject, count: number, from: number, comments = 0): WorldMergeRequest[] =>
     Array.from({ length: count }, (_, index) => ({
       ...WORLD.openMergeRequest,
@@ -624,11 +586,6 @@ describe('the activity of a project\u2019s merge requests', () => {
     expect(batches).toBe(2);
   });
 
-  /**
-   * The correctness the batch is bought at the price of: a page rides along on it for every record,
-   * and a record that overflowed one has to be asked again on its own. The other record in the
-   * batch pays nothing, which is the whole trade.
-   */
   it('walks on for the merge request whose comments one page could not carry, and only for it', async () => {
     const { records, batches, commentPages } = await gather([
       ...authored(WORLD.openProject, 1, 9000, PAGE_SIZE + 20),
@@ -640,11 +597,7 @@ describe('the activity of a project\u2019s merge requests', () => {
     expect(records.map((mr) => mr.notes?.nodes.length)).toEqual([PAGE_SIZE + 20, 4]);
   });
 
-  /**
-   * Each connection has a continuation of its own, and a continuation paired with the wrong
-   * selector reads back the page the caller already holds — which is a walk that never ends rather
-   * than one that comes back short, so it is the three together that say the pairing is right.
-   */
+  /** A continuation paired with the wrong selector re-reads page one forever; the three together pin the pairing. */
   it('walks each of the three connections on to its own end', async () => {
     const [one] = authored(WORLD.openProject, 1, 9000, PAGE_SIZE + 20);
     const { records } = await gather([
@@ -660,7 +613,6 @@ describe('the activity of a project\u2019s merge requests', () => {
     );
   });
 
-  // One answer, several records: the connections of each have to land on the record they belong to.
   it('gives each merge request in a batch the connections of that merge request', async () => {
     const [one, other] = authored(WORLD.openProject, 2, 9000);
     const { records } = await gather([
@@ -677,12 +629,7 @@ describe('the activity of a project\u2019s merge requests', () => {
   });
 });
 
-/**
- * The three fields of a variant are read in three different places — the connection by the query
- * builder, the type by the transform, the file by the load — so a record that names one variant's
- * connection under another's file publishes the wrong merge requests under a name the site trusts.
- * Every other test here runs the authored variant alone and would not see it.
- */
+/** A variant's three fields are read in three places; a mismatch publishes the wrong records under a trusted name. */
 describe('each merge request variant', () => {
   const cleaning: string[] = [];
 
@@ -729,16 +676,8 @@ describe('each merge request variant', () => {
 });
 
 /**
- * Three queries could fail one at a time; one query fails whole, and now for a batch of records
- * rather than for one. The shape that decides what that means is GitLab's answer to a field that
- * raised beside fields that resolved — HTTP 200 carrying `data` for the parts that answered and
- * `errors` for the part that did not — because that is the only way a merged query can
- * half-succeed, and the two halves arrive together.
- *
- * `graphql-request` refuses such a response outright, and this is where the project agrees with it:
- * the run fails. Reading the `data` beside the `errors` would publish a merge request counted from
- * the connections that answered, with the one that raised silently at zero, and no run that
- * followed would be able to tell that from a merge request with nothing to count.
+ * A field that raised beside fields that resolved is a `200` carrying both `data` and `errors`.
+ * The run fails: reading the `data` beside them would publish a connection silently at zero.
  */
 describe('when part of the merged query fails', () => {
   const partlyRaised = (part: 'notes' | 'commits' | 'pipelines') => {
@@ -785,12 +724,7 @@ describe('when part of the merged query fails', () => {
   });
 });
 
-/**
- * The other half of one refusal, and the dangerous half: a project outside the token's reach
- * answers `403` over REST and a clean `200` carrying `"project": null` over GraphQL. There is no
- * error to catch, `responseStatus` has nothing to read, and every one of these paths used to be
- * dereferenced straight through into a bare `TypeError`.
- */
+/** A project outside the token's reach answers `403` over REST and a clean `200`, `"project": null`, over GraphQL. */
 describe('when a project answers with no project at all', () => {
   const processWithNullProject = async (records = 1) => {
     const dependencies = permissiveDependencies();
@@ -831,8 +765,7 @@ describe('when a project answers with no project at all', () => {
     expect(published.publicMergeRequests[0].milestone).toBeUndefined();
   });
 
-  // Two lookups go through a nullable project root — the activity batch and the label batch — and
-  // a count is the one thing the per-request log lines cannot give.
+  // Two lookups go through a nullable project root: the activity batch and the label batch.
   it('says in the log how many lookups answered with nothing', async () => {
     const { warnings } = await processWithNullProject();
 
@@ -841,11 +774,6 @@ describe('when a project answers with no project at all', () => {
     expect(warnings[0]).toContain('2 answered with no project or group');
   });
 
-  /**
-   * And stays a count of the lookups, which is what the sentence it appears in says it is: the
-   * batch asks about a project's merge requests at once, so an unreadable project is one refusal
-   * however many records rode on the request. Every one of them is still redacted.
-   */
   it('counts the lookup rather than the records that rode on it', async () => {
     const { published, warnings } = await processWithNullProject(4);
 
@@ -854,12 +782,7 @@ describe('when a project answers with no project at all', () => {
   });
 });
 
-/**
- * The other half of that, and the half only a batch has: the project answers, and a record the
- * request named is not among the nodes — a merge request deleted between the list walk and this
- * request. Nothing throws and no root is null, so the record would otherwise be published with
- * zero pipelines and read exactly like one that ran none.
- */
+/** Nothing throws and no root is null, so the record would otherwise publish zero and read like one that ran none. */
 describe('when a project answers without a merge request it was asked about', () => {
   const processWithRecordMissing = async () => {
     const dependencies = permissiveDependencies();
@@ -950,8 +873,7 @@ describe('privateMergeRequestSchema', () => {
     expect(privateMergeRequestSchema.safeParse(aRedactedMergeRequest()).success).toBe(true);
   });
 
-  // The field is declared on both schemas, so the pair's own difference says nothing about it and
-  // `published_data.test.ts` does not reach it. What is narrowed here is the value, not the key.
+  // Declared on both schemas, so `published_data.test.ts` does not reach it: the value is narrowed, not the key.
   it('carries whether there was a milestone, never which one', () => {
     expect(
       privateMergeRequestSchema.safeParse({ ...aRedactedMergeRequest(), milestone: PRIVATE_MILESTONE }).success,

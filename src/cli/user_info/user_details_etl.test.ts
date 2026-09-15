@@ -51,7 +51,7 @@ const aStarredProject = (overrides: Partial<StarredProject> = {}): StarredProjec
   ...overrides,
 });
 
-/** The reader's own profile, which is the list every other list in this file is taken against. */
+/** The reader's own profile, which every other list in this file is taken against. */
 const theReader = (starred: StarredProject[]): UserNode =>
   aUser({ username: testConfig().username, starredProjects: onePage(starred) });
 
@@ -60,17 +60,12 @@ const processorFor = (nodes: UserNode[], dependencies: ETLDependencies = permiss
   return processor.runTransform(nodes);
 };
 
-/** The starred projects the transform published, by the username it published them under. */
 const publishedStars = async (nodes: UserNode[], dependencies?: ETLDependencies) => {
   const { users } = await processorFor(nodes, dependencies);
   return new Map(users.map((user) => [user.username, user.starredProjects]));
 };
 
-/**
- * Those of one collaborator who stars exactly the given projects, with the reader starring them
- * too. Only what the two of them share is settled at all, so a case about the verdict has to be a
- * case the reader shares — the ones they do not are their own suite.
- */
+/** Only what the two share is settled at all, so a case about the verdict has to be one the reader shares. */
 const starredProjectsOf = async (nodes: StarredProject[], dependencies?: ETLDependencies) =>
   (await publishedStars([theReader(nodes), aUser({ starredProjects: onePage(nodes) })], dependencies)).get('collaborator'); // prettier-ignore
 
@@ -122,9 +117,7 @@ describe('UserDetailsETLProcessor', () => {
   });
 });
 
-// A collaborator's stars are somebody else's reading list, so each one is a record whose visibility
-// the run has to settle before naming it. There is no private bucket for a star: one the run
-// cannot publish is dropped, and the profile says nothing about it.
+// Somebody else's reading list, and there is no private bucket for a star: one the run cannot publish is dropped.
 describe('a collaborator’s starred projects', () => {
   it('publishes the name and path of one whose project and group are both public', async () => {
     expect(await starredProjectsOf([aStarredProject()])).toEqual([
@@ -149,8 +142,7 @@ describe('a collaborator’s starred projects', () => {
     expect(askedTheGroup).toHaveBeenCalledWith('open-group', 'fullPath');
   });
 
-  // The verdict comes first and the raw facts narrow it, which is what every other record does.
-  // A star settled here on a raw fact instead would be a second statement of the check order.
+  // The verdict comes first and the raw facts narrow it; settling on a raw fact would restate the check order.
   it('asks for a verdict on a star its own raw facts already redact', async () => {
     const dependencies = permissiveDependencies();
     const askedTheProject = vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings');
@@ -181,8 +173,7 @@ describe('a collaborator’s starred projects', () => {
     expect(await starredProjectsOf([aStarredProject()], dependencies)).toEqual([]);
   });
 
-  // The verdict already fails closed on both; these narrow it to the raw facts, as every other
-  // record does, so a classifier that answered wrongly withholds the star rather than naming it.
+  // These narrow the verdict to the raw facts, so a classifier that answered wrongly withholds the star.
   it.each([
     ['the project is not public', { visibility: 'private' }],
     ['its group is not public', { group: { id: 'gid://gitlab/Group/1', fullPath: 'closed-group', visibility: 'private' } }], // prettier-ignore
@@ -196,31 +187,24 @@ describe('a collaborator’s starred projects', () => {
     await Promise.all(cleaning.splice(0).map((path) => rm(path, { recursive: true, force: true })));
   });
 
-  /** How many projects the one collaborator stars, and how many of those the reader stars too. */
   interface Stars {
     readonly starred: number;
     readonly shared: number;
   }
 
-  /** The world at those volumes, with a project apiece for the collaborator to star. */
   const starring = ({ starred: count, shared }: Stars) => {
     const starred = openProjects(count, 'starred');
 
     return { ...WORLD, projects: [...WORLD.projects, ...starred], collaborators: [{ username: 'ada-okoro', starred }], starred: starred.slice(0, shared) }; // prettier-ignore
   };
 
-  /** Every project lookup the run made: the two GraphQL forms, and the REST route each one costs. */
   const lookups = ({ documents, urls }: { documents: readonly string[]; urls: readonly string[] }) => ({
     byId: documents.filter((document) => document.includes('query projectDetailsGid(')).length,
     byPath: documents.filter((document) => document.includes('query projectDetails(')).length,
     routes: urls.filter((url) => url.includes('/api/v4/projects/')).length,
   });
 
-  /**
-   * The processor over that world, reading the one published file it needs off a real directory:
-   * `extract` seeds its usernames from what the run has already written, so there is no way in
-   * that does not go through the disk.
-   */
+  /** `extract` seeds its usernames off what the run has already written, so there is no way in but the disk. */
   const processorOver = async (stars: Stars) => {
     const outputPath = await mkdtemp(join(tmpdir(), 'rebased-stars-'));
     cleaning.push(outputPath);
@@ -251,12 +235,7 @@ describe('a collaborator’s starred projects', () => {
     };
   };
 
-  /**
-   * The names come off the published files, which say who the reader worked with rather than who
-   * the reader is. Every list in this file is now taken against the reader's own, so a run that
-   * asked only for the names it found there would settle every collaborator's stars against
-   * nothing and publish an empty panel.
-   */
+  /** The published files say who the reader worked with, not who they are, and every list is taken against theirs. */
   it('asks for the reader’s own profile, which no record it reads need name', async () => {
     const { processor } = await processorOver({ starred: 1, shared: 1 });
 
@@ -265,13 +244,7 @@ describe('a collaborator’s starred projects', () => {
     expect([...usernames]).toContain(WORLD.username);
   });
 
-  /**
-   * The connection this change is mostly about. A profile query answers for ten collaborators at
-   * once, so it carries ten star connections and one cursor, and the run cannot walk any of them
-   * from there — the first page rides along, and a collaborator who overflowed it is walked on its
-   * own afterwards. Somebody starring more than a hundred projects is ordinary; before this, every
-   * star past the hundredth was missing from the report with nothing said.
-   */
+  /** A profile query carries ten star connections and one cursor, so none of them can be walked from there. */
   describe('one who stars more than a page holds', () => {
     const STARS = PAGE_SIZE + 50;
 
@@ -292,8 +265,7 @@ describe('a collaborator’s starred projects', () => {
       expect(asked).toHaveBeenCalledTimes(2);
     });
 
-    // Which is the trade: the walk exists for the account that needs it and is never paid for by
-    // the account that does not.
+    // The trade: the walk is never paid for by the account that does not need it.
     it('spends nothing more where the first page was the whole of it', async () => {
       const { collaborators, asked } = await extractOver(PAGE_SIZE);
 
@@ -302,12 +274,7 @@ describe('a collaborator’s starred projects', () => {
     });
   });
 
-  /**
-   * Every star costs a verdict and every verdict costs a project lookup, which is what makes this
-   * the most expensive thing the run does. It is also the one processor holding every record it
-   * will classify before it classifies any of them — so the half of that lookup which takes a list
-   * of ids goes out as a list, and the half that is a route per project does not.
-   */
+  /** Every star costs a verdict and every verdict a project lookup, which is the most this run spends. */
   describe('the project lookups its stars cost', () => {
     const STARS = 25;
 
@@ -328,8 +295,7 @@ describe('a collaborator’s starred projects', () => {
     });
   });
 
-  // The panel these lists feed draws the overlap and nothing else, so a star the reader has not
-  // starred too can never reach a cell — and settling it is what this processor mostly spends.
+  // The panel draws the overlap and nothing else, so a star the reader has not starred cannot reach a cell.
   describe('one the reader has not starred too', () => {
     const shared = aStarredProject({ id: 'gid://gitlab/Project/1', name: 'Shared', fullPath: 'open-group/shared' });
     const theirs = aStarredProject({ id: 'gid://gitlab/Project/2', name: 'Theirs', fullPath: 'open-group/theirs' });
@@ -341,8 +307,7 @@ describe('a collaborator’s starred projects', () => {
       expect(published.get('collaborator')).toEqual([{ name: 'Shared', fullPath: 'open-group/shared' }]);
     });
 
-    // The reader's own list is not an overlap with anybody: it is the panel's columns, and the one
-    // reading list on this page that belongs to the person the page is for.
+    // The reader's own list is the panel's columns, and the one reading list on the page that is theirs.
     it('leaves the reader’s own stars whole', async () => {
       const published = await publishedStars([
         theReader([shared, mine]),
@@ -362,9 +327,7 @@ describe('a collaborator’s starred projects', () => {
       expect(collectStrings(users).join('\n')).not.toContain('open-group/theirs');
     });
 
-    // The reader's profile is asked for by name, so its absence is the instance refusing to answer
-    // for them. Every list in the file empties at once when it does, and an empty panel is what a
-    // reader who has starred nothing gets too — so the run says which of the two this was.
+    // An empty panel is also what a reader who starred nothing gets, so the run says which of the two this was.
     it('is every star there is, where no profile came back for the reader at all', async () => {
       const dependencies = permissiveDependencies();
       const warned = vi.spyOn(dependencies.logger, 'warning');
@@ -383,8 +346,6 @@ describe('a collaborator’s starred projects', () => {
       expect(lookups(requests)).toEqual({ byId: 1, byPath: 0, routes: 5 });
     });
 
-    // The reader who has starred nothing gets an empty grid whatever this run spends, and before
-    // this change it spent a lookup on all 25 to draw it.
     it('costs nothing at all for a reader who has starred nothing', async () => {
       const { processor, requests } = await processorOver({ starred: 25, shared: 0 });
 

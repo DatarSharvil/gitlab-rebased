@@ -1,16 +1,9 @@
 import { z } from 'zod';
 
 /**
- * Profiles by the batch, and each profile's stars on the way past.
- *
- * `users` is bounded by the list of names it is given, so a page holds it as long as a batch is
- * shorter than one — and `pageInfo` is there to say so if that ever stops being true.
- *
- * `starredProjects` has no such bound: a collaborator can star thousands, and the hundred a page
- * holds is nowhere near a limit anybody would notice hitting. So it is walked, and `$after` is
- * what walks it — null for the batch, and the cursor of a page that promised more for the one
- * profile the walk goes back for. The same document either way: a continuation names one user,
- * and re-reading a profile field it already has costs a field rather than a request.
+ * `users` is bounded by the names it is given; the `pageInfo` is there if a batch ever outgrows a page.
+ * `starredProjects` is walked instead, because a collaborator can star thousands.
+ * One document for page and continuation: re-reading a profile field costs a field, not a request.
  */
 export const userDetailsQuery = `
   query Users($usernames: [String!]!, $after: String) {
@@ -49,9 +42,7 @@ export const userDetailsQuery = `
 `;
 
 const starredProjectSchema = z.object({
-  // Nothing published reads this. It is here because the run has to take a verdict on every star
-  // before it publishes any of them, and the lookup that verdict needs is batchable by id and not
-  // by path: `projects(ids:)` takes a list where `project(fullPath:)` takes one project.
+  // Not published: the batched verdict lookup takes ids — `projects(ids:)` takes a list, `project(fullPath:)` one.
   id: z.string(),
   name: z.string(),
   fullPath: z.string(),

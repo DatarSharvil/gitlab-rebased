@@ -1,9 +1,4 @@
-/**
- * An avatar the instance itself serves, or null. Anything else is derived from an address the
- * person never published: `config/gitlab.yml` builds the fallback URL from `sha256(email)`
- * against an admin-chosen host — gravatar.com, libravatar.org or any other — and its
- * `%{email}` placeholder can interpolate the address in the clear.
- */
+/** Any other origin is built from `sha256(email)`, and `gitlab.yml`'s `%{email}` can put it in the clear. */
 export const instanceAvatarUrl = (avatarUrl: string | null, instanceUrl: string): string | null => {
   if (!avatarUrl) return null;
   try {

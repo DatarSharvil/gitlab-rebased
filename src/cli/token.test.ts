@@ -90,8 +90,7 @@ describe('verifyToken', () => {
     await expect(verifyToken(client, 'https://gitlab.com', 'bob', logger)).rejects.toThrow(/report is for bob/);
   });
 
-  // The access-level probe this replaced refused every fine-grained token, which is the token the
-  // documented setup tells the user to create.
+  // A fine-grained token is the one the documented setup tells the user to create.
   it('asks nothing about the token beyond who owns it, so a fine-grained token starts a run', async () => {
     const { client, calls } = stubClient({
       rest: () => {

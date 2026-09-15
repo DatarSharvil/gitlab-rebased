@@ -2,11 +2,6 @@ import { extensionOf } from '~/shared/fileExtension';
 import { languageOf } from '../figures/languages';
 import { percentageOf } from '../figures/percentage';
 
-/**
- * The two fields a file-type tally is counted off, and no other. Stated as what this reads rather
- * than as the published schema, so a whole merge request satisfies it and a projection down to
- * these two satisfies it too — which is what lets a page hand an island the fields it reads.
- */
 export interface FileTypeSource {
   fileTypeCounts: { extension: string; count: number }[];
   diffStats: { path: string; additions: number; deletions: number }[];
@@ -22,17 +17,11 @@ interface ExtensionTotals {
 export interface FileTypeTally extends ExtensionTotals {
   language: string;
   color: string;
-  /** Every line changed under this extension, which is what its readers add up and divide by. */
   total: number;
-  /** Additions out of that total, as a percentage, and zero where nothing changed. */
   additionShare: number;
 }
 
-/**
- * Files touched and lines changed per extension across the merge requests given, commonest first,
- * under the name and colour the extension is drawn as. Every figure is a sum over itemised content,
- * so the records handed in are public ones.
- */
+// A path is content, so the records handed in are the public ones.
 export const fileTypeTally = (mergeRequests: readonly FileTypeSource[]): FileTypeTally[] => {
   const stats = new Map<string, ExtensionTotals>();
 

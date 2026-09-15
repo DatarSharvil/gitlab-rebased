@@ -19,11 +19,7 @@ class SilentLogger extends Logger {
   override pastel(): void {}
 }
 
-/**
- * The GraphQL half answering in full while the REST half refuses is the shape that makes this
- * worth a test: `visibility: 'public'` is on the record, and the settings that decide whether the
- * project's merge requests and issues are public are on the half that did not answer.
- */
+/** `visibility` is on the GraphQL half; the settings that decide what is public are on the half that refuses. */
 const projectIsPublic = {
   project: {
     id: 'gid://gitlab/Project/1',
@@ -35,8 +31,7 @@ const projectIsPublic = {
   },
 };
 
-// Injected at the transport, so the error takes the same route to the caller as a real one: the
-// status sits one cause down, under the message `#fetch` gave up with.
+// Injected at the transport, so the status sits one cause down, under the message `#fetch` gave up with.
 const clientWhoseRestFails = (status: number) => {
   const config = testConfig();
   const logger = new SilentLogger();
@@ -53,11 +48,7 @@ describe('projectPublicSettings on a project the token cannot read', () => {
     vi.restoreAllMocks();
   });
 
-  /**
-   * The one fallback on this path where the wrong choice is a disclosure rather than a gap. Every
-   * privacy classification of every record reaches here, so `true` by default would publish a
-   * project's records on the strength of a lookup that never happened.
-   */
+  /** `true` by default would publish a project's records on the strength of a lookup that never happened. */
   it.each([
     [403, { refused: 1, notFound: 0, absent: 0 }],
     [404, { refused: 0, notFound: 1, absent: 0 }],
@@ -82,8 +73,7 @@ describe('projectPublicSettings on a project the token cannot read', () => {
     });
   });
 
-  // A refusal is an answer and a server error is not, so this one has to reach the run rather
-  // than being spent on a redaction nobody asked for.
+  // A refusal is an answer and a server error is not, so this one has to reach the run.
   it('fails the run on a server error rather than redacting over it', async () => {
     const { projectInfoClient } = clientWhoseRestFails(500);
 
@@ -97,15 +87,12 @@ describe('projectPublicSettings on a project the token cannot read', () => {
 
 const someProjects = (count: number) => openProjects(count, 'batched');
 
-/** The client over a world holding those projects, with every request it makes written down. */
 const clientOver = (projects: WorldProject[], unreachable: string[] = [], refusesRestFor?: WorldProject) => {
   const config = testConfig({ instanceUrl: WORLD.instanceUrl });
   const logger = new SilentLogger();
   const world = gitlabDouble({ unreachable }, { ...WORLD, projects: [...WORLD.projects, ...projects] });
-  // A token the GraphQL half satisfies and the REST half does not, for one project. `unreachable`
-  // withholds an object from both halves at once, and the case worth a test here is the one where
-  // they disagree — a granular scope covering the schema but not the route. Both spellings of the
-  // project, because the batch addresses the route by id and the fallback by path.
+  // `unreachable` withholds from both halves at once; the case worth a test is the one where they disagree.
+  // Both spellings, because the batch addresses the route by id and the fallback by path.
   const refusedRefs = refusesRestFor ? [String(refusesRestFor.id), encodeURIComponent(refusesRestFor.fullPath)] : [];
   const requests = askedFor({
     gql: world.gql,
@@ -121,18 +108,13 @@ const clientOver = (projects: WorldProject[], unreachable: string[] = [], refuse
   };
 };
 
-/**
- * The GraphQL half of a project lookup is `projects(ids:)`, which answers for a list. A caller
- * holding the whole list before it needs any one answer can pay for that half by the batch; the
- * REST half is a route per project and cannot be batched at all.
- */
+/** `projects(ids:)` answers for a list, so the GraphQL half batches; the REST half is a route per project. */
 describe('looking a whole set of projects up at once', () => {
-  /** Two full batches of ten and a part of a third, so neither a batch of one nor a batch of all passes. */
+  /** Two full batches and a part of a third, so neither a batch of one nor a batch of all passes. */
   const PROJECTS = 25;
   const BATCHES = 3;
 
-  // A connection answers with `first:` nodes and no more, so a batch longer than it arrives short
-  // of the projects it asked for — and every one it lost fails closed as a project nothing read.
+  // A batch longer than `first:` arrives short, and every project it lost fails closed as one nothing read.
   it('asks for no more ids than the query it sends has room for', () => {
     expect(projectDetailsGidQuery).toContain(`first: ${PROJECT_BATCH}`);
   });
@@ -147,8 +129,7 @@ describe('looking a whole set of projects up at once', () => {
     expect(requests.urls).toHaveLength(PROJECTS);
   });
 
-  // Which is the point of it: the batch is worth nothing unless the verdicts that follow read
-  // what it cached, and they address a project by path where the batch addressed it by id.
+  // The verdicts that follow address a project by path where the batch addressed it by id.
   it('answers a later lookup by path out of what the batch already holds', async () => {
     const projects = someProjects(PROJECTS);
     const { projectInfoClient, requests } = clientOver(projects);
@@ -177,14 +158,8 @@ describe('looking a whole set of projects up at once', () => {
   });
 
   /**
-   * `projects(ids:)` drops a project the token may not read rather than answering for it, so a
-   * batch cannot say which of its ids failed closed and which were never in it. Leaving it
-   * uncached is what keeps that distinction from having to be made: the first verdict on it takes
-   * the single lookup it would have taken anyway, and that one fails closed.
-   *
-   * Which is why the batch spends nothing on it in the meantime. The REST half goes out for the
-   * ids the GraphQL half answered for and no others, or a project taking the single lookup would
-   * be paying for that half twice.
+   * `projects(ids:)` drops a project the token may not read, so a batch cannot say which of its ids failed closed.
+   * The REST half goes out for the ids GraphQL answered for and no others, or the single lookup pays it twice.
    */
   it('leaves a project it could not read to the single lookup that fails closed', async () => {
     const projects = someProjects(PROJECT_BATCH);
@@ -208,14 +183,8 @@ describe('looking a whole set of projects up at once', () => {
   });
 
   /**
-   * The other way a batch can fail to read a project, and the one it is not free for. GraphQL
-   * answers for the id, so the REST route has already gone out by the time it refuses — and the
-   * fallback sends it again. One REST request more than the single lookup would have spent alone,
-   * against a token whose scope covers the schema and not the route.
-   *
-   * Remembering the refusal would settle it, and would also hold a transient 403 against every
-   * later caller for the rest of the run. `single_flight.ts` drops an entry on settle for that
-   * reason; this leaves the same choice where that made it.
+   * GraphQL answers for the id, so the REST route has gone out by the time it refuses, and the fallback resends it.
+   * Remembering the refusal would hold a transient `403` against every later caller for the rest of the run.
    */
   it('pays the REST half twice for a project GraphQL could read and REST could not', async () => {
     const projects = someProjects(PROJECT_BATCH);

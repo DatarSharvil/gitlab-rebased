@@ -15,10 +15,8 @@ const emit = defineEmits<{
 <template>
   <Teleport to="body">
     <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center">
-      <!-- Backdrop -->
       <div class="absolute inset-0 bg-black/50" @click="emit('cancel')"></div>
 
-      <!-- Dialog -->
       <div class="relative bg-white dark:bg-neutral-950 rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
         <h3 class="text-lg font-semibold text-neutral-900 dark:text-white mb-2">
           {{ title }}

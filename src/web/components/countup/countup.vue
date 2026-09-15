@@ -22,7 +22,6 @@ const props = withDefaults(
     loop?: boolean | number;
     // delay (s) to animation
     delay?: number;
-    // countup.js original options
     options?: CountUpOptions;
   }>(),
   {
@@ -97,7 +96,6 @@ function restart() {
   startAnimation();
 }
 
-// startVal or endVal change & autoplay: true, restart animattion
 watch([() => props.startVal, () => props.endVal], () => {
   if (props.autoplay) {
     restart();

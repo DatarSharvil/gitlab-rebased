@@ -19,8 +19,7 @@ use([CanvasRenderer, TreemapChart, TitleComponent, TooltipComponent]);
 type TreemapTooltipParams = { name: string; value: number; data: { lines: number } };
 
 const props = defineProps<{
-  // A language is content, so it is read off public merge requests: the page itemises them and
-  // there is no route from here to a private one.
+  // A language is content, so it is read off public merge requests; there is no route from here to a private one.
   publicAuthoredMergeRequests: LanguageSource[];
   capabilities: RunCapabilities;
 }>();
@@ -30,13 +29,11 @@ const isDark = useDarkMode();
 
 const languageData = computed(() => languageTally(props.publicAuthoredMergeRequests));
 
-// Top language
 const topLanguage = computed(() => {
   if (languageData.value.length === 0) return null;
   return languageData.value[0];
 });
 
-// Total files
 const totalFiles = computed(() => {
   return languageData.value.reduce((sum, lang) => sum + lang.files, 0);
 });
@@ -142,7 +139,6 @@ onMounted(() => {
         <VChart :option="chartOption" autoresize class="w-full h-full" />
       </div>
 
-      <!-- Language legend -->
       <div class="mt-4 flex flex-wrap gap-2">
         <div
           v-for="lang in languageData.slice(0, 6)"

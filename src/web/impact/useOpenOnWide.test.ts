@@ -32,8 +32,7 @@ beforeEach(() => {
       if (type === 'resize') resize.delete(handler);
     },
   };
-  // `sharedFlag` asks whether there is a browser at all before it reads or watches anything, and
-  // the document is what it asks.
+  // `sharedFlag` asks for a document before it reads or watches anything, so an empty one must exist.
   vi.stubGlobal('document', {});
   vi.stubGlobal('window', fakeWindow);
 });
@@ -64,8 +63,7 @@ describe('useOpenOnWide', () => {
     expect(isOpen.value).toBe(true);
   });
 
-  // The resize handler this replaced ran on every resize event, so a reader on a wide screen who
-  // closed the panel had it forced open again by a drag of the window edge.
+  // A reader on a wide screen who closes the panel must keep it closed through a drag of the window edge.
   it('leaves a panel the reader closed alone until the viewport crosses', async () => {
     const isOpen = panel();
     isOpen.value = false;

@@ -33,8 +33,7 @@ beforeEach(() => {
       listeners.get(type)?.delete(handler);
     },
   };
-  // `sharedFlag` asks whether there is a browser at all before it reads or watches anything, and
-  // the document is what it asks.
+  // `sharedFlag` asks for a document before it reads or watches anything, so an empty one must exist.
   vi.stubGlobal('document', {});
   vi.stubGlobal('window', fakeWindow);
 });

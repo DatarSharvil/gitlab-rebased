@@ -14,7 +14,6 @@ export type RunCapabilities = z.infer<typeof runCapabilitiesSchema>;
 
 export type Capability = keyof RunCapabilities;
 
-/** Everything a run can get, and what any test not about capabilities wants. */
 export const EVERY_CAPABILITY: RunCapabilities = {
   epics: true,
   assignedEpics: true,
@@ -31,10 +30,7 @@ export const NO_CAPABILITY: RunCapabilities = {
   diffStats: false,
 };
 
-/**
- * Read by the CLI warning and by the page that stands in for the missing statistic, so a
- * capability is named the same way in the job log and in the published site.
- */
+/** Read by the CLI warning and by the page standing in for the statistic, so both name a capability alike. */
 export const CAPABILITY_LABELS: Record<Capability, string> = {
   epics: 'epics',
   assignedEpics: 'epics you were assigned',
@@ -43,6 +39,5 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   diffStats: 'diff statistics',
 };
 
-// Derived rather than listed, so a new capability cannot be added to the schema and left out of
-// the flag that withholds it.
+// Derived, not listed: a capability added to the schema cannot be left out of the flag that withholds it.
 export const CAPABILITY_NAMES = Object.keys(CAPABILITY_LABELS) as Capability[];

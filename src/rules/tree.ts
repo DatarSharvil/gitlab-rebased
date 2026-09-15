@@ -75,24 +75,17 @@ const walkPart = (part: Part): readonly SourceFile[] =>
 const walked = new Map<Part, readonly SourceFile[]>();
 const withoutTests = new Map<Part, readonly SourceFile[]>();
 
-/**
- * Every file of a part of the tree: the root resolved, the assets left out, and each file's text
- * read. The tests are in, so a rule about where a file sits or what it names rules on them too —
- * they are files in the tree like any other, and a test names a file in another part as readily as
- * a module does. The tree does not change under a run, so a part is walked once however many rules
- * ask for it, and the list they share is read-only.
- */
+// Tests are in: a rule about where a file sits rules on them too, and a test names another part as
+// readily as a module does.
 export const filesOf = (part: Part): readonly SourceFile[] => {
+  // Walked once however many rules ask, because the tree does not change under a run.
   const files = walked.get(part) ?? walkPart(part);
   walked.set(part, files);
 
   return files;
 };
 
-/**
- * The source files of a part: what the build compiles or ships, which is `filesOf` without the
- * tests. A rule counting the sites of some behaviour reads here, because a test exhibits none.
- */
+// A rule counting the sites of some behaviour reads here rather than `filesOf`: a test exhibits none.
 export const sourcesOf = (part: Part): readonly SourceFile[] => {
   const files = withoutTests.get(part) ?? filesOf(part).filter(({ name }) => !A_TEST.test(name));
   withoutTests.set(part, files);

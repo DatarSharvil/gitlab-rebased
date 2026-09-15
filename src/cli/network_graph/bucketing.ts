@@ -14,9 +14,7 @@ import type {
 import { type Bucketing, bucket, type Redaction } from '../publishability/buckets';
 import { type Classifier, EPIC, ISSUE, MERGE_REQUEST } from '../publishability/privacy';
 
-// A record is what the graph holds while it is still fetching, not the node it publishes: it
-// carries the facts the classification and the follow-up queries need. The raw fact appears on
-// both, widened back here to whatever the API answered.
+// The raw fact appears on the node too, widened back here to whatever the API answered.
 
 export type EpicRecord = Omit<z.infer<typeof publicEpicSchemaFields>, 'confidential'> & {
   confidential: boolean;
@@ -114,8 +112,8 @@ const MR_NODES: Bucketing<
   z.infer<typeof privateNetWorkGraphMRSchema>
 > = {
   kind: MERGE_REQUEST,
-  // A merge request has no confidentiality flag of its own, so it contributes a flat `false`.
   facts: (mr) => ({
+    // A merge request carries no confidentiality flag of its own.
     confidential: false,
     projectPath: mr.projectFullPath,
     groupRef: mr.projectGroupFullPath,
@@ -146,11 +144,7 @@ const MR_NODES: Bucketing<
   }),
 };
 
-/**
- * Every family of the graph in the shape it publishes, and what the run owes the job log for the
- * nodes it withheld. Unlike the three processors, a family writes its two buckets as one array:
- * its node schema is a union, and an edge is drawn to a private node as readily as to a public one.
- */
+/** A family writes its two buckets as one array: an edge is drawn to a private node as readily as a public one. */
 export const bucketGraph = async (
   records: GraphRecords,
   classify: Classifier,

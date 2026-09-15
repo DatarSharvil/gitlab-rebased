@@ -35,11 +35,7 @@ export type ProjectDetailsFullPathResponse = {
   };
 };
 
-/**
- * How many ids one `projects(ids:)` goes out with. `first:` below is what decides how many nodes
- * come back, so a batch longer than it arrives short — the two are the same number here on purpose
- * rather than by coincidence, and `pageInfo` is what says so if they ever part.
- */
+/** The same number as `first:` below on purpose: a batch longer than it arrives short. */
 export const PROJECT_BATCH = 10;
 
 /** Bounded by the ids it is given, which is the tightest bound there is: `pageInfo` says so. */
@@ -89,12 +85,7 @@ export type ProjectDetailsGidResponse = {
   };
 };
 
-/**
- * disabled: Disable the feature.
- * private: Enable and set the feature to Only project members.
- * enabled: Enable and set the feature to Everyone with access.
- */
-
+/** `enabled` is everyone with access; `private` is project members only, which the publish check refuses. */
 export type ProjectFeatureAccessLevel = 'private' | 'enabled' | 'disabled';
 
 export interface ProjectDetailsFetch {

@@ -38,11 +38,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     this.groupInfoClient = groupInfoClient;
   }
 
-  /**
-   * The steps, run under this processor's name, so a census can say what each one cost. Here rather
-   * than at the call site because this is where the name is: `etl.ts` gives each processor a logger
-   * prefix — `[User Info]` — and never learns the name the file on disk and the census both use.
-   */
+  /** Here rather than at the call site: `etl.ts` knows the logger prefix, not the name disk and census use. */
   process(incomingData: TIncomingData): Promise<TProcessedData> {
     return processing(this.getProcessorName(), () => this.#run(incomingData));
   }
@@ -60,12 +56,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     }
   }
 
-  /**
-   * Everything this step asked for and did not get, in the job log, because nothing else can carry
-   * it: `run_capabilities.json` is five flat booleans written by the first processor, before any of
-   * this happens, and a partial that says nothing is a crash that has learned to look like a
-   * success. Two ways of not getting it — refused outright, and answered a page short.
-   */
+  /** The job log is the only carrier: `run_capabilities.json` is five booleans written before any of this. */
   #reportLosses(): void {
     const messages = [
       describeUnreachable(this.client.unreachable.drain()),
@@ -79,19 +70,12 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     }
   }
 
-  /**
-   * The privacy verdict on one record. The two clients are here rather than at the call site so
-   * that every processor reaches the same check order through the same pair.
-   */
+  /** The clients are bound here, not at the call site, so every processor reaches the same check order. */
   protected verdict(kind: RecordKind, facts: RecordFacts): Promise<Verdict> {
     return classify(kind, facts, this.projectInfoClient, this.groupInfoClient);
   }
 
-  /**
-   * Which bucket each of one kind's records belongs in, with this run's classifier bound and the
-   * redaction log drained. A processor says how its kind buckets and cannot forget to report what
-   * that withheld.
-   */
+  /** Reports the redactions here, so a processor cannot bucket its kind and forget what that withheld. */
   protected async buckets<Raw, Open, Redacted>(
     records: Raw[],
     bucketing: Bucketing<Raw, Open, Redacted>,
@@ -104,21 +88,14 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     return { publicBucket, privateBucket };
   }
 
-  /**
-   * What a bucketing withheld, in the one form a public job log may carry it. `logger.safe`
-   * withholds the line entirely under CI, which is where the log is itself published.
-   */
+  /** `logger.safe` withholds the line entirely under CI, which is where the job log is itself published. */
   protected report(redactions: Redaction[]): void {
     for (const { subject, reason } of redactions) {
       this.logger.safe(`Marking ${subject} as private: ${reason}`);
     }
   }
 
-  /**
-   * A root field a token may not read resolves `null` under a clean `200` with no `errors` entry,
-   * so this is the one shape of a refusal that no `catch` can see. Every response interface types
-   * such a field as nullable, which makes the compiler ask for this at each site.
-   */
+  /** The one refusal no `catch` can see: a `null` root field under a clean `200`, with no `errors` beside it. */
   protected reachable<T>(value: T | null | undefined): T | undefined {
     if (value === null || value === undefined) {
       this.client.unreachable.record('absent');
@@ -127,8 +104,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     return value;
   }
 
-  // Before validate(), not after: validate() returns `result.data` and load() writes exactly that,
-  // so stripping later would put bytes on disk that no schema has seen.
+  // Before validate(), not after: stripping later would put bytes on disk that no schema has seen.
   #strip(data: TProcessedData): TProcessedData {
     const { value, fields, count } = stripMarkupOpeners(data);
     if (count > 0) {
