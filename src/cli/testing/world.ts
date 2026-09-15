@@ -18,7 +18,7 @@
 
 import { dealt, drawnFrom, type Measured, pick, sequence, shuffled, weighted } from './measured';
 
-export type Visibility = 'public' | 'private';
+type Visibility = 'public' | 'private';
 
 export interface WorldGroup {
   readonly id: number;
@@ -36,7 +36,7 @@ export interface WorldProject {
   readonly group: WorldGroup;
 }
 
-export interface WorldPipeline {
+interface WorldPipeline {
   /** Null for a pipeline that has not finished, which is the state its status is worth reading in. */
   readonly duration: number | null;
   readonly status: string;
@@ -44,7 +44,7 @@ export interface WorldPipeline {
   readonly failedJobsCount: number;
 }
 
-export type MergeRequestVariant = 'Authored' | 'Reviewed' | 'Assigned';
+type MergeRequestVariant = 'Authored' | 'Reviewed' | 'Assigned';
 
 export interface WorldMergeRequest {
   readonly gid: string;
@@ -67,7 +67,7 @@ export interface WorldMergeRequest {
   readonly relatedIssues: readonly string[];
 }
 
-export type IssueVariant = 'Authored' | 'Assigned' | 'Related';
+type IssueVariant = 'Authored' | 'Assigned' | 'Related';
 
 export interface WorldIssue {
   readonly gid: string;
@@ -103,7 +103,7 @@ export interface WorldEpic {
   readonly noteAuthors: readonly string[];
 }
 
-export interface WorldCollaborator {
+interface WorldCollaborator {
   readonly username: string;
   readonly starred: readonly WorldProject[];
 }
@@ -138,7 +138,7 @@ export interface World {
 }
 
 /** How many of each thing the world holds, the landmarks counted among them. */
-export interface WorldVolumes {
+interface WorldVolumes {
   readonly groups: number;
   readonly groupMemberships: number;
   readonly projects: number;

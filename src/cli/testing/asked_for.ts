@@ -1,6 +1,6 @@
 import type { GitLabTransport } from '../client';
 
-export interface AskedFor {
+interface AskedFor {
   readonly transport: GitLabTransport;
   /** Every GraphQL document the run sent, in the order it went out, duplicates and all. */
   readonly documents: string[];

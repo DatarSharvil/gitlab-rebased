@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import type { RunCapabilities } from '~/shared/capabilities';
 
-export type FixtureGroup = {
+type FixtureGroup = {
   gid: string;
   numericId: number;
   fullPath: string;
@@ -24,7 +24,7 @@ export type FixtureWorld = {
   projects: FixtureProject[];
 };
 
-export type WorldOptions = {
+type WorldOptions = {
   year: number;
   username: string;
   instanceUrl: string;

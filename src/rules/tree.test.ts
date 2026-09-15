@@ -31,7 +31,7 @@ describe('the source tree', () => {
 
   it('takes the source files and leaves the assets and the manifests', () => {
     expect(names('web')).toContain('src/web/styles/fonts.css');
-    expect(names('web')).not.toContain('src/web/assets/background.svg');
+    expect(names('web')).not.toContain('src/web/assets/icons/epic-closed.svg');
     expect(names('web')).not.toContain('src/web/assets/fonts/OFL.txt');
     expect(names('cli')).not.toContain('src/cli/tsconfig.json');
     // Named on a file that is there: `not.toContain` on a deleted one holds for the wrong reason.
