@@ -27,8 +27,7 @@ const aUser = (overrides: Partial<GitLabUserDetails['user']> = {}): GitLabUserDe
   },
 });
 
-// What `process()` runs: transform, then validate. A schema guard is only worth what the caller
-// that reaches it is worth.
+// Transform then validate, as `process()` does: a schema guard is only worth the caller that reaches it.
 const publish = async (data: GitLabUserDetails): Promise<z.infer<typeof userInfoSchema>> => {
   const processor = new TestableUserETLProcessor(permissiveDependencies());
   return processor.runValidate(await processor.runTransform(data));
@@ -54,9 +53,7 @@ describe('UserETLProcessor.validate', () => {
     expect(published.avatarUrl).toBe('https://gitlab.example.com/uploads/-/system/user/avatar/1/avatar.png');
   });
 
-  // GitLab.com serves this for any user with no uploaded avatar, so it is the common case and not
-  // a self-managed one: the digest is of the subject's login email, and fetching it would disclose
-  // every reader of the published site to the host that serves it.
+  // The digest is of the subject's login email, and fetching it discloses every reader to the host serving it.
   it.each([
     ['gravatar', 'https://secure.gravatar.com/avatar/2b2045861e8f3755438f420bda935dd0e35e77d2a?s=80&d=identicon'],
     ['libravatar', 'https://seccdn.libravatar.org/avatar/352640c402f5221fc7f0e4372926a324a75971c2?s=80'],

@@ -17,11 +17,8 @@ import {
   issueWeightProbe,
 } from './capabilities_fetch';
 
-/**
- * What salsa.debian.org, gitlab.gnome.org, invent.kde.org and gitlab.freedesktop.org all
- * return for an enterprise field: HTTP 200, no `data`, and the type and field in `extensions`
- * rather than only in the prose.
- */
+// What salsa.debian, gnome, kde and freedesktop all return for an enterprise field: 200, no `data`,
+// the type and field in `extensions`.
 const undefinedFieldError = (typeName: string, fieldName: string): ApiRequestError =>
   new ApiRequestError(
     `Field '${fieldName}' doesn't exist on type '${typeName}' [undefinedField ${typeName}.${fieldName}]`,
@@ -36,8 +33,7 @@ const undefinedFieldError = (typeName: string, fieldName: string): ApiRequestErr
     },
   );
 
-// Keyed off the document the caller actually sends, not off the probe's own table, so a probe
-// that names a different field than it claims gets the wrong answer and the assertion fails.
+// Keyed off the document sent, not the probe's own table, so a probe naming a different field fails here.
 const ENTERPRISE_FIELDS = [
   { marker: 'weight', typeName: 'Issue', fieldName: 'weight' },
   { marker: 'blockedByIssues', typeName: 'Issue', fieldName: 'blockedByIssues' },
@@ -81,8 +77,7 @@ describe('asking the instance what it can answer', () => {
     expect(await probeAgainst(enterpriseEdition)).toEqual(EVERY_CAPABILITY);
   });
 
-  // Diff statistics survive here: the community edition withholds the enterprise fields, and a
-  // legacy token still reads the type that carries line counts. The two causes are independent.
+  // Diff statistics survive: the edition withholds enterprise fields, the token still reads line counts.
   it('reports no enterprise capability on an instance that rejects the enterprise fields', async () => {
     expect(await probeAgainst(communityEdition)).toEqual({ ...NO_CAPABILITY, diffStats: true });
   });
@@ -123,18 +118,14 @@ describe('asking the instance what it can answer', () => {
   });
 });
 
-/**
- * `DiffStats` carries no `authorize_granular_token` directive, so the question is about the token
- * rather than the instance — the first capability two colleagues on one instance can disagree on.
- */
+// `DiffStats` has no `authorize_granular_token`, so this asks about the token rather than the instance.
 describe('asking the token what it may read', () => {
   const restFailing =
     (status: number): GitLabTransport['rest'] =>
     () =>
       Promise.reject(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status }));
 
-  // Two causes, one token: the type carrying line counts is denied to it, and so is every work
-  // item, which is the only object an assigned epic can be reached as.
+  // Two causes, one token: line counts are denied, and so is every work item an assigned epic is reached as.
   it('withholds diff statistics and assigned epics from a fine-grained token', async () => {
     expect(await probeAgainst(enterpriseEdition, grantedToken)).toEqual({
       ...EVERY_CAPABILITY,
@@ -147,16 +138,14 @@ describe('asking the token what it may read', () => {
     expect(await probeAgainst(enterpriseEdition, legacyToken)).toEqual(EVERY_CAPABILITY);
   });
 
-  // The field arrived in 18.11. An instance old enough to omit it is old enough to have no
-  // fine-grained tokens to report, so its absence is an answer rather than a gap.
+  // The field arrived in 18.11, so an instance omitting it has no fine-grained tokens to report.
   it('keeps them on an instance whose token entity predates the field', async () => {
     const noSuchField: GitLabTransport['rest'] = <T>(): Promise<T> => Promise.resolve({ id: 1 } as T);
 
     expect(await probeAgainst(enterpriseEdition, noSuchField)).toEqual(EVERY_CAPABILITY);
   });
 
-  // Every scope a legacy token can carry reaches this endpoint, so the only 403 it raises is the
-  // one a fine-grained token gets for lacking `Personal Access Token: Read`. The refusal answers.
+  // Every legacy scope reaches this endpoint, so its only 403 is a fine-grained token lacking PAT read.
   it('reads a refusal to describe the token as the token being fine-grained', async () => {
     expect(await probeAgainst(enterpriseEdition, restFailing(403))).toEqual({
       ...EVERY_CAPABILITY,
@@ -165,9 +154,7 @@ describe('asking the token what it may read', () => {
     });
   });
 
-  // Guessing `false` drops four charts over one bad request; guessing `true` sends a query that
-  // fails the whole run. Neither is worth a server error — and a 500 is retried to exhaustion
-  // first, so what throws here is a condition that survived five attempts.
+  // Guessing `false` drops four charts; `true` fails the run. A 500 reaching here survived five attempts.
   it.each([500, 404])('throws rather than guessing, on a %i', async (status) => {
     await withoutRetryBackoff(() =>
       expect(probeAgainst(enterpriseEdition, restFailing(status))).rejects.toThrow(
@@ -181,16 +168,14 @@ describe('a probe that could not reach the instance', () => {
   const rejectsWith = (error: unknown): Promise<RunCapabilities> =>
     probeAgainst(<T>(): Promise<T> => Promise.reject(error));
 
-  // Answering `false` here would drop every epic from a report over one bad request, and the
-  // run would succeed while saying the instance cannot do epics.
+  // Answering `false` would drop every epic over one bad request, and the run would succeed saying so.
   it('throws rather than reporting the field absent, on an expired token', async () => {
     await expect(rejectsWith(new ApiRequestError('Invalid token', { status: 401 }))).rejects.toThrow(
       'Failed to process run_capabilities',
     );
   });
 
-  // What gitlab.com answers an unfiltered `issues` query: a real GraphQL error, no `extensions`
-  // at all. Reading "no code" as "field absent" would turn every EE instance into a CE one.
+  // Reading "no code" as "field absent" would turn every EE instance into a CE one.
   it('throws rather than reporting the field absent, on a GraphQL error carrying no code', async () => {
     await expect(
       rejectsWith(
@@ -266,9 +251,7 @@ describe('emitting the query the instance can answer', () => {
     await expect(client.fetchGql(build(NO_CAPABILITY), {})).resolves.toEqual({});
   });
 
-  // `diffStats` is `[DiffStats!]`, so a token refused the element type nulls the whole list and
-  // GitLab answers 200 with a field error, failing the page rather than the field. Not asking is
-  // the only way the query survives, which makes this assertion the thing keeping the run alive.
+  // `diffStats` is `[DiffStats!]`: a token refused the element fails the page, not the field, so it is not asked.
   it.each(MERGE_REQUEST_VARIANTS)(
     'the $mrType merge request query asks for diffStats only when the run can read them',
     (variant) => {
@@ -288,8 +271,7 @@ describe('emitting the query the instance can answer', () => {
 });
 
 describe('the probe documents themselves', () => {
-  // The linked work item probe is not among them: the field is community edition, and what it
-  // answers is a question about the token rather than about the instance's edition.
+  // The linked work item probe is not among them: the field is CE, so it answers about the token.
   const enterpriseProbes = [issueWeightProbe, issueEpicProbe, issueBlockingProbe, groupEpicProbe];
 
   it('name one enterprise field each, so a five-error cap can never truncate the answer', () => {
@@ -308,11 +290,7 @@ describe('the probe documents themselves', () => {
   });
 });
 
-/**
- * The one thing the run measures about itself and does not publish. It decides how many requests
- * the graph's issue-to-issue edges cost, and nothing about whether they are drawn — which is why
- * it is not in `RunCapabilities`, and why it is asserted here rather than through the file.
- */
+// Not in `RunCapabilities`: it decides what the graph's edges cost, not whether they are drawn.
 describe('whether one request can carry a hundred issues\u2019 links', () => {
   const withoutLinkedWorkItems: GitLabTransport['gql'] = <T>(document: string): Promise<T> =>
     document.includes('linkedWorkItems')
@@ -328,20 +306,17 @@ describe('whether one request can carry a hundred issues\u2019 links', () => {
     await expect(batchedFor(enterpriseEdition)).resolves.toBe(true);
   });
 
-  // Every node of the connection comes back `null` for one, with no error and every edge gone.
-  // `network_graph/queries/linked_issues.ts` says why, and when it was last checked.
+  // Every node comes back `null`, no error, every edge gone; `network_graph/queries/linked_issues.ts` says why.
   it('it cannot, for a fine-grained token, however much the instance carries', async () => {
     await expect(batchedFor(enterpriseEdition, grantedToken)).resolves.toBe(false);
   });
 
-  // An Experiment introduced in 17.8: an older instance rejects the whole query rather than the
-  // field, so asking anyway loses every edge over one validation error.
+  // An Experiment since 17.8: an older instance rejects the whole query, losing every edge.
   it('it cannot, on an instance that predates the field', async () => {
     await expect(batchedFor(withoutLinkedWorkItems)).resolves.toBe(false);
   });
 
-  // Reading it early would answer for a token nothing has asked about yet, and the answer that
-  // costs nothing to give — `false` — is the one that quietly spends a request per issue.
+  // Read early it would answer for a token nothing has probed, and `false` spends a request per issue.
   it('is not answerable before the probes have run', () => {
     expect(() => new CapabilityETLProcessor(permissiveDependencies()).batchedIssueLinks).toThrow(
       'has not probed what its token and instance can answer',

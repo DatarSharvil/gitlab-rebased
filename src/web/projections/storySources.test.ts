@@ -5,7 +5,6 @@ import { carried } from '../testing/carried';
 import { type BucketPair, itemised, population } from './population';
 import { storySources } from './storySources';
 
-/** What the page handed over before it projected: whole buckets, under the names the reading uses. */
 const whole = {
   authoredMergeRequests: corpus.authored_merge_requests,
   reviewedMergeRequests: corpus.reviewed_merge_requests,
@@ -14,18 +13,13 @@ const whole = {
   username: corpus.user_info.username,
 };
 
-/**
- * A projection keeps the family it came from: as many public records as the public bucket, as many
- * in all as the population, and fewer public than that — so the private half really did reach it.
- */
+// Fewer public than the population, so the private half really did reach the projection.
 const keepsEveryRecord = (projected: BucketPair<object, object>, family: BucketPair<object, object>) => {
   expect(population(projected)).toHaveLength(population(family).length);
   expect(itemised(projected)).toHaveLength(itemised(family).length);
   expect(itemised(projected).length).toBeLessThan(population(projected).length);
 };
 
-// Half the claims below are about a projection that still reaches private records. On a corpus with
-// none to reach, they cost nothing.
 it('has a private record in every family the story reads, so counting them is a claim worth making', () => {
   expect(corpus.authored_merge_requests.privateMergeRequests.length).toBeGreaterThan(0);
   expect(corpus.reviewed_merge_requests.privateMergeRequests.length).toBeGreaterThan(0);
@@ -41,8 +35,7 @@ describe('storySources', () => {
   });
 
   describe('the authored merge requests', () => {
-    // The line totals, the project count and the busiest month are aggregates over private work
-    // too; the project name, the reviewers, the commit authors and the file types are content.
+    // The line totals, the project count and the busiest month are aggregates over private work too.
     const AGGREGATES = ['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted'];
     const CONTENT = ['commitCounts', 'fileTypeCounts', 'projectName', 'reviewerUsernames'];
 
@@ -55,8 +48,7 @@ describe('storySources', () => {
   });
 
   describe('the reviewed merge requests', () => {
-    // A private merge request carries how many comments it drew but not who left them, so the
-    // reader's own comment count is over the public bucket alone.
+    // A private record carries how many comments it drew but not who left them.
     const AGGREGATES = ['createdAt', 'projectId'];
     const CONTENT = ['authorUsername', 'commentCounts'];
 
@@ -68,8 +60,7 @@ describe('storySources', () => {
     });
   });
 
-  // The story shows a count of each and weighs a day's activity by the two timestamps. It renders
-  // no issue and no epic, so neither bucket carries a field the other does not.
+  // The story renders no issue and no epic, so neither bucket carries a field the other does not.
   it('carries the two timestamps of an issue and an epic and no other field', () => {
     const { issues, epics } = storySources(corpus);
 

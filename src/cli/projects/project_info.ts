@@ -1,10 +1,8 @@
 import { loggableRef } from '../logger';
 import type { ProjectFeatureAccessLevel } from './project_info_fetch';
 
-/** What a project or its group may be, narrowed from the string the API answers with. */
 export type Visibility = 'private' | 'internal' | 'public';
 
-/** The group a project is in, and nothing of it a caller deciding what to publish cannot use. */
 export interface ProjectGroup {
   id: string;
   fullPath: string;
@@ -60,72 +58,36 @@ export class ProjectInfo {
     this.#permissions = projectInfo.permissions;
   }
 
-  /**
-   * This is the project's global ID from the GitLab API
-   *
-   * It will always be in the format of `gid://gitlab/Project/<project_id>`
-   */
-
   get projectId(): string {
     return this.#projectId;
   }
-
-  /**
-   * Global ID as a number
-   */
 
   get projectIdNumber(): number {
     return this.#projectIdNumber;
   }
 
-  /**
-   * This is the project's full path from the GitLab API
-   *
-   * It will always be in the format of `group/project` or if no group is present, just `project`
-   */
-
+  /** `group/project`, or just `project` where there is no group. */
   get fullPath(): string {
     return this.#fullPath;
   }
-
-  /**
-   * This is the project's name from the GitLab API
-   */
 
   get name(): string {
     return this.#name;
   }
 
-  /**
-   * This is the project's visibility from the GitLab API
-   */
-
   get visibility(): 'private' | 'internal' | 'public' {
     return this.#visibility;
   }
-
-  /**
-   * This is the group ID from the GitLab API
-   *
-   * It will always be in the format of `gid://gitlab/Group/<group_id>`
-   */
 
   get groupId(): string | null {
     return this.#groupId;
   }
 
-  /**
-   * The group the project is in, where it is in one — a project need not be. Its visibility is
-   * narrowed the same way the project's is, because a caller reads the two to decide one thing.
-   */
+  /** The group's visibility is narrowed like the project's, because a caller reads the two to decide one thing. */
   get group(): ProjectGroup | undefined {
     return this.#group;
   }
 
-  /**
-   * Individual permissions for the project
-   * We can use this to check if we should be exposing the specific data to the public
-   */
   get permissions(): ProjectInfoArgs['permissions'] {
     return this.#permissions;
   }

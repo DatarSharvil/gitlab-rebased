@@ -33,8 +33,7 @@ describe('recomputedDurationsInHours', () => {
     expect(durations).toEqual([2, 4]);
   });
 
-  // `recordSpan` says which records have no span; this is what the list does with the answer. A
-  // zero is a span, so dropping the absent ones cannot be a test of truthiness.
+  // A zero is a span, so dropping the absent ones cannot be a test of truthiness.
   it('leaves out the records with no span and keeps the one whose span is zero', () => {
     const durations = recomputedDurationsInHours(
       set([
@@ -72,14 +71,11 @@ describe('storedDurationsInHours', () => {
     expect(storedDurationsInHours(hours(6, null, 2))).toEqual([2, 6]);
   });
 
-  // The panel offers both, and the point of reading them off this list is that they are the
-  // statistics the merge durations above are read with.
   it('is the list the panel\u2019s two figures are taken over', () => {
     expect(median(storedDurationsInHours(hours(1, 2, 4, 9)))).toBe(3);
     expect(mean(storedDurationsInHours(hours(1, 2, 6)))).toBe(3);
   });
 
-  // The sort runs on the mapped copy; sorting in place would reorder the records a panel is listing.
   it('leaves the records it was handed in the order they arrived', () => {
     const records = hours(6, 1, 2);
 
@@ -93,15 +89,9 @@ describe('storedDurationsInHours', () => {
   });
 });
 
-/**
- * One merge request's span is measured twice, on opposite sides of the published boundary: the CLI
- * writes `mergeDurationSeconds` and the browser recomputes it off the timestamps published beside
- * it. Nothing else compares the two, so a rule applied on one side alone would read as a working
- * page showing two figures for one record.
- */
+// Nothing else compares the two sides, so a rule applied to one alone shows two figures for one record.
 describe('the CLI and the browser, over the same records', () => {
-  // Spelled out rather than cast, so a merge request that stops carrying either timestamp fails
-  // here rather than going on agreeing about a record neither side could measure.
+  // Spelled out rather than cast, so a merge request that drops either timestamp fails here.
   const fetched = (createdAt: string, mergedAt: string | null): MergeRequest => ({
     id: 'gid://gitlab/MergeRequest/1',
     iid: '1',
@@ -116,11 +106,7 @@ describe('the CLI and the browser, over the same records', () => {
     reviewers: withinBound([]),
   });
 
-  /**
-   * What the browser would read: the CLI's statistics past the schema that decides what may be
-   * written. A rule that produced a duration the schema rejects — `null` under a `z.number()`, as
-   * the field was declared before this — fails here rather than at the end of a real run.
-   */
+  // Parsed rather than read straight, so a duration the schema rejects fails here, not in a real run.
   const published = (createdAt: string, mergedAt: string | null): StoredDuration =>
     mergeRequestAggregateStatisticsSchema.parse(getMergeRequestStatistics(fetched(createdAt, mergedAt)).aggregate);
 

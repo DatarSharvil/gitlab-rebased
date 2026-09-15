@@ -41,10 +41,7 @@ class CapturingLogger extends Logger {
 
 const recordsSchema = z.object({ records: z.array(z.object({ id: z.string() })) });
 
-/**
- * Fetches `total` records one request at a time, so a client that rejects on request N leaves the
- * processor part-way through — the shape every real processor is in when the API fails mid-run.
- */
+// One request per record, so a client that rejects on request N leaves the processor part-way through.
 class CountingProcessor extends ETLProcessor<string[], z.infer<typeof recordsSchema>> {
   constructor(
     dependencies: ConstructorParameters<typeof ETLProcessor>[0],
@@ -94,8 +91,7 @@ describe('a processor whose fetch fails part-way through', () => {
       gql: <T>(): Promise<T> => {
         calls++;
         if (calls > options.failAfter) {
-          // What GitLab's GraphQL controller answers for a statement timeout, which is retried to
-          // exhaustion — so this is a transient failure that outlasted every attempt, not a refusal.
+          // A statement timeout, retried to exhaustion: a transient failure that outlasted every attempt.
           return Promise.reject(
             new ApiRequestError('Request timed out. Please try a smaller set of records.', { status: 503 }),
           );
@@ -160,10 +156,7 @@ describe('a processor whose fetch fails part-way through', () => {
   });
 });
 
-/**
- * The census attributes a request to the processor in flight when it went out, which only works if
- * something names the processor. The name is the processor's own, so this is where it is said.
- */
+// The census charges the processor in flight, which works only if something names it. This is where.
 describe('the processor a request is charged to', () => {
   const REQUESTS = 4;
 
@@ -203,14 +196,8 @@ describe('the processor a request is charged to', () => {
   });
 });
 
-/**
- * The other half of the bound. Stating a bound in a query is only half a fix: the half that makes
- * it a fix rather than a silent truncation is the run saying when the bound turned out to be
- * wrong. Nothing else can say it — the records past the page were never in the answer, so no reader
- * downstream has anything to miss.
- */
+// Nothing downstream can say a bound was wrong: the records past the page were never in the answer.
 describe('a processor whose bounded connection came back over its bound', () => {
-  /** One request, whose answer the test supplies, and nothing done with what comes back. */
   class OneRequestProcessor extends ETLProcessor<unknown, Record<string, never>> {
     protected getProcessorName(): string {
       return 'one_request';
@@ -268,9 +255,7 @@ describe('a processor whose bounded connection came back over its bound', () => 
 
 const injection = '<img src=x onerror=alert(1)>';
 
-// The schema refuses an opener, so it passes only if the strip ran before validate(). Move the
-// strip after validate() — into load(), where it would emit bytes no schema has seen — and this
-// whole describe block goes red on validation rather than on the assertion.
+// The schema refuses an opener, so this block passes only if the strip ran before validate().
 const labelsSchema = z.object({ labels: z.array(z.object({ text: z.string().regex(/^[^<]*$/) })) });
 
 class LabelProcessor extends ETLProcessor<string[], z.infer<typeof labelsSchema>> {
@@ -378,8 +363,7 @@ describe('a processor handed a value a third party chose', () => {
     expect(logger.warnings).toEqual([]);
   });
 
-  // A Date has no own enumerable keys, so the walk rebuilds it as {}. The schema is what makes that
-  // safe: it refuses the result, before load() writes anything, exactly as it refuses the Date.
+  // A Date has no own enumerable keys, so the walk rebuilds it as {}, which the schema refuses before load().
   it('refuses a value the schema cannot describe, and writes nothing', async () => {
     const processor = build([new Date('2026-01-02T03:04:05Z') as unknown as string]);
 

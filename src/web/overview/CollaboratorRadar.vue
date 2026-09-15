@@ -12,8 +12,7 @@ import { type AuthoredCollaboration, topCollaborators } from './collaboratorScor
 
 use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
 
-// A collaborator is content, so they are read off public merge requests: the page itemises them
-// and there is no route from here to a private one.
+// A collaborator is content, so they are read off public merge requests; no route from here to a private one.
 const props = defineProps<{
   publicAuthoredMergeRequests: AuthoredCollaboration[];
   publicReviewedMergeRequests: { authorUsername: string }[];
@@ -27,7 +26,6 @@ const collaborators = computed(() =>
   topCollaborators(props.publicAuthoredMergeRequests, props.publicReviewedMergeRequests, props.username),
 );
 
-// Radar chart data
 const radarOption = computed(() => {
   if (collaborators.value.length === 0) {
     return {
@@ -130,7 +128,6 @@ onMounted(() => {
       <VChart :option="radarOption" autoresize class="w-full h-full" />
     </div>
 
-    <!-- Collaborator list -->
     <div class="mt-4 space-y-2">
       <div
         v-for="(collab, index) in collaborators.slice(0, 3)"

@@ -1,18 +1,12 @@
-/**
- * A figure read off a real account, and the draws that put it back.
- *
- * Every volume the synthetic world is built at is a measurement, and a measurement of a real
- * account is never a range: a merge request carries one note or ninety-nine, and the mean of five
- * describes neither. So a figure is stated as the quantiles it was measured at and drawn back by
- * interpolating between them, which reproduces the median exactly and the mean to within a tenth.
- */
+// A measurement of a real account is never a range: a merge request carries one note or ninety-nine, and the
+// mean of five describes neither. Quantiles, interpolated: the median exact, the mean to within a tenth.
 
-/** Where each of a `Measured`'s nine figures was read: the ends, the quartiles and the tail. */
+/** The nine quantiles a `Measured` states its figure at. */
 const QUANTILES = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 1] as const;
 
 export type Measured = readonly [number, number, number, number, number, number, number, number, number];
 
-/** A draw off a measured figure, at the precision it is wanted to: counts whole, ratios not. */
+// `places` is the precision wanted: counts whole, ratios not.
 export const drawnFrom = (measured: Measured, draw: number, places = 0): number => {
   const upper = QUANTILES.findIndex((quantile) => draw < quantile);
   if (upper <= 0) {
@@ -24,11 +18,7 @@ export const drawnFrom = (measured: Measured, draw: number, places = 0): number 
   return Math.round(at * 10 ** places) / 10 ** places;
 };
 
-/**
- * Where the draws come from. `Math.random` takes no seed and faker's belongs to a dependency, and
- * a golden master that moves when either of them does is not one — so the sequence is four lines
- * here instead. Bit-mixing over a counter, which is all a world nothing hides in asks for.
- */
+// Four lines, because `Math.random` takes no seed and faker's belongs to a dependency: a golden master must not move.
 export const sequence = (seed: number): (() => number) => {
   let state = seed;
 
@@ -43,7 +33,6 @@ export const sequence = (seed: number): (() => number) => {
 export const pick = <T>(from: readonly T[], draw: number): T =>
   from[Math.min(from.length - 1, Math.floor(draw * from.length))];
 
-/** One of a measured mix, in the proportion it was measured at. */
 export const weighted = <T>(from: readonly (readonly [T, number])[], draw: number): T => {
   let remaining = draw * from.reduce((sum, [, weight]) => sum + weight, 0);
   for (const [value, weight] of from) {
@@ -55,11 +44,7 @@ export const weighted = <T>(from: readonly (readonly [T, number])[], draw: numbe
   return from[from.length - 1][0];
 };
 
-/**
- * A total split in measured shares, for a world of any size: dealt out to whole records, with the
- * remainder settled on the first — the shares are given largest first — so the total is exact and
- * every share named gets at least one.
- */
+// Shares must be given largest first: the remainder settles on the first, and every share named gets at least one.
 export const dealt = (total: number, shares: readonly number[]): number[] => {
   if (total < shares.length) {
     return shares.map((_, index) => (index < total ? 1 : 0));

@@ -80,10 +80,20 @@ consequences:
 when a statement is false, or when a user has to know a behaviour, in as few words
 as that takes. Reasoning about alternatives belongs in the issue, not the diff.
 
-**Comments earn their place.** Match the density of the file you are editing, or
-of its neighbours in a new one. A comment pays for itself where the code would
-otherwise read as a mistake and get "corrected" back into a bug; one line, at
-that spot.
+**Comments. Default to none.** Write one only when it carries something the code
+cannot: why this ordering, why the obvious simplification breaks, what a caller must
+hold, what a workaround works around. One line, at the line it is about.
+
+Nothing above a function describing the function. The name and the signature do that.
+If they do not, fix them; a preamble is how a bad name survives. Never restate the
+line below, narrate a change, or describe code that is gone.
+
+Numbers do not live in comments. A limit belongs in a named constant, a budget in a
+rule under `src/rules/`, a decision in the issue. Move it, do not drop it.
+
+Before writing one, and before deleting one: could a competent reader reconstruct
+this from the code in front of them? If yes it should not exist. If no it stays.
+Judge it where you stand; if you cannot tell without going looking, leave it alone.
 
 **Parallel sessions take a worktree.** Two sessions in one working tree interleave:
 `git status` shows files you never touched, and your commit lands on the other

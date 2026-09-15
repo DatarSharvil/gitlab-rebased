@@ -32,26 +32,22 @@ import {
 } from './merge_request_statistics';
 import type { MergeRequestVariant } from './merge_request_variants';
 
-// The redacted schema declares every key it carries and shares no block with the public one. That
-// is not enough to keep a key added below off a private merge request: the push site spreads a
-// shared object, and `satisfies` runs no excess-property check through a spread. The test that
-// parses the redacted output is what catches it.
+// `satisfies` runs no excess-property check through a spread, so the redacted-output test is what
+// catches a key added here reaching a private merge request.
 export const publicMergeRequestSchema = z
   .object({
     mrId: z.string(),
     projectId: z.string(),
     private: z.literal(false),
-    // The raw fact behind the verdict beside it, so a classifier that answers wrongly fails this
-    // parse rather than publishing. Nothing renders it.
+    // The raw fact behind the verdict, so a classifier that answers wrongly fails this parse.
     projectVisibility: z.literal('public'),
     createdAt: z.string(),
     mergedAt: z.string().nullable().optional(),
     ...mergeRequestAggregateStatisticsSchema.shape,
     ...mergeRequestItemisedStatisticsSchema.shape,
     milestone: z.string().optional().nullable(),
-    // Nothing renders these three. `network_graph_etl` reads them back off disk: `iid` to fetch a
-    // merge request's related issues, `mrType` to type its graph node, and `projectGroupFullPath`
-    // to decide whether that node is private.
+    // Not rendered: `network_graph_etl` reads these three back off disk, the last to decide whether
+    // a graph node is private.
     iid: z.string(),
     mrType: z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned')]),
     projectGroupFullPath: z.string().optional().nullable(),
@@ -59,8 +55,8 @@ export const publicMergeRequestSchema = z
     webUrl: httpUrlSchema,
     projectName: z.string(),
     projectFullPath: z.string(),
-    // Not .strict(), unlike every other object here: these elements are emitted by value off the
-    // GraphQL response, so refusing an unrecognised key would rest on the server rather than on us.
+    // Not `.strict()` like the rest: emitted by value off the response, so the check would rest on
+    // the server rather than on us.
     diffStats: z.array(
       z.object({
         additions: z.number(),
@@ -93,7 +89,6 @@ export const mergeRequestsSchema = z
   })
   .strict();
 
-/** What both buckets carry. */
 const sharedFields = (mr: MergeRequest) => ({
   createdAt: mr.createdAt,
   mergedAt: mr.mergedAt,
@@ -101,21 +96,14 @@ const sharedFields = (mr: MergeRequest) => ({
   projectId: mr.project.id,
 });
 
-/**
- * What a merge request contributes to its own verdict. A merge request carries no confidentiality
- * flag of its own, so it contributes a flat `false`.
- */
 const verdictFacts = (mr: MergeRequest): RecordFacts => ({
+  // A merge request carries no confidentiality flag of its own.
   confidential: false,
   projectPath: mr.project.fullPath,
   groupRef: mr.project.group?.fullPath,
 });
 
-/**
- * One activity request: the project it addresses, what the records in it are worth fetching, and
- * those records. Both of the first two are fixed across a request — the path because the query
- * names one project, the disposition because it is what the `@include` flags are read off.
- */
+/** Fixed across a request: the query names one project, and the `@include` flags are read off the disposition. */
 interface ActivityBatch {
   projectPath: string;
   isPrivate: boolean;
@@ -141,18 +129,9 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
   readonly #reached = new Map<string, Promise<Verdict>>();
 
-  /**
-   * One verdict per distinct set of facts, for the run. This processor asks twice — once to decide
-   * what a record is worth fetching, and again at the bucketing to decide what to publish — and the
-   * two have to agree: a record the first ask withholds is not walked, so a second ask that came
-   * back public would publish it with the comments and commits of one that has none.
-   *
-   * They can differ because neither client remembers a lookup that failed, deliberately, so that a
-   * refusal is retried rather than cached. This holds one run's answer still; it does not cache
-   * across runs. Keyed off the whole of `facts` rather than the fields named here today, so a fact
-   * added to the classification cannot quietly collide two records onto one verdict.
-   */
+  /** The two asks must agree: a record the first withholds is not walked, so a public second ask publishes zero. */
   protected override verdict(kind: RecordKind, facts: RecordFacts): Promise<Verdict> {
+    // Keyed off the whole of `facts`, so a fact added later cannot collide two records onto one verdict.
     const key = JSON.stringify([kind.noun, Object.entries(facts).sort()]);
     const reached = this.#reached.get(key) ?? super.verdict(kind, facts);
     this.#reached.set(key, reached);
@@ -208,10 +187,8 @@ export class MergeRequestETLProcessor extends ETLProcessor<
       // A cursor walk over a window that is still being written can repeat a node across pages.
       if (!seen.has(mr.id)) {
         seen.add(mr.id);
-        // Keyed off the capability rather than off the value, which keeps the two absences apart:
-        // a diff the query never asked for becomes an empty one here, while a diff missing after
-        // the query asked for it stays missing and stops the run at the statistics pass. `??`
-        // would quietly turn the second into `totalLinesAdded: 0` and charts drawn to zero.
+        // Keyed off the capability, not the value: `??` would turn a diff missing after we asked
+        // for it into charts drawn to zero.
         const diffStats = this.#capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [];
         mergeRequests.push({ ...mr, diffStats });
       }
@@ -249,18 +226,8 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     return additionalInfo;
   }
 
-  /**
-   * The three connections a merge request's statistics are folded from, asked for by
-   * `mergeRequestActivityQuery` a project's merge requests at a time — which is where what that
-   * selects and why is written down. The verdict is reached first because it is what the selection
-   * narrows on, and so what decides which batch a record belongs to.
-   *
-   * The query is all or nothing. A part of it that fails takes the whole batch with it and fails
-   * the run, as each connection did on its own — a merge request published with the comments of a
-   * connection that answered and none of one that did not is a figure drawn to a number nobody
-   * measured.
-   */
   async #attachActivity(mergeRequests: MergeRequest[]): Promise<void> {
+    // The verdict is reached first: it is what the selection narrows on, and so which batch a record belongs to.
     const classified = await Promise.all(
       mergeRequests.map(async (mr) => ({ mr, ...(await this.verdict(MERGE_REQUEST, verdictFacts(mr))) })),
     );
@@ -283,19 +250,10 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     );
   }
 
-  /**
-   * One batch: the first page of each selected connection for every merge request in it, and a walk
-   * on for a record whose page promised more.
-   *
-   * Two ways a record comes back with nothing, counted once each. A project the token cannot read
-   * answers with no project at all, which is one refusal however many records rode on the request.
-   * A project that answers without a record it was asked about — a merge request deleted between
-   * the list walk and this request — is one refusal for that record, because a batch is the only
-   * place the two can differ and a record silently at zero is what this count exists to report.
-   */
   async #fetchActivity({ projectPath, isPrivate, records }: ActivityBatch): Promise<void> {
     this.logger.safe(`Fetching comments, commits and pipelines for ${records.length} MRs in ${projectPath}`);
 
+    // All or nothing: a part that fails takes the batch with it, rather than publishing a figure half-measured.
     const response = await this.client.fetchGql<MergeRequestActivityResponse>(mergeRequestActivityQuery, {
       fullPath: projectPath,
       iids: records.map((mr) => mr.iid),
@@ -308,10 +266,9 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
     await Promise.all(
       records.map(async (mr) => {
-        // Already counted, once, for every record on it.
+        // Already counted for every record on it; a record the project answered without is one refusal of its own.
         const found = project === undefined ? undefined : this.reachable(answered.get(mr.iid));
-        // A connection the batch did not select is absent rather than empty, and absent is the one
-        // state that costs nothing to complete: there is no page to walk on from.
+        // A connection the batch did not select is absent rather than empty: no page to walk on from.
         const complete = <TResponse, TNode>(
           first: Connection<TNode> | undefined,
           leg: ActivityLeg<TResponse, TNode>,
@@ -327,11 +284,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     );
   }
 
-  /**
-   * How a merge request buckets. The labels and the milestone come from a second query answered
-   * per run, and the type from the variant this processor is, so this is built here rather than
-   * declared once at module scope.
-   */
+  /** A method rather than a module constant: the labels, milestone and type are only known per run. */
   #bucketing(
     additionalInfo: Map<string, AdditionalMRInfo>,
   ): Bucketing<MergeRequest, z.infer<typeof publicMergeRequestSchema>, z.infer<typeof privateMergeRequestSchema>> {

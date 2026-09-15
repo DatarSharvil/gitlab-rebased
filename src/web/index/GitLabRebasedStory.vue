@@ -21,8 +21,7 @@ import { storySlides } from './storySlides';
 
 type UserInfo = z.infer<typeof userInfoSchema>;
 
-// The four families arrive projected to what the figures read rather than as the published
-// schemas, so a figure reading another field is a change to that reading and to `storySources`.
+// The families arrive projected to what the figures read, so a new field is a change to `storySources` too.
 const props = defineProps<{
   authoredMergeRequests: StorySources['authoredMergeRequests'];
   reviewedMergeRequests: StorySources['reviewedMergeRequests'];
@@ -40,7 +39,6 @@ const showMusicPrompt = ref(true);
 const progress = ref(0);
 const autoAdvanceInterval = ref<ReturnType<typeof setInterval> | null>(null);
 
-// Sync state with global audio manager
 const syncInterval = ref<ReturnType<typeof setInterval> | null>(null);
 
 const toggleMusic = async () => {
@@ -48,7 +46,6 @@ const toggleMusic = async () => {
   showMusicPrompt.value = false;
 };
 
-// Every figure the slides show, computed outside the component so each one is verified there.
 const figures = computed(() =>
   storyFigures(
     {
@@ -84,7 +81,6 @@ const animateSlide = (index: number) => {
   const slideEl = document.querySelector(`[data-slide-index="${index}"]`);
   if (!slideEl) return;
 
-  // Reset and animate elements
   const animatedEls = slideEl.querySelectorAll('.animate-in');
   gsap.set(animatedEls, { opacity: 0, y: 30 });
   gsap.to(animatedEls, {
@@ -95,7 +91,6 @@ const animateSlide = (index: number) => {
     ease: 'power2.out',
   });
 
-  // Animate numbers
   const numberEls = slideEl.querySelectorAll('.count-up');
   numberEls.forEach((el) => {
     const target = parseInt(el.getAttribute('data-target') || '0', 10);
@@ -159,11 +154,9 @@ watch(activeIndex, () => {
 });
 
 onMounted(() => {
-  // Check if user has a saved music preference
   const savedPref = audioManager.loadPreference();
 
   if (savedPref === true) {
-    // User previously enabled music - auto-start and skip prompt
     showMusicPrompt.value = false;
     if (!audioManager.isPlaying) {
       audioManager.start();
@@ -171,13 +164,11 @@ onMounted(() => {
     isPlaying.value = true;
     animateSlide(0);
   } else if (savedPref === false) {
-    // User previously disabled music - skip prompt but don't play
     showMusicPrompt.value = false;
     animateSlide(0);
   }
   // If savedPref is null, show the prompt (first visit)
 
-  // Sync local state with global audio manager
   syncInterval.value = setInterval(() => {
     isPlaying.value = audioManager.isPlaying;
   }, 500);
@@ -197,7 +188,6 @@ const formatNumber = (n: number) => n.toLocaleString();
 </script>
 
 <template>
-  <!-- Music Prompt Modal -->
   <Transition name="fade">
     <div
       v-if="showMusicPrompt"
@@ -226,7 +216,6 @@ const formatNumber = (n: number) => n.toLocaleString();
   </Transition>
 
   <div class="rebased-container h-screen w-full overflow-hidden bg-black relative">
-    <!-- Progress indicators -->
     <div class="absolute top-4 left-4 right-4 z-30 flex gap-1">
       <div
         v-for="(slide, index) in storySlides"
@@ -243,7 +232,6 @@ const formatNumber = (n: number) => n.toLocaleString();
       </div>
     </div>
 
-    <!-- Music toggle -->
     <button
       class="absolute top-12 right-4 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
       @click="toggleMusic"
@@ -252,7 +240,6 @@ const formatNumber = (n: number) => n.toLocaleString();
       <span v-else class="text-xl">🔇</span>
     </button>
 
-    <!-- Navigation arrows -->
     <button
       v-if="activeIndex > 0"
       class="absolute left-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
@@ -272,7 +259,6 @@ const formatNumber = (n: number) => n.toLocaleString();
       </svg>
     </button>
 
-    <!-- Swiper -->
     <Swiper
       :modules="[EffectCreative, Pagination, Keyboard]"
       :effect="'creative'"
@@ -293,10 +279,8 @@ const formatNumber = (n: number) => n.toLocaleString();
         >
           <div v-if="slide.id === 'intro'" class="text-center">
             <h1 class="animate-in flex flex-col items-center gap-1">
-              <!-- GitLab text -->
               <span class="text-5xl md:text-7xl font-black tracking-tight text-white"> GitLab </span>
 
-              <!-- Rebased + Tanuki + Year -->
               <div class="flex items-center gap-2 md:gap-4">
                 <span class="text-5xl md:text-7xl font-black tracking-tight text-white"> Rebased </span>
 
@@ -318,7 +302,6 @@ const formatNumber = (n: number) => n.toLocaleString();
                     d="M143.44561,186.63014c-8.29111-6.20274-17.97446-10.65531-28.49507-12.81264l-.21348.55493c-6.28158,16.38521-.92929,34.90803,13.05891,45.48782.02621.01641.04922.03611.07552.05582l.18719.14119,32.29094,24.17392s13.79772-10.41888,29.65099-22.40405c-21.34673-16.13894-46.42031-35.09848-46.55499-35.19699Z"
                     fill="rgba(255,255,255,0.85)"
                   />
-                  <!-- Sparkle/shine effects around tanuki -->
                   <g class="sparkles">
                     <!-- Top right sparkle -->
                     <path
@@ -340,7 +323,6 @@ const formatNumber = (n: number) => n.toLocaleString();
                   </g>
                 </svg>
 
-                <!-- Year -->
                 <span class="text-5xl md:text-7xl font-black tracking-tight tabular-nums text-white">
                   {{ gitlabYear }}
                 </span>
@@ -418,7 +400,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             <template v-else>
               <p class="animate-in text-white/80 text-xl mb-4">Your fingers typed</p>
 
-              <!-- Green lines visual -->
               <div class="animate-in flex items-center justify-center gap-4 mb-3">
                 <div class="flex flex-col gap-1">
                   <div class="h-2 bg-green-300 rounded-full" style="width: 120px"></div>
@@ -437,7 +418,6 @@ const formatNumber = (n: number) => n.toLocaleString();
               </div>
               <p class="animate-in text-2xl text-white/90 mt-2">lines added</p>
 
-              <!-- Red lines visual -->
               <div class="animate-in mt-6 flex items-center justify-center gap-4 mb-3">
                 <div>
                   <span class="text-red-300 text-xl font-bold">-</span>
@@ -790,7 +770,6 @@ const formatNumber = (n: number) => n.toLocaleString();
   overflow: hidden;
 }
 
-/* Floating Tanuki animation */
 .tanuki-icon {
   animation: float 2.5s ease-in-out infinite;
   filter: drop-shadow(0 4px 12px rgba(255, 255, 255, 0.3));

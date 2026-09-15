@@ -1,14 +1,12 @@
 import { percentageOf } from '../figures/percentage';
 
-/** The CI/CD panel's figures. */
-
-/** The pipeline aggregates one merge request contributes. A private record carries them all. */
+// A private record carries all of these: they are aggregates.
 export interface PipelineRecord {
   pipelineCount: number;
   pipelineDuration: number;
   jobCount: number;
   failedJobCount: number;
-  /** `PipelineStatusEnum` as GitLab spells it, so `SUCCESS` rather than `success`. */
+  // `PipelineStatusEnum` as GitLab spells it, so `SUCCESS` rather than `success`.
   pipelineStatusCounts: { status: string; count: number }[];
 }
 
@@ -33,8 +31,7 @@ export const ciTotals = (mergeRequests: PipelineRecord[]) => {
     totalPipelineDurationSeconds,
     totalJobs,
     totalFailedJobs,
-    // Over every pipeline counted, not over the statuses named: one that is still running, or was
-    // skipped, did not pass, and leaving it out would rate a run against only its finished half.
+    // Over every pipeline, not the statuses named: a skipped or running one did not pass either.
     successRate: percentageOf(pipelineStatusCounts.SUCCESS ?? 0, totalPipelines),
     pipelineStatusCounts,
     averagePipelineDuration: totalPipelines ? totalPipelineDurationSeconds / totalPipelines : 0,

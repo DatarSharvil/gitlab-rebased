@@ -59,8 +59,7 @@ const SOURCE_DIRECTORIES = [
   '.gitlab/ci',
 ];
 
-// The empty one is a `Gemfile`, and it is the bucket the charts attribute lines to least like the
-// rest. The shouted one buckets with `.ts`, because case is not a language.
+// The empty one is a `Gemfile`; the shouted one buckets with `.ts`, because case is not a language.
 const FILE_EXTENSIONS = ['.ts', '.vue', '.astro', '.rb', '.md', '.yml', '.css', '.json', '.TS', ''];
 
 // Uppercase because a pipeline's status arrives on the GraphQL connection as `PipelineStatusEnum`.
@@ -92,8 +91,7 @@ export const buildWorld = ({ year, username, instanceUrl, capabilities, seed }: 
     };
   });
 
-  // uniqueArray guarantees the raw values differ; normalising can still collapse two of
-  // them onto one username, so the set is what makes the count mean anything.
+  // `uniqueArray` guarantees the raw values differ, but normalising can still collapse two onto one username.
   const collaborators = new Set<string>();
   while (collaborators.size < COLLABORATOR_COUNT) {
     const candidate = faker.internet
@@ -130,10 +128,7 @@ export const title = (): string => faker.git.commitMessage();
 
 const isWeekend = (date: Date): boolean => date.getUTCDay() === 0 || date.getUTCDay() === 6;
 
-/**
- * Weekday-and-office-hours weighted so the heatmap, streak and time-of-day charts
- * render the structure they were built to show rather than uniform noise.
- */
+// Weekday and office-hours weighted, so the heatmap, streak and time-of-day charts show structure, not noise.
 export const activityTimestamp = (year: number): string => {
   const start = Date.UTC(year, 0, 1);
   const end = Date.UTC(year + 1, 0, 1) - 1;

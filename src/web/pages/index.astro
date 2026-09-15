@@ -9,8 +9,7 @@ const published = await readPublishedData();
 const capabilities = published.run_capabilities;
 const userInfo = published.user_info;
 
-// The island below is handed a projection rather than the buckets, because its props are
-// serialised into this page: what is selected here is what gets published.
+// The island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
 const story = storySources(published);
 ---
 

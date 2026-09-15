@@ -52,7 +52,6 @@ const tooltipStyle = computed(() => {
       :style="tooltipStyle"
     >
       <div class="space-y-3">
-        <!-- Basic Info -->
         <div class="flex items-start gap-3">
           <UserAvatar :username="username" :avatar-url="avatarUrl" :size="48" />
           <div class="space-y-1 min-w-0">
@@ -65,10 +64,8 @@ const tooltipStyle = computed(() => {
           </div>
         </div>
 
-        <!-- Bio -->
         <div v-if="bio" class="text-neutral-600 dark:text-neutral-400 whitespace-pre-line">{{ bio }}</div>
 
-        <!-- Additional Info -->
         <div class="space-y-1 text-neutral-600 dark:text-neutral-400">
           <div v-if="groupCount">
             <span class="font-medium">{{ groupCount }}</span> GitLab groups

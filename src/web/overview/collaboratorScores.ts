@@ -1,18 +1,11 @@
 import { isCollaborator } from '../figures/people';
 
-/**
- * How closely the reader worked with each of their collaborators, the three axes the radar plots
- * them on.
- */
-
-/** What the radar reads of a merge request the reader authored: three ways somebody took part in it. */
 export interface AuthoredCollaboration {
   reviewerUsernames: string[];
   commitCounts: { author: string; numberOfCommits: number }[];
   commentCounts: { author: string; numberOfComments: number }[];
 }
 
-/** One collaborator's three axes, and the score the leading few are picked by. */
 export interface CollaboratorScore {
   username: string;
   reviews: number;
@@ -21,18 +14,11 @@ export interface CollaboratorScore {
   total: number;
 }
 
-/** How many collaborators the radar plots. */
 const RADAR_COLLABORATORS = 5;
 
 /** A review is a whole pass over somebody's work, where a commit or a comment is one contribution. */
 const REVIEW_WEIGHT = 2;
 
-/**
- * The reader's closest collaborators, by reviews exchanged, commits co-authored and comments left.
- *
- * A review counts either way round: somebody who reviewed the reader's merge request and somebody
- * whose merge request the reader reviewed are both on the same axis.
- */
 export const topCollaborators = (
   authoredMergeRequests: AuthoredCollaboration[],
   reviewedMergeRequests: { authorUsername: string }[],
@@ -63,6 +49,7 @@ export const topCollaborators = (
     }
   }
 
+  // A review counts either way round, so a merge request the reader reviewed lands on the same axis.
   for (const mr of reviewedMergeRequests) {
     if (isCollaborator(mr.authorUsername, reader)) {
       scoreFor(mr.authorUsername).reviews += 1;

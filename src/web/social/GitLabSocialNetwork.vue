@@ -32,8 +32,7 @@ const isDark = useDarkMode();
 const showDataLabels = ref(false);
 const isMobile = useIsMobile();
 
-// A collaborator is content, so the page hands over public records alone: a private record names
-// nobody who commented on it. `src/web/projections/socialSources.ts` says why the last two are spelled so.
+// A collaborator is content, so the page hands over public records alone: a private record names nobody.
 interface Props extends InteractionSources {
   currentUser: string;
   instanceUrl: string;
@@ -58,7 +57,6 @@ interface UserData {
   }>;
 }
 
-// Add tooltip state
 const tooltipState = ref({
   show: false,
   x: 0,
@@ -67,7 +65,6 @@ const tooltipState = ref({
   userData: null as UserData | null,
 });
 
-// Handle tooltip visibility
 const showTooltip = (event: MouseEvent, username: string) => {
   const userData = userDetailsMap.value.get(username);
   tooltipState.value = {
@@ -89,7 +86,6 @@ const selectedProject = ref<string>('all');
 
 const projectOptions = computed(() => interactionPaths(props, selectedDimension.value));
 
-// Create a map of usernames to their details
 const userDetailsMap = computed(() => {
   const map = new Map();
   for (const user of props.userDetails.users) {
@@ -102,7 +98,6 @@ const truncate = (text: string, maxLength: number) => {
   return text.length > maxLength ? `${text.slice(0, maxLength)}...` : text;
 };
 
-// Who the reader interacted with, busiest first, with the profile each name is rendered beside.
 const interactionStats = computed(() =>
   interactions(
     props,
@@ -118,7 +113,6 @@ const interactionStats = computed(() =>
 
 const chartStats = computed(() => interactionStats.value.slice(0, RANKED_INTERACTIONS));
 
-// Bar chart options for top contributors
 const labelColor = computed(() => foreground('network', isDark.value));
 
 const seriesName = computed(() =>
@@ -174,7 +168,6 @@ const barChartOption = computed<EChartsOption>(() => ({
     {
       name: seriesName.value,
       type: 'bar' as const,
-      // One colour per bar, so each datum carries its own rather than the series carrying one.
       data: chartStats.value.map((stat, index) => ({
         value: stat.count,
         itemStyle: { color: barPalette[index % barPalette.length], borderRadius: 4 },
@@ -190,7 +183,6 @@ const barChartOption = computed<EChartsOption>(() => ({
   ],
 }));
 
-// Add computed property for grouped interactions
 const groupedInteractions = computed(() => {
   const title =
     selectedActivity.value === 'reviews_received'
@@ -223,7 +215,6 @@ const groupedInteractions = computed(() => {
       <UserTitle :current-user="props.currentUser" title="Top Interactions" :instance-url="props.instanceUrl" />
 
       <div class="flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-center">
-        <!-- Activity Type Select -->
         <select
           v-model="selectedActivity"
           class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
@@ -233,7 +224,6 @@ const groupedInteractions = computed(() => {
           <option value="reviews_given">Reviews Given</option>
         </select>
 
-        <!-- Dimension Select -->
         <select
           v-model="selectedDimension"
           class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
@@ -244,7 +234,6 @@ const groupedInteractions = computed(() => {
           <option value="epics">Your Epics</option>
         </select>
 
-        <!-- Project Select -->
         <select
           v-model="selectedProject"
           class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
@@ -254,7 +243,6 @@ const groupedInteractions = computed(() => {
           </option>
         </select>
 
-        <!-- Data Labels Toggle -->
         <div class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
@@ -310,7 +298,6 @@ const groupedInteractions = computed(() => {
       </div>
     </div>
 
-    <!-- New collapsible list section -->
     <div v-if="!epicsUnavailable" class="mt-8 space-y-4">
       <details class="group">
         <summary
@@ -364,7 +351,6 @@ const groupedInteractions = computed(() => {
       </details>
     </div>
 
-    <!-- User Profile Tooltip -->
     <UserProfileTooltip
       v-if="tooltipState.userData"
       :show="tooltipState.show"

@@ -69,11 +69,7 @@ import { computed, ref } from 'vue';
 import { pluralize } from '../components/utils';
 import { population } from '../projections/population';
 
-/**
- * The fields a row renders, and no other. Stated as what this reads rather than as the published
- * schema, so a whole issue satisfies it and a caller that has narrowed its records to these
- * satisfies it too — which is what stops a narrowed island re-widening here.
- */
+// Declared rather than imported from the published schema, so a narrowed caller cannot re-widen here.
 interface ListedIssue {
   webUrl: string;
   title: string;
@@ -100,7 +96,6 @@ const props = defineProps<{
   privateIssues?: unknown[];
 }>();
 
-// The two halves arrive narrowed on the caller's terms; put back together they are a bucket pair.
 const records = computed(() => ({ publicIssues: props.issues, privateIssues: props.privateIssues ?? [] }));
 
 const privateCount = computed(() => records.value.privateIssues.length);
@@ -108,7 +103,6 @@ const privateCount = computed(() => records.value.privateIssues.length);
 // The count names the bucket, not the rows: a record too private to list is still in it.
 const summaryLabel = computed(() => pluralize(population(records.value).length, 'Issue'));
 
-// The record's identifier is a GID: not a link, and resolvable only by someone who
-// could already read the issue. A count is all there is to show.
+// A private issue's only identifier is a GID, which is not a link: a count is all there is to show.
 const privateLabel = computed(() => pluralize(privateCount.value, 'private issue'));
 </script>

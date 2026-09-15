@@ -65,8 +65,7 @@ describe('private network graph nodes', () => {
   });
 
   it('do not become writable again by declaring the key on the shared block', () => {
-    // A declaration alone emits nothing, so the only mutation that means anything writes the
-    // value too - which is what the union has to refuse.
+    // A declaration alone emits nothing, so the mutation that matters writes the value too.
     expect(networkGraphEpicSchema.safeParse({ ...aPrivateEpicNode(), groupId: 'gid://gitlab/Group/1' }).success).toBe(
       false,
     );
@@ -119,8 +118,7 @@ const aPublicMRNode = (webUrl: string) => ({
   projectFullPath: 'open-group/open-project',
 });
 
-// What `process()` runs after transform. The graph's three node types share one URL schema, so all
-// three reach `load()` through this one call.
+// The three node types share one URL schema, so all three reach `load()` through this one call.
 const publish = (webUrl: string) =>
   new TestableNetworkGraphETLProcessor({ ...permissiveDependencies(), saveToDisk: false }).runValidate({
     epics: [aPublicEpicNode(webUrl)],
@@ -136,8 +134,7 @@ describe('public network graph nodes', () => {
     }
   });
 
-  // The verdict is computed and the raw fact is not, so a node whose two disagree is one the
-  // classifier got wrong. It fails the parse instead of reaching the site.
+  // The verdict is computed and the raw fact is not, so a node whose two disagree is a classifier bug.
   it('refuse a node whose raw fact contradicts the verdict beside it', () => {
     const url = 'https://gitlab.example.com/x';
     expect(networkGraphEpicSchema.safeParse({ ...aPublicEpicNode(url), confidential: true }).success).toBe(false);
@@ -186,11 +183,7 @@ const overOnePage = (world: World): World => {
   return { ...underOneEpic(world), issues: [...underOneEpic(world).issues, ...filler] };
 };
 
-/**
- * The reader's own merge request, named by an issue its own related-issues list does not carry.
- * Which is the ordinary shape of it: the two lists are drawn from opposite ends of the same
- * relation, and only one of them is what the graph reads a merge request off disk with.
- */
+/** The two lists are opposite ends of one relation, and only one is how the graph reads a merge request off disk. */
 const reachedThroughAnIssue = (world: World): World => ({
   ...world,
   mergeRequests: world.mergeRequests.map((mergeRequest) =>
@@ -201,12 +194,7 @@ const reachedThroughAnIssue = (world: World): World => ({
   ),
 });
 
-/**
- * Every issue of the open project pointing at the next, which the landmark world's own volumes do
- * not produce: it is built at one account's measured rate of links per issue, and at three issues
- * that rate rounds to none. The kind each link comes back as is the double's own, and past a
- * hundred of them the run includes the ones the graph must not draw.
- */
+/** The world's measured link rate rounds to none at three issues, so the chain is built rather than recorded. */
 const linkedInAChain = (world: World): World => {
   const chain = world.issues.filter((issue) => issue.project.fullPath === world.openProject.fullPath);
 
@@ -219,11 +207,7 @@ const linkedInAChain = (world: World): World => {
   };
 };
 
-/**
- * And one issue holding more links than the connection is bounded at. The route this replaces
- * takes no page, so this is the one shape where the two can answer differently — which makes it
- * the one shape the run has to say something about rather than quietly draw short.
- */
+/** The REST route takes no page, so this is the one shape where the two routes can answer differently. */
 const linkedPastTheBound = (world: World): World => {
   const openIssue = world.issues.find((issue) => issue.gid === world.openIssue.gid) as World['openIssue'];
   const links = world.issues.filter((issue) => issue.gid !== openIssue.gid).map((issue) => issue.gid);
@@ -234,12 +218,7 @@ const linkedPastTheBound = (world: World): World => {
   };
 };
 
-/**
- * A page of issues in the open project that the reader has no part in, all under the epic it does.
- * The graph reaches them by walking out from an issue it does have a part in, and the merge request
- * walk is what puts them in it — which `overOnePage` cannot state, because its filler is the
- * reader's own and the issue file it publishes puts every one of them in the graph first.
- */
+/** Unlike `overOnePage`, the filler is not the reader's own, so only the epic walk puts it in the graph. */
 const reachedByTheEpicWalk = (world: World): World => {
   const under = underOneEpic(world);
   const filler = Array.from({ length: PAGE_SIZE }, (_, index) => ({
@@ -253,19 +232,13 @@ const reachedByTheEpicWalk = (world: World): World => {
   return { ...under, issues: [...under.issues, ...filler] };
 };
 
-/**
- * One issue naming more merge requests than a page of the batch can carry. The volumes the
- * landmark world is built at cannot produce it — the most related merge requests one issue carried
- * in the recording is twenty — and it is the one shape where the page riding along on the batch is
- * not the whole of what an issue names.
- */
+/** The recording's most related merge requests on one issue is twenty, so the overflow is built, not recorded. */
 const relatedPastAPage = (world: World): World => {
   const filler = Array.from({ length: PAGE_SIZE + 20 }, (_, index) => ({
     ...world.openMergeRequest,
     gid: `gid://gitlab/MergeRequest/${9000 + index}`,
     iid: String(9000 + index),
-    // Reached from the issue's end alone, which is the end the page is on: a merge request that
-    // also named the issue back would draw the same edge off the list the run already holds.
+    // From the issue's end alone: a merge request naming it back would draw the same edge off the list already held.
     relatedIssues: [],
   }));
 
@@ -280,12 +253,7 @@ const relatedPastAPage = (world: World): World => {
   };
 };
 
-/**
- * The double, answering as a project the token may not read does, or as a project that answers
- * without the issue it was asked about — the root nulled one level down, which is what a token
- * that may not read one issue of a project it can read comes back as, and which nothing throws
- * over.
- */
+/** The root nulled one level down is what a token that may not read one issue of a readable project answers. */
 const answeringWithout = (
   transport: GitLabTransport,
   withheld: { project?: string; issue?: string },
@@ -314,10 +282,7 @@ afterEach(async () => {
   await Promise.all(cleaning.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
-/**
- * The whole pipeline, because the graph reads what four processors before it wrote: its epic walk
- * starts at the issues a published merge request relates to, and nothing smaller puts one there.
- */
+/** The whole pipeline: the graph's epic walk starts at the issues a published merge request relates to. */
 const runOver = async (
   world: World,
   options: DoubleOptions = {},
@@ -350,11 +315,7 @@ const runOver = async (
 };
 
 describe('the issues a merge request is drawn an edge to', () => {
-  /**
-   * Every issue reaches this at once, and the merge request it names is already in the map by the
-   * time it gets there. Dropping the id rather than adding it left the edge list of a merge
-   * request reached twice holding whichever answer landed first.
-   */
+  /** Every issue reaches this at once, and the merge request it names is already in the map. */
   it('include one that reached it, on a merge request the graph already held', async () => {
     const { graph } = await runOver(reachedThroughAnIssue(WORLD));
 
@@ -363,11 +324,6 @@ describe('the issues a merge request is drawn an edge to', () => {
   });
 });
 
-/**
- * Every issue in the graph used to cost one request here, for one field of a record the run
- * already held on disk. Both halves are asserted: that the batched route costs far less, and that
- * it draws exactly the edges the route it replaces drew.
- */
 describe('the issue-to-issue edges', () => {
   const linksAsked = (documents: string[], urls: string[]) => ({
     batches: documents.filter((document) => document === linkedWorkItemsQuery).length,
@@ -395,12 +351,7 @@ describe('the issue-to-issue edges', () => {
     expect(perIssue).toBe(graph.issues.length);
   });
 
-  /**
-   * Nothing in the processor reads the `pageInfo` on either connection, and nothing should: the
-   * client records every bounded connection that came back over its bound, off the shape of the
-   * answer. Asserted here rather than left to that comment, because this is the one connection in
-   * the graph whose bound the route it replaces does not have.
-   */
+  /** Nothing reads the `pageInfo`, and nothing should: the client records an overflowed bound off the shape. */
   it('say so in the log when one issue holds more links than the bound', async () => {
     const world = linkedPastTheBound(overOnePage(WORLD));
     expect(world.issues.filter((issue) => issue.links.length > PAGE_SIZE)).toHaveLength(1);
@@ -410,12 +361,7 @@ describe('the issue-to-issue edges', () => {
     expect(printed.find((line) => line.includes('linkedWorkItems'))).toContain('Read one page and no more of');
   });
 
-  /**
-   * The comparison the capability rests on. A connection and a REST route are two descriptions of
-   * one relation, and the filter that drops a blocking link or a link to an epic reads a different
-   * spelling of the type on each — so a route that answered the same count could still draw a
-   * different graph.
-   */
+  /** The filter reads a different type spelling on each route, so the same count could draw a different graph. */
   it('are the same edges whichever route the run was able to read them on', async () => {
     const world = linkedInAChain(overOnePage(WORLD));
     const [batched, perIssue] = await Promise.all([runOver(world), runOver(world, { granularToken: true })]);
@@ -433,18 +379,8 @@ describe('the issue-to-issue edges', () => {
 });
 
 /**
- * The other query this processor used to send once per issue, for the merge requests of a record
- * whose project the run already knew. Both halves are asserted: that the batched route costs far
- * less, and that it draws every edge the route it replaces drew.
- */
-/**
- * What the instance does with the field this walk is made of, stated where a change to the walk
- * will meet it. `Issue.relatedMergeRequests` is resolved once per document however the document
- * asks: GitLab answers the first call and refuses the rest, so a request about a hundred issues
- * comes back as one answer and ninety-nine errors.
- *
- * Checked against `gitlab.com/api/graphql` on 2026-09-15, which is the only place it can be
- * checked — it is a resolver's limit and appears nowhere in the schema.
+ * `Issue.relatedMergeRequests` resolves once per document: a hundred issues is one answer and 99 errors.
+ * Checked against `gitlab.com/api/graphql` on 2026-09-15 — a resolver's limit, nowhere in the schema.
  */
 describe('the double, standing where the instance does', () => {
   const relatedMergeRequestsFor = (iids: string[]) =>
@@ -468,26 +404,16 @@ describe('the double, standing where the instance does', () => {
 describe('the merge requests an issue is drawn an edge to', () => {
   const mrsAsked = (documents: string[]) => documents.filter((document) => document === issueToMRsQuery).length;
 
-  /**
-   * One per issue, and the field's own limit is the reason: it is resolved once per document, so
-   * the hundred-iid page the two queries either side of this one are asked by is refused (#161).
-   * Counted exactly, because the shape this went wrong as before asked for three.
-   */
+  /** Counted exactly, because the shape this went wrong as asked for three. */
   it('cost one request per issue, which is what the field allows', async () => {
     const { documents, graph } = await runOver(reachedByTheEpicWalk(WORLD));
 
-    // A hundred and one issues in the open project, and the one the graph reached in the project
-    // its foreign issue sits in.
+    // A hundred and one issues in the open project, plus the one in the foreign issue's project.
     expect(graph.issues.length).toBeGreaterThan(PAGE_SIZE);
     expect(mrsAsked(documents)).toBe(graph.issues.length);
   });
 
-  /**
-   * The walk, which the request per issue does not make unnecessary: a page of merge requests rides
-   * along on the issue's own request, and an issue naming more than a page is asked again. Told
-   * from the requests themselves — the continuation is the same document, so it is one more of
-   * them than a world where nothing overflows spends.
-   */
+  /** The continuation is the same document, so the walk is one more request than a world where nothing overflows. */
   it('are walked on for the issue one page could not carry them all of, and only for it', async () => {
     const world = relatedPastAPage(WORLD);
     const named = world.issues.find((issue) => issue.gid === WORLD.openIssue.gid)?.relatedMergeRequests ?? [];
@@ -502,10 +428,6 @@ describe('the merge requests an issue is drawn an edge to', () => {
     expect(named.filter((gid) => !drawn.includes(gid))).toEqual([]);
   });
 
-  /**
-   * Both shapes of refusal, each costing its own record and nothing else: the project is nulled, or
-   * the project answers with no issue.
-   */
   it('are drawn for every issue but the one the project answered with nothing for', async () => {
     const world = reachedByTheEpicWalk(WORLD);
     const withheld = world.issues[world.issues.length - 1].gid;
@@ -539,11 +461,7 @@ describe('the epic hierarchy the graph walks out to', () => {
     expect(documents.filter((document) => document === epicHierarchyQuery)).toHaveLength(1);
   });
 
-  /**
-   * An epic holds as many issues as somebody puts under it, and the hierarchy query can only ever
-   * carry the first page of them — it holds the epic and every ancestor, and one document has one
-   * cursor. Before the walk, every issue past the hundredth was simply not in the graph.
-   */
+  /** The hierarchy query holds the epic and every ancestor, and one document has one cursor. */
   it('walks on for the issues under an epic that one page could not carry', async () => {
     const world = overOnePage(WORLD);
     const { documents, graph } = await runOver(world);

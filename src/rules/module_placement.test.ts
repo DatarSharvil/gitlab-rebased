@@ -37,11 +37,8 @@ const target = (from: string, specifier: string): string | null => {
   return path.startsWith('.') ? join(dirname(from), path) : null;
 };
 
-/**
- * Astro and Vite fill the extension in, so the same four candidates decide what a specifier named.
- * Asked of the disk rather than of the tree module, because a specifier reaches an asset as readily
- * as a module, and an SVG is in no part of the tree.
- */
+// Asked of the disk rather than of `tree`, because a specifier reaches an asset as readily as a
+// module and an SVG is in no part of the tree.
 const fileAt = (base: string): string | null =>
   [base, `${base}.ts`, `${base}.vue`, `${base}.astro`].find((candidate) => {
     const path = onDisk(ROOT, candidate);
@@ -75,12 +72,8 @@ const namesIn = (dir: string): string[] =>
     .map(({ name }) => name)
     .filter((name) => name.startsWith(`${dir}/`));
 
-/**
- * Each page with the directory named for it, which sits beside `pages/` rather than in it: a
- * TypeScript file under `pages/` is routed as an endpoint, so a page's figures would each be one.
- * Every page has one now, and the filter is what makes a missing directory fail the pin below
- * rather than silently drop the page's modules out of both rules.
- */
+// A page's directory sits beside `pages/`, not in it: a TypeScript file under `pages/` is routed as
+// an endpoint. The filter makes a missing one fail the pin below rather than drop it from both rules.
 const pageDirs = (): { page: string; dir: string }[] =>
   pages()
     .map((page) => ({ page, dir: join(dirname(page), '..', basename(page, '.astro')) }))

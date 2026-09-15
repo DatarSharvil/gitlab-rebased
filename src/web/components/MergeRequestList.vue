@@ -74,11 +74,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { population } from '../projections/population';
 import { pluralize } from './utils';
 
-/**
- * The fields a row renders, and no other. Stated as what this reads rather than as the published
- * schema, so a whole merge request satisfies it and a caller that has narrowed its records to these
- * satisfies it too — which is what stops a narrowed island re-widening here.
- */
+// A read shape, not the published schema: a caller that narrowed its records still satisfies it.
 interface ListedMergeRequest {
   webUrl: string;
   title: string;
@@ -107,7 +103,6 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-// The two halves arrive narrowed on the caller's terms; put back together they are a bucket pair.
 const records = computed(() => ({
   publicMergeRequests: props.mergeRequests,
   privateMergeRequests: props.privateMergeRequests ?? [],
@@ -118,6 +113,5 @@ const privateCount = computed(() => records.value.privateMergeRequests.length);
 // The count names the bucket, not the rows: a record too private to list is still in it.
 const summaryLabel = computed(() => pluralize(population(records.value).length, 'MR'));
 
-// A redacted record carries aggregates only, so a count is all there is to show.
 const privateLabel = computed(() => pluralize(privateCount.value, 'private merge request'));
 </script>

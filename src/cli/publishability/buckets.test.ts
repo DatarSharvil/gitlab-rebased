@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type Bucketing, bucket } from './buckets';
 import { type Classifier, ISSUE } from './privacy';
 
-// The bucketing runs on records alone: no file staged on disk, no transport, and a classifier that
-// is a function. A made-up kind keeps the suite about the order, the two buckets and the log rather
-// than about any one schema.
+// A made-up kind keeps the suite about the order, the two buckets and the log, not about any one schema.
 interface Note {
   id: string;
   restricted: boolean;
@@ -26,8 +24,7 @@ const aNote = (overrides: Partial<Note> = {}): Note => ({
   ...overrides,
 });
 
-// The two answers a classifier can give, so a test can hold one still and vary the record's own
-// facts against it.
+// A classifier held still, so a test can vary the record's own facts against it.
 const everythingPublic: Classifier = async () => ({ isPrivate: false, reason: 'public in this test' });
 const everythingPrivate: Classifier = async () => ({ isPrivate: true, reason: 'private in this test' });
 const onTheRecordsOwnFacts: Classifier = async (_kind, facts) => ({
@@ -65,8 +62,7 @@ describe('bucket', () => {
     expect(privateBucket).toEqual([{ id: '1' }]);
   });
 
-  // The record a public bucket would carry is built from fields a redacted record may not publish,
-  // so a verdict that has already redacted must not reach the builder at all.
+  // A public record is built from fields a redacted one may not publish, so a redacting verdict stops first.
   it('does not build the public record of a verdict that redacted it', async () => {
     const explodes: Bucketing<Note, never, { id: string }> = {
       ...NOTES,
@@ -101,8 +97,7 @@ describe('bucket', () => {
     ]);
   });
 
-  // The two causes want telling apart in the job log: one is a record the run may not publish, the
-  // other a classifier that answered wrongly about one it may.
+  // One cause is a record the run may not publish; the other, a classifier that answered wrongly.
   it('blames the raw fact, not the verdict, when the two disagree', async () => {
     const { redactions } = await bucket([aNote({ restricted: true })], NOTES, everythingPublic);
 
@@ -122,8 +117,7 @@ describe('bucket', () => {
     expect(privateBucket.map(({ id }) => id)).toEqual(['2']);
   });
 
-  // A kind whose schema is a union rather than a pair of arrays writes this, so the order a run
-  // produces is the order it was given rather than one bucket after the other.
+  // A kind whose schema is a union writes this, so a run's order is the given one, not bucket by bucket.
   it('carries every record in the order it was given, in the shape it is published in', async () => {
     const { published } = await bucket(someRestricted(), NOTES, onTheRecordsOwnFacts);
 

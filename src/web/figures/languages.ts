@@ -1,22 +1,14 @@
-/** A language as it is drawn: one name, and the one colour every chart draws it in. */
 export interface Language {
   name: string;
   color: string;
 }
 
 interface KnownLanguage extends Language {
-  /** Spelled as `extensionOf` returns them: a leading dot, lower case. */
+  // Spelled as `extensionOf` returns them: a leading dot, lower case.
   extensions: readonly string[];
 }
 
-/**
- * Every extension this report recognises, one row per language. Keyed the other way round — an
- * extension to a name and a colour, as the two tables this replaced both were — a language drifts
- * into two colours, and five of them had. A second colour now costs a second row, which the suite
- * refuses.
- *
- * Most colours are GitHub Linguist's, and where the two tables disagreed Linguist settled it.
- */
+// Colours are GitHub Linguist's.
 export const LANGUAGES: readonly KnownLanguage[] = [
   { name: 'JavaScript', color: '#f1e05a', extensions: ['.js', '.jsx', '.mjs', '.cjs'] },
   { name: 'TypeScript', color: '#3178c6', extensions: ['.ts', '.tsx'] },
@@ -73,24 +65,14 @@ const BY_EXTENSION = new Map<string, Language>(
   ),
 );
 
-// An unmapped extension becomes the label, so a string out of a diff path is drawn verbatim. The
-// sinks it reaches escape today — Vue interpolation, and the `html` tag every tooltip is built
-// with — and this is what keeps the label safe for the next sink written. The ETL has already
-// removed every `<`, so this is the second of two guards: it drops what an attempt leaves behind,
-// since `x.img src=a onerror=alert(1)>` still retains `=`, `(` and `)`. Escaping here would be
-// wrong, because the same string is drawn as an SVG text node on the axis, where an entity
-// renders literally.
+// An unmapped extension is drawn verbatim, so this is the second guard after the ETL strips every
+// `<`. A whitelist rather than escaping, because the same label is drawn as an SVG text node.
 const safeLabel = /^[\w +#-]+$/;
 
-/** Grey, so an extension no row above claims reads as the unnamed thing it is. */
 const UNNAMED = '#808080';
 
-/**
- * What an extension is drawn as. An extension the table does not name keeps itself as its label
- * rather than being dropped: `.astro` is a real share of a real diff, and a chart that omits it
- * reports a smaller year than the one beside it.
- */
 export const languageOf = (extension: string): Language =>
+  // An unnamed extension keeps its own label rather than being dropped, so a chart's total stays whole.
   BY_EXTENSION.get(extension) ?? {
     name: safeLabel.test(extension.slice(1)) ? extension.slice(1) : 'Other',
     color: UNNAMED,

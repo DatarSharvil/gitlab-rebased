@@ -18,13 +18,10 @@ const asApiRequestError = (error: unknown): ApiRequestError => {
   return error as ApiRequestError;
 };
 
-// The query modules, which hold every document the CLI sends and nothing with an import side
-// effect. A fragment interpolated into a document makes the raw source unparseable, so these are
-// imported rather than read as text.
+// Imported rather than read as text: a fragment interpolated into a document makes the source unparseable.
 const queryModules = () => sourcesOf('cli').filter(({ name }) => /(_fetch|queries\/[a-z_]+)\.ts$/.test(name));
 
-// A floor rather than an equality, so adding a document does not fail this and hiding one does.
-// It only does the second while it equals the count, so it comes down whenever a document goes.
+// A floor, not an equality: adding a document does not fail this, hiding one does. It comes down when one goes.
 const EVERY_DOCUMENT_THE_CLI_CAN_SEND = 30;
 
 describe('naming a GraphQL request', () => {
@@ -38,16 +35,14 @@ describe('naming a GraphQL request', () => {
     expect(requestLabel({ gql: '{ __typename }' })).toBe('GQL');
   });
 
-  // The document walk below only reaches `*_fetch.ts` and `queries/`, so this is what actually
-  // holds the invariant the client's retry leans on: every GraphQL request passes through here.
+  // The walk below reaches only the fetch and query modules, so this is what holds the invariant retry leans on.
   it('refuses a mutation, which a lost response would have the client replay', () => {
     expect(() => requestLabel({ gql: 'mutation RotateToken($id: ID!) { rotate(id: $id) { errors } }' })).toThrow(
       /RotateToken is a mutation/,
     );
   });
 
-  // The fallback above is why an anonymous document costs a diagnostic rather than breaking a run,
-  // which is how four of them went unnoticed.
+  // The fallback above costs a diagnostic rather than a run, which is how four of them went unnoticed.
   it('has a name to report for every document the CLI can send, and sends no mutation', async () => {
     const anonymous: string[] = [];
     const mutations: string[] = [];
@@ -100,9 +95,7 @@ describe('naming a GraphQL request', () => {
 
     expect(checked).toBeGreaterThanOrEqual(EVERY_DOCUMENT_THE_CLI_CAN_SEND);
     expect(anonymous).toEqual([]);
-    // Retrying a lost response replays the operation, and the client retries anything that never
-    // got one. That is safe while every operation is a read, and the transport cannot say so on
-    // its own: the GraphQL half sends POST.
+    // The client replays anything that never got a response, safe only while every operation is a read.
     expect(mutations).toEqual([]);
   });
 });
@@ -122,14 +115,12 @@ describe('naming a REST request', () => {
     expect(requestLabel({ rest: url })).toBe(route);
   });
 
-  // A self-managed instance is served from a subpath often enough that assuming the version prefix
-  // sits at the root would report `REST` for every request such a fork makes.
+  // Assuming the version prefix sits at the root would report the bare label for every subpath fork.
   it('finds the version prefix under an instance subpath', () => {
     expect(requestLabel({ rest: 'https://example.com/gitlab/api/v4/groups/eng' })).toBe('REST /groups/:group');
   });
 
-  // The property that makes this safe to print: a template matches whole, so a path segment is
-  // only ever echoed where the template that matched declares a literal.
+  // A template matches whole, so a segment is echoed only where the matched template declares a literal.
   it.each([
     ['a group named like a route word', 'https://gitlab.com/api/v4/groups/self', 'REST /groups/:group'],
     ['a project path', 'https://gitlab.com/api/v4/projects/closed-group%2Fclosed-project', 'REST /projects/:project'],
@@ -147,10 +138,7 @@ describe('naming a REST request', () => {
     expect(requestLabel({ rest: url })).toBe('REST');
   });
 
-  // The GraphQL half asserts the same property by walking every document. `_fetch`/`queries` hold
-  // no REST URL, so this walks the source instead: a template literal is the only way one is built.
-  // Newline-free, because a backticked word in a prose comment is otherwise a template literal and
-  // two of them either side of a mention of the path match the whole comment between.
+  // Newline-free: otherwise two backticked words either side of a path mention match the comment between.
   const REST_URL = /`([^`\n]*\/api\/v4\/[^`\n]*)`/g;
 
   // A floor rather than an equality, so adding a URL does not fail this and hiding one does.
@@ -162,8 +150,7 @@ describe('naming a REST request', () => {
 
     for (const { name, source } of sourcesOf('cli')) {
       for (const [, literal] of source.matchAll(REST_URL)) {
-        // A URL this CLI builds opens with the instance it is pointed at, which is what separates
-        // one from a message that happens to quote a path.
+        // A URL the CLI builds opens with the instance, which separates one from a message quoting a path.
         if (!literal.startsWith('${')) {
           continue;
         }
@@ -242,8 +229,7 @@ describe('describing a GraphQL failure', () => {
     expect(await requestFailure({ gql: error })).toBe(error);
   });
 
-  // The same exposure the REST body has, on the transport that reads a message and an extension
-  // value rather than a body: both are the server's strings and both reach the same log.
+  // A message and an extension value are both the server's strings, and both reach the same log.
   it('replaces control codes in a message and in an extension value alike', async () => {
     const error = await failureFrom({
       status: 200,
@@ -260,8 +246,7 @@ describe('describing a GraphQL failure', () => {
     expect(error.message).toBe('denied   caused by: nothing is wrong [undefined [31mField Issue .weight]');
     expect(errorChain(error)).toHaveLength(1);
 
-    // Structured, so the printing seam is where this is fixed: a reader matching on `code` must
-    // still see what the server sent.
+    // A reader matching on `code` must still see what the server sent, so the printing seam is the fix.
     expect(error.graphQLErrors[0].extensions.code).toBe('undefined\u001b[31mField');
   });
 });
@@ -282,8 +267,7 @@ describe('describing a REST failure', () => {
     expect(await lineFrom(body, json(body), '')).toBe('403 — 403 Forbidden');
   });
 
-  // Each key is read separately, so each is mutated separately: one test per input, and one for
-  // the body that sets none of them.
+  // Each key is read separately, so each is mutated separately.
   it.each([
     [
       'error_description ahead of the rest',
@@ -298,9 +282,7 @@ describe('describing a REST failure', () => {
     expect(await lineFrom(body, json(body))).toBe(`403 Forbidden — ${expected}`);
   });
 
-  // An absence check goes green on anything that empties its input, so these pin what was *not*
-  // read as well as that nothing was: the status still arrives, so a silent read failure is a
-  // shorter line rather than an identical one.
+  // An absence check goes green on anything that empties its input, so the status still arriving is pinned.
   const withLength = (body: string, headers: Record<string, string>): Record<string, string> => ({
     'content-length': String(Buffer.byteLength(body)),
     ...headers,
@@ -332,9 +314,7 @@ describe('describing a REST failure', () => {
     expect(await lineFrom(body, json(body))).toBe('403 Forbidden');
   });
 
-  // Bounding the declared length bounds what is read, not what is printed. The cap is on the
-  // assembled line: capping the detail and the code separately bounds it at neither number, and a
-  // 4 KB body with a short description and a long code stays inside both of those and past this.
+  // The cap is on the assembled line: a 4 KB body with a short description and a long code clears both parts.
   it.each([
     ['one overlong value', { error_description: 'x'.repeat(2000) }],
     ['a short description beside an overlong code', { error_description: 'short', error: 'x'.repeat(2000) }],
@@ -345,8 +325,7 @@ describe('describing a REST failure', () => {
     expect(line.replace('403 Forbidden — ', '')).toHaveLength(500);
   });
 
-  // Cutting on UTF-16 units splits a surrogate pair, and half of one is ill-formed: it survives
-  // neither the UTF-8 encode on the way to the log nor the terminal that renders it.
+  // Cutting on UTF-16 units splits a surrogate pair, and half of one survives neither encode nor terminal.
   it('cuts the line between characters, not through one', async () => {
     const body = JSON.stringify({ error_description: `${'x'.repeat(499)}😀 and more` });
 
@@ -357,8 +336,7 @@ describe('describing a REST failure', () => {
     expect(line).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/u);
   });
 
-  // The line is printed to a terminal and to a job log a public fork publishes, and `errorChain`
-  // formats by line — so a newline in the server's own string forges a `caused by:` entry.
+  // `errorChain` formats by line, so a newline in the server's own string forges a `caused by:` entry.
   it('replaces control codes in what the server said, rather than printing them', async () => {
     const body = JSON.stringify({
       error_description: 'denied\n  caused by: nothing is wrong\u001b[31m\u009bK',

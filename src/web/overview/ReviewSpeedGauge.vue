@@ -47,7 +47,6 @@ const mergeTimeStats = computed(() => {
   };
 });
 
-// Format hours into human readable
 const formatDuration = (hours: number) => {
   if (hours < 1) return `${Math.round(hours * 60)}m`;
   if (hours < 24) return `${Math.round(hours)}h`;
@@ -57,7 +56,6 @@ const formatDuration = (hours: number) => {
   return `${days}d ${remainingHours}h`;
 };
 
-// Speed rating based on median merge time
 const speedRating = computed(() => {
   const hours = mergeTimeStats.value.median;
   if (hours === 0) return { label: 'N/A', color: '#9ca3af', score: 0 };
@@ -69,7 +67,6 @@ const speedRating = computed(() => {
   return { label: 'Thorough', color: '#e24329', score: 20 };
 });
 
-// Gauge chart option
 const gaugeOption = computed(() => ({
   series: [
     {
@@ -125,7 +122,6 @@ const gaugeOption = computed(() => ({
   ],
 }));
 
-// Breakdown bar chart
 const breakdownOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
@@ -207,7 +203,6 @@ onMounted(() => {
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <!-- Gauge -->
       <div class="flex flex-col items-center">
         <div class="w-full h-[180px]">
           <VChart :option="gaugeOption" autoresize class="w-full h-full" />
@@ -220,7 +215,6 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Breakdown -->
       <div class="flex flex-col">
         <div class="flex-1 min-h-[180px]">
           <VChart :option="breakdownOption" autoresize class="w-full h-full" />
@@ -228,7 +222,6 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Stats row -->
     <div class="mt-6 grid grid-cols-2 gap-4">
       <div class="text-center p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/40">
         <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400">

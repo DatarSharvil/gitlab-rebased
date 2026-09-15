@@ -23,7 +23,6 @@ describe('dailyLines', () => {
     ]);
   });
 
-  // The day is read in UTC, so a run in Auckland and a run in Denver draw the same chart.
   it('reads the day in UTC, whatever the reader is in', () => {
     expect(dailyLines([merged({ mergedAt: '2026-12-31T23:30:00Z' })])[0].label).toBe('2026-12-31');
   });
@@ -55,8 +54,6 @@ describe('milestoneLines', () => {
     expect(milestoneLines([merged({ milestone: null }), merged({ milestone: '' })])).toEqual([]);
   });
 
-  // The milestone view is the one the merge date does not decide, so an open merge request on a
-  // milestone still carries its lines.
   it('plots a merge request that never merged, which its milestone still names', () => {
     expect(milestoneLines([merged({ mergedAt: null, milestone: '17.0' })])).toHaveLength(1);
   });

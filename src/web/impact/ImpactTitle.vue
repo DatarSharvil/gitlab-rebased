@@ -60,7 +60,6 @@ const props = defineProps<{
               >This is how your work in {{ props.year }} relates to the bigger picture.</span
             >
           </h1>
-          <!-- Toggle button -->
           <button
             class="absolute -right-3 -top-3 p-2 rounded-full transition-all duration-200 pointer-events-auto hover:rotate-90 transform"
             :class="isDark ? 'bg-neutral-800/30 hover:bg-neutral-800/50' : 'bg-white/30 hover:bg-white/50'"
@@ -82,7 +81,6 @@ const props = defineProps<{
     </div>
   </Transition>
 
-  <!-- Show button when title is hidden -->
   <Transition
     enter-active-class="transition-all duration-300 ease-out"
     leave-active-class="transition-all duration-300 ease-in"

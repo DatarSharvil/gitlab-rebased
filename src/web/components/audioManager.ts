@@ -1,18 +1,12 @@
-// Global audio manager for persisting music across page navigation
-// Audio files are lazy-loaded only when music is started to reduce initial bundle size
-
-// LocalStorage keys for persistence
 const MUSIC_PREF_KEY = 'gitlab-rebased-music-enabled';
 const MUSIC_TRACK_KEY = 'gitlab-rebased-current-track';
 const MUSIC_TIME_KEY = 'gitlab-rebased-track-time';
 
-// Lazy-loaded music tracks - only loaded when needed
 let musicTracks: string[] | null = null;
 
 async function loadMusicTracks(): Promise<string[]> {
   if (musicTracks) return musicTracks;
 
-  // Dynamic imports - only load audio files when music is actually started
   const [arcadeBeat, loveMyConsole, soHappy, returnOf8bit] = await Promise.all([
     import('../assets/8bit/arcade-beat-323176.mp3').then((m) => m.default),
     import('../assets/8bit/i-love-my-8-bit-game-console-301272.mp3').then((m) => m.default),
@@ -20,7 +14,7 @@ async function loadMusicTracks(): Promise<string[]> {
     import('../assets/8bit/the-return-of-the-8-bit-era-301292.mp3').then((m) => m.default),
   ]);
 
-  // Convert absolute URLs to relative paths for astro-relative-links compatibility
+  // astro-relative-links needs these relative; the imports hand back absolute URLs.
   musicTracks = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit].map((url) => {
     const filename = url.split('/').pop();
     return `./_astro/${filename}`;
@@ -29,7 +23,6 @@ async function loadMusicTracks(): Promise<string[]> {
   return musicTracks;
 }
 
-// Singleton audio manager
 class AudioManager {
   private static instance: AudioManager;
   private audioElement: HTMLAudioElement | null = null;
@@ -99,7 +92,6 @@ class AudioManager {
   async start(resume = true): Promise<void> {
     if (this.audioElement && this._isPlaying) return;
 
-    // If we already have an audio element but it's paused, just resume
     if (this.audioElement && !this._isPlaying) {
       this.audioElement.play();
       this._isPlaying = true;
@@ -108,10 +100,8 @@ class AudioManager {
       return;
     }
 
-    // Lazy load audio files only when music is first started
     const tracks = await loadMusicTracks();
 
-    // Load saved state or pick random track
     const savedState = resume ? this.loadState() : null;
     if (savedState) {
       this.currentTrackIndex = savedState.trackIndex;
@@ -123,12 +113,10 @@ class AudioManager {
     this.audioElement.volume = 0.3;
     this.audioElement.loop = false;
 
-    // Resume from saved time if available
     if (savedState && savedState.time > 0) {
       this.audioElement.currentTime = savedState.time;
     }
 
-    // When track ends, play the next one
     this.audioElement.addEventListener('ended', () => {
       this.currentTrackIndex = (this.currentTrackIndex + 1) % tracks.length;
       if (this.audioElement) {
@@ -146,7 +134,6 @@ class AudioManager {
 
   private startSaveInterval(): void {
     if (this.saveInterval) return;
-    // Save state every 3 seconds
     this.saveInterval = setInterval(() => {
       if (this._isPlaying) {
         this.saveState();
@@ -192,5 +179,4 @@ class AudioManager {
   }
 }
 
-// Export singleton instance
 export const audioManager = AudioManager.getInstance();

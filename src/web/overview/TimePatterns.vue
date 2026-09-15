@@ -23,7 +23,6 @@ const isDark = useDarkMode();
 
 const figures = computed(() => timeOfDayFigures(props, props.gitlabYear));
 
-/** How each stretch of the day reads and draws, where the module names only the stretch. */
 const PART_STYLE: Record<DayPart, { name: string; icon: string; bar: string; barDark?: string }> = {
   night: { name: 'Night', icon: '🌙', bar: '#737373', barDark: '#525252' },
   morning: { name: 'Morning', icon: '🌅', bar: '#fca326' },
@@ -39,8 +38,7 @@ const parts = computed(() =>
 
 const busiestPart = computed(() => PART_STYLE[figures.value.busiestPart]);
 
-// The part an hour belongs to comes from the module, so the bars and the four totals beneath them
-// cannot disagree about where the morning starts.
+// `dayPartOf` comes from the module, so the bars and the four totals beneath cannot disagree on where morning starts.
 const barColour = (hour: number): string => {
   if (hour === figures.value.peakHour.hour) {
     return PEAK_BAR;
@@ -55,7 +53,6 @@ const formatHour = (hour: number) => {
   return `${h}${ampm}`;
 };
 
-// Chart options
 const chartOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
@@ -124,7 +121,6 @@ onMounted(() => {
       <p class="text-sm text-neutral-500 dark:text-neutral-400">When you're most productive, in UTC</p>
     </div>
 
-    <!-- Peak time highlight -->
     <div
       class="flex items-center gap-4 mb-6 p-4 bg-gradient-to-r from-orange-500/10 to-amber-500/10 rounded-xl border border-orange-200 dark:border-orange-800"
     >
@@ -140,12 +136,10 @@ onMounted(() => {
       </div>
     </div>
 
-    <!-- Hour chart -->
     <div class="flex-1 min-h-[200px]">
       <VChart :option="chartOption" autoresize class="w-full h-full" />
     </div>
 
-    <!-- Time of day breakdown -->
     <div class="grid grid-cols-4 gap-2 mt-4">
       <div v-for="part in parts" :key="part.name" class="text-center p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800">
         <div class="text-lg mb-1">{{ part.icon }}</div>

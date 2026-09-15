@@ -3,7 +3,6 @@ import { permissiveDependencies } from '../testing/etl_harness';
 import { classify, EPIC, ISSUE, MERGE_REQUEST, PROJECT } from './privacy';
 
 // The four kinds run one sequence, so most of what can go wrong goes wrong for all four at once.
-// Each row below is a separate way for the answer, or the reason it gives, to be wrong.
 
 const inAProject = { confidential: false, projectPath: 'open-group/open-project', groupRef: 'open-group' };
 const inAGroup = { confidential: false, groupRef: 'gid://gitlab/Group/1' };
@@ -47,8 +46,7 @@ describe('classify', () => {
     expect(askedTheGroup).not.toHaveBeenCalled();
   });
 
-  // Confidentiality is the record's own fact, so it settles the answer before anything it hangs off
-  // is even named. Either way the record is redacted; the reason names the flag rather than the gap.
+  // The record's own fact settles it before anything it hangs off is named, so the reason names the flag.
   it('blames the flag, not the missing project, for a confidential issue with neither', async () => {
     const { projectInfoClient, groupInfoClient } = permissiveDependencies();
 
@@ -85,10 +83,7 @@ describe('classify', () => {
     expect(verdict).toEqual({ isPrivate: true, reason: 'No group' });
   });
 
-  // The project being public is checked before the setting that exposes one kind of record, so the
-  // reason names the fact that explains the other rather than a second way of stating it. The two
-  // shapes tell that order apart: `projectPublicSettings` only ever answers the first, but the
-  // second is what a check running the other way round would report as the record kind's fault.
+  // The project is checked before the kind's setting, so the reason names the fact that explains the other.
   it.each([
     ['every setting off, as the client answers', EVERY_SETTING_OFF],
     ['the record kind exposed regardless', { projectPublic: false, issuesPublic: true, mrsPublic: true }],
@@ -123,7 +118,6 @@ describe('classify', () => {
   });
 
   // A starred project is the project, so the project being public is the whole of its verdict.
-  // Every setting a record kind needs beyond that is off here, and it still goes through.
   it('needs nothing beyond the project itself for a starred project', async () => {
     const { projectInfoClient, groupInfoClient } = permissiveDependencies();
     vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue({
@@ -162,7 +156,6 @@ describe('classify', () => {
     expect(verdict).toEqual({ isPrivate: true, reason: 'Group restricts access by IP range' });
   });
 
-  // An epic names its group by gid; a project names its own by full path.
   it.each([
     ['an issue', ISSUE, inAProject, 'open-group', 'fullPath'],
     ['a merge request', MERGE_REQUEST, inAProject, 'open-group', 'fullPath'],

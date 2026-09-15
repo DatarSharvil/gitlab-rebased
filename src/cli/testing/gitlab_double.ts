@@ -7,21 +7,13 @@ import type { World, WorldEpic, WorldGroup, WorldIssue, WorldMergeRequest, World
 import { WORLD } from './world';
 
 export interface DoubleOptions {
-  /**
-   * Projects and groups this token may not read, as `project:<path|id>` / `group:<path|id>`. Both
-   * spellings of one object have to be listed, because the code addresses it both ways.
-   */
+  /** As `project:<path|id>` / `group:<path|id>`, both spellings listed: the code addresses an object either way. */
   unreachable?: string[];
   /** Operations whose root resolves `null` whatever it was asked for, by operation name. */
   nullRoots?: string[];
   /** REST routes that refuse whatever they were asked for, as `requestLabel()` names them. */
   refusedRoutes?: string[];
-  /**
-   * The class of token the run holds, which decides two things no refusal option can stand in for:
-   * what `/personal_access_tokens/self` answers, and that `LinkedWorkItemType` resolves node by
-   * node to `null` for a granular one — silently, with no error anywhere, which is why it belongs
-   * here rather than in `refusedRoutes`. `network_graph/queries/linked_issues.ts` says why it does.
-   */
+  /** Also nulls `LinkedWorkItemType` silently, which is why it is no `refusedRoutes` entry. */
   granularToken?: boolean;
 }
 
@@ -30,21 +22,13 @@ const REFUSED = (route: string): ApiRequestError =>
     status: 403,
   });
 
-/**
- * Asked for something the world does not hold, which is a run that has learned to ask for it since
- * — never a refusal. `501` says so: the one 5xx the client does not send again, and not one
- * `unreachableStatus` reads, so this can never pass for a project the token may not see.
- */
+// `501`: the one 5xx the client does not send again, and not one `unreachableStatus` reads — never a refusal.
 const NO_SUCH_THING = (what: string): ApiRequestError =>
   new ApiRequestError(`The GitLab double has no ${what} in the world it answers for.`, { status: 501 });
 
 const gidTail = (value: string): string => value.split('/').pop() ?? value;
 
-/**
- * The operation a document is, read once per document rather than once per request. A calibrated
- * run asks for thousands, off a few dozen documents, and parsing each one again on the way past is
- * the double reporting its own cost as the gather's.
- */
+// Cached: a calibrated run asks for thousands off a few dozen documents, and reparsing each is the double's own cost.
 const operationNames = new Map<string, string>();
 
 const operationOf = (document: string): string => {
@@ -58,20 +42,11 @@ const operationOf = (document: string): string => {
   return name;
 };
 
-/**
- * The fields GitLab resolves a fixed number of times per document, and how many records one
- * document may therefore ask about. A call past the limit is not an error the document is refused
- * over: the first is answered, every one after it comes back `null` beside an error, and a client
- * that reads through errors publishes the first record's answer as though it were everybody's.
- *
- * Kept per type and field rather than per field name, because the name alone does not carry it —
- * `Issue.linkedWorkItems` answers for a hundred issues at a time (#151) while
- * `MergeRequest.linkedWorkItems` answers for one (#157).
- *
- * It appears nowhere in the schema, so each entry is a measurement against a real instance rather
- * than something introspection can be asked for, and it is here because a double that answers what
- * an instance refuses is one a batching change goes green against and every fork rejects (#161).
- */
+// Past the limit the first call is answered and every one after comes back `null` beside an error, so a client
+// reading through errors publishes the first record's answer as though it were everybody's.
+// Per type and field: `Issue.linkedWorkItems` answers for a hundred issues at a time (#151),
+// `MergeRequest.linkedWorkItems` for one (#157).
+// Nowhere in the schema, so each entry is a measurement against a real instance (#161).
 const CALLS_PER_DOCUMENT: readonly {
   readonly field: string;
   readonly records: (variables: Record<string, unknown>) => number;
@@ -79,20 +54,14 @@ const CALLS_PER_DOCUMENT: readonly {
 }[] = [
   // prettier-ignore
   {
-    // `Issue.relatedMergeRequests`, checked against gitlab.com/api/graphql on 2026-09-15. The
-    // records one document asks about are the iids it names, whether it names them on a connection
-    // or one at a time.
+    // `Issue.relatedMergeRequests`, checked against gitlab.com/api/graphql on 2026-09-15.
     field: 'relatedMergeRequests',
     records: (variables) => ((variables.iids as string[] | undefined) ?? [variables.iid]).length,
     refusal: '"relatedMergeRequests" field can be requested only for 1 Issue(s) at a time.',
   },
 ];
 
-/**
- * Refused the way the instance refuses it: a 200 carrying one error per call past the first, which
- * is what the client turns into a failure. Not a status — a request that asks about a hundred
- * records is answered for one of them and refused ninety-nine times in the same body.
- */
+// A 200 carrying one error per call past the first, not a status — a hundred records answered for one of them.
 const calledTooOften = (document: string, variables: Record<string, unknown>): ApiRequestError | undefined => {
   for (const { field, records, refusal } of CALLS_PER_DOCUMENT) {
     const refused = document.includes(field) ? records(variables) - 1 : 0;
@@ -108,12 +77,8 @@ const calledTooOften = (document: string, variables: Record<string, unknown>): A
   return undefined;
 };
 
-/**
- * 294 of the 353 links one run read were between two issues and of the type the graph draws; the
- * rest were a blocking link, or pointed at an epic, a task or an objective. Reproduced because the
- * filter that drops them is the reason this field was empty for two seasons, and a world whose
- * links all pass it cannot tell a filter that works from one that matches everything.
- */
+// 294 of the 353 links one run read were issue-to-issue and of the type the graph draws.
+// Reproduced: that filter left the field empty for two seasons, and a world whose links all pass it tests nothing.
 const LINK_KINDS: readonly (readonly [string, string, number])[] = [
   ['relates_to', 'issue', 294],
   ['blocks', 'issue', 25],
@@ -145,7 +110,6 @@ const workItemTypeName = (issueType: string): string =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(' ');
 
-/** What a project or a group holds, by the iid the query names one of them by. */
 const byIid = <T>(records: readonly T[], within: (record: T) => string, iid: (record: T) => string) => {
   const held = new Map<string, Map<string, T>>();
   for (const record of records) {
@@ -156,7 +120,6 @@ const byIid = <T>(records: readonly T[], within: (record: T) => string, iid: (re
   return held;
 };
 
-/** Everything the double is asked for by one key or another, indexed the ways the code addresses it. */
 const indexed = (world: World) => {
   const projectsByPath = new Map(world.projects.map((project) => [project.fullPath, project]));
   // Both spellings, because a project arrives as a numeric id from REST and as a gid from GraphQL.
@@ -184,8 +147,7 @@ const indexed = (world: World) => {
     (epic) => epic.iid,
   );
 
-  // The subject among them: the run reaches its own profile through the same query, and a map of
-  // the collaborators alone answers for it with nothing.
+  // The subject among them: the run reaches its own profile through the same query.
   const starredBy = new Map<string, readonly WorldProject[]>([
     ...world.collaborators.map((collaborator) => [collaborator.username, collaborator.starred] as const),
     [world.username, world.starred],
@@ -215,8 +177,7 @@ export const gitlabDouble = (
 
   const held = indexed(world);
 
-  /* The shapes the queries select a group and a project in. Four of them, and no more, because a
-     double that answered with a field nothing asked for is one a processor could read it from. */
+  /* Four shapes and no more: a double answering with a field nothing asked for is one a processor could read. */
 
   const groupRef = (group: WorldGroup) => ({
     id: group.gid,
@@ -232,7 +193,7 @@ export const gitlabDouble = (
     group: groupRef(project.group),
   });
 
-  /** The narrowest of them: what the graph reads off a merge request an issue names. */
+  /** What the graph reads off a merge request an issue names. */
   const projectVerdict = (project: WorldProject) => ({
     id: project.gid,
     fullPath: project.fullPath,
@@ -318,7 +279,7 @@ export const gitlabDouble = (
     group: groupRef(epic.group),
   });
 
-  /** What the world puts under an epic, in the shape `EpicIssue` selects — a `name`, not a title. */
+  /** In the shape `EpicIssue` selects: a `name`, not a title. */
   const epicIssueNodes = (epic: WorldEpic) =>
     world.issues
       .filter((issue) => issue.epic?.gid === epic.gid)
@@ -339,17 +300,13 @@ export const gitlabDouble = (
     state: 'opened',
     author: { username: epic.author },
     group: groupRef(epic.group),
-    // The hierarchy query carries no cursor — it holds an epic and every ancestor of it, and one
-    // document has one — so this is always the first page, and the walk goes on through EpicIssues.
+    // The hierarchy query carries no cursor, so always the first page; the walk goes on through EpicIssues.
     issues: pageFrom(epicIssueNodes(epic), undefined),
     ancestors: withinBound([]),
   });
 
   const noteNodes = (authors: readonly string[]) =>
     authors.map((username) => ({ internal: false, author: { username, name: username } }));
-
-  /* The other two connections of a merge request's activity, in the shape the batch and the
-     continuation that walks one of them on both select. */
 
   const commitNodes = (mergeRequest: WorldMergeRequest) =>
     mergeRequest.commitAuthors.map((username) => ({ author: { username } }));
@@ -362,26 +319,15 @@ export const gitlabDouble = (
       failedJobsCount,
     }));
 
-  /**
-   * The links one issue answers with, in the shape the REST route hands them back. Both routes are
-   * served from this: the graph reads one or the other depending on what the run's token can
-   * answer, and a double that gave them different edges would let a change pass on one and break
-   * the other.
-   *
-   * The kind is the issue's own, offset by where the link sits, so one issue's links are not all
-   * of a kind and two issues do not carry the same run of them.
-   */
+  // Both REST routes served from this: different edges would let a change pass on one and break the other.
+  // The kind is the issue's own, offset by where the link sits, so two issues do not carry the same run of them.
   const linksOf = (issue: WorldIssue | undefined) =>
     (issue?.links ?? [])
       .map((gid) => held.issuesByGid.get(gid))
       .filter((linked): linked is WorldIssue => linked !== undefined)
       .map((linked, index) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) }));
 
-  /**
-   * The merge requests one issue names, in the shape the fragment selects them with — served from
-   * here for the same reason the links are: a walk whose later pages came back in a different shape
-   * is one no test could tell from a short one.
-   */
+  // Served from here for the same reason the links are: later pages in a different shape read as a short walk.
   const relatedMergeRequestNodes = (issue: WorldIssue) =>
     issue.relatedMergeRequests
       .map((gid) => held.mergeRequestsByGid.get(gid))
@@ -411,9 +357,7 @@ export const gitlabDouble = (
 
     const mergeRequest = (): WorldMergeRequest | undefined =>
       held.mergeRequestsIn.get(path ?? '')?.get(String(variables.iid ?? ''));
-    // `iid` from the epic processor's two queries and `epicIid` from the graph's: one object,
-    // addressed under two names, and reading only the first left every hierarchy query answered
-    // with no epic at all.
+    // `iid` from the epic processor's queries, `epicIid` from the graph's: reading only the first answered no epic.
     const epic = (): WorldEpic | undefined =>
       held.epicsIn.get(path ?? '')?.get(String(variables.iid ?? variables.epicIid ?? ''));
     const ofVariant = (variant: WorldMergeRequest['variant']) =>
@@ -510,8 +454,7 @@ export const gitlabDouble = (
                   .filter((issue) => asked.has(issue.iid))
                   .map((issue) => ({
                     iid: issue.iid,
-                    // The first page, whatever the batch asked for: the cursor of this query
-                    // belongs to the outer connection, and the continuation carries its own.
+                    // The first page whatever the batch asked for: this query's cursor belongs to the outer one.
                     notes: pageFrom(noteNodes(issue.noteAuthors), undefined),
                   })),
               ),
@@ -525,8 +468,7 @@ export const gitlabDouble = (
           }
           return { project: { issue: { notes: pageFrom(noteNodes(issue.noteAuthors), after) } } };
         }
-        // `projects(ids:)` filters an unreadable project out of the connection rather than
-        // nulling it, which is a third arrival of the same disposition.
+        // `projects(ids:)` filters an unreadable project out of the connection rather than nulling it.
         case 'ProjectDetails':
         case 'projectDetailsGid':
           return {
@@ -546,11 +488,9 @@ export const gitlabDouble = (
           return { user: { reviewRequestedMergeRequests: ofVariant('Reviewed') } };
         case 'AssignedMergeRequests':
           return { user: { assignedMergeRequests: ofVariant('Assigned') } };
-        // Three connections per record, a batch of records at a time, and the first page of each:
-        // the batch carries no cursor, so `after` is nothing here and the continuations below are
-        // where a record that overflowed a page is asked again. A connection the query did not
-        // select is left off the answer rather than nulled, which is what the `@include` directive
-        // does and what tells a narrower selection from an empty one.
+        // Three connections per record, the first page of each: the batch carries no cursor, so the continuations
+        // below are where a record that overflowed a page is asked again.
+        // A connection the query did not select is left off rather than nulled, which is what `@include` does.
         case 'GetMRActivity': {
           if (withheld || !project) {
             return { project: null };
@@ -653,9 +593,7 @@ export const gitlabDouble = (
                         ? linksOf(issue).map(() => null)
                         : linksOf(issue).map((link) => ({
                             linkType: link.link_type,
-                            // A work item id is the issue id, which is what lets the graph draw
-                            // the same edge off either route without rewriting one id space into
-                            // the other.
+                            // A work item id is the issue id, so the graph draws the same edge off either route.
                             workItem: {
                               id: `gid://gitlab/WorkItem/${link.id}`,
                               workItemType: { name: workItemTypeName(link.issue_type) },
@@ -675,8 +613,7 @@ export const gitlabDouble = (
           const found = epic();
           return withheld || !found ? { group: null } : { group: { epic: { issues: pageFrom(epicIssueNodes(found), after) } } }; // prettier-ignore
         }
-        // The same document for the first page and for the walk on past it, which is what the one
-        // issue this field may be asked about at a time leaves as the only shape.
+        // One document for the first page and the walk past it: this field answers for one issue at a time.
         case 'IssueToMRs': {
           if (withheld || !project) {
             return { project: null };
@@ -732,8 +669,7 @@ export const gitlabDouble = (
 
   const rest = <T>(url: string): Promise<T> => {
     const { pathname } = new URL(url);
-    // Segment by segment, and decoded one segment at a time: a project path arrives as a single
-    // encoded segment, and decoding the whole path first turns it back into two.
+    // Decoded one segment at a time: a project path is one encoded segment, and decoding the whole makes it two.
     const segments = (pathname.split('/api/v4/')[1] ?? '').split('/').map((segment) => decodeURIComponent(segment));
     const [collection, ref, ...rest] = segments;
     // The production matcher, so a route named here is a route the client can actually build.
@@ -790,7 +726,6 @@ export const gitlabDouble = (
   return { gql, rest };
 };
 
-/** Everything the subject is not a member of, in both spellings the code addresses it by. */
 export const NOTHING_FOREIGN_IS_READABLE: DoubleOptions = {
   unreachable: [
     `project:${WORLD.closedProject.fullPath}`,

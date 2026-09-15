@@ -1,14 +1,6 @@
 import { gql } from 'graphql-request';
 
-/**
- * One document per field, because GitLab's validator caps `errors` at five — measured identical
- * on seven instances — and the five it keeps are the first five. A document naming six absent
- * fields reports the sixth as present, so the CLI would send a query the instance rejects. A
- * document naming one field has no count to cap.
- *
- * Each resolves to nothing on an instance that has the field: `first: 0` returns an empty page,
- * and no group has the empty path.
- */
+/** One document per field: GitLab's validator keeps the first five `errors`, measured alike on seven instances. */
 
 export const issueWeightProbe = gql`
   query ProbeIssueWeight($username: String!) {

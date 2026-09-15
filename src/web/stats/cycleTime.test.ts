@@ -34,15 +34,12 @@ describe('cycleTimeIn', () => {
     expect(cycleTimeIn('months', created, '2024-01-31T00:00:00Z')).toBe(1);
   });
 
-  // The panel plots items that left the flow; one still open has no span to plot.
   it('reports no cycle time for an item that has not closed', () => {
     expect(cycleTimeIn('days', created, null)).toBeNull();
     expect(cycleTimeIn('days', created, undefined)).toBeNull();
     expect(cycleTimeIn('days', created, '')).toBeNull();
   });
 
-  // This panel used to plot the distance instead, which put a dot on the chart for a record the
-  // page's other figures had already left out. `recordSpan` is where that rule is stated.
   it('reports no cycle time for a close that predates the opening', () => {
     expect(cycleTimeIn('days', '2024-01-10T00:00:00Z', '2024-01-08T00:00:00Z')).toBeNull();
   });
@@ -79,8 +76,7 @@ describe('mergeRequestCycleTimePoints', () => {
     expect(mergeRequestCycleTimePoints([merged({ mergedAt: null })], 'days')).toStrictEqual([]);
   });
 
-  // Zero is a span, and the page's other figures count it. The chart used to be the one place it
-  // went missing, which is the disagreement between panels this is here to keep out.
+  // Zero is a span, and the page's other figures count it.
   it('plots a record merged in the instant it opened on the axis', () => {
     const points = mergeRequestCycleTimePoints([merged({ mergedAt: '2024-01-01T00:00:00Z' })], 'days');
 
@@ -101,8 +97,7 @@ describe('mergeRequestCycleTimePoints', () => {
     });
   });
 
-  // A private record is a dot on the chart and no more: its span is an aggregate, everything the
-  // panel would name it by is content.
+  // Its span is an aggregate; everything the panel would name it by is content.
   it('names a private record without reaching for content it does not carry', () => {
     const [point] = mergeRequestCycleTimePoints(
       [{ private: true, createdAt: '2024-01-01T00:00:00Z', mergedAt: '2024-01-03T00:00:00Z' }],
@@ -139,8 +134,7 @@ describe('itemCycleTimePoints', () => {
     expect(point.metadata).toMatchObject({ state: 'closed', weight: 3, hasEpic: true, projectName: 'a project' });
   });
 
-  // An epic declares neither, so the fields have to stay off its metadata rather than arrive
-  // undefined — the panel shows a row for a weight it was handed.
+  // Absent rather than undefined: the panel shows a row for a weight it was handed.
   it('leaves the issue-only fields off an epic', () => {
     const [point] = itemCycleTimePoints(
       [
@@ -199,7 +193,6 @@ describe('movingAverages', () => {
     expect(averages[7].cycleTime).toBe(1);
   });
 
-  // A click on the average line lists what went into the point, so the window travels with it.
   it('carries the window it averaged, so the detail panel can list it', () => {
     expect(run(1, 2, 3)[2].items.map((item) => item.cycleTime)).toStrictEqual([1, 2, 3]);
   });
@@ -229,8 +222,7 @@ describe('nearestPointIndex', () => {
     expect(nearestPointIndex(points, Date.UTC(2025, 0, 1))).toBe(2);
   });
 
-  // Two points equidistant from the click are equally right; picking the later one on every
-  // redraw would make the selection depend on rounding in the pixel conversion.
+  // Two equidistant points are equally right; the later one would make selection depend on rounding.
   it('keeps the earlier point when two are equally close', () => {
     expect(nearestPointIndex([point(1, 0), point(3, 0)], Date.UTC(2024, 0, 2))).toBe(0);
   });
@@ -269,8 +261,7 @@ describe('selectionFor', () => {
     });
   });
 
-  // echarts hit-tests symbols, and the average line draws none, so a click on it arrives with the
-  // series and no index at all.
+  // echarts hit-tests symbols and the line draws none, so a click on it arrives with no index.
   it('falls back to the click position when the line reports no index', () => {
     expect(select(1, undefined, () => 0)).toMatchObject({ type: 'average', dataPointIndex: 0 });
     expect(select(1, -1, () => 1)).toMatchObject({ type: 'average', dataPointIndex: 1 });
@@ -302,8 +293,6 @@ describe('cycleTimeChartOption', () => {
       ...overrides,
     });
 
-  // The two tooltip functions bring their own Tailwind shell; echarts drawing a second one behind
-  // it puts a box inside a box.
   it('suppresses the shell echarts draws, because the tooltip brings its own', () => {
     expect(option().tooltip).toMatchObject({ backgroundColor: 'transparent', borderWidth: 0, padding: 0 });
   });
@@ -324,8 +313,7 @@ describe('cycleTimeChartOption', () => {
     expect(option().yAxis).toMatchObject({ name: 'Cycle Time (days)' });
   });
 
-  // A click on the line has to raise something for the detail panel to open, and echarts only
-  // hit-tests symbols, of which the line has none.
+  // echarts only hit-tests symbols, of which the line has none.
   it('makes the average line clickable and keeps the dots above it', () => {
     const [scatter, line] = option().series as { z?: number; triggerEvent?: string }[];
 
@@ -390,8 +378,7 @@ describe('useCycleTimeChart', () => {
     individualSeriesName: 'Individual Items',
   };
 
-  // The panel resolves a click on the line through the chart instance, which exists only in a
-  // browser; this stands in for it, reporting whatever moment the test wants the click to land on.
+  // The chart instance exists only in a browser; this stands in, reporting where a click landed.
   const chartAt = (time: number) => shallowRef({ convertFromPixel: () => [time, 0] });
 
   const panel = (
@@ -431,8 +418,6 @@ describe('useCycleTimeChart', () => {
     expect(selectedItem.value).toMatchObject({ type: 'individual', dataPointIndex: 1 });
   });
 
-  // The wiring this covers: a click on the line reports no index, so the panel converts the pixel
-  // it landed on back to a moment and takes the nearest point to it.
   it('reads an index off the click position when the line reports none', () => {
     const { selectedItem, selectPoint } = panel(twoPoints, chartAt(Date.UTC(2024, 0, 2)));
 
@@ -462,8 +447,7 @@ describe('useCycleTimeChart', () => {
     expect(shortestCycleTimeItem.value?.cycleTime).toBe(1);
   });
 
-  // The sort behind `shortestCycleTimeItem` runs on a copy; sorting in place would reorder the
-  // array every other computed reads, and the chart plots it against a time axis.
+  // Sorting in place would reorder the array every other computed reads, and the chart plots by time.
   it('leaves the plotted points in date order after reading the shortest off them', () => {
     const { chartOption, shortestCycleTimeItem } = panel(() => [point(1, 4), point(2, 1)]);
 

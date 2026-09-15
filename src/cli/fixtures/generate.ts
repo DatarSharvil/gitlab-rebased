@@ -111,8 +111,7 @@ for (const [name, data] of validated) {
 
 logger.success(`Wrote ${validated.length} fixture files to ${outputPath} for ${world.username} ${year}`);
 
-// The site filters every chart by PUBLIC_GITLAB_YEAR, so a .env that disagrees with the
-// fixtures builds a green, entirely empty page.
+// The site filters every chart by PUBLIC_GITLAB_YEAR: a .env that disagrees builds a green, entirely empty page.
 await saveToDotEnv(
   {
     instanceUrl: options.instanceUrl,

@@ -13,8 +13,7 @@ import { ciSources, codeTimelineSources, directorySources, fileTypeSources } fro
 const published = await readPublishedData();
 const capabilities = published.run_capabilities;
 
-// Each island below is handed a projection rather than the buckets, because its props are
-// serialised into this page: what is selected here is what gets published.
+// Each island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
 const fileTypes = fileTypeSources(published);
 const directories = directorySources(published);
 const timeline = codeTimelineSources(published);
@@ -26,7 +25,6 @@ const ci = ciSources(published);
     <NavBar currentPage="/code" />
 
     <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
-      <!-- Page Header -->
       <header class="mb-8">
         <div class="flex items-center gap-3 mb-2">
           <div class="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">

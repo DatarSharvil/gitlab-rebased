@@ -1,14 +1,7 @@
-/** The directory treemap's figures. */
-
-/**
- * The one field a directory's impact is summed off. Stated as what this reads rather than as the
- * published schema, so a whole merge request satisfies it and a projection down to it does too.
- */
 export interface DirectorySource {
   diffStats: { path: string; additions: number; deletions: number }[];
 }
 
-/** The files touched and the lines changed under one directory. */
 export interface DirectoryTotals {
   directory: string;
   count: number;
@@ -17,13 +10,11 @@ export interface DirectoryTotals {
   impact: number;
 }
 
-/** The tiles the treemap draws, and the root it draws none for. */
 export interface DirectoryImpact {
   directories: DirectoryTotals[];
   root: DirectoryTotals;
 }
 
-/** The repository root, where a path names a file and no directory to put it under. */
 const ROOT = '/';
 
 const empty = (directory: string): DirectoryTotals => ({
@@ -34,11 +25,6 @@ const empty = (directory: string): DirectoryTotals => ({
   impact: 0,
 });
 
-/**
- * Every directory anything was merged into, busiest first, and the repository root apart from
- * them. The root is every project at once rather than a place inside one, so it is a tile the
- * treemap would scale everything else against; the note under the chart reports it instead.
- */
 export const directoryImpact = (mergeRequests: readonly DirectorySource[]): DirectoryImpact => {
   const totals = new Map<string, DirectoryTotals>();
 
@@ -55,6 +41,7 @@ export const directoryImpact = (mergeRequests: readonly DirectorySource[]): Dire
   }
 
   return {
+    // The root is every project at once, so as a tile it would scale every other one against it.
     directories: [...totals.values()].filter((entry) => entry.directory !== ROOT).sort((a, b) => b.impact - a.impact),
     root: totals.get(ROOT) ?? empty(ROOT),
   };

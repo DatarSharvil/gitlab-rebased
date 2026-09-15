@@ -27,7 +27,6 @@ describe('assignedTo', () => {
     expect(assignedTo(both, 'Assigned')).toHaveLength(1);
   });
 
-  // An epic names the same roles under a different key, and the chart draws both families.
   it('reads an epic role off `epicTypes`', () => {
     const epics = [{ epicTypes: ['Assigned' as const], createdAt: '2024-01-01T00:00:00Z', commentCount: 0 }];
 

@@ -4,7 +4,6 @@ export interface RafContext {
   cancel(): void;
 }
 
-// delay to execute callback function
 export function useRaf(cb: () => unknown, delaySeconds = 1): RafContext {
   const rafId = ref<number>(-1);
   let startTime: number;

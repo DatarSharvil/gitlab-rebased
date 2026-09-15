@@ -74,8 +74,7 @@ const transform = (epics: Epic[]): Promise<z.infer<typeof epicsSchema>> => {
   return processor.runTransform(epics.map((epic) => ({ ...epic, epicType: 'Authored' as const })));
 };
 
-// What `process()` runs: transform, then validate. A schema guard is only worth what the caller
-// that reaches it is worth.
+// Transform then validate, as `process()` does: a schema guard is only worth the caller that reaches it.
 const publish = async (epics: Epic[]): Promise<z.infer<typeof epicsSchema>> => {
   const processor = new TestableEpicETLProcessor(permissiveDependencies());
   return processor.runValidate(
@@ -131,8 +130,7 @@ describe('EpicETLProcessor.transform', () => {
   });
 
   it('redacts an epic whose group is not public, even when the classifier says it is', async () => {
-    // The stubbed classifier answers public for everything, so the raw-facts branch of `transform`
-    // is the only thing that can redact here.
+    // The stubbed classifier answers public for everything, so the raw-facts branch is all that can redact.
     const closedGroup = anEpic({
       id: 'gid://gitlab/Epic/300',
       title: 'An epic in a closed group',
@@ -210,8 +208,7 @@ describe('EpicETLProcessor.transform', () => {
     expect(epicNotesQuery).toMatch(/\binternal\b/);
   });
 
-  // A field the document selects but no interface declares is unreadable, so nothing
-  // else in the build can notice it.
+  // A field the document selects but no interface declares is unreadable, so nothing else notices it.
   it('asks for nothing else about a note', () => {
     expect(epicNotesQuery.replace(/\s+/g, ' ')).toContain('nodes { internal author { username } }');
   });
@@ -224,11 +221,8 @@ describe('EpicETLProcessor.transform', () => {
     }
   });
 
-  // The redacted branch is built by spreading a shared object, and TypeScript runs no
-  // excess-property check through a spread. A key the redacted schema does not declare
-  // reaches this record with `compile:cli` green, and its `satisfies` cannot see it. So the
-  // fixture fills every field the builder leaves empty: a key written only where one of them
-  // is populated is invisible here otherwise.
+  // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
+  // The fixture fills every field the builder leaves empty; a key written only under one is invisible here.
   it('produces redacted output the redacted schema accepts', async () => {
     const { privateEpics } = await transform([
       anEpic({
@@ -286,11 +280,7 @@ describe('EpicETLProcessor.validate', () => {
   });
 });
 
-/**
- * A group outside the token's reach answers a clean `200` carrying `"group": null`, with no error
- * beside it — so both roots this processor reads through are nullable, and neither the epic list
- * nor the epic details may dereference one.
- */
+/** A group outside the token's reach answers a clean `200` carrying `"group": null`, with no error beside it. */
 describe('when a group answers with no group at all', () => {
   const GROUPS = { groups: [{ id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' as const }] };
 
@@ -355,11 +345,7 @@ describe('when a group answers with no group at all', () => {
   });
 });
 
-/**
- * The same duplication the issue walks have, and one request worse: an epic the subject filed and
- * was then assigned comes back from the author walk and from the work item walk, and its details
- * and its comments are both fetched twice — for a second copy `transform` merges away.
- */
+/** An epic filed and then assigned comes back from the author walk and the work item walk both. */
 describe('an epic reached as both author and assignee', () => {
   const GROUPS = { groups: [{ id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' as const }] };
   const epicRef = { id: 'gid://gitlab/Epic/100', iid: '1', title: 'An ordinary epic title' };
@@ -372,8 +358,7 @@ describe('an epic reached as both author and assignee', () => {
           return Promise.resolve({ group: { epics: onePage([epicRef]) } } as T);
         }
         if (query === epicAssignedWorkItemsQuery) {
-          // The same epic, addressed as the work item it also is: another id, the same iid, and
-          // the iid is what both the details query and the comment walk are keyed by.
+          // The same epic as a work item: another id, the same iid, which is what both later queries are keyed by.
           const workItem = { ...epicRef, id: 'gid://gitlab/WorkItem/100' };
           return Promise.resolve({ group: { workItems: onePage([workItem]) } } as T);
         }

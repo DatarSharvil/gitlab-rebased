@@ -9,8 +9,7 @@ type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type PublicMergeRequest = MergeRequests['publicMergeRequests'][number];
 type PrivateMergeRequest = MergeRequests['privateMergeRequests'][number];
 
-// Records carry only the fields these tests read, but they keep the schema types, because the
-// claim under test is as much about what a caller may reach for as about what it counts.
+// Cast to the schema types: the claim is as much about what a caller may reach for as what it counts.
 const publicMR = (mrId: string) => ({ mrId, title: `title of ${mrId}` }) as unknown as PublicMergeRequest;
 const privateMR = (mrId: string) => ({ mrId }) as unknown as PrivateMergeRequest;
 
@@ -54,8 +53,7 @@ describe('itemised', () => {
 });
 
 describe('the two calls together', () => {
-  // The assertion is the policy at runtime; the `@ts-expect-error` below it is the same policy
-  // stated as a type, so `pnpm compile:vue` is what fails when that half stops holding.
+  // The `@ts-expect-error` below is the same policy as a type, so `pnpm compile:vue` fails on that half.
   it('offers content on the itemised call only, so publishing a private title cannot compile', () => {
     const authored = mergeRequests([publicMR('1')], [privateMR('2')]);
 
@@ -88,8 +86,7 @@ describe('the bucket-pair projections', () => {
     ]);
   });
 
-  // The pair shape, not a flat list: `itemised` stays the only way to a public record and
-  // `population` the only way to a figure over both.
+  // The pair shape: `itemised` stays the only way to a public record.
   it('keeps the shape the population and itemised readings need', () => {
     expect(itemised(mergeRequestFields(timestamped, { shared: ['createdAt'] }))).toEqual([{ createdAt: 'opened 1' }]);
   });
@@ -100,8 +97,6 @@ describe('the bucket-pair projections', () => {
   });
 });
 
-// An island that reads a title and counts private work needs both arms of one call: the shared
-// keys on each bucket, the public-only ones on the bucket that has them.
 describe('the asymmetric projection', () => {
   const timestamped = mergeRequests(
     [{ createdAt: 'opened 1', title: 'title of 1', webUrl: 'https://x/1' } as unknown as PublicMergeRequest],
@@ -126,8 +121,7 @@ describe('the asymmetric projection', () => {
     expect(epicFields(epics([{ closedAt: 'c', title: 't' }], [{ closedAt: 'd' }]), { shared: ['closedAt'], publicOnly: ['title'] })).toEqual({ publicEpics: [{ closedAt: 'c', title: 't' }], privateEpics: [{ closedAt: 'd' }] }); // prettier-ignore
   });
 
-  // The assertion above is the policy at runtime; these are the same policy stated as a type, so
-  // `pnpm compile:vue` is what fails when that half stops holding.
+  // These are the same policy stated as a type, so `pnpm compile:vue` fails when that half stops.
   it('takes a public-only field on the public arm alone', () => {
     // @ts-expect-error -- `title` is on the public merge request alone, so it is not a shared key
     mergeRequestFields(timestamped, { shared: ['title'] });

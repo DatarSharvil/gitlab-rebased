@@ -6,11 +6,7 @@ import { itemised } from './population';
 
 type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
 
-/**
- * The three merge request families, itemised and projected alike. Four islands switch between them
- * and hand whichever is selected to the same figure, so one field list covers all three — and each
- * of those figures sums itemised content, which is why the public bucket alone comes out.
- */
+// Each of those figures sums itemised content, which is why the public bucket alone comes out.
 export const publicMergeRequestFamilies = <Key extends keyof PublicMergeRequest>(
   data: PublishedData,
   ...keys: Key[]

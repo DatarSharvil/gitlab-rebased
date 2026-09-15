@@ -5,8 +5,7 @@ import { parse } from 'vue/compiler-sfc';
 const SOURCE = 'src/web/stats/IssueEpicSpline.vue';
 const CHART_TAG = 'VChart';
 
-// `vue/compiler-sfc` re-exports the AST node kinds as types only, so the nodes are told apart by
-// shape rather than by an enum that is not there at runtime.
+// `vue/compiler-sfc` re-exports the node kinds as types only, so nodes are told apart by shape.
 interface Prop {
   name: string;
   exp?: unknown;
@@ -46,12 +45,7 @@ const attributeIs = (node: Element, name: string, content: string): boolean =>
 
 const descendants = (node: Element): Element[] => node.children.flatMap((child) => [child, ...descendants(child)]);
 
-/**
- * A `client:only` island runs in no job here — `astro:build` executes none of them and vitest has
- * no DOM — so a template branch has no runtime oracle and its shape is what is left to check.
- * This exists because the first version of the notice was a `v-else-if` on the chart's own chain,
- * which took the chart with it and withheld the authored series the run did collect.
- */
+// A `client:only` island runs in no job here, so its template has no runtime oracle but its shape.
 describe('IssueEpicSpline', () => {
   const assignedEpicsNotice = (): Element => {
     const found = templateElements().filter((node) => attributeIs(node, 'capability', 'assignedEpics'));
@@ -64,8 +58,7 @@ describe('IssueEpicSpline', () => {
     expect(directiveNames(assignedEpicsNotice())).toContain('if');
   });
 
-  // `v-else-if` and `v-else` can only attach to the preceding chain, and the chain preceding this
-  // notice is the one that draws the chart.
+  // `v-else-if` can only attach to the preceding chain, which here is the one that draws the chart.
   it('keeps the notice out of the chain the chart is drawn on', () => {
     expect(directiveNames(assignedEpicsNotice())).not.toContain('else-if');
     expect(directiveNames(assignedEpicsNotice())).not.toContain('else');

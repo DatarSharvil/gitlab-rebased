@@ -53,13 +53,7 @@ export const loggableRef = (ref: string | number | null | undefined): string => 
   return String(ref ?? 'unknown');
 };
 
-/**
- * Unwinds an error's `cause` chain into one line each — which processor, which request, and what
- * the server actually said. Without it that reads as a raw V8 stack under thousands of log lines.
- */
-// A guard against a cause chain that links back to itself, not a display limit: real chains run
-// four deep. It says so when it stops, because a silently shortened diagnostic is the defect this
-// function exists to report on.
+// A cycle guard, not a display limit: real chains run four deep, and it says so when it stops.
 export const MAX_CAUSE_DEPTH = 10;
 
 export const errorChain = (error: unknown): string[] => {

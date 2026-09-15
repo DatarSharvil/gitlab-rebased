@@ -23,8 +23,7 @@ const published = await readPublishedData();
 const capabilities = published.run_capabilities;
 const gitlabYear = import.meta.env.PUBLIC_GITLAB_YEAR;
 
-// Each island below is handed a projection rather than the buckets, because its props are
-// serialised into this page: what is selected here is what gets published.
+// Each island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
 const activity = activitySources(published);
 const mergeSpeed = mergeSpeedSources(published);
 const collaboration = collaborationSources(published);
@@ -34,7 +33,6 @@ const languages = languageSources(published);
 <Layout>
   <div id="container" class="min-h-screen">
     <NavBar currentPage="/overview" />
-    <!-- Hero Section -->
     <header class="pt-24 pb-12 px-4 sm:px-6 lg:px-8">
       <div class="max-w-4xl mx-auto">
         <RebasedTitle />
@@ -44,14 +42,11 @@ const languages = languageSources(published);
       </div>
     </header>
 
-    <!-- Main Content -->
     <main class="pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto space-y-8">
-      <!-- Row 1: Contribution Heatmap (Full Width) -->
       <section class="insight-section">
         <ContributionHeatmap capabilities={capabilities} client:only="vue" {...activity} gitlabYear={gitlabYear} />
       </section>
 
-      <!-- Row 2: Streak + Time Patterns -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="insight-section">
           <ProductivityStreak client:only="vue" {...activity} gitlabYear={gitlabYear} />
@@ -61,7 +56,6 @@ const languages = languageSources(published);
         </section>
       </div>
 
-      <!-- Row 3: Weekday Heatmap + Monthly Momentum -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="insight-section">
           <WeekdayHeatmap client:only="vue" {...activity} gitlabYear={gitlabYear} />
@@ -71,7 +65,6 @@ const languages = languageSources(published);
         </section>
       </div>
 
-      <!-- Row 4: Collaborator Radar + Language Treemap -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section class="insight-section">
           <CollaboratorRadar client:only="vue" {...collaboration} />
@@ -81,7 +74,6 @@ const languages = languageSources(published);
         </section>
       </div>
 
-      <!-- Row 5: Review Speed Gauge -->
       <section class="insight-section">
         <ReviewSpeedGauge client:only="vue" {...mergeSpeed} />
       </section>

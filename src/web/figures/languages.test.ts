@@ -19,15 +19,13 @@ describe('the language table', () => {
     for (const extension of extensions) expect(languageOf(extension)).toEqual({ name, color });
   });
 
-  // `extensionOf` keeps the dot and folds the case, so a key spelled any other way is unreachable.
   it('keys every row the way the parser spells it', () => {
     const extensions = LANGUAGES.flatMap((language) => language.extensions);
 
     expect(extensions).toEqual(extensions.map((extension) => extensionOf(`file${extension}`)));
   });
 
-  // Three from each of the two tables merged here, none of which the other knew. The union is
-  // what was asked for, so dropping either half is a regression a colour test would not catch.
+  // These six rows are pinned one by one, because no other claim here would catch one going missing.
   it.each([
     ['.zig', 'Zig'],
     ['.node', 'Node.js'],

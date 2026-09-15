@@ -41,7 +41,7 @@ const initialGraphData = Graph.computeGraphData({
   mergeRequests: props.mergeRequests,
 });
 
-// This hash allows us to re-render the graph when the filters change
+// A new value here remounts the graph, which is how a filter change redraws it.
 let hash = `${isDark.value ? 'dark' : 'light'}-${crypto.randomUUID()}`;
 
 const computedGraphData = computed(() => {
@@ -98,7 +98,6 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
       :show-user-created-issues="showUserCreatedIssues"
       :capabilities="props.capabilities"
     />
-    <!-- Loading Overlay -->
     <div
       v-if="isGraphLoading"
       class="absolute inset-0 bg-white/80 dark:bg-neutral-900/80 z-50 flex items-center justify-center"
@@ -109,7 +108,6 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
       </div>
     </div>
 
-    <!-- Filters Toggle Button -->
     <button
       class="fixed top-20 left-4 z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
       :class="{ 'rotate-180': isFiltersVisible }"
@@ -131,7 +129,6 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
       </svg>
     </button>
 
-    <!-- Filters Panel with transition -->
     <Transition
       enter-active-class="transition-all duration-300 ease-out"
       leave-active-class="transition-all duration-300 ease-in"
@@ -156,7 +153,6 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
 </template>
 
 <style scoped>
-/* Add smooth transitions for the filters panel */
 .filters-enter-active,
 .filters-leave-active {
   transition:

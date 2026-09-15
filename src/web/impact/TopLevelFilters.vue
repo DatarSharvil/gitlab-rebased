@@ -46,11 +46,6 @@ const showNodeCountWarning = ref(false);
 
 const pendingChanges = ref<UpdateFiltersEvent | null>(null);
 
-/**
- * We re-render the graph when the filters change.
- * We reuse the same logic for filtering the data and computing the graph data.
- * See where getFilteredData is called in GitLabNetworkGraphFilters.vue.
- */
 const validateFilters = (changes: UpdateFiltersEvent) => {
   const filteredData = getFilteredData(
     props.epics,
@@ -186,7 +181,6 @@ const handleIssueChange = (event: Event) => {
 
 <template>
   <div class="space-y-6">
-    <!-- Header -->
     <div class="border-b border-neutral-200 dark:border-neutral-800 pb-4 text-xs">
       <ul class="mt-1 text-sm text-neutral-500 dark:text-neutral-400 space-y-1">
         <li class="flex items-center">
@@ -211,7 +205,6 @@ const handleIssueChange = (event: Event) => {
       </span>
     </div>
 
-    <!-- MR Types Filter -->
     <div>
       <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
         MRs you've worked on
@@ -227,7 +220,6 @@ const handleIssueChange = (event: Event) => {
       />
     </div>
 
-    <!-- Epic Filter -->
     <div v-if="capabilities.epics" class="flex items-center">
       <div class="relative flex items-center">
         <input
@@ -256,7 +248,6 @@ const handleIssueChange = (event: Event) => {
       </label>
     </div>
 
-    <!-- Issue Filter -->
     <div class="flex items-center">
       <div class="relative flex items-center">
         <input
@@ -285,7 +276,6 @@ const handleIssueChange = (event: Event) => {
       </label>
     </div>
 
-    <!-- Specific Filters -->
     <div class="border-t border-neutral-200 dark:border-neutral-800 pt-6">
       <SpecificFilters
         :epics="epics"
@@ -296,7 +286,6 @@ const handleIssueChange = (event: Event) => {
       />
     </div>
 
-    <!-- Node Count Warning -->
     <UserPrompt
       v-if="showNodeCountWarning"
       :is-open="showNodeCountWarning"

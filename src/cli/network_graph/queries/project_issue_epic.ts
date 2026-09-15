@@ -44,9 +44,6 @@ export interface ProjectIssueEpicResponse {
   project: ProjectIssueEpicProject | null;
 }
 
-/**
- * We limit by project so that we can reduce the amount of data scanned
- */
 export const query = (capabilities: RunCapabilities): string => gql`
   query projectIssueEpic($projectFullPath: ID!, $iids: [String!]) {
     project(fullPath: $projectFullPath) {

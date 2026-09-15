@@ -33,8 +33,7 @@ export class GitLabETL {
 
     await mkdir(this.config.outputPath, { recursive: true });
 
-    // First, and on its own: the queries below are built from what it finds, and on an instance
-    // without the enterprise fields GraphQL rejects the whole issues query rather than the field.
+    // First and on its own: the queries below are built from what it finds, and GraphQL rejects a whole query.
     const capabilityProcessor = new CapabilityETLProcessor({
       client: this.client,
       logger: new Logger('[Capabilities]'),
@@ -102,8 +101,7 @@ export class GitLabETL {
         projectInfoClient,
         groupInfoClient,
         capabilities,
-        // Not one of the published capabilities: it decides which request the graph's links come
-        // back on, and both of them come back with every link.
+        // Not a published capability: it decides which request the links arrive on, not whether they arrive.
         batchedIssueLinks: capabilityProcessor.batchedIssueLinks,
       }),
       new UserDetailsETLProcessor({

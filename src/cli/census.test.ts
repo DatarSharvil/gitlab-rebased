@@ -40,8 +40,7 @@ describe('the request census', () => {
     expect(census.byProcessor()).toEqual([{ processor: 'epics', requests: 1 }]);
   });
 
-  // Both halves of the transport, or a processor that reaches GitLab over REST reads as one that
-  // asks for nothing.
+  // Both halves, or a processor that reaches GitLab over REST reads as one that asks for nothing.
   it('counts a REST request the same as a GraphQL one', async () => {
     const census = new RequestCensus();
     const transport = census.counting(answering({}));
@@ -55,11 +54,7 @@ describe('the request census', () => {
     expect(census.total).toBe(2);
   });
 
-  /**
-   * A processor is a long chain of awaits and its requests overlap each other, so the charge has to
-   * survive both. A variable set on the way in and read on the way out would charge whichever
-   * processor started last for everything still in the air.
-   */
+  // A variable set on the way in would charge whichever processor started last for everything in the air.
   it('holds the charge across the awaits inside a processor, and across another running beside it', async () => {
     const census = new RequestCensus();
     const transport = census.counting(answering({}));
@@ -80,8 +75,7 @@ describe('the request census', () => {
     ]);
   });
 
-  // Named rather than dropped: a request no processor answers for is a hole in the census, and a
-  // hole reported as a row is one somebody can go and close.
+  // Named rather than dropped: a hole reported as a row is one somebody can go and close.
   it('charges a request issued outside every processor to nobody in particular', async () => {
     const census = new RequestCensus();
 
@@ -120,11 +114,7 @@ describe('the request census', () => {
     await expect(new RequestCensus().counting(rejecting(refused)).rest('url', SIGNAL)).rejects.toBe(refused);
   });
 
-  /**
-   * Under the retry loop rather than over it. A run that spends five attempts on one query has made
-   * five requests, and a count that said one would report the run as cheaper the worse the instance
-   * answering it behaved.
-   */
+  // Under the retry loop rather than over it: five attempts on one query is five requests, not one.
   it('counts every attempt the client spends, because every attempt is a request', async () => {
     const census = new RequestCensus();
     const timedOut = new ApiRequestError('Request timed out.', { status: 503 });

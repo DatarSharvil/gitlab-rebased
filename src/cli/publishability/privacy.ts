@@ -1,49 +1,32 @@
 import type { GroupInfoClient } from '../groups/group_info_client';
 import type { ProjectInfoClient } from '../projects/project_info_client';
 
-/** A computed privacy classification, and the one fact that settled it. Only a log line reads the reason. */
+/** Only a log line reads the reason; nothing branches on it. */
 export interface Verdict {
   isPrivate: boolean;
   reason: string;
 }
 
-/** One of the four kinds of record a run classifies, and what the checks below need to know of it. */
 export interface RecordKind {
-  /** What a reason calls a record of this kind. */
   noun: 'Issue' | 'MR' | 'Epic' | 'Project';
-  /**
-   * Which missing reference fails this kind closed: an issue and a merge request hang off a
-   * project, an epic off a group. A project is its own project.
-   */
+  /** Which missing reference fails this kind closed: an issue or an MR off a project, an epic off a group. */
   hostedBy: 'project' | 'group';
-  /**
-   * The project setting that has to be on beyond the project being public at all, and the reason
-   * to give when it is off. A project needs nothing beyond being public, and an epic has no
-   * project to read a setting from.
-   */
+  /** Optional: a project needs nothing beyond being public, and an epic has no project to read a setting from. */
   furtherSetting?: {
     name: 'issuesPublic' | 'mrsPublic';
     reasonWhenOff: string;
   };
-  /** How this kind refers to its group: an epic names one by gid, a project names its own by full path. */
   groupAddressedBy: 'fullPath' | 'gid';
 }
 
-/** What one record contributes to its own verdict. Everything else comes from the two clients. */
+/** Everything else a verdict rests on comes from the two clients. */
 export interface RecordFacts {
-  /**
-   * Flagged confidential on the record itself. Required because a caller that forgot it would
-   * publish the record; a merge request, which the API gives no such flag, answers a flat `false`.
-   */
+  /** Required, never optional: a caller that forgot it would publish the record. An MR has no flag, so `false`. */
   confidential: boolean;
   projectPath?: string | null;
   groupRef?: string | null;
 }
 
-/**
- * `classify` with the two clients already bound. A module that only decides where a record goes
- * takes one of these rather than the clients, so it needs no transport to be tested.
- */
 export type Classifier = (kind: RecordKind, facts: RecordFacts) => Promise<Verdict>;
 
 export const ISSUE: RecordKind = {
@@ -72,11 +55,7 @@ export const PROJECT: RecordKind = {
   groupAddressedBy: 'fullPath',
 };
 
-/**
- * The verdict on one record. The order is what this module owns: each check answers from the
- * cheapest fact that can settle it, so a kind never redacts for a reason its siblings would have
- * reported differently, and a record already redacted costs no further round trip.
- */
+/** The order is owned here: each check answers from the cheapest fact that can settle it, and redacts once. */
 export const classify = async (
   kind: RecordKind,
   facts: RecordFacts,
@@ -92,8 +71,7 @@ export const classify = async (
       return { isPrivate: true, reason: 'No project' };
     }
     const project = await projectInfoClient.projectPublicSettings(facts.projectPath, 'fullPath');
-    // A project the run cannot prove public answers with every setting off, so this comes first:
-    // it is the fact that explains the other two rather than a second way of stating them.
+    // A project the run cannot prove public answers with every setting off, so this reason comes first.
     if (!project.projectPublic) {
       return { isPrivate: true, reason: 'Project is not public' };
     }
@@ -101,8 +79,7 @@ export const classify = async (
       return { isPrivate: true, reason: kind.furtherSetting.reasonWhenOff };
     }
   } else if (!facts.groupRef) {
-    // A kind with no project hangs off its group, so a missing one is what a missing project is
-    // for the other two. A project need not be in a group at all.
+    // A kind with no project hangs off its group, so a missing one fails closed the same way.
     return { isPrivate: true, reason: 'No group' };
   }
 

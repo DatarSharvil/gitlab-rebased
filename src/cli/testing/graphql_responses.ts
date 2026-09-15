@@ -1,6 +1,6 @@
 import { ClientError, type GraphQLResponse } from 'graphql-request';
 
-/** What `runRequest` saw, as `ClientError` takes it: the status, the raw body, and whatever parsed. */
+/** Shaped as `ClientError` takes it. */
 export interface CapturedResponse {
   status: number;
   body: string;
@@ -14,8 +14,7 @@ export const clientErrorFrom = (response: CapturedResponse): ClientError =>
     variables: { username: 'someone' },
   });
 
-// Captured from https://salsa.debian.org and https://gitlab.gnome.org: the unmodified
-// issueAuthoredQuery against a Community Edition instance, HTTP 200 with three errors and no data.
+// Captured from salsa.debian.org and gitlab.gnome.org: issueAuthoredQuery on CE, HTTP 200 with three errors, no data.
 const ceValidationErrors = [
   {
     message: "Field 'weight' doesn't exist on type 'Issue'",
@@ -43,11 +42,8 @@ export const ceValidationResponse: CapturedResponse = {
   body: JSON.stringify({ errors: ceValidationErrors }),
 };
 
-/**
- * The shape GitLab returns when one field raises and its siblings resolve: HTTP 200 carrying
- * `errors` and `data` together, the error itself with no `extensions` at all. Captured against
- * gitlab.com; the records are stand-ins so the assertions on it have known needles.
- */
+// Captured against gitlab.com: one field raised, siblings resolved — 200 with `errors` and `data`, no `extensions`.
+// The records are stand-ins, so the assertions on it have known needles.
 export const partialResolutionResponse = (title: string): CapturedResponse => {
   const data = {
     issues: {
@@ -74,8 +70,7 @@ export const partialResolutionResponse = (title: string): CapturedResponse => {
   return { status: 200, data, errors, body: JSON.stringify({ data, errors }) };
 };
 
-// A non-2xx whose body is not GraphQL JSON. `runRequest` then builds the ClientError from
-// `{ status, headers, body }` alone, so there is no `errors` array to report from.
+// Not GraphQL JSON, so `runRequest` builds the error from status and body alone: no `errors` array to report from.
 export const proxyFailureResponse: CapturedResponse = {
   status: 502,
   body: '<!DOCTYPE html>\n<html>\n<head><title>502 Bad Gateway</title></head>\n<body>502 Bad Gateway</body>\n</html>',

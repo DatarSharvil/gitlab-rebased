@@ -24,7 +24,6 @@ import {
 
 type IssueType = 'assigned' | 'authored';
 
-/** The tab the reader is on, as the role both schemas name it by. */
 const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'Authored' };
 
 const props = defineProps<{
@@ -56,8 +55,7 @@ const hasPrivateItems = computed(() => {
   return props.epics.privateEpics.some((epic) => epic.epicTypes.includes(type));
 });
 
-// Authorship is an aggregate on both schemas, so the records are selected first and narrowed to
-// the reader's tab after, rather than each bucket being filtered and the two put back together.
+// Authorship is an aggregate on both arms, so the records merge first and narrow to the tab after.
 const currentStats = computed<StatsItem[]>(() => {
   const type = ROLE[selectedType.value];
   if (selectedItemType.value === 'issues') {
@@ -160,7 +158,6 @@ const privateSummary = computed(() => summarisePrivate(items.value));
       </div>
 
       <template v-if="!epicsUnavailable">
-        <!-- Stats Grid -->
         <div class="grid grid-cols-3 gap-4">
           <div
             class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
@@ -190,7 +187,6 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           </div>
         </div>
 
-        <!-- State Distribution & Additional Stats -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800">
             <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
@@ -250,7 +246,6 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           </div>
         </div>
 
-        <!-- Top Labels -->
         <div class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800">
           <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-4">
             Top Labels
@@ -276,7 +271,6 @@ const privateSummary = computed(() => summarisePrivate(items.value));
     </div>
 
     <CapabilityNotice v-if="epicsUnavailable" capability="epics" class="flex-1 min-h-0 mt-6" />
-    <!-- Items by Project/Group -->
     <div v-else class="flex-1 min-h-0 mt-6">
       <div class="flex flex-col gap-4">
         <h3 class="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide">

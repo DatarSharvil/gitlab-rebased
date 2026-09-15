@@ -52,9 +52,7 @@ describe('buildFixtures', () => {
     expect(extensions.filter((extension) => extension !== '').length).toBeGreaterThan(0);
   });
 
-  // The two paths the treemap and the breakdown used to read differently. `src/web/overview/
-  // languageTally.test.ts` asserts the two now agree over this corpus, and that claim is only
-  // worth something while the corpus still contains them.
+  // `src/web/overview/languageTally.test.ts` asserts these agree over this corpus; that holds only while it has them.
   it('generates a shouted extension and a dot inside a directory name', () => {
     const { authored_merge_requests } = aFixtureBundle();
     const paths = authored_merge_requests.publicMergeRequests.flatMap((mr) =>
@@ -66,8 +64,7 @@ describe('buildFixtures', () => {
     expect(paths.filter((path) => !basename(path).includes('.') && path.includes('.')).length).toBeGreaterThan(0);
   });
 
-  // The record is what the site reads to decide whether a zero is a zero. A bundle whose record
-  // says the instance has no epics, carrying epics, would render the notice over real data.
+  // A bundle whose record says the instance has no epics, carrying epics, renders the notice over real data.
   it('withholds every gated field from a bundle whose record says the instance cannot answer', () => {
     const { run_capabilities, epics, issues, network_graph } = aFixtureBundle(NO_CAPABILITY);
 
@@ -103,8 +100,7 @@ describe('generated network graph issues', () => {
     expect(privateIssues.filter((issue) => 'linkedIssueIds' in issue)).toEqual([]);
   });
 
-  // Without this the generator could stop writing links and every gate would stay green,
-  // leaving the demo corpus silently free of the edges the graph exists to draw.
+  // Without this the generator could stop writing links and every gate would stay green.
   it('links some public issues, so the corpus exercises the edge the graph draws', () => {
     const linked = graphIssues.filter((issue) => !issue.isPrivate && (issue.linkedIssueIds?.length ?? 0) > 0);
 
@@ -122,8 +118,7 @@ describe('generated network graph issues', () => {
     }
   });
 
-  // A relates_to link is reported from both ends, so the generator must mirror it; a link to a
-  // private issue is the exception, because a private issue publishes no links to mirror it with.
+  // A relates_to link is reported from both ends; a private issue is the exception, publishing no links to mirror.
   it('mirrors a link between two public issues, and does not for a private one', () => {
     const byId = new Map(graphIssues.map((issue) => [issue.id, issue]));
     let mirrored = 0;

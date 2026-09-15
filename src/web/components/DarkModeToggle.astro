@@ -8,7 +8,7 @@
   aria-label="Toggle dark mode"
   type="button"
 >
-  <!-- Sun icon (visible in dark mode, click to go light) -->
+  <!-- Sun icon -->
   <svg
     class="w-5 h-5 text-amber-400 transition-transform group-hover:rotate-12 hidden dark:block"
     fill="currentColor"
@@ -20,7 +20,7 @@
       clip-rule="evenodd"></path>
   </svg>
 
-  <!-- Moon icon (visible in light mode, click to go dark) -->
+  <!-- Moon icon -->
   <svg
     class="w-5 h-5 text-neutral-600 transition-transform group-hover:-rotate-12 block dark:hidden"
     fill="currentColor"
@@ -35,7 +35,6 @@
     const themeToggles = document.querySelectorAll('[data-theme-toggle]');
 
     themeToggles.forEach((toggle) => {
-      // Skip if already initialized
       if (toggle.hasAttribute('data-initialized')) return;
       toggle.setAttribute('data-initialized', 'true');
 
@@ -46,10 +45,8 @@
     });
   }
 
-  // Run on initial load
   setupThemeToggles();
 
-  // Run after Astro page transitions
   document.addEventListener('astro:after-swap', setupThemeToggles);
   document.addEventListener('astro:page-load', setupThemeToggles);
 </script>

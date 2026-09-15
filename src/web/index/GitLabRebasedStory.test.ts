@@ -3,18 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'vue/compiler-sfc';
 import { storySlides } from './storySlides';
 
-// `src/web/index/storySlides.ts` is the story's deck: its order, its count and so its indices. These
-// rules close the routes back out of it that the template took before — a block per slide, each
-// numbering itself and repeating its wash — because a template that drifts from the list animates
-// nothing and says nothing about it (`animateSlide` returns on a missed selector).
+// A template that drifts from the deck fails silently: `animateSlide` returns on a missed selector.
 const STORY = 'src/web/index/GitLabRebasedStory.vue';
 
 const source = readFileSync(STORY, 'utf8');
 const template = parse(source, { filename: STORY }).descriptor.template?.content ?? '';
 
-// The one spelling that selects a slide's content. Sorted, because a block is addressed by id:
-// where it sits among the others decides nothing, and a rule over that would be the hand
-// alignment these replace.
+// Sorted: a block is addressed by id, so where it sits among the others decides nothing.
 const addressed = (markup: string): string[] =>
   [...markup.matchAll(/slide\.id === '([^']+)'/g)].map(([, id]) => id).sort();
 

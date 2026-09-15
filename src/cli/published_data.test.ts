@@ -33,8 +33,7 @@ import {
   readPublishedData,
 } from './published_data';
 
-// Built here rather than read from tmp/published/, which unit-tests runs too early to have. A
-// suite that reads generated output passes on a developer's machine for reasons CI does not have.
+// Built here, not read from output: a suite reading generated output passes only on a developer's machine.
 const corpus = buildFixtures(
   buildWorld({
     year: 2026,
@@ -73,12 +72,7 @@ const parseWith = async (file: PublishedFile, edit: (data: Record<string, unknow
 
 const failuresOf = (parse: PublishedDataParse): PublishedDataFailure[] => (parse.success ? [] : parse.failures);
 
-/**
- * Runs the assertion with the working directory moved to a sandbox holding a PUBLISHED_DATA_DIR.
- * Both the gate and the read default to that path relative to the working directory, which is what
- * makes the default assertable: one pointed at some other directory passes every other test here
- * and would pass on a fork with nothing in it.
- */
+// The working directory is what makes the default assertable: one pointed elsewhere passes every other test.
 const inSandbox = async (populate: (dataDir: string) => Promise<void>, assert: () => Promise<void>) => {
   const cwd = process.cwd();
   const sandbox = mkdtempSync(join(tmpdir(), 'rebased-gate-'));
@@ -139,8 +133,7 @@ describe('checkPublishedData', () => {
     ]);
   });
 
-  // A stray key at the root fails with no path at all. Reading an empty path as "not an object"
-  // would report a well-formed file as a malformed one.
+  // Reading an empty path as "not an object" would report a well-formed file as a malformed one.
   it('names a stray key at the root of a file rather than calling the file malformed', async () => {
     const failures = await checkWith('run_capabilities', (data) => {
       data.issueLabels = true;
@@ -170,8 +163,7 @@ describe('checkPublishedData', () => {
     });
   });
 
-  // The data that fails this parse is the data we decided not to publish, and the message goes to
-  // a public CI job log, so the failure must name the field and never carry what was in it.
+  // The message goes to a public CI job log, so a failure names the field and never what was in it.
   it('echoes no value from the file it rejected', async () => {
     const secret = 'acme-confidential-acquisition-q4';
     const failures = await checkWith('issues', (data) => {
@@ -186,8 +178,7 @@ describe('checkPublishedData', () => {
     expect(message).toContain('privateIssues.[].milestone');
   });
 
-  // A stale file fails on every record it holds. Reporting one path per record would make the
-  // log's size a function of the subject's activity.
+  // Reporting one path per record would make the log's size a function of the subject's activity.
   it('reports one path however many records carry the same defect', async () => {
     const failures = await checkWith('issues', (data) => {
       for (const issue of data.publicIssues as Record<string, unknown>[]) {
@@ -208,9 +199,7 @@ describe('checkPublishedData', () => {
     expect(failures[0].problems.at(-1)).toBe('...and 15 more');
   });
 
-  // The CLI strips a key it does not declare before it writes, so the file it produces cannot carry
-  // one. A stale file, a partial run or an edited one can, and the pages import tmp/published/
-  // raw — which is the case this gate exists for, at every level rather than only inside a record.
+  // The CLI cannot write a stray key; a stale, partial or edited file can, and the pages import it raw.
   it.each([
     ['issues', STRAY, (data: Bag) => data],
     ['user_info', STRAY, (data: Bag) => data],
@@ -235,10 +224,7 @@ describe('checkPublishedData', () => {
   });
 });
 
-/**
- * The gate reads and parses every published file already. What it returns is what a caller can
- * have without reading them a second time, and without asserting a type across bytes on disk.
- */
+// The gate parses every file already, so what it returns costs no second read and no cast over bytes.
 describe('the parse checkPublishedData returns', () => {
   const parsedWith = async (
     file: PublishedFile,
@@ -259,8 +245,7 @@ describe('the parse checkPublishedData returns', () => {
     };
     const data = await parsedWith('authored_merge_requests', stray);
 
-    // The one position the schemas leave open, so the file parses and the key is dropped rather
-    // than reported. A caller handed the raw bytes would carry it into a page.
+    // The one position the schemas leave open: a caller handed the raw bytes would carry it into a page.
     expect(await readFile(join(workDir, 'authored_merge_requests.json'), 'utf8')).toContain(STRAY);
     expect(JSON.stringify(data.authored_merge_requests)).not.toContain(STRAY);
   });
@@ -282,11 +267,7 @@ describe('the parse checkPublishedData returns', () => {
   });
 });
 
-/**
- * What a page calls. A page has no way to report a failure — its frontmatter runs inside the build
- * the gate is there to stop — so the read either hands back parsed data or fails the build with the
- * diagnostic the gate would have used.
- */
+// A page has no way to report a failure: its frontmatter runs inside the build the gate is there to stop.
 describe('readPublishedData', () => {
   it('hands back every published file, parsed', async () => {
     await parseWith('issues', () => {});
@@ -296,8 +277,7 @@ describe('readPublishedData', () => {
     expectTypeOf(data.issues).toEqualTypeOf<z.infer<typeof issuesSchema>>();
   });
 
-  // The same wording, not merely a failure: a page reading unparseable data has to be as
-  // diagnosable as a build stopped by the gate, and there is one message for both.
+  // The same wording, not merely a failure: there is one message for the gate and for a page.
   it('fails with the diagnostic the gate fails with, naming the file', async () => {
     const parse = await parseWith('user_info', (data) => {
       data.somethingTheSchemaNeverDeclared = true;
@@ -333,11 +313,7 @@ interface ZodDef {
   options?: ZodNode[];
 }
 
-/**
- * Every object position the schemas reach that would accept a key it does not declare. Throws on a
- * combinator it cannot walk rather than stepping past it, since a walk that skips in silence
- * reports what it never looked at as clean.
- */
+// Throws on a combinator it cannot walk: a walk that skips in silence reports what it never looked at as clean.
 const permissiveObjectPaths = (): string[] => {
   const found: string[] = [];
   const walk = (node: ZodNode, path: string): void => {
@@ -392,10 +368,7 @@ describe('the route from a published file into a template', () => {
 });
 
 describe('PUBLISHED_SCHEMAS', () => {
-  // A failure with no path is reported as the file not being an object, which is true of every root
-  // failure an object schema can raise on its own. A root .refine() would raise one too, over a
-  // perfectly well-formed object, and be reported as malformed. Nothing here has one; adding one
-  // means teaching problemPaths the difference, and this is what says so.
+  // A root .refine() would raise a pathless failure over a well-formed object, and read as malformed.
   it('has no schema carrying a root-level check, which the root wording assumes', () => {
     for (const file of PUBLISHED_FILES) {
       const def = (PUBLISHED_SCHEMAS[file] as unknown as { _zod: { def: { type: string; checks?: unknown[] } } })._zod
@@ -422,9 +395,7 @@ describe('PUBLISHED_SCHEMAS', () => {
     ]);
   });
 
-  // The build parses what the CLI wrote, one process later. The CLI parses in memory and writes
-  // JSON, so anything the round trip changes is a file the build would reject for no fault of the
-  // fork's — the only way this gate can fail on data rather than on drift.
+  // Anything the JSON round trip changes is a file the build rejects through no fault of the fork's.
   it('accepts its own output back across a JSON round trip', () => {
     for (const file of PUBLISHED_FILES) {
       const inMemory = PUBLISHED_SCHEMAS[file].parse(corpus[file]);
@@ -433,10 +404,7 @@ describe('PUBLISHED_SCHEMAS', () => {
   });
 });
 
-/**
- * Unit tests on the check pass just as well with the integration deleted from the config, and no
- * job renders a page from a fork's real data, so the wiring is asserted here or nowhere.
- */
+// No job renders a page from a fork's real data, so the wiring is asserted here or nowhere.
 describe('the build gate', () => {
   const gate = () => {
     const integration = (astroConfig.integrations ?? []).find(
@@ -478,9 +446,7 @@ describe('the build gate', () => {
   });
 });
 
-// Strictness refuses an undeclared field and says nothing about one declared on purpose:
-// `epicTitle` on `publicIssueSchema` would pass every other gate here. Derived rather than
-// listed per schema, so a field swapped for another is a change to this list too.
+// Strictness says nothing about a field declared on purpose: `epicTitle` on the public issue schema passes.
 interface RecordPair {
   kind: string;
   open: z.ZodObject;
@@ -511,11 +477,7 @@ const everyObject = (value: unknown): Bag[] => {
 
 const CORPUS_RECORDS = PUBLISHED_FILES.flatMap((file) => everyObject(corpus[file]));
 
-/**
- * Read off a run's own output rather than written out here, so a shape no run produces cannot
- * stand in for one a run does. Each redacted schema is strict and pins its own discriminator, so
- * only a record of its kind parses.
- */
+// Read off a run's own output, so a shape no run produces cannot stand in for one a run does.
 const aRedactedRecord = ({ kind, redacted }: RecordPair): Bag => {
   const found = CORPUS_RECORDS.find((candidate) => redacted.safeParse(candidate).success);
   if (!found) throw new Error(`the corpus holds no redacted ${kind} to assert over`);
@@ -551,12 +513,7 @@ describe('the published record surface', () => {
     ]);
   });
 
-  /**
-   * One test over every pair rather than one per record kind. Each field is merged onto a record
-   * the redacted schema already accepts, so the rejection is the field's own doing rather than a
-   * malformed record's. What this reaches is the pair's own difference; a key neither schema
-   * declares is refused by the strictness the walk above asserts.
-   */
+  // Each field is merged onto a record the redacted schema accepts, so a rejection is the field's own doing.
   it.each(RECORD_PAIRS.map((pair) => [pair.kind, pair] as const))(
     'rejects a redacted %s carrying what a public one publishes',
     (_kind, pair) => {
@@ -569,8 +526,7 @@ describe('the published record surface', () => {
     },
   );
 
-  // A derivation that returned nothing would satisfy any list, including the one above — and an
-  // empty field list would satisfy the rejection above for every pair.
+  // A derivation that returned nothing would satisfy the list above, and the rejection, for every pair.
   it('reads the pairs it claims to compare', () => {
     expect(publishedBeyondRedaction()).toContain('title');
     expect(RECORD_PAIRS).toHaveLength(6);

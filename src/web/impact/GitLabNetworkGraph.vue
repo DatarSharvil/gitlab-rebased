@@ -303,7 +303,6 @@ onMounted(async () => {
       :configs="configs"
       :event-handlers="eventHandlers"
     >
-      <!-- Replace the node component -->
       <template #override-node="{ nodeId, scale: _scale, config, ...slotProps }">
         <circle :r="config.radius" :fill="config.color" class="draggable selectable" v-bind="slotProps" />
         <svg
@@ -341,7 +340,6 @@ onMounted(async () => {
       </template>
     </component>
 
-    <!-- Tooltip Menu -->
     <div
       v-if="tooltipVisible && tooltipNode"
       class="fixed z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800"
@@ -380,7 +378,6 @@ onMounted(async () => {
           </li>
 
           <li>
-            <!-- Add collapsible section header -->
             <button
               class="flex w-full items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 border-t border-neutral-200 dark:border-neutral-800"
               @click="isTreeVisible = !isTreeVisible"
@@ -397,7 +394,6 @@ onMounted(async () => {
               View Tree
             </button>
 
-            <!-- Update the tree container -->
             <div v-show="isTreeVisible" class="max-h-60 overflow-auto">
               <div
                 v-for="descendant in Graph.getAllDescendants(props.computedGraphData, tooltipNode)"
@@ -438,7 +434,6 @@ onMounted(async () => {
                     }"
                   ></div>
 
-                  <!-- Collapse toggle -->
                   <button
                     v-if="Graph.getDirectChildren(props.computedGraphData, descendant).length > 0"
                     class="w-6 h-6 flex items-center justify-center mr-1"
@@ -457,7 +452,6 @@ onMounted(async () => {
                   </button>
                   <div v-else class="w-6 h-6"></div>
 
-                  <!-- Replace bullet point with icon -->
                   <div
                     class="w-4 h-4 mr-1 flex items-center justify-center"
                     :style="{ color: getNodeColor(descendant) }"
@@ -468,7 +462,6 @@ onMounted(async () => {
                     />
                   </div>
 
-                  <!-- Update the link container to add right padding -->
                   <a
                     :href="Graph.getNodeData(props.computedGraphData, descendant).url"
                     target="_blank"
@@ -500,6 +493,4 @@ onMounted(async () => {
 .network-graph {
   position: relative;
 }
-
-/* Add any additional styles needed */
 </style>

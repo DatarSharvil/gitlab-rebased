@@ -1,11 +1,4 @@
-/**
- * Collapses concurrent lookups of the same key onto one request.
- *
- * A cache that stores only resolved values cannot help callers that all miss before any of them
- * writes, which is every caller once scheduling moved into the client and the queues came out.
- * The entry is dropped once the request settles, so a value cache still answers later callers and
- * a failed lookup is retried rather than remembered.
- */
+/** The entry is dropped once the request settles, so a failed lookup is retried rather than remembered. */
 export const singleFlight = <T>() => {
   const inFlight = new Map<string, Promise<T>>();
 

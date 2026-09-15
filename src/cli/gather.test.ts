@@ -33,12 +33,7 @@ describe('a gather', () => {
     await rm(outputPath, { recursive: true, force: true });
   });
 
-  /**
-   * The transport is the only thing that says where an answer came from, so a request that reached
-   * past it would be one the double never answered and the census never counted. Counting what the
-   * handed transport was asked for against what the run reports is how that is checked without a
-   * network to watch.
-   */
+  // A request reaching past the transport is one the double never answered and the census never counted.
   it('drives the whole pipeline through the transport it is handed, and through nothing else', async () => {
     outputPath = await mkdtemp(join(tmpdir(), 'rebased-gather-'));
     const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
@@ -71,8 +66,7 @@ describe('the report on what a run cost', () => {
     occupancy: { mean: 4.25, elapsedMs: 1234.6 },
   };
 
-  // Exactly, because the column is the report: it is as wide as the total, so the counts line up
-  // under one another however far apart the heaviest processor and the lightest are.
+  // Exact, because the column is the report: as wide as the total, so the counts line up under one another.
   it('leads with the totals, then one aligned row per processor', () => {
     expect(describeRun(cost)).toEqual([
       `107 API requests over 1235ms, at a mean of 4.25 of ${GitLabApiClient.CONCURRENCY} concurrent`,

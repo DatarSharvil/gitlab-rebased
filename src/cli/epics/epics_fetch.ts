@@ -3,13 +3,8 @@ import type { Connection } from '../client';
 import type { Bounded } from '../truncation';
 
 /**
- * `Group.epics` rather than `workItems(types: [EPIC])`: a granular token has every work item
- * filtered out of a connection, silently and with no error, while the legacy epic objects are
- * returned. Both routes carry the same `iid`, which is what the details query is keyed on.
- *
- * Descendants are excluded because this walks every group the user belongs to: left on, an epic
- * is returned once per ancestor, and the details query then looks it up by `iid` in a group that
- * does not hold it.
+ * `Group.epics` rather than `workItems(types: [EPIC])`: a granular token has every work item filtered out, silently.
+ * Descendants are excluded because this walks every group: left on, an epic comes back once per ancestor.
  */
 export const epicAuthoredQuery = gql`
   query EpicsAsAuthor($fullPath: ID!, $username: String!, $after: String) {
@@ -29,11 +24,7 @@ export const epicAuthoredQuery = gql`
   }
 `;
 
-/**
- * No epic connection filters by assignee — `Group.epics` rejects the argument and the REST
- * endpoint ignores it and returns the whole group — so an assigned epic is reachable only as a
- * work item, which a granular token may not read. The run records that it could not collect them.
- */
+/** Nothing else filters epics by assignee, and a granular token may not read a work item. */
 export const epicAssignedWorkItemsQuery = gql`
   query EpicsAsWorkItemAssignee($fullPath: ID!, $username: String!, $after: String) {
     group(fullPath: $fullPath) {
@@ -125,10 +116,6 @@ export const epicNotesQuery = gql`
   }
 `;
 
-/**
- * The little of an epic the two discovery queries agree on, and all the details query needs. Named
- * for what it is rather than for either route, because one returns work items and one does not.
- */
 export interface EpicRef {
   id: string;
   iid: string;
@@ -194,10 +181,7 @@ export interface Epic {
   };
 }
 
-/**
- * Both roots resolve `null` for a group outside the token's reach, under a clean `200` and with no
- * `errors` entry — so the type is the only thing that can make a caller decide.
- */
+/** Both roots resolve `null` for a group outside the token's reach, under a clean `200` and no `errors`. */
 export interface EpicDetailsResponse {
   group: {
     epic: Epic | null;

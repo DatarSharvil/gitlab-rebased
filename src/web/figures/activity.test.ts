@@ -16,8 +16,7 @@ const noMergeRequests = { publicMergeRequests: [], privateMergeRequests: [] };
 const noIssues = { publicIssues: [], privateIssues: [] };
 const noEpics = { publicEpics: [], privateEpics: [] };
 
-// Fixtures below carry only the fields under test, so overrides are widened here rather
-// than at each call site.
+// Fixtures carry only the fields under test, so the widening cast is here rather than at each call site.
 const sources = (overrides: Record<string, unknown> = {}): ActivitySources =>
   ({
     authoredMergeRequests: noMergeRequests,
@@ -33,7 +32,6 @@ const issue = (createdAt: string | null, closedAt: string | null = null) => ({ c
 const authored = (...records: ReturnType<typeof mr>[]) =>
   sources({ authoredMergeRequests: { publicMergeRequests: records, privateMergeRequests: [] } });
 
-/** One of each of the seven events, each on a day of its own, so a weight is read off one day. */
 const everyEvent = sources({
   authoredMergeRequests: {
     publicMergeRequests: [mr('2026-01-01T09:00:00Z', '2026-01-02T09:00:00Z')],
@@ -44,7 +42,6 @@ const everyEvent = sources({
   epics: { publicEpics: [issue('2026-01-06T09:00:00Z', '2026-01-07T09:00:00Z')], privateEpics: [] },
 });
 
-/** The same seven events, all on one day, so every weight lands in one figure. */
 const everyEventInOneDay = sources({
   authoredMergeRequests: {
     publicMergeRequests: [mr('2026-06-01T09:00:00Z', '2026-06-01T10:00:00Z')],
@@ -55,18 +52,13 @@ const everyEventInOneDay = sources({
   epics: { publicEpics: [issue('2026-06-01T14:00:00Z', '2026-06-01T15:00:00Z')], privateEpics: [] },
 });
 
-/**
- * The same figure under two zones. Every bucket key comes off the UTC timestamp, so a reader west
- * of UTC has to be shown the weekday and month the work happened on rather than theirs.
- */
 const under = <Figure>(timezone: string, read: () => Figure): Figure => {
   const reader = process.env.TZ;
   process.env.TZ = timezone;
   try {
     return read();
   } finally {
-    // Deleted rather than assigned back, because assigning `undefined` leaves the string
-    // "undefined" behind and every later suite in the run reads it as its zone.
+    // Assigning `undefined` back leaves the string "undefined", which every later suite reads as its zone.
     if (reader === undefined) {
       delete process.env.TZ;
     } else {
@@ -78,10 +70,7 @@ const under = <Figure>(timezone: string, read: () => Figure): Figure => {
 const WEST = 'America/Los_Angeles';
 
 describe('the reported zone', () => {
-  // Every invariance claim below is an equality between two readings of the same data, so it holds
-  // trivially if the harness cannot change the zone at all. `Date` re-reads `process.env.TZ`, and
-  // this is the reading that proves it: UTC midnight is Sunday in UTC and the Saturday before it
-  // in California.
+  // `Date` re-reads `process.env.TZ`, which is what every claim below rests on.
   it('is one the harness can actually switch, or every claim below is vacuous', () => {
     const weekday = () => new Date('2026-03-01T00:00:00Z').getDay();
 
@@ -184,11 +173,7 @@ describe('activityDays', () => {
 });
 
 describe('CONTRIBUTION_WEIGHTS', () => {
-  // The contribution panel renders this list, so a reader is told what the fold applied. The sum
-  // is the cross-check the rendering cannot make, and it closes the case the compiler does not:
-  // an event the walk emits without an entry here is a type error, but an entry the walk never
-  // emits type-checks, and would be described to the reader against a figure it never moved. It
-  // fails here instead — and stays failing until the fixture above exercises the new event.
+  // An event the walk emits without an entry here is a type error; an entry it never emits is not.
   it('accounts for every weight the fold applies', () => {
     expect(CONTRIBUTION_WEIGHTS.reduce((total, entry) => total + entry.weight, 0)).toBe(
       activityDays(everyEventInOneDay, 2026).get('2026-06-01'),
@@ -218,8 +203,6 @@ describe('timeOfDayFigures', () => {
     expect(hourly[23]).toBe(2); // one opened, unmerged
   });
 
-  // The defect this replaces summed the night hours twice, so night beat every other part and
-  // drove the panel's headline whatever the reader's hours were.
   it('splits the day into four parts that sum to the hourly total', () => {
     const { hourly, parts } = timeOfDayFigures(roundTheClock, 2026);
 
@@ -237,8 +220,7 @@ describe('timeOfDayFigures', () => {
     ]);
   });
 
-  // The panel colours each bar by the part its hour falls in. Reading the boundaries off the parts
-  // is what keeps the bars and the four totals under them agreeing on where the morning starts.
+  // The panel colours bars with `dayPartOf` and totals them with the parts, so the two must agree.
   it('places every hour of the day in exactly one part', () => {
     const placed = Array.from({ length: 24 }, (_, hour) => dayPartOf(hour));
 
@@ -319,8 +301,6 @@ describe('the busiest weekday', () => {
     expect(weekdayFigures(acrossTheWeek, 2026).busiestWeekday).toEqual({ weekday: 1, contributions: 7 });
   });
 
-  // The defect this replaces: the streak panel counted active days per weekday and the heatmap
-  // counted timestamps, so the two named a different favourite day side by side on one page.
   it('is one figure, whichever of the two islands asks for it', () => {
     const asOf = new Date('2026-12-31T00:00:00Z');
 
@@ -354,8 +334,6 @@ describe('streakFigures', () => {
   });
 
   // A report opened before its reader has got to work would otherwise show a streak of nothing.
-  // The run carries the days it reached, so the day of slack that buys is on the page rather than
-  // hidden behind a figure the reader has to take on trust.
   it('reaches back a day, and says which days the run it found covers', () => {
     expect(streakFigures(runOfDays, 2026, new Date('2026-04-04T02:00:00Z')).current).toEqual({
       days: 3,
@@ -364,8 +342,7 @@ describe('streakFigures', () => {
     });
   });
 
-  // The reference day is clamped at the year's end and not at its start. This is the reading that
-  // says a floor would buy nothing, so the one-sided clamp is not later "corrected" into two.
+  // Pins the one-sided clamp, so a floor at the year's start is not later "corrected" in.
   it('reports no current streak for a year that has not begun', () => {
     const activityTheYearBefore = authored(mr('2026-04-01T09:00:00Z'));
 
@@ -376,8 +353,6 @@ describe('streakFigures', () => {
     });
   });
 
-  // The defect this replaces read the wall clock, so every report of a year gone by showed zero
-  // however the year had ended. A closed year's streak is the one it closed on.
   it('reports the streak a past year ended on, however long ago it was read', () => {
     const yearEnd = authored(mr('2024-12-30T09:00:00Z'), mr('2024-12-31T09:00:00Z'));
 
@@ -447,8 +422,7 @@ describe('monthlyFigures', () => {
     epics: { publicEpics: [issue('2026-01-01T09:00:00Z', '2026-08-05T09:00:00Z')], privateEpics: [] },
   });
 
-  // A month's delivery is a count of things delivered, not a weight: three series on one axis are
-  // read against each other, and a weight would scale them apart for nothing.
+  // A count, not a weight: three series share one axis, and weighing would scale them apart.
   it('counts what each month delivered, one entry per month of the year', () => {
     const figures = monthlyFigures(overTheYear, 2026);
 

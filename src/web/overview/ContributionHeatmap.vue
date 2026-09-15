@@ -13,15 +13,11 @@ const containerRef = ref<HTMLElement | null>(null);
 const isVisible = ref(false);
 const isDark = useDarkMode();
 
-// The panel below describes the fold by rendering the fold's own weights, so what the reader is
-// told and what was counted are one list. An entry whose capability the run did not have is
-// withheld: this run reached no such record, so quoting its weight would describe a figure the
-// page does not carry.
+// The panel renders the fold's own weights, so the two are one list; an entry the run lacked would quote no figure.
 const describedWeights = computed(() =>
   CONTRIBUTION_WEIGHTS.filter((entry) => entry.capability === null || props.capabilities[entry.capability]),
 );
 
-// Aggregate all contributions by date
 const contributionData = computed(() =>
   Array.from(activityDays(props, props.gitlabYear).entries()).map(([date, count]) => ({
     date,
@@ -29,15 +25,12 @@ const contributionData = computed(() =>
   })),
 );
 
-// Calculate stats
 const totalContributions = computed(() => contributionData.value.reduce((sum, d) => sum + d.count, 0));
 const activeDays = computed(() => contributionData.value.length);
 const maxContributions = computed(() => Math.max(...contributionData.value.map((d) => d.count), 0));
 
-// Date range for the year
 const endDate = computed(() => `${props.gitlabYear}-12-31`);
 
-// Color scheme (GitLab orange) - responsive to dark mode
 const colorRange = computed(() => {
   if (isDark.value) {
     return ['#1a1a1a', '#5c2c1e', '#8b4513', '#c2410c', '#fc6d26', '#fca326'];
@@ -84,7 +77,6 @@ onMounted(() => {
 
     <div class="heatmap-container overflow-x-auto pb-4">
       <div class="min-w-[800px]">
-        <!-- Skeleton loader -->
         <div v-if="!isVisible" class="animate-pulse">
           <div class="flex gap-1">
             <div v-for="week in 53" :key="week" class="flex flex-col gap-1">

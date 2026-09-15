@@ -4,20 +4,13 @@ import { CAPABILITY_LABELS, type Capability } from '~/shared/capabilities';
 
 interface Props {
   capability: Capability;
-  /** `block` fills the box a chart would have occupied; `inline` stands in for a single figure. */
   layout?: 'block' | 'inline';
-  /** `inverse` for the story slides, which are light text on a colour wash. */
   tone?: 'muted' | 'inverse';
 }
 
 const props = withDefaults(defineProps<Props>(), { layout: 'block', tone: 'muted' });
 
-// Taking the capability rather than a message is what keeps the wording the same everywhere:
-// there is no per-chart copy to write, and the page names the capability the way the job log did.
-//
-// It names no cause, and that is load-bearing rather than vague: the instance withholds epics,
-// weight and blocking relationships, while the token withholds diff statistics, and two people
-// on one instance can get different answers. A sentence naming either one is false half the time.
+// Names no cause on purpose: the instance and the token withhold different things, so naming either is half wrong.
 const detail = computed(() => `This report does not include ${CAPABILITY_LABELS[props.capability]}.`);
 
 const TONES = {

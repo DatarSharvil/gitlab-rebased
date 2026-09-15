@@ -60,7 +60,6 @@ describe('ciTotals', () => {
     expect(totals.successRate).toBe(25);
   });
 
-  // A status with no colour on the panel still has a count, so nothing here drops one it cannot name.
   it('keeps a status the panel has no colour for', () => {
     const totals = ciTotals([
       record({ pipelineCount: 1, pipelineStatusCounts: [{ status: 'WAITING_FOR_RESOURCE', count: 1 }] }),

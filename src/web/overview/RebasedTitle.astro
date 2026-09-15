@@ -4,14 +4,11 @@ const year = import.meta.env.PUBLIC_GITLAB_YEAR;
 
 <div class="rebased-title flex flex-col items-center text-center">
   <h1 class="flex flex-col items-center gap-1">
-    <!-- GitLab text -->
     <span class="gitlab-text text-4xl md:text-6xl font-black tracking-tight"> GitLab </span>
 
-    <!-- Rebased + Tanuki + Year -->
     <div class="flex items-center gap-2 md:gap-4">
       <span class="rebased-text text-4xl md:text-6xl font-black tracking-tight"> Rebased </span>
 
-      <!-- Floating Tanuki icon with sparkles -->
       <svg class="tanuki-icon w-14 h-14 md:w-20 md:h-20" viewBox="95 95 190 180" fill="none">
         <!-- Official GitLab Tanuki -->
         <path
@@ -34,14 +31,12 @@ const year = import.meta.env.PUBLIC_GITLAB_YEAR;
         ></path>
       </svg>
 
-      <!-- Year -->
       <span class="year-text text-4xl md:text-6xl font-black tracking-tight tabular-nums">
         {year}
       </span>
     </div>
   </h1>
 
-  <!-- Decorative line -->
   <div class="mt-6 w-32 h-1 rounded-full decorative-line"></div>
 </div>
 
@@ -109,7 +104,6 @@ const year = import.meta.env.PUBLIC_GITLAB_YEAR;
     }
   }
 
-  /* Add subtle glow on hover */
   .rebased-title:hover .tanuki-icon {
     filter: drop-shadow(0 6px 20px rgba(252, 109, 38, 0.5));
     animation: float 2s ease-in-out infinite;

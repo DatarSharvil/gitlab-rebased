@@ -4,10 +4,7 @@ import { logger } from '../logger';
 import { interfaceMap, MAP_FILE } from './map';
 import { render } from './render';
 
-/**
- * Rewrites the data interface map from the code it describes. Run it when a published field, a
- * projection or a page changes; `src/rules/interface_map.test.ts` says so when it is needed.
- */
+// src/rules/interface_map.test.ts fails when a published field, projection or page makes the map stale.
 const map = await interfaceMap();
 await writeFile(MAP_FILE, render(map));
 

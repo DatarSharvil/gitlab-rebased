@@ -28,14 +28,7 @@ const programOptions = {
   TOKEN: 'token',
 } as const satisfies Record<string, keyof Omit<ETLConfig, 'outputPath'>>;
 
-/**
- * What the flags supply, named by the table rather than taken whole from `ETLConfig`: a field the
- * table leaves out is then missing from the assembly below, where `ETLConfig` requires it, rather
- * than `undefined` in a config that typechecks.
- *
- * `outputPath` is the field with no flag: the site reads one directory and cannot be pointed at
- * another, so a run told to write elsewhere succeeds and the build then fails.
- */
+/** `outputPath` has no flag: the site reads one directory, so a run told to write elsewhere fails the build. */
 type CommandLineOptions = Pick<ETLConfig, (typeof programOptions)[keyof typeof programOptions]>;
 
 program

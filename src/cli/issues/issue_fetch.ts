@@ -54,9 +54,7 @@ const issueQuery = (operationName: string, subjectFilter: string, capabilities: 
             : ''
         }
         ${
-          // One, because one is the whole of what is read: the published field is whether the
-          // issue is blocked at all. Bounded at what the answer needs rather than at a page, so an
-          // issue blocked by two hundred others is answered completely by one node.
+          // One, because the published field is only whether the issue is blocked at all.
           capabilities.issueBlocking
             ? `blockedByIssues(first: 1) {
           nodes {
@@ -84,11 +82,6 @@ export const issueAuthoredQuery = (capabilities: RunCapabilities): string =>
 export const issueAssignedQuery = (capabilities: RunCapabilities): string =>
   issueQuery('IssuesAsAssignee', 'assigneeUsernames: [$username]', capabilities);
 
-/**
- * One comment, shared between the batch below and the continuation that walks one issue's
- * connection on past its first page — off one fragment, because a field added to the page and not
- * to the continuation is a walk whose later pages come back short.
- */
 const COMMENTED_BY = gql`
   fragment CommentedBy on Note {
     internal
@@ -99,18 +92,8 @@ const COMMENTED_BY = gql`
 `;
 
 /**
- * The comments of a project's issues, a page of iids at a time. `projectIssueEpic` and `IssueToMRs`
- * ask the same way about the same issues, and the 47 issues of the reference run stop costing 47
- * requests.
- *
- * The cursor cannot be a variable of this query. One document has one `$after` and this one carries
- * a hundred issues' connections, so the same cursor would be applied to all of them. The first page
- * rides along, and only an issue that overflowed it is asked again — through the continuation
- * below, which is what `completeConnection` is for.
- *
- * The outer connection is bounded rather than walked, by the iids it is handed, and says so with a
- * `pageInfo`: a batch cut wrong is a line in the job log rather than issues silently published with
- * comments nobody wrote.
+ * The cursor cannot be a variable: one `$after` per document, and this carries a hundred issues' connections.
+ * The outer connection is bounded by the iids it is handed; its `pageInfo` is what reports a batch cut wrong.
  */
 export const issueNotesQuery = gql`
   ${COMMENTED_BY}
@@ -138,7 +121,6 @@ export const issueNotesQuery = gql`
   }
 `;
 
-/** The rest of one issue's comments, for the issue whose first page promised more. */
 export const issueCommentsQuery = gql`
   ${COMMENTED_BY}
 
@@ -180,7 +162,6 @@ export interface IssueNote {
   };
 }
 
-/** What the shared project client holds, in the fields an issue reads off its project. */
 export interface Project {
   id: string;
   name: string;
@@ -202,8 +183,7 @@ export interface Issue {
   milestone?: {
     title: string;
   } | null;
-  // Optional because the query only selects these where the instance has them, so every read
-  // has to say what it means on an instance that does not.
+  // Selected only where the instance has them, so every read has to say what it means where it does not.
   weight?: number | null;
   epic?: IssueEpic;
   blockedByIssues?: {
@@ -229,16 +209,12 @@ export interface IssueNotesQuery {
   iids: string[];
 }
 
-/** One issue on the batch's answer: the iid it was asked for by, and the first page of its comments. */
 export interface IssueComments {
   iid: string;
   notes: Connection<IssueNote>;
 }
 
-/**
- * `project` resolves `null` for a project outside the token's reach — a clean `200` with no
- * `errors` entry beside it — so the nullability is what stands in for the error there is none of.
- */
+/** `project` resolves `null` for a project outside the token's reach — a clean `200`, no `errors` beside it. */
 export interface IssueNotesResponse {
   project: {
     issues?: Bounded<IssueComments> | null;
@@ -250,11 +226,7 @@ export interface IssueCommentsQuery {
   iid: string;
 }
 
-/**
- * An issue the token cannot read is left out of the connection above rather than nulled, so this is
- * only ever reached for an issue the batch answered for — and the root stays nullable because a
- * permission can be withdrawn between the two requests.
- */
+/** Nullable for a permission withdrawn between requests; an unreadable issue is left out of the batch, not nulled. */
 export interface IssueCommentsResponse {
   project: {
     issue: {

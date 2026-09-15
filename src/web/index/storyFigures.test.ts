@@ -5,8 +5,7 @@ const noMergeRequests = { publicMergeRequests: [], privateMergeRequests: [] };
 const noIssues = { publicIssues: [], privateIssues: [] };
 const noEpics = { publicEpics: [], privateEpics: [] };
 
-// Records carry only the fields the figure under test reads, so overrides are widened here
-// rather than at each call site.
+// Records carry only the fields the figure reads, so the widening sits here and not at each call site.
 const sources = (overrides: Record<string, unknown> = {}): StorySources =>
   ({
     authoredMergeRequests: noMergeRequests,
@@ -66,8 +65,7 @@ describe('the counts of a record family', () => {
     expect(counted.totalEpics).toBe(1);
   });
 
-  // A run that reached no epic writes the family with both buckets empty rather than leaving it
-  // out, so this is the shape the count meets, not an absent one.
+  // A run that reached no epic writes both buckets empty rather than leaving the family out.
   it('is zero for a run that reached no epic', () => {
     expect(figures({ epics: { publicEpics: [], privateEpics: [] } }).totalEpics).toBe(0);
   });

@@ -1,28 +1,22 @@
 import type { StoryFigures } from './storyFigures';
 
-/** The four figures the classification reads. The story computes them; nothing here recounts. */
 export type PersonalityFigures = Pick<
   StoryFigures,
   'totalAuthoredMRs' | 'totalReviewedMRs' | 'totalLinesAdded' | 'totalLinesDeleted'
 >;
 
-/** What the personality slide renders. */
 export interface CodePersonality {
   title: string;
   emoji: string;
   desc: string;
 }
 
-/**
- * The reader's code personality, as the first of six descriptions their figures answer to. The
- * order is the classification: reviewing outweighs writing, writing outweighs the line balance.
- */
 export const codePersonality = (figures: PersonalityFigures): CodePersonality => {
   const { totalAuthoredMRs, totalReviewedMRs, totalLinesAdded, totalLinesDeleted } = figures;
-  // Authoring nothing leaves no ratio to take, so the reviews stand as one: a reader who only
-  // reviews is a Guardian from their first review.
+  // `|| 1` leaves the reviews standing as one, so a reader who only reviews is a Guardian from their first.
   const ratio = totalReviewedMRs / (totalAuthoredMRs || 1);
 
+  // The order is the classification: reviewing outweighs writing, writing outweighs the line balance.
   if (ratio > 2) {
     return {
       title: 'The Guardian',

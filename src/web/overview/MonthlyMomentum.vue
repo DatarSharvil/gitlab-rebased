@@ -181,7 +181,6 @@ onMounted(() => {
     </div>
 
     <div class="flex-1 min-h-[200px]">
-      <!-- Skeleton loader -->
       <div v-if="isLoading" class="w-full h-full flex items-end justify-between gap-2 animate-pulse p-4">
         <div
           v-for="i in 12"

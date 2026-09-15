@@ -11,28 +11,22 @@ const currentPage = Astro.props.currentPage;
 <nav id="main-navbar" class="fixed top-0 left-0 right-0 z-50">
   <div class="mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
-      <!-- Logo and Title -->
       <div class="flex items-center gap-4 lg:gap-8">
         <NavbarTitle />
 
-        <!-- Desktop navigation -->
         <div class="hidden md:block">
           <NavBarLinks currentPage={currentPage} />
         </div>
       </div>
 
-      <!-- Right side actions -->
       <div class="flex items-center gap-2 sm:gap-3">
-        <!-- Desktop only controls -->
         <div class="hidden md:flex items-center gap-2 sm:gap-3">
           <MusicControl client:load />
           <DarkModeToggle />
         </div>
 
-        <!-- User profile (always visible) -->
         <NavbarUserProfile />
 
-        <!-- Mobile menu button -->
         <button
           id="mobile-menu-button"
           class="inline-flex items-center justify-center p-2 rounded-lg text-neutral-500 hover:text-neutral-700 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-neutral-200 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 md:hidden transition-all duration-200"
@@ -48,9 +42,7 @@ const currentPage = Astro.props.currentPage;
     </div>
   </div>
 
-  <!-- Mobile menu -->
   <div id="mobile-menu" class="hidden md:hidden mobile-menu-bg">
-    <!-- Mobile controls -->
     <div class="px-4 py-3">
       <div class="flex items-center justify-between">
         <span class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Settings</span>
@@ -61,7 +53,6 @@ const currentPage = Astro.props.currentPage;
       </div>
     </div>
 
-    <!-- Navigation links -->
     <div class="px-4 py-3 space-y-1">
       <NavBarLinks currentPage={currentPage} mobile={true} />
     </div>
@@ -133,7 +124,6 @@ const currentPage = Astro.props.currentPage;
     });
   }
 
-  // Initialize on first load and after each navigation
   setupMobileMenu();
   document.addEventListener('astro:page-load', setupMobileMenu);
 </script>

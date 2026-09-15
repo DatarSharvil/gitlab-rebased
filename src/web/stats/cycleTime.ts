@@ -5,11 +5,8 @@ import { foreground, legend, toolbox } from '../components/charts';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../components/tooltip';
 import type { EpicBuckets, IssueBuckets, MergeRequestBuckets } from '../projections/population';
 
-/** The cycle-time panel, drawn once over issues and epics and once over merge requests. */
-
 export type CycleTimeUnit = 'days' | 'weeks' | 'months';
 
-/** One record that left the flow: when it left, how long it took, and what the panel says about it. */
 export type CycleTimePoint<Meta> = { date: Date; cycleTime: number; metadata: Meta };
 
 export type CycleTimeAverage<Meta> = { date: Date; cycleTime: number; items: CycleTimePoint<Meta>[] };
@@ -29,24 +26,17 @@ const secondsPer: Record<CycleTimeUnit, number> = {
   months: 60 * 60 * 24 * 30,
 };
 
-/**
- * `recordSpan`'s span in the unit the reader picked, or `null` where that rule says there is none.
- * GitLab has records closed before they were created, and this panel used to plot the distance
- * between the two timestamps instead: a positive dot for a span nobody achieved, on a chart the
- * page's other figures had already left the same record out of. Bad data is withheld here too.
- */
 export const cycleTimeIn = (unit: CycleTimeUnit, createdAt: string, endedAt?: string | null): number | null => {
+  // GitLab has records closed before they were created; the page's other figures withhold them too.
   const seconds = spanSeconds(createdAt, endedAt);
 
   return seconds === null ? null : seconds / secondsPer[unit];
 };
 
-/** What both panels read off every record, whichever bucket it came from. */
 type Timed = { createdAt: string };
-/** What only a public record carries, and only the public arm of a projection is handed. */
+// Only a public record carries these: a title and a URL are content.
 type Listed = { title: string; webUrl: string };
 
-/** What the merge request panel reads off one record, one type per bucket. */
 type Merged = Timed & { mergedAt?: string | null };
 type PublicCycleTimeMergeRequest = Merged &
   Listed & {
@@ -59,7 +49,6 @@ type PublicCycleTimeMergeRequest = Merged &
 type PrivateCycleTimeMergeRequest = Merged & { private: true };
 export type CycleTimeMergeRequest = PublicCycleTimeMergeRequest | PrivateCycleTimeMergeRequest;
 
-/** The family in the pair shape it arrives as, projected to exactly that reading. */
 export type CycleTimeMergeRequests = MergeRequestBuckets<PublicCycleTimeMergeRequest, PrivateCycleTimeMergeRequest>;
 
 export type MergeRequestCycleTimeMetadata = {
@@ -75,11 +64,6 @@ export type MergeRequestCycleTimeMetadata = {
   labels?: string[] | null;
 };
 
-/**
- * One dot per merged record, in date order. A record `cycleTimeIn` gives no span for contributes
- * no dot, and that is the only reason one goes missing here: a record merged in the instant it
- * opened has a span of zero, which every other figure on the page counts, so it plots on the axis.
- */
 export const mergeRequestCycleTimePoints = (
   mergeRequests: CycleTimeMergeRequest[],
   unit: CycleTimeUnit,
@@ -87,6 +71,7 @@ export const mergeRequestCycleTimePoints = (
   mergeRequests
     .flatMap((item) => {
       const cycleTime = cycleTimeIn(unit, item.createdAt, item.mergedAt);
+      // A zero span is one every other figure on the page counts, so this cannot test truthiness.
       if (cycleTime === null) {
         return [];
       }
@@ -117,10 +102,9 @@ export const mergeRequestCycleTimePoints = (
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 
 type Closed = Timed & { closedAt: string | null; state: string };
-/** The two fields an issue carries and an epic does not, which is how the reading tells them apart. */
+// The two fields an issue carries and an epic does not, which is what `'hasEpic' in item` tests below.
 type IssueOnly = { weight: number | null; hasEpic: boolean };
 
-/** What the issue-and-epic panel reads off one record: one type per bucket of each family. */
 type PublicCycleTimeIssue = Closed & IssueOnly & Listed & { private: false; projectName: string };
 type PrivateCycleTimeIssue = Closed & IssueOnly & { private: true };
 type PublicCycleTimeEpic = Closed & Listed & { private: false };
@@ -143,7 +127,6 @@ export type ItemCycleTimeMetadata = {
   hasEpic?: boolean;
 };
 
-/** The same, per closed issue or epic. */
 export const itemCycleTimePoints = (
   items: CycleTimeItem[],
   unit: CycleTimeUnit,
@@ -177,13 +160,9 @@ export const itemCycleTimePoints = (
 
 const MOVING_AVERAGE_WINDOW = 7;
 
-/**
- * The trailing mean of the last seven points, carrying the window itself so a click on the line
- * can list what went into it. The first six average the shorter run that exists rather than
- * withholding a point, which would leave the line starting to the right of the dots.
- */
 export const movingAverages = <Meta>(points: CycleTimePoint<Meta>[]): CycleTimeAverage<Meta>[] =>
   points.map((point, index) => {
+    // The early points average a shorter run rather than being withheld, which would start the line late.
     const window = points.slice(Math.max(0, index - MOVING_AVERAGE_WINDOW + 1), index + 1);
     return {
       date: point.date,
@@ -192,10 +171,7 @@ export const movingAverages = <Meta>(points: CycleTimePoint<Meta>[]): CycleTimeA
     };
   });
 
-/**
- * The point nearest a moment on the time axis. Ties keep the earlier point, so a selection does
- * not flip between redraws on a rounding difference in the pixel conversion.
- */
+// Ties keep the earlier point, so a selection does not flip between redraws on a rounding difference.
 export const nearestPointIndex = <Meta>(points: CycleTimePoint<Meta>[], time: number): number | undefined =>
   points.length
     ? points.reduce(
@@ -205,11 +181,6 @@ export const nearestPointIndex = <Meta>(points: CycleTimePoint<Meta>[], time: nu
       )
     : undefined;
 
-/**
- * What a click selected. echarts hit-tests symbols and the average line draws none, so a click on
- * the line arrives with its series and no index; `resolveIndex` reads one off where it landed. The
- * two series are built from the same array, so one index addresses both.
- */
 export const selectionFor = <Meta>({
   points,
   averages,
@@ -227,6 +198,7 @@ export const selectionFor = <Meta>({
     return null;
   }
 
+  // The average line draws no symbols and echarts hit-tests symbols, so a click on it carries no index.
   const index = dataIndex === undefined || dataIndex < 0 ? resolveIndex() : dataIndex;
   if (index === undefined) {
     return null;
@@ -236,6 +208,7 @@ export const selectionFor = <Meta>({
     return { type: 'individual', data: points[index], seriesIndex, dataPointIndex: index };
   }
 
+  // Both series are built from the same array, so one index addresses both.
   const average = averages[index];
   return {
     type: 'average',
@@ -245,13 +218,10 @@ export const selectionFor = <Meta>({
   };
 };
 
-/** What the two panels do not share: their colours, and what they call a date and a dot. */
 export type CycleTimeChrome = {
-  /** The scatter colour, then the average line's. */
+  // The scatter colour, then the average line's.
   palette: [string, string];
-  /** The moment plotted on the x axis — when the record left the flow. */
   dateAxisName: string;
-  /** What one dot is, in the reader's words. */
   individualSeriesName: string;
 };
 
@@ -303,8 +273,7 @@ export const cycleTimeChartOption = <Meta extends { title: string }>({
       },
     },
     legend: legend({ colour: foreColour }),
-    // `containLabel` reserves room for the tick labels but not the rotated axis name, which lands
-    // at a negative x and is clipped on a percentage margin.
+    // `containLabel` reserves room for tick labels but not the rotated axis name, which a % margin clips.
     grid: { left: 50, right: '4%', bottom: '20%', top: '8%', containLabel: true },
     xAxis: {
       type: 'time',
@@ -333,9 +302,7 @@ export const cycleTimeChartOption = <Meta extends { title: string }>({
         name: '7-day Moving Average',
         type: 'line',
         showSymbol: false,
-        // The line draws no symbols and echarts hit-tests symbols, so without this a click on it
-        // raises nothing. It reports the series and no index — see `selectionFor`. Not
-        // `triggerLineEvent`, which is the same switch under the name echarts deprecated.
+        // Without this a click on the symbol-less line raises nothing; not `triggerLineEvent`, its old name.
         triggerEvent: 'line',
         data: plot(averages),
         label,
@@ -344,17 +311,9 @@ export const cycleTimeChartOption = <Meta extends { title: string }>({
   };
 };
 
-/**
- * The one method the selection needs from the echarts instance behind the chart's template ref.
- * A component annotates its `useTemplateRef` with this: inferring the ref from the template makes
- * the chart option depend on itself, because the template is where the option is bound.
- */
+// A component annotates `useTemplateRef` with this; inferring it makes the chart option depend on itself.
 export type PixelReader = { convertFromPixel: (finder: { seriesIndex: number }, pixel: number[]) => number[] };
 
-/**
- * The panel's state and everything derived from it. `collect` maps the caller's own records to
- * points; it is re-run whenever the unit changes, so it reads the unit rather than closing over one.
- */
 export const useCycleTimeChart = <Meta extends { title: string }>({
   collect,
   chrome,
@@ -368,8 +327,7 @@ export const useCycleTimeChart = <Meta extends { title: string }>({
 }) => {
   const timeUnit = ref<CycleTimeUnit>('days');
   const showDataLabels = ref(false);
-  // Replaced wholesale on every click and never edited in place, so there is nothing for deep
-  // reactivity to catch — and a shallow ref keeps the `Date` inside a `Date`.
+  // Replaced wholesale, never edited in place — and a shallow ref keeps the `Date` inside a `Date`.
   const selectedItem = shallowRef<CycleTimeSelection<Meta> | null>(null);
 
   const points = computed(() => collect(timeUnit.value));

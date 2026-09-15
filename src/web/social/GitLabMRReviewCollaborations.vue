@@ -24,9 +24,7 @@ use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent, 
 
 const isDark = useDarkMode();
 
-// Every merge request here is read for its commit authors, which is itemised content a private
-// record does not carry, so the page hands over public merge requests alone. What the fold reads
-// is `ReviewedCollaboration`; the fields below it are the nested list's.
+// A commit author is itemised content a private record does not carry, so the page hands over public MRs alone.
 interface ReviewedMergeRequest extends ReviewedCollaboration {
   webUrl: string;
   title: string;
@@ -91,8 +89,7 @@ const chartOption = computed<EChartsOption>(() => ({
     name: 'Projects',
     nameLocation: 'middle',
     nameGap: 78,
-    // `containLabel` grows the grid to fit the labels, and a full project name rotated 45° is
-    // taller than the chart, so without a cap the plot area collapses to nothing.
+    // containLabel grows the grid to fit labels, so a name rotated 45 degrees would collapse the plot without a cap.
     axisLabel: { rotate: 45, color: labelColor.value, width: 110, overflow: 'truncate' },
   },
   yAxis: {
@@ -158,7 +155,6 @@ const groupedMergeRequests = computed(() => {
       <UserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
 
       <div class="flex flex-wrap gap-4 items-center">
-        <!-- Data Labels Toggle -->
         <div class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
@@ -183,7 +179,6 @@ const groupedMergeRequests = computed(() => {
       </div>
     </div>
 
-    <!-- Selected Project Details -->
     <div v-if="selectedProjectData" class="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-6">
       <div class="flex justify-between items-center mb-4">
         <h3 class="text-lg font-semibold text-neutral-900 dark:text-white">

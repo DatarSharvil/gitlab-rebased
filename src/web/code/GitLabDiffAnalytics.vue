@@ -56,8 +56,7 @@ const labelFor = computed(() => projectLabels(projectOptions.value));
 
 const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 
-// As many bars as the chart has room for, which is a decision about the chart and not about the
-// tally: the figures under the bars are over every extension.
+// A chart decision, not a tally one: the figures under the bars are over every extension.
 const topFileTypes = computed(() => fileTypeStats.value.slice(0, 10));
 
 const foreColor = computed(() => foreground('chrome', isDark.value));
@@ -102,17 +101,14 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
         formatter: ({ value }: { value: unknown }) => Number(value).toLocaleString(),
       },
     })),
-    // echarts labels a segment, never a stack, and this total is shown whether or not the
-    // per-segment labels are. It rides on an empty series at the end of the stack.
+    // echarts labels a segment, never a stack, so the stack total rides on an empty series at the end.
     {
       // Deliberately unnamed: the legend is built from series names, so this one stays out of it.
       type: 'bar' as const,
       stack: 'lines',
       silent: true,
-      // The axis tooltip lists every series at that value, and this one would report itself as
-      // an unnamed zero.
+      // The axis tooltip lists every series, and this one would report itself as an unnamed zero.
       tooltip: { show: false },
-      // Zero, so it adds no width; it exists only to carry the label at the end of the stack.
       data: stackTotals.value.map(() => 0),
       itemStyle: { color: 'transparent' },
       label: {
@@ -148,7 +144,6 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
     <div class="flex flex-col gap-4 mb-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">MR Diff Stats</h2>
       <div v-if="capabilities.diffStats" class="flex flex-wrap gap-4 items-center">
-        <!-- Project Filter -->
         <select
           v-model="selectedProject"
           class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] max-w-full sm:max-w-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
@@ -158,7 +153,6 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
           </option>
         </select>
 
-        <!-- MR Type Tabs -->
         <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
           <button
             v-for="type in ['authored', 'reviewed', 'assigned']"
@@ -175,7 +169,6 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
           </button>
         </div>
 
-        <!-- Data Labels Toggle -->
         <div class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
@@ -191,7 +184,6 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
     </div>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
-      <!-- Impact Stats -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
         <div
           class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
@@ -231,10 +223,8 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
         </div>
       </div>
 
-      <!-- File Type Distribution -->
       <div class="mb-8 p-4 bg-white dark:bg-neutral-900/50 rounded-lg">
         <h3 class="text-lg font-semibold mb-4 text-neutral-900 dark:text-white">Language Distribution</h3>
-        <!-- Language Share Bar -->
         <div class="mb-6 relative h-6 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800">
           <div
             v-for="(lang, index) in languageBands"
@@ -258,8 +248,6 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
           <VChart :option="fileTypeChartOption" autoresize class="w-full h-full" />
         </div>
       </div>
-
-      <!-- Collapsible File Type Details -->
     </template>
   </div>
 </template>

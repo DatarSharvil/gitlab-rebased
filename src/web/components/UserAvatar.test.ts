@@ -13,9 +13,7 @@ const renderFunctionFor = (path: string) => {
 };
 
 describe('UserAvatar', () => {
-  // A parent passes layout classes (`flex-shrink-0`) that only reach the avatar through Vue's
-  // single-root fallthrough. `v-if`/`v-else` keeps one element root; a second root makes it a
-  // fragment, and the class is dropped with no error.
+  // A parent's layout classes reach the avatar only through single-root fallthrough; a second root drops them silently.
   it('renders one element root, so a parent class reaches the avatar', () => {
     expect(renderFunctionFor('src/web/components/UserAvatar.vue')).not.toMatch(/Fragment/);
   });

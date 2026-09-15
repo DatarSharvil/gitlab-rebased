@@ -7,7 +7,6 @@ import { carried } from '../testing/carried';
 import { activitySources, collaborationSources, languageSources, mergeSpeedSources } from './insightSources';
 import { itemised, population } from './population';
 
-/** What the page handed over before it projected: whole buckets, under the names a reading uses. */
 const whole = {
   authoredMergeRequests: corpus.authored_merge_requests,
   reviewedMergeRequests: corpus.reviewed_merge_requests,
@@ -16,8 +15,7 @@ const whole = {
 };
 
 describe('activitySources', () => {
-  // One claim per figure the projection is read for. A narrowing that dropped a field one of them
-  // needs would leave every other bundle intact, and no suite mounts an island to notice.
+  // No suite mounts an island, so a narrowing that dropped a field one needs would go unnoticed.
   it.each([
     ['the contribution heatmap', () => activityDays],
     ['the time-of-day panel', () => timeOfDayFigures],
@@ -57,8 +55,6 @@ describe('mergeSpeedSources', () => {
     );
   });
 
-  // The gauge quotes how many reviews were given and reads no field of one, so it is handed the
-  // count. A bucket passed for its length publishes every record in it.
   it('counts the reviews given rather than handing over the merge requests', () => {
     const sources = mergeSpeedSources(corpus);
 
@@ -80,8 +76,7 @@ describe('the itemised projections', () => {
     expect(sources.username).toBe(corpus.user_info.username);
   });
 
-  // No suite mounts the radar, so a narrowing that dropped a field one of its axes reads would
-  // leave the page compiling and the chart short of a collaborator.
+  // No suite mounts the radar, so a dropped field leaves the page compiling and the chart short.
   it('leave the collaborators the radar plots unchanged', () => {
     const sources = collaborationSources(corpus);
     const plotted = topCollaborators(
@@ -104,8 +99,7 @@ describe('the itemised projections', () => {
     expect(carried(languageSources(corpus).publicAuthoredMergeRequests)).toEqual(['diffStats']);
   });
 
-  // Content is read off the public bucket, so the private one has no reader — and a bucket with no
-  // reader that reaches an island is published for nothing.
+  // A bucket with no reader that reaches an island is published for nothing.
   it('reach no private record at all, public bucket in and public bucket out', () => {
     expect(collaborationSources(corpus).publicAuthoredMergeRequests).toHaveLength(
       itemised(corpus.authored_merge_requests).length,

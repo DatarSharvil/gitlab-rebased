@@ -4,7 +4,6 @@ import { spanSeconds } from '~/shared/recordSpan';
 import type { MergeRequest } from './merge_request_fetch';
 
 export const mergeRequestAggregateStatisticsSchema = z.object({
-  /** The whole span from opening to merge, or `null` where `recordSpan` says there is none. */
   mergeDurationSeconds: z.number().nullable(),
   totalLinesAdded: z.number(),
   totalLinesDeleted: z.number(),
@@ -108,8 +107,7 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
       mergeDurationSeconds: spanSeconds(mr.createdAt, mr.mergedAt),
       totalLinesAdded,
       totalLinesDeleted,
-      // Nullable, as every `Int` on the type is. A merge request GitLab holds no diff for has no
-      // commits to count, which is a zero rather than a run to fail.
+      // A merge request GitLab holds no diff for has no commits to count: a zero, not a run to fail.
       commitCount: mr.commitCount ?? 0,
       pipelineCount,
       pipelineDuration,

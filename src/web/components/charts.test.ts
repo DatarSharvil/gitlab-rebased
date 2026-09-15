@@ -56,8 +56,7 @@ describe('gradientAreaSeries', () => {
     expect(gradientAreaSeries({ ...options, showLabel: false }).label).toMatchObject({ show: false });
   });
 
-  // An absent key and a `formatter: undefined` are not the same option to echarts, and the
-  // conditional spread that keeps them apart reads like a redundancy worth tidying away.
+  // An absent key and a `formatter: undefined` are not the same option to echarts, so the spread is not a redundancy.
   it('leaves the formatter key off entirely when the chart passes none', () => {
     expect(gradientAreaSeries(options).label).not.toHaveProperty('formatter');
   });
@@ -158,8 +157,7 @@ describe('tooltipShell', () => {
     });
   });
 
-  // echarts draws a 1px grey border unless told otherwise, and it reads as a seam against the
-  // translucent fill.
+  // echarts draws a 1px grey border unless told otherwise, and it reads as a seam against the translucent fill.
   it('suppresses the border echarts would otherwise draw, in both themes', () => {
     expect(tooltipShell(false).borderColor).toBe('transparent');
     expect(tooltipShell(true).borderColor).toBe('transparent');
@@ -171,8 +169,6 @@ describe('toolbox', () => {
     expect(toolbox({ colour: '#1f2937' }).iconStyle).toStrictEqual({ borderColor: '#1f2937' });
   });
 
-  // echarts names the axis a zoom box may *not* move on, so the option reads as the opposite of
-  // what the chart wants; the adapter takes the axis that does zoom and inverts it here.
   it('names the other axis as the one a zoom box may not move on', () => {
     expect(toolbox({ colour: '#000', zoomAxis: 'x' }).feature).toMatchObject({ dataZoom: { yAxisIndex: 'none' } });
     expect(toolbox({ colour: '#000', zoomAxis: 'y' }).feature).toMatchObject({ dataZoom: { xAxisIndex: 'none' } });
@@ -235,8 +231,7 @@ describe('legend', () => {
 });
 
 describe('foreground', () => {
-  // A role whose two themes agreed would be legible in one of them and all but invisible in the
-  // other, which is the whole reason the pairs exist.
+  // A role whose two themes agreed would be invisible in one of them, which is the whole reason the pairs exist.
   it('gives every role a colour per theme, and no role the same colour twice', () => {
     for (const role of ['chrome', 'network', 'insight'] as const) {
       expect(foreground(role, false), role).not.toBe(foreground(role, true));

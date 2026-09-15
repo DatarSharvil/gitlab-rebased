@@ -71,10 +71,9 @@ type RelatedIssuesInfo = {
   mrsWithRelatedIssues: MRRelatedIssues[];
 };
 
-/** The largest page the REST API serves, which is five times the one it serves unasked. */
+/** The largest page the REST API serves; unasked it serves 20. */
 const RELATED_ISSUES_PER_PAGE = 100;
 
-/** An issue the graph holds, in the terms the merge request query addresses and writes it back in. */
 type IssueToAsk = {
   id: string;
   iid: string;
@@ -83,7 +82,6 @@ type IssueToAsk = {
   epicId: string | undefined;
 };
 
-/** And what one the batch answered for came back as: the issue, its merge requests, its group. */
 type AnsweredIssue = {
   issue: IssueRelatedMergeRequests;
   mergeRequests: RelatedMergeRequest[];
@@ -125,7 +123,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const issues = await this.#getInitialIssuesAndEpics(relatedIssues);
     const issuesWithEpics = this.#saveInitialIssuesAndEpics(issues);
 
-    // Add epic fetching
     const issuesFromEpics = await this.#getInitialEpicsAndParents(issuesWithEpics);
 
     await this.#addAuthoredAndAssignedIssuesAndEpics();
@@ -133,8 +130,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     await this.#getMRsForIssues(issuesFromEpics);
 
     await this.#addLinkedIssues();
-
-    // Add authored/assigned issues and epics
 
     this.logger.info(`Processed ${this.#epicMap.size} epics`);
 
@@ -181,20 +176,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   }
 
   /**
-   * One REST request per published merge request, with no GraphQL field to batch it onto. Checked
-   * against gitlab.com on 2026-09-14. `MergeRequest.linkedWorkItems` refuses a second merge request
-   * in one document, so a batch of a hundred costs the hundred requests this already does, and
-   * `MergeRequest.workItemRelations` resolves to `null` unless a flag still marked work-in-progress
-   * is on for the project. Both also carry a narrower edge than this route: they surface only the
-   * `merge_request_issues` rows, whereas this route additionally extracts issue references from the
-   * notes and the commit messages.
-   *
-   * Not for the reason `queries/linked_issues.ts` gives for the other REST route here:
-   * `MergeRequestWorkItemRelation` declares `authorize_granular_token`, so a granular token is not
-   * what keeps this one REST.
+   * REST because no GraphQL field batches this: `linkedWorkItems` refuses a second merge request per document,
+   * `workItemRelations` needs a work-in-progress flag, and both carry a narrower edge. Checked 2026-09-14.
+   * Not the granular-token reason `queries/linked_issues.ts` gives: `MergeRequestWorkItemRelation` authorizes one.
    */
   async #getRelatedIssuesForMRs(): Promise<RelatedIssuesInfo> {
-    // First read the authored MRs file to get the list of public MRs
     const mrFilePaths = [
       `${this.config.outputPath}/${REVIEWED_MRS.file}.json`,
       `${this.config.outputPath}/${AUTHORED_MRS.file}.json`,
@@ -235,21 +221,15 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     let issueCount = 0;
     const projectCount = new Set<string>();
     const projectGidsToFullPaths = new Map<string, string>();
-    // Process each MR
     await Promise.all(
       Array.from(uniqueMRMap.values()).map(async ({ mr, mrType }) => {
         // Project ID arrives as "gid://gitlab/Project/123".
         const [projectGid, projectNumber] = handleProjectGid(mr.projectId);
 
-        // The largest page this API gives, rather than the twenty it gives by default. Bounded
-        // rather than walked: the most related issues one merge request carried in the recording
-        // the world is calibrated from is five, and a walk over a route this run cannot prove
-        // paginates would re-read the same page rather than end.
+        // Bounded, not walked: the recording's largest is five, and a walk here would re-read page one forever.
         const url = `${this.config.instanceUrl}/api/v4/projects/${projectNumber}/merge_requests/${mr.iid}/related_issues?per_page=${RELATED_ISSUES_PER_PAGE}`; // prettier-ignore
         const issues = (await this.client.fetchRestIfReachable<GitLabRelatedIssuesAPIResponse>(url)) ?? [];
-        // A REST route says how far it got in a header the transport does not keep, so a full page
-        // is the only evidence there is. It reports a merge request with exactly a page of them as
-        // truncated, which says one page too many rather than one record too few.
+        // A full page is the only evidence of truncation there is, so exactly a page reports one page too many.
         if (issues.length >= RELATED_ISSUES_PER_PAGE) {
           this.client.truncated.record('relatedIssues');
         }
@@ -348,8 +328,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const projects: ProjectIssueEpicProject[] = [];
     let issueCount = 0;
 
-    // Batched so a project with many related issues does not ask for them all at once, and never
-    // for more than the connection answering can hold.
     const batches: { projectGID: string; projectFullPath: string; issueBatch: GitLabRelatedIssue[] }[] = [];
     for (const [projectGID, issues] of projectGIDToIssues) {
       const project = await this.projectInfoClient.getProjectInfoByProjectId(projectGID);
@@ -391,9 +369,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   ): Promise<(EpicIssueFields & { epicId: string })[]> {
     const processedEpics = new Set<string>();
     const epicIssuesMap = new Map<string, EpicIssueFields & { epicId: string }>();
-    // Every issue under an epic reaches this at once, and the set below is written only once the
-    // request it guards has come back, so on its own it stops nothing: each of them misses and
-    // asks again for the hierarchy the others are already waiting on.
+    // `processedEpics` is written only once the request comes back, so on its own it stops nothing.
     const walking = singleFlight<void>();
 
     const walkFrom = async (groupPath: string, epicIid: string) => {
@@ -408,14 +384,12 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         return;
       }
 
-      // Process the epic and all its ancestors
       const allEpics = [epic, ...epic.ancestors.nodes];
       for (const epicNode of allEpics) {
         if (processedEpics.has(`${epicNode.group.fullPath}/${epicNode.iid}`)) {
           continue;
         }
 
-        // Save the epic
         this.#epicMap.set(epicNode.id, {
           isDirectlyRelatedToUser: true,
           id: epicNode.id,
@@ -423,7 +397,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           webUrl: epicNode.webUrl,
           groupId: epicNode.group.id,
           confidential: epicNode.confidential,
-          // If this epic has a parent (next item in ancestors array), set the parentId
+          // `ancestors` is ordered nearest first, so the parent is the next entry.
           parentId: allEpics[allEpics.indexOf(epicNode) + 1]?.id,
           epicType: ['NA'],
         });
@@ -445,7 +419,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       this.logger.info(`Processed ${epic.id} and ${epic?.ancestors?.nodes?.length ?? 0} epics`);
     };
 
-    // Helper function to process an epic and its ancestors, once between all the issues under it
     const processEpicAndAncestors = async (groupPath: string, epicIid: string) => {
       if (processedEpics.has(`${groupPath}/${epicIid}`)) {
         return;
@@ -499,10 +472,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
     const found = await this.#mergeRequestsByIssue(uniqueIssues.values());
 
-    // Written back once every answer is in, in the order the issues were collected rather than the
-    // order the network gave them back. Both maps are published in insertion order, and every
-    // request above is in flight at once, so writing as each one lands would draw the same graph in
-    // a different order each run.
+    // In the order the issues were collected: both maps publish in insertion order, so a race would reorder the graph.
     for (const issueInfo of uniqueIssues.values()) {
       const answer = found.get(issueInfo.id);
       if (!answer) {
@@ -528,8 +498,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       for (const mr of mergeRequests) {
         const mrMapItem = this.#mergeRequestMap.get(mr.id);
         if (mrMapItem) {
-          // The edge belongs to the graph whichever end reached it first. Leaving the existing
-          // entry alone dropped it, so a merge request two issues name carried one of them.
+          // The edge belongs to the graph whichever end reached it first, so one named twice keeps both.
           if (!mrMapItem.issueIds.includes(issue.id)) {
             mrMapItem.issueIds.push(issue.id);
           }
@@ -552,18 +521,8 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   }
 
   /**
-   * Every issue the graph holds, one request each, and a walk on for the issue whose first page of
-   * merge requests promised more.
-   *
-   * One request per issue is what the field allows rather than what this would choose:
-   * `Issue.relatedMergeRequests` is resolved once per document, so the page of iids the two queries
-   * either side of this one are asked by is refused here (#161).
-   *
-   * Two ways an issue comes back with nothing, counted once each. A project the token cannot read
-   * answers with no project at all; a project that answers with no issue — one the token may not
-   * read, or one deleted since the walk that named it — is the same loss one level down. Either way
-   * the issue is absent from the answer here rather than empty in it, so nothing the graph already
-   * holds about it is overwritten with none.
+   * `Issue.relatedMergeRequests` resolves once per document, so a page of iids is refused here (#161).
+   * An issue that comes back with nothing is absent rather than empty, so the graph keeps what it already holds.
    */
   async #mergeRequestsByIssue(issues: Iterable<IssueToAsk>): Promise<Map<string, AnsweredIssue>> {
     const answers = await Promise.all(
@@ -587,11 +546,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     return new Map(answers.filter((entry): entry is [string, AnsweredIssue] => entry !== undefined));
   }
 
-  /**
-   * One issue, off the answer its request came back with. The project and group lookups are per
-   * issue and a cache hit after the first of a project, which is what lets the answer carry the
-   * group rather than the write-back reaching for it.
-   */
+  /** The project and group lookups are a cache hit after the first of a project, so the answer can carry the group. */
   async #answerFor(
     issueInfo: IssueToAsk,
     answered: IssueRelatedMergeRequests | null | undefined,
@@ -623,8 +578,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     return [issueInfo.id, { issue, mergeRequests, group }];
   }
 
-  // Runs once #issueMap is complete: an edge is only drawn to an issue the graph already holds,
-  // so a link is resolved against the final map rather than as each issue arrives.
+  // Runs once `#issueMap` is complete: an edge is only drawn to an issue the graph already holds.
   async #addLinkedIssues() {
     const issues = Array.from(this.#issueMap.values());
     this.logger.info(`Fetching linked issues for ${issues.length} issues`);
@@ -648,20 +602,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       linksKept += issueMapItem.linkedIssueIds.length;
     }
 
-    // A filter that matches nothing looks exactly like an account with no linked issues, which is
-    // how this field stayed empty for two seasons. The counts tell the two apart in the job log.
+    // A filter that matches nothing looks exactly like an account with no linked issues; the counts tell them apart.
     this.logger.info(`Kept ${linksKept} of ${linksSeen} linked work items as issue-to-issue edges`);
   }
 
-  /**
-   * A hundred issues of one project per request, which is what the whole of this ticket buys: the
-   * route below asks one thing about one issue the run already holds, and does it once per issue.
-   *
-   * An issue the batch asked about and the answer left out is absent here rather than empty, which
-   * is the same distinction the per-issue route draws with an undefined: an issue whose links were
-   * not read keeps whatever the graph already had for it, and does not have them overwritten with
-   * none.
-   */
+  /** An issue the answer left out is absent rather than empty, so its existing links are not overwritten with none. */
   async #linksByProject(issues: IssueRecord[]): Promise<Map<string, LinkedIssue[]>> {
     const answers = await Promise.all(
       batchedByProject(issues, (issue) => issue.projectFullPath, ISSUE_BATCH).map(
@@ -714,7 +659,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   }
 
   async #addAuthoredAndAssignedIssuesAndEpics() {
-    // Read the issues.json and epics.json files
     const issuesData = JSON.parse(await readFile(`${this.config.outputPath}/issues.json`, 'utf-8')) as z.infer<
       typeof issuesProcessorSchema
     >;
@@ -722,11 +666,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       typeof epicsProcessorSchema
     >;
 
-    // Process public issues
     for (const issue of issuesData.publicIssues) {
       if (this.#issueMap.has(issue.id)) {
         this.logger.info(`Issue assigned/authored by user: ${issue.id} found in network graph, updating issue type`);
-        // Update existing issue with type information
         const existingIssue = this.#issueMap.get(issue.id);
         if (existingIssue) {
           existingIssue.issueType = issue.issueTypes;
@@ -734,7 +676,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           this.#issueMap.set(issue.id, existingIssue);
         }
       } else {
-        // Add new issue
         this.#issueMap.set(issue.id, {
           isDirectlyRelatedToUser: true,
           id: issue.id,
@@ -752,11 +693,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       }
     }
 
-    // Process public epics
     for (const epic of epicsData.publicEpics) {
       if (this.#epicMap.has(epic.id)) {
         this.logger.info(`Epic assigned/authored by user: ${epic.id} found in network graph, updating epic type`);
-        // Update existing epic with type information
         const existingEpic = this.#epicMap.get(epic.id);
         if (existingEpic) {
           existingEpic.epicType = epic.epicTypes;
@@ -764,7 +703,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           this.#epicMap.set(epic.id, existingEpic);
         }
       } else {
-        // Add new epic
         this.#epicMap.set(epic.id, {
           isDirectlyRelatedToUser: true,
           id: epic.id,
@@ -778,12 +716,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       }
     }
 
-    // Update MRs that are related to the newly added issues/epics
     for (const [mrId, mr] of this.#mergeRequestMap.entries()) {
       const relatedIssues = mr.issueIds;
       let isDirectlyRelated = mr.isDirectlyRelatedToUser;
 
-      // Check if any of the related issues are authored/assigned by the user
       for (const issueId of relatedIssues) {
         const issue = this.#issueMap.get(issueId);
         if (issue?.isDirectlyRelatedToUser) {
@@ -792,7 +728,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         }
       }
 
-      // Update MR if it's now directly related
       if (isDirectlyRelated && !mr.isDirectlyRelatedToUser) {
         this.logger.info(`MR assigned/authored by user: ${mrId} found in network graph, updating MR type`);
         mr.isDirectlyRelatedToUser = true;

@@ -8,21 +8,13 @@ export const formatNumber = (num: number): string => {
   return num.toString();
 };
 
-/**
- * A fork's path is its namespace prepended to the canonical path verbatim, so every trailing
- * window of segments is identical between the two and only the first segment tells them apart.
- */
 const elide = (fullPath: string): string => {
   const segments = fullPath.split('/');
   if (segments.length <= 3) return fullPath;
+  // A fork's path is its namespace prepended verbatim, so only the first segment tells it from the canonical one.
   return `${segments[0]}/…/${segments[segments.length - 1]}`;
 };
 
-/**
- * Labels a whole option list at once, because being distinct is a property of the set and not of
- * any one path: eliding the middle of `group/team-x/service` and `group/team-y/service` would
- * render two different projects identically, which is the defect this labelling exists to remove.
- */
 export const projectLabels = (fullPaths: readonly string[]): Map<string, string> => {
   const labels = new Map(fullPaths.map((fullPath) => [fullPath, elide(fullPath)]));
 
@@ -30,6 +22,7 @@ export const projectLabels = (fullPaths: readonly string[]): Map<string, string>
   for (const label of labels.values()) claims.set(label, (claims.get(label) ?? 0) + 1);
 
   for (const [fullPath, label] of labels) {
+    // group/team-x/service and group/team-y/service elide alike, so a clash falls back to the full path.
     if ((claims.get(label) ?? 0) > 1) labels.set(fullPath, fullPath);
   }
   return labels;

@@ -77,7 +77,6 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
     <div class="flex flex-col gap-4 mb-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">Merge Request Cycle Time Analysis</h2>
       <div class="flex flex-wrap gap-4">
-        <!-- Item Type Toggle -->
         <div class="flex gap-2">
           <button
             :class="[
@@ -114,7 +113,6 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
           </button>
         </div>
 
-        <!-- Time Unit Toggle -->
         <div class="flex gap-2">
           <button
             v-for="unit in ['days', 'weeks', 'months'] as const"
@@ -131,7 +129,6 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
           </button>
         </div>
 
-        <!-- Data Labels Toggle -->
         <div class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
@@ -142,7 +139,6 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
           </label>
         </div>
 
-        <!-- Privacy Toggle -->
         <div v-if="hasPrivateItems" class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
@@ -159,7 +155,6 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
       <VChart ref="chart" :option="chartOption" autoresize class="w-full h-full" @click="selectPoint" />
     </div>
 
-    <!-- Selected Item Details -->
     <div v-if="selectedItem" class="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-6">
       <div class="flex justify-between items-center mb-4">
         <h3 class="text-lg font-semibold text-neutral-900 dark:text-white">
@@ -175,7 +170,6 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
         </button>
       </div>
 
-      <!-- Individual Item View -->
       <template v-if="selectedItem.type === 'individual'">
         <div class="bg-white dark:bg-neutral-950 rounded-lg shadow-sm p-4">
           <div class="flex items-center gap-2 mb-4">
@@ -280,7 +274,6 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
         </div>
       </template>
 
-      <!-- Average View -->
       <template v-else>
         <div class="bg-white dark:bg-neutral-950 rounded-lg shadow-sm p-4">
           <div class="mb-4">

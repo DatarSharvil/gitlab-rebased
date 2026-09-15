@@ -51,9 +51,7 @@ describe('request concurrency', () => {
       );
     const finishOne = () => running.shift()?.();
 
-    // Half the callers arrive together; the rest arrive in the window between a slot being
-    // released and the waiter it was released for resuming, which is where a slot can be
-    // handed out twice.
+    // The rest arrive in the window between a slot being released and its waiter resuming, where it doubles.
     for (let i = 0; i < TASKS / 2; i++) {
       fire();
     }
@@ -73,30 +71,17 @@ describe('request concurrency', () => {
   });
 });
 
-/**
- * How busy the limiter was, which is what tells a run held up by the number of requests it makes
- * from one held up by work it did one thing at a time. A peak says a run touched the ceiling once;
- * a mean weighted by how long each level was held says whether it lived there.
- *
- * Held for a real interval rather than a faked one: the measure is of elapsed time, so a clock the
- * test moves by hand would only ever confirm the arithmetic it was moved to produce. Nothing here
- * asserts on how long that interval turned out to be, though — a timer fires when the machine gets
- * to it, and a first draft asserting 100ms of four 25ms sleeps went red on 99.81. What is asserted
- * is shape: requests let go together against requests let go one at a time, and the window the
- * limiter measured against the span the test timed on the same clock.
- */
+// A real interval, not a faked clock: a draft asserting 100ms of four 25ms sleeps went red on 99.81.
 describe('how occupied the limiter was', () => {
   const HELD_MS = 25;
   const OVERLAPPING = 4;
 
-  /** A client whose requests all stay in flight until the test lets them go. */
   const holdingClient = () => {
     const inFlight: (() => void)[] = [];
     const client = clientWith(<T>(): Promise<T> => new Promise((resolve) => inFlight.push(() => resolve({} as T))));
 
     return {
       client,
-      /** Holds whatever is in flight for a real interval, then lets all of it go at once. */
       release: async () => {
         await new Promise((done) => setTimeout(done, HELD_MS));
         for (const resolve of inFlight.splice(0)) {
@@ -133,8 +118,7 @@ describe('how occupied the limiter was', () => {
     expect(client.occupancy.elapsedMs).toBeLessThanOrEqual(span);
   });
 
-  // The same requests, the same total time under the limiter, and a mean of one — so the two runs
-  // are told apart by this and not by a count, which is identical for both.
+  // Same requests, same time under the limiter, mean of one: the two runs are told apart by this, not a count.
   it('reports a mean of one for the same requests issued one after another', async () => {
     const { client, release } = holdingClient();
 
@@ -148,8 +132,7 @@ describe('how occupied the limiter was', () => {
 
     expect(client.occupancy.mean).toBeGreaterThan(0.9);
     expect(client.occupancy.mean).toBeLessThanOrEqual(1);
-    // Nearly the whole span rather than one hold of it, which is what makes the mean above a mean
-    // of the run: a window covering only the last request would report one as readily.
+    // Nearly the whole span, not one hold of it: a window covering only the last request would report one too.
     expect(client.occupancy.elapsedMs).toBeGreaterThan(span * 0.9);
     expect(client.occupancy.elapsedMs).toBeLessThanOrEqual(span);
   });
@@ -170,8 +153,7 @@ const page = (ids: number[], hasNextPage: boolean, endCursor: string | null = 'c
 
 const range = (from: number, count: number) => Array.from({ length: count }, (_, index) => from + index);
 
-// `drainConnection` is this, and the cases below could go through it — but the walk has five
-// callers of its own, and a generator is only tested by driving it.
+// The walk has five callers of its own, and a generator is only tested by driving it.
 const collect = async <T>(walk: AsyncGenerator<T>): Promise<T[]> => {
   const collected: T[] = [];
   for await (const node of walk) {
@@ -275,11 +257,7 @@ describe('drainConnection', () => {
   });
 });
 
-/**
- * A connection carried on a record's own query, which is the shape one document cannot walk: ten
- * records in a batch have ten cursors and the document has one. So the first page rides along, and
- * what is asserted here is that only a record which overflowed pays for anything more.
- */
+// One document cannot walk these: ten records in a batch have ten cursors and the document has one.
 describe('completeConnection', () => {
   const neverAsked = clientWith(<T>(): Promise<T> => Promise.reject(new Error('no request expected')));
 
@@ -312,9 +290,7 @@ describe('completeConnection', () => {
     expect(seen).toEqual(['after-two']);
   });
 
-  // The page numbers a refusal reports are the connection's, not the continuation's: the walk is
-  // resuming something that already has a page one, and a message that said otherwise would send
-  // somebody looking at the wrong request.
+  // The page a refusal reports is the connection's, not the continuation's, or it names the wrong request.
   it('counts the page it was given as page one when it refuses', async () => {
     const client = clientWith(<T>(): Promise<T> => Promise.resolve({ things: null } as T));
 
@@ -336,9 +312,7 @@ describe('completeConnection', () => {
 });
 
 describe('a document the client will not send', () => {
-  // `requestLabel` refuses a mutation, and `fetchGql` is `async` so that the refusal rejects
-  // rather than throwing past the `Promise<T>` return type. That is the point here, so the call
-  // is made once, on its own line: a synchronous throw fails the test before the await.
+  // The call is made once, on its own line: a synchronous throw would fail the test before the await.
   it('rejects a mutation rather than throwing past its return type', async () => {
     const client = clientWith(<T>(): Promise<T> => Promise.resolve({} as T));
 
@@ -382,22 +356,17 @@ describe('retry classification', () => {
   const statusError = (status: number): ApiRequestError =>
     new ApiRequestError(`Failed to fetch REST API: ${status}`, { status });
 
-  // gitlab.com answers a plain GET with a 500 often enough to have killed two runs in ten minutes,
-  // and it is the same statement timeout the GraphQL half of the instance reports as a 503. 520-524
-  // is what a proxy in front of a self-managed instance emits for the same class.
+  // A plain GET 500 killed two runs in ten minutes; 503 is the same timeout, 520-524 a proxy's version.
   it.each([429, 500, 502, 503, 504, 520, 524])('spends every attempt on a %i', async (status) => {
     expect(await attemptsRejecting(statusError(status))).toBe(GitLabApiClient.MAX_ATTEMPTS);
   });
 
-  // A refusal is an answer, so repeating the question cannot change it. 501 is the one 5xx here:
-  // RFC 9110 makes it heuristically cacheable, which is the spec saying the condition is permanent.
+  // A refusal is an answer. 501 is the one 5xx here: RFC 9110 makes the condition permanent.
   it.each([200, 401, 403, 404, 422, 501])('gives up after one attempt on a %i', async (status) => {
     expect(await attemptsRejecting(statusError(status))).toBe(1);
   });
 
-  // Measured against Node's fetch: a reset socket, a refused connection and a DNS failure all
-  // arrive as the bare message `fetch failed`, with the reason only on `cause.code`. Classifying
-  // on the message read every one of them as terminal and lost the whole run to a dropped socket.
+  // All arrive as the bare `fetch failed`, reason only on `cause.code`; classifying on the message lost a run.
   const transportFailure = (code: string): TypeError =>
     Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error(code), { code }) });
 
@@ -416,8 +385,7 @@ describe('retry classification', () => {
     expect(await attemptsRejecting(error)).toBe(GitLabApiClient.MAX_ATTEMPTS);
   });
 
-  // The rate-limit delay is observable only as the moment the next attempt happens. Jitter adds up
-  // to a second, so the step below clears the base delay outright and falls well short of five.
+  // Jitter adds up to a second, so the step below clears the base delay outright and falls short of five.
   const attemptsWithin = async (error: unknown, elapsedMs: number): Promise<number> => {
     vi.useFakeTimers();
     try {
@@ -469,8 +437,7 @@ describe('fetchRestIfReachable', () => {
     expect(client.unreachable.drain()).toEqual(counts);
   });
 
-  // The whole point of not catching by breadth: a project that could not be read *this time* is
-  // not a project with no data, and the run that reads it as one publishes a redaction it invented.
+  // A project unreadable this time is not one with no data; reading it so publishes an invented redaction.
   it.each([401, 422, 500, 501, 503])('throws on a %i rather than reading it as no data', async (status) => {
     const client = restRejecting(statusError(status));
 
@@ -480,8 +447,7 @@ describe('fetchRestIfReachable', () => {
     expect(client.unreachable.drain()).toEqual({ refused: 0, notFound: 0, absent: 0 });
   });
 
-  // No response is not a refusal. `#fetch` spends every attempt on it and then throws, and the
-  // status it never got is what tells this apart from a 403.
+  // No response is not a refusal: the status it never got is what tells this apart from a 403.
   it('throws when there was no response to read a status from', async () => {
     const client = restRejecting(new TypeError('fetch failed'));
 
@@ -544,9 +510,7 @@ describe('the client the CLI actually builds', () => {
     ]);
   });
 
-  // The transport failures above are fabricated, so one case comes from undici instead: nothing
-  // listens on port 1, and what it throws is the bare `fetch failed` that carries no status and
-  // names its reason only on `cause.code`.
+  // The failures above are fabricated; nothing listens on port 1, so this one comes from undici itself.
   it('retries a connection it could not make, which undici reports with no status at all', async () => {
     const client = new GitLabApiClient('glpat-notarealtoken', 'http://127.0.0.1:1', new SilentLogger());
 
@@ -569,10 +533,7 @@ describe('the client the CLI actually builds', () => {
     return errorChain(await client.fetchRest(url).catch((caught: unknown) => caught));
   };
 
-  // The shape a granular refusal arrives in, from the one that ended an end-to-end run: an error
-  // code, and a description naming the permission. Only that permission is this route's rather than
-  // the recorded one's, because the route the refusal was recorded on is no longer one the CLI can
-  // build. What the assertion is about is the cause reaching the log and the project path not.
+  // A real granular refusal, re-pointed at a route the CLI still builds: the cause reaches the log, the path not.
   const GRANULAR_REFUSAL = JSON.stringify({
     error: 'insufficient_granular_scope',
     error_description:

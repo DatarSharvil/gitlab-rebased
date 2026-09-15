@@ -50,8 +50,7 @@ describe('filterOptions', () => {
     expect(filterOptions([listed({ mergedAt: null })], 'month')).toStrictEqual([]);
   });
 
-  // A private record's milestone is one redacted placeholder, so it is not projected at all and
-  // names none of the reader's.
+  // A private record's milestone is one redacted placeholder, so it names none of the reader's.
   it('offers the milestones of public records alone', () => {
     expect(filterOptions([listed({ milestone: '17.0' }), redacted(), listed()], 'milestone')).toStrictEqual(['17.0']);
   });
@@ -96,9 +95,7 @@ describe('mergeRequestTotals', () => {
     expect(mergeRequestTotals([listed(), listed()]).projectCount).toBe(1);
   });
 
-  // Both bars are drawn at the share, so an unguarded division would put `width: NaN%` on the page
-  // and leave them at whatever width the stylesheet last did. The filter reaches this: it offers
-  // its months over the whole population while the list is built from the public bucket alone.
+  // Both bars are drawn at the share, so an unguarded division would put `width: NaN%` on the page.
   it('takes no proportion of a selection with no lines to divide', () => {
     expect(mergeRequestTotals([])).toMatchObject({ additionShare: 0, deletionShare: 0 });
     expect(mergeRequestTotals([listed()])).toMatchObject({ additionShare: 0, deletionShare: 0 });

@@ -30,9 +30,7 @@ describe('oncePerKey', () => {
     expect(calls).toBe(1);
   });
 
-  // The half `singleFlight` does not answer, and the reason to reach for this one instead: the two
-  // walks a record is reached by run at once but page separately, so the second caller is as
-  // likely to arrive after the first request has landed as during it.
+  // The half `singleFlight` does not answer: a second caller is as likely to arrive after the first landed.
   it('answers a caller arriving after the first request settled, without asking again', async () => {
     let calls = 0;
     const fetch = oncePerKey<number>();
@@ -59,9 +57,7 @@ describe('oncePerKey', () => {
     expect(calls.sort()).toEqual(['a', 'b']);
   });
 
-  // A failure is remembered, where `singleFlight` drops it. The client has already sent the request
-  // four more times by the time one reaches here, so what a second caller would retry is a refusal
-  // rather than a wobble — and the run it is part of is failing either way.
+  // The client has already sent it four more times, so a second caller would retry a refusal, not a wobble.
   it('remembers a failure, and gives every later caller the same one', async () => {
     let calls = 0;
     const fetch = oncePerKey<string>();
