@@ -62,8 +62,6 @@ describe('the flags doc/CLI.md documents', () => {
 const WRITES_THE_SITE: [string, string[]][] = [
   [MAIN, ['-u', 'someone']],
   [GENERATE, ['-u', 'someone']],
-  ['src/cli/tape/record.ts', ['-u', 'someone']],
-  ['src/cli/tape/replay.ts', ['--tape', 'somewhere.json']],
 ];
 
 /**

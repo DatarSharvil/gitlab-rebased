@@ -2,18 +2,14 @@
  * The population the synthetic GitLab answers for, at the volumes a real account was measured at.
  *
  * Every figure below was read off one recording of a real gather — gitlab.com, a full year, 2784
- * requests of which 2449 were distinct — taken with `pnpm tape:record` and kept out of this
- * repository. Each is quoted where it is used, so a figure somebody changes has to be argued
- * against the measurement it replaces rather than adjusted until a test passes. One account is not
- * a distribution: these describe the shape of one real run, and a second recording widens them.
+ * requests — and is quoted where it is used, so changing one is argued against the measurement it
+ * replaces rather than adjusted until a test passes.
  *
- * A world is built from its volumes and from nothing else. There is no clock and no shared
- * generator behind it, because what a run over it publishes is compared byte for byte against a
- * committed capture, and a fixed point that moves on its own is not one.
+ * No clock and no shared generator behind it: what a run over this world publishes is compared
+ * byte for byte against a committed capture, and a fixed point that moves on its own is not one.
  *
- * An issue names the merge requests it is related to, and a merge request the issues, by id rather
- * than by reference: the two point at each other, and a world that held the cycle would be one no
- * comparison could walk.
+ * An issue names its merge requests by id and a merge request its issues, because a world holding
+ * the cycle would be one no comparison could walk.
  */
 
 import { dealt, drawnFrom, type Measured, pick, sequence, shuffled, weighted } from './measured';
