@@ -214,7 +214,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `reviewerUsernames` | public | The merge request connection on the user this file is named for, walked once | free | `collaborationSources`, `mergeRequestCycleTimeSources`, `socialNetworkSources`, `storySources` | `CollaboratorRadar`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `MergeRequestCycleTimeAnalytics` |
 | `labels` | public | A second query for labels and milestones, ten merge requests of one project at a time | batched | `mergeRequestCycleTimeSources` | `MergeRequestCycleTimeAnalytics` |
 
-### `network_graph` — 266 API requests
+### `network_graph` — 415 API requests
 
 **`epics`**
 
@@ -234,14 +234,14 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
 | `isDirectlyRelatedToUser` | public, private | Whether the issue is the reader’s own work, or a neighbour the graph reached through one | free | handed whole | `GitLabNetworkGraphFilters` |
-| `id` | public, private | A query for a page of issue ids of one project, or the query for the merge requests those issues name, or the issue file the run already wrote, or the walk over one epic’s issues | batched | handed whole | `GitLabNetworkGraphFilters` |
-| `epicId` | public, private | A query for a page of issue ids of one project, or the query for the merge requests those issues name, or the issue file the run already wrote, or the walk over one epic’s issues | batched | handed whole | `GitLabNetworkGraphFilters` |
-| `projectGid` | public, private | A query for a page of issue ids of one project, or the query for the merge requests those issues name, or the issue file the run already wrote, or the walk over one epic’s issues | batched | handed whole | `GitLabNetworkGraphFilters` |
+| `id` | public, private | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `epicId` | public, private | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `projectGid` | public, private | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `issueType` | public, private | The types the issue file already published | free | handed whole | `GitLabNetworkGraphFilters` |
-| `confidential` | public | A query for a page of issue ids of one project, or the query for the merge requests those issues name, or the issue file the run already wrote, or the walk over one epic’s issues | batched | handed whole | `GitLabNetworkGraphFilters` |
-| `title` | public | A query for a page of issue ids of one project, or the query for the merge requests those issues name, or the issue file the run already wrote, or the walk over one epic’s issues | batched | handed whole | `GitLabNetworkGraphFilters` |
-| `webUrl` | public | A query for a page of issue ids of one project, or the query for the merge requests those issues name, or the issue file the run already wrote, or the walk over one epic’s issues | batched | handed whole | `GitLabNetworkGraphFilters` |
-| `projectFullPath` | public | A query for a page of issue ids of one project, or the query for the merge requests those issues name, or the issue file the run already wrote, or the walk over one epic’s issues | batched | handed whole | `GitLabNetworkGraphFilters` |
+| `confidential` | public | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `title` | public | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `webUrl` | public | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `projectFullPath` | public | A query for a page of issue ids of one project, or the request for one issue’s merge requests, or the issue file the run already wrote, or the walk over one epic’s issues | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `linkedIssueIds` | public | A hundred of one project’s issues at a time, or a REST call per issue for a token that connection is nulled for | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `isPrivate` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | handed whole | `GitLabNetworkGraphFilters` |
 
@@ -250,14 +250,14 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
 | `isDirectlyRelatedToUser` | public, private | Whether the merge request is the reader’s own work, or one a neighbour reached | free | handed whole | `GitLabNetworkGraphFilters` |
-| `id` | public, private | The merge request files the run already wrote, or one request for the merge requests a page of one project’s issues name, and a walk on for an issue that named more than a page of them | batched | handed whole | `GitLabNetworkGraphFilters` |
+| `id` | public, private | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `issueIds` | public, private | A REST call for the merge request’s related issues, made for every one of them, plus the issues that reached it the other way | per record | handed whole | `GitLabNetworkGraphFilters` |
-| `projectGid` | public, private | The merge request files the run already wrote, or one request for the merge requests a page of one project’s issues name, and a walk on for an issue that named more than a page of them | batched | handed whole | `GitLabNetworkGraphFilters` |
+| `projectGid` | public, private | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `mrType` | public, private | The variants those files name it under, or `Unrelated` for one reached through an issue | free | handed whole | `GitLabNetworkGraphFilters` |
-| `projectVisibility` | public | The merge request files the run already wrote, or one request for the merge requests a page of one project’s issues name, and a walk on for an issue that named more than a page of them | batched | handed whole | `GitLabNetworkGraphFilters` |
-| `title` | public | The merge request files the run already wrote, or one request for the merge requests a page of one project’s issues name, and a walk on for an issue that named more than a page of them | batched | handed whole | `GitLabNetworkGraphFilters` |
-| `webUrl` | public | The merge request files the run already wrote, or one request for the merge requests a page of one project’s issues name, and a walk on for an issue that named more than a page of them | batched | handed whole | `GitLabNetworkGraphFilters` |
-| `projectFullPath` | public | The merge request files the run already wrote, or one request for the merge requests a page of one project’s issues name, and a walk on for an issue that named more than a page of them | batched | handed whole | `GitLabNetworkGraphFilters` |
+| `projectVisibility` | public | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `title` | public | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `webUrl` | public | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
+| `projectFullPath` | public | The merge request files the run already wrote, or one request per issue for the merge requests it names — a field GitLab resolves once per document, so no page of issues can be asked at once — and a walk on for an issue that named more than a page of them | per record | handed whole | `GitLabNetworkGraphFilters` |
 | `isPrivate` | public, private | The publishability verdict, off a project lookup and a group lookup | once per project | handed whole | `GitLabNetworkGraphFilters` |
 
 ### `user_details` — 6 API requests
@@ -288,7 +288,7 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `LanguageBreakDown` | code | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 14 | 72 |
 | `DirectoryImpact` | code | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 11 | 72 |
 | `GitLabCodeImpactTimeline` | code | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 20 | 72 |
-| `GitLabNetworkGraphFilters` | impact | handed whole | `network_graph`, `run_capabilities` | 34 | 272 |
+| `GitLabNetworkGraphFilters` | impact | handed whole | `network_graph`, `run_capabilities` | 34 | 421 |
 | `GitLabRebasedStory` | index | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 28 | 124 |
 | `ContributionHeatmap` | overview | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 12 | 123 |
 | `ProductivityStreak` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
@@ -309,7 +309,7 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `IssueCycleTimeAnalytics` | stats | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 20 | 79 |
 | `MergeRequestCycleTimeAnalytics` | stats | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 66 |
 
-The reference run made 431 API requests in all.
+The reference run made 580 API requests in all.
 
 ## Fields nothing reads
 

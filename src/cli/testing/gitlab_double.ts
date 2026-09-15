@@ -59,6 +59,56 @@ const operationOf = (document: string): string => {
 };
 
 /**
+ * The fields GitLab resolves a fixed number of times per document, and how many records one
+ * document may therefore ask about. A call past the limit is not an error the document is refused
+ * over: the first is answered, every one after it comes back `null` beside an error, and a client
+ * that reads through errors publishes the first record's answer as though it were everybody's.
+ *
+ * Kept per type and field rather than per field name, because the name alone does not carry it —
+ * `Issue.linkedWorkItems` answers for a hundred issues at a time (#151) while
+ * `MergeRequest.linkedWorkItems` answers for one (#157).
+ *
+ * It appears nowhere in the schema, so each entry is a measurement against a real instance rather
+ * than something introspection can be asked for, and it is here because a double that answers what
+ * an instance refuses is one a batching change goes green against and every fork rejects (#161).
+ */
+const CALLS_PER_DOCUMENT: readonly {
+  readonly field: string;
+  readonly records: (variables: Record<string, unknown>) => number;
+  readonly refusal: string;
+}[] = [
+  // prettier-ignore
+  {
+    // `Issue.relatedMergeRequests`, checked against gitlab.com/api/graphql on 2026-09-15. The
+    // records one document asks about are the iids it names, whether it names them on a connection
+    // or one at a time.
+    field: 'relatedMergeRequests',
+    records: (variables) => ((variables.iids as string[] | undefined) ?? [variables.iid]).length,
+    refusal: '"relatedMergeRequests" field can be requested only for 1 Issue(s) at a time.',
+  },
+];
+
+/**
+ * Refused the way the instance refuses it: a 200 carrying one error per call past the first, which
+ * is what the client turns into a failure. Not a status — a request that asks about a hundred
+ * records is answered for one of them and refused ninety-nine times in the same body.
+ */
+const calledTooOften = (document: string, variables: Record<string, unknown>): ApiRequestError | undefined => {
+  for (const { field, records, refusal } of CALLS_PER_DOCUMENT) {
+    const refused = document.includes(field) ? records(variables) - 1 : 0;
+    if (refused > 0) {
+      const errors = Array.from({ length: refused }, () => ({ message: refusal, extensions: {} }));
+      return new ApiRequestError(errors.map(({ message }) => message).join('; '), {
+        status: 200,
+        graphQLErrors: errors,
+      });
+    }
+  }
+
+  return undefined;
+};
+
+/**
  * 294 of the 353 links one run read were between two issues and of the type the graph draws; the
  * rest were a blocking link, or pointed at an epic, a task or an objective. Reproduced because the
  * filter that drops them is the reason this field was empty for two seasons, and a world whose
@@ -328,9 +378,9 @@ export const gitlabDouble = (
       .map((linked, index) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) }));
 
   /**
-   * The merge requests one issue names, in the shape the fragment both the batch and its
-   * continuation select them with — served from here for the same reason the links are: a walk
-   * whose later pages came back in a different shape is one no test could tell from a short one.
+   * The merge requests one issue names, in the shape the fragment selects them with — served from
+   * here for the same reason the links are: a walk whose later pages came back in a different shape
+   * is one no test could tell from a short one.
    */
   const relatedMergeRequestNodes = (issue: WorldIssue) =>
     issue.relatedMergeRequests
@@ -345,6 +395,11 @@ export const gitlabDouble = (
 
   const gql = <T>(document: string, variables: Record<string, unknown>): Promise<T> => {
     const name = operationOf(document);
+
+    const refused = calledTooOften(document, variables);
+    if (refused) {
+      return Promise.reject(refused);
+    }
 
     const path = (variables.fullPath ?? variables.projectFullPath ?? variables.groupPath) as string | undefined;
     const ids = (variables.ids ?? variables.gid) as string[] | undefined;
@@ -620,36 +675,28 @@ export const gitlabDouble = (
           const found = epic();
           return withheld || !found ? { group: null } : { group: { epic: { issues: pageFrom(epicIssueNodes(found), after) } } }; // prettier-ignore
         }
+        // The same document for the first page and for the walk on past it, which is what the one
+        // issue this field may be asked about at a time leaves as the only shape.
         case 'IssueToMRs': {
           if (withheld || !project) {
             return { project: null };
           }
-          const asked = new Set((variables.iids as string[] | undefined) ?? []);
+          const issue = held.issuesIn.get(project.fullPath)?.get(String(variables.iid ?? ''));
+          if (!issue) {
+            return { project: { issue: null } };
+          }
           return {
             project: {
-              issues: withinBound(
-                [...(held.issuesIn.get(project.fullPath)?.values() ?? [])]
-                  .filter((issue) => asked.has(issue.iid))
-                  .map((issue) => ({
-                    id: issue.gid,
-                    iid: issue.iid,
-                    title: issue.title,
-                    webUrl: `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
-                    confidential: issue.confidential,
-                    // The first page, whatever the batch asked for: the cursor of this query
-                    // belongs to the outer connection, and the continuation carries its own.
-                    relatedMergeRequests: pageFrom(relatedMergeRequestNodes(issue), undefined),
-                  })),
-              ),
+              issue: {
+                id: issue.gid,
+                iid: issue.iid,
+                title: issue.title,
+                webUrl: `${world.instanceUrl}/${issue.project.fullPath}/-/issues/${issue.iid}`,
+                confidential: issue.confidential,
+                relatedMergeRequests: pageFrom(relatedMergeRequestNodes(issue), after),
+              },
             },
           };
-        }
-        case 'IssueRelatedMergeRequests': {
-          const issue = held.issuesIn.get(path ?? '')?.get(String(variables.iid ?? ''));
-          if (withheld || !issue) {
-            return { project: null };
-          }
-          return { project: { issue: { relatedMergeRequests: pageFrom(relatedMergeRequestNodes(issue), after) } } };
         }
         case 'Users':
           return {

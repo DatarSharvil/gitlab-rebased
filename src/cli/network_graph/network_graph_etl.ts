@@ -33,9 +33,6 @@ import {
   type IssueToMRsResponse,
   query as issueToMRsQuery,
   type RelatedMergeRequest,
-  type RelatedMergeRequestsQuery,
-  type RelatedMergeRequestsResponse,
-  relatedMergeRequestsQuery,
 } from './queries/issue_to_mrs';
 import {
   type LinkedIssue,
@@ -500,7 +497,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
     this.logger.info(`Found ${uniqueIssues.size} issues to fetch MRs for`);
 
-    const found = await this.#mergeRequestsByProject(uniqueIssues.values());
+    const found = await this.#mergeRequestsByIssue(uniqueIssues.values());
 
     // Written back once every answer is in, in the order the issues were collected rather than the
     // order the network gave them back. Both maps are published in insertion order, and every
@@ -555,52 +552,51 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   }
 
   /**
-   * Every issue the graph holds, a project's at a time, and a walk on for the issue whose first
-   * page of merge requests promised more.
+   * Every issue the graph holds, one request each, and a walk on for the issue whose first page of
+   * merge requests promised more.
+   *
+   * One request per issue is what the field allows rather than what this would choose:
+   * `Issue.relatedMergeRequests` is resolved once per document, so the page of iids the two queries
+   * either side of this one are asked by is refused here (#161).
    *
    * Two ways an issue comes back with nothing, counted once each. A project the token cannot read
-   * answers with no project at all, which is one refusal however many issues rode on the request.
-   * A project that answers without an issue it was asked about — one the token may not read, or one
-   * deleted since the walk that named it — is one refusal for that issue, because a batch is the
-   * only place the two can differ and an issue silently drawn no edges is what this count exists
-   * to report. Either way the issue is absent from the answer here rather than empty in it, so
-   * nothing the graph already holds about it is overwritten with none.
+   * answers with no project at all; a project that answers with no issue — one the token may not
+   * read, or one deleted since the walk that named it — is the same loss one level down. Either way
+   * the issue is absent from the answer here rather than empty in it, so nothing the graph already
+   * holds about it is overwritten with none.
    */
-  async #mergeRequestsByProject(issues: Iterable<IssueToAsk>): Promise<Map<string, AnsweredIssue>> {
+  async #mergeRequestsByIssue(issues: Iterable<IssueToAsk>): Promise<Map<string, AnsweredIssue>> {
     const answers = await Promise.all(
-      batchedByProject(issues, (issue) => issue.fullPath, ISSUE_BATCH).map(async ({ projectFullPath, batch }) => {
+      [...issues].map(async (issueInfo) => {
         const response = await this.client.fetchGql<IssueToMRsResponse>(issueToMRsQuery, {
-          fullPath: projectFullPath,
-          iids: batch.map((issueInfo) => issueInfo.iid),
+          fullPath: issueInfo.fullPath,
+          iid: issueInfo.iid,
         } satisfies IssueToMRsQuery);
         const project = this.reachable(response.project);
         if (!project) {
           this.logger.info(
-            `Skipping the merge requests of ${batch.length} issues: project ${loggableRef(projectFullPath)} answered with no project`,
+            `Skipping the merge requests of issue ${issueInfo.iid}: project ${loggableRef(issueInfo.fullPath)} answered with no project`,
           );
-          return [];
+          return undefined;
         }
-        // By the iid the batch named it, which is the only key that cannot disagree: an issue is
-        // asked for by iid, so matching the answer on anything else is a second identity to trust.
-        const answered = new Map((project.issues?.nodes ?? []).map((node) => [node.iid, node]));
 
-        return Promise.all(batch.map((issueInfo) => this.#answerFor(issueInfo, answered)));
+        return this.#answerFor(issueInfo, project.issue);
       }),
     );
 
-    return new Map(answers.flat().filter((entry): entry is [string, AnsweredIssue] => entry !== undefined));
+    return new Map(answers.filter((entry): entry is [string, AnsweredIssue] => entry !== undefined));
   }
 
   /**
-   * One issue of a batch, off the answer that batch came back with. The project and group lookups
-   * are per issue and a cache hit after the first of a project, which is what lets the answer carry
-   * the group rather than the write-back reaching for it.
+   * One issue, off the answer its request came back with. The project and group lookups are per
+   * issue and a cache hit after the first of a project, which is what lets the answer carry the
+   * group rather than the write-back reaching for it.
    */
   async #answerFor(
     issueInfo: IssueToAsk,
-    answered: ReadonlyMap<string, IssueRelatedMergeRequests>,
+    answered: IssueRelatedMergeRequests | null | undefined,
   ): Promise<[string, AnsweredIssue] | undefined> {
-    const issue = this.reachable(answered.get(issueInfo.iid));
+    const issue = this.reachable(answered);
     if (!issue) {
       this.logger.info(
         `Skipping issue ${issueInfo.iid} in ${loggableRef(issueInfo.fullPath)}: the project answered with no issue`,
@@ -616,10 +612,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     if (project.groupId) {
       group = await this.groupInfoClient.getGroupInfoByGroupId(project.groupId);
     }
-    const mergeRequests = await this.client.completeConnection<RelatedMergeRequestsResponse, RelatedMergeRequest>(
+    const mergeRequests = await this.client.completeConnection<IssueToMRsResponse, RelatedMergeRequest>(
       issue.relatedMergeRequests,
-      relatedMergeRequestsQuery,
-      { fullPath: issueInfo.fullPath, iid: issueInfo.iid } satisfies RelatedMergeRequestsQuery,
+      issueToMRsQuery,
+      { fullPath: issueInfo.fullPath, iid: issueInfo.iid } satisfies IssueToMRsQuery,
       (response) => response.project?.issue?.relatedMergeRequests,
     );
     this.logger.info(`Found ${mergeRequests.length} MRs for issue ${issueInfo.iid}`);
