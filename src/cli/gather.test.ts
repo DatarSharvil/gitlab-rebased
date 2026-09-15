@@ -35,9 +35,9 @@ describe('a gather', () => {
 
   /**
    * The transport is the only thing that says where an answer came from, so a request that reached
-   * past it would be one no recording holds and no tape can replay. Counting what the handed
-   * transport was asked for against what the run reports is how that is checked without a network
-   * to watch.
+   * past it would be one the double never answered and the census never counted. Counting what the
+   * handed transport was asked for against what the run reports is how that is checked without a
+   * network to watch.
    */
   it('drives the whole pipeline through the transport it is handed, and through nothing else', async () => {
     outputPath = await mkdtemp(join(tmpdir(), 'rebased-gather-'));

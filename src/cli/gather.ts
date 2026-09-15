@@ -15,8 +15,8 @@ export interface RunCost {
 /**
  * The whole pipeline, driven through the transport it is handed and counting what it asks for on
  * the way past. The transport is the only thing that decides where the answers come from — the
- * network, the test double, or a tape — so a run against any of them is the same gather, measured
- * the same way, and the three are comparable because of it.
+ * network or the test double — so a run against either is the same gather, measured the same way,
+ * and the two are comparable because of it.
  *
  * No token, and none to pass: a token is what a transport is built with, and this one arrives
  * already built. The empty one below reaches the client, which uses it only to build the transport
