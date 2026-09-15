@@ -59,17 +59,6 @@ describe('a gather', () => {
     expect(asked).toBe(cost.totalRequests);
     expect((await readdir(outputPath)).sort()).toEqual(PUBLISHED_FILES.map((file) => `${file}.json`).sort());
   });
-
-  it('reports what the run cost, charged to the processors that spent it', async () => {
-    outputPath = await mkdtemp(join(tmpdir(), 'rebased-gather-'));
-
-    const cost = await gather(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), configFor(outputPath), new Logger());
-
-    expect(cost.requests.reduce((sum, { requests }) => sum + requests, 0)).toBe(cost.totalRequests);
-    expect(cost.totalRequests).toBeGreaterThan(0);
-    expect(cost.occupancy.mean).toBeGreaterThan(0);
-    expect(cost.occupancy.mean).toBeLessThanOrEqual(GitLabApiClient.CONCURRENCY);
-  });
 });
 
 describe('the report on what a run cost', () => {

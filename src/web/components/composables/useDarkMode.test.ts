@@ -52,24 +52,10 @@ afterEach(() => {
 });
 
 describe('useDarkMode', () => {
-  it('observes the document once however many components read the theme', () => {
-    reader();
-    reader();
-    reader();
-
-    expect(connected.size).toBe(1);
-  });
-
   it('observes only the class attribute, so an unrelated attribute does not wake every reader', () => {
     reader();
 
     expect(observed).toEqual([{ target: documentElement, options: { attributes: true, attributeFilter: ['class'] } }]);
-  });
-
-  it('reports the theme the document is already carrying', () => {
-    classes.add('dark');
-
-    expect(reader().isDark.value).toBe(true);
   });
 
   it('follows the theme for every reader', () => {

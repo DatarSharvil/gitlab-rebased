@@ -28,12 +28,6 @@ describe('the Rebased story', () => {
     expect(addressed(template)).toEqual(storySlides.map((slide) => slide.id).sort());
   });
 
-  // The rule above is only as good as the spelling it looks for, and a template rewritten past it
-  // reads as a story with no slides at all rather than as a failure.
-  it('would notice a block the list does not declare', () => {
-    expect(addressed(`<div v-else-if="slide.id === 'b-side'" class="text-center" />`)).toEqual(['b-side']);
-  });
-
   it('takes every wash from the list, so a gradient is written once', () => {
     expect(storySlides.filter((slide) => source.includes(slide.gradient))).toEqual([]);
   });

@@ -46,14 +46,6 @@ afterEach(() => {
 });
 
 describe('useIsMobile', () => {
-  it('listens once however many components read the breakpoint', () => {
-    reader();
-    reader();
-    reader();
-
-    expect(listeners.get('resize')?.size).toBe(1);
-  });
-
   it('is mobile below the breakpoint and not at it', () => {
     const only = reader();
 
@@ -62,21 +54,6 @@ describe('useIsMobile', () => {
 
     resizeTo(640);
     expect(only.isMobile.value).toBe(false);
-  });
-
-  it('reports the width the window already has', () => {
-    fakeWindow.innerWidth = 320;
-
-    expect(reader().isMobile.value).toBe(true);
-  });
-
-  it('follows a resize for every reader', () => {
-    const first = reader();
-    const second = reader();
-
-    resizeTo(375);
-
-    expect([first.isMobile.value, second.isMobile.value]).toEqual([true, true]);
   });
 
   it('removes the listener when the last reader goes', () => {

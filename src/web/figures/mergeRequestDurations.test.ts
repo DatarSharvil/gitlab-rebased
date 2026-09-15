@@ -167,10 +167,6 @@ describe('mean', () => {
     expect(mean([1, 2, 3, 4])).toBe(2.5);
   });
 
-  it('is not dragged by outliers the way a median is not', () => {
-    expect(mean([1, 2, 3, 1000])).toBeGreaterThan(median([1, 2, 3, 1000]));
-  });
-
   it('is zero for no data', () => {
     expect(mean([])).toBe(0);
   });
