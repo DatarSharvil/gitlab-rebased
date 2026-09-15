@@ -203,8 +203,8 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     issues: {
       sources: [
         {
-          fetched: 'A query for a page of issue ids of one project, or the query for the merge requests those issues name, or the issue file the run already wrote, or the walk over one epic\u2019s issues', // prettier-ignore
-          cost: 'batched',
+          fetched: 'A query for a page of issue ids of one project, or the request for one issue\u2019s merge requests, or the issue file the run already wrote, or the walk over one epic\u2019s issues', // prettier-ignore
+          cost: 'per record',
           fields: ['id', 'epicId', 'projectGid', 'confidential', 'title', 'webUrl', 'projectFullPath'],
         },
         {
@@ -224,8 +224,8 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     mergeRequests: {
       sources: [
         {
-          fetched: 'The merge request files the run already wrote, or one request for the merge requests a page of one project\u2019s issues name, and a walk on for an issue that named more than a page of them', // prettier-ignore
-          cost: 'batched',
+          fetched: 'The merge request files the run already wrote, or one request per issue for the merge requests it names \u2014 a field GitLab resolves once per document, so no page of issues can be asked at once \u2014 and a walk on for an issue that named more than a page of them', // prettier-ignore
+          cost: 'per record',
           fields: ['id', 'projectGid', 'projectVisibility', 'title', 'webUrl', 'projectFullPath'],
         },
         {

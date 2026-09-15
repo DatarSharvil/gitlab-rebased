@@ -22,7 +22,7 @@ import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { WORLD, type World } from '../testing/world';
 import { gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
 import { query as epicHierarchyQuery, epicIssuesQuery } from './queries/epic_hierarchy';
-import { type IssueToMRsResponse, query as issueToMRsQuery, relatedMergeRequestsQuery } from './queries/issue_to_mrs';
+import { type IssueToMRsResponse, query as issueToMRsQuery } from './queries/issue_to_mrs';
 import { linkedWorkItemsQuery } from './queries/linked_issues';
 
 class TestableNetworkGraphETLProcessor extends NetworkGraphETLProcessor {
@@ -281,9 +281,10 @@ const relatedPastAPage = (world: World): World => {
 };
 
 /**
- * The double, answering the batch as a project the token may not read does, or as a project that
- * answers without an issue it was asked about — the node left out of the connection rather than
- * the root nulled, which is a shape only a batch has and which nothing throws over.
+ * The double, answering as a project the token may not read does, or as a project that answers
+ * without the issue it was asked about — the root nulled one level down, which is what a token
+ * that may not read one issue of a project it can read comes back as, and which nothing throws
+ * over.
  */
 const answeringWithout = (
   transport: GitLabTransport,
@@ -298,10 +299,11 @@ const answeringWithout = (
     if (variables.fullPath === withheld.project) {
       return { project: null } as T;
     }
+    if ((answer as IssueToMRsResponse).project?.issue?.id === withheld.issue) {
+      return { project: { issue: null } } as T;
+    }
 
-    const issues = (answer as IssueToMRsResponse).project?.issues;
-    const nodes = (issues?.nodes ?? []).filter((node) => node.id !== withheld.issue);
-    return { project: { issues: issues && { ...issues, nodes } } } as T;
+    return answer;
   },
 });
 
@@ -435,50 +437,76 @@ describe('the issue-to-issue edges', () => {
  * whose project the run already knew. Both halves are asserted: that the batched route costs far
  * less, and that it draws every edge the route it replaces drew.
  */
-describe('the merge requests an issue is drawn an edge to', () => {
-  const mrsAsked = (documents: string[]) => ({
-    batches: documents.filter((document) => document === issueToMRsQuery).length,
-    continuations: documents.filter((document) => document === relatedMergeRequestsQuery).length,
+/**
+ * What the instance does with the field this walk is made of, stated where a change to the walk
+ * will meet it. `Issue.relatedMergeRequests` is resolved once per document however the document
+ * asks: GitLab answers the first call and refuses the rest, so a request about a hundred issues
+ * comes back as one answer and ninety-nine errors.
+ *
+ * Checked against `gitlab.com/api/graphql` on 2026-09-15, which is the only place it can be
+ * checked — it is a resolver's limit and appears nowhere in the schema.
+ */
+describe('the double, standing where the instance does', () => {
+  const relatedMergeRequestsFor = (iids: string[]) =>
+    gitlabDouble({}, WORLD).gql(
+      issueToMRsQuery,
+      { fullPath: WORLD.openProject.fullPath, iids, iid: iids[0] },
+      AbortSignal.timeout(1_000),
+    );
+
+  it('answers for one issue at a time', async () => {
+    await expect(relatedMergeRequestsFor([WORLD.openIssue.iid])).resolves.toBeDefined();
   });
 
+  it('refuses a document asking after the merge requests of more than one', async () => {
+    await expect(relatedMergeRequestsFor([WORLD.openIssue.iid, WORLD.closedIssue.iid])).rejects.toThrow(
+      /only for 1 Issue/,
+    );
+  });
+});
+
+describe('the merge requests an issue is drawn an edge to', () => {
+  const mrsAsked = (documents: string[]) => documents.filter((document) => document === issueToMRsQuery).length;
+
   /**
-   * Counted exactly rather than bounded, because the two ways this goes wrong pull in opposite
-   * directions: a request per issue is a hundred and two of them, and a batch that never cuts at
-   * the page is two. Neither reads as three.
+   * One per issue, and the field's own limit is the reason: it is resolved once per document, so
+   * the hundred-iid page the two queries either side of this one are asked by is refused (#161).
+   * Counted exactly, because the shape this went wrong as before asked for three.
    */
-  it('cost one request for a page of one project\u2019s issues, not one per issue', async () => {
+  it('cost one request per issue, which is what the field allows', async () => {
     const { documents, graph } = await runOver(reachedByTheEpicWalk(WORLD));
 
-    // A hundred and one issues in the open project, so two requests, and one for the project the
-    // graph reached its foreign issue in.
+    // A hundred and one issues in the open project, and the one the graph reached in the project
+    // its foreign issue sits in.
     expect(graph.issues.length).toBeGreaterThan(PAGE_SIZE);
-    expect(mrsAsked(documents).batches).toBe(3);
+    expect(mrsAsked(documents)).toBe(graph.issues.length);
   });
 
   /**
-   * The correctness the batch is bought at the price of: a page rides along on it for every issue,
-   * and an issue that overflowed one has to be asked again on its own. Every other issue in the
-   * batch pays nothing, which is the whole trade.
+   * The walk, which the request per issue does not make unnecessary: a page of merge requests rides
+   * along on the issue's own request, and an issue naming more than a page is asked again. Told
+   * from the requests themselves — the continuation is the same document, so it is one more of
+   * them than a world where nothing overflows spends.
    */
   it('are walked on for the issue one page could not carry them all of, and only for it', async () => {
     const world = relatedPastAPage(WORLD);
     const named = world.issues.find((issue) => issue.gid === WORLD.openIssue.gid)?.relatedMergeRequests ?? [];
     expect(named).toHaveLength(PAGE_SIZE + 20);
 
-    const { documents, graph } = await runOver(world);
+    const [fitting, overflowing] = await Promise.all([runOver(WORLD), runOver(world)]);
 
-    expect(mrsAsked(documents).continuations).toBe(1);
-    const drawn = graph.mergeRequests.filter((mr) => mr.issueIds.includes(WORLD.openIssue.gid)).map((mr) => mr.id);
+    expect(mrsAsked(overflowing.documents)).toBe(mrsAsked(fitting.documents) + 1);
+    const drawn = overflowing.graph.mergeRequests
+      .filter((mr) => mr.issueIds.includes(WORLD.openIssue.gid))
+      .map((mr) => mr.id);
     expect(named.filter((gid) => !drawn.includes(gid))).toEqual([]);
   });
 
   /**
-   * What a batch can lose that a request per issue cannot: one unreadable record taking every
-   * record that rode with it. Both halves of the refusal are the same shape as before — the
-   * project is nulled, or the issue is simply not among the nodes — and both cost their own
-   * record and nothing else.
+   * Both shapes of refusal, each costing its own record and nothing else: the project is nulled, or
+   * the project answers with no issue.
    */
-  it('are drawn for the rest of a batch that held one issue the project answered with nothing for', async () => {
+  it('are drawn for every issue but the one the project answered with nothing for', async () => {
     const world = reachedByTheEpicWalk(WORLD);
     const withheld = world.issues[world.issues.length - 1].gid;
     const [complete, short] = await Promise.all([
