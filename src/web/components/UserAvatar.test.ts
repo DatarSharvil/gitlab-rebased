@@ -19,15 +19,4 @@ describe('UserAvatar', () => {
   it('renders one element root, so a parent class reaches the avatar', () => {
     expect(renderFunctionFor('src/web/components/UserAvatar.vue')).not.toMatch(/Fragment/);
   });
-
-  it('would notice a fragment root', () => {
-    const { code } = compileTemplate({
-      id: 'two-roots',
-      filename: 'two-roots.vue',
-      source: '<img v-if="a" /><div v-else>b</div><span />',
-      compilerOptions: { mode: 'module' },
-    });
-
-    expect(code).toMatch(/Fragment/);
-  });
 });

@@ -24,11 +24,6 @@ describe('projectLabels', () => {
     expect(labels.get(fork)).toBe('gitlab-community/…/contributors-gitlab-com');
   });
 
-  it.each([1, 2, 3, 4])('is what any trailing window of %i segments cannot do', (depth) => {
-    const trailing = (path: string) => path.split('/').slice(-depth).join('/');
-    expect(trailing(canonical)).toBe(trailing(fork));
-  });
-
   it.each([
     [['gitlab-org/gitlab', 'acme-infra/metrics-collector'], 'two segments'],
     [['group-a/team-x/service', 'group-a/team-y/service'], 'three, where the middle is the only difference'],

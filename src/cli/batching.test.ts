@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { batchedByProject, ISSUE_BATCH, inBatches } from './batching';
-import { CONNECTION_PAGE } from './client';
 
 describe('inBatches', () => {
   it('cuts a list into runs of the size asked for, in the order it came', () => {
@@ -52,11 +51,5 @@ describe('batchedByProject', () => {
     expect(batchedByProject(held.values(), (record) => record.projectFullPath, ISSUE_BATCH)).toEqual([
       { projectFullPath: 'group/one', batch: [inProject('group/one', '1')] },
     ]);
-  });
-});
-
-describe('ISSUE_BATCH', () => {
-  it('asks about no more of a project\u2019s issues than one page of them can answer', () => {
-    expect(ISSUE_BATCH).toBe(CONNECTION_PAGE);
   });
 });

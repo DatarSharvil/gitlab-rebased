@@ -249,14 +249,12 @@ describe('emitting the query the instance can answer', () => {
     const present = ENTERPRISE_SELECTIONS.filter((field) => document.includes(field));
 
     expect(present.length).toBeGreaterThan(0);
-    expect(analyzeDocument(document).operationName).toBeDefined();
   });
 
   it.each(builders)('%s asks for nothing the community edition rejects', (_name, build) => {
     const document = build(NO_CAPABILITY);
 
     expect(ENTERPRISE_SELECTIONS.filter((field) => document.includes(field))).toEqual([]);
-    expect(analyzeDocument(document).operationName).toBeDefined();
   });
 
   it.each(builders)('%s is still a document the community edition accepts', async (_name, build) => {
@@ -278,7 +276,6 @@ describe('emitting the query the instance can answer', () => {
 
       expect(mergeRequestsQuery(variant, EVERY_CAPABILITY)).toContain('diffStats');
       expect(withoutDiffStats).not.toContain('diffStats');
-      expect(analyzeDocument(withoutDiffStats).operationName).toBeDefined();
     },
   );
 

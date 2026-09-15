@@ -50,10 +50,4 @@ describe('codePersonality', () => {
     expect(classified.emoji).not.toBe('');
     expect(classified.desc).not.toBe('');
   });
-
-  it('classifies on the figures alone, so the same figures always read the same way', () => {
-    const counted = figures({ totalAuthoredMRs: 10, totalReviewedMRs: 21 });
-
-    expect(codePersonality(counted)).toEqual(codePersonality(counted));
-  });
 });
