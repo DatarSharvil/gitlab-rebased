@@ -104,6 +104,7 @@ describe('naming a REST request', () => {
   it.each([
     ['https://gitlab.com/api/v4/user', 'REST /user'],
     ['https://gitlab.com/api/v4/personal_access_tokens/self', 'REST /personal_access_tokens/self'],
+    ['https://gitlab.com/oauth/token/info', 'REST /oauth/token/info'],
     ['https://gitlab.com/api/v4/groups/gitlab-org%2Fcharts', 'REST /groups/:group'],
     ['https://gitlab.com/api/v4/projects/gitlab-org%2Fgitlab', 'REST /projects/:project'],
     ['https://gitlab.com/api/v4/projects/7/issues/3/links', 'REST /projects/:project/issues/:issue/links'],
@@ -139,10 +140,11 @@ describe('naming a REST request', () => {
   });
 
   // Newline-free: otherwise two backticked words either side of a path mention match the comment between.
-  const REST_URL = /`([^`\n]*\/api\/v4\/[^`\n]*)`/g;
+  // Two roots, because Doorkeeper's token route is not under the versioned API.
+  const REST_URL = /`([^`\n]*(?:\/api\/v4\/|\/oauth\/)[^`\n]*)`/g;
 
   // A floor rather than an equality, so adding a URL does not fail this and hiding one does.
-  const EVERY_URL_THE_CLI_CAN_BUILD = 6;
+  const EVERY_URL_THE_CLI_CAN_BUILD = 7;
 
   it('has a template for every REST URL the CLI builds', () => {
     const unnamed: string[] = [];
@@ -157,7 +159,7 @@ describe('naming a REST request', () => {
 
         // An interpolation is a value, and a value never decides which template matches.
         const built = literal.replace(/\$\{[^}]*\}/g, '1');
-        const url = `https://gitlab.example.com${built.slice(built.indexOf('/api/v4/')).split('?')[0]}`;
+        const url = `https://gitlab.example.com${built.slice(built.indexOf('/')).split('?')[0]}`;
 
         checked++;
         if (requestLabel({ rest: url }) === 'REST') {

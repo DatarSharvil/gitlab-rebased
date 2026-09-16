@@ -1,7 +1,25 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { TokenAuth } from './client';
 import { PUBLIC_ONLY_OPTION } from './config';
 import { Logger } from './logger';
-import { assertTokenOwner, tokenIsGranular, tokenOwnsSubject, verifyToken } from './token';
+import { ApiRequestError } from './request_failure';
+import {
+  type Answer,
+  describing,
+  MAY_NOT_READ_ITSELF,
+  NOT_A_PERSONAL_ACCESS_TOKEN,
+  NOT_AN_OAUTH_TOKEN,
+  OAUTH_TOKEN_INFO,
+  refusing,
+} from './testing/token_endpoints';
+import {
+  assertTokenOwner,
+  grantsAreFiltered,
+  readTokenClass,
+  type TokenClass,
+  tokenOwnsSubject,
+  verifyToken,
+} from './token';
 
 const reportOn = (username: string, publicOnly = false) => ({
   instanceUrl: 'https://gitlab.com',
@@ -65,31 +83,89 @@ function stubClient(options: { rest?: (url: string) => unknown } = {}) {
   return { client, calls };
 }
 
-describe('tokenIsGranular', () => {
-  const withSelf = (self: () => unknown) => stubClient({ rest: self }).client;
+describe('readTokenClass', () => {
+  const SELF = { url: 'https://gitlab.com/api/v4/personal_access_tokens/self', auth: 'private-token' };
+  const TOKEN_INFO = { url: 'https://gitlab.com/oauth/token/info', auth: 'bearer' };
 
-  it('reads the flag GitLab decides from', async () => {
-    await expect(
-      tokenIsGranular(
-        withSelf(() => ({ granular: true })),
-        'https://gitlab.com',
-      ),
-    ).resolves.toBe(true);
-    await expect(
-      tokenIsGranular(
-        withSelf(() => ({ granular: false })),
-        'https://gitlab.com',
-      ),
-    ).resolves.toBe(false);
+  // What the client hands its caller: a status sits one cause down, which is where a reader of one looks.
+  const asTheClientThrows = (error: ApiRequestError): Error =>
+    new Error('Failed to fetch REST after 1 attempts', { cause: error });
+
+  const wrongClass = refusing(asTheClientThrows(NOT_A_PERSONAL_ACCESS_TOKEN));
+  const mayNotReadItself = refusing(asTheClientThrows(MAY_NOT_READ_ITSELF));
+  const noSuchToken = refusing(asTheClientThrows(NOT_AN_OAUTH_TOKEN));
+
+  const instanceWhere = (self: Answer, tokenInfo: Answer = noSuchToken) => {
+    const asked: { url: string; auth: TokenAuth }[] = [];
+    const client = {
+      fetchRest<T>(url: string, auth: TokenAuth = 'private-token'): Promise<T> {
+        asked.push({ url, auth });
+        return (url.endsWith('/oauth/token/info') ? tokenInfo() : self()) as Promise<T>;
+      },
+    };
+
+    return { client, asked };
+  };
+
+  const classOf = (self: Answer, tokenInfo?: Answer): Promise<TokenClass> =>
+    readTokenClass(instanceWhere(self, tokenInfo).client, 'https://gitlab.com');
+
+  it.each([
+    ['the flag a granular token is reported by', describing({ granular: true }), 'granular'],
+    ['a token every legacy scope reaches this endpoint with', describing({ granular: false }), 'legacy'],
+    // The flag arrived in 18.11, which is after granular tokens existed to report.
+    ['a token entity predating the flag', describing({ id: 1 }), 'legacy'],
+  ] satisfies [string, Answer, TokenClass][])('reads %s as %s', async (_case, self, expected) => {
+    await expect(classOf(self)).resolves.toBe(expected);
   });
 
-  it('treats an absent flag as a legacy token, because it predates granular tokens', async () => {
-    await expect(
-      tokenIsGranular(
-        withSelf(() => ({})),
-        'https://gitlab.com',
-      ),
-    ).resolves.toBe(false);
+  it('asks Doorkeeper nothing about a token the personal access token endpoint described', async () => {
+    const { client, asked } = instanceWhere(describing({ granular: false }));
+    await readTokenClass(client, 'https://gitlab.com');
+
+    expect(asked).toEqual([SELF]);
+  });
+
+  // The whole of the defect: this refusal is a granular token's and an OAuth token's alike.
+  it('reads a token Doorkeeper describes as an OAuth one, not as a token that may not read itself', async () => {
+    const { client, asked } = instanceWhere(wrongClass, describing(OAUTH_TOKEN_INFO));
+
+    await expect(readTokenClass(client, 'https://gitlab.com')).resolves.toBe('oauth');
+    // Doorkeeper reads a bearer header and nothing else, so a PRIVATE-TOKEN request would answer for no token.
+    expect(asked).toEqual([SELF, TOKEN_INFO]);
+  });
+
+  it.each([
+    ['a granular token that may not read itself', mayNotReadItself, noSuchToken],
+    // Whatever else serves that path, a 200 without an owner in it is not Doorkeeper answering.
+    ['a token described by a 200 naming no owner', wrongClass, describing({})],
+  ] satisfies [string, Answer, Answer][])('leaves the class of %s undetermined', async (_case, self, tokenInfo) => {
+    await expect(classOf(self, tokenInfo)).resolves.toBe('undetermined');
+  });
+
+  // An instance that could not answer has said nothing about the token, and a class read off silence is a guess.
+  describe.each([500, 404])('when an endpoint answers neither the token nor a refusal, but a %i', (status) => {
+    const failed = asTheClientThrows(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status }));
+
+    // Each with the other endpoint answering: a run reading past the failure comes back with a class instead.
+    it('throws where the personal access token endpoint failed', async () => {
+      await expect(classOf(refusing(failed), describing(OAUTH_TOKEN_INFO))).rejects.toBe(failed);
+    });
+
+    it('throws where Doorkeeper failed', async () => {
+      await expect(classOf(wrongClass, refusing(failed))).rejects.toBe(failed);
+    });
+  });
+});
+
+describe('grantsAreFiltered', () => {
+  it.each([
+    ['legacy', false],
+    ['oauth', false],
+    ['granular', true],
+    ['undetermined', true],
+  ] satisfies [TokenClass, boolean][])('reads a %s token as filtered: %s', (tokenClass, filtered) => {
+    expect(grantsAreFiltered(tokenClass)).toBe(filtered);
   });
 });
 

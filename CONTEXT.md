@@ -70,11 +70,11 @@ public:   commentCounts: [{author, count}]  // itemised content
 
 **Run capability** — something the report needs that a run did not get, recorded
 once per run and shown where the figure would have been. The cause varies — the
-instance's edition, the token's grants, or what the run was told to gather — so the
-record is named for the run rather than any one cause, and `CAPABILITY_LABELS` name
-the capability without naming why it is missing. Absence of a capability is not
-absence of data: the flag stays boolean and the statistic is withheld rather than
-counted to zero.
+instance's edition, the token's grants or what could be read of them, or what the
+run was told to gather — so the record is named for the run rather than any one
+cause, and `CAPABILITY_LABELS` name the capability without naming why it is
+missing. Absence of a capability is not absence of data: the flag stays boolean and
+the statistic is withheld rather than counted to zero.
 
 ## Page vocabulary
 

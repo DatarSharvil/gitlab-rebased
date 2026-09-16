@@ -2,7 +2,7 @@ import type { z } from 'zod';
 import { CAPABILITY_LABELS, type RunCapabilities, runCapabilitiesSchema } from '~/shared/capabilities';
 import { ETLProcessor } from '../etl_processor';
 import { ApiRequestError } from '../request_failure';
-import { tokenIsGranular } from '../token';
+import { grantsAreFiltered, readTokenClass, type TokenClass } from '../token';
 import {
   groupEpicProbe,
   issueBlockingProbe,
@@ -27,10 +27,10 @@ const PROBES = {
 
 type ProbeResults = Record<keyof typeof PROBES, boolean>;
 
-/** `granularToken` is why two colleagues on one instance can disagree about what a run can collect. */
+/** `tokenClass` is why two colleagues on one instance can disagree about what a run can collect. */
 interface CapabilityEvidence {
   fields: ProbeResults;
-  granularToken: boolean;
+  tokenClass: TokenClass;
   /** The one piece of evidence no probe can supply: the run was told what to gather before it asked. */
   publicOnly: boolean;
 }
@@ -49,21 +49,21 @@ export const fieldIsAbsent = (error: unknown, { typeName, fieldName }: ProbedFie
   );
 };
 
-export const capabilitiesFrom = ({ fields, granularToken, publicOnly }: CapabilityEvidence): RunCapabilities => ({
+export const capabilitiesFrom = ({ fields, tokenClass, publicOnly }: CapabilityEvidence): RunCapabilities => ({
   // Both are absent together on every CE instance measured; requiring both fails closed if only one is.
   epics: fields.issueEpic && fields.groupEpic,
-  // An assigned epic is reachable only as a work item, and a granular token has work items filtered out.
-  assignedEpics: fields.issueEpic && fields.groupEpic && !granularToken,
+  // An assigned epic is reachable only as a work item, and a granular scope filters every work item out.
+  assignedEpics: fields.issueEpic && fields.groupEpic && !grantsAreFiltered(tokenClass),
   issueWeight: fields.issueWeight,
   issueBlocking: fields.issueBlocking,
   // No `authorize_granular_token` on `DiffStats`, and no REST route while `repository_diff_stats_api` is off.
-  diffStats: !granularToken,
+  diffStats: !grantsAreFiltered(tokenClass),
   privateWork: !publicOnly,
 });
 
-/** An Experiment since 17.8. Not a published capability: both token classes end up with every link anyway. */
-export const batchedIssueLinks = ({ fields, granularToken }: CapabilityEvidence): boolean =>
-  fields.issueLinkedWorkItems && !granularToken;
+/** An Experiment since 17.8. Not a published capability: every token class ends up with every link anyway. */
+export const batchedIssueLinks = ({ fields, tokenClass }: CapabilityEvidence): boolean =>
+  fields.issueLinkedWorkItems && !grantsAreFiltered(tokenClass);
 
 export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, RunCapabilities> {
   #evidence: CapabilityEvidence | undefined;
@@ -86,14 +86,14 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
 
   protected async extract(): Promise<CapabilityEvidence> {
     const names = Object.keys(PROBES) as (keyof typeof PROBES)[];
-    const [present, granularToken] = await Promise.all([
+    const [present, tokenClass] = await Promise.all([
       Promise.all(names.map((name) => this.#isPresent(PROBES[name]))),
-      tokenIsGranular(this.client, this.config.instanceUrl),
+      readTokenClass(this.client, this.config.instanceUrl),
     ]);
 
     this.#evidence = {
       fields: Object.fromEntries(names.map((name, index) => [name, present[index]])) as ProbeResults,
-      granularToken,
+      tokenClass,
       publicOnly: this.config.publicOnly,
     };
     return this.#evidence;

@@ -1,8 +1,9 @@
 import { analyzeDocument } from 'graphql-request';
-import { CONNECTION_PAGE, type GitLabTransport } from '../client';
+import { CONNECTION_PAGE, type GitLabTransport, type TokenAuth } from '../client';
 import { MERGE_REQUEST_BATCH } from '../merge_request/merge_request_fetch';
 import { ApiRequestError, requestLabel } from '../request_failure';
 import { boundedTo, pageFrom, withinBound } from './connections';
+import { NOT_A_PERSONAL_ACCESS_TOKEN, NOT_AN_OAUTH_TOKEN, OAUTH_TOKEN_INFO } from './token_endpoints';
 import type { World, WorldEpic, WorldGroup, WorldIssue, WorldMergeRequest, WorldProject } from './world';
 import { WORLD } from './world';
 
@@ -15,6 +16,8 @@ export interface DoubleOptions {
   refusedRoutes?: string[];
   /** Also nulls `LinkedWorkItemType` silently, which is why it is no `refusedRoutes` entry. */
   granularToken?: boolean;
+  /** Described by Doorkeeper's route alone: the personal access token route is for a token of another class. */
+  oauthToken?: boolean;
 }
 
 const REFUSED = (route: string): ApiRequestError =>
@@ -168,7 +171,13 @@ const indexed = (world: World) => {
 };
 
 export const gitlabDouble = (
-  { unreachable = [], nullRoots = [], refusedRoutes = [], granularToken = false }: DoubleOptions = {},
+  {
+    unreachable = [],
+    nullRoots = [],
+    refusedRoutes = [],
+    granularToken = false,
+    oauthToken = false,
+  }: DoubleOptions = {},
   world: World = WORLD,
 ): GitLabTransport => {
   const unreachableRefs = new Set(unreachable.map((entry) => entry.split(':').slice(1).join(':')));
@@ -668,7 +677,7 @@ export const gitlabDouble = (
     return Promise.resolve(answer() as T);
   };
 
-  const rest = <T>(url: string): Promise<T> => {
+  const rest = <T>(url: string, _signal: AbortSignal, auth: TokenAuth): Promise<T> => {
     const { pathname } = new URL(url);
     // Decoded one segment at a time: a project path is one encoded segment, and decoding the whole makes it two.
     const segments = (pathname.split('/api/v4/')[1] ?? '').split('/').map((segment) => decodeURIComponent(segment));
@@ -685,7 +694,15 @@ export const gitlabDouble = (
     }
     if (pathname.endsWith('/personal_access_tokens/self')) {
       // Legacy unless the caller says otherwise, so nothing is withheld for the token's class.
-      return Promise.resolve({ granular: granularToken } as T);
+      return oauthToken
+        ? Promise.reject(NOT_A_PERSONAL_ACCESS_TOKEN)
+        : Promise.resolve({ granular: granularToken } as T);
+    }
+    if (pathname.endsWith('/oauth/token/info')) {
+      // Doorkeeper reads the token out of a bearer header, so a request carrying it elsewhere has none.
+      return oauthToken && auth === 'bearer'
+        ? Promise.resolve(OAUTH_TOKEN_INFO as T)
+        : Promise.reject(NOT_AN_OAUTH_TOKEN);
     }
     if (collection === 'groups') {
       const group = held.groupsByPath.get(ref) ?? held.groupsById.get(ref);

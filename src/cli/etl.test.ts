@@ -141,9 +141,19 @@ describe('a run that cannot read the projects it is not a member of', () => {
 
   // Every decision the token's class turns, taken the other way: three queries change, the site still builds.
   it('finishes on a fine-grained token', async () => {
-    const { files, outputPath } = await run({ ...NOTHING_FOREIGN_IS_READABLE, granularToken: true });
+    const { files, outputPath, read } = await run({ ...NOTHING_FOREIGN_IS_READABLE, granularToken: true });
 
     expect(files).toHaveLength(PUBLISHED_FILES.length);
+    expect(await read('run_capabilities.json')).toMatchObject({ diffStats: false, assignedEpics: false });
+    await expect(gateFailures(outputPath)).resolves.toEqual([]);
+  });
+
+  // The class the endpoint that describes a personal access token refuses outright, rather than reporting on.
+  it('collects for an OAuth token what a legacy token collects', async () => {
+    const { files, outputPath, read } = await run({ ...NOTHING_FOREIGN_IS_READABLE, oauthToken: true });
+
+    expect(files).toHaveLength(PUBLISHED_FILES.length);
+    expect(await read('run_capabilities.json')).toMatchObject({ diffStats: true, assignedEpics: true });
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 

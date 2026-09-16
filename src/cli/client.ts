@@ -46,9 +46,12 @@ const pageInfoOf = <TNode>(connection: Connection<TNode>): Connection<TNode>['pa
   return shape.data.pageInfo;
 };
 
+/** Which header carries the token: GitLab's own API reads either, Doorkeeper reads a bearer one alone. */
+export type TokenAuth = 'private-token' | 'bearer';
+
 export interface GitLabTransport {
   gql<T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T>;
-  rest<T>(url: string, signal: AbortSignal): Promise<T>;
+  rest<T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T>;
 }
 
 export const responseStatus = (error: unknown): number | undefined => {
@@ -59,6 +62,9 @@ export const responseStatus = (error: unknown): number | undefined => {
 
 /** The range, not a list: one statement timeout arrives as `503` or `500`. `501` is permanent, RFC 9110 §15.6.2. */
 const statusIsRetryable = (status: number): boolean => status === 429 || (status >= 500 && status !== 501);
+
+const tokenHeader = (token: string, auth: TokenAuth): Record<string, string> =>
+  auth === 'bearer' ? { Authorization: `Bearer ${token}` } : { 'PRIVATE-TOKEN': token };
 
 /** Exported so a caller that means to wrap the real transport can name it, rather than stand in for it. */
 export const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
@@ -77,11 +83,9 @@ export const httpTransport = (token: string, instanceUrl: string): GitLabTranspo
       }
     },
 
-    async rest<T>(url: string, signal: AbortSignal): Promise<T> {
+    async rest<T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> {
       const response = await fetch(url, {
-        headers: {
-          'PRIVATE-TOKEN': token,
-        },
+        headers: tokenHeader(token, auth),
         signal,
       });
 
@@ -187,8 +191,8 @@ export class GitLabApiClient {
     return answer;
   }
 
-  fetchRest<T>(url: string): Promise<T> {
-    return this.#fetch(requestLabel({ rest: url }), (signal) => this.#transport.rest<T>(url, signal));
+  fetchRest<T>(url: string, auth: TokenAuth = 'private-token'): Promise<T> {
+    return this.#fetch(requestLabel({ rest: url }), (signal) => this.#transport.rest<T>(url, signal, auth));
   }
 
   /** Reported once per processor, then reset. */

@@ -44,9 +44,9 @@ describe('a gather', () => {
         asked++;
         return double.gql(query, variables, signal);
       },
-      rest: (url, signal) => {
+      rest: (url, signal, auth) => {
         asked++;
-        return double.rest(url, signal);
+        return double.rest(url, signal, auth);
       },
     };
 

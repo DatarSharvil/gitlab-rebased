@@ -90,7 +90,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           fields: ['epics'],
         },
         {
-          fetched: 'Whether the run\u2019s token is a granular one, off one REST call for the token itself',
+          fetched: 'Which class the run\u2019s token is, off one REST call for the token itself and a second where that route is for another class', // prettier-ignore
           cost: 'free',
           fields: ['diffStats'],
         },

@@ -510,6 +510,22 @@ describe('the client the CLI actually builds', () => {
     ]);
   });
 
+  it('carries the token in the header the route it asks reads', async () => {
+    const answering = vi.fn((_url: string, _init: RequestInit) =>
+      Promise.resolve(new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } })),
+    );
+    vi.stubGlobal('fetch', answering);
+
+    const client = new GitLabApiClient('glpat-notarealtoken', 'https://gitlab.example.com', new SilentLogger());
+    await client.fetchRest('https://gitlab.example.com/api/v4/user');
+    await client.fetchRest('https://gitlab.example.com/oauth/token/info', 'bearer');
+
+    expect(answering.mock.calls.map(([, init]) => init.headers)).toEqual([
+      { 'PRIVATE-TOKEN': 'glpat-notarealtoken' },
+      { Authorization: 'Bearer glpat-notarealtoken' },
+    ]);
+  });
+
   // The failures above are fabricated; nothing listens on port 1, so this one comes from undici itself.
   it('retries a connection it could not make, which undici reports with no status at all', async () => {
     const client = new GitLabApiClient('glpat-notarealtoken', 'http://127.0.0.1:1', new SilentLogger());

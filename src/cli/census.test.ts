@@ -47,7 +47,7 @@ describe('the request census', () => {
 
     await processing('issues', async () => {
       await transport.gql('query {}', {}, SIGNAL);
-      await transport.rest('https://gitlab.example.com/api/v4/user', SIGNAL);
+      await transport.rest('https://gitlab.example.com/api/v4/user', SIGNAL, 'private-token');
     });
 
     expect(census.byProcessor()).toEqual([{ processor: 'issues', requests: 2 }]);
@@ -111,7 +111,9 @@ describe('the request census', () => {
     await expect(new RequestCensus().counting(answering('an answer')).gql('query {}', {}, SIGNAL)).resolves.toBe(
       'an answer',
     );
-    await expect(new RequestCensus().counting(rejecting(refused)).rest('url', SIGNAL)).rejects.toBe(refused);
+    await expect(new RequestCensus().counting(rejecting(refused)).rest('url', SIGNAL, 'private-token')).rejects.toBe(
+      refused,
+    );
   });
 
   // Under the retry loop rather than over it: five attempts on one query is five requests, not one.

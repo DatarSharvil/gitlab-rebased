@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { GitLabTransport } from './client';
+import type { GitLabTransport, TokenAuth } from './client';
 
 /** Async context, not a variable: requests overlap, so the charge has to follow the call, not the clock. */
 const inFlight = new AsyncLocalStorage<string>();
@@ -28,9 +28,9 @@ export class RequestCensus {
         this.#charge();
         return transport.gql<T>(query, variables, signal);
       },
-      rest: <T>(url: string, signal: AbortSignal): Promise<T> => {
+      rest: <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> => {
         this.#charge();
-        return transport.rest<T>(url, signal);
+        return transport.rest<T>(url, signal, auth);
       },
     };
   }
