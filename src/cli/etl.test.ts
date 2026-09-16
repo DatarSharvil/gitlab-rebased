@@ -2,9 +2,10 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { asyncLocalScope } from './async_scope';
 import { GitLabApiClient } from './client';
 import { GitLabETL } from './etl';
-import { Logger } from './logger';
+import { ConsoleLogger } from './logger';
 import { checkPublishedData, PUBLISHED_FILES } from './published_data';
 import { toDirectory } from './sink';
 import { testConfig } from './testing/etl_harness';
@@ -26,10 +27,10 @@ const runAgainst = async (options: DoubleOptions) => {
     username: WORLD.username,
     year: WORLD.year,
   });
-  const logger = new Logger();
+  const logger = new ConsoleLogger();
   const client = new GitLabApiClient(config.token, config.instanceUrl, logger, gitlabDouble(options));
 
-  await new GitLabETL(client, logger, config, toDirectory(outputPath)).run();
+  await new GitLabETL(client, logger, config, toDirectory(outputPath), asyncLocalScope()).run();
 
   const files = await readdir(outputPath);
   const read = async (file: string): Promise<unknown> => JSON.parse(await readFile(join(outputPath, file), 'utf8'));

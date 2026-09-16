@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { describe, expect, it } from 'vitest';
-import { parseYear } from './config';
+import { parseYear } from './command_line';
 
 const run = promisify(execFile);
 

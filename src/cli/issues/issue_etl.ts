@@ -3,10 +3,10 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { batchedByProject, ISSUE_BATCH } from '../batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
-import { loggableRef } from '../logger';
 import { oncePerKey } from '../once_per_key';
 import type { ProjectInfo } from '../projects/project_info';
 import type { Bucketing } from '../publishability/buckets';
+import { loggableRef } from '../publishability/loggable_ref';
 import { ISSUE } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import {

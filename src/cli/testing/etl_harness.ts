@@ -1,22 +1,14 @@
 import { vi } from 'vitest';
 import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
+import { type CallScope, UNSCOPED } from '../census';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import type { ETLConfig } from '../config';
 import { Gathered } from '../gathered';
 import { GroupInfoClient } from '../groups/group_info_client';
-import { Logger } from '../logger';
+import type { Logger } from '../logger';
 import { ProjectInfoClient } from '../projects/project_info_client';
 import { type CollectedSink, toMemory } from '../sink';
-
-class SilentLogger extends Logger {
-  override info(): void {}
-  override success(): void {}
-  override warning(): void {}
-  override error(): void {}
-  override debug(): void {}
-  override safe(): void {}
-  override pastel(): void {}
-}
+import { silentLogger } from './silent_logger';
 
 export const testConfig = (overrides: Partial<ETLConfig> = {}): ETLConfig => ({
   token: 'test-token',
@@ -37,6 +29,8 @@ export interface ETLDependencies {
   gathered: Gathered;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
+  /** A suite drives one processor, so there is no second scope for a charge to be confused with. */
+  scope: CallScope;
   capabilities: RunCapabilities;
   /** The graph asks for a project's links at once wherever the run's token lets it, and here. */
   batchedIssueLinks: boolean;
@@ -44,7 +38,7 @@ export interface ETLDependencies {
 
 const dependenciesOver = (transport: GitLabTransport | undefined, overrides: Partial<ETLConfig>): ETLDependencies => {
   const config = testConfig(overrides);
-  const logger = new SilentLogger();
+  const logger = silentLogger();
   const client = new GitLabApiClient(config.token, config.instanceUrl, logger, transport);
 
   // Refused at the client, not the transport: a refusal the transport makes is one the client sends four more times.
@@ -63,6 +57,7 @@ const dependenciesOver = (transport: GitLabTransport | undefined, overrides: Par
     // The same client the processor is given: a processor reaches the API through these as well.
     projectInfoClient: new ProjectInfoClient(client, logger, config),
     groupInfoClient: new GroupInfoClient(client, logger, config),
+    scope: UNSCOPED,
     capabilities: EVERY_CAPABILITY,
     batchedIssueLinks: true,
   };

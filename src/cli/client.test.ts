@@ -1,25 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Connection, GitLabApiClient, type GitLabTransport } from './client';
-import { errorChain, Logger } from './logger';
+import { errorChain } from './logger';
 import { ApiRequestError, requestFailure } from './request_failure';
 import { collectStrings } from './testing/collect_strings';
 import { withoutRetryBackoff } from './testing/etl_harness';
 import { type CapturedResponse, clientErrorFrom, partialResolutionResponse } from './testing/graphql_responses';
-
-class SilentLogger extends Logger {
-  override info(): void {}
-  override success(): void {}
-  override warning(): void {}
-  override error(): void {}
-  override debug(): void {}
-  override safe(): void {}
-  override pastel(): void {}
-}
+import { silentLogger } from './testing/silent_logger';
 
 const unusedRest = () => Promise.reject(new Error('no REST call expected'));
 
 const clientWith = (gql: GitLabTransport['gql']) =>
-  new GitLabApiClient('test-token', 'https://gitlab.example.com', new SilentLogger(), { gql, rest: unusedRest });
+  new GitLabApiClient('test-token', 'https://gitlab.example.com', silentLogger(), { gql, rest: unusedRest });
 
 const tick = () => new Promise((done) => setImmediate(done));
 
@@ -417,7 +408,7 @@ describe('retry classification', () => {
 
 describe('fetchRestIfReachable', () => {
   const restRejecting = (error: unknown) =>
-    new GitLabApiClient('test-token', 'https://gitlab.example.com', new SilentLogger(), {
+    new GitLabApiClient('test-token', 'https://gitlab.example.com', silentLogger(), {
       gql: () => Promise.reject(new Error('no GraphQL call expected')),
       rest: () => Promise.reject(error),
     });
@@ -457,7 +448,7 @@ describe('fetchRestIfReachable', () => {
   });
 
   it('answers the body on a success, and counts nothing', async () => {
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', new SilentLogger(), {
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', silentLogger(), {
       gql: () => Promise.reject(new Error('no GraphQL call expected')),
       rest: <T>() => Promise.resolve({ visibility: 'public' } as T),
     });
@@ -487,7 +478,7 @@ describe('the client the CLI actually builds', () => {
     const fetchStub = gitlabResponds(response);
     vi.stubGlobal('fetch', fetchStub);
 
-    const client = new GitLabApiClient('glpat-notarealtoken', 'https://gitlab.example.com', new SilentLogger());
+    const client = new GitLabApiClient('glpat-notarealtoken', 'https://gitlab.example.com', silentLogger());
 
     const error = await client
       .fetchGql('query IssuesAsAuthor($username: String!) { issues(authorUsername: $username) { count } }', {
@@ -516,7 +507,7 @@ describe('the client the CLI actually builds', () => {
     );
     vi.stubGlobal('fetch', answering);
 
-    const client = new GitLabApiClient('glpat-notarealtoken', 'https://gitlab.example.com', new SilentLogger());
+    const client = new GitLabApiClient('glpat-notarealtoken', 'https://gitlab.example.com', silentLogger());
     await client.fetchRest('https://gitlab.example.com/api/v4/user');
     await client.fetchRest('https://gitlab.example.com/oauth/token/info', 'bearer');
 
@@ -528,7 +519,7 @@ describe('the client the CLI actually builds', () => {
 
   // The failures above are fabricated; nothing listens on port 1, so this one comes from undici itself.
   it('retries a connection it could not make, which undici reports with no status at all', async () => {
-    const client = new GitLabApiClient('glpat-notarealtoken', 'http://127.0.0.1:1', new SilentLogger());
+    const client = new GitLabApiClient('glpat-notarealtoken', 'http://127.0.0.1:1', silentLogger());
 
     const error = await withoutRetryBackoff(() =>
       client.fetchRest('http://127.0.0.1:1/api/v4/user').catch((caught: unknown) => caught),
@@ -545,7 +536,7 @@ describe('the client the CLI actually builds', () => {
 
   const restChain = async (url: string, respond: ReturnType<typeof restResponds>): Promise<string[]> => {
     vi.stubGlobal('fetch', respond);
-    const client = new GitLabApiClient('glpat-notarealtoken', 'https://gitlab.example.com', new SilentLogger());
+    const client = new GitLabApiClient('glpat-notarealtoken', 'https://gitlab.example.com', silentLogger());
     return errorChain(await client.fetchRest(url).catch((caught: unknown) => caught));
   };
 

@@ -1,6 +1,7 @@
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
-import { type Logger, loggableRef } from '../logger';
+import type { Logger } from '../logger';
+import { loggableRef } from '../publishability/loggable_ref';
 import { singleFlight } from '../single_flight';
 import { type GroupDetails, GroupInfo, groupDetailsSchema, handleGroupGid, toGroupInfoArgs } from './group_info';
 

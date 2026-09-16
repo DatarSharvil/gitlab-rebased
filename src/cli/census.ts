@@ -1,12 +1,23 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
 import type { GitLabTransport, TokenAuth } from './client';
-
-/** Async context, not a variable: requests overlap, so the charge has to follow the call, not the clock. */
-const inFlight = new AsyncLocalStorage<string>();
 
 export const UNATTRIBUTED = '(outside any processor)';
 
-export const processing = <T>(processor: string, work: () => Promise<T>): Promise<T> => inFlight.run(processor, work);
+/**
+ * Whose call a request is, while calls overlap. Async context is the runtime's own — node has
+ * `AsyncLocalStorage`, a browser has nothing like it — so a run is handed one rather than reaching
+ * for either.
+ */
+export interface CallScope {
+  run<T>(processor: string, work: () => Promise<T>): Promise<T>;
+  /** Whoever `run` is inside, however many awaits down. */
+  current(): string | undefined;
+}
+
+/** All a runtime with no async context can honestly say, which is that it does not know. */
+export const UNSCOPED: CallScope = {
+  run: (_processor, work) => work(),
+  current: () => undefined,
+};
 
 export interface ProcessorRequests {
   readonly processor: string;
@@ -16,9 +27,14 @@ export interface ProcessorRequests {
 /** Counts at the transport, below the retry loop, so a re-sent attempt counts twice, as it does at the instance. */
 export class RequestCensus {
   readonly #charged = new Map<string, number>();
+  readonly #scope: CallScope;
+
+  constructor(scope: CallScope) {
+    this.#scope = scope;
+  }
 
   #charge(): void {
-    const processor = inFlight.getStore() ?? UNATTRIBUTED;
+    const processor = this.#scope.current() ?? UNATTRIBUTED;
     this.#charged.set(processor, (this.#charged.get(processor) ?? 0) + 1);
   }
 

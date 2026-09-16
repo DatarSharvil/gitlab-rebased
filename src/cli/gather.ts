@@ -1,9 +1,18 @@
-import { type ProcessorRequests, RequestCensus } from './census';
+import { type CallScope, type ProcessorRequests, RequestCensus } from './census';
 import { GitLabApiClient, type GitLabTransport, type Occupancy } from './client';
 import type { ETLConfig } from './config';
 import { GitLabETL } from './etl';
 import type { Logger } from './logger';
 import type { Sink } from './sink';
+
+/** The whole of what the core does not decide, so it reaches for none of it and runs anywhere. */
+export interface GatherRequest {
+  readonly transport: GitLabTransport;
+  readonly config: Omit<ETLConfig, 'token'>;
+  readonly sink: Sink;
+  readonly logger: Logger;
+  readonly scope: CallScope;
+}
 
 export interface RunCost {
   /** What each processor asked for, the heaviest first. */
@@ -12,17 +21,12 @@ export interface RunCost {
   readonly occupancy: Occupancy;
 }
 
-export const gather = async (
-  transport: GitLabTransport,
-  config: Omit<ETLConfig, 'token'>,
-  sink: Sink,
-  logger: Logger,
-): Promise<RunCost> => {
-  const census = new RequestCensus();
+export const gather = async ({ transport, config, sink, logger, scope }: GatherRequest): Promise<RunCost> => {
+  const census = new RequestCensus(scope);
   // A token is what a transport is built with, and this one arrives built, so the empty one is never used.
   const client = new GitLabApiClient('', config.instanceUrl, logger, census.counting(transport));
 
-  await new GitLabETL(client, logger, { ...config, token: '' }, sink).run();
+  await new GitLabETL(client, logger, { ...config, token: '' }, sink, scope).run();
 
   return { requests: census.byProcessor(), totalRequests: census.total, occupancy: client.occupancy };
 };

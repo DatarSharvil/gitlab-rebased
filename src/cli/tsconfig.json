@@ -1,13 +1,15 @@
 {
   "extends": "../../tsconfig.json",
-  "include": ["./**/*"],
+  // The shared modules are named rather than left to the imports that reach them: a shared module
+  // nothing in the CLI imports was typechecked by no project at all.
+  "include": ["./**/*", "../shared/**/*"],
   "exclude": [],
   "compilerOptions": {
     "module": "ES2022",
     "moduleResolution": "bundler",
     "target": "ES2022",
-    // DOM-free, which also constrains the `src/shared/` modules the glob above does not name but
-    // imports reach. Widening this stops `window` in a shared module from failing here.
+    // DOM-free, which is the whole of what fails a `window` in the gather core or a shared module.
+    // `src/rules/runtime_reach.test.ts` holds this to covering both, and to naming no DOM library.
     "lib": ["ES2022"],
     "types": ["node"],
     "allowJs": false,

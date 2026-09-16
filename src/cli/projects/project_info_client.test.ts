@@ -1,23 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GitLabApiClient, type TokenAuth } from '../client';
-import { Logger } from '../logger';
 import { ApiRequestError } from '../request_failure';
 import { askedFor } from '../testing/asked_for';
 import { testConfig, withoutRetryBackoff } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
+import { silentLogger } from '../testing/silent_logger';
 import { openProjects, WORLD, type WorldProject } from '../testing/world';
 import { ProjectInfoClient } from './project_info_client';
 import { PROJECT_BATCH, projectDetailsGidQuery } from './project_info_fetch';
-
-class SilentLogger extends Logger {
-  override info(): void {}
-  override success(): void {}
-  override warning(): void {}
-  override error(): void {}
-  override debug(): void {}
-  override safe(): void {}
-  override pastel(): void {}
-}
 
 /** `visibility` is on the GraphQL half; the settings that decide what is public are on the half that refuses. */
 const projectIsPublic = {
@@ -34,7 +24,7 @@ const projectIsPublic = {
 // Injected at the transport, so the status sits one cause down, under the message `#fetch` gave up with.
 const clientWhoseRestFails = (status: number) => {
   const config = testConfig();
-  const logger = new SilentLogger();
+  const logger = silentLogger();
   const api = new GitLabApiClient(config.token, config.instanceUrl, logger, {
     gql: <T>(): Promise<T> => Promise.resolve(projectIsPublic as T),
     rest: () => Promise.reject(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status })),
@@ -89,7 +79,7 @@ const someProjects = (count: number) => openProjects(count, 'batched');
 
 const clientOver = (projects: WorldProject[], unreachable: string[] = [], refusesRestFor?: WorldProject) => {
   const config = testConfig({ instanceUrl: WORLD.instanceUrl });
-  const logger = new SilentLogger();
+  const logger = silentLogger();
   const world = gitlabDouble({ unreachable }, { ...WORLD, projects: [...WORLD.projects, ...projects] });
   // `unreachable` withholds from both halves at once; the case worth a test is the one where they disagree.
   // Both spellings, because the batch addresses the route by id and the fallback by path.

@@ -3,43 +3,22 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { asyncLocalScope } from './async_scope';
 import { RequestCensus } from './census';
 import { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
 import { ETLProcessor } from './etl_processor';
 import { Gathered } from './gathered';
 import { GroupInfoClient } from './groups/group_info_client';
-import { errorChain, Logger } from './logger';
+import { errorChain } from './logger';
 import { ProjectInfoClient } from './projects/project_info_client';
 import { ApiRequestError } from './request_failure';
 import { toDirectory, toMemory } from './sink';
 import { overBound, withinBound } from './testing/connections';
 import { withoutRetryBackoff } from './testing/etl_harness';
+import { type SilentLogger, silentLogger } from './testing/silent_logger';
 
-class SilentLogger extends Logger {
-  override info(): void {}
-  override success(): void {}
-  override warning(): void {}
-  override error(): void {}
-  override debug(): void {}
-  override safe(): void {}
-  override pastel(): void {}
-}
-
-class CapturingLogger extends Logger {
-  readonly warnings: string[] = [];
-
-  override info(): void {}
-  override success(): void {}
-  override error(): void {}
-  override debug(): void {}
-  override safe(): void {}
-  override pastel(): void {}
-
-  override warning(message: string): void {
-    this.warnings.push(message);
-  }
-}
+const scope = asyncLocalScope();
 
 const recordsSchema = z.object({ records: z.array(z.object({ id: z.string() })) });
 
@@ -79,7 +58,7 @@ describe('a processor whose fetch fails part-way through', () => {
   let outputPath: string;
 
   const build = (options: { failAfter: number }) => {
-    const logger = new SilentLogger();
+    const logger = silentLogger();
     const config: ETLConfig = {
       token: 'test-token',
       instanceUrl: 'https://gitlab.example.com',
@@ -112,6 +91,7 @@ describe('a processor whose fetch fails part-way through', () => {
         gathered: new Gathered(),
         projectInfoClient: new ProjectInfoClient(client, logger, config),
         groupInfoClient: new GroupInfoClient(client, logger, config),
+        scope,
       },
       RESOLVE_BEFORE_FAILING + 5,
     );
@@ -162,8 +142,8 @@ describe('the processor a request is charged to', () => {
   const REQUESTS = 4;
 
   it('is the one whose run issued it', async () => {
-    const census = new RequestCensus();
-    const logger = new SilentLogger();
+    const census = new RequestCensus(scope);
+    const logger = silentLogger();
     const config: ETLConfig = {
       token: 'test-token',
       instanceUrl: 'https://gitlab.example.com',
@@ -191,6 +171,7 @@ describe('the processor a request is charged to', () => {
         gathered: new Gathered(),
         projectInfoClient: new ProjectInfoClient(client, logger, config),
         groupInfoClient: new GroupInfoClient(client, logger, config),
+        scope,
       },
       REQUESTS,
     ).process();
@@ -220,7 +201,7 @@ describe('a processor whose bounded connection came back over its bound', () => 
   }
 
   const runOver = async (answer: unknown) => {
-    const logger = new CapturingLogger();
+    const logger = silentLogger();
     const config: ETLConfig = {
       token: 'test-token',
       instanceUrl: 'https://gitlab.example.com',
@@ -242,6 +223,7 @@ describe('a processor whose bounded connection came back over its bound', () => 
       gathered: new Gathered(),
       projectInfoClient: new ProjectInfoClient(client, logger, config),
       groupInfoClient: new GroupInfoClient(client, logger, config),
+      scope,
     }).process();
 
     return logger.warnings;
@@ -290,10 +272,10 @@ class LabelProcessor extends ETLProcessor<string[], z.infer<typeof labelsSchema>
 
 describe('a processor handed a value a third party chose', () => {
   let outputPath: string;
-  let logger: CapturingLogger;
+  let logger: SilentLogger;
 
   const build = (texts: string[]) => {
-    logger = new CapturingLogger();
+    logger = silentLogger();
     const config: ETLConfig = {
       token: 'test-token',
       instanceUrl: 'https://gitlab.example.com',
@@ -315,6 +297,7 @@ describe('a processor handed a value a third party chose', () => {
         gathered: new Gathered(),
         projectInfoClient: new ProjectInfoClient(client, logger, config),
         groupInfoClient: new GroupInfoClient(client, logger, config),
+        scope,
       },
       texts,
     );
