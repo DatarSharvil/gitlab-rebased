@@ -129,3 +129,42 @@ describe('bucket', () => {
     ]);
   });
 });
+
+// A run that could not see the subject's private work would leave this bucket empty by accident, and
+// an empty bucket reads as "there is none". Emptying it deliberately is what the capability record labels.
+describe('bucket, for a run gathering public work alone', () => {
+  const publicOnly = { publicOnly: true };
+
+  it('withholds the private bucket a record its verdict redacted would have gone to', async () => {
+    const { publicBucket, privateBucket } = await bucket([aNote()], NOTES, everythingPrivate, publicOnly);
+
+    expect(publicBucket).toEqual([]);
+    expect(privateBucket).toEqual([]);
+  });
+
+  it('withholds one redacted on the record’s own raw facts as well', async () => {
+    const { privateBucket } = await bucket([aNote({ restricted: true })], NOTES, everythingPublic, publicOnly);
+
+    expect(privateBucket).toEqual([]);
+  });
+
+  it('carries the public records, so a page still has the year it can publish', async () => {
+    const { publicBucket, published } = await bucket(someRestricted(), NOTES, onTheRecordsOwnFacts, publicOnly);
+
+    expect(publicBucket.map(({ id }) => id)).toEqual(['1', '3', '4']);
+    expect(published.map((note) => note.id)).toEqual(['1', '3', '4']);
+  });
+
+  // The count is the run's own record of what it withheld; `logger.safe` is what keeps it out of CI.
+  it('still names what it withheld, so the run can report the loss', async () => {
+    const { redactions } = await bucket(someRestricted(), NOTES, onTheRecordsOwnFacts, publicOnly);
+
+    expect(redactions).toEqual([{ subject: 'Note 2', reason: 'private in this test' }]);
+  });
+
+  it('leaves a run that was not told to gather public work alone untouched', async () => {
+    const { privateBucket } = await bucket([aNote()], NOTES, everythingPrivate, { publicOnly: false });
+
+    expect(privateBucket).toEqual([{ id: '1' }]);
+  });
+});

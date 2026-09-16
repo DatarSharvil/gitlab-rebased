@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_ONLY_OPTION } from './config';
 import { Logger } from './logger';
-import { assertTokenOwner, tokenIsGranular, verifyToken } from './token';
+import { assertTokenOwner, tokenIsGranular, tokenOwnsSubject, verifyToken } from './token';
+
+const reportOn = (username: string, publicOnly = false) => ({
+  instanceUrl: 'https://gitlab.com',
+  username,
+  publicOnly,
+});
 
 describe('assertTokenOwner', () => {
   it('accepts a token belonging to the user being reported on', () => {
@@ -24,6 +31,23 @@ describe('assertTokenOwner', () => {
   it('rejects a username that merely contains the target', () => {
     expect(() => assertTokenOwner('alice2', 'alice')).toThrow();
     expect(() => assertTokenOwner('alice', 'alice2')).toThrow();
+  });
+
+  // Whoever the token belongs to, there is a run to be had; the message has to say so, and has to
+  // spell the flag the way commander built it, or it names an option the CLI rejects.
+  it('offers the flag that reports on the target anyway', () => {
+    expect(() => assertTokenOwner('alice-personal', 'alice')).toThrow(`--${PUBLIC_ONLY_OPTION}`);
+  });
+});
+
+describe('tokenOwnsSubject', () => {
+  it.each([
+    ['alice', 'alice', true],
+    ['Alice', 'alice', true],
+    ['alice2', 'alice', false],
+    ['alice', 'bob', false],
+  ])('reads %s against %s as %s', (owner, subject, owns) => {
+    expect(tokenOwnsSubject(owner, subject)).toBe(owns);
   });
 });
 
@@ -82,12 +106,27 @@ describe('verifyToken', () => {
 
   it('accepts a token belonging to the reported user', async () => {
     const { client } = stubClient();
-    await expect(verifyToken(client, 'https://gitlab.com', 'alice', logger)).resolves.toBe('alice');
+    await expect(verifyToken(client, reportOn('alice'), logger)).resolves.toBe('alice');
   });
 
   it('rejects a token from a different account', async () => {
     const { client } = stubClient();
-    await expect(verifyToken(client, 'https://gitlab.com', 'bob', logger)).rejects.toThrow(/report is for bob/);
+    await expect(verifyToken(client, reportOn('bob'), logger)).rejects.toThrow(/report is for bob/);
+  });
+
+  // The whole of what `--public-only` lifts: the run proceeds, and the capability record carries the cost.
+  it('starts a run for a subject the token does not belong to, when the run is public-only', async () => {
+    const { client } = stubClient();
+    await expect(verifyToken(client, reportOn('bob', true), logger)).resolves.toBe('alice');
+  });
+
+  it('still refuses a token it cannot name an owner for, public-only or not', async () => {
+    const client = {
+      async fetchRest<T>(): Promise<T> {
+        return {} as T;
+      },
+    };
+    await expect(verifyToken(client, reportOn('bob', true), logger)).rejects.toThrow(/could not determine/);
   });
 
   // A fine-grained token is the one the documented setup tells the user to create.
@@ -97,7 +136,7 @@ describe('verifyToken', () => {
         throw new Error('a fine-grained token is refused here');
       },
     });
-    await expect(verifyToken(client, 'https://gitlab.com', 'alice', logger)).resolves.toBe('alice');
+    await expect(verifyToken(client, reportOn('alice'), logger)).resolves.toBe('alice');
     expect(calls).toEqual(['https://gitlab.com/api/v4/user']);
   });
 
@@ -107,7 +146,7 @@ describe('verifyToken', () => {
         throw new Error('401 Unauthorized');
       },
     };
-    const attempt = verifyToken(client, 'https://gitlab.com', 'alice', logger);
+    const attempt = verifyToken(client, reportOn('alice'), logger);
     await expect(attempt).rejects.toThrow(/expired, revoked, or issued by a different instance/);
     await expect(attempt).rejects.not.toThrow(/read_api/);
   });
@@ -118,6 +157,6 @@ describe('verifyToken', () => {
         return {} as T;
       },
     };
-    await expect(verifyToken(client, 'https://gitlab.com', 'alice', logger)).rejects.toThrow(/could not determine/);
+    await expect(verifyToken(client, reportOn('alice'), logger)).rejects.toThrow(/could not determine/);
   });
 });

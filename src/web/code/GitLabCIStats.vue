@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import type { RunCapabilities } from '~/shared/capabilities';
+import CapabilityNotice from '../components/CapabilityNotice.vue';
 import CountUp from '../components/countup/countup.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { percentageOf } from '../figures/percentage';
@@ -16,6 +18,7 @@ const props = defineProps<{
   reviewedMRs: CIMergeRequests;
   currentUser: string;
   instanceUrl: string;
+  capabilities: RunCapabilities;
 }>();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
@@ -100,7 +103,8 @@ const statusLabel = (status: string): string => {
           </button>
         </div>
 
-        <div v-if="hasPrivateMRs" class="flex items-center">
+        <CapabilityNotice v-if="!capabilities.privateWork" capability="privateWork" layout="inline" />
+        <div v-else-if="hasPrivateMRs" class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
             <div

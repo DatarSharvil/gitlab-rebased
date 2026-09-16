@@ -30,7 +30,10 @@ const frontmatter = (source: string): string => /^---\r?\n([\s\S]*?)\r?\n---/.ex
 
 const familiesTaken = (source: string): string[] => [...frontmatter(source).matchAll(FAMILY)].map(([family]) => family);
 
-const pages = () => sourcesOf('pages').filter(({ name }) => name.endsWith('.astro'));
+// Every Astro file that reads the published data, not the pages alone: a layout reading a family
+// hands it to the islands of all six at once.
+const pages = () =>
+  sourcesOf('browser').filter(({ name, source }) => name.endsWith('.astro') && source.includes('readPublishedData'));
 
 const tally = (): Record<string, number> =>
   Object.fromEntries(
@@ -44,8 +47,13 @@ describe('the pages', () => {
     expect(tally()).toEqual({});
   });
 
-  it('are the six this rule read', () => {
-    expect(pages().map(({ name }) => name)).toEqual(['code', 'impact', 'index', 'overview', 'social', 'stats'].map((page) => `src/web/pages/${page}.astro`)); // prettier-ignore
+  // The six, the layout over all of them, and the profile every one of them renders in its navbar.
+  it('are the eight this rule read', () => {
+    expect(pages().map(({ name }) => name)).toEqual([
+      'src/web/components/NavbarUserProfile.astro',
+      'src/web/layouts/Layout.astro',
+      ...['code', 'impact', 'index', 'overview', 'social', 'stats'].map((page) => `src/web/pages/${page}.astro`),
+    ]);
   });
 
   // The rule above expects an empty tally, so a detector that matches nothing is green forever.

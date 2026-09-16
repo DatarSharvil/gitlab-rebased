@@ -84,6 +84,7 @@ describe('a processor whose fetch fails part-way through', () => {
       username: 'test-user',
       year: 2026,
       outputPath,
+      publicOnly: false,
     };
 
     let calls = 0;
@@ -169,6 +170,7 @@ describe('the processor a request is charged to', () => {
       username: 'test-user',
       year: 2026,
       outputPath: 'unused, because nothing is saved',
+      publicOnly: false,
     };
     const client = new GitLabApiClient(
       'test-token',
@@ -224,6 +226,7 @@ describe('a processor whose bounded connection came back over its bound', () => 
       username: 'test-user',
       year: 2026,
       outputPath: 'unused, because nothing is saved',
+      publicOnly: false,
     };
     const client = new GitLabApiClient('test-token', config.instanceUrl, logger, {
       gql: <T>(): Promise<T> => Promise.resolve(answer as T),
@@ -295,6 +298,7 @@ describe('a processor handed a value a third party chose', () => {
       username: 'test-user',
       year: 2026,
       outputPath,
+      publicOnly: false,
     };
     const client = new GitLabApiClient('test-token', config.instanceUrl, logger, {
       gql: () => Promise.reject(new Error('no GraphQL call expected')),

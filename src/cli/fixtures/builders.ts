@@ -63,6 +63,10 @@ const VOLUMES = {
 
 const PRIVATE_SHARE = 0.3;
 
+// Still one draw when the share is nil, so a world without private work leaves every other value alone.
+const isRedacted = (world: FixtureWorld): boolean =>
+  faker.datatype.boolean({ probability: world.capabilities.privateWork ? PRIVATE_SHARE : 0 });
+
 const times = <T>(count: number, build: (index: number) => T): T[] =>
   Array.from({ length: count }, (_, index) => build(index));
 
@@ -180,7 +184,7 @@ const buildMergeRequests = (world: FixtureWorld, ids: Ids, mrType: MrType, count
     const milestone = pickMilestone();
     const shared = { mrId: mr.id, projectId: project.gid, createdAt: mr.createdAt, mergedAt: mr.mergedAt };
 
-    if (faker.datatype.boolean({ probability: PRIVATE_SHARE })) {
+    if (isRedacted(world)) {
       privateMergeRequests.push({
         ...shared,
         ...statistics.aggregate,
@@ -248,7 +252,7 @@ const buildEpics = (world: FixtureWorld, ids: Ids, count: number): Epics => {
       commentCount,
     };
 
-    if (faker.datatype.boolean({ probability: PRIVATE_SHARE })) {
+    if (isRedacted(world)) {
       privateEpics.push({ ...shared, private: true });
       continue;
     }
@@ -302,7 +306,7 @@ const buildIssues = (world: FixtureWorld, ids: Ids, epics: Epics, count: number)
       commentCount,
     };
 
-    if (faker.datatype.boolean({ probability: PRIVATE_SHARE })) {
+    if (isRedacted(world)) {
       privateIssues.push({
         ...shared,
         private: true,

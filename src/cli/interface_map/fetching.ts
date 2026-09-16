@@ -95,6 +95,11 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           fields: ['diffStats'],
         },
         { fetched: 'Those same two probes, and that same token class', cost: 'free', fields: ['assignedEpics'] },
+        {
+          fetched: 'Nothing: the run was told which work to gather before it asked the instance anything',
+          cost: 'free',
+          fields: ['privateWork'],
+        },
       ],
     },
   },

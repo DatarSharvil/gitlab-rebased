@@ -29,10 +29,16 @@ export interface Bucketing<Raw, Open, Redacted> {
 
 const RAW_FACTS = 'raw visibility facts';
 
+export interface BucketOptions {
+  /** Withholds the private bucket rather than redacting into it: an empty one reads as "there is none". */
+  publicOnly?: boolean;
+}
+
 export const bucket = async <Raw, Open, Redacted>(
   records: Raw[],
   bucketing: Bucketing<Raw, Open, Redacted>,
   classify: Classifier,
+  { publicOnly = false }: BucketOptions = {},
 ): Promise<Bucketed<Open, Redacted>> => {
   const publicBucket: Open[] = [];
   const privateBucket: Redacted[] = [];
@@ -46,6 +52,9 @@ export const bucket = async <Raw, Open, Redacted>(
 
     if (open === null) {
       redactions.push({ subject: bucketing.subject(record), reason: isPrivate ? reason : RAW_FACTS });
+      if (publicOnly) {
+        continue;
+      }
       const redacted = bucketing.redact(record);
       privateBucket.push(redacted);
       published.push(redacted);

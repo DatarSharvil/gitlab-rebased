@@ -23,6 +23,7 @@ export const testConfig = (overrides: Partial<ETLConfig> = {}): ETLConfig => ({
   username: 'test-user',
   year: 2026,
   outputPath: PUBLISHED_DATA_DIR,
+  publicOnly: false,
   ...overrides,
 });
 

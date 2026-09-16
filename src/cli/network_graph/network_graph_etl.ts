@@ -141,7 +141,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   }
 
   protected async transform(records: GraphRecords): Promise<z.infer<typeof gitLabNetworkSchema>> {
-    const { graph, redactions } = await bucketGraph(records, (kind, facts) => this.verdict(kind, facts));
+    const { graph, redactions } = await bucketGraph(records, (kind, facts) => this.verdict(kind, facts), {
+      publicOnly: this.config.publicOnly,
+    });
     this.report(redactions);
 
     return graph;

@@ -3,7 +3,7 @@ import { Command } from 'commander';
 import figlet from 'figlet';
 import { pastel } from 'gradient-string';
 import { GitLabApiClient } from './client';
-import { type ETLConfig, parseYear, saveToDotEnv } from './config';
+import { type ETLConfig, PUBLIC_ONLY_OPTION, parseYear, saveToDotEnv } from './config';
 import { GitLabETL } from './etl';
 import { errorChain, logger } from './logger';
 import { PUBLISHED_DATA_DIR } from './published_data';
@@ -26,6 +26,7 @@ const programOptions = {
   INSTANCE: 'instanceUrl',
   YEAR: 'year',
   TOKEN: 'token',
+  PUBLIC_ONLY: PUBLIC_ONLY_OPTION,
 } as const satisfies Record<string, keyof Omit<ETLConfig, 'outputPath'>>;
 
 /** `outputPath` has no flag: the site reads one directory, so a run told to write elsewhere fails the build. */
@@ -43,7 +44,12 @@ program
     (value) => parseYear(value, 'GITLAB_YEAR'),
     new Date().getFullYear(),
   )
-  .option(`-t, --${programOptions.TOKEN} <token>`, 'GitLab API token', process.env.GITLAB_TOKEN);
+  .option(`-t, --${programOptions.TOKEN} <token>`, 'GitLab API token', process.env.GITLAB_TOKEN)
+  .option(
+    `--${programOptions.PUBLIC_ONLY}`,
+    "Report on the username's public work alone, with a token that need not belong to it",
+    false,
+  );
 
 program.parse();
 
@@ -67,7 +73,7 @@ logger.info(`Using token starting with ${chalk.green(options.token.slice(0, 5))}
 const client = new GitLabApiClient(options.token, options.instanceUrl, logger);
 
 try {
-  await verifyToken(client, options.instanceUrl, options.username, logger);
+  await verifyToken(client, options, logger);
 } catch (error) {
   logger.error(error instanceof Error ? error.message : String(error));
   process.exit(1);

@@ -80,8 +80,11 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     records: Raw[],
     bucketing: Bucketing<Raw, Open, Redacted>,
   ): Promise<Buckets<Open, Redacted>> {
-    const { publicBucket, privateBucket, redactions } = await bucket(records, bucketing, (kind, facts) =>
-      this.verdict(kind, facts),
+    const { publicBucket, privateBucket, redactions } = await bucket(
+      records,
+      bucketing,
+      (kind, facts) => this.verdict(kind, facts),
+      { publicOnly: this.config.publicOnly },
     );
     this.report(redactions);
 
