@@ -42,7 +42,7 @@ export const publicIssueSchema = z
     ...issueAggregateStatisticsSchema.shape,
     ...issueItemisedStatisticsSchema.shape,
     milestone: z.string().nullable(),
-    // Not rendered: `network_graph_etl` and `user_details_etl` read them off disk, two to decide a node's privacy.
+    // Not rendered: `network_graph_etl` and `user_details_etl` take them off the run, two to decide a node's privacy.
     confidential: z.literal(false),
     iid: z.string(),
     projectGroupFullPath: z.string().optional().nullable(),

@@ -445,7 +445,7 @@ describe('when an issue is in a project the token cannot read', () => {
       warnings.push(message);
     });
 
-    const published = await new IssueETLProcessor(dependencies).process(undefined);
+    const published = await new IssueETLProcessor(dependencies).process();
     return { published, warnings, documents };
   };
 
@@ -502,7 +502,7 @@ describe('the comments of the issues a run reached', () => {
           rest: transport.rest,
         },
       ),
-    ).process(undefined);
+    ).process();
 
     return {
       asked,
@@ -572,7 +572,7 @@ describe('an issue reached as both author and assignee', () => {
 
     const published = await new IssueETLProcessor(
       permissiveDependencies({ instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year }, transport),
-    ).process(undefined);
+    ).process();
 
     return { published, documents };
   };
@@ -602,7 +602,7 @@ describe('the project an issue is in', () => {
       year: WORLD.year,
     });
 
-    const published = await new IssueETLProcessor(dependencies).process(undefined);
+    const published = await new IssueETLProcessor(dependencies).process();
 
     return { published, documents, urls };
   };

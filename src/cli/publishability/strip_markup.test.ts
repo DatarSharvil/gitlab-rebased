@@ -24,7 +24,7 @@ describe('stripMarkupOpeners', () => {
     expect(count).toBe(1);
   });
 
-  it('is idempotent, because the network graph reads its own output back off disk', () => {
+  it('is idempotent, because the network graph publishes strings another processor already stripped', () => {
     const once = stripMarkupOpeners({ title: injection }).value;
     const twice = stripMarkupOpeners(once);
 

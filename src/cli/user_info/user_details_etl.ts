@@ -1,9 +1,6 @@
-import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
-import type { epicsSchema } from '../epics/epics_etl';
 import { ETLProcessor } from '../etl_processor';
-import type { issuesSchema } from '../issues/issue_etl';
 import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
 import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { PROJECT } from '../publishability/privacy';
@@ -53,21 +50,12 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     return userDetailsOutputSchema;
   }
 
-  async #collectUniqueUsernames(): Promise<Set<string>> {
-    // The reader is seeded: every star list is taken against theirs, and the files below may not name them.
+  #collectUniqueUsernames(): Set<string> {
+    // The reader is seeded: every star list is taken against theirs, and the records below may not name them.
     const uniqueUsernames = new Set<string>([this.config.username]);
 
-    const [reviewedMRs, authoredMRs, issues, epics] = await Promise.all([
-      readFile(`${this.config.outputPath}/${REVIEWED_MRS.file}.json`, 'utf-8'),
-      readFile(`${this.config.outputPath}/${AUTHORED_MRS.file}.json`, 'utf-8'),
-      readFile(`${this.config.outputPath}/issues.json`, 'utf-8'),
-      readFile(`${this.config.outputPath}/epics.json`, 'utf-8'),
-    ]);
-
-    const reviewedMRsData = JSON.parse(reviewedMRs) as z.infer<typeof mergeRequestsSchema>;
-    const authoredMRsData = JSON.parse(authoredMRs) as z.infer<typeof mergeRequestsSchema>;
-    const issuesData = JSON.parse(issues) as z.infer<typeof issuesSchema>;
-    const epicsData = JSON.parse(epics) as z.infer<typeof epicsSchema>;
+    const issuesData = this.gathered.take('issues');
+    const epicsData = this.gathered.take('epics');
 
     const processMRs = (mrs: z.infer<typeof mergeRequestsSchema>) => {
       for (const mr of mrs.publicMergeRequests) {
@@ -84,8 +72,8 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
       }
     };
 
-    processMRs(reviewedMRsData);
-    processMRs(authoredMRsData);
+    processMRs(this.gathered.take(REVIEWED_MRS.file));
+    processMRs(this.gathered.take(AUTHORED_MRS.file));
 
     for (const issue of issuesData.publicIssues) {
       if (issue.authorUsername) {
@@ -113,7 +101,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
   }
 
   protected async extract(): Promise<UserDetailsData> {
-    const uniqueUsernames = await this.#collectUniqueUsernames();
+    const uniqueUsernames = this.#collectUniqueUsernames();
     this.logger.info(`Found ${uniqueUsernames.size} unique usernames`);
 
     const usernamesArray = Array.from(uniqueUsernames).sort();

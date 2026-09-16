@@ -61,8 +61,8 @@ const published = (): Set<string> =>
   );
 
 /**
- * Fields the gather pays for, publishes, and nothing reads: no page, and no later processor reading
- * the file back off disk. Each is a field to delete or a figure to write, and both are somebody's
+ * Fields the gather pays for, publishes, and nothing reads: no page, and no later processor taking
+ * the record set back off the run. Each is a field to delete or a figure to write, and both are somebody's
  * decision rather than this rule's. Counted rather than judged, as the rules beside this one count:
  * a third fails here and is ruled on in review.
  *
@@ -142,7 +142,7 @@ describe('what the map is built from', () => {
   // a field exists for a later processor rather than for a page, and retires it from the rule about
   // fields nothing reads. Both halves are held to something — the processor has to name the field,
   // and no page may be reading it, so a field that gains a projection leaves a claim that fails.
-  it('claims a field is read back off disk only by a processor that names it, and only where no island is handed it', async () => {
+  it('claims a field is taken back off the run only by a processor that names it, and only where no island is handed it', async () => {
     const claims = publishedRecords().flatMap(({ file, collection }) =>
       Object.entries(fetchingOf(file, collection)?.readBack ?? {}).map(([field, by]) => ({
         key: `${file}.${collection}.${field}`,
@@ -155,11 +155,11 @@ describe('what the map is built from', () => {
     expect(claims.length).toBeGreaterThan(10);
     expect(
       [...new Set(claims.filter(({ by, field }) => !new RegExp(`\\b${field}\\b`).test(processor(by) ?? '')).map(({ key, by }) => `${key} ← ${by}`))], // prettier-ignore
-      'A field is declared read back off disk by a processor whose source never names it.',
+      'A field is declared taken back off the run by a processor whose source never names it.',
     ).toEqual([]);
     expect(
       [...new Set(claims.filter(({ key }) => shown.has(key)).map(({ key }) => key))],
-      'A field is declared read back off disk, and an island is handed it as well.',
+      'A field is declared taken back off the run, and an island is handed it as well.',
     ).toEqual([]);
   });
 

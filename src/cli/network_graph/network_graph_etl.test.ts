@@ -14,6 +14,7 @@ import {
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import { GitLabETL } from '../etl';
 import { Logger } from '../logger';
+import { toDirectory } from '../sink';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { PAGE_SIZE } from '../testing/connections';
@@ -120,7 +121,7 @@ const aPublicMRNode = (webUrl: string) => ({
 
 // The three node types share one URL schema, so all three reach `load()` through this one call.
 const publish = (webUrl: string) =>
-  new TestableNetworkGraphETLProcessor({ ...permissiveDependencies(), saveToDisk: false }).runValidate({
+  new TestableNetworkGraphETLProcessor(permissiveDependencies()).runValidate({
     epics: [aPublicEpicNode(webUrl)],
     issues: [aPublicIssueNode(webUrl)],
     mergeRequests: [aPublicMRNode(webUrl)],
@@ -183,7 +184,7 @@ const overOnePage = (world: World): World => {
   return { ...underOneEpic(world), issues: [...underOneEpic(world).issues, ...filler] };
 };
 
-/** The two lists are opposite ends of one relation, and only one is how the graph reads a merge request off disk. */
+/** The two lists are opposite ends of one relation, and only one is how the graph takes a merge request off the run. */
 const reachedThroughAnIssue = (world: World): World => ({
   ...world,
   mergeRequests: world.mergeRequests.map((mergeRequest) =>
@@ -299,14 +300,18 @@ const runOver = async (
 
   const { transport, documents, urls } = askedFor(wrap(gitlabDouble(options, world)));
   const config = testConfig({
-    outputPath,
     instanceUrl: world.instanceUrl,
     username: world.username,
     year: world.year,
   });
   const logger = new Logger();
 
-  await new GitLabETL(new GitLabApiClient(config.token, config.instanceUrl, logger, transport), logger, config).run();
+  await new GitLabETL(
+    new GitLabApiClient(config.token, config.instanceUrl, logger, transport),
+    logger,
+    config,
+    toDirectory(outputPath),
+  ).run();
 
   const graph = JSON.parse(await readFile(join(outputPath, 'network_graph.json'), 'utf8')) as z.infer<
     typeof gitLabNetworkSchema

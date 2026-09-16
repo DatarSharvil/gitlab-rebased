@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -6,14 +6,14 @@ import { GitLabApiClient, type GitLabTransport } from './client';
 import { describeRun, gather, type RunCost } from './gather';
 import { Logger } from './logger';
 import { PUBLISHED_FILES } from './published_data';
+import { toDirectory, toMemory } from './sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
 import { WORLD } from './testing/world';
 
-const configFor = (outputPath: string, publicOnly = false) => ({
+const configFor = (publicOnly = false) => ({
   instanceUrl: WORLD.instanceUrl,
   username: WORLD.username,
   year: WORLD.year,
-  outputPath,
   publicOnly,
 });
 
@@ -50,7 +50,7 @@ describe('a gather', () => {
       },
     };
 
-    const cost = await gather(watched, configFor(outputPath), new Logger());
+    const cost = await gather(watched, configFor(), toDirectory(outputPath), new Logger());
 
     expect(asked).toBe(cost.totalRequests);
     expect((await readdir(outputPath)).sort()).toEqual(PUBLISHED_FILES.map((file) => `${file}.json`).sort());
@@ -88,10 +88,9 @@ const RECORD_FAMILIES = [
   'assigned_merge_requests',
 ] as const;
 
+// Gathered into memory rather than onto disk: these are questions about what a run collects, and
+// the second destination answering them the same way is what says the choice reaches only the write.
 describe('a gather told to collect public work alone', () => {
-  // Every directory a run made, because a test comparing two runs holds two of them open at once.
-  const written: string[] = [];
-
   beforeAll(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -101,19 +100,11 @@ describe('a gather told to collect public work alone', () => {
     vi.restoreAllMocks();
   });
 
-  afterEach(async () => {
-    await Promise.all(written.splice(0).map((path) => rm(path, { recursive: true, force: true })));
-  });
-
   const run = async (publicOnly: boolean) => {
-    const outputPath = await mkdtemp(join(tmpdir(), 'rebased-gather-'));
-    written.push(outputPath);
-    await gather(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), configFor(outputPath, publicOnly), new Logger());
+    const sink = toMemory();
+    await gather(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), configFor(publicOnly), sink, new Logger());
 
-    const files = await Promise.all(
-      PUBLISHED_FILES.map(async (file) => [file, JSON.parse(await readFile(join(outputPath, `${file}.json`), 'utf8'))]),
-    );
-    return Object.fromEntries(files) as Record<string, unknown>;
+    return sink.report();
   };
 
   // Vacuous unless the same world redacts something, which is what the second expectation holds.

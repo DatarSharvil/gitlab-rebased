@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { gather, type RunCost } from '../gather';
 import { Logger } from '../logger';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
+import { toDirectory } from '../sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
 import { CALIBRATED_WORLD } from '../testing/world';
 
@@ -30,7 +31,6 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
     instanceUrl: CALIBRATED_WORLD.instanceUrl,
     username: CALIBRATED_WORLD.username,
     year: CALIBRATED_WORLD.year,
-    outputPath,
     // The golden master is the fuller run: a public-only one writes a strict subset of it.
     publicOnly: false,
   };
@@ -38,10 +38,15 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
   try {
     // Calibrated volumes: over a world of two projects, a census reports a fifth of a real run as two requests.
     // Refusing everything foreign fills both buckets: a world where all is readable publishes no redaction.
-    const cost = await gather(gitlabDouble(NOTHING_FOREIGN_IS_READABLE, CALIBRATED_WORLD), config, logger);
+    const cost = await gather(
+      gitlabDouble(NOTHING_FOREIGN_IS_READABLE, CALIBRATED_WORLD),
+      config,
+      toDirectory(outputPath),
+      logger,
+    );
 
-    // Read back off the disk rather than kept from the processors, so a file the run failed to
-    // write is one file short here rather than one nobody looked for.
+    // Read back off the disk rather than taken from the sink, so a file the run failed to write is
+    // one file short here rather than one nobody looked for, and so the golden master is of bytes.
     const written = (await readdir(outputPath)).sort();
     const published = new Map(
       await Promise.all(

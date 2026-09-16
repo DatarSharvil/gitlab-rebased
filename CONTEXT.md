@@ -76,6 +76,18 @@ cause, and `CAPABILITY_LABELS` name the capability without naming why it is
 missing. Absence of a capability is not absence of data: the flag stays boolean and
 the statistic is withheld rather than counted to zero.
 
+## Where the output goes
+
+**Sink** — where a gather's output goes, chosen by whoever starts the run rather than fixed by the
+gather. `toDirectory` in `src/cli/sink.ts` is the command line's, and permanently, because the fork
+path may never come to depend on a server or a session. A sink is handed a record set only after its
+schema has passed, so a destination added later never moves that gate.
+
+**Gathered** — what the run has produced so far, in `src/cli/gathered.ts`. A processor needing an
+earlier one's output takes it off there and never off a sink, because a processor reading its inputs
+back out of a destination works only for the callers that chose that destination.
+`src/rules/processor_filesystem.test.ts` holds it: a processor names the filesystem nowhere.
+
 ## Page vocabulary
 
 The words above decide what the CLI may write. These four decide how much of it

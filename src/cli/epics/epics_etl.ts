@@ -2,7 +2,6 @@ import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
-import { groupsSchema } from '../groups/group_etl';
 import { oncePerKey } from '../once_per_key';
 import type { Bucketing } from '../publishability/buckets';
 import { EPIC } from '../publishability/privacy';
@@ -45,7 +44,7 @@ export const publicEpicSchema = z
     state: z.string(),
     ...epicAggregateStatisticsSchema.shape,
     ...epicItemisedStatisticsSchema.shape,
-    // Not rendered: `network_graph_etl` and `user_details_etl` read them off disk, one to decide a node's privacy.
+    // Not rendered: `network_graph_etl` and `user_details_etl` take them off the run, one to decide a node's privacy.
     confidential: z.literal(false),
     ancestors: z.array(
       z
@@ -170,8 +169,8 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
   /** Keyed by group and iid: the work item connection calls a shared epic by its work item id, so ids disagree. */
   #epicDetails = oncePerKey<Epic | undefined>();
 
-  protected async extract(incomingData: unknown): Promise<EpicWithType[]> {
-    const groups = groupsSchema.parse(incomingData);
+  protected async extract(): Promise<EpicWithType[]> {
+    const groups = this.gathered.take('groups');
 
     const fetchEpics = async (groupPath: string, epicType: 'Authored' | 'Assigned') => {
       const epics =

@@ -46,7 +46,7 @@ export const publicMergeRequestSchema = z
     ...mergeRequestAggregateStatisticsSchema.shape,
     ...mergeRequestItemisedStatisticsSchema.shape,
     milestone: z.string().optional().nullable(),
-    // Not rendered: `network_graph_etl` reads these three back off disk, the last to decide whether
+    // Not rendered: `network_graph_etl` takes these three back off the run, the last to decide whether
     // a graph node is private.
     iid: z.string(),
     mrType: z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned')]),

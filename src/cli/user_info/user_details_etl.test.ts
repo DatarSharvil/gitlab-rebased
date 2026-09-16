@@ -1,7 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, PAGE_SIZE } from '../testing/connections';
@@ -181,12 +178,6 @@ describe('a collaborator’s starred projects', () => {
     expect(await starredProjectsOf([aStarredProject(overrides)])).toEqual([]);
   });
 
-  const cleaning: string[] = [];
-
-  afterEach(async () => {
-    await Promise.all(cleaning.splice(0).map((path) => rm(path, { recursive: true, force: true })));
-  });
-
   interface Stars {
     readonly starred: number;
     readonly shared: number;
@@ -204,29 +195,22 @@ describe('a collaborator’s starred projects', () => {
     routes: urls.filter((url) => url.includes('/api/v4/projects/')).length,
   });
 
-  /** `extract` seeds its usernames off what the run has already written, so there is no way in but the disk. */
-  const processorOver = async (stars: Stars) => {
-    const outputPath = await mkdtemp(join(tmpdir(), 'rebased-stars-'));
-    cleaning.push(outputPath);
-
-    const mergeRequests = {
-      publicMergeRequests: [
-        { authorUsername: 'ada-okoro', reviewerUsernames: [], commitCounts: [], commentCounts: [] },
-      ],
-    };
-    await Promise.all([
-      writeFile(join(outputPath, 'reviewed_merge_requests.json'), JSON.stringify(mergeRequests)),
-      writeFile(join(outputPath, 'authored_merge_requests.json'), JSON.stringify({ publicMergeRequests: [] })),
-      writeFile(join(outputPath, 'issues.json'), JSON.stringify({ publicIssues: [] })),
-      writeFile(join(outputPath, 'epics.json'), JSON.stringify({ publicEpics: [] })),
-    ]);
-
+  /** `extract` seeds its usernames off what the run has gathered, so there is no way in but that. */
+  const processorOver = (stars: Stars) => {
     const requests = askedFor(gitlabDouble({}, starring(stars)));
     const dependencies = liveDependencies(requests.transport, {
-      outputPath,
       instanceUrl: WORLD.instanceUrl,
       username: WORLD.username,
     });
+
+    dependencies.gathered.add('reviewed_merge_requests', {
+      publicMergeRequests: [
+        { authorUsername: 'ada-okoro', reviewerUsernames: [], commitCounts: [], commentCounts: [] },
+      ],
+    });
+    dependencies.gathered.add('authored_merge_requests', { publicMergeRequests: [] });
+    dependencies.gathered.add('issues', { publicIssues: [] });
+    dependencies.gathered.add('epics', { publicEpics: [] });
 
     return {
       processor: new TestableUserDetailsETLProcessor(dependencies),
@@ -237,7 +221,7 @@ describe('a collaborator’s starred projects', () => {
 
   /** The published files say who the reader worked with, not who they are, and every list is taken against theirs. */
   it('asks for the reader’s own profile, which no record it reads need name', async () => {
-    const { processor } = await processorOver({ starred: 1, shared: 1 });
+    const { processor } = processorOver({ starred: 1, shared: 1 });
 
     const { usernames } = await processor.runExtract();
 
@@ -249,7 +233,7 @@ describe('a collaborator’s starred projects', () => {
     const STARS = PAGE_SIZE + 50;
 
     const extractOver = async (count: number) => {
-      const { processor, asked } = await processorOver({ starred: count, shared: 0 });
+      const { processor, asked } = processorOver({ starred: count, shared: 0 });
       return { collaborators: (await processor.runExtract()).collaborators, asked };
     };
 
@@ -279,7 +263,7 @@ describe('a collaborator’s starred projects', () => {
     const STARS = 25;
 
     it('asks for the projects by the batch rather than one at a time', async () => {
-      const { processor, requests } = await processorOver({ starred: STARS, shared: STARS });
+      const { processor, requests } = processorOver({ starred: STARS, shared: STARS });
 
       await processor.runExtractAndTransform();
 
@@ -287,7 +271,7 @@ describe('a collaborator’s starred projects', () => {
     });
 
     it('publishes the same stars as it would have one at a time', async () => {
-      const { processor } = await processorOver({ starred: STARS, shared: STARS });
+      const { processor } = processorOver({ starred: STARS, shared: STARS });
 
       const { users } = await processor.runExtractAndTransform();
 
@@ -339,7 +323,7 @@ describe('a collaborator’s starred projects', () => {
     });
 
     it('costs no lookup, where the five they both starred cost five', async () => {
-      const { processor, requests } = await processorOver({ starred: 25, shared: 5 });
+      const { processor, requests } = processorOver({ starred: 25, shared: 5 });
 
       await processor.runExtractAndTransform();
 
@@ -347,7 +331,7 @@ describe('a collaborator’s starred projects', () => {
     });
 
     it('costs nothing at all for a reader who has starred nothing', async () => {
-      const { processor, requests } = await processorOver({ starred: 25, shared: 0 });
+      const { processor, requests } = processorOver({ starred: 25, shared: 0 });
 
       await processor.runExtractAndTransform();
 
