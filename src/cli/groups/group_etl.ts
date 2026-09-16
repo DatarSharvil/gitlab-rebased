@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ETLProcessor } from '../etl_processor';
-import { loggableRef } from '../logger';
+import { loggableRef } from '../publishability/loggable_ref';
 import { type GroupMembership, type GroupNode, type UserGroupsResponse, userGroupsQuery } from './group_fetch';
 import { isGroupGid } from './group_info';
 

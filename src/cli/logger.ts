@@ -1,8 +1,28 @@
 import chalk from 'chalk';
 import { pastel } from 'gradient-string';
 
-export class Logger {
+/**
+ * What a run narrates itself to. An interface rather than the writer below it, so `prefixed` is a
+ * member no implementer inherits, and none can answer it with a logger louder than the run's own.
+ * `pastel` is not here: the banner is a terminal's, and only the command line prints one.
+ */
+export interface Logger {
+  info(message: string): void;
+  success(message: string): void;
+  warning(message: string): void;
+  error(message: string): void;
+  /** Progress chatter, withheld entirely wherever the log is itself published. */
+  safe(message: string): void;
+  /** The logger one step of a run narrates itself under. */
+  prefixed(prefix: string): Logger;
+}
+
+export class ConsoleLogger implements Logger {
   constructor(private readonly prefix?: string) {}
+
+  prefixed(prefix: string): Logger {
+    return new ConsoleLogger(prefix);
+  }
 
   private getTimestamp(): string {
     return new Date().toISOString().split('T')[1].split('.')[0];
@@ -28,10 +48,6 @@ export class Logger {
     console.error(this.formatMessage(`${chalk.red('✖')} ${this.prefix ? `${this.prefix} ` : ''}${message}`));
   }
 
-  debug(message: string): void {
-    console.log(this.formatMessage(`${chalk.gray('🐛')} ${this.prefix ? `${this.prefix} ` : ''}${message}`));
-  }
-
   safe(message: string): void {
     if (process.env.CI) {
       return;
@@ -44,14 +60,7 @@ export class Logger {
   }
 }
 
-export const logger = new Logger();
-
-export const loggableRef = (ref: string | number | null | undefined): string => {
-  if (process.env.CI) {
-    return '<withheld>';
-  }
-  return String(ref ?? 'unknown');
-};
+export const logger = new ConsoleLogger();
 
 // A cycle guard, not a display limit: real chains run four deep, and it says so when it stops.
 export const MAX_CAUSE_DEPTH = 10;

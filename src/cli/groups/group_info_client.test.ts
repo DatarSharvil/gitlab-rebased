@@ -1,23 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
-import { Logger } from '../logger';
 import { ApiRequestError } from '../request_failure';
 import { testConfig } from '../testing/etl_harness';
+import { silentLogger } from '../testing/silent_logger';
 import { GroupInfoClient } from './group_info_client';
-
-class SilentLogger extends Logger {
-  readonly errors: string[] = [];
-  override info(): void {}
-  override success(): void {}
-  override warning(): void {}
-  override debug(): void {}
-  override safe(): void {}
-  override pastel(): void {}
-  override error(message: string): void {
-    this.errors.push(message);
-  }
-}
 
 /**
  * Real `GET /api/v4/groups/:id` responses, reduced to the fields the classification reads.
@@ -59,7 +46,7 @@ const RESTRICTED = { ...RESPONSES.premium, ip_restriction_ranges: '192.168.0.0/2
 
 const clientFor = (response: unknown, overrides: Partial<ETLConfig> = {}) => {
   const config = testConfig(overrides);
-  const logger = new SilentLogger();
+  const logger = silentLogger();
   const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
   const fetchRest = vi.spyOn(api, 'fetchRest').mockResolvedValue(response as never);
   return { groupInfoClient: new GroupInfoClient(api, logger, config), logger, fetchRest };
@@ -107,7 +94,7 @@ describe('isGroupVisible', () => {
 
   const clientRejecting = (error: unknown) => {
     const config = testConfig();
-    const logger = new SilentLogger();
+    const logger = silentLogger();
     const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
     vi.spyOn(api, 'fetchRest').mockRejectedValue(error);
     return { groupInfoClient: new GroupInfoClient(api, logger, config), api };
@@ -226,7 +213,7 @@ describe('parent group visibility', () => {
 
   it('redacts a public subgroup whose parent restricts access by IP range', async () => {
     const config = testConfig();
-    const logger = new SilentLogger();
+    const logger = silentLogger();
     const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
     vi.spyOn(api, 'fetchRest').mockImplementation(async (url: string) =>
       url.endsWith('/9970') ? RESTRICTED : { ...RESPONSES.free, full_path: 'ClearURLs/sub', id: 1, parent_id: 9970 },
@@ -240,7 +227,7 @@ describe('parent group visibility', () => {
 
   it('publishes a public subgroup on a Free parent, where neither reports a restriction', async () => {
     const config = testConfig();
-    const logger = new SilentLogger();
+    const logger = silentLogger();
     const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
     vi.spyOn(api, 'fetchRest').mockImplementation(async (url: string) =>
       url.endsWith('/8943985')

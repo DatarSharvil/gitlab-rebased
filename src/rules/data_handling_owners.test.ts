@@ -67,7 +67,7 @@ const writesToDisk = (source: string): boolean =>
 // runners write their reports — so writing does not by itself make a module one that publishes.
 // These two write the favicons the build copies and the `.env` that names a run. The rule reads the
 // list back, so a file that stops writing, or starts being owned here, cannot sit in it for nothing.
-const WRITES_ELSEWHERE = ['astro.config.ts', 'src/cli/config.ts'];
+const WRITES_ELSEWHERE = ['astro.config.ts', 'src/cli/dot_env.ts'];
 
 describe('the [Data handling] path list', () => {
   it('owns every file that writes, bar the ones writing where no reader of the site looks', () => {

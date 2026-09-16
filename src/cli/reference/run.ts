@@ -3,8 +3,9 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { asyncLocalScope } from '../async_scope';
 import { gather, type RunCost } from '../gather';
-import { Logger } from '../logger';
+import { ConsoleLogger } from '../logger';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
 import { toDirectory } from '../sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
@@ -26,7 +27,7 @@ export interface ReferenceRun extends RunCost {
 // Gap: every shape of refusal is only ever met at two projects, so a failure needing both is met by no suite.
 export const referenceRun = async (): Promise<ReferenceRun> => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-reference-'));
-  const logger = new Logger();
+  const logger = new ConsoleLogger();
   const config = {
     instanceUrl: CALIBRATED_WORLD.instanceUrl,
     username: CALIBRATED_WORLD.username,
@@ -38,12 +39,14 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
   try {
     // Calibrated volumes: over a world of two projects, a census reports a fifth of a real run as two requests.
     // Refusing everything foreign fills both buckets: a world where all is readable publishes no redaction.
-    const cost = await gather(
-      gitlabDouble(NOTHING_FOREIGN_IS_READABLE, CALIBRATED_WORLD),
+    const cost = await gather({
+      transport: gitlabDouble(NOTHING_FOREIGN_IS_READABLE, CALIBRATED_WORLD),
       config,
-      toDirectory(outputPath),
+      sink: toDirectory(outputPath),
       logger,
-    );
+      // The census is what this run is captured for, so it reads the scope the command line runs under.
+      scope: asyncLocalScope(),
+    });
 
     // Read back off the disk rather than taken from the sink, so a file the run failed to write is
     // one file short here rather than one nobody looked for, and so the golden master is of bytes.

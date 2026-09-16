@@ -11,9 +11,10 @@ import {
   privateNetworkGraphEpicSchema,
   privateNetworkGraphIssueSchema,
 } from '~/shared/networkGraphSchema';
+import { asyncLocalScope } from '../async_scope';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import { GitLabETL } from '../etl';
-import { Logger } from '../logger';
+import { ConsoleLogger } from '../logger';
 import { toDirectory } from '../sink';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
@@ -304,13 +305,14 @@ const runOver = async (
     username: world.username,
     year: world.year,
   });
-  const logger = new Logger();
+  const logger = new ConsoleLogger();
 
   await new GitLabETL(
     new GitLabApiClient(config.token, config.instanceUrl, logger, transport),
     logger,
     config,
     toDirectory(outputPath),
+    asyncLocalScope(),
   ).run();
 
   const graph = JSON.parse(await readFile(join(outputPath, 'network_graph.json'), 'utf8')) as z.infer<

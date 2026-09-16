@@ -2,9 +2,12 @@ import chalk from 'chalk';
 import { Command } from 'commander';
 import figlet from 'figlet';
 import { pastel } from 'gradient-string';
-import { GitLabApiClient } from './client';
-import { type ETLConfig, PUBLIC_ONLY_OPTION, parseYear, saveToDotEnv } from './config';
-import { GitLabETL } from './etl';
+import { asyncLocalScope } from './async_scope';
+import { GitLabApiClient, httpTransport } from './client';
+import { parseYear } from './command_line';
+import { type ETLConfig, PUBLIC_ONLY_OPTION } from './config';
+import { saveToDotEnv } from './dot_env';
+import { gather } from './gather';
 import { errorChain, logger } from './logger';
 import { PUBLISHED_DATA_DIR } from './published_data';
 import { toDirectory } from './sink';
@@ -70,23 +73,28 @@ logger.info(`Output is saved to ${chalk.green(PUBLISHED_DATA_DIR)}`);
 
 logger.info(`Using token starting with ${chalk.green(options.token.slice(0, 5))}...`);
 
-const client = new GitLabApiClient(options.token, options.instanceUrl, logger);
+// One transport for the check and the run: the core builds none of its own, and the token stops here.
+const transport = httpTransport(options.token, options.instanceUrl);
 
 try {
-  await verifyToken(client, options, logger);
+  await verifyToken(new GitLabApiClient(options.token, options.instanceUrl, logger, transport), options, logger);
 } catch (error) {
   logger.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
 }
 
-// No flag chooses the directory: the site reads one, so a run told to write elsewhere fails the build.
-const etl = new GitLabETL(client, logger, options, toDirectory(PUBLISHED_DATA_DIR));
-
 // This allows Astro to read the .env file for build time variables
 await saveToDotEnv(options, logger);
 
 try {
-  await etl.run();
+  await gather({
+    transport,
+    config: options,
+    // No flag chooses the directory: the site reads one, so a run told to write elsewhere fails the build.
+    sink: toDirectory(PUBLISHED_DATA_DIR),
+    logger,
+    scope: asyncLocalScope(),
+  });
 } catch (error) {
   for (const line of errorChain(error)) {
     logger.error(line);

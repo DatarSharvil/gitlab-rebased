@@ -1,4 +1,4 @@
-import { loggableRef } from '../logger';
+import { loggableRef } from '../publishability/loggable_ref';
 import type { ProjectFeatureAccessLevel } from './project_info_fetch';
 
 export type Visibility = 'private' | 'internal' | 'public';

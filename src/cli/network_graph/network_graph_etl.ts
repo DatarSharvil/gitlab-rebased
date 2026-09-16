@@ -4,10 +4,10 @@ import { networkGraphEpicSchema, networkGraphIssueSchema, networkGraphMRSchema }
 import { batchedByProject, ISSUE_BATCH, inBatches } from '../batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfo } from '../groups/group_info';
-import { loggableRef } from '../logger';
 import type { publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { handleProjectGid } from '../projects/project_info';
+import { loggableRef } from '../publishability/loggable_ref';
 import { singleFlight } from '../single_flight';
 import {
   bucketGraph,

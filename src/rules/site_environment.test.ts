@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type SourceFile, sourcesOf } from './tree';
 
 /** The one module that writes the `.env` Astro inlines into the pages. */
-const WRITER = 'src/cli/config.ts';
+const WRITER = 'src/cli/dot_env.ts';
 
 /** A key of the object `saveToDotEnv` writes, which is the only place one is named bare. */
 const WRITTEN = /^\s+(PUBLIC_[A-Z\d_]+):/gm;

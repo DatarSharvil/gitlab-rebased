@@ -15,10 +15,26 @@ namespace is the product rather than a detail of how it is shipped.
 
 The two halves meet in `src/shared/`, and a module there reaches neither a
 DOM-only global nor a `node:` builtin; the common ground — `fetch`, `URL`,
-`navigator` — is fine. Only the DOM half has a compiler behind it, and only
-where the CLI imports modules: `compile:cli` typechecks those under a
-DOM-free `lib`, so `window` in one fails to compile. Elsewhere — a module only a
-component imports, or any `node:` builtin — the rule is review-only.
+`navigator` — is fine. Both directions are mechanical: `compile:cli` typechecks
+`src/cli/` and `src/shared/` under a DOM-free `lib`, so `window` fails to
+compile, and `src/rules/runtime_reach.test.ts` fails the build on a `node:`
+builtin or on a package only node resolves.
+
+**Gather core** — the modules a `gather()` call runs, which is everything
+reached from `src/cli/gather.ts` by an import that survives compilation. It
+decides nothing about the runtime it is in: the transport, the sink, the logger
+and the `CallScope` a request is charged under all arrive as a `GatherRequest`,
+so the same code serves a command line, a browser and a server. It is held to
+the rule above, and the command line's own half — `main.ts`,
+`command_line.ts`, `dot_env.ts`, `async_scope.ts` — is what supplies node to
+it.
+
+**Call scope** — whose call a request is, while calls overlap. Async context is
+the runtime's own, so a run is handed one rather than reaching for either:
+`asyncLocalScope()` wraps node's, and `UNSCOPED` is what a runtime without one
+gets, which charges every request to `UNATTRIBUTED` rather than guessing. A
+browser run therefore knows what a gather cost in total and not what each
+processor cost.
 
 ## Publishing vocabulary
 

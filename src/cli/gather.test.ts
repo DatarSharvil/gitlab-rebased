@@ -2,9 +2,10 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { asyncLocalScope } from './async_scope';
 import { GitLabApiClient, type GitLabTransport } from './client';
 import { describeRun, gather, type RunCost } from './gather';
-import { Logger } from './logger';
+import { ConsoleLogger } from './logger';
 import { PUBLISHED_FILES } from './published_data';
 import { toDirectory, toMemory } from './sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
@@ -50,7 +51,13 @@ describe('a gather', () => {
       },
     };
 
-    const cost = await gather(watched, configFor(), toDirectory(outputPath), new Logger());
+    const cost = await gather({
+      transport: watched,
+      config: configFor(),
+      sink: toDirectory(outputPath),
+      logger: new ConsoleLogger(),
+      scope: asyncLocalScope(),
+    });
 
     expect(asked).toBe(cost.totalRequests);
     expect((await readdir(outputPath)).sort()).toEqual(PUBLISHED_FILES.map((file) => `${file}.json`).sort());
@@ -102,7 +109,13 @@ describe('a gather told to collect public work alone', () => {
 
   const run = async (publicOnly: boolean) => {
     const sink = toMemory();
-    await gather(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), configFor(publicOnly), sink, new Logger());
+    await gather({
+      transport: gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
+      config: configFor(publicOnly),
+      sink,
+      logger: new ConsoleLogger(),
+      scope: asyncLocalScope(),
+    });
 
     return sink.report();
   };

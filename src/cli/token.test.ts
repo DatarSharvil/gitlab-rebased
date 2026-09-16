@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TokenAuth } from './client';
 import { PUBLIC_ONLY_OPTION } from './config';
-import { Logger } from './logger';
+import { ConsoleLogger } from './logger';
 import { ApiRequestError } from './request_failure';
 import {
   type Answer,
@@ -170,7 +170,7 @@ describe('grantsAreFiltered', () => {
 });
 
 describe('verifyToken', () => {
-  const logger = new Logger();
+  const logger = new ConsoleLogger();
 
   beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});

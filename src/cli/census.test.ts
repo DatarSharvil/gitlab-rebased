@@ -1,19 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { processing, RequestCensus, UNATTRIBUTED } from './census';
+import { asyncLocalScope } from './async_scope';
+import { RequestCensus, UNATTRIBUTED, UNSCOPED } from './census';
 import { GitLabApiClient, type GitLabTransport } from './client';
-import { Logger } from './logger';
 import { ApiRequestError } from './request_failure';
 import { withoutRetryBackoff } from './testing/etl_harness';
-
-class SilentLogger extends Logger {
-  override info(): void {}
-  override success(): void {}
-  override warning(): void {}
-  override error(): void {}
-  override debug(): void {}
-  override safe(): void {}
-  override pastel(): void {}
-}
+import { silentLogger } from './testing/silent_logger';
 
 const answering = (answer: unknown): GitLabTransport => ({
   gql: <T>(): Promise<T> => Promise.resolve(answer as T),
@@ -31,21 +22,24 @@ const SIGNAL = new AbortController().signal;
 const tick = () => new Promise((done) => setImmediate(done));
 
 describe('the request census', () => {
+  // The scope the command line runs under, so these read the attribution the CLI really gets.
+  const scope = asyncLocalScope();
+
   it('charges a request to the processor that was in flight when it went out', async () => {
-    const census = new RequestCensus();
+    const census = new RequestCensus(scope);
     const transport = census.counting(answering({}));
 
-    await processing('epics', () => transport.gql('query {}', {}, SIGNAL));
+    await scope.run('epics', () => transport.gql('query {}', {}, SIGNAL));
 
     expect(census.byProcessor()).toEqual([{ processor: 'epics', requests: 1 }]);
   });
 
   // Both halves, or a processor that reaches GitLab over REST reads as one that asks for nothing.
   it('counts a REST request the same as a GraphQL one', async () => {
-    const census = new RequestCensus();
+    const census = new RequestCensus(scope);
     const transport = census.counting(answering({}));
 
-    await processing('issues', async () => {
+    await scope.run('issues', async () => {
       await transport.gql('query {}', {}, SIGNAL);
       await transport.rest('https://gitlab.example.com/api/v4/user', SIGNAL, 'private-token');
     });
@@ -56,17 +50,17 @@ describe('the request census', () => {
 
   // A variable set on the way in would charge whichever processor started last for everything in the air.
   it('holds the charge across the awaits inside a processor, and across another running beside it', async () => {
-    const census = new RequestCensus();
+    const census = new RequestCensus(scope);
     const transport = census.counting(answering({}));
 
     await Promise.all([
-      processing('epics', async () => {
+      scope.run('epics', async () => {
         await tick();
         await transport.gql('query {}', {}, SIGNAL);
         await tick();
         await transport.gql('query {}', {}, SIGNAL);
       }),
-      processing('issues', () => transport.gql('query {}', {}, SIGNAL)),
+      scope.run('issues', () => transport.gql('query {}', {}, SIGNAL)),
     ]);
 
     expect(census.byProcessor()).toEqual([
@@ -77,18 +71,30 @@ describe('the request census', () => {
 
   // Named rather than dropped: a hole reported as a row is one somebody can go and close.
   it('charges a request issued outside every processor to nobody in particular', async () => {
-    const census = new RequestCensus();
+    const census = new RequestCensus(scope);
 
     await census.counting(answering({})).gql('query {}', {}, SIGNAL);
 
     expect(census.byProcessor()).toEqual([{ processor: UNATTRIBUTED, requests: 1 }]);
   });
 
+  // What a runtime with no async context costs, said once here rather than found out from a report.
+  // The total still stands: it is the per-processor breakdown that a browser run has to do without.
+  it('charges every request to nobody in particular when the run is handed no scope to read', async () => {
+    const census = new RequestCensus(UNSCOPED);
+    const transport = census.counting(answering({}));
+
+    await UNSCOPED.run('epics', () => transport.gql('query {}', {}, SIGNAL));
+
+    expect(census.byProcessor()).toEqual([{ processor: UNATTRIBUTED, requests: 1 }]);
+    expect(census.total).toBe(1);
+  });
+
   it('reports the processor that asked for most first, and settles a tie by name', async () => {
-    const census = new RequestCensus();
+    const census = new RequestCensus(scope);
     const transport = census.counting(answering({}));
     const ask = (processor: string, times: number) =>
-      processing(processor, async () => {
+      scope.run(processor, async () => {
         for (let request = 0; request < times; request++) {
           await transport.gql('query {}', {}, SIGNAL);
         }
@@ -108,26 +114,26 @@ describe('the request census', () => {
   it('hands back what the transport answered, and the failure it did not', async () => {
     const refused = new ApiRequestError('403 Forbidden', { status: 403 });
 
-    await expect(new RequestCensus().counting(answering('an answer')).gql('query {}', {}, SIGNAL)).resolves.toBe(
+    await expect(new RequestCensus(scope).counting(answering('an answer')).gql('query {}', {}, SIGNAL)).resolves.toBe(
       'an answer',
     );
-    await expect(new RequestCensus().counting(rejecting(refused)).rest('url', SIGNAL, 'private-token')).rejects.toBe(
-      refused,
-    );
+    await expect(
+      new RequestCensus(scope).counting(rejecting(refused)).rest('url', SIGNAL, 'private-token'),
+    ).rejects.toBe(refused);
   });
 
   // Under the retry loop rather than over it: five attempts on one query is five requests, not one.
   it('counts every attempt the client spends, because every attempt is a request', async () => {
-    const census = new RequestCensus();
+    const census = new RequestCensus(scope);
     const timedOut = new ApiRequestError('Request timed out.', { status: 503 });
     const client = new GitLabApiClient(
       'test-token',
       'https://gitlab.example.com',
-      new SilentLogger(),
+      silentLogger(),
       census.counting(rejecting(timedOut)),
     );
 
-    await withoutRetryBackoff(() => processing('epics', () => client.fetchGql('query {}', {})).catch(() => undefined));
+    await withoutRetryBackoff(() => scope.run('epics', () => client.fetchGql('query {}', {})).catch(() => undefined));
 
     expect(census.byProcessor()).toEqual([{ processor: 'epics', requests: GitLabApiClient.MAX_ATTEMPTS }]);
   });

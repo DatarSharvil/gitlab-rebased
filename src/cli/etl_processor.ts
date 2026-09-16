@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { processing } from './census';
+import type { CallScope } from './census';
 import type { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
 import type { Gathered } from './gathered';
@@ -23,6 +23,8 @@ export interface ETLProcessorOptions {
   gathered: Gathered;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
+  /** Whose call a request is. Supplied rather than reached for: only node has an async context. */
+  scope: CallScope;
 }
 
 export abstract class ETLProcessor<TRawData, TProcessedData> {
@@ -34,6 +36,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
   protected readonly gathered: Gathered;
   protected readonly projectInfoClient: ProjectInfoClient;
   protected readonly groupInfoClient: GroupInfoClient;
+  readonly #scope: CallScope;
   constructor(options: ETLProcessorOptions) {
     this.client = options.client;
     this.logger = options.logger;
@@ -43,11 +46,12 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     this.gathered = options.gathered;
     this.projectInfoClient = options.projectInfoClient;
     this.groupInfoClient = options.groupInfoClient;
+    this.#scope = options.scope;
   }
 
   /** Here rather than at the call site: `etl.ts` knows the logger prefix, not the name the sink and census use. */
   process(): Promise<TProcessedData> {
-    return processing(this.getProcessorName(), () => this.#run());
+    return this.#scope.run(this.getProcessorName(), () => this.#run());
   }
 
   async #run(): Promise<TProcessedData> {
