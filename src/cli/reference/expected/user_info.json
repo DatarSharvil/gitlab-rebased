@@ -1,4 +1,5 @@
 {
+  "id": "gid://gitlab/User/1",
   "username": "test-user",
   "name": "A Test User",
   "avatarUrl": "https://gitlab.example.com/uploads/avatar.png",

@@ -109,7 +109,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         {
           fetched: 'One query for the reader\u2019s own profile, which is the whole of what this file costs',
           cost: 'free',
-          fields: ['username', 'name', 'avatarUrl', 'webUrl', 'joinedAt', 'bio'],
+          fields: ['id', 'username', 'name', 'avatarUrl', 'webUrl', 'joinedAt', 'bio'],
         },
       ],
     },
