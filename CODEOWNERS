@@ -33,6 +33,9 @@
 /src/cli/etl.ts
 /src/cli/etl_processor.ts
 /src/cli/published_data.ts
+# A sink writes the published files, and what the run gathers is what a processor classifies.
+/src/cli/sink.ts
+/src/cli/gathered.ts
 /src/shared/
 # The web app decides too: an island's props are what a page publishes, and a projection is what
 # selects them. A figure computes over what a projection already handed across, so it cannot widen

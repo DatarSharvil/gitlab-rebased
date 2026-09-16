@@ -20,7 +20,7 @@ export interface Source {
 
 export interface Fetching {
   readonly sources: readonly Source[];
-  /** Field to the later processor that reads the published file back off disk for it. */
+  /** Field to the later processor that takes the published record set back off the run for it. */
   readonly readBack?: Readonly<Record<string, string>>;
 }
 

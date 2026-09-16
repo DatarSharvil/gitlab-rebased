@@ -16,7 +16,7 @@ export interface FieldRow {
   readonly buckets: readonly ('public' | 'private')[];
   readonly fetched: string;
   readonly cost: CostClass;
-  /** The projections that carry it to a page, or the processor that reads the file back off disk. */
+  /** The projections that carry it to a page, or the processor that takes it back off the run. */
   readonly takenBy: readonly string[];
   readonly islands: readonly string[];
 }

@@ -134,7 +134,7 @@ describe('the [Data handling] path list', () => {
     ['a synchronous read', "import { readFileSync } from 'node:fs';\nreadFileSync(path, 'utf8');", false],
     ['a verb of our own', "import { rename } from './naming';\nrename(record);", false],
     ['a module of our own called fs', "import { rename } from './fs';\nrename(record);", false],
-    ['a caller that only constructs a processor', 'await new NoteETLProcessor({ saveToDisk: true }).process();', false],
+    ['a caller that only constructs a processor', 'await new NoteETLProcessor({ published: true }).process();', false],
   ])('finds %s', (_case, source, expected) => {
     expect(writesToDisk(source)).toBe(expected);
   });

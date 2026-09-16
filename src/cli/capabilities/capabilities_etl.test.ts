@@ -84,7 +84,7 @@ const runProbes = async (
   });
   const processor = new CapabilityETLProcessor({ ...dependencies, client });
 
-  return { capabilities: await processor.process(undefined), processor };
+  return { capabilities: await processor.process(), processor };
 };
 
 const probeAgainst = async (

@@ -27,7 +27,7 @@ describe('httpUrlSchema', () => {
     expect(coerced(url)).toBe(url);
   });
 
-  it('is idempotent, because the network graph reads these values back off disk', () => {
+  it('is idempotent, because the network graph publishes values another processor already coerced', () => {
     for (const value of ['https://gitlab.example.com/x', 'javascript:alert(origin)', '']) {
       expect(coerced(coerced(value))).toBe(coerced(value));
     }

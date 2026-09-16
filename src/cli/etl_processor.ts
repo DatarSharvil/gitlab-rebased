@@ -1,15 +1,15 @@
-import { writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { z } from 'zod';
 import { processing } from './census';
 import type { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
+import type { Gathered } from './gathered';
 import type { GroupInfoClient } from './groups/group_info_client';
 import type { Logger } from './logger';
 import type { ProjectInfoClient } from './projects/project_info_client';
 import { type Bucketing, type Buckets, bucket, type Redaction } from './publishability/buckets';
 import { classify, type RecordFacts, type RecordKind, type Verdict } from './publishability/privacy';
 import { stripMarkupOpeners } from './publishability/strip_markup';
+import type { Sink } from './sink';
 import { describeTruncated } from './truncation';
 import { describeUnreachable } from './unreachable';
 
@@ -17,37 +17,44 @@ export interface ETLProcessorOptions {
   client: GitLabApiClient;
   logger: Logger;
   config: ETLConfig;
-  saveToDisk?: boolean;
+  /** `groups` is gathered for the epics processor and published to nothing. */
+  published?: boolean;
+  sink: Sink;
+  gathered: Gathered;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
 }
 
-export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unknown> {
+export abstract class ETLProcessor<TRawData, TProcessedData> {
   protected readonly client: GitLabApiClient;
   protected readonly logger: Logger;
   protected readonly config: ETLConfig;
-  protected readonly saveToDisk: boolean;
+  protected readonly published: boolean;
+  protected readonly sink: Sink;
+  protected readonly gathered: Gathered;
   protected readonly projectInfoClient: ProjectInfoClient;
   protected readonly groupInfoClient: GroupInfoClient;
-  constructor({ client, logger, config, saveToDisk = true, projectInfoClient, groupInfoClient }: ETLProcessorOptions) {
-    this.client = client;
-    this.logger = logger;
-    this.config = config;
-    this.saveToDisk = saveToDisk;
-    this.projectInfoClient = projectInfoClient;
-    this.groupInfoClient = groupInfoClient;
+  constructor(options: ETLProcessorOptions) {
+    this.client = options.client;
+    this.logger = options.logger;
+    this.config = options.config;
+    this.published = options.published ?? true;
+    this.sink = options.sink;
+    this.gathered = options.gathered;
+    this.projectInfoClient = options.projectInfoClient;
+    this.groupInfoClient = options.groupInfoClient;
   }
 
-  /** Here rather than at the call site: `etl.ts` knows the logger prefix, not the name disk and census use. */
-  process(incomingData: TIncomingData): Promise<TProcessedData> {
-    return processing(this.getProcessorName(), () => this.#run(incomingData));
+  /** Here rather than at the call site: `etl.ts` knows the logger prefix, not the name the sink and census use. */
+  process(): Promise<TProcessedData> {
+    return processing(this.getProcessorName(), () => this.#run());
   }
 
-  async #run(incomingData: TIncomingData): Promise<TProcessedData> {
+  async #run(): Promise<TProcessedData> {
     this.logger.info(`Starting ETL process for ${this.getProcessorName()}`);
 
     try {
-      const validatedData = this.validate(this.#strip(await this.transform(await this.extract(incomingData))));
+      const validatedData = this.validate(this.#strip(await this.transform(await this.extract())));
       await this.load(validatedData);
       this.#reportLosses();
       return validatedData;
@@ -107,7 +114,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
     return value;
   }
 
-  // Before validate(), not after: stripping later would put bytes on disk that no schema has seen.
+  // Before validate(), not after: stripping later would send bytes to a sink no schema has seen.
   #strip(data: TProcessedData): TProcessedData {
     const { value, fields, count } = stripMarkupOpeners(data);
     if (count > 0) {
@@ -119,7 +126,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
 
   protected abstract getProcessorName(): string;
   protected abstract getSchema(): z.ZodObject;
-  protected abstract extract(incomingData: TIncomingData): Promise<TRawData>;
+  protected abstract extract(): Promise<TRawData>;
   protected abstract transform(data: TRawData): Promise<TProcessedData>;
   protected validate(data: TProcessedData): TProcessedData {
     this.logger.info(`Validating ${this.getProcessorName()} data`);
@@ -132,10 +139,12 @@ export abstract class ETLProcessor<TRawData, TProcessedData, TIncomingData = unk
   }
 
   protected async load(data: TProcessedData): Promise<void> {
-    const outputPath = path.resolve(this.config.outputPath);
-    if (this.saveToDisk) {
-      await writeFile(path.join(outputPath, `${this.getProcessorName()}.json`), JSON.stringify(data, null, 2));
-      this.logger.success(`Saved ${this.getProcessorName()} data to ${outputPath}`);
+    // Recorded whatever the destination: a later processor takes a sibling's output off the run, never off the sink.
+    this.gathered.add(this.getProcessorName(), data);
+
+    if (this.published) {
+      await this.sink.write(this.getProcessorName(), data);
+      this.logger.success(`Saved ${this.getProcessorName()} data`);
     }
   }
 }

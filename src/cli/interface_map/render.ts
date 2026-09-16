@@ -60,7 +60,7 @@ export const render = (map: InterfaceMap): string =>
     '',
     '“Taken by” is what takes a field out of the published file: the projections that select it for a',
     'page, `handed whole` where a page passed the file on without projecting it, or the processor that',
-    'reads the file back off disk for a field no page reads. An em dash there is a field nothing takes,',
+    'takes it back off the run for a field no page reads. An em dash there is a field nothing takes,',
     'and every one of those is listed at the bottom. “Buckets” is an em dash for a collection that is',
     'published in neither, which is a file with no private half to withhold.',
     '',

@@ -9,6 +9,7 @@ import type { ETLProcessorOptions } from '../etl_processor';
 import { errorChain } from '../logger';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { ApiRequestError, requestFailure } from '../request_failure';
+import { toDirectory } from '../sink';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, PAGE_SIZE, pagesOf, withinBound } from '../testing/connections';
@@ -463,7 +464,7 @@ const activityRequestsWhen = async (
     rest: () => Promise.reject(new Error('no REST call expected')),
   });
 
-  await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
+  await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process();
 
   return activity;
 };
@@ -641,7 +642,7 @@ describe('each merge request variant', () => {
     const outputPath = await mkdtemp(join(tmpdir(), 'rebased-mrs-'));
     cleaning.push(outputPath);
 
-    const dependencies = permissiveDependencies({ outputPath });
+    const dependencies = permissiveDependencies();
     const listQuery = mergeRequestsQuery(variant, dependencies.capabilities);
 
     const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
@@ -660,9 +661,10 @@ describe('each merge request variant', () => {
     const published = await new MergeRequestETLProcessor({
       ...dependencies,
       client,
-      saveToDisk: true,
+      published: true,
+      sink: toDirectory(outputPath),
       variant,
-    }).process(undefined);
+    }).process();
 
     return { published, files: await readdir(outputPath) };
   };
@@ -743,7 +745,7 @@ describe('when a project answers with no project at all', () => {
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
 
-    const published = await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
+    const published = await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process();
     return { published, warnings };
   };
 
@@ -805,7 +807,7 @@ describe('when a project answers without a merge request it was asked about', ()
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
 
-    const published = await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
+    const published = await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process();
     return { published, warnings };
   };
 
@@ -844,7 +846,7 @@ describe('when a project answers without a merge request it was asked about', ()
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
 
-    await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process(undefined);
+    await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process();
 
     expect(warnings).toEqual([]);
   });

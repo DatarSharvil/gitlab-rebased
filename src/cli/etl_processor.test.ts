@@ -7,10 +7,12 @@ import { RequestCensus } from './census';
 import { GitLabApiClient } from './client';
 import type { ETLConfig } from './config';
 import { ETLProcessor } from './etl_processor';
+import { Gathered } from './gathered';
 import { GroupInfoClient } from './groups/group_info_client';
 import { errorChain, Logger } from './logger';
 import { ProjectInfoClient } from './projects/project_info_client';
 import { ApiRequestError } from './request_failure';
+import { toDirectory, toMemory } from './sink';
 import { overBound, withinBound } from './testing/connections';
 import { withoutRetryBackoff } from './testing/etl_harness';
 
@@ -83,7 +85,6 @@ describe('a processor whose fetch fails part-way through', () => {
       instanceUrl: 'https://gitlab.example.com',
       username: 'test-user',
       year: 2026,
-      outputPath,
       publicOnly: false,
     };
 
@@ -107,7 +108,8 @@ describe('a processor whose fetch fails part-way through', () => {
         client,
         logger,
         config,
-        saveToDisk: true,
+        sink: toDirectory(outputPath),
+        gathered: new Gathered(),
         projectInfoClient: new ProjectInfoClient(client, logger, config),
         groupInfoClient: new GroupInfoClient(client, logger, config),
       },
@@ -124,15 +126,13 @@ describe('a processor whose fetch fails part-way through', () => {
   });
 
   it('rejects rather than returning what it managed to collect', async () => {
-    await withoutRetryBackoff(() =>
-      expect(build({ failAfter: RESOLVE_BEFORE_FAILING }).process(undefined)).rejects.toThrow(),
-    );
+    await withoutRetryBackoff(() => expect(build({ failAfter: RESOLVE_BEFORE_FAILING }).process()).rejects.toThrow());
   });
 
   it('names the processor that failed, and chains to what the server said', async () => {
     const error = await withoutRetryBackoff(() =>
       build({ failAfter: RESOLVE_BEFORE_FAILING })
-        .process(undefined)
+        .process()
         .catch((thrown: unknown) => thrown),
     );
 
@@ -143,7 +143,7 @@ describe('a processor whose fetch fails part-way through', () => {
   it('writes no output file, so a later build cannot read a short dataset as a complete one', async () => {
     await withoutRetryBackoff(() =>
       build({ failAfter: RESOLVE_BEFORE_FAILING })
-        .process(undefined)
+        .process()
         .catch(() => undefined),
     );
 
@@ -151,7 +151,7 @@ describe('a processor whose fetch fails part-way through', () => {
   });
 
   it('still writes the file when every request succeeds', async () => {
-    await build({ failAfter: Number.POSITIVE_INFINITY }).process(undefined);
+    await build({ failAfter: Number.POSITIVE_INFINITY }).process();
 
     expect(await readdir(outputPath)).toEqual(['counted_records.json']);
   });
@@ -169,7 +169,6 @@ describe('the processor a request is charged to', () => {
       instanceUrl: 'https://gitlab.example.com',
       username: 'test-user',
       year: 2026,
-      outputPath: 'unused, because nothing is saved',
       publicOnly: false,
     };
     const client = new GitLabApiClient(
@@ -187,12 +186,14 @@ describe('the processor a request is charged to', () => {
         client,
         logger,
         config,
-        saveToDisk: false,
+        published: false,
+        sink: toMemory(),
+        gathered: new Gathered(),
         projectInfoClient: new ProjectInfoClient(client, logger, config),
         groupInfoClient: new GroupInfoClient(client, logger, config),
       },
       REQUESTS,
-    ).process(undefined);
+    ).process();
 
     expect(census.byProcessor()).toEqual([{ processor: 'counted_records', requests: REQUESTS }]);
   });
@@ -225,7 +226,6 @@ describe('a processor whose bounded connection came back over its bound', () => 
       instanceUrl: 'https://gitlab.example.com',
       username: 'test-user',
       year: 2026,
-      outputPath: 'unused, because nothing is saved',
       publicOnly: false,
     };
     const client = new GitLabApiClient('test-token', config.instanceUrl, logger, {
@@ -237,10 +237,12 @@ describe('a processor whose bounded connection came back over its bound', () => 
       client,
       logger,
       config,
-      saveToDisk: false,
+      published: false,
+      sink: toMemory(),
+      gathered: new Gathered(),
       projectInfoClient: new ProjectInfoClient(client, logger, config),
       groupInfoClient: new GroupInfoClient(client, logger, config),
-    }).process(undefined);
+    }).process();
 
     return logger.warnings;
   };
@@ -297,7 +299,6 @@ describe('a processor handed a value a third party chose', () => {
       instanceUrl: 'https://gitlab.example.com',
       username: 'test-user',
       year: 2026,
-      outputPath,
       publicOnly: false,
     };
     const client = new GitLabApiClient('test-token', config.instanceUrl, logger, {
@@ -310,7 +311,8 @@ describe('a processor handed a value a third party chose', () => {
         client,
         logger,
         config,
-        saveToDisk: true,
+        sink: toDirectory(outputPath),
+        gathered: new Gathered(),
         projectInfoClient: new ProjectInfoClient(client, logger, config),
         groupInfoClient: new GroupInfoClient(client, logger, config),
       },
@@ -329,25 +331,25 @@ describe('a processor handed a value a third party chose', () => {
   const writtenFile = () => readFile(path.join(outputPath, 'labels.json'), 'utf-8');
 
   it('writes no opener to disk', async () => {
-    await build([injection]).process(undefined);
+    await build([injection]).process();
 
     expect(await writtenFile()).not.toContain('<');
   });
 
   it('returns the same value it wrote, so an in-memory consumer sees the stripped copy too', async () => {
-    const returned = await build([injection]).process(undefined);
+    const returned = await build([injection]).process();
 
     expect(JSON.parse(await writtenFile())).toEqual(returned);
   });
 
   it('keeps the rest of the label, because a fork owner cannot edit a third party’s text', async () => {
-    const returned = await build([`Vec<T> support`]).process(undefined);
+    const returned = await build([`Vec<T> support`]).process();
 
     expect(returned.labels[0].text).toBe('VecT> support');
   });
 
   it('says which processor and which field, once', async () => {
-    await build([injection, injection]).process(undefined);
+    await build([injection, injection]).process();
 
     expect(logger.warnings).toHaveLength(1);
     expect(logger.warnings[0]).toContain('labels');
@@ -355,14 +357,14 @@ describe('a processor handed a value a third party chose', () => {
   });
 
   it('does not put the value it removed into the log', async () => {
-    await build([injection]).process(undefined);
+    await build([injection]).process();
 
     expect(logger.warnings.join('\n')).not.toContain('onerror');
     expect(logger.warnings.join('\n')).not.toContain('img src=x');
   });
 
   it('stays silent on a dataset that carries none', async () => {
-    await build(['An ordinary label']).process(undefined);
+    await build(['An ordinary label']).process();
 
     expect(logger.warnings).toEqual([]);
   });
@@ -371,7 +373,7 @@ describe('a processor handed a value a third party chose', () => {
   it('refuses a value the schema cannot describe, and writes nothing', async () => {
     const processor = build([new Date('2026-01-02T03:04:05Z') as unknown as string]);
 
-    await expect(processor.process(undefined)).rejects.toThrow(/Failed to process labels/);
+    await expect(processor.process()).rejects.toThrow(/Failed to process labels/);
     expect(await readdir(outputPath)).toEqual([]);
   });
 });

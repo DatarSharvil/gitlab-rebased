@@ -2,10 +2,11 @@ import { vi } from 'vitest';
 import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import type { ETLConfig } from '../config';
+import { Gathered } from '../gathered';
 import { GroupInfoClient } from '../groups/group_info_client';
 import { Logger } from '../logger';
 import { ProjectInfoClient } from '../projects/project_info_client';
-import { PUBLISHED_DATA_DIR } from '../published_data';
+import { type CollectedSink, toMemory } from '../sink';
 
 class SilentLogger extends Logger {
   override info(): void {}
@@ -22,7 +23,6 @@ export const testConfig = (overrides: Partial<ETLConfig> = {}): ETLConfig => ({
   instanceUrl: 'https://gitlab.example.com',
   username: 'test-user',
   year: 2026,
-  outputPath: PUBLISHED_DATA_DIR,
   publicOnly: false,
   ...overrides,
 });
@@ -31,7 +31,10 @@ export interface ETLDependencies {
   client: GitLabApiClient;
   logger: Logger;
   config: ETLConfig;
-  saveToDisk: false;
+  published: false;
+  sink: CollectedSink;
+  /** Seeded by a suite whose processor reads a sibling's output, which is the only way into one. */
+  gathered: Gathered;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
   capabilities: RunCapabilities;
@@ -54,7 +57,9 @@ const dependenciesOver = (transport: GitLabTransport | undefined, overrides: Par
     client,
     logger,
     config,
-    saveToDisk: false,
+    published: false,
+    sink: toMemory(),
+    gathered: new Gathered(),
     // The same client the processor is given: a processor reaches the API through these as well.
     projectInfoClient: new ProjectInfoClient(client, logger, config),
     groupInfoClient: new GroupInfoClient(client, logger, config),

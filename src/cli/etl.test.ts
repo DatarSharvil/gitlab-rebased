@@ -6,11 +6,12 @@ import { GitLabApiClient } from './client';
 import { GitLabETL } from './etl';
 import { Logger } from './logger';
 import { checkPublishedData, PUBLISHED_FILES } from './published_data';
+import { toDirectory } from './sink';
 import { testConfig } from './testing/etl_harness';
 import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
 import { WORLD } from './testing/world';
 
-// Nothing smaller stands in: the processors hand data to each other on disk, and the corpus runs none.
+// Nothing smaller stands in: a processor takes its inputs off the run, and the corpus runs none.
 const runAgainst = async (options: DoubleOptions) => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-etl-'));
   const printed: string[] = [];
@@ -21,7 +22,6 @@ const runAgainst = async (options: DoubleOptions) => {
   vi.spyOn(console, 'error').mockImplementation(capture);
 
   const config = testConfig({
-    outputPath,
     instanceUrl: WORLD.instanceUrl,
     username: WORLD.username,
     year: WORLD.year,
@@ -29,7 +29,7 @@ const runAgainst = async (options: DoubleOptions) => {
   const logger = new Logger();
   const client = new GitLabApiClient(config.token, config.instanceUrl, logger, gitlabDouble(options));
 
-  await new GitLabETL(client, logger, config).run();
+  await new GitLabETL(client, logger, config, toDirectory(outputPath)).run();
 
   const files = await readdir(outputPath);
   const read = async (file: string): Promise<unknown> => JSON.parse(await readFile(join(outputPath, file), 'utf8'));

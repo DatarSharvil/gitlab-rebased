@@ -354,7 +354,9 @@ describe('when a group answers with no group at all', () => {
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
 
-    const published = await new EpicETLProcessor({ ...dependencies, client }).process(GROUPS);
+    dependencies.gathered.add('groups', GROUPS);
+
+    const published = await new EpicETLProcessor({ ...dependencies, client }).process();
     return { published, warnings };
   };
 
@@ -429,7 +431,9 @@ describe('an epic reached as both author and assignee', () => {
     });
     const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, transport);
 
-    const published = await new EpicETLProcessor({ ...dependencies, client }).process(GROUPS);
+    dependencies.gathered.add('groups', GROUPS);
+
+    const published = await new EpicETLProcessor({ ...dependencies, client }).process();
     return { published, documents };
   };
 

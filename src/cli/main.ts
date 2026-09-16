@@ -7,6 +7,7 @@ import { type ETLConfig, PUBLIC_ONLY_OPTION, parseYear, saveToDotEnv } from './c
 import { GitLabETL } from './etl';
 import { errorChain, logger } from './logger';
 import { PUBLISHED_DATA_DIR } from './published_data';
+import { toDirectory } from './sink';
 import { verifyToken } from './token';
 
 const program = new Command();
@@ -27,9 +28,8 @@ const programOptions = {
   YEAR: 'year',
   TOKEN: 'token',
   PUBLIC_ONLY: PUBLIC_ONLY_OPTION,
-} as const satisfies Record<string, keyof Omit<ETLConfig, 'outputPath'>>;
+} as const satisfies Record<string, keyof ETLConfig>;
 
-/** `outputPath` has no flag: the site reads one directory, so a run told to write elsewhere fails the build. */
 type CommandLineOptions = Pick<ETLConfig, (typeof programOptions)[keyof typeof programOptions]>;
 
 program
@@ -53,7 +53,7 @@ program
 
 program.parse();
 
-const options: ETLConfig = { ...program.opts<CommandLineOptions>(), outputPath: PUBLISHED_DATA_DIR };
+const options: ETLConfig = program.opts<CommandLineOptions>();
 
 if (!options.token) {
   console.error('Error: GitLab API token is required. Set GITLAB_TOKEN environment variable or use --token option.');
@@ -66,7 +66,7 @@ logger.info(
   )} for ${chalk.green(options.year)}`,
 );
 
-logger.info(`Output is saved to ${chalk.green(options.outputPath)}`);
+logger.info(`Output is saved to ${chalk.green(PUBLISHED_DATA_DIR)}`);
 
 logger.info(`Using token starting with ${chalk.green(options.token.slice(0, 5))}...`);
 
@@ -79,7 +79,8 @@ try {
   process.exit(1);
 }
 
-const etl = new GitLabETL(client, logger, options);
+// No flag chooses the directory: the site reads one, so a run told to write elsewhere fails the build.
+const etl = new GitLabETL(client, logger, options, toDirectory(PUBLISHED_DATA_DIR));
 
 // This allows Astro to read the .env file for build time variables
 await saveToDotEnv(options, logger);

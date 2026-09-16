@@ -1,14 +1,11 @@
-import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { networkGraphEpicSchema, networkGraphIssueSchema, networkGraphMRSchema } from '~/shared/networkGraphSchema';
 import { batchedByProject, ISSUE_BATCH, inBatches } from '../batching';
-import type { epicsSchema as epicsProcessorSchema } from '../epics/epics_etl';
 import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfo } from '../groups/group_info';
-import type { issuesSchema as issuesProcessorSchema } from '../issues/issue_etl';
 import { loggableRef } from '../logger';
-import { type mergeRequestsSchema, publicMergeRequestSchema } from '../merge_request/merge_request_etl';
+import type { publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { handleProjectGid } from '../projects/project_info';
 import { singleFlight } from '../single_flight';
@@ -125,7 +122,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
     const issuesFromEpics = await this.#getInitialEpicsAndParents(issuesWithEpics);
 
-    await this.#addAuthoredAndAssignedIssuesAndEpics();
+    this.#addAuthoredAndAssignedIssuesAndEpics();
 
     await this.#getMRsForIssues(issuesFromEpics);
 
@@ -183,23 +180,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
    * Not the granular-token reason `queries/linked_issues.ts` gives: `MergeRequestWorkItemRelation` authorizes one.
    */
   async #getRelatedIssuesForMRs(): Promise<RelatedIssuesInfo> {
-    const mrFilePaths = [
-      `${this.config.outputPath}/${REVIEWED_MRS.file}.json`,
-      `${this.config.outputPath}/${AUTHORED_MRS.file}.json`,
-      `${this.config.outputPath}/${ASSIGNED_MRS.file}.json`,
-    ];
-    const [reviewedMRs, authoredMRs, assignedMRs] = await Promise.all(
-      mrFilePaths.map((path) => readFile(path, 'utf-8')),
+    const [reviewedMRData, authoredMRData, assignedMRData] = [REVIEWED_MRS, AUTHORED_MRS, ASSIGNED_MRS].map(
+      (variant) => this.gathered.take(variant.file).publicMergeRequests,
     );
-    const reviewedMRData = z
-      .array(publicMergeRequestSchema)
-      .parse((JSON.parse(reviewedMRs) as z.infer<typeof mergeRequestsSchema>).publicMergeRequests);
-    const authoredMRData = z
-      .array(publicMergeRequestSchema)
-      .parse((JSON.parse(authoredMRs) as z.infer<typeof mergeRequestsSchema>).publicMergeRequests);
-    const assignedMRData = z
-      .array(publicMergeRequestSchema)
-      .parse((JSON.parse(assignedMRs) as z.infer<typeof mergeRequestsSchema>).publicMergeRequests);
 
     type MRMapInfo = {
       mr: z.infer<typeof publicMergeRequestSchema>;
@@ -660,13 +643,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     return found;
   }
 
-  async #addAuthoredAndAssignedIssuesAndEpics() {
-    const issuesData = JSON.parse(await readFile(`${this.config.outputPath}/issues.json`, 'utf-8')) as z.infer<
-      typeof issuesProcessorSchema
-    >;
-    const epicsData = JSON.parse(await readFile(`${this.config.outputPath}/epics.json`, 'utf-8')) as z.infer<
-      typeof epicsProcessorSchema
-    >;
+  #addAuthoredAndAssignedIssuesAndEpics() {
+    const issuesData = this.gathered.take('issues');
+    const epicsData = this.gathered.take('epics');
 
     for (const issue of issuesData.publicIssues) {
       if (this.#issueMap.has(issue.id)) {
