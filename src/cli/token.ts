@@ -15,6 +15,13 @@ const tokenMetadataSchema = z.object({
   granular: z.boolean().optional(),
 });
 
+const oauthTokenSchema = z.object({
+  resource_owner_id: z.number(),
+});
+
+/** `undetermined` is not a class of token: it is what is left when no endpoint would describe the one in hand. */
+export type TokenClass = 'legacy' | 'granular' | 'oauth' | 'undetermined';
+
 // GitLab usernames resolve case-insensitively.
 export const tokenOwnsSubject = (tokenOwner: string, subject: string): boolean =>
   tokenOwner.toLowerCase() === subject.toLowerCase();
@@ -32,17 +39,39 @@ export function assertTokenOwner(tokenOwner: string, target: string): void {
   );
 }
 
-export async function tokenIsGranular(client: TokenApiClient, instanceUrl: string): Promise<boolean> {
+/** Only a granular scope narrows what the schema answers; an undetermined class is charged for one anyway. */
+export const grantsAreFiltered = (tokenClass: TokenClass): boolean => tokenClass !== 'legacy' && tokenClass !== 'oauth';
+
+/** A token this endpoint is not for, or one it may not describe: either way it is answering about the token. */
+const DECLINED = new Set([400, 401, 403]);
+
+const declined = (error: unknown): boolean => {
+  const status = responseStatus(error);
+  return status !== undefined && DECLINED.has(status);
+};
+
+export async function readTokenClass(client: TokenApiClient, instanceUrl: string): Promise<TokenClass> {
   try {
-    const response = await client.fetchRest<unknown>(`${instanceUrl}/api/v4/personal_access_tokens/self`);
+    const self = await client.fetchRest<unknown>(`${instanceUrl}/api/v4/personal_access_tokens/self`);
     // Absent before 18.11, which is before granular tokens existed to report.
-    return tokenMetadataSchema.safeParse(response).data?.granular ?? false;
+    return tokenMetadataSchema.safeParse(self).data?.granular === true ? 'granular' : 'legacy';
   } catch (error) {
-    // This endpoint admits every legacy scope, so its only 403 is a granular token lacking PAT read.
-    if (responseStatus(error) === 403) {
-      return true;
+    // Declining to describe this token is what sends the run on to Doorkeeper; failing to answer is not.
+    if (!declined(error)) {
+      throw error;
     }
-    throw error;
+  }
+
+  try {
+    const info = await client.fetchRest<unknown>(`${instanceUrl}/oauth/token/info`, 'bearer');
+    // A 200 from whatever else serves this path is not Doorkeeper: the owner it names is what makes it one.
+    return oauthTokenSchema.safeParse(info).success ? 'oauth' : 'undetermined';
+  } catch (error) {
+    // Held to what the first endpoint is held to: an instance that failed to answer has said nothing either.
+    if (!declined(error)) {
+      throw error;
+    }
+    return 'undetermined';
   }
 }
 

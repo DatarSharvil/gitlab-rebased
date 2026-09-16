@@ -9,6 +9,15 @@ import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants'
 import { query as projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
 import { ApiRequestError } from '../request_failure';
 import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
+import {
+  type Answer,
+  describing,
+  MAY_NOT_READ_ITSELF,
+  NOT_A_PERSONAL_ACCESS_TOKEN,
+  NOT_AN_OAUTH_TOKEN,
+  OAUTH_TOKEN_INFO,
+  refusing,
+} from '../testing/token_endpoints';
 import { CapabilityETLProcessor, fieldIsAbsent } from './capabilities_etl';
 import {
   groupEpicProbe,
@@ -49,10 +58,19 @@ const communityEdition: GitLabTransport['gql'] = <T>(document: string): Promise<
 
 const enterpriseEdition: GitLabTransport['gql'] = <T>(): Promise<T> => Promise.resolve({} as T);
 
-/** What `/personal_access_tokens/self` answers for a legacy token, which every scope may read. */
-const legacyToken: GitLabTransport['rest'] = <T>(): Promise<T> => Promise.resolve({ granular: false } as T);
+const tokenDescribedBy =
+  (self: Answer, tokenInfo: Answer = refusing(NOT_AN_OAUTH_TOKEN)): GitLabTransport['rest'] =>
+  <T>(url: string): Promise<T> =>
+    (url.endsWith('/oauth/token/info') ? tokenInfo() : self()) as Promise<T>;
 
-const grantedToken: GitLabTransport['rest'] = <T>(): Promise<T> => Promise.resolve({ granular: true } as T);
+/** What `/personal_access_tokens/self` answers for a legacy token, which every scope may read. */
+const legacyToken = tokenDescribedBy(describing({ granular: false }));
+
+const grantedToken = tokenDescribedBy(describing({ granular: true }));
+
+const oauthToken = tokenDescribedBy(refusing(NOT_A_PERSONAL_ACCESS_TOKEN), describing(OAUTH_TOKEN_INFO));
+
+const undescribedToken = tokenDescribedBy(refusing(MAY_NOT_READ_ITSELF));
 
 const runProbes = async (
   gql: GitLabTransport['gql'],
@@ -124,46 +142,33 @@ describe('asking the instance what it can answer', () => {
 
 // `DiffStats` has no `authorize_granular_token`, so this asks about the token rather than the instance.
 describe('asking the token what it may read', () => {
-  const restFailing =
-    (status: number): GitLabTransport['rest'] =>
-    () =>
-      Promise.reject(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status }));
-
   // Two causes, one token: line counts are denied, and so is every work item an assigned epic is reached as.
-  it('withholds diff statistics and assigned epics from a fine-grained token', async () => {
-    expect(await probeAgainst(enterpriseEdition, grantedToken)).toEqual({
-      ...EVERY_CAPABILITY,
-      diffStats: false,
-      assignedEpics: false,
-    });
-  });
+  const FILTERED: RunCapabilities = { ...EVERY_CAPABILITY, diffStats: false, assignedEpics: false };
 
-  it('keeps them for a legacy token', async () => {
-    expect(await probeAgainst(enterpriseEdition, legacyToken)).toEqual(EVERY_CAPABILITY);
-  });
+  it.each([
+    ['a legacy token', legacyToken, EVERY_CAPABILITY],
+    ['a fine-grained token', grantedToken, FILTERED],
+    // An OAuth token holds a legacy scope, so nothing a granular scope filters is filtered for it.
+    ['an OAuth token', oauthToken, EVERY_CAPABILITY],
+    ['a token neither endpoint describes', undescribedToken, FILTERED],
+  ] satisfies [string, GitLabTransport['rest'], RunCapabilities][])(
+    'reports what %s collects',
+    async (_case, rest, expected) => {
+      expect(await probeAgainst(enterpriseEdition, rest)).toEqual(expected);
+    },
+  );
 
   // The field arrived in 18.11, so an instance omitting it has no fine-grained tokens to report.
   it('keeps them on an instance whose token entity predates the field', async () => {
-    const noSuchField: GitLabTransport['rest'] = <T>(): Promise<T> => Promise.resolve({ id: 1 } as T);
-
-    expect(await probeAgainst(enterpriseEdition, noSuchField)).toEqual(EVERY_CAPABILITY);
+    expect(await probeAgainst(enterpriseEdition, tokenDescribedBy(describing({ id: 1 })))).toEqual(EVERY_CAPABILITY);
   });
 
-  // Every legacy scope reaches this endpoint, so its only 403 is a fine-grained token lacking PAT read.
-  it('reads a refusal to describe the token as the token being fine-grained', async () => {
-    expect(await probeAgainst(enterpriseEdition, restFailing(403))).toEqual({
-      ...EVERY_CAPABILITY,
-      diffStats: false,
-      assignedEpics: false,
-    });
-  });
+  // Guessing unfiltered fails the run; guessing filtered drops the statistics of a token that had them.
+  it.each([500, 404])('throws rather than reading a class off a %i', async (status) => {
+    const failing = tokenDescribedBy(refusing(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status })));
 
-  // Guessing `false` drops four charts; `true` fails the run. A 500 reaching here survived five attempts.
-  it.each([500, 404])('throws rather than guessing, on a %i', async (status) => {
     await withoutRetryBackoff(() =>
-      expect(probeAgainst(enterpriseEdition, restFailing(status))).rejects.toThrow(
-        'Failed to process run_capabilities',
-      ),
+      expect(probeAgainst(enterpriseEdition, failing)).rejects.toThrow('Failed to process run_capabilities'),
     );
   });
 });

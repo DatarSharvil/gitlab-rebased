@@ -1,4 +1,4 @@
-import type { GitLabTransport } from '../client';
+import type { GitLabTransport, TokenAuth } from '../client';
 
 interface AskedFor {
   readonly transport: GitLabTransport;
@@ -19,9 +19,9 @@ export const askedFor = (transport: GitLabTransport): AskedFor => {
         documents.push(query);
         return transport.gql<T>(query, variables, signal);
       },
-      rest: <T>(url: string, signal: AbortSignal): Promise<T> => {
+      rest: <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> => {
         urls.push(url);
-        return transport.rest<T>(url, signal);
+        return transport.rest<T>(url, signal, auth);
       },
     },
   };
