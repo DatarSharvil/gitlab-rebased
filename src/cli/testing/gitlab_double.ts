@@ -275,7 +275,6 @@ export const gitlabDouble = (
     id: epic.gid,
     iid: epic.iid,
     createdAt: epic.createdAt,
-    updatedAt: epic.createdAt,
     closedAt: null,
     author: { username: epic.author },
     state: 'opened',

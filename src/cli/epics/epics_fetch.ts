@@ -50,7 +50,6 @@ export const epicDetailsQuery = gql`
         id
         iid
         createdAt
-        updatedAt
         closedAt
         author {
           username
@@ -159,7 +158,6 @@ export interface Epic {
   id: string;
   iid: string;
   createdAt: string;
-  updatedAt: string | null;
   closedAt: string | null;
   author: {
     username: string;

@@ -34,7 +34,6 @@ const anEpic = (overrides: Partial<Epic> = {}): Epic => ({
   id: 'gid://gitlab/Epic/100',
   iid: '1',
   createdAt: '2026-03-01T00:00:00Z',
-  updatedAt: '2026-03-02T00:00:00Z',
   closedAt: null,
   author: { username: 'author' },
   state: 'opened',
@@ -245,6 +244,65 @@ describe('EpicETLProcessor.transform', () => {
     for (const epic of privateEpics) {
       expect(privateEpicSchema.safeParse(epic).error?.issues ?? []).toEqual([]);
     }
+  });
+});
+
+describe('the year an epic counts in', () => {
+  const under = async <T>(timezone: string, read: () => T | Promise<T>): Promise<T> => {
+    const priorZone = process.env.TZ;
+    process.env.TZ = timezone;
+    try {
+      return await read();
+    } finally {
+      // Assigning `undefined` back leaves the string "undefined", which every later suite reads as its zone.
+      if (priorZone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = priorZone;
+      }
+    }
+  };
+
+  // An id per epic, because two epics sharing one are deduplicated into a single record before the year is read.
+  const publishedIn = async (year: number, created: string[]): Promise<string[]> => {
+    const processor = new TestableEpicETLProcessor(permissiveDependencies({ year }));
+    const { publicEpics, privateEpics } = await processor.runTransform(
+      created.map((createdAt, index) => ({
+        ...anEpic({ id: `gid://gitlab/Epic/${index}`, createdAt }),
+        epicType: 'Authored' as const,
+      })),
+    );
+
+    return [...publicEpics, ...privateEpics].map((epic) => epic.createdAt);
+  };
+
+  it('excludes the year before it and the year after it', async () => {
+    const published = await publishedIn(2026, [
+      '2025-12-31T23:59:59Z',
+      '2026-01-01T00:00:00Z',
+      '2026-06-01T12:00:00Z',
+      '2026-12-31T23:59:59Z',
+      '2027-01-01T00:00:00Z',
+    ]);
+
+    expect(published).toEqual(['2026-01-01T00:00:00Z', '2026-06-01T12:00:00Z', '2026-12-31T23:59:59Z']);
+  });
+
+  it('is the UTC year, whichever zone the run reports in', async () => {
+    await under('America/Los_Angeles', async () => {
+      // Vacuous unless the zone switch took: in the west both timestamps read as the year before.
+      expect(new Date('2026-01-01T02:00:00Z').getFullYear()).toBe(2025);
+
+      expect(await publishedIn(2026, ['2026-01-01T02:00:00Z', '2027-01-01T02:00:00Z'])).toEqual([
+        '2026-01-01T02:00:00Z',
+      ]);
+    });
+  });
+
+  it('admits work filed moments ago when the year asked for is the current one', async () => {
+    const now = new Date();
+
+    expect(await publishedIn(now.getUTCFullYear(), [now.toISOString()])).toHaveLength(1);
   });
 });
 
