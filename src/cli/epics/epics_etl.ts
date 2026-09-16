@@ -227,11 +227,9 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
     const withinTheYear: UniqueEpic[] = [];
 
     for (const epic of this.#uniqueEpicsWithTypes(data)) {
-      if (
-        new Date(epic.createdAt).getFullYear() < this.config.year ||
-        (epic.updatedAt && new Date(epic.updatedAt).getFullYear() < this.config.year)
-      ) {
-        this.logger.info(`Skipping epic ${epic.id} as it was created or updated outside of the configured year`);
+      // Bounded here, not in the query as issues are: a date argument either epic root rejects fails the run.
+      if (new Date(epic.createdAt).getUTCFullYear() !== this.config.year) {
+        this.logger.info(`Skipping epic ${epic.id} as it was created outside of the configured year`);
         continue;
       }
       withinTheYear.push(epic);
