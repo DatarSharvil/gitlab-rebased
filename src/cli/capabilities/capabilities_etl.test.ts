@@ -2,6 +2,7 @@ import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
 import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities, runCapabilitiesSchema } from '~/shared/capabilities';
 import { GitLabApiClient, type GitLabTransport } from '../client';
+import type { ETLConfig } from '../config';
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
 import { mergeRequestsQuery } from '../merge_request/merge_request_fetch';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
@@ -56,8 +57,9 @@ const grantedToken: GitLabTransport['rest'] = <T>(): Promise<T> => Promise.resol
 const runProbes = async (
   gql: GitLabTransport['gql'],
   rest: GitLabTransport['rest'] = legacyToken,
+  overrides: Partial<ETLConfig> = {},
 ): Promise<{ capabilities: RunCapabilities; processor: CapabilityETLProcessor }> => {
-  const dependencies = permissiveDependencies();
+  const dependencies = permissiveDependencies(overrides);
   const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
     gql,
     rest,
@@ -70,7 +72,8 @@ const runProbes = async (
 const probeAgainst = async (
   gql: GitLabTransport['gql'],
   rest: GitLabTransport['rest'] = legacyToken,
-): Promise<RunCapabilities> => (await runProbes(gql, rest)).capabilities;
+  overrides: Partial<ETLConfig> = {},
+): Promise<RunCapabilities> => (await runProbes(gql, rest, overrides)).capabilities;
 
 describe('asking the instance what it can answer', () => {
   it('reports every capability on an instance that answers every field', async () => {
@@ -79,11 +82,12 @@ describe('asking the instance what it can answer', () => {
 
   // Diff statistics survive: the edition withholds enterprise fields, the token still reads line counts.
   it('reports no enterprise capability on an instance that rejects the enterprise fields', async () => {
-    expect(await probeAgainst(communityEdition)).toEqual({ ...NO_CAPABILITY, diffStats: true });
+    expect(await probeAgainst(communityEdition)).toEqual({ ...NO_CAPABILITY, diffStats: true, privateWork: true });
   });
 
-  it('reports nothing at all for a fine-grained token on a community edition instance', async () => {
-    expect(await probeAgainst(communityEdition, grantedToken)).toEqual(NO_CAPABILITY);
+  // Private work survives both: what a run gathers of it is what it was told to, not what it may read.
+  it('reports nothing the instance or the token can answer for, for a fine-grained token on a community edition instance', async () => {
+    expect(await probeAgainst(communityEdition, grantedToken)).toEqual({ ...NO_CAPABILITY, privateWork: true });
   });
 
   it('needs both the issue and the group half before it claims epics', async () => {
@@ -161,6 +165,37 @@ describe('asking the token what it may read', () => {
         'Failed to process run_capabilities',
       ),
     );
+  });
+});
+
+// The only capability no probe answers: nothing the instance or the token says can settle it.
+describe('asking the run what it was told to gather', () => {
+  it('reports no private work for a run told to gather what is public', async () => {
+    expect(await probeAgainst(enterpriseEdition, legacyToken, { publicOnly: true })).toEqual({
+      ...EVERY_CAPABILITY,
+      privateWork: false,
+    });
+  });
+
+  it('leaves what the instance and the token can answer alone', async () => {
+    expect(await probeAgainst(communityEdition, grantedToken, { publicOnly: true })).toEqual(NO_CAPABILITY);
+  });
+
+  it('costs no request, so a public-only run asks for what any run asks for', async () => {
+    const asked = async (publicOnly: boolean): Promise<string[]> => {
+      const documents: string[] = [];
+      await probeAgainst(
+        <T>(document: string): Promise<T> => {
+          documents.push(document);
+          return Promise.resolve({} as T);
+        },
+        legacyToken,
+        { publicOnly },
+      );
+      return documents;
+    };
+
+    expect(await asked(true)).toEqual(await asked(false));
   });
 });
 

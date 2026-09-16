@@ -11,6 +11,8 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
+import type { RunCapabilities } from '~/shared/capabilities';
+import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { itemised, population } from '../projections/population';
 import {
@@ -39,6 +41,7 @@ const props = defineProps<{
   assignedMergeRequests: CycleTimeMergeRequests;
   authoredMergeRequests: CycleTimeMergeRequests;
   reviewedMergeRequests: CycleTimeMergeRequests;
+  capabilities: RunCapabilities;
 }>();
 
 const itemType = ref<'reviewed' | 'authored' | 'assigned'>('authored');
@@ -139,7 +142,8 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
           </label>
         </div>
 
-        <div v-if="hasPrivateItems" class="flex items-center">
+        <CapabilityNotice v-if="!capabilities.privateWork" capability="privateWork" layout="inline" />
+        <div v-else-if="hasPrivateItems" class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
             <div

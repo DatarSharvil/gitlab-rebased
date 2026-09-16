@@ -58,7 +58,9 @@ describe('the CLI source', () => {
     expect(tally(outsideTheLogger)).toEqual({ 'src/cli/main.ts': 2 });
   });
 
-  // All five name the run's own subject, whom the report publishes on its front page.
+  // Four name the run's own subject, whom the report publishes on its front page. The fifth names
+  // the token's owner, who is the subject of every run but a public-only one, and whose own fork
+  // publishes the log either way.
   it('names a path, a title or an identity outside loggableRef only where the log is not the leak', () => {
     expect(tally((source) => identifying(source).length)).toEqual({
       'src/cli/fixtures/generate.ts': 3,

@@ -31,6 +31,8 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
     username: CALIBRATED_WORLD.username,
     year: CALIBRATED_WORLD.year,
     outputPath,
+    // The golden master is the fuller run: a public-only one writes a strict subset of it.
+    publicOnly: false,
   };
 
   try {

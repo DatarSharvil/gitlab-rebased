@@ -11,7 +11,7 @@ import type {
   publicNetworkGraphIssueSchema,
   publicNetworkGraphMRSchema,
 } from '~/shared/networkGraphSchema';
-import { type Bucketing, bucket, type Redaction } from '../publishability/buckets';
+import { type Bucketing, type BucketOptions, bucket, type Redaction } from '../publishability/buckets';
 import { type Classifier, EPIC, ISSUE, MERGE_REQUEST } from '../publishability/privacy';
 
 // The raw fact appears on the node too, widened back here to whatever the API answered.
@@ -148,10 +148,11 @@ const MR_NODES: Bucketing<
 export const bucketGraph = async (
   records: GraphRecords,
   classify: Classifier,
+  options: BucketOptions = {},
 ): Promise<{ graph: NetworkGraphInput; redactions: Redaction[] }> => {
-  const epics = await bucket(records.epics, EPIC_NODES, classify);
-  const issues = await bucket(records.issues, ISSUE_NODES, classify);
-  const mergeRequests = await bucket(records.mergeRequests, MR_NODES, classify);
+  const epics = await bucket(records.epics, EPIC_NODES, classify, options);
+  const issues = await bucket(records.issues, ISSUE_NODES, classify, options);
+  const mergeRequests = await bucket(records.mergeRequests, MR_NODES, classify, options);
 
   return {
     graph: { epics: epics.published, issues: issues.published, mergeRequests: mergeRequests.published },

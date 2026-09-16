@@ -143,7 +143,8 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             </select>
           </div>
 
-          <div v-if="hasPrivateItems" class="flex items-center">
+          <CapabilityNotice v-if="!capabilities.privateWork" capability="privateWork" layout="inline" />
+          <div v-else-if="hasPrivateItems" class="flex items-center">
             <label class="relative inline-flex items-center cursor-pointer">
               <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
               <div

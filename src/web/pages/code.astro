@@ -50,6 +50,7 @@ const ci = ciSources(published);
           {...ci}
           currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
+          capabilities={capabilities}
         />
         <GitLabDiffAnalytics client:only="vue" {...fileTypes} capabilities={capabilities} />
         <LanguageBreakDown

@@ -7,6 +7,7 @@ export const runCapabilitiesSchema = z
     issueWeight: z.boolean(),
     issueBlocking: z.boolean(),
     diffStats: z.boolean(),
+    privateWork: z.boolean(),
   })
   .strict();
 
@@ -20,6 +21,7 @@ export const EVERY_CAPABILITY: RunCapabilities = {
   issueWeight: true,
   issueBlocking: true,
   diffStats: true,
+  privateWork: true,
 };
 
 export const NO_CAPABILITY: RunCapabilities = {
@@ -28,6 +30,7 @@ export const NO_CAPABILITY: RunCapabilities = {
   issueWeight: false,
   issueBlocking: false,
   diffStats: false,
+  privateWork: false,
 };
 
 /** Read by the CLI warning and by the page standing in for the statistic, so both name a capability alike. */
@@ -37,6 +40,7 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   issueWeight: 'issue weight',
   issueBlocking: 'issue blocking relationships',
   diffStats: 'diff statistics',
+  privateWork: 'private work',
 };
 
 // Derived, not listed: a capability added to the schema cannot be left out of the flag that withholds it.

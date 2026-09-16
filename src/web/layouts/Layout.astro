@@ -1,8 +1,14 @@
 ---
 import { ClientRouter } from 'astro:transitions';
+import { readPublishedData } from '~/cli/published_data';
+import CapabilityNotice from '../components/CapabilityNotice.vue';
 
 const year = import.meta.env.PUBLIC_GITLAB_YEAR;
 const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
+
+// Here rather than on a page: a run gathering public work alone narrows every page at once, and a
+// total computed over both buckets is a total of the public one wherever it is shown.
+const { privateWork } = (await readPublishedData()).run_capabilities;
 ---
 
 <!doctype html>
@@ -69,10 +75,11 @@ const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
       })();
     </script>
   </head>
-  <body class="text-neutral-900 dark:text-neutral-50 antialiased">
+  <body class:list={['text-neutral-900 dark:text-neutral-50 antialiased', !privateWork && 'pb-10']}>
     <div id="page-loading-bar" transition:persist></div>
 
     <slot />
+    {!privateWork && <CapabilityNotice capability="privateWork" layout="banner" />}
     <script is:inline>
       (function () {
         if (window.__transitionsInitialized) return;

@@ -3,5 +3,6 @@
   "assignedEpics": true,
   "issueWeight": true,
   "issueBlocking": true,
-  "diffStats": true
+  "diffStats": true,
+  "privateWork": true
 }

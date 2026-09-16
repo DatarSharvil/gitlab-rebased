@@ -11,7 +11,7 @@ pnpm install
 ## Usage
 
 ```bash
-pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>]
+pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [--publicOnly]
 ```
 
 ### Required Arguments
@@ -25,11 +25,18 @@ pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>]
 - `-i, --instanceUrl`: GitLab instance to report on — GitLab.com, GitLab Dedicated, or self-managed
   on any edition and tier (defaults to https://gitlab.com). The pipeline passes the instance it runs
   on, so a fork needs no variable for this.
+- `--publicOnly`: Report on the username's public work alone, with a token that need not belong to
+  that account. No record a visibility check redacts is written, and `run_capabilities.json` records
+  `privateWork: false`, which replaces every include-private control with a notice. A total the site
+  computes over both buckets becomes a total of the public one. A run without the flag is the fuller
+  report, and is what the pipeline does. A public project may restrict its pipelines to members, so
+  expect the CI figures to read low for a token that is not one.
 
 ### Token Requirements
 
 The CLI performs no writes, and accepts either token type — a legacy token is the recommended one.
-It verifies only that the token belongs to the account being reported on.
+It verifies that the token belongs to the account being reported on, unless the run is
+`--publicOnly`.
 
 - **Legacy token**: `read_api` is the only scope required.
 - **Fine-grained token**: **all memberships** access, with Project, Group, Merge Request, Work
@@ -184,9 +191,10 @@ it reacts to them: a `429` is retried after the `Retry-After` the server asks fo
 
 ## CLI Security
 
-The token belongs to the user being reported on, and the CLI refuses to run if it does not. Every
-record the token can reach is therefore classified before it is written; see
-[Handling Access Levels](#handling-access-levels).
+The token belongs to the user being reported on, and the CLI refuses to run if it does not — unless
+`--publicOnly` is passed, which writes no record a visibility check redacts, so a token from another
+account reaches nothing that run publishes. Every record the token can reach is classified before it
+is written either way; see [Handling Access Levels](#handling-access-levels).
 
 ### Handling Access Levels
 

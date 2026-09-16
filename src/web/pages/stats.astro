@@ -97,6 +97,7 @@ const issueEpicStats = issueEpicStatSources(published);
           client:only="vue"
           instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
           {...mergeRequestCycleTime}
+          capabilities={capabilities}
         />
       </div>
     </main>

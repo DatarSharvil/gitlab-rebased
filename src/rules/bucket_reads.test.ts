@@ -36,6 +36,8 @@ const declares = (source: string) => /\bconst includePrivate = ref\(/.test(sourc
 const binds = (source: string) => source.includes('v-model="includePrivate"');
 // A call, with or without the type arguments a union of two families has to spell out.
 const merges = (source: string) => /\bpopulation\s*[(<]/.test(source);
+// The notice `CapabilityNotice` renders for the one capability no probe answers.
+const standsIn = (source: string) => source.includes('capability="privateWork"');
 
 const componentsWhere = (holds: (source: string) => boolean): string[] =>
   sources()
@@ -60,6 +62,18 @@ describe('browser-facing source', () => {
   // A file that never calls `population` has no such records to offer, whatever its control says.
   it('gives every include-private control it binds a population to include them in', () => {
     expect(componentsWhere((source) => binds(source) && !merges(source))).toEqual([]);
+  });
+
+  // Every one of these controls is already hidden when the private bucket is empty, and a run that
+  // could not gather private work empties it. So the reader meets a page with no control, which
+  // reads as "there is no private work to include". The capability record is the only thing that
+  // tells the two apart, so a component binding the control also stands the notice where it was.
+  it('stands the notice where an include-private control it binds would be, but cannot be', () => {
+    expect(componentsWhere((source) => binds(source) && !standsIn(source))).toEqual([]);
+  });
+
+  it('read every include-private control there is to say so', () => {
+    expect(componentsWhere(binds).length).toBeGreaterThan(5);
   });
 
   it('leaves the person test to `people`, so no island answers it for itself', () => {

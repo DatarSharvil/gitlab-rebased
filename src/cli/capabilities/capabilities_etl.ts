@@ -31,6 +31,8 @@ type ProbeResults = Record<keyof typeof PROBES, boolean>;
 interface CapabilityEvidence {
   fields: ProbeResults;
   granularToken: boolean;
+  /** The one piece of evidence no probe can supply: the run was told what to gather before it asked. */
+  publicOnly: boolean;
 }
 
 /** Introspection is not an oracle: it reports the unfiltered schema, and only the validator's rejection is true. */
@@ -47,7 +49,7 @@ export const fieldIsAbsent = (error: unknown, { typeName, fieldName }: ProbedFie
   );
 };
 
-export const capabilitiesFrom = ({ fields, granularToken }: CapabilityEvidence): RunCapabilities => ({
+export const capabilitiesFrom = ({ fields, granularToken, publicOnly }: CapabilityEvidence): RunCapabilities => ({
   // Both are absent together on every CE instance measured; requiring both fails closed if only one is.
   epics: fields.issueEpic && fields.groupEpic,
   // An assigned epic is reachable only as a work item, and a granular token has work items filtered out.
@@ -56,6 +58,7 @@ export const capabilitiesFrom = ({ fields, granularToken }: CapabilityEvidence):
   issueBlocking: fields.issueBlocking,
   // No `authorize_granular_token` on `DiffStats`, and no REST route while `repository_diff_stats_api` is off.
   diffStats: !granularToken,
+  privateWork: !publicOnly,
 });
 
 /** An Experiment since 17.8. Not a published capability: both token classes end up with every link anyway. */
@@ -91,6 +94,7 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
     this.#evidence = {
       fields: Object.fromEntries(names.map((name, index) => [name, present[index]])) as ProbeResults,
       granularToken,
+      publicOnly: this.config.publicOnly,
     };
     return this.#evidence;
   }
@@ -119,7 +123,7 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
     if (missing.length === 0) {
       this.logger.success('Every field the report uses is available');
     } else {
-      this.logger.warning(`This run cannot collect ${missing.join(', ')}; the report will say so`);
+      this.logger.warning(`This run does not collect ${missing.join(', ')}; the report will say so`);
     }
 
     return capabilities;
