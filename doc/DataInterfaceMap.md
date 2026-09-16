@@ -51,6 +51,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
+| `id` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory` |
 | `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | `collaborationSources`, handed whole | `CollaboratorRadar`, `GitLabRebasedStory` |
 | `name` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory` |
 | `avatarUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory` |
@@ -290,7 +291,7 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `DirectoryImpact` | code | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 12 | 72 |
 | `GitLabCodeImpactTimeline` | code | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 21 | 72 |
 | `GitLabNetworkGraphFilters` | impact | handed whole | `network_graph`, `run_capabilities` | 35 | 421 |
-| `GitLabRebasedStory` | index | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 29 | 124 |
+| `GitLabRebasedStory` | index | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 124 |
 | `ContributionHeatmap` | overview | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 13 | 123 |
 | `ProductivityStreak` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
 | `TimePatterns` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |

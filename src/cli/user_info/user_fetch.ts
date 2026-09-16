@@ -1,5 +1,6 @@
 interface GitLabUserDetails {
   user: {
+    id: string;
     username: string;
     name: string;
     avatarUrl: string;
@@ -12,6 +13,7 @@ interface GitLabUserDetails {
 const query = `
   query UserProfile($username: String!) {
     user(username: $username) {
+      id
       username
       name
       avatarUrl

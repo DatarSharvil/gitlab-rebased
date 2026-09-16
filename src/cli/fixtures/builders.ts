@@ -462,7 +462,8 @@ const buildNetworkGraph = (
   return { epics: graphEpics, issues: graphIssues, mergeRequests: graphMergeRequests };
 };
 
-const buildUserInfo = (world: FixtureWorld): z.infer<typeof userInfoSchema> => ({
+const buildUserInfo = (world: FixtureWorld, ids: Ids): z.infer<typeof userInfoSchema> => ({
+  id: ids.gid('User'),
   username: world.username,
   name: faker.person.fullName(),
   avatarUrl: `${world.instanceUrl}/uploads/-/system/user/avatar/1/avatar.png`,
@@ -507,7 +508,7 @@ export const buildFixtures = (world: FixtureWorld): FixtureBundle => {
   return {
     // Every gated field is built from this same record, so a bundle claiming no epics cannot also carry them.
     run_capabilities: world.capabilities,
-    user_info: buildUserInfo(world),
+    user_info: buildUserInfo(world, ids),
     epics,
     issues,
     assigned_merge_requests: assigned,

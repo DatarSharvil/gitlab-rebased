@@ -368,6 +368,7 @@ export const gitlabDouble = (
         case 'UserProfile':
           return {
             user: {
+              id: 'gid://gitlab/User/1',
               username: world.username,
               name: 'A Test User',
               avatarUrl: `${world.instanceUrl}/uploads/avatar.png`,
