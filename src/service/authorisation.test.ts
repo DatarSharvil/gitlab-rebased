@@ -346,6 +346,7 @@ describe('who an authorisation belongs to', () => {
     expect(userAsked(instance)?.url).toBe(`${THE_INSTANCE.instanceUrl}/api/v4/user`);
     expect(userAsked(instance)?.headers.Authorization).toBe('Bearer an-access-token');
     expect(viewer).toEqual({
+      id: 42,
       username: 'rebased-reviewer',
       name: 'A Reviewer',
       avatarUrl: 'https://gitlab.example.com/uploads/-/system/user/avatar/42/avatar.png',
@@ -353,14 +354,17 @@ describe('who an authorisation belongs to', () => {
   });
 
   it('carries no avatar where the account has none, rather than an empty address', async () => {
-    const instance = anInstance({ user: { body: { username: 'rebased-reviewer', name: 'A Reviewer' } } });
+    const instance = anInstance({ user: { body: { id: 42, username: 'rebased-reviewer', name: 'A Reviewer' } } });
 
     expect((await whoHolds(THE_INSTANCE, AUTHORISED, instance.send)).avatarUrl).toBeNull();
   });
 
   it.each([
     ['refuses to say', { user: { status: 403 } }],
-    ['answers with no username', { user: { body: { name: 'A Reviewer' } } }],
+    ['answers with no username', { user: { body: { id: 42, name: 'A Reviewer' } } }],
+    // The id is what a report's subject is matched against, and a viewer without one would be
+    // matched on their username instead — which is the thing a username can stop meaning.
+    ['answers with no id', { user: { body: { username: 'rebased-reviewer', name: 'A Reviewer' } } }],
   ])('is nobody, loudly, where the instance %s', async (_case, answering) => {
     await expect(whoHolds(THE_INSTANCE, AUTHORISED, anInstance(answering).send)).rejects.toThrow();
   });
@@ -381,6 +385,21 @@ describe('an authorisation given back', () => {
     expect(form.get('client_id')).toBe(THE_INSTANCE.clientId);
     // A public client has none, and the endpoint takes a public client's word for which it is.
     expect(form.get('client_secret')).toBeNull();
+  });
+
+  // Signing out is also what takes the page somewhere else — the page is rendered off who is
+  // looking, so it is fetched again as nobody — and a browser drops an ordinary request in flight
+  // when it navigates. That would leave the token live for the rest of its lifetime, which is the
+  // one outcome this request exists to prevent.
+  it('outlives the page it was sent from, that being what signing out does to the page', async () => {
+    const instance = anInstance();
+
+    await revokeAuthorisation(THE_INSTANCE, AUTHORISED, instance.send);
+    // The instance is asked this on a page that is staying, so the pin is a request without it.
+    await whoHolds(THE_INSTANCE, AUTHORISED, instance.send);
+
+    expect(revokeAsked(instance)?.keepalive).toBe(true);
+    expect(userAsked(instance)?.keepalive).toBe(false);
   });
 
   // Signing out is the browser's decision. Whatever the instance says about it, the cookie goes.

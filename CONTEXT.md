@@ -156,7 +156,9 @@ nodes dropped along with the ids of them the surviving nodes named, and `private
 recorded as an absent run capability, so every include-private control stands down to
 the notice. Upstream of every projection, because a projection is designed to reach
 both buckets — the activity projection hands the private bucket's timestamps across
-one entry per record, and no template guard removes a serialised prop.
+one entry per record, and no template guard removes a serialised prop. A report and
+its narrowing are two projections of one thing, and which of them a route holds is
+decided before it holds either: see **Their own page**.
 
 **Store** — where the reports are: one SQLite file, one row each, in
 `src/service/store.ts`. A report is a blob and gains nothing from being relational; what
@@ -175,10 +177,19 @@ through `src/service/load.ts`, which takes it off the `.env` the run wrote besid
 output.
 
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
-`src/service/authorisation.ts`. Rarely the same person, and nothing about a report turns on it yet —
-every report is narrowed whoever is looking, and what a viewer is shown of their own is #179. Who a
-viewer is is never read off the browser: it is whatever the instance answers for the authorisation
-the browser holds, through `whoHolds`.
+`src/service/authorisation.ts`. Rarely the same person. Who a viewer is is never read off the
+browser: it is whatever the instance answers for the authorisation the browser holds, through
+`whoHolds`. `src/service/viewing.ts` asks that of the cookie a request carried, before the page
+exists, and an unreadable cookie, an expired one, a refusal or an unreachable instance are all
+nobody — which is the page as anyone reads it.
+
+**Their own page** — a viewer the instance answered for by the account the report is about, in
+`theirOwnPage`. Their report is served whole; every other reading of it is narrowed, including a
+signed-in reader on somebody else's page. The comparison is between the account number the instance
+answered and the number in the subject's global id, on the instance the report was gathered from:
+account numbers are an instance's own, and usernames are what #170 took out of this answer because
+one can be released and re-registered. A report served whole is served under `Vary: Cookie` and
+`Cache-Control: private, no-store`, a cache that kept it being the same disclosure by another route.
 
 **Authorisation** — what a viewer grants: an authorisation code with PKCE, against the one
 application the deployment registered, in `src/service/authorisation.ts`. The scope is `read_api` —
@@ -193,7 +204,7 @@ answers for until that lifetime runs out.
 
 **Jar** — where the authorisation is: one cookie, in `src/service/browser.ts`. A cookie rather than
 the tab's own storage because a cookie is the only thing a browser sends on a plain navigation, and
-#179 has to choose which projection of a report to render before the page exists. It is also the
+which projection of a report to render is chosen before the page exists. It is also the
 thing anyone with the console open can rewrite, so it carries what may be read and never whose it
 is: a cookie naming a person is a cookie that says whose private figures to serve, written by
 whoever wanted them. It is written with the lifetime the instance issued, so the browser drops it
@@ -207,8 +218,8 @@ signing in is decided; `/authorised`, the one address an instance sends a browse
 carries a code rather than a subject; and `/reports/<subject>`, which answers with the years that
 subject has a report here and nothing else. A route comes by a report through
 `reportFor` in `src/service/reports.ts`, which finds it in the store, puts it through the
-gate every page's data goes through, and narrows it — so a route never holds what it must
-not publish. Both halves of the address pick the report rather than confirm the only one
+gate every page's data goes through, and narrows it unless the viewer is its subject — so a route
+never holds what it must not publish. Both halves of the address pick the report rather than confirm the only one
 there is: a year no report here is of finds none, because every island filters its
 records by the year it is handed and a report served under another would render a page
 that is complete, well-formed and empty. The fork path is untouched by all of it:

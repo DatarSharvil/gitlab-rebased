@@ -6,20 +6,30 @@ import NoReport from '../../../NoReport.astro';
 import { applicationOffered } from '../../../registration';
 import { reportFor } from '../../../reports';
 import SignIn from '../../../SignIn.vue';
+import { whoIsLooking } from '../../../viewing';
 
 const asked = { subject: Astro.params.subject ?? '', year: Astro.params.year ?? '' };
-const served = await reportFor(asked);
 
 // The instance the deployment registered an application on, which is not the one this report was
-// gathered from: a store holds reports from more than one. Who is signed in is the same answer on
-// every page here, and what it changes about a report is #179.
+// gathered from: a store holds reports from more than one, and who the instance answers for an
+// authorisation is an account on that instance alone.
 const application = applicationOffered();
+
+// Before the report, because which projection of it this route may hold is decided rather than
+// rendered: an island's props are serialised into the page, so a figure withheld in the template
+// is a figure published anyway.
+const served = await reportFor(asked, await whoIsLooking(application, Astro.request.headers));
 
 // One page, one address: a username resolves in any case, and two URLs for it are two of
 // everything counted against it. Not permanent — a released username can come to mean somebody else.
 if (served !== undefined && served.report.user_info.username !== asked.subject) {
   return Astro.redirect(`/${served.report.user_info.username}/${asked.year}`, 302);
 }
+
+// What this page is depends on the cookie the request carried, and a cache told none of that would
+// hand one reader's own year to whoever asked next.
+Astro.response.headers.set('vary', 'cookie');
+if (served?.theirOwn) Astro.response.headers.set('cache-control', 'private, no-store');
 
 // An ordinary answer rather than a fault: the store holds a few subjects and the internet names
 // everybody, so most of what arrives here is about nobody it has.
@@ -44,8 +54,6 @@ const page = served && { ...served, story: storySources(served.report) };
           <SignIn client:only="vue" application={application} />
         </div>
       )}
-      {/* Nothing signing in changes about this report yet: every one is narrowed whoever is looking,
-      and showing a subject their own private figures is #179. */}
       <main class="pt-20">
         <GitLabRebasedStory
           client:only="vue"

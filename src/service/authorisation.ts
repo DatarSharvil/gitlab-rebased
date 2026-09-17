@@ -23,6 +23,11 @@ export interface Authorisation {
 
 /** Who an authorisation belongs to, as against the subject the page is about. */
 export interface Viewer {
+  /**
+   * The account, which is what a report's subject is matched against: a username can be released
+   * and re-registered, so two people can hold one and neither is the other.
+   */
+  readonly id: number;
   readonly username: string;
   readonly name: string;
   readonly avatarUrl: string | null;
@@ -72,6 +77,7 @@ const tokenSchema = z.object({
 });
 
 const userSchema = z.object({
+  id: z.number().int().positive(),
   username: z.string().min(1),
   name: z.string(),
   avatar_url: z.string().nullish(),
@@ -222,7 +228,7 @@ export const whoHolds = async (
     ),
   );
 
-  return { username: who.username, name: who.name, avatarUrl: who.avatar_url ?? null };
+  return { id: who.id, username: who.username, name: who.name, avatarUrl: who.avatar_url ?? null };
 };
 
 /**
@@ -230,14 +236,18 @@ export const whoHolds = async (
  * it: a token dropped locally is one the instance answers for until its lifetime runs out. Never
  * fails — whatever the instance says, the browser is signing out, and the cookie is what makes
  * that true here.
+ *
+ * `keepalive`, because signing out is also what takes the page somewhere else: the page a reader is
+ * on is rendered off who is looking, so it is fetched again as nobody, and a browser drops an
+ * ordinary request in flight when it navigates. Nothing waits for this answer, so nothing else can.
  */
 export const revokeAuthorisation = async (
   application: Application,
   authorisation: Authorisation,
   send: typeof fetch = fetch,
 ): Promise<void> => {
-  await send(
-    `${application.instanceUrl}${REVOKE}`,
-    form({ client_id: application.clientId, token: authorisation.accessToken }),
-  ).catch(() => undefined);
+  await send(`${application.instanceUrl}${REVOKE}`, {
+    ...form({ client_id: application.clientId, token: authorisation.accessToken }),
+    keepalive: true,
+  }).catch(() => undefined);
 };

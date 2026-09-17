@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { watch } from 'vue';
 import UserAvatar from '~/web/components/UserAvatar.vue';
 import type { Application } from './authorisation';
 import { useViewer } from './useViewer';
@@ -13,6 +14,14 @@ const props = defineProps<Props>();
 // What signing in asks for is said on the landing page, which is where somebody decides to. This
 // is the same state on a page they are already reading, so it is the button and nothing else.
 const { viewer, asking, signIn, signOut } = useViewer(props.application);
+
+// Which projection of the report this page is was decided by the server off the cookie, so a
+// viewer who stops being one is still reading the page they were. Whichever way they stopped —
+// the button, or the authorisation running out under them — the page is fetched again as whoever
+// they now are. Signing in needs none of this: it arrives back here as a navigation.
+watch(viewer, (now, before) => {
+  if (before !== undefined && now === undefined) location.reload();
+});
 </script>
 
 <template>

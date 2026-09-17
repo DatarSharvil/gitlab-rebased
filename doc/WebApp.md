@@ -73,8 +73,9 @@ none of them said fails rather than guessing.
 `src/rules/fork_build.test.ts` holds it that way.
 
 A route takes its report from `reportFor` in `src/service/reports.ts`, which finds it by the
-username and year the path spells, and narrows it on the way out — see **Store**, **Provenance**
-and **Narrowing** in [`CONTEXT.md`](../CONTEXT.md). A URL naming nobody the store holds gets a 404
+username and year the path spells, and narrows it on the way out unless the reader is signed in as
+the person it is about — see **Store**, **Provenance**, **Narrowing** and **Their own page** in
+[`CONTEXT.md`](../CONTEXT.md). A URL naming nobody the store holds gets a 404
 and `NoReport.astro`, which says as much. `Layout.astro` renders the report, the year and the
 instance it is handed, so the preview card in the first response names whoever the page is about
 and the connection it warms is the one that report came from; given none of the three it reads the
@@ -101,6 +102,11 @@ HTTPS or on localhost and nowhere else.
 
 The authorisation lives in one cookie, written with the lifetime the instance issued and carrying
 the token alone. Signing out hands it back through `/oauth/revoke` rather than only dropping it.
+
+The service asks the instance who that token belongs to on every request carrying one, because the
+page it renders depends on the answer — see **Their own page** in [`CONTEXT.md`](../CONTEXT.md). An
+instance that refuses, cannot be reached, or does not answer inside the deadline gets the reader the
+narrowed page rather than a failure.
 
 Either variable unset is a service that serves reports and offers no sign-in. So is one set to an
 address no endpoint can be hung off — that is a mistake, and it is named in the server log rather

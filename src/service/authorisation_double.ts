@@ -38,6 +38,8 @@ export interface Sent {
   readonly method: string;
   readonly headers: Record<string, string>;
   readonly body: string;
+  /** Whether it survives the page going away, which one of these is sent as the page does. */
+  readonly keepalive: boolean;
 }
 
 /** How one endpoint answers, where a case is about an answer the client has to cope with. */
@@ -68,6 +70,7 @@ export const anInstance = (answering: { token?: Answer; user?: Answer; revoke?: 
       method: init?.method ?? 'GET',
       headers: { ...(init?.headers as Record<string, string> | undefined) },
       body: String(init?.body ?? ''),
+      keepalive: init?.keepalive === true,
     });
 
     return new Response(JSON.stringify(answer.body ?? (revoking ? {} : exchanging ? A_TOKEN : A_USER)), {

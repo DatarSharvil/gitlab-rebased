@@ -6,6 +6,9 @@ import { type SourceFile, sourcesOf } from './tree';
 // happens. These rules keep it the one way in: a route that read a report for itself would hold
 // the whole of one, and so would a route that reached a component reading its own — the navbar
 // profile does, and would put the fork owner's name and face on a stranger's page.
+//
+// One report has two projections, and which of them a route holds turns on who is looking. The
+// rules below count that decision too: made once, in the same module, and never by a template.
 
 const SERVICE = 'src/service';
 const ROUTES = `${SERVICE}/pages`;
@@ -26,6 +29,12 @@ const LAYOUT = 'src/web/layouts/Layout.astro';
 const TAKES_THE_READER = /\bimport\s*\{[^}]*\breadPublishedData\b[^}]*\}\s*from/;
 const NARROWS = /\bnarrowed\s*\(/;
 const OPENS_A_DATABASE = /\bfrom\s*['"]node:sqlite['"]/;
+
+/** Whether the person looking is the person the page is about, which is what picks the projection. */
+const MATCHES_THE_SUBJECT = /\btheirOwnPage\s*\(/;
+
+/** What a response says a cache may not ignore. Told nothing, one hands a subject's own year on. */
+const SAYS_WHAT_IT_VARIES_BY = /\bheaders\s*\.\s*set\s*\(\s*['"]vary['"]/i;
 
 /** The subject named on the preview card is the report's or the run's, and only one of them travels. */
 const THE_RUNS_SUBJECT = /PUBLIC_GITLAB_USERNAME/;
@@ -99,6 +108,23 @@ describe('a report the service serves', () => {
     expect(elsewhere).toEqual([]);
   });
 
+  // A route deciding it for itself is a second answer to whose figures these are, and a template
+  // deciding it is no decision at all: the props are serialised by then.
+  it('is matched against whoever is looking by that module, and by nothing else a route reaches', () => {
+    expect(sourceOf(REPORTS)).toMatch(MATCHES_THE_SUBJECT);
+    const elsewhere = reachedByRoutes().filter((name) => name !== REPORTS && MATCHES_THE_SUBJECT.test(sourceOf(name)));
+
+    expect(elsewhere).toEqual([]);
+  });
+
+  // Two requests for one address are two pages when one of them carried the subject's cookie. A
+  // cache told nothing of that serves whichever it saw first to whoever asks next.
+  it('is served by a route that says a cache may not ignore the cookie it came with', () => {
+    const silent = routes().filter(({ source }) => SERVES_A_REPORT.test(source) && !SAYS_WHAT_IT_VARIES_BY.test(source)); // prettier-ignore
+
+    expect(silent.map(({ name }) => name)).toEqual([]);
+  });
+
   // A second opener is a second answer to which reports there are, and to whose they are.
   it('is found in one store, which is the one module here that opens a database', () => {
     const openers = sourcesOf('compiled').filter(({ source }) => OPENS_A_DATABASE.test(source));
@@ -169,6 +195,10 @@ describe('a report the service serves', () => {
     ['not the module that exports it', TAKES_THE_READER, 'export const readPublishedData = async (path) => {};', false], // prettier-ignore
     ['a narrowing', NARROWS, 'return narrowed(report);', true],
     ['not a mention of one', NARROWS, '// The report is narrowed before it gets here.', false],
+    ['a viewer matched against a subject', MATCHES_THE_SUBJECT, 'theirOwnPage(looking, report.user_info, at)', true],
+    ['not the module that answers it', MATCHES_THE_SUBJECT, 'export const theirOwnPage = (', false],
+    ['what a response varies by', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('vary', 'cookie');", true],
+    ['not another header set', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('cache-control', 'private');", false], // prettier-ignore
     ['a database opened', OPENS_A_DATABASE, "import { DatabaseSync } from 'node:sqlite';", true],
     ['not one named in prose', OPENS_A_DATABASE, '// The store is the one that reaches node:sqlite.', false],
     ['the run’s subject', THE_RUNS_SUBJECT, 'const username = import.meta.env.PUBLIC_GITLAB_USERNAME;', true],
