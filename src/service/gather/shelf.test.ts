@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { inMemory } from '../testing/shelfDouble';
 import { type Kept, type Run, shelf, shelvedAt } from './shelf';
-import { inMemory } from './shelf_double';
 
 const A_RUN: Run = {
   account: 42,

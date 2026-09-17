@@ -14,10 +14,10 @@ const SERVICE = 'src/service';
 const ROUTES = `${SERVICE}/pages`;
 
 /** The one module that answers for a subject, and so the only one that may read a report at all. */
-const REPORTS = `${SERVICE}/reports.ts`;
+const REPORTS = `${SERVICE}/serving/reports.ts`;
 
 /** Where the reports are, and so the one module that may open a database. */
-const STORE = `${SERVICE}/store.ts`;
+const STORE = `${SERVICE}/serving/store.ts`;
 
 /**
  * The layout reads one too, where it is handed none — which is the fork build, whose six pages

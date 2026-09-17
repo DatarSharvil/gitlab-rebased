@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Viewer } from './authorisation';
-import { anInstance, LIFETIME_SECONDS, THE_INSTANCE, userAsked } from './authorisation_double';
-import { AUTHORISATION } from './browser';
+import type { Viewer } from '../authorising/authorisation';
+import { AUTHORISATION } from '../authorising/browser';
+import { anInstance, LIFETIME_SECONDS, THE_INSTANCE, userAsked } from '../testing/authorisationDouble';
 import type { Provenance } from './store';
 import { theirOwnPage, type Viewing, whoIsLooking } from './viewing';
 

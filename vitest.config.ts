@@ -18,6 +18,7 @@ export default defineConfig({
       // fixtures/generate.ts is a CLI that ships fixture data, so it stays in the denominator.
       exclude: [
         'src/cli/testing/**',
+        'src/service/testing/**',
         'src/web/testing/**',
         'src/**/*_double.ts',
         'src/cli/fixtures/builders.ts',

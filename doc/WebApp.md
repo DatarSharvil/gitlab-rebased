@@ -72,7 +72,7 @@ none of them said fails rather than guessing.
 `src/service/` as `srcDir`. `pnpm astro:build` reaches none of it, and
 `src/rules/fork_build.test.ts` holds it that way.
 
-A route takes its report from `reportFor` in `src/service/reports.ts`, which finds it by the
+A route takes its report from `reportFor` in `src/service/serving/reports.ts`, which finds it by the
 username and year the path spells, and narrows it on the way out unless the reader is signed in as
 the person it is about — see **Store**, **Provenance**, **Narrowing** and **Their own page** in
 [`CONTEXT.md`](../CONTEXT.md). A URL naming nobody the store holds gets a 404

@@ -2,11 +2,11 @@
 import GitLabRebasedStory from '~/web/index/GitLabRebasedStory.vue';
 import Layout from '~/web/layouts/Layout.astro';
 import { storySources } from '~/web/projections/storySources';
-import NoReport from '../../../NoReport.astro';
-import { applicationOffered } from '../../../registration';
-import { reportFor } from '../../../reports';
-import SignIn from '../../../SignIn.vue';
-import { whoIsLooking } from '../../../viewing';
+import { applicationOffered } from '../../../authorising/registration';
+import NoReport from '../../../report/NoReport.astro';
+import SignIn from '../../../report/SignIn.vue';
+import { reportFor } from '../../../serving/reports';
+import { whoIsLooking } from '../../../serving/viewing';
 
 const asked = { subject: Astro.params.subject ?? '', year: Astro.params.year ?? '' };
 

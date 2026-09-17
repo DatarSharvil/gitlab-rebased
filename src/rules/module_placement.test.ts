@@ -4,11 +4,16 @@ import { basename, dirname, join } from 'node:path/posix';
 import { describe, expect, it } from 'vitest';
 import { directoriesIn, ROOT, sourcesOf } from '~/rules/tree';
 
-// Which directory a module in the web app belongs in, decided by walking the import graph rather
-// than by judgement. A module a reader count decides cannot widen a page — a projection settled
-// what it sees before it saw it — so the only question left is how many pages reach it: what a
-// single page reads sits beside that page, and what two pages read has nowhere to sit but a
-// shared directory.
+// Which directory a module belongs in, decided by walking the import graph rather than by
+// judgement. A module a reader count decides cannot widen a page — a projection settled what it
+// sees before it saw it — so the only question left is how many pages reach it: what a single page
+// reads sits beside that page, and what two pages read has nowhere to sit but a shared directory.
+//
+// The service is held to the same count, from its routes rather than from the fork's pages. The one
+// thing that does not transfer is how a page's own directory is found: the web app's is derived from
+// the page's filename, and a route here is `[subject]/[year]/index.astro`. That map is spelled out
+// below for the reason `DECIDED_OTHERWISE` is — a name a rule computes is a name a rename empties
+// without the rule noticing.
 const WEB = 'src/web';
 const FIGURES = `${WEB}/figures`;
 const COMPONENTS = `${WEB}/components`;
@@ -193,5 +198,114 @@ describe('where a module in the web app sits', () => {
     const followed = [...line.matchAll(SPECIFIER)].map(([, specifier]) => target(`${FIGURES}/people.ts`, specifier));
 
     expect(followed.filter((base): base is string => base !== null)).toEqual(expected);
+  });
+});
+
+const SERVICE = 'src/service';
+
+/** Where what a second route starts reading goes, and the line the two rules beside this one draw. */
+const AUTHORISING = `${SERVICE}/authorising`;
+const SERVING = `${SERVICE}/serving`;
+
+/**
+ * Which directory holds what one route reads. Not every route has one: the endpoint answering with
+ * a subject's years reads the store and nothing of its own, so it is absent here and the pin below
+ * is what says that is the reason rather than an omission.
+ */
+const ROUTE_DIRS: Readonly<Record<string, string>> = {
+  [`${SERVICE}/pages/index.astro`]: `${SERVICE}/index`,
+  [`${SERVICE}/pages/authorised.astro`]: `${SERVICE}/authorised`,
+  [`${SERVICE}/pages/gather.astro`]: `${SERVICE}/gather`,
+  [`${SERVICE}/pages/[subject]/[year]/index.astro`]: `${SERVICE}/report`,
+};
+
+/** Astro's own, and the doubles a test reaches for: neither is placed by a count of routes. */
+const SERVICE_DECIDED_OTHERWISE = [`${SERVICE}/pages`, `${SERVICE}/testing`];
+
+/**
+ * The one file the service runs rather than serves: the loader that fills the store, which no route
+ * reaches and no count can therefore place. It sits at the top as the CLI's entry point does.
+ */
+const RUN_NOT_READ = `${SERVICE}/load.ts`;
+
+const serviceSources = (): string[] => sourcesOf('service').map(({ name }) => name);
+
+const routes = (): string[] => sourcesOf('routes').map(({ name }) => name);
+
+/** Which routes reach each module the service holds, counting one no route reaches as unread. */
+const routesReading = (): Map<string, string[]> => {
+  const reading = new Map(
+    serviceSources()
+      .filter((name) => !name.startsWith(`${SERVICE}/pages/`))
+      .map((name) => [name, [] as string[]]),
+  );
+
+  for (const route of routes()) {
+    for (const reached of reachedBy(route)) {
+      reading.get(reached)?.push(route);
+    }
+  }
+  return reading;
+};
+
+const inDir = (dir: string) => (name: string): boolean => dirname(name) === dir; // prettier-ignore
+
+describe('where a module in the service sits', () => {
+  it('puts everything more than one route reads in a shared directory, and nothing else there', () => {
+    const misplaced = [...routesReading()].flatMap(([name, reading]) => {
+      const shared = [AUTHORISING, SERVING].includes(dirname(name));
+
+      return shared === reading.length > 1 ? [] : [`${name}: ${reading.length} routes`];
+    });
+
+    expect(sorted(misplaced)).toEqual([]);
+  });
+
+  // The rule above says a module one route reads is not shared. This says where it is instead:
+  // beside the route that reads it, so a directory named for a route holds that route's own.
+  it('puts what one route reads in that route’s own directory, and nothing else there', () => {
+    const misfiled = [...routesReading()].flatMap(([name, reading]) => {
+      const [route] = reading;
+      const own = route === undefined ? undefined : ROUTE_DIRS[route];
+
+      if (reading.length !== 1 || own === undefined) return Object.values(ROUTE_DIRS).includes(dirname(name)) ? [name] : []; // prettier-ignore
+      return dirname(name) === own ? [] : [`${name}: read by ${route}`];
+    });
+
+    expect(sorted(misfiled)).toEqual([]);
+  });
+
+  // Between the three lists that is every directory under `src/service/`, and the loader is the
+  // only file above them. One on none is one a module landed in for want of anywhere obvious.
+  it('leaves no directory undecided, and no module loose above them', () => {
+    const decided = [AUTHORISING, SERVING, ...Object.values(ROUTE_DIRS), ...SERVICE_DECIDED_OTHERWISE];
+    const under = directoriesIn(SERVICE);
+
+    expect(under.filter((dir) => !decided.includes(dir))).toEqual([]);
+    // Spelled out rather than read off the disk, so a directory renamed out from under either list
+    // leaves behind a name excusing nothing and the rules above read as met.
+    expect(decided.filter((dir) => !under.includes(dir))).toEqual([]);
+    expect(serviceSources().filter(inDir(SERVICE))).toEqual([RUN_NOT_READ]);
+  });
+
+  // The rules above compare computed sets, so a walk that reached nothing passes all three. This
+  // says the walk is the whole graph, and that both sides of the count are populated.
+  it('walked the import graph of every route to say so', () => {
+    const reading = routesReading();
+
+    expect(sorted(routes())).toEqual(sorted([...Object.keys(ROUTE_DIRS), `${SERVICE}/pages/reports/[subject].ts`]));
+    expect([...reading].filter(([, read]) => read.length > 1).length).toBeGreaterThan(5);
+    expect([...reading].filter(([, read]) => read.length === 1).length).toBeGreaterThan(5);
+    // The loader is in the count as a module no route reads, which is what excuses its position.
+    expect(reading.get(RUN_NOT_READ)).toEqual([]);
+    expect([...reachedBy(`${SERVICE}/pages/gather.astro`)]).toContain(`${SERVICE}/gather/gathering.ts`);
+  });
+
+  it('resolved every specifier it followed, so no module reads as unreachable', () => {
+    const broken = [...new Set(routes().flatMap((route) => [...reachedBy(route)]))].filter((from) =>
+      linksOf(from).includes(null),
+    );
+
+    expect(sorted(broken)).toEqual([]);
   });
 });

@@ -1,5 +1,5 @@
-import { type Application, type Viewer, whoHolds } from './authorisation';
-import { authorisationSent } from './browser';
+import { type Application, type Viewer, whoHolds } from '../authorising/authorisation';
+import { authorisationSent } from '../authorising/browser';
 import type { Provenance } from './store';
 
 /**

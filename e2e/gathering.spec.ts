@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { CALIBRATED_WORLD } from '~/cli/testing/world';
-import { AUTHORISATION } from '~/service/browser';
+import { AUTHORISATION } from '~/service/authorising/browser';
 import { accountToken, instanceUrl } from './instance';
 
 /**

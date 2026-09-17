@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { LIFETIME_SECONDS } from '../testing/authorisationDouble';
+import { aJar, type HeldJar } from '../testing/browserDouble';
 import type { Authorisation } from './authorisation';
-import { LIFETIME_SECONDS } from './authorisation_double';
 import {
   AUTHORISATION,
   authorisationIn,
@@ -9,7 +10,6 @@ import {
   releaseAuthorisation,
   untilExpiry,
 } from './browser';
-import { aJar, type HeldJar } from './browser_double';
 
 const AUTHORISED_AT = Date.parse('2027-01-02T03:04:05.000Z');
 

@@ -4,9 +4,9 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
+import { GATHERED, storing } from '../testing/storeDouble';
 import { reportFor } from './reports';
 import { openStore, type ReportStore, type StoredReport } from './store';
-import { GATHERED, storing } from './store_double';
 import { accountIn, type Viewing } from './viewing';
 
 const SUBJECT = publishedCorpus.user_info.username;

@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { yearsFor } from '../../reports';
+import { yearsFor } from '../../serving/reports';
 
 /**
  * Which years a subject has a report here. Signing in tells a browser a username and no year, so

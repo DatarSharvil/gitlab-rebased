@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { watch } from 'vue';
 import UserAvatar from '~/web/components/UserAvatar.vue';
-import type { Application } from './authorisation';
-import { useViewer } from './useViewer';
+import type { Application } from '../authorising/authorisation';
+import { useViewer } from '../authorising/useViewer';
 
 interface Props {
   /** The application the deployment registered. A page renders this island only where there is one. */

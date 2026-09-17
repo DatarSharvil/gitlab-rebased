@@ -87,7 +87,7 @@ describe('the source tree', () => {
   it('puts every file it reads in exactly one part of the split, and the configs in none', () => {
     expect(SPLIT).toEqual(['src/cli', 'src/rules', 'src/service', 'src/shared', 'src/web']);
     expect(partOf('src/web/pages/index.astro')).toBe('src/web');
-    expect(partOf('src/service/reports.ts')).toBe('src/service');
+    expect(partOf('src/service/serving/reports.ts')).toBe('src/service');
     expect(partOf('src/shared/capabilities.ts')).toBe('src/shared');
     expect(partOf('astro.config.ts')).toBeUndefined();
     expect(partOf('tmp/published/user.json')).toBeUndefined();

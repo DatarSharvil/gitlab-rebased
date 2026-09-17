@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import type { Application } from './authorisation';
-import SignedInAs from './SignedInAs.vue';
-import { theirReports } from './theirReports';
-import { useViewer } from './useViewer';
+import type { Application } from '../authorising/authorisation';
+import SignedInAs from '../authorising/SignedInAs.vue';
+import { useViewer } from '../authorising/useViewer';
+import { theirReports } from '../serving/theirReports';
 
 interface Props {
   application?: Application;

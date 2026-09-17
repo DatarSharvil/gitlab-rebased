@@ -1,4 +1,4 @@
-import type { Browser, Jar, Tab } from './browser';
+import type { Browser, Jar, Tab } from '../authorising/browser';
 
 export interface HeldJar extends Jar {
   /** Every attribute every write set, in order: what a browser was told, not what it kept. */

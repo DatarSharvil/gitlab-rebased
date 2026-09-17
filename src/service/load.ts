@@ -2,7 +2,7 @@ import { Command, InvalidArgumentError } from 'commander';
 import { DOT_ENV, type RecordedRun, readFromDotEnv } from '~/cli/dot_env';
 import { errorChain, logger } from '~/cli/logger';
 import { fromDirectory, PUBLISHED_DATA_DIR, readPublishedData } from '~/cli/published_data';
-import { databasePath, openStore, TOKEN_OWNERS, type TokenOwner } from './store';
+import { databasePath, openStore, TOKEN_OWNERS, type TokenOwner } from './serving/store';
 
 /** One way out, so every failure here reads alike rather than some of them as a stack trace. */
 const fail = (error: unknown): never => {

@@ -5,7 +5,7 @@ import type { Logger } from '~/cli/logger';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { ApiRequestError } from '~/cli/request_failure';
 import type { Sink } from '~/cli/sink';
-import { type Application, type Authorisation, failureIn } from './authorisation';
+import { type Application, type Authorisation, failureIn } from '../authorising/authorisation';
 import type { Arrival, Run, Shelf, Whose } from './shelf';
 
 /** What a gather stops with, where the lifetime the instance issued ran out while it was still going. */

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { AUTHORISATION } from '~/service/browser';
-import { openStore, type StoredReport } from '~/service/store';
-import { accountIn } from '~/service/viewing';
+import { AUTHORISATION } from '~/service/authorising/browser';
+import { openStore, type StoredReport } from '~/service/serving/store';
+import { accountIn } from '~/service/serving/viewing';
 import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
 import { privateRecordsPublishedBy } from './page_source';
 

@@ -6,8 +6,8 @@ import { join } from 'node:path';
 // two rules below are about what a second connection sees, and need one to look.
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
+import { GATHERED, storing } from '../testing/storeDouble';
 import { openStore, type ReportStore, type StoredReport } from './store';
-import { GATHERED, storing } from './store_double';
 
 /** A store on a disk rather than in memory: a journal and a second connection need a file. */
 const onDisk = (assert: (path: string) => void): void => {

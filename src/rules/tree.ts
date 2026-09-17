@@ -27,6 +27,10 @@ const PARTS = {
   web: ['src/web'],
   /** The pages, where a page reads its data and decides what each island is handed. */
   pages: ['src/web/pages'],
+  /** The service: the routes rendered per request, and every module they reach. */
+  service: ['src/service'],
+  /** Those routes alone, which is the whole of what that build serves. */
+  routes: ['src/service/pages'],
   /**
    * The web app, the service that renders it per request, and what they share with the CLI. All
    * three reach a reader's browser, so a rule about what that browser fetches, connects to or

@@ -1,8 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
-import { GRANT, RETURN_PATH } from '~/service/authorisation';
-import { LIFETIME_SECONDS } from '~/service/authorisation_double';
-import { AUTHORISATION } from '~/service/browser';
-import { openStore } from '~/service/store';
+import { GRANT, RETURN_PATH } from '~/service/authorising/authorisation';
+import { AUTHORISATION } from '~/service/authorising/browser';
+import { openStore } from '~/service/serving/store';
+import { LIFETIME_SECONDS } from '~/service/testing/authorisationDouble';
 
 /**
  * A page the service can answer for, taken off the store rather than named here: `pnpm store:seed`

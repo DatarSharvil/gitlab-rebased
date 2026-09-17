@@ -165,7 +165,7 @@ its narrowing are two projections of one thing, and which of them a route holds 
 decided before it holds either: see **Their own page**.
 
 **Store** — where the reports are: one SQLite file, one row each, in
-`src/service/store.ts`. A report is a blob and gains nothing from being relational; what
+`src/service/serving/store.ts`. A report is a blob and gains nothing from being relational; what
 a database is for is the counters that come later, which a file appended to from
 concurrent requests cannot carry. A row is keyed on `user_info.id` and the year, and
 found by the username, because that is what a URL carries — and a name two people have
@@ -181,9 +181,9 @@ through `src/service/load.ts`, which takes it off the `.env` the run wrote besid
 output.
 
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
-`src/service/authorisation.ts`. Rarely the same person. Who a viewer is is never read off the
+`src/service/authorising/authorisation.ts`. Rarely the same person. Who a viewer is is never read off the
 browser: it is whatever the instance answers for the authorisation the browser holds, through
-`whoHolds`. `src/service/viewing.ts` asks that of the cookie a request carried, before the page
+`whoHolds`. `src/service/serving/viewing.ts` asks that of the cookie a request carried, before the page
 exists, and an unreadable cookie, an expired one, a refusal or an unreachable instance are all
 nobody — which is the page as anyone reads it.
 
@@ -196,7 +196,7 @@ one can be released and re-registered. A report served whole is served under `Va
 `Cache-Control: private, no-store`, a cache that kept it being the same disclosure by another route.
 
 **Authorisation** — what a viewer grants: an authorisation code with PKCE, against the one
-application the deployment registered, in `src/service/authorisation.ts`. The scope is `read_api` —
+application the deployment registered, in `src/service/authorising/authorisation.ts`. The scope is `read_api` —
 read access to everything that account can see, broader than the fine-grained token the fork path
 uses and the narrowest GitLab offers, which is why the fork path remains the minimal-grant
 alternative. No screen here says any of that; whether one has to is #206. No offline access is
@@ -206,7 +206,7 @@ a self-managed administrator being able to cut it to 300 seconds with nothing sa
 and signing out hands it back to the instance, because a token merely forgotten is one the instance
 answers for until that lifetime runs out.
 
-**Jar** — where the authorisation is: one cookie, in `src/service/browser.ts`. A cookie rather than
+**Jar** — where the authorisation is: one cookie, in `src/service/authorising/browser.ts`. A cookie rather than
 the tab's own storage because a cookie is the only thing a browser sends on a plain navigation, and
 which projection of a report to render is chosen before the page exists. It is also the
 thing anyone with the console open can rewrite, so it carries what may be read and never whose it
@@ -216,7 +216,7 @@ when it stops being a credential — and the request in flight stays in the tab 
 proving it being a secret with no reason to travel. `src/rules/viewer_authorisation.test.ts` is what
 keeps all of that true of the code rather than only of the copy.
 
-**Shelf** — where a browser puts a gather down, in `src/service/shelf.ts`. A run is minutes, and the
+**Shelf** — where a browser puts a gather down, in `src/service/gather/shelf.ts`. A run is minutes, and the
 tab it runs in loses to being backgrounded and to a phone reclaiming it, so each record set is
 written as it arrives rather than the report at the end. Filed under the account and the year, the
 account being what cannot change hands — so a run is found again by whoever the instance answers
@@ -230,7 +230,7 @@ signing in is decided; `/authorised`, the one address an instance sends a browse
 carries a code rather than a subject; `/reports/<subject>`, which answers with the years that
 subject has a report here and nothing else; and `/gather`, which answers nothing at all — the run
 it starts is the browser's, reads the instance directly, and asks this service for nothing. A route comes by a report through
-`reportFor` in `src/service/reports.ts`, which finds it in the store, puts it through the
+`reportFor` in `src/service/serving/reports.ts`, which finds it in the store, puts it through the
 gate every page's data goes through, and narrows it unless the viewer is its subject — so a route
 never holds what it must not publish. Both halves of the address pick the report rather than confirm the only one
 there is: a year no report here is of finds none, because every island filters its
@@ -260,6 +260,24 @@ takes the name of the module or component beside it. A test with nothing beside 
 has no subject: it asserts over the tree rather than over an export, and every one
 of those is in `src/rules/`, named for what it rules on — beside `tree.ts`, the one
 module there with a test of its own, which is how they all read the tree.
+
+## Where a module goes
+
+In the web app and in the service, how many pages or routes reach a module is what
+decides: what one of them reads sits in that page's or route's own directory, and
+what two read has nowhere to sit but a shared one. Nothing about the module itself
+comes into it, because a projection settled what a page can see before the module
+saw any of it. `src/rules/module_placement.test.ts` walks the import graph from
+every page and every route and fails the build on a module sitting anywhere else,
+so this is counted rather than remembered.
+
+The service's shared directories are `authorising/` and `serving/`, which is the
+line the two rules beside that one already draw: what may hold a credential, and
+what may read or narrow a report. `testing/` and `pages/` are decided by something
+else, and `load.ts` by nothing — it is run rather than read, so no count places it.
+
+The CLI is not held to a count. Its directories are the record kinds a run
+gathers, and what every processor reaches sits above them.
 
 ## Build and verify
 

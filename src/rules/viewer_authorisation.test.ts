@@ -19,39 +19,39 @@ import { type SourceFile, sourcesOf } from './tree';
 const SERVICE = 'src/service';
 
 /** The one module that reaches either place a browser keeps something. */
-const BROWSER = `${SERVICE}/browser.ts`;
+const BROWSER = `${SERVICE}/authorising/browser.ts`;
 
 /** The one module that asks an instance for an authorisation, and the only other holding a token. */
-const AUTHORISATION = `${SERVICE}/authorisation.ts`;
+const AUTHORISATION = `${SERVICE}/authorising/authorisation.ts`;
 
 /**
  * What reads the API with an authorisation, which is the third module to hold a token and the
  * reason the service asks for one at all. Not beside the dance that obtained it: every island there
  * is on a page that gathers nothing, and the API client is most of what a gather weighs.
  */
-const GATHERING = `${SERVICE}/gathering.ts`;
+const GATHERING = `${SERVICE}/gather/gathering.ts`;
 
 /** Being signed in, for whatever renders it: the one thing that signs a viewer in or out. */
-const SIGNED_IN = `${SERVICE}/useViewer.ts`;
+const SIGNED_IN = `${SERVICE}/authorising/useViewer.ts`;
 
 /** The one module that reads what the deployment registered, off an environment only a server has. */
-const REGISTRATION = `${SERVICE}/registration.ts`;
+const REGISTRATION = `${SERVICE}/authorising/registration.ts`;
 
 /** The other module a server alone runs: the database it is told to open is a path a server has. */
-const STORE = `${SERVICE}/store.ts`;
+const STORE = `${SERVICE}/serving/store.ts`;
 
 /** What finishes the dance, and so needs to know whose report to send them on to. */
-const CALLBACK = `${SERVICE}/AuthorisingViewer.vue`;
+const CALLBACK = `${SERVICE}/authorised/AuthorisingViewer.vue`;
 
 /**
  * Where a browser puts a gather down, and the one thing here meant to outlive a reload: a run takes
  * minutes, and the tab it runs in loses to being backgrounded. It keeps the records a run collected
  * and not what it read them with, which the rules below are what hold true of it.
  */
-const SHELF = `${SERVICE}/shelf.ts`;
+const SHELF = `${SERVICE}/gather/shelf.ts`;
 
 /** The server's side of the same question: who is looking, before there is a page to look at. */
-const VIEWING = `${SERVICE}/viewing.ts`;
+const VIEWING = `${SERVICE}/serving/viewing.ts`;
 
 /**
  * A double answering the way an instance does, and so the one file here that spells what a real
@@ -59,7 +59,7 @@ const VIEWING = `${SERVICE}/viewing.ts`;
  * doubles as the pin that each absence check below would have reported it, an exemption being how
  * one goes green forever.
  */
-const A_DOUBLE = `${SERVICE}/authorisation_double.ts`;
+const A_DOUBLE = `${SERVICE}/testing/authorisationDouble.ts`;
 
 /** Somewhere a browser keeps something past the browser that put it there. */
 const OUTLIVES_THE_BROWSER = /\b(?:localStorage|indexedDB)\b/;
