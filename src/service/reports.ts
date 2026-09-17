@@ -1,6 +1,7 @@
 import { narrowed } from '~/cli/narrowing';
 import { fromReport, type PublishedData, readPublishedData } from '~/cli/published_data';
 import { openStore, type Provenance, type ReportStore } from './store';
+import { theirOwnPage, type Viewing } from './viewing';
 
 /** Which report a URL asks for: `/<subject>/<year>`, as the path spells them. */
 export interface Asked {
@@ -12,6 +13,12 @@ export interface Asked {
 export interface Served {
   readonly report: PublishedData;
   readonly provenance: Provenance;
+  /**
+   * Whether this is the subject's own reading of it, and so whether the private aggregates are in
+   * the report above. A route has no say in it; it is told, because what it holds is already
+   * decided and a response cached for everyone would undo that.
+   */
+  readonly theirOwn: boolean;
 }
 
 let opened: ReportStore | undefined;
@@ -20,18 +27,26 @@ let opened: ReportStore | undefined;
 const onDisk = (): ReportStore => (opened ??= openStore());
 
 /**
- * Narrowed here rather than by the route: what a route cannot get hold of, no page can publish.
- * Parsed here too, because the store keeps what it was handed — an older CLI wrote some of it, and
- * the schemas the site is built from are what say whether a page can be rendered from it at all.
+ * Narrowed here rather than by the route: what a route cannot get hold of, no page can publish, and
+ * the two views are two projections of one report rather than two readings of a page. Parsed here
+ * too, because the store keeps what it was handed — an older CLI wrote some of it, and the schemas
+ * the site is built from are what say whether a page can be rendered from it at all.
  */
-export const reportFor = async (asked: Asked, store: ReportStore = onDisk()): Promise<Served | undefined> => {
+export const reportFor = async (
+  asked: Asked,
+  looking: Viewing | undefined,
+  store: ReportStore = onDisk(),
+): Promise<Served | undefined> => {
   const stored = store.find(asked.subject, asked.year);
   if (stored === undefined) return undefined;
 
   const at = `the stored report for @${stored.username} ${stored.year}`;
   const report = await readPublishedData(fromReport(stored.report, at));
+  // The report's own claim about whose it is rather than the row's, because the report is what is
+  // about to be rendered.
+  const theirOwn = theirOwnPage(looking, report.user_info, stored.provenance);
 
-  return { report: narrowed(report), provenance: stored.provenance };
+  return { report: theirOwn ? report : narrowed(report), provenance: stored.provenance, theirOwn };
 };
 
 /**

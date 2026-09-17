@@ -36,6 +36,9 @@ const STORE = `${SERVICE}/store.ts`;
 /** What finishes the dance, and so needs to know whose report to send them on to. */
 const CALLBACK = `${SERVICE}/AuthorisingViewer.vue`;
 
+/** The server's side of the same question: who is looking, before there is a page to look at. */
+const VIEWING = `${SERVICE}/viewing.ts`;
+
 /**
  * A double answering the way an instance does, and so the one file here that spells what a real
  * answer carries: the refresh token nobody asked for, the scope, and whose account it is. It
@@ -47,8 +50,11 @@ const A_DOUBLE = `${SERVICE}/authorisation_double.ts`;
 /** Somewhere a browser keeps something past the browser that put it there. */
 const OUTLIVES_THE_BROWSER = /\b(?:localStorage|indexedDB)\b/;
 
-/** The cookie the authorisation travels in, which is the whole of what a server can read it from. */
+/** The cookie the authorisation travels in, as a browser reaches it. */
 const REACHES_A_COOKIE = /\bdocument\s*\.\s*cookie\b|\bAstro\s*\.\s*cookies?\b/;
+
+/** The same cookie as a server reaches it, which is the header the browser sent it in. */
+const READS_A_SENT_COOKIE = /\bheaders\s*\.\s*get\s*\(\s*['"]cookie['"]/i;
 
 /** The tab's own, where a request in flight is kept and nothing is sent from. */
 const THE_TAB = /\bsessionStorage\b/;
@@ -103,17 +109,20 @@ describe('the authorisation a viewer gives the service', () => {
     expect(naming(OUTLIVES_THE_BROWSER)).toEqual([]);
   });
 
+  // Two readings of one cookie are two answers to who is looking, and the second of them decides
+  // whether somebody's private aggregates are rendered.
   it('is kept in one module, so there is one answer to what signed in means', () => {
     expect(naming(REACHES_A_COOKIE)).toEqual([BROWSER]);
+    expect(naming(READS_A_SENT_COOKIE)).toEqual([VIEWING]);
     expect(naming(THE_TAB)).toEqual([BROWSER]);
   });
 
-  // The cookie is the thing anyone with the console open can rewrite, and #179 renders private
-  // aggregates for the subject of a page. A cookie that said whose it was would be a cookie that
-  // says whose private figures to serve, written by whoever asked for them.
+  // The cookie is the thing anyone with the console open can rewrite, and the private aggregates of
+  // a page's subject are rendered off who is looking. A cookie that said whose it was would be a
+  // cookie that says whose private figures to serve, written by whoever asked for them.
   it('says what may be read and never whose it is, the browser having no standing to assert that', () => {
     expect(sourceOf(BROWSER)).not.toMatch(A_PERSON);
-    expect(naming(ASKS_THE_INSTANCE)).toEqual([CALLBACK, SIGNED_IN].sort());
+    expect(naming(ASKS_THE_INSTANCE)).toEqual([CALLBACK, SIGNED_IN, VIEWING].sort());
   });
 
   // GitLab answers the exchange with a refresh token whether or not one was asked for. Keeping it
@@ -160,7 +169,7 @@ describe('the authorisation a viewer gives the service', () => {
     const read = serviceSources().map(({ name }) => name);
 
     expect(read).toEqual(
-      expect.arrayContaining([BROWSER, AUTHORISATION, SIGNED_IN, REGISTRATION, STORE, CALLBACK, A_DOUBLE]),
+      expect.arrayContaining([BROWSER, AUTHORISATION, SIGNED_IN, REGISTRATION, STORE, CALLBACK, VIEWING, A_DOUBLE]),
     );
     expect(read.filter((name) => name.endsWith('.vue')).length).toBeGreaterThan(1);
     expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter((name) => name.endsWith('.astro'))).not.toEqual([]);
@@ -181,6 +190,9 @@ describe('the authorisation a viewer gives the service', () => {
     ['a cookie read or written in a browser', REACHES_A_COOKIE, 'document.cookie = held;', true],
     ['one reached by a route', REACHES_A_COOKIE, "Astro.cookies.get('rebased_authorisation');", true],
     ['not the name of one', REACHES_A_COOKIE, "export const AUTHORISATION = 'rebased_authorisation';", false],
+    ['the header a request carried them in', READS_A_SENT_COOKIE, "headers.get('cookie') ?? undefined", true],
+    ['one read off a request', READS_A_SENT_COOKIE, "Astro.request.headers.get('Cookie')", true],
+    ['not another header', READS_A_SENT_COOKIE, "headers.get('authorization')", false],
     ['the tab’s own', THE_TAB, 'tab: sessionStorage,', true],
     // None of these tells code from prose, so a double is reworded rather than exempted: an
     // exemption is what a rule of this shape goes green behind.

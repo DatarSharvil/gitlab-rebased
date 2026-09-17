@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Authorisation } from './authorisation';
 import { LIFETIME_SECONDS } from './authorisation_double';
-import { AUTHORISATION, authorisationIn, holdAuthorisation, releaseAuthorisation, untilExpiry } from './browser';
+import {
+  AUTHORISATION,
+  authorisationIn,
+  authorisationSent,
+  holdAuthorisation,
+  releaseAuthorisation,
+  untilExpiry,
+} from './browser';
 import { aJar, type HeldJar } from './browser_double';
 
 const AUTHORISED_AT = Date.parse('2027-01-02T03:04:05.000Z');
@@ -43,7 +50,7 @@ describe('the authorisation a browser holds', () => {
   });
 
   // A cookie is what the browser sends on a plain navigation, which is the only way a server can
-  // know who is looking before it renders. Nothing here reads it server-side yet; #179 does.
+  // know who is looking before it renders.
   it('travels as one cookie, at a path every route is under', () => {
     const jar = aJar();
     holdAuthorisation(jar, held(), AUTHORISED_AT, false);
@@ -140,6 +147,50 @@ describe('the authorisation a browser holds', () => {
     authorisationIn(jar, authorisation.expiresAt);
 
     expect(jar.read()).toBe('');
+  });
+});
+
+// The same cookie, as the server sees it: `document.cookie` and the `Cookie` header are one format,
+// and a projection chosen off a second reading of it would be chosen off a second answer.
+describe('the authorisation a request arrives with', () => {
+  it('is the one the browser was holding, read out of the header it sent', () => {
+    const jar = aJar();
+    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
+
+    expect(authorisationSent(jar.read(), AUTHORISED_AT)).toEqual(held());
+  });
+
+  it.each([
+    ['nothing at all', undefined],
+    ['no cookies', ''],
+    ['none of this service’s', 'theme=dark; _gitlab_session=whatever'],
+  ])('is none where the request carried %s', (_case, header) => {
+    expect(authorisationSent(header, AUTHORISED_AT)).toBeUndefined();
+  });
+
+  // The whole of what this decides is whether to serve somebody their own private figures, and the
+  // cookie deciding it is one anyone with the console open can write.
+  it.each([
+    ['forged', 'signed-in'],
+    ['an object with no token in it', '{"expiresAt":1}'],
+  ])('is none where the request carried one %s', (_case, forged) => {
+    expect(authorisationSent(`${AUTHORISATION}=${encodeURIComponent(forged)}`, AUTHORISED_AT)).toBeUndefined();
+  });
+
+  it('is none once it has expired, the request being no earlier than its own clock', () => {
+    const jar = aJar();
+    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
+
+    expect(authorisationSent(jar.read(), held().expiresAt)).toBeUndefined();
+  });
+
+  // A browser writes the value encoded and sends it back that way; a server-side reader that
+  // decoded it first would be the one that has to be right about whether its caller already did.
+  it('is read the same whether or not whatever handed it over decoded it first', () => {
+    const encoded = `${AUTHORISATION}=${encodeURIComponent(JSON.stringify(held()))}`;
+
+    expect(authorisationSent(encoded, AUTHORISED_AT)).toEqual(held());
+    expect(authorisationSent(decodeURIComponent(encoded), AUTHORISED_AT)).toEqual(held());
   });
 });
 

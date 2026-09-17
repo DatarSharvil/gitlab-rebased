@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { INSTANCE_PORT, instanceUrl } from './e2e/instance';
 
 /** The published fork, served as files, and the service, which renders a report per request. */
 const publishedPort = 4321;
@@ -24,7 +25,7 @@ export default defineConfig({
     { name: 'published', testMatch: /page_smoke\.spec\.ts/, use: { baseURL: `http://localhost:${publishedPort}` } },
     {
       name: 'service',
-      testMatch: /(?:served_report|signing_in)\.spec\.ts/,
+      testMatch: /(?:served_report|signing_in|own_report)\.spec\.ts/,
       use: { baseURL: `http://localhost:${servicePort}` },
     },
   ],
@@ -42,6 +43,14 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
+      // The service asks it who an authorisation belongs to before it renders, and that request is
+      // the server's rather than the browser's — so it reaches the network, and a spec that stubbed
+      // only the browser's would prove a page nobody was identified for.
+      command: 'pnpm exec tsx e2e/instance_stub.ts',
+      port: INSTANCE_PORT,
+      reuseExistingServer: false,
+    },
+    {
       // The service answers out of a store rather than off the disk, and nothing else fills one:
       // the seed is fixed, so these are the same reports on every run.
       command: 'pnpm store:seed && pnpm service:start',
@@ -50,10 +59,7 @@ export default defineConfig({
       port: servicePort,
       env: {
         PORT: String(servicePort),
-        // An application registered on the service's own origin, so the endpoints the sign-in
-        // spec stubs are same-origin: a cross-origin stub needs the preflight intercepted, and
-        // Chromium does not offer one to route.
-        REBASED_INSTANCE_URL: `http://localhost:${servicePort}`,
+        REBASED_INSTANCE_URL: instanceUrl(),
         REBASED_OAUTH_CLIENT_ID: 'a-smoke-run',
       },
       reuseExistingServer: false,

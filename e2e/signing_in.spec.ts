@@ -43,10 +43,13 @@ interface Stub {
 }
 
 /**
- * The instance's half of the dance. Stubbed because a smoke run reaches no GitLab — and registered
- * on the service's own origin, so these are same-origin: Chromium offers a CORS preflight to
- * nothing that could intercept it.
+ * The instance's half of the dance, as the browser asks it. Stubbed because a smoke run reaches no
+ * GitLab; answered with the header that lets a browser read a cross-origin answer, because the
+ * instance is a separate origin as a real one is. The preflight Chromium sends before the one
+ * request here that needs one cannot be routed, and goes to `e2e/instance_stub.ts` instead.
  */
+const CORS = { 'access-control-allow-origin': '*' };
+
 const anInstance = async (page: Page, over: { lifetime?: number; refuses?: string } = {}): Promise<Stub> => {
   const stub: Stub = { asked: undefined, sent: [] };
 
@@ -67,6 +70,7 @@ const anInstance = async (page: Page, over: { lifetime?: number; refuses?: strin
   await page.route(TOKEN, (route) => {
     stub.sent.push({ url: route.request().url(), body: route.request().postData() ?? '' });
     return route.fulfill({
+      headers: CORS,
       json: {
         access_token: 'an-access-token',
         token_type: 'Bearer',
@@ -80,12 +84,12 @@ const anInstance = async (page: Page, over: { lifetime?: number; refuses?: strin
 
   await page.route(REVOKE, (route) => {
     stub.sent.push({ url: route.request().url(), body: route.request().postData() ?? '' });
-    return route.fulfill({ json: {} });
+    return route.fulfill({ headers: CORS, json: {} });
   });
 
   await page.route(USER, (route) => {
     stub.sent.push({ url: route.request().url(), body: '' });
-    return route.fulfill({ json: A_VIEWER });
+    return route.fulfill({ headers: CORS, json: A_VIEWER });
   });
 
   return stub;
@@ -176,7 +180,7 @@ test.describe('signing in with GitLab', () => {
     const [subject] = report.split('/').slice(1);
     await anInstance(page);
     // The subject of a report the store holds, so there is something of theirs to be sent to.
-    await page.route(USER, (route) => route.fulfill({ json: { ...A_VIEWER, username: subject } }));
+    await page.route(USER, (route) => route.fulfill({ headers: CORS, json: { ...A_VIEWER, username: subject } }));
 
     await page.goto('/');
     await signInButton(page).click();
@@ -190,7 +194,7 @@ test.describe('signing in with GitLab', () => {
     const report = servedPage();
     const [subject, year] = report.split('/').slice(1);
     await anInstance(page);
-    await page.route(USER, (route) => route.fulfill({ json: { ...A_VIEWER, username: subject } }));
+    await page.route(USER, (route) => route.fulfill({ headers: CORS, json: { ...A_VIEWER, username: subject } }));
 
     await page.goto('/');
     await signInButton(page).click();

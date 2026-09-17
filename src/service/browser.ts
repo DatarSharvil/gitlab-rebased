@@ -29,10 +29,10 @@ export interface Browser {
 
 /**
  * The cookie the authorisation travels in. A cookie rather than `sessionStorage` because it is the
- * only thing a browser sends on a plain navigation, and #179 has to choose which projection of a
- * report to render before the page exists. It carries the token and nothing else: a cookie saying
- * whose it is would be a cookie anyone can forge, and the answer it forged is somebody's private
- * figures. What the instance says the token belongs to is the only answer to that.
+ * only thing a browser sends on a plain navigation, and which projection of a report to render is
+ * chosen before the page exists. It carries the token and nothing else: a cookie saying whose it is
+ * would be a cookie anyone can forge, and the answer it forged is somebody's private figures. What
+ * the instance says the token belongs to is the only answer to that.
  */
 export const AUTHORISATION = 'rebased_authorisation';
 
@@ -108,32 +108,55 @@ export const releaseAuthorisation = (jar: Jar, secure: boolean = overHttps()): v
   jar.write(`${AUTHORISATION}=; ${attributes(0, secure)}`);
 };
 
-/** A browser sends every cookie for the path at once, and nothing says which one is first. */
-const cookieIn = (jar: Jar): unknown => {
-  const found = jar
-    .read()
-    .split(';')
-    .map((cookie) => cookie.trim())
-    .find((cookie) => cookie.startsWith(`${AUTHORISATION}=`));
-
-  if (found === undefined) return undefined;
+const asJson = (held: string): unknown => {
   try {
-    return JSON.parse(decodeURIComponent(found.slice(AUTHORISATION.length + 1)));
+    return JSON.parse(held);
   } catch {
     return undefined;
   }
 };
 
+const decoded = (held: string): string => {
+  // `decodeURIComponent` throws on a malformed escape, which a forged cookie is free to carry.
+  try {
+    return decodeURIComponent(held);
+  } catch {
+    return held;
+  }
+};
+
+/** Written encoded, and handed over decoded by some readers, so both spellings are the same value. */
+const heldValue = (held: string): unknown => asJson(held) ?? asJson(decoded(held));
+
+/** A browser sends every cookie for the path at once, and nothing says which one is first. */
+const cookieIn = (cookies: string): unknown => {
+  const found = cookies
+    .split(';')
+    .map((cookie) => cookie.trim())
+    .find((cookie) => cookie.startsWith(`${AUTHORISATION}=`));
+
+  return found === undefined ? undefined : heldValue(found.slice(AUTHORISATION.length + 1));
+};
+
 /**
- * The authorisation the browser holds and the instance would still answer for. One it will not —
- * expired, or never readable — is released here rather than left: the page is open, and a read is
- * the only moment there is to drop a credential nothing can use.
+ * The authorisation a request arrived holding, and the instance would still answer for. The header
+ * a browser sends and `document.cookie` are one format, so this is the one reading of the cookie —
+ * a server choosing a projection off a second one would be choosing off a second answer.
+ */
+export const authorisationSent = (cookies: string | undefined, now: number = Date.now()): Authorisation | undefined => {
+  const read = authorisationSchema.safeParse(cookieIn(cookies ?? ''));
+
+  return read.success && now < read.data.expiresAt ? read.data : undefined;
+};
+
+/**
+ * The same, in the browser holding it. One the instance will not answer for — expired, or never
+ * readable — is released here rather than left: the page is open, and a read is the only moment
+ * there is to drop a credential nothing can use.
  */
 export const authorisationIn = (jar: Jar, now: number = Date.now()): Authorisation | undefined => {
-  const read = authorisationSchema.safeParse(cookieIn(jar));
+  const held = authorisationSent(jar.read(), now);
 
-  if (read.success && now < read.data.expiresAt) return read.data;
-
-  releaseAuthorisation(jar);
-  return undefined;
+  if (held === undefined) releaseAuthorisation(jar);
+  return held;
 };

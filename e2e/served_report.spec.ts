@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { readPublishedData } from '~/cli/published_data';
 import { openStore, type ReportAddress } from '~/service/store';
+import { privateRecordsIn, serialisedProps } from './page_source';
 
 /** The subject of the report last loaded, which is the one the assertions below are written about. */
 const subject = async (): Promise<string> => (await readPublishedData()).user_info.username;
@@ -36,37 +37,6 @@ const servedPage = async (): Promise<string> => `/${await subject()}/${year()}`;
 
 const meta = (source: string, attribute: string, name: string): string | undefined =>
   new RegExp(`<meta ${attribute}="${name}" content="([^"]*)"`).exec(source)?.[1];
-
-/** Every island's props, which is what Astro serialised into the page and so what the page published. */
-const serialisedProps = (source: string): string[] =>
-  [...source.matchAll(/<astro-island\b[^>]*\bprops="([^"]*)"/g)].map(([, props]) =>
-    props.replaceAll('&quot;', '"').replaceAll('&amp;', '&'),
-  );
-
-/**
- * A private bucket the page published a record of. A projection selects fields, so a private record
- * arrives carrying none of the flags that named it private in the report — an entry per private
- * record and nothing to recognise it by. The bucket it is in is what says what it is.
- */
-const privateRecordsIn = (props: string): string[] => {
-  const found: string[] = [];
-  const walk = (value: unknown): void => {
-    if (Array.isArray(value)) {
-      // Astro serialises a value as `[type, value]`, so an array of records arrives as `[1, [...]]`.
-      for (const item of value) walk(item);
-    } else if (value !== null && typeof value === 'object') {
-      for (const [key, [, carried]] of Object.entries(value as Record<string, [number, unknown]>)) {
-        if (/^private[A-Z]/.test(key) && Array.isArray(carried) && carried.length > 0) {
-          found.push(`${key}: ${carried.length}`);
-        }
-      }
-      for (const item of Object.values(value)) walk(item);
-    }
-  };
-
-  walk(JSON.parse(props));
-  return found;
-};
 
 // Runs in the browser, so it stands alone — it cannot call anything defined out here.
 function paintedIslands(): number {
@@ -112,7 +82,8 @@ test.describe('a report served at a URL', () => {
 
   // The rule above is an absence check, so a detector that matches nothing is green forever. The
   // leak it has to find is an entry per private record carrying no flag that says so, which is
-  // what a projection of the private bucket looks like once it reaches the page.
+  // what a projection of the private bucket looks like once it reaches the page — and, in the
+  // network graph, a node in the one array both buckets are written into, marked rather than sorted.
   test('would find a private record the page published', () => {
     const bucket = (records: string) => `{"authoredMergeRequests":[0,{"privateMergeRequests":[1,[${records}]]}]}`;
 
@@ -121,6 +92,10 @@ test.describe('a report served at a URL', () => {
     ]);
     expect(privateRecordsIn(bucket(''))).toEqual([]);
     expect(privateRecordsIn('{"capabilities":[0,{"privateWork":[0,true]}]}')).toEqual([]);
+    const node = (marked: string) => `{"graph":[0,{"issues":[1,[[0,{"isPrivate":[0,${marked}]}]]]}]}`;
+
+    expect(privateRecordsIn(node('true'))).toEqual(['isPrivate: 1']);
+    expect(privateRecordsIn(node('false'))).toEqual([]);
   });
 
   // The one preview image is drawn at build time with the build's own subject and year in the
