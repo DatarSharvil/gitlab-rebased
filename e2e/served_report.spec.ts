@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { readPublishedData } from '~/cli/published_data';
-import { openStore, type ReportAddress } from '~/service/store';
+import { openStore, type ReportAddress } from '~/service/serving/store';
 import { privateRecordsIn, serialisedProps } from './page_source';
 
 /** The subject of the report last loaded, which is the one the assertions below are written about. */

@@ -6,7 +6,8 @@ import { ApiRequestError } from '~/cli/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { silentLogger } from '~/cli/testing/silent_logger';
 import { WORLD } from '~/cli/testing/world';
-import { THE_INSTANCE } from './authorisation_double';
+import { THE_INSTANCE } from '../testing/authorisationDouble';
+import { aShelf } from '../testing/shelfDouble';
 import {
   EVERY_SET,
   figuresIn,
@@ -19,7 +20,6 @@ import {
   titleOf,
 } from './gathering';
 import type { Run, Shelf, Whose } from './shelf';
-import { aShelf } from './shelf_double';
 
 /** A live authorisation, as the dance leaves one: the token, and when the instance stops answering for it. */
 const AUTHORISED = { accessToken: 'an-access-token', expiresAt: Date.parse('2027-01-02T04:04:05.000Z') };

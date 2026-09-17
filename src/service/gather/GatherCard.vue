@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { type Application, failureIn } from './authorisation';
-import { authorisationIn, browser } from './browser';
+import { type Application, failureIn } from '../authorising/authorisation';
+import { authorisationIn, browser } from '../authorising/browser';
+import SignedInAs from '../authorising/SignedInAs.vue';
+import { useViewer } from '../authorising/useViewer';
 import {
   EVERY_SET,
   figuresIn,
@@ -12,10 +14,8 @@ import {
   stillToCome,
   titleOf,
 } from './gathering';
-import SignedInAs from './SignedInAs.vue';
 import type { Run } from './shelf';
 import { shelf } from './shelf';
-import { useViewer } from './useViewer';
 
 interface Props {
   application?: Application;

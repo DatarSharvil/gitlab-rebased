@@ -3,8 +3,8 @@
 // renders no report, so it has no layout to bring one.
 import '~/web/styles/theme.css';
 import ThemeClass from '~/web/components/ThemeClass.astro';
-import GatherCard from '../GatherCard.vue';
-import { applicationOffered } from '../registration';
+import { applicationOffered } from '../authorising/registration';
+import GatherCard from '../gather/GatherCard.vue';
 
 // The run is the browser's, and so is everything it reads: this route hands the page the
 // application to authorise against and nothing else, and answers no request the gather makes.

@@ -1,4 +1,4 @@
-import { type Kept, type Shelf, shelf } from './shelf';
+import { type Kept, type Shelf, shelf } from '../gather/shelf';
 
 /**
  * An object store of one map. The values are cloned on the way in, as a real one clones them, so a

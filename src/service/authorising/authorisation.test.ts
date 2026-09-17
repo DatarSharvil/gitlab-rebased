@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  anInstance,
+  LIFETIME_SECONDS,
+  revokeAsked,
+  SHORTEST_LIFETIME_SECONDS,
+  THE_INSTANCE,
+  tokenAsked,
+  userAsked,
+} from '../testing/authorisationDouble';
+import { aBrowser, type HeldBrowser } from '../testing/browserDouble';
+import {
   beginAuthorisation,
   completeAuthorisation,
   failureIn,
@@ -8,17 +18,7 @@ import {
   revokeAuthorisation,
   whoHolds,
 } from './authorisation';
-import {
-  anInstance,
-  LIFETIME_SECONDS,
-  revokeAsked,
-  SHORTEST_LIFETIME_SECONDS,
-  THE_INSTANCE,
-  tokenAsked,
-  userAsked,
-} from './authorisation_double';
 import { authorisationIn } from './browser';
-import { aBrowser, type HeldBrowser } from './browser_double';
 
 const ORIGIN = 'https://rebased.example.org';
 const REPORT = '/rebased-reviewer/2026';

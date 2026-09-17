@@ -156,7 +156,7 @@ it from. Importing one instead types it from the bytes on disk, and
 `src/rules/published_data_imports.test.ts` fails on that.
 
 A route under `src/service/` takes its report from `reportFor` in
-`src/service/reports.ts` instead, which finds it in the store and narrows it first — see
+`src/service/serving/reports.ts` instead, which finds it in the store and narrows it first — see
 **Store** and **Narrowing** in [CONTEXT.md](CONTEXT.md). It goes through the same
 `readPublishedData`, handed a `PublishedSource` over the stored report rather than over a
 directory of files, because a second reader is a second answer to what may be published

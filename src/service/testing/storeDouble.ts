@@ -1,4 +1,4 @@
-import { openStore, type Provenance, type ReportStore, type StoredReport } from './store';
+import { openStore, type Provenance, type ReportStore, type StoredReport } from '../serving/store';
 
 /** Neither the instance a fixture names nor an hour any run was at: a row carries what it is given. */
 export const GATHERED: Provenance = {

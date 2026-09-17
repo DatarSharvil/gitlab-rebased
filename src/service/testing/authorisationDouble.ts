@@ -1,4 +1,4 @@
-import type { Application } from './authorisation';
+import type { Application } from '../authorising/authorisation';
 
 /** Neither a real instance nor a registered application: the dance is asserted over, not run. */
 export const THE_INSTANCE: Application = {

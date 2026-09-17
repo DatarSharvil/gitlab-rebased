@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { type Application, completeAuthorisation, failureIn, LANDING_PATH, whoHolds } from './authorisation';
-import { browser } from './browser';
-import { theirLatestReport } from './theirReports';
+import {
+  type Application,
+  completeAuthorisation,
+  failureIn,
+  LANDING_PATH,
+  whoHolds,
+} from '../authorising/authorisation';
+import { browser } from '../authorising/browser';
+import { theirLatestReport } from '../serving/theirReports';
 
 interface Props {
   application: Application;
