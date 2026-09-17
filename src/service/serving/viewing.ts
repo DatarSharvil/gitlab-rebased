@@ -1,4 +1,4 @@
-import { type Application, type Viewer, whoHolds } from '../authorising/authorisation';
+import { type Application, type Credential, credentialPresented, type Viewer, whoHolds } from '../authorising/authorisation'; // prettier-ignore
 import { authorisationSent } from '../authorising/browser';
 import type { Provenance } from './store';
 
@@ -40,11 +40,42 @@ const anAddress = (instanceUrl: string): string | undefined => {
 };
 
 /**
- * Who the instance says the request's authorisation belongs to, or nobody. Nobody is the answer to
- * every failure here — a forged cookie, an expired one, an instance that refuses, cannot be reached
- * or does not answer in time — because the page is a report and the open form of it is what anyone
- * else is served.
+ * Whether two addresses name one instance, which is what makes an account number mean anything: an
+ * address that is not one names no instance, and so is not the same instance as anything.
  */
+export const sameInstance = (one: string, other: string): boolean => {
+  const named = anAddress(one);
+
+  return named !== undefined && named === anAddress(other);
+};
+
+/**
+ * Who the instance says a credential belongs to, or nobody. Nobody is the answer to every failure
+ * here — a forged credential, an instance that refuses, cannot be reached or does not answer in
+ * time — because the page is a report and the open form of it is what anyone else is served.
+ */
+const whoseItIs = async (
+  application: Application,
+  credential: Credential,
+  send: typeof fetch,
+): Promise<Viewing | undefined> => {
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), ANSWER_WITHIN_MS);
+
+  try {
+    const viewer = await whoHolds(application, credential, (input, init) =>
+      send(input, { ...init, signal: deadline.signal }),
+    );
+
+    return { instanceUrl: application.instanceUrl, viewer };
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+/** Who is reading a page, off the one thing a browser sends on a plain navigation. */
 export const whoIsLooking = async (
   application: Application | undefined,
   headers: Headers,
@@ -57,20 +88,24 @@ export const whoIsLooking = async (
   // that has since dropped its registration would send a bearer token wherever this guessed.
   if (application === undefined || held === undefined) return undefined;
 
-  const deadline = new AbortController();
-  const timer = setTimeout(() => deadline.abort(), ANSWER_WITHIN_MS);
+  return whoseItIs(application, held, send);
+};
 
-  try {
-    const viewer = await whoHolds(application, held, (input, init) =>
-      send(input, { ...init, signal: deadline.signal }),
-    );
+/**
+ * Who is sending something, which is a credential presented rather than a cookie carried. A cookie
+ * is what a browser sends whoever asked it to, so a route authorised by one is a route another site
+ * can have a reader's browser reach — and this one writes to the store.
+ */
+export const whoIsSending = async (
+  application: Application | undefined,
+  headers: Headers,
+  send: typeof fetch = fetch,
+): Promise<Viewing | undefined> => {
+  const presented = credentialPresented(headers.get('authorization'));
 
-    return { instanceUrl: application.instanceUrl, viewer };
-  } catch {
-    return undefined;
-  } finally {
-    clearTimeout(timer);
-  }
+  if (application === undefined || presented === undefined) return undefined;
+
+  return whoseItIs(application, presented, send);
 };
 
 /**
@@ -82,12 +117,7 @@ export const theirOwnPage = (
   looking: Viewing | undefined,
   subject: { readonly id: string },
   provenance: Provenance,
-): boolean => {
-  if (looking === undefined) return false;
-
-  const gathered = anAddress(provenance.instanceUrl);
-
-  return (
-    accountIn(subject.id) === looking.viewer.id && gathered !== undefined && gathered === anAddress(looking.instanceUrl)
-  );
-};
+): boolean =>
+  looking !== undefined &&
+  accountIn(subject.id) === looking.viewer.id &&
+  sameInstance(provenance.instanceUrl, looking.instanceUrl);

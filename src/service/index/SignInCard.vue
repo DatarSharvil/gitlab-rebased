@@ -52,8 +52,8 @@ watch(viewer, async (signedIn) => {
           Open my {{ year }}
         </a>
       </div>
-      <!-- A gather in their own browser shows them the figures. Putting the report here, so this
-           card can offer the page as well, is #181; running the gather on the server is #182. -->
+      <!-- A gather in their own browser shows them the figures, and offers to publish them: the
+           years above are what this card offers once one has been. Gathering here is #182. -->
       <div v-else class="mt-5 text-sm text-neutral-600 dark:text-neutral-300">
         <p>
           There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.

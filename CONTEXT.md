@@ -177,8 +177,32 @@ so a load and a request do not exclude each other; an open store is that file an
 read, when it read it, and whether the token was the subject's own. No published file
 carries any of it, so a store holding reports from more than one instance, or gathered
 by a foreign token, cannot render them correctly unless the row does. It reaches the row
-through `src/service/load.ts`, which takes it off the `.env` the run wrote beside its
-output.
+two ways. `src/service/load.ts` takes all three off the `.env` a run wrote beside its
+output. A **sent report** states the instance alone: the hour is when it arrived, because
+the store orders rows by that to resolve a username two people have held and a sender
+stating it would be a sender deciding which of them a name is, and whose token it was is
+read off the report's own `privateWork` capability, which is the same flag.
+
+**Sent report** — a report that arrived over the wire rather than being loaded beside the
+service: `POST /publish`, answered by `accepted` in `src/service/publish/accepting.ts`, in
+the shape both ends read off `src/shared/publishing.ts`. The sender presents a credential
+rather than carrying a cookie — a cookie is what a browser sends whoever asked it to, and
+this route writes — and the instance is asked whose it is. It is authorised on
+`user_info.id` and never the username in the payload, and refused unless the account name
+the report claims is the one that credential holds: a row is found by the username, so a
+report claiming a name its subject does not hold is that name squatted at somebody else's
+figures. What arrives goes through the same gate a page's data goes through, which is free
+— the schemas already exist — and makes a buggy sender fail at the door.
+
+That gate is against a buggy sender and **not a hostile one**, and the limit is the part
+worth stating. The schemas check a report against itself: that a record in a public bucket
+also claims **raw facts** consistent with being public. They cannot check a claim is true,
+and the public issue schema carries no project visibility at all — so arrival catches a
+confidential issue in a public bucket and cannot catch a public-bucket issue from a private
+project. A refusal carries field paths and never a value, because the sender's output is a
+job log on a project designed to be forked into a public one. Two senders today:
+`pnpm report:publish`, and the **/gather** page, which sends what a browser collected when
+the reader says so.
 
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
 `src/service/authorising/authorisation.ts`. Rarely the same person. Who a viewer is is never read off the
@@ -228,8 +252,9 @@ drops when the instance stops answering for it.
 rendered per request: `/<subject>/<year>`; `/`, where somebody who knows no username arrives and
 signing in is decided; `/authorised`, the one address an instance sends a browser back to, which
 carries a code rather than a subject; `/reports/<subject>`, which answers with the years that
-subject has a report here and nothing else; and `/gather`, which answers nothing at all — the run
-it starts is the browser's, reads the instance directly, and asks this service for nothing. A route comes by a report through
+subject has a report here and nothing else; `/gather`, which answers nothing at all while it runs —
+the run it starts is the browser's and reads the instance directly — and `/publish`, the one route a
+report arrives at whatever produced it. A route comes by a report through
 `reportFor` in `src/service/serving/reports.ts`, which finds it in the store, puts it through the
 gate every page's data goes through, and narrows it unless the viewer is its subject — so a route
 never holds what it must not publish. Both halves of the address pick the report rather than confirm the only one

@@ -94,19 +94,20 @@ test.describe('a subject’s own figures', () => {
     request,
   }) => {
     const store = openStore();
-    const elsewhere = store
+    // Asked of the provenance of each rather than of the names: the store also holds what a spec
+    // published into it over the wire, and every one of those was gathered from this instance.
+    const held = store
       .list()
-      .find(({ username }) => ![THE_SUBJECT.username, SOMEBODY_ELSE.username].includes(username));
-
-    if (elsewhere === undefined) throw new Error('the store holds no report gathered anywhere else');
-    const held = store.find(elsewhere.username, elsewhere.year);
+      .map(({ username, year: of }) => store.find(username, of))
+      .find((candidate) => candidate !== undefined && candidate.provenance.instanceUrl !== instanceUrl());
     store.close();
 
-    const response = await request.get(`/${elsewhere.username}/${elsewhere.year}`, {
-      headers: signedInAs({ account: accountIn(held?.subjectId ?? '') ?? 0, username: elsewhere.username }),
+    if (held === undefined) throw new Error('the store holds no report gathered anywhere else');
+    const response = await request.get(`/${held.username}/${held.year}`, {
+      headers: signedInAs({ account: accountIn(held.subjectId) ?? 0, username: held.username }),
     });
 
-    expect(held?.provenance.instanceUrl).not.toBe(instanceUrl());
+    expect(held.provenance.instanceUrl).not.toBe(instanceUrl());
     expect(privateRecordsPublishedBy(await response.text())).toEqual([]);
   });
 

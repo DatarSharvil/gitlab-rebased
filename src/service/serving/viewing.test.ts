@@ -3,7 +3,7 @@ import type { Viewer } from '../authorising/authorisation';
 import { AUTHORISATION } from '../authorising/browser';
 import { anInstance, LIFETIME_SECONDS, THE_INSTANCE, userAsked } from '../testing/authorisationDouble';
 import type { Provenance } from './store';
-import { theirOwnPage, type Viewing, whoIsLooking } from './viewing';
+import { sameInstance, theirOwnPage, type Viewing, whoIsLooking, whoIsSending } from './viewing';
 
 const NOW = Date.parse('2027-01-02T03:04:05.000Z');
 
@@ -107,6 +107,89 @@ describe('who is looking at a page', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+const presented = (header: string): Headers => new Headers({ authorization: header });
+
+// A sender is not a navigation, so nothing about it is a cookie: a route authorised by one is a
+// route another site can have a reader's browser reach, and this one writes to the store.
+describe('who is sending a report', () => {
+  it('is whoever the instance answers for the credential the request presented', async () => {
+    const instance = anInstance();
+
+    const who = await whoIsSending(THE_INSTANCE, presented('Bearer an-access-token'), instance.send);
+
+    expect(userAsked(instance)?.headers.Authorization).toBe('Bearer an-access-token');
+    expect(who?.viewer.id).toBe(THE_VIEWER_ID);
+    expect(who?.instanceUrl).toBe(THE_INSTANCE.instanceUrl);
+  });
+
+  it.each([
+    ['presented nothing at all', new Headers()],
+    ['presented a scheme with no credential after it', presented('Bearer')],
+    ['presented another scheme entirely', presented('Basic an-access-token')],
+    // The cookie is what a browser sends whoever asked it to, and it is not read here at all.
+    ['carried the cookie a page is rendered off instead', sent()],
+  ])('is nobody where the request %s, nothing being asked', async (_case, headers) => {
+    const instance = anInstance();
+
+    expect(await whoIsSending(THE_INSTANCE, headers, instance.send)).toBeUndefined();
+    expect(instance.sent).toEqual([]);
+  });
+
+  it('is nobody where the deployment registered no application, there being none to ask', async () => {
+    const instance = anInstance();
+
+    expect(await whoIsSending(undefined, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
+    expect(instance.sent).toEqual([]);
+  });
+
+  it.each([
+    ['refuses to say whose it is', anInstance({ user: { status: 401 } })],
+    ['answers with nobody recognisable', anInstance({ user: { body: { name: 'A Reviewer' } } })],
+    ['cannot be reached at all', { sent: [], send: () => Promise.reject(new Error('offline')) } as never],
+  ])('is nobody, rather than a failure, where the instance %s', async (_case, instance) => {
+    expect(await whoIsSending(THE_INSTANCE, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
+  });
+
+  it('asks with a deadline, so a sender cannot hold a request open for as long as it cares to', async () => {
+    const waiting: AbortSignal[] = [];
+    const send: typeof fetch = async (_input, init) => {
+      waiting.push(init?.signal as AbortSignal);
+      return new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('gone')))); // prettier-ignore
+    };
+
+    vi.useFakeTimers();
+    try {
+      const asking = whoIsSending(THE_INSTANCE, presented('Bearer an-access-token'), send);
+
+      expect(waiting[0]?.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(A_MINUTE);
+      expect(await asking).toBeUndefined();
+      expect(waiting[0]?.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+// An account number is an instance's own, so every comparison of one to another turns on this.
+describe('whether two addresses name one instance', () => {
+  it.each([
+    ['the same address twice', THE_INSTANCE.instanceUrl, THE_INSTANCE.instanceUrl, true],
+    ['a trailing slash on one', THE_INSTANCE.instanceUrl, `${THE_INSTANCE.instanceUrl}/`, true],
+    ['a host spelled in another case', THE_INSTANCE.instanceUrl, 'https://GitLab.example.com', true],
+    // An instance can be served from under a path, so the path is part of which instance it is.
+    ['an instance under a path', 'https://example.com/gitlab', 'https://example.com/gitlab/', true],
+    ['two different hosts', THE_INSTANCE.instanceUrl, 'https://gitlab.elsewhere.example', false],
+    ['one under a path the other is not', 'https://example.com/gitlab', 'https://example.com', false],
+    ['an address that is not one', THE_INSTANCE.instanceUrl, 'gitlab.example.com', false],
+    ['nothing at all', THE_INSTANCE.instanceUrl, '', false],
+    // Two unreadable addresses are not one instance: neither names any.
+    ['nothing at all on either side', '', '', false],
+  ])('is %s', (_case, one, other, expected) => {
+    expect(sameInstance(one, other)).toBe(expected);
   });
 });
 

@@ -1,14 +1,17 @@
 import { expect, type Page, test } from '@playwright/test';
 import { PUBLISHED_FILES } from '~/cli/published_files';
+import { THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { CALIBRATED_WORLD } from '~/cli/testing/world';
 import { AUTHORISATION } from '~/service/authorising/browser';
+import { accountIn } from '~/service/serving/viewing';
 import { accountToken, instanceUrl } from './instance';
 
 /**
  * A gather reads who it is of off the instance and which year off the clock, so the account the
- * stub answers for has to be the person the world it answers out of is about.
+ * stub answers for has to be the person the world it answers out of is about — both halves of that,
+ * because publishing what the run collected is authorised against the account the report names.
  */
-const THE_SUBJECT = { account: 8_100_003, username: CALIBRATED_WORLD.username };
+const THE_SUBJECT = { account: accountIn(THE_SUBJECT_ID) ?? 0, username: CALIBRATED_WORLD.username };
 
 const YEAR = new Date().getFullYear();
 
@@ -117,6 +120,22 @@ test.describe('a gather run in the browser', () => {
   test('read the instance and asked this service for nothing at all while it ran', () => {
     expect(asked.filter((url) => url.startsWith(`${instanceUrl()}${GRAPHQL}`)).length).toBeGreaterThan(10);
     expect(asked.filter((url) => !url.startsWith(instanceUrl()))).toEqual([]);
+  });
+
+  // The one request of the run that is this service's: the reader's decision to publish, after
+  // which the gather is a page anyone can be sent to rather than a page in one browser.
+  test('is published where the reader says so, and served at the address the page then offers', async ({ request }) => {
+    await page.getByRole('button', { name: 'Publish my report' }).click();
+
+    const open = page.getByRole('link', { name: `Open my ${YEAR}` });
+
+    await expect(open).toBeVisible();
+    expect(await open.getAttribute('href')).toBe(`/${THE_SUBJECT.username}/${YEAR}`);
+
+    const served = await request.get(`/${THE_SUBJECT.username}/${YEAR}`);
+
+    expect(served.status()).toBe(200);
+    expect(await served.text()).toContain(`<title>GitLab Rebased ${YEAR} - @${THE_SUBJECT.username}`);
   });
 
   // A five-minute foreground tab loses to being backgrounded and to a phone reclaiming it, so what

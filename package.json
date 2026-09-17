@@ -20,6 +20,7 @@
     "test:watch": "vitest",
     "cli:run": "tsx src/cli/main.ts",
     "store:load": "tsx src/service/load.ts",
+    "report:publish": "tsx src/cli/publish.ts",
     "store:seed": "pnpm fixtures:generate -u rebased-rehearsal -y 2025 -s 7 && pnpm store:load && pnpm fixtures:generate -u rebased-reviewer -s 11 && pnpm store:load && pnpm fixtures:generate && pnpm store:load",
     "fixtures:generate": "tsx src/cli/fixtures/generate.ts",
     "reference:capture": "tsx src/cli/reference/capture.ts",

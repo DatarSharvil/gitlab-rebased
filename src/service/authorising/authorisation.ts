@@ -9,11 +9,16 @@ export interface Application {
 }
 
 /**
- * What a browser may read with, and until when. Not who it belongs to: that is the instance's
- * answer, and asking it is `whoHolds`.
+ * What something may read with. Not who it belongs to: that is the instance's answer, and asking it
+ * is `whoHolds`. A sender presents one and nothing else — there is no lifetime with it, because
+ * nothing but the instance issued it and nothing but the instance can say it has run out.
  */
-export interface Authorisation {
+export interface Credential {
   readonly accessToken: string;
+}
+
+/** What a browser may read with, and until when: a credential this service watched being issued. */
+export interface Authorisation extends Credential {
   /**
    * In milliseconds since the epoch, off the `expires_in` that arrived rather than assumed: the
    * lifetime is an administrator's setting, and nothing says which it is until a token carries it.
@@ -213,17 +218,36 @@ export const completeAuthorisation = async (
   return { authorisation, returnTo: aPathHere(pending.data.returnTo, returned.origin) };
 };
 
-/** Who the instance says the authorisation belongs to, which is the only answer to that worth having. */
+/** A bearer scheme and a credential after it, which is every authorisation a request can present. */
+const PRESENTED = /^Bearer[ \t]+(\S+)$/;
+
+/**
+ * The one way a credential travels here, named once. Doorkeeper reads a bearer header alone, so a
+ * credential sent the way the fork path sends its token is one the instance refuses.
+ */
+export const presenting = ({ accessToken }: Credential): Record<string, string> => ({
+  Authorization: `Bearer ${accessToken}`,
+});
+
+/**
+ * The credential a request presented, or none. What is presented is a string until the instance is
+ * asked about it: this says a request carried one, never that it is still good for anything.
+ */
+export const credentialPresented = (header: string | null): Credential | undefined => {
+  const accessToken = PRESENTED.exec(header?.trim() ?? '')?.[1];
+
+  return accessToken === undefined ? undefined : { accessToken };
+};
+
+/** Who the instance says the credential belongs to, which is the only answer to that worth having. */
 export const whoHolds = async (
   application: Application,
-  authorisation: Authorisation,
+  credential: Credential,
   send: typeof fetch = fetch,
 ): Promise<Viewer> => {
   const who = userSchema.parse(
     await answered(
-      await send(`${application.instanceUrl}${USER}`, {
-        headers: { Authorization: `Bearer ${authorisation.accessToken}` },
-      }),
+      await send(`${application.instanceUrl}${USER}`, { headers: presenting(credential) }),
       'the account it is for',
     ),
   );

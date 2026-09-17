@@ -52,7 +52,7 @@ const fieldPath = (segments: PropertyKey[]): string =>
   segments.map((segment) => (typeof segment === 'number' ? '[]' : String(segment))).join('.');
 
 /** Field paths only, never zod's wording and never a value: this message reaches a public CI job log. */
-const problemPaths = (error: z.ZodError, data: unknown): string[] => {
+export const problemPaths = (error: z.ZodError, data: unknown): string[] => {
   const paths = error.issues.flatMap((issue) => {
     if (issue.code === 'unrecognized_keys') {
       return issue.keys.map((key) => fieldPath([...issue.path, key]));
@@ -132,8 +132,11 @@ export const fromDirectory = (outputPath: string = PUBLISHED_DATA_DIR): Publishe
   },
 });
 
+/** Re-running the CLI leaves the stored one exactly as it is, which is the half people forget. */
+const RELOAD_IT = 'Re-run the CLI on this revision and load what it writes into the store again.';
+
 /** A report already in hand rather than on a disk: one value with a member per file, however it was stored. */
-export const fromReport = (report: unknown, at: string): PublishedSource => {
+export const fromReport = (report: unknown, at: string, remedy: string = RELOAD_IT): PublishedSource => {
   // Anything that is not a set of members is a report holding none of them, so the failure names
   // every file rather than being thrown from somewhere that names none.
   const held: Record<string, unknown> =
@@ -141,8 +144,7 @@ export const fromReport = (report: unknown, at: string): PublishedSource => {
 
   return {
     at,
-    // Re-running the CLI leaves the stored one exactly as it is, which is the half people forget.
-    remedy: 'Re-run the CLI on this revision and load what it writes into the store again.',
+    remedy,
     read: (file) => Promise.resolve(file in held ? { value: held[file] } : { problem: 'is not in the report' }),
   };
 };

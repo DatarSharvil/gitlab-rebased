@@ -216,6 +216,7 @@ const ROUTE_DIRS: Readonly<Record<string, string>> = {
   [`${SERVICE}/pages/index.astro`]: `${SERVICE}/index`,
   [`${SERVICE}/pages/authorised.astro`]: `${SERVICE}/authorised`,
   [`${SERVICE}/pages/gather.astro`]: `${SERVICE}/gather`,
+  [`${SERVICE}/pages/publish.ts`]: `${SERVICE}/publish`,
   [`${SERVICE}/pages/[subject]/[year]/index.astro`]: `${SERVICE}/report`,
 };
 

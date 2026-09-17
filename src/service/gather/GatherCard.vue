@@ -14,6 +14,7 @@ import {
   stillToCome,
   titleOf,
 } from './gathering';
+import { reportIn, sendReport } from './sending';
 import type { Run } from './shelf';
 import { shelf } from './shelf';
 
@@ -82,6 +83,37 @@ const start = async (): Promise<void> => {
   } finally {
     clearInterval(counting);
     gathering.value = false;
+  }
+};
+
+/**
+ * Whether there is a whole report here to send. A run that stopped short is a page of figures and
+ * not a report: the service takes every file or none, so the button is absent rather than refused.
+ */
+const whole = computed(() => !gathering.value && run.value !== undefined && reportIn(run.value) !== undefined);
+
+const sending = ref(false);
+const served = ref<string>();
+const refusal = ref<string>();
+
+/**
+ * Sent from here rather than as the run ends, because publishing is the reader's decision: the
+ * gather is theirs until they say otherwise, and a run they stopped to look at is one they may not
+ * want a URL for.
+ */
+const publish = async (): Promise<void> => {
+  const held = authorisationIn(browser().jar);
+
+  if (run.value === undefined || held === undefined) return;
+
+  sending.value = true;
+  refusal.value = undefined;
+  try {
+    served.value = await sendReport(run.value, held);
+  } catch (cause) {
+    refusal.value = failureIn(cause);
+  } finally {
+    sending.value = false;
   }
 };
 </script>
@@ -160,6 +192,26 @@ const start = async (): Promise<void> => {
           <h3 class="text-sm font-medium text-neutral-400 dark:text-neutral-600">{{ titleOf(name) }}</h3>
         </li>
       </ol>
+
+      <div v-if="whole" class="mt-5">
+        <a
+          v-if="served"
+          :href="served"
+          class="inline-block rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+        >
+          Open my {{ run.year }}
+        </a>
+        <button
+          v-else
+          type="button"
+          class="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
+          :disabled="sending"
+          @click="publish"
+        >
+          {{ sending ? 'Publishing…' : 'Publish my report' }}
+        </button>
+        <p v-if="refusal" class="mt-3 text-sm text-neutral-600 dark:text-neutral-300">{{ refusal }}</p>
+      </div>
     </section>
   </div>
 </template>
