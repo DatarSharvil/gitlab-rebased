@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
-import UserAvatar from '~/web/components/UserAvatar.vue';
 import type { Application } from './authorisation';
+import SignedInAs from './SignedInAs.vue';
 import { theirReports } from './theirReports';
 import { useViewer } from './useViewer';
 
@@ -37,13 +37,7 @@ watch(viewer, async (signedIn) => {
     <div v-else-if="asking" class="mt-6 text-sm text-neutral-500 dark:text-neutral-400">One moment…</div>
 
     <div v-else-if="viewer" class="mt-6">
-      <div class="flex items-center gap-3">
-        <UserAvatar :username="viewer.username" :avatar-url="viewer.avatarUrl" :size="48" />
-        <div class="min-w-0">
-          <p class="truncate text-sm font-semibold text-neutral-900 dark:text-white">{{ viewer.name }}</p>
-          <p class="truncate text-sm text-neutral-500 dark:text-neutral-400">@{{ viewer.username }}</p>
-        </div>
-      </div>
+      <SignedInAs :viewer="viewer" />
 
       <div v-if="years === undefined" class="mt-5 text-sm text-neutral-500 dark:text-neutral-400">
         Looking for your Rebased…
@@ -58,10 +52,19 @@ watch(viewer, async (signedIn) => {
           Open my {{ year }}
         </a>
       </div>
-      <!-- Nothing has been gathered for them yet, which is #181 and #182 rather than a fault here. -->
-      <p v-else class="mt-5 text-sm text-neutral-600 dark:text-neutral-300">
-        There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
-      </p>
+      <!-- A gather in their own browser shows them the figures. Putting the report here, so this
+           card can offer the page as well, is #181; running the gather on the server is #182. -->
+      <div v-else class="mt-5 text-sm text-neutral-600 dark:text-neutral-300">
+        <p>
+          There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
+        </p>
+        <a
+          href="/gather"
+          class="mt-3 inline-block rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+        >
+          Gather yours
+        </a>
+      </div>
 
       <button
         type="button"

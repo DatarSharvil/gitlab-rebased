@@ -66,12 +66,18 @@ const statusIsRetryable = (status: number): boolean => status === 429 || (status
 const tokenHeader = (token: string, auth: TokenAuth): Record<string, string> =>
   auth === 'bearer' ? { Authorization: `Bearer ${token}` } : { 'PRIVATE-TOKEN': token };
 
-/** Exported so a caller that means to wrap the real transport can name it, rather than stand in for it. */
-export const httpTransport = (token: string, instanceUrl: string): GitLabTransport => {
+/**
+ * Exported so a caller that means to wrap the real transport can name it, rather than stand in for it.
+ *
+ * `sentAs` overrides the route-by-route choice below. A personal access token is read out of either
+ * header, so the CLI lets each route ask for the one it reads; an OAuth token is Doorkeeper's and is
+ * read out of a bearer header alone, so a run holding one says so once and every request carries it
+ * that way.
+ */
+export const httpTransport = (token: string, instanceUrl: string, sentAs?: TokenAuth): GitLabTransport => {
+  const carrying = (asked: TokenAuth): Record<string, string> => tokenHeader(token, sentAs ?? asked);
   const gqlClient = new GraphQLClient(`${instanceUrl}/api/graphql`, {
-    headers: {
-      'PRIVATE-TOKEN': token,
-    },
+    headers: carrying('private-token'),
   });
 
   return {
@@ -85,7 +91,7 @@ export const httpTransport = (token: string, instanceUrl: string): GitLabTranspo
 
     async rest<T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> {
       const response = await fetch(url, {
-        headers: tokenHeader(token, auth),
+        headers: carrying(auth),
         signal,
       });
 

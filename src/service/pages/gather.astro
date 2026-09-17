@@ -1,0 +1,32 @@
+---
+// The site's own stylesheet rather than a second one, as the landing page takes it: this page
+// renders no report, so it has no layout to bring one.
+import '~/web/styles/theme.css';
+import ThemeClass from '~/web/components/ThemeClass.astro';
+import GatherCard from '../GatherCard.vue';
+import { applicationOffered } from '../registration';
+
+// The run is the browser's, and so is everything it reads: this route hands the page the
+// application to authorise against and nothing else, and answers no request the gather makes.
+const application = applicationOffered();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <title>Gather your year — GitLab Rebased</title>
+    <ThemeClass />
+    <meta name="description" content="Gather your year at GitLab in your own browser." />
+  </head>
+  <body class="grid min-h-screen place-items-center bg-neutral-100 p-6 dark:bg-neutral-925">
+    <main class="w-full max-w-2xl">
+      <GatherCard client:only="vue" application={application} />
+      <noscript class="mt-4 block text-sm text-neutral-600 dark:text-neutral-300">
+        A gather runs in the browser, so this page needs JavaScript.
+      </noscript>
+    </main>
+  </body>
+</html>

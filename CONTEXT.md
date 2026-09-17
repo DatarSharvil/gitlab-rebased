@@ -36,6 +36,10 @@ gets, which charges every request to `UNATTRIBUTED` rather than guessing. A
 browser run therefore knows what a gather cost in total and not what each
 processor cost.
 
+It is also blinder on throttling: the rate-limit headers, `Retry-After` on a 429
+included, are not exposed to browser JavaScript, so a refusal there falls through
+to the client's own backoff. Less rate-limit-aware than the CLI, never more.
+
 ## Publishing vocabulary
 
 The CLI reads with a token that can see more than the internet can, and writes
@@ -212,11 +216,20 @@ when it stops being a credential — and the request in flight stays in the tab 
 proving it being a secret with no reason to travel. `src/rules/viewer_authorisation.test.ts` is what
 keeps all of that true of the code rather than only of the copy.
 
+**Shelf** — where a browser puts a gather down, in `src/service/shelf.ts`. A run is minutes, and the
+tab it runs in loses to being backgrounded and to a phone reclaiming it, so each record set is
+written as it arrives rather than the report at the end. Filed under the account and the year, the
+account being what cannot change hands — so a run is found again by whoever the instance answers
+for, and a page with nobody signed in has nothing to look one up by. It keeps the records a gather
+collected and never what it read them with: the credential lives in the **jar**, which the browser
+drops when the instance stops answering for it.
+
 **Service** — the routes under `src/service/`, built by `astro.config.service.ts` and
 rendered per request: `/<subject>/<year>`; `/`, where somebody who knows no username arrives and
 signing in is decided; `/authorised`, the one address an instance sends a browser back to, which
-carries a code rather than a subject; and `/reports/<subject>`, which answers with the years that
-subject has a report here and nothing else. A route comes by a report through
+carries a code rather than a subject; `/reports/<subject>`, which answers with the years that
+subject has a report here and nothing else; and `/gather`, which answers nothing at all — the run
+it starts is the browser's, reads the instance directly, and asks this service for nothing. A route comes by a report through
 `reportFor` in `src/service/reports.ts`, which finds it in the store, puts it through the
 gate every page's data goes through, and narrows it unless the viewer is its subject — so a route
 never holds what it must not publish. Both halves of the address pick the report rather than confirm the only one
