@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Connection, GitLabApiClient, type GitLabTransport } from './client';
+import { type Connection, GitLabApiClient, type GitLabTransport, httpTransport } from './client';
 import { errorChain } from './logger';
 import { ApiRequestError, requestFailure } from './request_failure';
 import { collectStrings } from './testing/collect_strings';
@@ -515,6 +515,33 @@ describe('the client the CLI actually builds', () => {
       { 'PRIVATE-TOKEN': 'glpat-notarealtoken' },
       { Authorization: 'Bearer glpat-notarealtoken' },
     ]);
+  });
+
+  // A route-by-route choice is a personal access token's, which either header carries. An OAuth
+  // token is Doorkeeper's and is read out of a bearer one alone, so a browser gather carrying it
+  // the CLI's way would be refused everywhere the CLI asks for the other — GraphQL included.
+  it('carries it in the one header it is told to, on every route and on GraphQL', async () => {
+    const sent = vi.fn((_url: string, _init: RequestInit) =>
+      Promise.resolve(
+        new Response(JSON.stringify({ data: {} }), { status: 200, headers: { 'content-type': 'application/json' } }),
+      ),
+    );
+    vi.stubGlobal('fetch', sent);
+    const going = AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS);
+
+    const bearer = httpTransport('an-oauth-token', 'https://gitlab.example.com', 'bearer');
+    await bearer.gql('query Me { currentUser { id } }', {}, going);
+    await bearer.rest('https://gitlab.example.com/api/v4/user', going, 'private-token');
+
+    const eitherWay = httpTransport('glpat-notarealtoken', 'https://gitlab.example.com');
+    await eitherWay.gql('query Me { currentUser { id } }', {}, going);
+
+    expect(sent.mock.calls.map(([, init]) => new Headers(init.headers).get('authorization'))).toEqual([
+      'Bearer an-oauth-token',
+      'Bearer an-oauth-token',
+      null,
+    ]);
+    expect(new Headers(sent.mock.calls[2]?.[1].headers).get('private-token')).toBe('glpat-notarealtoken');
   });
 
   // The failures above are fabricated; nothing listens on port 1, so this one comes from undici itself.

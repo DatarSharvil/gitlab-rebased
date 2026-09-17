@@ -24,6 +24,13 @@ const BROWSER = `${SERVICE}/browser.ts`;
 /** The one module that asks an instance for an authorisation, and the only other holding a token. */
 const AUTHORISATION = `${SERVICE}/authorisation.ts`;
 
+/**
+ * What reads the API with an authorisation, which is the third module to hold a token and the
+ * reason the service asks for one at all. Not beside the dance that obtained it: every island there
+ * is on a page that gathers nothing, and the API client is most of what a gather weighs.
+ */
+const GATHERING = `${SERVICE}/gathering.ts`;
+
 /** Being signed in, for whatever renders it: the one thing that signs a viewer in or out. */
 const SIGNED_IN = `${SERVICE}/useViewer.ts`;
 
@@ -35,6 +42,13 @@ const STORE = `${SERVICE}/store.ts`;
 
 /** What finishes the dance, and so needs to know whose report to send them on to. */
 const CALLBACK = `${SERVICE}/AuthorisingViewer.vue`;
+
+/**
+ * Where a browser puts a gather down, and the one thing here meant to outlive a reload: a run takes
+ * minutes, and the tab it runs in loses to being backgrounded. It keeps the records a run collected
+ * and not what it read them with, which the rules below are what hold true of it.
+ */
+const SHELF = `${SERVICE}/shelf.ts`;
 
 /** The server's side of the same question: who is looking, before there is a page to look at. */
 const VIEWING = `${SERVICE}/viewing.ts`;
@@ -105,8 +119,12 @@ const naming = (pattern: RegExp, allowed: readonly string[] = []): string[] =>
 describe('the authorisation a viewer gives the service', () => {
   // The cookie carries the lifetime the instance issued, so the browser drops it when it stops
   // being a credential. Nothing here may keep one anywhere a closed browser would still have it.
+  //
+  // The shelf is the one exemption, and it is a store of gathered records rather than of anything
+  // a further one could be gathered with: what keeps it that is `THE_TOKEN` below, which counts
+  // every module that names the credential and does not count this one.
   it('outlives no browser: nothing here keeps it in storage a closed one comes back to', () => {
-    expect(naming(OUTLIVES_THE_BROWSER)).toEqual([]);
+    expect(naming(OUTLIVES_THE_BROWSER, [SHELF])).toEqual([]);
   });
 
   // Two readings of one cookie are two answers to who is looking, and the second of them decides
@@ -141,8 +159,8 @@ describe('the authorisation a viewer gives the service', () => {
 
   // Every `.vue` here is an island, and an island's props are serialised into the page. A template
   // naming the token is a credential in the HTML of a page served to whoever asked for it.
-  it('is held by the two modules that answer for it, and named in no template a page publishes', () => {
-    expect(naming(THE_TOKEN, [A_DOUBLE])).toEqual([AUTHORISATION, BROWSER].sort());
+  it('is held by the three modules that answer for it, and named in no template a page publishes', () => {
+    expect(naming(THE_TOKEN, [A_DOUBLE])).toEqual([AUTHORISATION, BROWSER, GATHERING].sort());
   });
 
   it('is sent as a bearer token by the one module that builds a request to an instance', () => {
@@ -169,9 +187,12 @@ describe('the authorisation a viewer gives the service', () => {
     const read = serviceSources().map(({ name }) => name);
 
     expect(read).toEqual(
-      expect.arrayContaining([BROWSER, AUTHORISATION, SIGNED_IN, REGISTRATION, STORE, CALLBACK, VIEWING, A_DOUBLE]),
+      expect.arrayContaining([BROWSER, AUTHORISATION, SIGNED_IN, REGISTRATION, STORE, CALLBACK, VIEWING, A_DOUBLE, SHELF, GATHERING]), // prettier-ignore
     );
     expect(read.filter((name) => name.endsWith('.vue')).length).toBeGreaterThan(1);
+    // The shelf is what says the exemption above is load-bearing rather than the rule going green
+    // on a detector that stopped matching anything in the service at all.
+    expect(sourceOf(SHELF)).toMatch(OUTLIVES_THE_BROWSER);
     expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter((name) => name.endsWith('.astro'))).not.toEqual([]);
     expect(naming(FORGETS_IT, [BROWSER])).not.toEqual([]);
     // The double is the one file spelling what an instance really answers with, so it is what says

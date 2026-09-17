@@ -94,6 +94,11 @@ decided. Sign-in is offered where the deployment registered an application, and 
 | `REBASED_INSTANCE_URL`    | The instance a viewer signs in to, which the application is on     |
 | `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret |
 
+Both are read off the process environment, so `.env` does not carry them: Astro loads that file into
+`import.meta.env`, and a page rendering per request reads neither from there. Export them on the
+command that starts the service. Put them in `.env` and the page offers no sign-in and says nothing
+about why.
+
 Register it on the instance with **confidential turned off** — the form and the API both default it
 on, and a public client left confidential is refused at the token endpoint with `invalid_client`,
 which the failure the page shows quotes. Its one redirect URI is `<origin>/authorised`, which is
@@ -114,6 +119,35 @@ than in a response, because reports are served whether or not anyone can sign in
 
 What is asked for and what becomes of it are **Viewer** and **Authorisation** in
 [`CONTEXT.md`](../CONTEXT.md).
+
+## Gathering in the browser
+
+`/gather` runs the same gather the command line runs, in the tab, with what the signed-in person
+authorised. It answers no request of its own: the run reads the instance directly, and the record
+sets appear on the page as each passes its schema, which is the earliest anything can be shown of
+one. It reports the two figures it knows about itself — when the first figure arrived, and how long
+the whole run took.
+
+Four things follow from where it runs, and none of them is a defect:
+
+- The first request of a run is a `400` in the console. A run reads what class of token it holds by
+  asking `/api/v4/personal_access_tokens/self` first, and an OAuth token is not one — the refusal is
+  how the run learns to ask Doorkeeper instead, and `[Capabilities] Every field the report uses is
+available` a moment later is the answer. On the command line this is a line in a job log; in a
+  browser it is a red entry on a page somebody is watching.
+- The chain is not ordered by cost. The network graph alone is most of a run and it runs second to
+  last, so the merge-request and issue counts land early and the graph lands at the end.
+- A run is charged to nobody — see **Call scope** in [`CONTEXT.md`](../CONTEXT.md).
+- The lifetime the instance issued can be shorter than a run. The request after it passes is refused
+  in the page rather than sent, the run stops there, and what had arrived is kept.
+
+What is kept and where is **Shelf** in [`CONTEXT.md`](../CONTEXT.md): a run is found again after a
+reload by whoever the instance answers for, so signing in again is what puts a reader back in front
+of one.
+
+The report pages do not fill from it. What a gather collects here reaches no store, so no route can
+serve it: accepting a report over the wire is #181, and running the gather on the server is #182.
+Until then this page is the whole of what a browser gather shows.
 
 ## Components
 
