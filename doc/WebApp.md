@@ -80,6 +80,35 @@ instance it is handed, so the preview card in the first response names whoever t
 and the connection it warms is the one that report came from; given none of the three it reads the
 report on disk and the environment the build was told, which is the fork's.
 
+## Signing in
+
+`/` is where somebody who knows no username arrives. Signing in there routes them to the newest
+report this service holds of theirs, asked for through `/reports/<subject>`; coming back to the
+card later offers the years instead, because that visit is not a sign-in. What signing in grants is
+named in one constant and described on no screen — #206 is where whether that is enough gets
+decided. Sign-in is offered where the deployment registered an application, and not otherwise:
+
+| Variable                  | What it names                                                      |
+| ------------------------- | ------------------------------------------------------------------ |
+| `REBASED_INSTANCE_URL`    | The instance a viewer signs in to, which the application is on     |
+| `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret |
+
+Register it on the instance with **confidential turned off** — the form and the API both default it
+on, and a public client left confidential is refused at the token endpoint with `invalid_client`,
+which the failure the page shows quotes. Its one redirect URI is `<origin>/authorised`, which is
+the route the browser finishes the exchange on. The exchange needs `crypto.subtle`, so it runs over
+HTTPS or on localhost and nowhere else.
+
+The authorisation lives in one cookie, written with the lifetime the instance issued and carrying
+the token alone. Signing out hands it back through `/oauth/revoke` rather than only dropping it.
+
+Either variable unset is a service that serves reports and offers no sign-in. So is one set to an
+address no endpoint can be hung off — that is a mistake, and it is named in the server log rather
+than in a response, because reports are served whether or not anyone can sign in.
+
+What is asked for and what becomes of it are **Viewer** and **Authorisation** in
+[`CONTEXT.md`](../CONTEXT.md).
+
 ## Components
 
 ### Core Components

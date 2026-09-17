@@ -20,18 +20,6 @@ const held = (): ReportAddress[] => {
 };
 
 /**
- * How many reports `pnpm store:seed` loaded. Read off the script rather than counted here, because
- * a fixture id is a hash of the username: two of them colliding is two subjects the store holds as
- * one, and every other count in this file reads a store one row short as a store that is fine.
- */
-const seeded = (): number => {
-  const path = join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json');
-  const seed: string = JSON.parse(readFileSync(path, 'utf8')).scripts?.['store:seed'] ?? '';
-
-  return [...seed.matchAll(/\bstore:load\b/g)].length;
-};
-
-/**
  * The year that report is of. No published file carries it: the run writes it to `.env` beside
  * them, which is where the service reads it too.
  */
@@ -165,7 +153,10 @@ test.describe('a report served at a URL', () => {
   }) => {
     const reports = held();
 
-    expect(reports).toHaveLength(seeded());
+    // A fixture id is a hash of the username, so two colliding is two subjects the store holds as
+    // one. Asserted as the property rather than as a count, because a store is also whatever an
+    // operator loaded into it by hand and that is not a fault.
+    expect(new Set(reports.map(({ subjectId }) => subjectId)).size).toBe(reports.length);
     expect(new Set(reports.map(({ username }) => username)).size).toBeGreaterThan(1);
     expect(new Set(reports.map(({ year: of }) => of)).size).toBeGreaterThan(1);
 
@@ -209,5 +200,21 @@ test.describe('a report served at a URL', () => {
     // dimensions on one child: something 600 wide and 0 high covers no area.
     await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
     expect(problems, 'browser errors on the served page').toEqual([]);
+  });
+
+  // The rule above counts islands that cover area, which a slideshow laid out past the edge of the
+  // world does: every slide present, correctly sized, and 16 million pixels to the right. A page
+  // can be well-formed, error-free and blank, so this asks the one thing a reader would — whether
+  // the story says whose year it is, where they could see it.
+  test('shows its subject the story, on the screen rather than merely in the document', async ({ page }) => {
+    await page.goto(await servedPage(), { waitUntil: 'load' });
+
+    // The story opens on a prompt about sound, which is what stands between a reader and the year.
+    await page.getByRole('button', { name: /No thanks/i }).click();
+
+    const opening = page.getByText(`@${await subject()}`).first();
+
+    await expect(opening).toBeVisible();
+    await expect(opening).toBeInViewport();
   });
 });

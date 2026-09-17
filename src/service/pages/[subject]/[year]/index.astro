@@ -3,10 +3,17 @@ import GitLabRebasedStory from '~/web/index/GitLabRebasedStory.vue';
 import Layout from '~/web/layouts/Layout.astro';
 import { storySources } from '~/web/projections/storySources';
 import NoReport from '../../../NoReport.astro';
+import { applicationOffered } from '../../../registration';
 import { reportFor } from '../../../reports';
+import SignIn from '../../../SignIn.vue';
 
 const asked = { subject: Astro.params.subject ?? '', year: Astro.params.year ?? '' };
 const served = await reportFor(asked);
+
+// The instance the deployment registered an application on, which is not the one this report was
+// gathered from: a store holds reports from more than one. Who is signed in is the same answer on
+// every page here, and what it changes about a report is #179.
+const application = applicationOffered();
 
 // One page, one address: a username resolves in any case, and two URLs for it are two of
 // everything counted against it. Not permanent — a released username can come to mean somebody else.
@@ -29,6 +36,16 @@ const page = served && { ...served, story: storySources(served.report) };
     <NoReport subject={asked.subject} year={asked.year} />
   ) : (
     <Layout report={page.report} year={asked.year} instanceUrl={page.provenance.instanceUrl}>
+      {/* Above the story, which opens on a modal covering the viewport at `z-50`: who you are is the
+      page's, and the story is what the page is showing. It floats because there is no navbar to put
+      it in — #207 is where the chrome this belongs in gets built. */}
+      {application && (
+        <div class="fixed right-4 top-4 z-[60]">
+          <SignIn client:only="vue" application={application} />
+        </div>
+      )}
+      {/* Nothing signing in changes about this report yet: every one is narrowed whoever is looking,
+      and showing a subject their own private figures is #179. */}
       <main class="pt-20">
         <GitLabRebasedStory
           client:only="vue"

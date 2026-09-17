@@ -1,0 +1,29 @@
+---
+// The site's own stylesheet rather than a second one: the card is built from the same utilities
+// every other island is. Taken here because this page renders no report, so it has no layout.
+import '~/web/styles/theme.css';
+import ThemeClass from '~/web/components/ThemeClass.astro';
+import { applicationOffered } from '../registration';
+import SignInCard from '../SignInCard.vue';
+
+// Where somebody arrives knowing no username, and where signing in is decided — so this is where
+// what it asks for is said. Handed no report, because it is about nobody until somebody signs in.
+const application = applicationOffered();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <title>GitLab Rebased</title>
+    <ThemeClass />
+    <meta name="description" content="Your year at GitLab, rebased." />
+  </head>
+  <body class="grid min-h-screen place-items-center bg-neutral-100 p-6 dark:bg-neutral-925">
+    <main class="w-full max-w-lg">
+      <SignInCard client:only="vue" application={application} />
+    </main>
+  </body>
+</html>

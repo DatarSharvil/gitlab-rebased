@@ -1,4 +1,11 @@
 ---
+// The site's own stylesheet rather than a second one. A `<style>` here would be worse than
+// duplication: Astro leaves a `body` selector in a component style unscoped, and this file is
+// reached by the route that serves a report — so its page chrome became that page's too, and the
+// story's `w-full` resolved against a grid container to the widest box a browser will lay out.
+import '~/web/styles/theme.css';
+import ThemeClass from '~/web/components/ThemeClass.astro';
+
 interface Props {
   subject: string;
   year: string;
@@ -15,34 +22,12 @@ const { subject, year } = Astro.props;
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <meta name="robots" content="noindex" />
     <title>No GitLab Rebased {year} for @{subject}</title>
+    <ThemeClass />
   </head>
-  <body>
-    <main>
-      <h1>Nothing here yet</h1>
-      <p>There is no GitLab Rebased {year} for <strong>@{subject}</strong>.</p>
-      <p>This address answers once a report has been gathered for that account and that year.</p>
+  <body class="grid min-h-screen place-items-center bg-neutral-100 p-6 text-center dark:bg-neutral-925">
+    <main class="text-neutral-900 dark:text-neutral-50">
+      <h1 class="text-2xl font-semibold">Nothing here yet</h1>
+      <p class="mt-2">There is no GitLab Rebased {year} for <strong>@{subject}</strong>.</p>
     </main>
-    <!-- Plain CSS, and no chrome: none of what a page renders around a report has a report here. -->
-    <style>
-      body {
-        display: grid;
-        place-items: center;
-        min-height: 100vh;
-        margin: 0;
-        padding: 1.5rem;
-        background: #ececef;
-        color: #18171e;
-        font-family: system-ui, sans-serif;
-        line-height: 1.5;
-        text-align: center;
-      }
-
-      @media (prefers-color-scheme: dark) {
-        body {
-          background: #25232a;
-          color: #ececef;
-        }
-      }
-    </style>
   </body>
 </html>

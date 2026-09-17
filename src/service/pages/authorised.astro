@@ -1,0 +1,41 @@
+---
+import '~/web/styles/theme.css';
+import ThemeClass from '~/web/components/ThemeClass.astro';
+import AuthorisingViewer from '../AuthorisingViewer.vue';
+import { applicationOffered } from '../registration';
+
+// The code in the query is exchanged in the browser, by the tab that holds the verifier it has to
+// be proved with. Nothing here reads it.
+const application = applicationOffered();
+
+// The address exists because an application names it, and a deployment that registered none has
+// nothing to come back from.
+if (application === undefined) {
+  Astro.response.status = 404;
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <!-- An address only an instance sends anyone to, and this one carries an authorisation code. -->
+    <meta name="robots" content="noindex" />
+    <title>Signing you in to GitLab Rebased</title>
+    <ThemeClass />
+  </head>
+  <body class="grid min-h-screen place-items-center bg-neutral-100 p-6 text-center dark:bg-neutral-925">
+    <main class="text-neutral-900 dark:text-neutral-50">
+      {
+        application === undefined ? (
+          <p>This GitLab Rebased offers no sign-in.</p>
+        ) : (
+          <AuthorisingViewer client:only="vue" application={application} />
+        )
+      }
+      <noscript>Signing in finishes in the browser, so it needs JavaScript.</noscript>
+    </main>
+  </body>
+</html>

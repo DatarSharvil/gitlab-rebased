@@ -1,0 +1,29 @@
+---
+// Dark mode here is the `dark` class on the document, not `prefers-color-scheme`: that is what
+// `@custom-variant dark` in `theme.css` reads, so every `dark:` utility on every page hangs off
+// this script running. A page that renders no layout has to say so itself — the chrome-less ones
+// under `src/service/` did not, and were light for a reader whose machine asked for dark.
+---
+
+<script is:inline>
+  // Runs inline in the head so the class is set before first paint.
+  (function () {
+    function preferred() {
+      const theme = localStorage.getItem('theme');
+
+      return theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    }
+
+    function applyTheme() {
+      document.documentElement.classList.toggle('dark', preferred());
+    }
+
+    applyTheme();
+
+    // On the incoming document, before the swap, so the new page never paints light.
+    document.addEventListener('astro:before-swap', (e) => {
+      e.newDocument.documentElement.classList.toggle('dark', preferred());
+    });
+    document.addEventListener('astro:after-swap', applyTheme);
+  })();
+</script>
