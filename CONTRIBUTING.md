@@ -52,7 +52,7 @@ It has three parts:
 | -------- | ---------------- | ----------------------------------------------------------------------------------------------- |
 | CLI      | `src/cli/`       | Node.js tool that fetches your activity from the GitLab API and writes JSON to `tmp/published/` |
 | Web app  | `src/web/`       | Astro static site with Vue islands, rendered from that JSON                                     |
-| Service  | `src/service/`   | Astro routes that render one of those reports per request, narrowed to its public half          |
+| Service  | `src/service/`   | Astro routes that serve any stored report per request, narrowed to its public half              |
 | Pipeline | `.gitlab-ci.yml` | Runs the CLI, builds the site, publishes to GitLab Pages                                        |
 
 ## Reporting a security issue
@@ -156,8 +156,12 @@ it from. Importing one instead types it from the bytes on disk, and
 `src/rules/published_data_imports.test.ts` fails on that.
 
 A route under `src/service/` takes its report from `reportFor` in
-`src/service/reports.ts` instead, which narrows it first — see **Narrowing** in
-[CONTEXT.md](CONTEXT.md). `src/rules/served_reports.test.ts` keeps that the one way in.
+`src/service/reports.ts` instead, which finds it in the store and narrows it first — see
+**Store** and **Narrowing** in [CONTEXT.md](CONTEXT.md). It goes through the same
+`readPublishedData`, handed a `PublishedSource` over the stored report rather than over a
+directory of files, because a second reader is a second answer to what may be published
+and the one that is wrong is the one nobody is looking at.
+`src/rules/served_reports.test.ts` keeps that the one way in.
 
 ### The reference run
 

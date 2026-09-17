@@ -8,10 +8,16 @@ interface Props {
   report?: PublishedData;
   /** The year that report is of, where a URL carried it. */
   year?: string;
+  /** The instance that report was gathered from, where a store recorded which one it was. */
+  instanceUrl?: string;
 }
 
 const report = Astro.props.report ?? (await readPublishedData());
 const year = Astro.props.year ?? import.meta.env.PUBLIC_GITLAB_YEAR;
+
+// A store holds reports from more than one instance, and the build knows only its own: prefetching
+// that one warms a host this page links to nothing on.
+const instanceUrl = Astro.props.instanceUrl ?? import.meta.env.PUBLIC_GITLAB_INSTANCE_URL;
 
 // The build draws one preview image and draws its own subject and year into it, so it previews
 // this build's report and no other. Handed somebody else's there is none to offer yet, and a card
@@ -40,7 +46,7 @@ const { privateWork } = report.run_capabilities;
     <link rel="icon" type="image/png" sizes="192x192" href="/android-chrome-192x192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/android-chrome-512x512.png" />
 
-    <link rel="dns-prefetch" href={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL} />
+    <link rel="dns-prefetch" href={instanceUrl} />
 
     <meta name="theme-color" content="#FC6D26" />
 

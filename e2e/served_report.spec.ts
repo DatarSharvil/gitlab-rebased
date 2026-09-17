@@ -3,9 +3,33 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { readPublishedData } from '~/cli/published_data';
+import { openStore, type ReportAddress } from '~/service/store';
 
-/** Whoever the report in the store is about, which is the one subject the service can answer for. */
+/** The subject of the report last loaded, which is the one the assertions below are written about. */
 const subject = async (): Promise<string> => (await readPublishedData()).user_info.username;
+
+/** Every report the store holds, which is every one the service has to be able to answer for. */
+const held = (): ReportAddress[] => {
+  const store = openStore();
+
+  try {
+    return store.list();
+  } finally {
+    store.close();
+  }
+};
+
+/**
+ * How many reports `pnpm store:seed` loaded. Read off the script rather than counted here, because
+ * a fixture id is a hash of the username: two of them colliding is two subjects the store holds as
+ * one, and every other count in this file reads a store one row short as a store that is fine.
+ */
+const seeded = (): number => {
+  const path = join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json');
+  const seed: string = JSON.parse(readFileSync(path, 'utf8')).scripts?.['store:seed'] ?? '';
+
+  return [...seed.matchAll(/\bstore:load\b/g)].length;
+};
 
 /**
  * The year that report is of. No published file carries it: the run writes it to `.env` beside
@@ -134,8 +158,35 @@ test.describe('a report served at a URL', () => {
     expect(response.headers().location).toBe(`/${username}/${year()}`);
   });
 
-  test('answers for nobody else, so a subject with no report is not somebody else’s page', async ({ request }) => {
-    expect((await request.get(`/not-${await subject()}/${year()}`)).status()).toBe(404);
+  // One report on a disk was one subject and one year. A store is what makes the address mean
+  // something: the subject in the path picks the report, rather than confirming the only one there is.
+  test('answers for every report the store holds, of more than one subject and more than one year', async ({
+    request,
+  }) => {
+    const reports = held();
+
+    expect(reports).toHaveLength(seeded());
+    expect(new Set(reports.map(({ username }) => username)).size).toBeGreaterThan(1);
+    expect(new Set(reports.map(({ year: of }) => of)).size).toBeGreaterThan(1);
+
+    for (const { username, year: of } of reports) {
+      const response = await request.get(`/${username}/${of}`);
+
+      expect(response.status(), `/${username}/${of}`).toBe(200);
+      expect(await response.text(), `/${username}/${of}`).toContain(`<title>GitLab Rebased ${of} - @${username}`);
+    }
+  });
+
+  // Most of what arrives names nobody the store holds, so the miss is an answer the service owes a
+  // person rather than a fault it reports to nobody.
+  test('answers for nobody else with a page saying so, rather than with somebody else’s', async ({ request }) => {
+    const asked = `not-${await subject()}`;
+    const response = await request.get(`/${asked}/${year()}`);
+    const source = await response.text();
+
+    expect(response.status()).toBe(404);
+    expect(source).toContain(`<title>No GitLab Rebased ${year()} for @${asked}`);
+    expect(source).toContain(`@${asked}`);
   });
 
   // Served under another year the page is complete, well-formed and empty, because every island

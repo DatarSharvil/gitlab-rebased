@@ -1,6 +1,6 @@
 import { narrowed } from '~/cli/narrowing';
-import { PUBLISHED_DATA_DIR, type PublishedData, readPublishedData } from '~/cli/published_data';
-import { sameUsername } from '~/shared/usernames';
+import { fromReport, type PublishedData, readPublishedData } from '~/cli/published_data';
+import { openStore, type Provenance, type ReportStore } from './store';
 
 /** Which report a URL asks for: `/<subject>/<year>`, as the path spells them. */
 export interface Asked {
@@ -8,34 +8,28 @@ export interface Asked {
   readonly year: string;
 }
 
-/** What the store holds, and where. */
-export interface Store {
-  readonly directory: string;
-  readonly year: string;
+/** What a route is served: a report it may publish whole, and what the run that wrote it recorded. */
+export interface Served {
+  readonly report: PublishedData;
+  readonly provenance: Provenance;
 }
 
-/**
- * One report, of the year the run that wrote it was given — so the year the service was built with
- * is the year it holds. A stored report carries its own once there is more than one.
- */
-const onDisk = (): Store => {
-  const year = import.meta.env.PUBLIC_GITLAB_YEAR;
+let opened: ReportStore | undefined;
 
-  // Otherwise an unset year is a 404 for every subject, with nothing anywhere saying why.
-  if (!year) throw new Error('PUBLIC_GITLAB_YEAR is unset, so the store cannot say what year it holds');
-  return { directory: PUBLISHED_DATA_DIR, year };
-};
+/** One connection for the process: the store is opened on the first request and kept open. */
+const onDisk = (): ReportStore => (opened ??= openStore());
 
 /**
  * Narrowed here rather than by the route: what a route cannot get hold of, no page can publish.
- * The year is reconciled here for the same reason it is narrowed here — the islands filter records
- * by the year they are handed, so a report served under another year renders a complete, empty,
- * green page, and a page is the wrong place to notice that.
+ * Parsed here too, because the store keeps what it was handed — an older CLI wrote some of it, and
+ * the schemas the site is built from are what say whether a page can be rendered from it at all.
  */
-export const reportFor = async (asked: Asked, store: Store = onDisk()): Promise<PublishedData | undefined> => {
-  if (asked.year !== store.year) return undefined;
+export const reportFor = async (asked: Asked, store: ReportStore = onDisk()): Promise<Served | undefined> => {
+  const stored = store.find(asked.subject, asked.year);
+  if (stored === undefined) return undefined;
 
-  const report = await readPublishedData(store.directory);
+  const at = `the stored report for @${stored.username} ${stored.year}`;
+  const report = await readPublishedData(fromReport(stored.report, at));
 
-  return sameUsername(report.user_info.username, asked.subject) ? narrowed(report) : undefined;
+  return { report: narrowed(report), provenance: stored.provenance };
 };

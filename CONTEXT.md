@@ -158,14 +158,32 @@ the notice. Upstream of every projection, because a projection is designed to re
 both buckets — the activity projection hands the private bucket's timestamps across
 one entry per record, and no template guard removes a serialised prop.
 
+**Store** — where the reports are: one SQLite file, one row each, in
+`src/service/store.ts`. A report is a blob and gains nothing from being relational; what
+a database is for is the counters that come later, which a file appended to from
+concurrent requests cannot carry. A row is keyed on `user_info.id` and the year, and
+found by the username, because that is what a URL carries — and a name two people have
+held resolves to whichever of them was gathered under it most recently. It runs in WAL,
+so a load and a request do not exclude each other; an open store is that file and a
+`-wal` beside it, and only a closed one is the single file to copy.
+
+**Provenance** — what the run that wrote a report recorded about itself: the instance it
+read, when it read it, and whether the token was the subject's own. No published file
+carries any of it, so a store holding reports from more than one instance, or gathered
+by a foreign token, cannot render them correctly unless the row does. It reaches the row
+through `src/service/load.ts`, which takes it off the `.env` the run wrote beside its
+output.
+
 **Service** — the routes under `src/service/`, built by `astro.config.service.ts` and
 rendered per request, addressed `/<subject>/<year>`. A route comes by a report through
-`reportFor` in `src/service/reports.ts`, which narrows it — so a route never holds what
-it must not publish — and reconciles the year the path asked for against the year the
-store holds, because every island filters its records by the year it is handed and a
-report served under another year renders a page that is complete, well-formed and
-empty. The fork path is untouched by all of it: `astro.config.ts` prerenders its six
-routes and names no adapter, and `src/rules/fork_build.test.ts` holds the two apart.
+`reportFor` in `src/service/reports.ts`, which finds it in the store, puts it through the
+gate every page's data goes through, and narrows it — so a route never holds what it must
+not publish. Both halves of the address pick the report rather than confirm the only one
+there is: a year no report here is of finds none, because every island filters its
+records by the year it is handed and a report served under another would render a page
+that is complete, well-formed and empty. The fork path is untouched by all of it:
+`astro.config.ts` prerenders its six routes and names no adapter, nothing the fork
+compiles reaches `src/service/`, and `src/rules/fork_build.test.ts` holds the two apart.
 
 ## Two consequences people get wrong
 

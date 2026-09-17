@@ -33,6 +33,9 @@ const SRC_DIR = /\bsrcDir\s*[:=]\s*'([^']+)'/;
 /** A route Astro renders on demand rather than at build time. */
 const ON_DEMAND = /\bexport\s+const\s+prerender\s*=\s*false/;
 
+/** A module under the service, named by a file elsewhere: on the alias, or relative to wherever it sits. */
+const REACHES_THE_SERVICE = /\b(?:from|import)\s*\(?\s*['"](?:~\/|(?:\.\.?\/)+)service\//;
+
 const routesIn = (dir: string): SourceFile[] =>
   sourcesOf('browser').filter(({ name }) => name.startsWith(`${dir}/`) && name.endsWith('.astro'));
 
@@ -70,6 +73,17 @@ describe('the build a fork runs', () => {
     expect(pagesJobBuild()).toBe('pnpm astro:build');
   });
 
+  // A config of its own keeps the service's adapter out of the fork. What it does not keep out is
+  // an import: a component the fork renders, reaching one module under `src/service/`, puts the
+  // store — and the database behind it — in a build published by GitLab Pages, which runs nothing.
+  it('reaches nothing under the service, there being no server in a fork to answer for one', () => {
+    const reaching = sourcesOf('compiled')
+      .filter(({ name, source }) => !name.startsWith(`${SERVICE_SRC}/`) && REACHES_THE_SERVICE.test(source))
+      .map(({ name }) => name);
+
+    expect(reaching).toEqual([]);
+  });
+
   // Every rule above is about the fork config alone, and each reads as met on a repo with no
   // service in it at all. This is the other half: the service is what needs the two things the
   // fork refuses, and it asks for them in a config of its own rather than a flag on the fork's.
@@ -89,6 +103,10 @@ describe('the build a fork runs', () => {
     ['one bound to a constant first', SRC_DIR, "const srcDir = './src/web';", true],
     ['a route rendered on demand', ON_DEMAND, 'export const prerender = false;', true],
     ['one prerendered by saying so', ON_DEMAND, 'export const prerender = true;', false],
+    ['the service reached on the alias', REACHES_THE_SERVICE, "import { openStore } from '~/service/store';", true],
+    ['one reached relatively', REACHES_THE_SERVICE, "import { reportFor } from '../../../service/reports';", true],
+    ['not a service of somebody else’s', REACHES_THE_SERVICE, "import { track } from 'analytics-service/browser';", false], // prettier-ignore
+    ['not one named outside an import', REACHES_THE_SERVICE, "const where = '~/service/store';", false],
   ])('finds %s', (_case, pattern, line, expected) => {
     expect(pattern.test(line)).toBe(expected);
   });

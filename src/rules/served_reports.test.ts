@@ -10,8 +10,11 @@ import { type SourceFile, sourcesOf } from './tree';
 const SERVICE = 'src/service';
 const ROUTES = `${SERVICE}/pages`;
 
-/** The one module that answers for a subject, and so the only one that may read a report off disk. */
-const STORE = `${SERVICE}/reports.ts`;
+/** The one module that answers for a subject, and so the only one that may read a report at all. */
+const REPORTS = `${SERVICE}/reports.ts`;
+
+/** Where the reports are, and so the one module that may open a database. */
+const STORE = `${SERVICE}/store.ts`;
 
 /**
  * The layout reads one too, where it is handed none — which is the fork build, whose six pages
@@ -19,19 +22,23 @@ const STORE = `${SERVICE}/reports.ts`;
  */
 const LAYOUT = 'src/web/layouts/Layout.astro';
 
-/** Taking the reader is what lets a file read a report off the disk; the module that exports it is not one. */
+/** Taking the reader is what lets a file read a report; the module that exports it is not one. */
 const TAKES_THE_READER = /\bimport\s*\{[^}]*\breadPublishedData\b[^}]*\}\s*from/;
 const NARROWS = /\bnarrowed\s*\(/;
+const OPENS_A_DATABASE = /\bfrom\s*['"]node:sqlite['"]/;
 
 /** The subject named on the preview card is the report's or the run's, and only one of them travels. */
 const THE_RUNS_SUBJECT = /PUBLIC_GITLAB_USERNAME/;
 
 /**
- * Anything the build was told rather than the request. Vite inlines it, so a route rendering one
- * renders the first subject the service was built for, whoever asked. The store is the exception:
- * what it holds is what that build wrote beside it.
+ * Anything the build was told rather than the request. Vite inlines it, so a page rendering one
+ * renders whatever the service happened to be built for, whoever asked — and the year it renders
+ * is the one every island filters its records by.
  */
-const THE_RUNS_OWN = /\bPUBLIC_GITLAB_\w+/;
+const THE_RUNS_OWN = /(?:import\.meta|process)\.env\.PUBLIC_\w+/;
+
+/** What a route hands the layout. Given none of them, the layout falls back to the build's own. */
+const HANDED_OVER = ['report', 'year', 'instanceUrl'];
 
 const COMPILED = new Map(sourcesOf('compiled').map(({ name, source }) => [name, source]));
 
@@ -73,31 +80,48 @@ const routes = (): SourceFile[] =>
 const reachedByRoutes = (): string[] => [...new Set(routes().flatMap(({ name }) => [...reachedBy(name)]))].sort();
 
 describe('a report the service serves', () => {
-  it('is read off the disk by the store, and by nothing else a route reaches', () => {
+  it('is put through the gate by the module that answers for a subject, and by nothing else a route reaches', () => {
     const readers = reachedByRoutes().filter((name) => TAKES_THE_READER.test(sourceOf(name)));
 
-    expect(readers).toEqual([LAYOUT, STORE].sort());
+    expect(readers).toEqual([LAYOUT, REPORTS].sort());
   });
 
   it('is narrowed by that module, rather than by whatever renders it', () => {
-    expect(sourceOf(STORE)).toMatch(NARROWS);
-    const elsewhere = reachedByRoutes().filter((name) => name !== STORE && NARROWS.test(sourceOf(name)));
+    expect(sourceOf(REPORTS)).toMatch(NARROWS);
+    const elsewhere = reachedByRoutes().filter((name) => name !== REPORTS && NARROWS.test(sourceOf(name)));
 
     expect(elsewhere).toEqual([]);
   });
 
-  it('is what the layout names its subject from, so a shared card is about whoever the page is', () => {
-    expect(sourceOf(LAYOUT)).not.toMatch(THE_RUNS_SUBJECT);
-    expect(routes().filter(({ source }) => !/<Layout\s+report=\{/.test(source))).toEqual([]);
+  // A second opener is a second answer to which reports there are, and to whose they are.
+  it('is found in one store, which is the one module here that opens a database', () => {
+    const openers = sourcesOf('compiled').filter(({ source }) => OPENS_A_DATABASE.test(source));
+
+    expect(openers.map(({ name }) => name)).toEqual([STORE]);
   });
 
-  // The year is the one the islands filter every record by, so a route taking it from the build
-  // rather than from its own path serves one year's report under any year's URL.
-  it('is asked for by a route that names nothing the build was told', () => {
-    const fromTheBuild = routes().filter(({ source }) => THE_RUNS_OWN.test(source));
+  // Handed none of the three, the layout reads the report on the service's own disk, names the
+  // subject the build was for and prefetches the instance that build was told about — on a page
+  // about somebody else, of another year, gathered somewhere else.
+  it('is what the layout names its subject, its year and its instance from', () => {
+    expect(sourceOf(LAYOUT)).not.toMatch(THE_RUNS_SUBJECT);
+    const withheld = routes().flatMap(({ name, source }) => {
+      const opening = /<Layout\b[^>]*>/.exec(source)?.[0] ?? '';
+
+      return HANDED_OVER.filter((prop) => !new RegExp(`\\b${prop}=\\{`).test(opening)).map((prop) => `${name}: ${prop}`); // prettier-ignore
+    });
+
+    expect(withheld).toEqual([]);
+  });
+
+  // The store carries the year, the subject and the instance of every report it holds, so there is
+  // nothing left for the service to take from the build it was made by.
+  it('is asked for and rendered off the request, nothing in the service naming what the build was told', () => {
+    const fromTheBuild = sourcesOf('browser').filter(
+      ({ name, source }) => name.startsWith(`${SERVICE}/`) && THE_RUNS_OWN.test(source),
+    );
 
     expect(fromTheBuild.map(({ name }) => name)).toEqual([]);
-    expect(sourceOf(STORE)).toMatch(THE_RUNS_OWN);
   });
 
   // The rules above read a walk and two files, and each reads as met on a walk that reached
@@ -112,6 +136,7 @@ describe('a report the service serves', () => {
     expect(reached).toContain('src/web/projections/storySources.ts');
     expect(sourceOf(LAYOUT)).toContain('og:title');
     expect(sourceOf(LAYOUT)).toContain('report.user_info');
+    expect(sourcesOf('browser').filter(({ name }) => name.startsWith(`${SERVICE}/`)).length).toBeGreaterThan(2);
   });
 
   // The rules above are absence checks over patterns, so one that matches nothing is green forever.
@@ -123,11 +148,15 @@ describe('a report the service serves', () => {
     ['not the module that exports it', TAKES_THE_READER, 'export const readPublishedData = async (path) => {};', false], // prettier-ignore
     ['a narrowing', NARROWS, 'return narrowed(report);', true],
     ['not a mention of one', NARROWS, '// The report is narrowed before it gets here.', false],
+    ['a database opened', OPENS_A_DATABASE, "import { DatabaseSync } from 'node:sqlite';", true],
+    ['not one named in prose', OPENS_A_DATABASE, '// The store is the one that reaches node:sqlite.', false],
     ['the run’s subject', THE_RUNS_SUBJECT, 'const username = import.meta.env.PUBLIC_GITLAB_USERNAME;', true],
     ['not the report’s', THE_RUNS_SUBJECT, 'const { username } = report.user_info;', false],
     ['the run’s year', THE_RUNS_OWN, 'const year = import.meta.env.PUBLIC_GITLAB_YEAR;', true],
     ['the run’s instance', THE_RUNS_OWN, 'instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}', true],
+    ['one an integration would take', THE_RUNS_OWN, 'const year = process.env.PUBLIC_GITLAB_YEAR;', true],
     ['not the year a path carried', THE_RUNS_OWN, "const asked = { year: Astro.params.year ?? '' };", false],
+    ['not the key a loader reads out of a file', THE_RUNS_OWN, "instanceUrl: 'PUBLIC_GITLAB_INSTANCE_URL',", false],
   ])('finds %s', (_case, pattern, line, expected) => {
     expect(pattern.test(line)).toBe(expected);
   });
@@ -135,10 +164,10 @@ describe('a report the service serves', () => {
   // A walk that followed no specifier reaches one file and reads as a route with nothing behind it.
   it.each([
     ['a neighbour', 'src/cli/narrowing.ts', './published_data', 'src/cli/published_data.ts'],
-    ['one on the alias', STORE, '~/cli/narrowing', 'src/cli/narrowing.ts'],
-    ['a component, written in another extension', STORE, '~/web/layouts/Layout.astro', LAYOUT],
-    ['one named without its extension', STORE, '~/web/layouts/Layout', LAYOUT],
-    ['a package, which names no file here', STORE, 'zod', undefined],
+    ['one on the alias', REPORTS, '~/cli/narrowing', 'src/cli/narrowing.ts'],
+    ['a component, written in another extension', REPORTS, '~/web/layouts/Layout.astro', LAYOUT],
+    ['one named without its extension', REPORTS, '~/web/layouts/Layout', LAYOUT],
+    ['a package, which names no file here', REPORTS, 'zod', undefined],
   ])('follows %s', (_case, from, specifier, expected) => {
     expect(target(from, specifier)).toBe(expected);
   });

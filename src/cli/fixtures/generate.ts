@@ -118,6 +118,8 @@ await saveToDotEnv(
     instanceUrl: options.instanceUrl,
     username: options.username,
     year,
+    // A generated world withholds nothing a token would have reached, whatever `--without` says.
+    publicOnly: false,
   },
   logger,
 );

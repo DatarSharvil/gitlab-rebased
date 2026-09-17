@@ -50,7 +50,8 @@ have been.
 
 ### Output
 
-The tool generates JSON files in `tmp/published/`, the one directory the site reads:
+The tool generates JSON files in `tmp/published/`, the one directory the site reads — and the one
+`pnpm store:load` loads into the store the service answers out of:
 
 - `run_capabilities.json`: What the run could not collect, and why
 - `user_info.json`: User profile and maintainer project details
