@@ -53,22 +53,32 @@ the build writes to `public/` at the repository root, because GitLab Pages publi
 ## Serving a report at a URL
 
 `src/service/` is a second set of routes over the same components, rendered per request instead of
-at build time:
+at build time, answering out of a store rather than off the disk:
 
 ```sh
-pnpm service:dev                      # http://localhost:4321/<username>/<year>
+pnpm fixtures:generate && pnpm store:load   # one report in the store
+pnpm store:seed                             # several subjects, over more than one year
+pnpm service:dev                            # http://localhost:4321/<username>/<year>
 pnpm service:build && pnpm service:start
 ```
+
+The store is one SQLite file — `tmp/reports.db`, or wherever `REBASED_DATABASE` says. `pnpm
+store:load` reads `tmp/published/` and the `.env` the run wrote beside it, so the instance it read,
+the hour it read at and whose token it held reach the row that carries them; `--year`,
+`--instanceUrl`, `--gatheredAt` and `--tokenOwner` say so where that file does not, and a load with
+none of them said fails rather than guessing.
 
 `astro.config.service.ts` is what builds them — `output: 'server'`, the node adapter, and
 `src/service/` as `srcDir`. `pnpm astro:build` reaches none of it, and
 `src/rules/fork_build.test.ts` holds it that way.
 
-A route takes its report from `reportFor` in `src/service/reports.ts`, which answers for one
-subject and one year, and narrows the report on the way out — see **Narrowing** and **Service**
-in [`CONTEXT.md`](../CONTEXT.md). `Layout.astro` renders the report it is handed, so the preview card
-in the first response names whoever the page is about; given none, it reads the one on disk, which
-is the fork build's.
+A route takes its report from `reportFor` in `src/service/reports.ts`, which finds it by the
+username and year the path spells, and narrows it on the way out — see **Store**, **Provenance**
+and **Narrowing** in [`CONTEXT.md`](../CONTEXT.md). A URL naming nobody the store holds gets a 404
+and `NoReport.astro`, which says as much. `Layout.astro` renders the report, the year and the
+instance it is handed, so the preview card in the first response names whoever the page is about
+and the connection it warms is the one that report came from; given none of the three it reads the
+report on disk and the environment the build was told, which is the fork's.
 
 ## Components
 

@@ -462,8 +462,20 @@ const buildNetworkGraph = (
   return { epics: graphEpics, issues: graphIssues, mergeRequests: graphMergeRequests };
 };
 
-const buildUserInfo = (world: FixtureWorld, ids: Ids): z.infer<typeof userInfoSchema> => ({
-  id: ids.gid('User'),
+/**
+ * A subject's id follows their username rather than the counter every other id follows: two
+ * fixture worlds are two people, and a store keyed on `user_info.id` holds the second in place of
+ * the first when they share one.
+ */
+const userGid = (username: string): string => {
+  let id = 0;
+  for (const character of username) id = (id * 31 + (character.codePointAt(0) ?? 0)) % 1_000_003;
+
+  return `gid://gitlab/User/${id}`;
+};
+
+const buildUserInfo = (world: FixtureWorld): z.infer<typeof userInfoSchema> => ({
+  id: userGid(world.username),
   username: world.username,
   name: faker.person.fullName(),
   avatarUrl: `${world.instanceUrl}/uploads/-/system/user/avatar/1/avatar.png`,
@@ -508,7 +520,7 @@ export const buildFixtures = (world: FixtureWorld): FixtureBundle => {
   return {
     // Every gated field is built from this same record, so a bundle claiming no epics cannot also carry them.
     run_capabilities: world.capabilities,
-    user_info: buildUserInfo(world, ids),
+    user_info: buildUserInfo(world),
     epics,
     issues,
     assigned_merge_requests: assigned,

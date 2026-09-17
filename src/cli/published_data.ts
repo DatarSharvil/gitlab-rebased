@@ -44,6 +44,22 @@ interface PublishedFileValue {
   value: unknown;
 }
 
+/** One file's contents as JSON, or why the set does not have them. Never the contents in the reason. */
+export type PublishedFileRead = { readonly value: unknown } | { readonly problem: string };
+
+/**
+ * Where a set of published files comes from: a directory the CLI wrote, or a report held whole.
+ * The gate below is one gate whichever it is, because a second reader is a second answer to what
+ * may be published and the wrong one is the one nobody is looking at.
+ */
+export interface PublishedSource {
+  /** Where the set came from, named in a failure: a store holds many, and the file alone says which. */
+  readonly at: string;
+  /** What to do about a failure, which is not the same thing for a directory and for a stored row. */
+  readonly remedy: string;
+  read(file: PublishedFile): Promise<PublishedFileRead>;
+}
+
 const REPORTED_PROBLEMS = 5;
 
 /** The type, never the value: the value is the data we decided not to publish. */
@@ -71,29 +87,20 @@ const problemPaths = (error: z.ZodError, data: unknown): string[] => {
 };
 
 const checkFile = async (
-  outputPath: string,
+  source: PublishedSource,
   file: PublishedFile,
 ): Promise<PublishedFileValue | PublishedDataFailure> => {
-  let raw: string;
-  try {
-    raw = await readFile(path.join(outputPath, `${file}.json`), 'utf8');
-  } catch {
-    return { file, problems: ['could not be read'] };
+  const read = await source.read(file);
+  if ('problem' in read) {
+    return { file, problems: [read.problem] };
   }
 
-  let data: unknown;
-  try {
-    data = JSON.parse(raw);
-  } catch {
-    return { file, problems: ['is not valid JSON'] };
-  }
-
-  const result = PUBLISHED_SCHEMAS[file].safeParse(data);
+  const result = PUBLISHED_SCHEMAS[file].safeParse(read.value);
   if (result.success) {
     return { file, value: result.data };
   }
 
-  const paths = problemPaths(result.error, data);
+  const paths = problemPaths(result.error, read.value);
   const problems = paths.slice(0, REPORTED_PROBLEMS);
   if (paths.length > REPORTED_PROBLEMS) {
     problems.push(`...and ${paths.length - REPORTED_PROBLEMS} more`);
@@ -102,8 +109,8 @@ const checkFile = async (
 };
 
 /** The build validates what it reads: an older CLI's output or an edited file would reach published HTML. */
-export const checkPublishedData = async (outputPath: string): Promise<PublishedDataParse> => {
-  const checked = await Promise.all(PUBLISHED_FILES.map((file) => checkFile(outputPath, file)));
+export const checkPublishedData = async (source: PublishedSource): Promise<PublishedDataParse> => {
+  const checked = await Promise.all(PUBLISHED_FILES.map((file) => checkFile(source, file)));
 
   const failures: PublishedDataFailure[] = [];
   const parsed: [PublishedFile, unknown][] = [];
@@ -119,21 +126,55 @@ export const checkPublishedData = async (outputPath: string): Promise<PublishedD
   return { success: true, data: Object.fromEntries(parsed) as PublishedData };
 };
 
-export const describePublishedDataFailures = (failures: PublishedDataFailure[]): string =>
+export const describePublishedDataFailures = (failures: PublishedDataFailure[], source: PublishedSource): string =>
   [
-    `${failures.length} file(s) in ${PUBLISHED_DATA_DIR}/ do not match the schemas the site is built from:`,
+    `${failures.length} file(s) of the report in ${source.at} do not match the schemas the site is built from:`,
     ...failures.map(({ file, problems }) => `  ${file}.json: ${problems.join(', ')}`),
-    `Re-run the CLI on this revision to regenerate ${PUBLISHED_DATA_DIR}/.`,
+    source.remedy,
   ].join('\n');
 
 /** Its own directory under `tmp/`: a rule about what may be published must tell these files from other tools'. */
 export const PUBLISHED_DATA_DIR = 'tmp/published';
 
+export const fromDirectory = (outputPath: string = PUBLISHED_DATA_DIR): PublishedSource => ({
+  at: outputPath,
+  remedy: `Re-run the CLI on this revision to regenerate ${outputPath}/.`,
+  read: async (file) => {
+    let raw: string;
+    try {
+      raw = await readFile(path.join(outputPath, `${file}.json`), 'utf8');
+    } catch {
+      return { problem: 'could not be read' };
+    }
+
+    try {
+      return { value: JSON.parse(raw) };
+    } catch {
+      return { problem: 'is not valid JSON' };
+    }
+  },
+});
+
+/** A report already in hand rather than on a disk: one value with a member per file, however it was stored. */
+export const fromReport = (report: unknown, at: string): PublishedSource => {
+  // Anything that is not a set of members is a report holding none of them, so the failure names
+  // every file rather than being thrown from somewhere that names none.
+  const held: Record<string, unknown> =
+    typeof report === 'object' && report !== null && !Array.isArray(report) ? (report as Record<string, unknown>) : {};
+
+  return {
+    at,
+    // Re-running the CLI leaves the stored one exactly as it is, which is the half people forget.
+    remedy: 'Re-run the CLI on this revision and load what it writes into the store again.',
+    read: (file) => Promise.resolve(file in held ? { value: held[file] } : { problem: 'is not in the report' }),
+  };
+};
+
 /** Throws rather than hand back a half-checked set: a page's frontmatter runs inside the build the gate stops. */
-export const readPublishedData = async (outputPath: string = PUBLISHED_DATA_DIR): Promise<PublishedData> => {
-  const parse = await checkPublishedData(outputPath);
+export const readPublishedData = async (source: PublishedSource = fromDirectory()): Promise<PublishedData> => {
+  const parse = await checkPublishedData(source);
   if (!parse.success) {
-    throw new Error(describePublishedDataFailures(parse.failures));
+    throw new Error(describePublishedDataFailures(parse.failures, source));
   }
   return parse.data;
 };
@@ -143,7 +184,7 @@ export const publishedDataGate = (outputPath: string = PUBLISHED_DATA_DIR) => ({
   hooks: {
     // Ahead of the first page, so bad data is one message naming every file, not whichever rendered first.
     'astro:build:start': async (): Promise<void> => {
-      await readPublishedData(outputPath);
+      await readPublishedData(fromDirectory(outputPath));
     },
   },
 });

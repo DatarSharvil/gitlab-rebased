@@ -6,7 +6,7 @@ import { asyncLocalScope } from './async_scope';
 import { GitLabApiClient } from './client';
 import { GitLabETL } from './etl';
 import { ConsoleLogger } from './logger';
-import { checkPublishedData, PUBLISHED_FILES } from './published_data';
+import { checkPublishedData, fromDirectory, PUBLISHED_FILES } from './published_data';
 import { toDirectory } from './sink';
 import { testConfig } from './testing/etl_harness';
 import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
@@ -47,7 +47,7 @@ const runAgainst = async (options: DoubleOptions) => {
 
 /** Asserted against `[]` rather than against the flag, so a failure names the file it was in. */
 const gateFailures = async (outputPath: string) => {
-  const parse = await checkPublishedData(outputPath);
+  const parse = await checkPublishedData(fromDirectory(outputPath));
   return parse.success ? [] : parse.failures;
 };
 

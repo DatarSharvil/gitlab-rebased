@@ -2,36 +2,42 @@
 import GitLabRebasedStory from '~/web/index/GitLabRebasedStory.vue';
 import Layout from '~/web/layouts/Layout.astro';
 import { storySources } from '~/web/projections/storySources';
+import NoReport from '../../../NoReport.astro';
 import { reportFor } from '../../../reports';
 
 const asked = { subject: Astro.params.subject ?? '', year: Astro.params.year ?? '' };
-const report = await reportFor(asked);
-
-if (report === undefined) {
-  return new Response('No report here', { status: 404 });
-}
+const served = await reportFor(asked);
 
 // One page, one address: a username resolves in any case, and two URLs for it are two of
 // everything counted against it. Not permanent — a released username can come to mean somebody else.
-if (report.user_info.username !== asked.subject) {
-  return Astro.redirect(`/${report.user_info.username}/${asked.year}`, 302);
+if (served !== undefined && served.report.user_info.username !== asked.subject) {
+  return Astro.redirect(`/${served.report.user_info.username}/${asked.year}`, 302);
 }
 
-const capabilities = report.run_capabilities;
-const userInfo = report.user_info;
+// An ordinary answer rather than a fault: the store holds a few subjects and the internet names
+// everybody, so most of what arrives here is about nobody it has.
+if (served === undefined) {
+  Astro.response.status = 404;
+}
 
 // The island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
-const story = storySources(report);
+const page = served && { ...served, story: storySources(served.report) };
 ---
 
-<Layout report={report} year={asked.year}>
-  <main class="pt-20">
-    <GitLabRebasedStory
-      client:only="vue"
-      {...story}
-      capabilities={capabilities}
-      userInfo={userInfo}
-      gitlabYear={asked.year}
-    />
-  </main>
-</Layout>
+{
+  page === undefined ? (
+    <NoReport subject={asked.subject} year={asked.year} />
+  ) : (
+    <Layout report={page.report} year={asked.year} instanceUrl={page.provenance.instanceUrl}>
+      <main class="pt-20">
+        <GitLabRebasedStory
+          client:only="vue"
+          {...page.story}
+          capabilities={page.report.run_capabilities}
+          userInfo={page.report.user_info}
+          gitlabYear={asked.year}
+        />
+      </main>
+    </Layout>
+  )
+}

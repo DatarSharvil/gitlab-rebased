@@ -38,7 +38,9 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: 'pnpm service:start',
+      // The service answers out of a store rather than off the disk, and nothing else fills one:
+      // the seed is fixed, so these are the same reports on every run.
+      command: 'pnpm store:seed && pnpm service:start',
       // The port rather than a URL: every route the service has takes a subject, and Playwright
       // reads the 404 the wrong one answers with as a server that never came up.
       port: servicePort,

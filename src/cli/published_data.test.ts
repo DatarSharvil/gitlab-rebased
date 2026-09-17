@@ -23,6 +23,8 @@ import { privateMergeRequestSchema, publicMergeRequestSchema } from './merge_req
 import {
   checkPublishedData,
   describePublishedDataFailures,
+  fromDirectory,
+  fromReport,
   PUBLISHED_DATA_DIR,
   PUBLISHED_FILES,
   PUBLISHED_SCHEMAS,
@@ -30,6 +32,7 @@ import {
   type PublishedDataFailure,
   type PublishedDataParse,
   type PublishedFile,
+  type PublishedSource,
   readPublishedData,
 } from './published_data';
 
@@ -67,7 +70,7 @@ const parseWith = async (file: PublishedFile, edit: (data: Record<string, unknow
     if (name === file) edit(data);
     await writeFile(join(into, `${name}.json`), JSON.stringify(data, null, 2));
   }
-  return checkPublishedData(into);
+  return checkPublishedData(fromDirectory(into));
 };
 
 const failuresOf = (parse: PublishedDataParse): PublishedDataFailure[] => (parse.success ? [] : parse.failures);
@@ -144,20 +147,20 @@ describe('checkPublishedData', () => {
 
   it('names the type, not the contents, when the file is not an object at all', async () => {
     await writeFile(join(workDir, 'user_info.json'), JSON.stringify(['a-project-path']));
-    const failures = failuresOf(await checkPublishedData(workDir));
+    const failures = failuresOf(await checkPublishedData(fromDirectory(workDir)));
 
     expect(failures).toContainEqual({ file: 'user_info', problems: ['not an object, but array'] });
   });
 
   it('reports an unreadable file and unparseable JSON without guessing at their contents', async () => {
     await writeFile(join(workDir, 'user_info.json'), '{ not json');
-    expect(failuresOf(await checkPublishedData(workDir))).toContainEqual({
+    expect(failuresOf(await checkPublishedData(fromDirectory(workDir)))).toContainEqual({
       file: 'user_info',
       problems: ['is not valid JSON'],
     });
 
     rmSync(join(workDir, 'user_info.json'));
-    expect(failuresOf(await checkPublishedData(workDir))).toContainEqual({
+    expect(failuresOf(await checkPublishedData(fromDirectory(workDir)))).toContainEqual({
       file: 'user_info',
       problems: ['could not be read'],
     });
@@ -172,7 +175,7 @@ describe('checkPublishedData', () => {
       issues[0].milestone = secret;
     });
 
-    const message = describePublishedDataFailures(failures);
+    const message = describePublishedDataFailures(failures, fromDirectory(workDir));
     expect(message).not.toContain(secret);
     expect(message).toContain('privateIssues.[].title');
     expect(message).toContain('privateIssues.[].milestone');
@@ -231,7 +234,7 @@ describe('the parse checkPublishedData returns', () => {
     edit: (data: Record<string, unknown>) => void,
   ): Promise<PublishedData> => {
     const parse = await parseWith(file, edit);
-    if (!parse.success) throw new Error(describePublishedDataFailures(parse.failures));
+    if (!parse.success) throw new Error(describePublishedDataFailures(parse.failures, fromDirectory(workDir)));
     return parse.data;
   };
 
@@ -271,7 +274,7 @@ describe('the parse checkPublishedData returns', () => {
 describe('readPublishedData', () => {
   it('hands back every published file, parsed', async () => {
     await parseWith('issues', () => {});
-    const data = await readPublishedData(workDir);
+    const data = await readPublishedData(fromDirectory(workDir));
 
     expect(Object.keys(data).sort()).toEqual([...PUBLISHED_FILES].sort());
     expectTypeOf(data.issues).toEqualTypeOf<z.infer<typeof issuesSchema>>();
@@ -283,7 +286,9 @@ describe('readPublishedData', () => {
       data.somethingTheSchemaNeverDeclared = true;
     });
 
-    await expect(readPublishedData(workDir)).rejects.toThrow(describePublishedDataFailures(failuresOf(parse)));
+    await expect(readPublishedData(fromDirectory(workDir))).rejects.toThrow(
+      describePublishedDataFailures(failuresOf(parse), fromDirectory(workDir)),
+    );
   });
 
   // A page passes no path, so the default is the whole of what points it at the data.
@@ -296,6 +301,72 @@ describe('readPublishedData', () => {
         expect(Object.keys(await readPublishedData()).sort()).toEqual([...PUBLISHED_FILES].sort());
       },
     );
+  });
+});
+
+// A report that was stored rather than written to a directory arrives whole, as one value with a
+// member per file. It goes through the gate above rather than beside it: a second reader is a
+// second answer to what may be published, and the one that is wrong is the one nobody is looking at.
+describe('a report held whole', () => {
+  const held = (edit: (report: Record<string, unknown>) => void = () => {}): PublishedSource => {
+    const report = JSON.parse(JSON.stringify(corpus)) as Record<string, unknown>;
+    edit(report);
+    return fromReport(report, 'the stored report for @rebased-demo 2026');
+  };
+
+  it('parses to the same files a directory of them does', async () => {
+    expect(Object.keys(await readPublishedData(held())).sort()).toEqual([...PUBLISHED_FILES].sort());
+  });
+
+  it('is the value the schema produced, not what was stored', async () => {
+    const data = await readPublishedData(
+      held((report) => {
+        firstEntry((report.authored_merge_requests as Bag).publicMergeRequests, 'diffStats')[STRAY] = 'published';
+      }),
+    );
+
+    expect(JSON.stringify(data.authored_merge_requests)).not.toContain(STRAY);
+  });
+
+  it.each([
+    ['a member it does not hold', (report: Bag) => delete report.user_info, 'is not in the report'],
+    ['one no schema accepts', (report: Bag) => (report.user_info = ['a-project-path']), 'not an object, but array'],
+  ])('rejects %s', async (_case, edit, problem) => {
+    const parse = await checkPublishedData(held(edit));
+
+    expect(failuresOf(parse)).toEqual([{ file: 'user_info', problems: [problem] }]);
+  });
+
+  // A store holds many, so a failure that named only the file would leave the subject of it unsaid.
+  it('is named in the failure by where it came from, there being more than one of them', async () => {
+    const source = held((report) => delete report.user_info);
+
+    await expect(readPublishedData(source)).rejects.toThrow(source.at);
+  });
+
+  // Re-running the CLI rewrites the directory and leaves the stored report exactly as it was, so
+  // the two sets of files are not fixed by the same thing and are not told to be.
+  it('says to load it again, which the directory the CLI rewrites is not told to do', async () => {
+    const source = held((report) => delete report.user_info);
+
+    await expect(readPublishedData(source)).rejects.toThrow('into the store again');
+    expect(fromDirectory('tmp/published').remedy).not.toContain('store');
+  });
+
+  // A report stored as something other than nine members reads as nine absent ones rather than
+  // throwing somewhere with no file named.
+  it.each([
+    ['null', null],
+    ['an array', []],
+    ['a string', 'the report'],
+  ])('reads %s as a report holding none of them', async (_case, stored) => {
+    const parse = await checkPublishedData(fromReport(stored, 'a stored report'));
+
+    expect(
+      failuresOf(parse)
+        .map(({ file }) => file)
+        .sort(),
+    ).toEqual([...PUBLISHED_FILES].sort());
   });
 });
 

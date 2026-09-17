@@ -1,0 +1,48 @@
+---
+interface Props {
+  subject: string;
+  year: string;
+}
+
+const { subject, year } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <meta name="robots" content="noindex" />
+    <title>No GitLab Rebased {year} for @{subject}</title>
+  </head>
+  <body>
+    <main>
+      <h1>Nothing here yet</h1>
+      <p>There is no GitLab Rebased {year} for <strong>@{subject}</strong>.</p>
+      <p>This address answers once a report has been gathered for that account and that year.</p>
+    </main>
+    <!-- Plain CSS, and no chrome: none of what a page renders around a report has a report here. -->
+    <style>
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 1.5rem;
+        background: #ececef;
+        color: #18171e;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+        text-align: center;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #25232a;
+          color: #ececef;
+        }
+      }
+    </style>
+  </body>
+</html>
