@@ -52,6 +52,7 @@ It has three parts:
 | -------- | ---------------- | ----------------------------------------------------------------------------------------------- |
 | CLI      | `src/cli/`       | Node.js tool that fetches your activity from the GitLab API and writes JSON to `tmp/published/` |
 | Web app  | `src/web/`       | Astro static site with Vue islands, rendered from that JSON                                     |
+| Service  | `src/service/`   | Astro routes that render one of those reports per request, narrowed to its public half          |
 | Pipeline | `.gitlab-ci.yml` | Runs the CLI, builds the site, publishes to GitLab Pages                                        |
 
 ## Reporting a security issue
@@ -106,6 +107,7 @@ pnpm compile:cli                      # typecheck the CLI
 pnpm astro sync && pnpm compile:vue   # typecheck the Vue components
 pnpm compile:astro                    # typecheck the pages, and the props they pass to islands
 pnpm astro:build                      # verify the site builds
+pnpm service:build                    # verify the service builds
 pnpm test:smoke                       # load the built pages in a browser and fail on any error
 ```
 
@@ -152,6 +154,10 @@ On the reading end, a page takes `tmp/published/*.json` from `readPublishedData`
 `src/cli/published_data.ts`, which parses each file against the schema the CLI wrote
 it from. Importing one instead types it from the bytes on disk, and
 `src/rules/published_data_imports.test.ts` fails on that.
+
+A route under `src/service/` takes its report from `reportFor` in
+`src/service/reports.ts` instead, which narrows it first — see **Narrowing** in
+[CONTEXT.md](CONTEXT.md). `src/rules/served_reports.test.ts` keeps that the one way in.
 
 ### The reference run
 

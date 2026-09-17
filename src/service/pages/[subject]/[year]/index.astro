@@ -1,0 +1,37 @@
+---
+import GitLabRebasedStory from '~/web/index/GitLabRebasedStory.vue';
+import Layout from '~/web/layouts/Layout.astro';
+import { storySources } from '~/web/projections/storySources';
+import { reportFor } from '../../../reports';
+
+const asked = { subject: Astro.params.subject ?? '', year: Astro.params.year ?? '' };
+const report = await reportFor(asked);
+
+if (report === undefined) {
+  return new Response('No report here', { status: 404 });
+}
+
+// One page, one address: a username resolves in any case, and two URLs for it are two of
+// everything counted against it. Not permanent — a released username can come to mean somebody else.
+if (report.user_info.username !== asked.subject) {
+  return Astro.redirect(`/${report.user_info.username}/${asked.year}`, 302);
+}
+
+const capabilities = report.run_capabilities;
+const userInfo = report.user_info;
+
+// The island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
+const story = storySources(report);
+---
+
+<Layout report={report} year={asked.year}>
+  <main class="pt-20">
+    <GitLabRebasedStory
+      client:only="vue"
+      {...story}
+      capabilities={capabilities}
+      userInfo={userInfo}
+      gitlabYear={asked.year}
+    />
+  </main>
+</Layout>

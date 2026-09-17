@@ -1,6 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
-const port = 4321;
+/** The published fork, served as files, and the service, which renders a report per request. */
+const publishedPort = 4321;
+const servicePort = 4322;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -13,21 +15,35 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['list'], ['junit', { outputFile: 'tmp/playwright/junit.xml' }]] : [['list']],
   use: {
-    baseURL: `http://localhost:${port}`,
     browserName: 'chromium',
     viewport: { width: 1280, height: 720 },
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: `pnpm astro:preview --port ${port}`,
-    url: `http://localhost:${port}`,
-    // Opts out of astro's agent detection, which forks the preview server into a background
-    // daemon and exits 0 — which Playwright reads as the server dying on boot. Any non-empty
-    // value means "the caller decided", and no --background flag means foreground.
-    env: { ASTRO_PREVIEW_BACKGROUND: '1' },
-    // Never reused, including locally: the preview server maps the output directory once at
-    // boot, so an already-running one serves the build it started with and reports a stale
-    // pass. It boots in milliseconds.
-    reuseExistingServer: false,
-  },
+  // A spec is addressed at one of the two, and says which by the origin its project gives it.
+  projects: [
+    { name: 'published', testMatch: /page_smoke\.spec\.ts/, use: { baseURL: `http://localhost:${publishedPort}` } },
+    { name: 'service', testMatch: /served_report\.spec\.ts/, use: { baseURL: `http://localhost:${servicePort}` } },
+  ],
+  webServer: [
+    {
+      command: `pnpm astro:preview --port ${publishedPort}`,
+      url: `http://localhost:${publishedPort}`,
+      // Opts out of astro's agent detection, which forks the preview server into a background
+      // daemon and exits 0 — which Playwright reads as the server dying on boot. Any non-empty
+      // value means "the caller decided", and no --background flag means foreground.
+      env: { ASTRO_PREVIEW_BACKGROUND: '1' },
+      // Never reused, including locally: the preview server maps the output directory once at
+      // boot, so an already-running one serves the build it started with and reports a stale
+      // pass. It boots in milliseconds.
+      reuseExistingServer: false,
+    },
+    {
+      command: 'pnpm service:start',
+      // The port rather than a URL: every route the service has takes a subject, and Playwright
+      // reads the 404 the wrong one answers with as a server that never came up.
+      port: servicePort,
+      env: { PORT: String(servicePort) },
+      reuseExistingServer: false,
+    },
+  ],
 });

@@ -140,6 +140,33 @@ hands it a projection rather than the published data.
 Everything under `src/web/projections/` decides what a page publishes; nothing
 under `src/web/figures/` can.
 
+## Serving a report
+
+The words above decide what a fork publishes about its owner, who chose to publish
+it. These decide what a visitor is served about somebody else, who did not.
+
+**Report** — one subject's whole set of published files: `PublishedData` in
+`src/cli/published_data.ts`. `user_info.id` says which person it is about, because a
+username can be released and re-registered; `user_info.username` is what displays and
+what a URL carries.
+
+**Narrowing** — taking the private records out of a report, in `narrowed` in
+`src/cli/narrowing.ts`: each family's private bucket emptied, the graph's private
+nodes dropped along with the ids of them the surviving nodes named, and `privateWork`
+recorded as an absent run capability, so every include-private control stands down to
+the notice. Upstream of every projection, because a projection is designed to reach
+both buckets — the activity projection hands the private bucket's timestamps across
+one entry per record, and no template guard removes a serialised prop.
+
+**Service** — the routes under `src/service/`, built by `astro.config.service.ts` and
+rendered per request, addressed `/<subject>/<year>`. A route comes by a report through
+`reportFor` in `src/service/reports.ts`, which narrows it — so a route never holds what
+it must not publish — and reconciles the year the path asked for against the year the
+store holds, because every island filters its records by the year it is handed and a
+report served under another year renders a page that is complete, well-formed and
+empty. The fork path is untouched by all of it: `astro.config.ts` prerenders its six
+routes and names no adapter, and `src/rules/fork_build.test.ts` holds the two apart.
+
 ## Two consequences people get wrong
 
 **"Not rendered" is not "not published."** A field guarded in a template is still
@@ -155,8 +182,8 @@ visible while withholding the path.
 
 ## How a file is named
 
-snake_case in the CLI and in `src/rules/`, camelCase in the web app and the shared
-modules, PascalCase for a component. A file is named for its subject, so a test
+snake_case in the CLI and in `src/rules/`, camelCase in the web app, the service and
+the shared modules, PascalCase for a component. A file is named for its subject, so a test
 takes the name of the module or component beside it. A test with nothing beside it
 has no subject: it asserts over the tree rather than over an export, and every one
 of those is in `src/rules/`, named for what it rules on — beside `tree.ts`, the one
@@ -171,7 +198,8 @@ pnpm test                             # vitest — the publishability invariant 
 pnpm compile:cli                      # tsc over src/cli
 pnpm astro sync && pnpm compile:vue   # vue-tsc
 pnpm compile:astro                    # astro check — the only job that sees .astro frontmatter
-pnpm astro:build
+pnpm astro:build                      # the fork's static site
+pnpm service:build                    # the service, which is a second config and a second output
 ```
 
 Run all of them; CI runs the same commands. `compile:vue` and `astro:build` read

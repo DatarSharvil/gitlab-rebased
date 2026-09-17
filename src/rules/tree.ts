@@ -28,11 +28,11 @@ const PARTS = {
   /** The pages, where a page reads its data and decides what each island is handed. */
   pages: ['src/web/pages'],
   /**
-   * The web app and what it shares with the CLI. Both reach a reader's browser, so a rule about
-   * what that browser fetches, connects to or observes covers `shared/` too. The CLI renders no
-   * markup and has no document to watch.
+   * The web app, the service that renders it per request, and what they share with the CLI. All
+   * three reach a reader's browser, so a rule about what that browser fetches, connects to or
+   * observes covers `shared/` too. The CLI renders no markup and has no document to watch.
    */
-  browser: ['src/web', 'src/shared'],
+  browser: ['src/web', 'src/service', 'src/shared'],
   /**
    * Everything that can name a package or reach a file: all of `src/`, so a directory added beside
    * the two halves is ruled on without anything here being told about it, and the root configs.
