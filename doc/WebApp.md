@@ -66,7 +66,32 @@ The store is one SQLite file — `tmp/reports.db`, or wherever `REBASED_DATABASE
 store:load` reads `tmp/published/` and the `.env` the run wrote beside it, so the instance it read,
 the hour it read at and whose token it held reach the row that carries them; `--year`,
 `--instanceUrl`, `--gatheredAt` and `--tokenOwner` say so where that file does not, and a load with
-none of them said fails rather than guessing.
+none of them said fails rather than guessing. It opens the database directly, so it runs where the
+file is.
+
+## Sending a report
+
+`POST /publish` is how a report reaches the store from somewhere else, and the only way that is not
+a command run beside the file:
+
+```sh
+pnpm report:publish -s https://rebased.example.org   # tmp/published/, with GITLAB_TOKEN
+```
+
+It sends what the CLI last wrote, having put it through the published schemas first so a report the
+service would refuse fails locally with the same message. `--year` and `--instanceUrl` say what the
+`.env` beside the report does not; nothing else about the run travels, because the service records
+the rest itself.
+
+The sender presents a token for the account the report is about, and the service asks the instance
+whose it is. It is authorised on `user_info.id` — never the username in what arrives — and refused
+unless the account name the report claims is the one that token holds. Everything arriving is
+re-validated against the published schemas, and a refusal names the file and the field path and
+quotes no value out of it, because the sender's output is a job log on a project designed to be
+forked into a public one. **Sent report** in [`CONTEXT.md`](../CONTEXT.md) has the rest, including
+what re-validation on arrival cannot tell you.
+
+The other sender is a browser: see **Gathering in the browser** below.
 
 `astro.config.service.ts` is what builds them — `output: 'server'`, the node adapter, and
 `src/service/` as `srcDir`. `pnpm astro:build` reaches none of it, and
@@ -145,9 +170,11 @@ What is kept and where is **Shelf** in [`CONTEXT.md`](../CONTEXT.md): a run is f
 reload by whoever the instance answers for, so signing in again is what puts a reader back in front
 of one.
 
-The report pages do not fill from it. What a gather collects here reaches no store, so no route can
-serve it: accepting a report over the wire is #181, and running the gather on the server is #182.
-Until then this page is the whole of what a browser gather shows.
+A whole run offers to publish itself, and the card then links to the page it is served at. The
+report is assembled off the shelf rather than out of the page, so a reader who came back after a
+reload can still send it, and a run that stopped short offers nothing — the service takes every
+record set or none. Publishing is the reader's decision rather than the end of the run: the gather
+is theirs until they say otherwise. Running the gather on the server is #182.
 
 ## Components
 

@@ -91,6 +91,9 @@ const READS_THE_ENVIRONMENT = /\bprocess\s*\.\s*env\b/;
 /** The registration taken by a file, whichever depth under `pages/` it is taken from. */
 const TAKES_THE_REGISTRATION = /\b(?:from|import)\s*\(?\s*['"][^'"]*\bregistration['"]/;
 
+/** A route: a page or an endpoint. Both run on the server alone; everything else here is an island. */
+const isRoute = (name: string): boolean => name.startsWith(`${SERVICE}/pages/`);
+
 /** Who an authorisation belongs to, and the only thing that can answer it. */
 const A_PERSON = /\b(?:Viewer|username)\b/;
 const ASKS_THE_INSTANCE = /\bwhoHolds\s*\(/;
@@ -178,7 +181,7 @@ describe('the authorisation a viewer gives the service', () => {
   // service happened to be built with — or binds `process` in a browser and finds nothing there.
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
     expect(naming(READS_THE_ENVIRONMENT)).toEqual([REGISTRATION, STORE].sort());
-    expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter((name) => !name.endsWith('.astro'))).toEqual([]);
+    expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter((name) => !isRoute(name))).toEqual([]);
   });
 
   // Every rule above is an absence check or a count over a scan, and each reads as met on a scan
@@ -193,7 +196,7 @@ describe('the authorisation a viewer gives the service', () => {
     // The shelf is what says the exemption above is load-bearing rather than the rule going green
     // on a detector that stopped matching anything in the service at all.
     expect(sourceOf(SHELF)).toMatch(OUTLIVES_THE_BROWSER);
-    expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter((name) => name.endsWith('.astro'))).not.toEqual([]);
+    expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter(isRoute)).not.toEqual([]);
     expect(naming(FORGETS_IT, [BROWSER])).not.toEqual([]);
     // The double is the one file spelling what an instance really answers with, so it is what says
     // the exempting rules above would have reported a file that kept any of it.

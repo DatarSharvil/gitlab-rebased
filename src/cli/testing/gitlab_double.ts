@@ -170,6 +170,13 @@ const indexed = (world: World) => {
   };
 };
 
+/**
+ * The account the world's subject is, and so the account a report gathered from this double is
+ * about. Named because publishing such a report is authorised against it: a spec signing in as
+ * anybody else is a spec whose gather nobody may send.
+ */
+export const THE_SUBJECT_ID = 'gid://gitlab/User/1';
+
 export const gitlabDouble = (
   {
     unreachable = [],
@@ -376,7 +383,7 @@ export const gitlabDouble = (
         case 'UserProfile':
           return {
             user: {
-              id: 'gid://gitlab/User/1',
+              id: THE_SUBJECT_ID,
               username: world.username,
               name: 'A Test User',
               avatarUrl: `${world.instanceUrl}/uploads/avatar.png`,

@@ -37,7 +37,9 @@
 # who is not its subject.
 /src/cli/narrowing.ts
 /src/service/
-# A sink writes the published files, and what the run gathers is what a processor classifies.
+# A sink writes the published files, and what the run gathers is what a processor classifies. The
+# publisher reads them back off the disk and puts the whole report on a network.
+/src/cli/publish.ts
 /src/cli/sink.ts
 /src/cli/gathered.ts
 /src/shared/

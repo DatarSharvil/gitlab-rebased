@@ -190,3 +190,11 @@ export const openStore = (path: string = databasePath()): ReportStore => {
     close: () => database.close(),
   };
 };
+
+let opened: ReportStore | undefined;
+
+/**
+ * Opened on the first request that needs one and kept open. One connection for the process: a route
+ * that serves a report and a route that takes one are two readers of one store, not two stores.
+ */
+export const theStore = (): ReportStore => (opened ??= openStore());

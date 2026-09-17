@@ -12,8 +12,10 @@ import { aBrowser, type HeldBrowser } from '../testing/browserDouble';
 import {
   beginAuthorisation,
   completeAuthorisation,
+  credentialPresented,
   failureIn,
   GRANT,
+  presenting,
   RETURN_PATH,
   revokeAuthorisation,
   whoHolds,
@@ -408,6 +410,31 @@ describe('an authorisation given back', () => {
     ['cannot be reached at all', { send: () => Promise.reject(new Error('offline')) } as never],
   ])('is given back without failing where the instance %s', async (_case, instance) => {
     await expect(revokeAuthorisation(THE_INSTANCE, AUTHORISED, instance.send)).resolves.toBeUndefined();
+  });
+});
+
+// A browser on a plain navigation sends a cookie and nothing else, so a page is rendered off one.
+// A sender is not a navigation: it presents the credential, and this is the one way one travels.
+describe('a credential a request presents', () => {
+  it('is carried in the header the instance itself reads one from', () => {
+    expect(presenting(AUTHORISED)).toEqual({ Authorization: 'Bearer an-access-token' });
+  });
+
+  it('is read back off that header, so what a sender presents is what `whoHolds` is asked about', () => {
+    expect(credentialPresented('Bearer an-access-token')).toEqual({ accessToken: 'an-access-token' });
+  });
+
+  it.each([
+    ['a header no request carried', null],
+    ['an empty one', ''],
+    ['a scheme with no credential after it', 'Bearer'],
+    ['a scheme with only space after it', 'Bearer   '],
+    ['another scheme entirely', 'Basic an-access-token'],
+    // Doorkeeper reads a bearer header alone, so a token sent the way the fork path sends one is a
+    // token this service would ask the instance about and the instance would refuse.
+    ['the header the fork path’s token travels in', 'PRIVATE-TOKEN an-access-token'],
+  ])('is nobody’s where the request carried %s', (_case, header) => {
+    expect(credentialPresented(header)).toBeUndefined();
   });
 });
 

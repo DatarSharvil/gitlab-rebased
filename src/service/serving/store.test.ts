@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GATHERED, storing } from '../testing/storeDouble';
-import { openStore, type ReportStore, type StoredReport } from './store';
+import { openStore, type ReportStore, type StoredReport, theStore } from './store';
 
 /** A store on a disk rather than in memory: a journal and a second connection need a file. */
 const onDisk = (assert: (path: string) => void): void => {
@@ -199,6 +199,22 @@ describe('the store the service answers out of', () => {
         serving.exec('COMMIT');
         serving.close();
         loading.close();
+      }
+    });
+  });
+
+  // The route that serves a report and the route that takes one both need one, and a connection
+  // each is a second answer to which reports there are and to whose they are.
+  it('is one connection for the process, however many routes ask it for a store', () => {
+    onDisk((path) => {
+      process.env.REBASED_DATABASE = path;
+      const first = theStore();
+
+      try {
+        expect(theStore()).toBe(first);
+      } finally {
+        first.close();
+        delete process.env.REBASED_DATABASE;
       }
     });
   });
