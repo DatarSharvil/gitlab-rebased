@@ -40,6 +40,12 @@ const THE_RUNS_OWN = /(?:import\.meta|process)\.env\.PUBLIC_\w+/;
 /** What a route hands the layout. Given none of them, the layout falls back to the build's own. */
 const HANDED_OVER = ['report', 'year', 'instanceUrl'];
 
+/** The chrome a report is rendered under, as a route renders it. */
+const RENDERS_THE_LAYOUT = /<Layout\b[^>]*>/;
+
+/** A route that comes by a report, which is the one module that answers for a subject being called. */
+const SERVES_A_REPORT = /\breportFor\s*\(/;
+
 const COMPILED = new Map(sourcesOf('compiled').map(({ name, source }) => [name, source]));
 
 const sourceOf = (name: string): string => {
@@ -106,12 +112,23 @@ describe('a report the service serves', () => {
   it('is what the layout names its subject, its year and its instance from', () => {
     expect(sourceOf(LAYOUT)).not.toMatch(THE_RUNS_SUBJECT);
     const withheld = routes().flatMap(({ name, source }) => {
-      const opening = /<Layout\b[^>]*>/.exec(source)?.[0] ?? '';
+      const opening = RENDERS_THE_LAYOUT.exec(source)?.[0];
+      if (opening === undefined) return [];
 
       return HANDED_OVER.filter((prop) => !new RegExp(`\\b${prop}=\\{`).test(opening)).map((prop) => `${name}: ${prop}`); // prettier-ignore
     });
 
     expect(withheld).toEqual([]);
+  });
+
+  // The rule above says nothing about a route that renders no layout, and one of them renders no
+  // report either: the address an instance sends a browser back to from an authorisation screen
+  // carries a code, not a subject. This is what keeps that an exemption rather than the way round
+  // the rule — a route that comes by a report renders it under the chrome that names it.
+  it('is rendered under that layout by every route that comes by one, or the route comes by none', () => {
+    const unchromed = routes().filter(({ source }) => SERVES_A_REPORT.test(source) && !RENDERS_THE_LAYOUT.test(source));
+
+    expect(unchromed.map(({ name }) => name)).toEqual([]);
   });
 
   // The store carries the year, the subject and the instance of every report it holds, so there is
@@ -137,6 +154,10 @@ describe('a report the service serves', () => {
     expect(sourceOf(LAYOUT)).toContain('og:title');
     expect(sourceOf(LAYOUT)).toContain('report.user_info');
     expect(sourcesOf('browser').filter(({ name }) => name.startsWith(`${SERVICE}/`)).length).toBeGreaterThan(2);
+    // Both layout rules above read as met on a set of routes where none renders one and none
+    // serves a report, which is every route having been exempted from each.
+    expect(routes().filter(({ source }) => RENDERS_THE_LAYOUT.test(source))).not.toEqual([]);
+    expect(routes().filter(({ source }) => SERVES_A_REPORT.test(source))).not.toEqual([]);
   });
 
   // The rules above are absence checks over patterns, so one that matches nothing is green forever.
@@ -157,6 +178,10 @@ describe('a report the service serves', () => {
     ['one an integration would take', THE_RUNS_OWN, 'const year = process.env.PUBLIC_GITLAB_YEAR;', true],
     ['not the year a path carried', THE_RUNS_OWN, "const asked = { year: Astro.params.year ?? '' };", false],
     ['not the key a loader reads out of a file', THE_RUNS_OWN, "instanceUrl: 'PUBLIC_GITLAB_INSTANCE_URL',", false],
+    ['a layout rendered', RENDERS_THE_LAYOUT, '<Layout report={page.report} year={asked.year} instanceUrl={url}>', true], // prettier-ignore
+    ['not one named in prose', RENDERS_THE_LAYOUT, '// The chrome is Layout, which every route renders.', false],
+    ['a report served', SERVES_A_REPORT, 'const served = await reportFor(asked);', true],
+    ['not the module it is taken from', SERVES_A_REPORT, "import { reportFor } from '../../../reports';", false],
   ])('finds %s', (_case, pattern, line, expected) => {
     expect(pattern.test(line)).toBe(expected);
   });

@@ -33,3 +33,9 @@ export const reportFor = async (asked: Asked, store: ReportStore = onDisk()): Pr
 
   return { report: narrowed(report), provenance: stored.provenance };
 };
+
+/**
+ * Which years a subject has a report here. Not a report and not private: it says no more than the
+ * pages themselves do, each of which answers at an address anyone can ask for.
+ */
+export const yearsFor = (subject: string, store: ReportStore = onDisk()): string[] => store.yearsFor(subject);

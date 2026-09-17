@@ -174,8 +174,38 @@ by a foreign token, cannot render them correctly unless the row does. It reaches
 through `src/service/load.ts`, which takes it off the `.env` the run wrote beside its
 output.
 
+**Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
+`src/service/authorisation.ts`. Rarely the same person, and nothing about a report turns on it yet —
+every report is narrowed whoever is looking, and what a viewer is shown of their own is #179. Who a
+viewer is is never read off the browser: it is whatever the instance answers for the authorisation
+the browser holds, through `whoHolds`.
+
+**Authorisation** — what a viewer grants: an authorisation code with PKCE, against the one
+application the deployment registered, in `src/service/authorisation.ts`. The scope is `read_api` —
+read access to everything that account can see, broader than the fine-grained token the fork path
+uses and the narrowest GitLab offers, which is why the fork path remains the minimal-grant
+alternative. No screen here says any of that; whether one has to is #206. No offline access is
+asked for, so there is no
+refresh token to keep; the lifetime is read off the `expires_in` that arrived rather than assumed,
+a self-managed administrator being able to cut it to 300 seconds with nothing saying so in advance;
+and signing out hands it back to the instance, because a token merely forgotten is one the instance
+answers for until that lifetime runs out.
+
+**Jar** — where the authorisation is: one cookie, in `src/service/browser.ts`. A cookie rather than
+the tab's own storage because a cookie is the only thing a browser sends on a plain navigation, and
+#179 has to choose which projection of a report to render before the page exists. It is also the
+thing anyone with the console open can rewrite, so it carries what may be read and never whose it
+is: a cookie naming a person is a cookie that says whose private figures to serve, written by
+whoever wanted them. It is written with the lifetime the instance issued, so the browser drops it
+when it stops being a credential — and the request in flight stays in the tab instead, the verifier
+proving it being a secret with no reason to travel. `src/rules/viewer_authorisation.test.ts` is what
+keeps all of that true of the code rather than only of the copy.
+
 **Service** — the routes under `src/service/`, built by `astro.config.service.ts` and
-rendered per request, addressed `/<subject>/<year>`. A route comes by a report through
+rendered per request: `/<subject>/<year>`; `/`, where somebody who knows no username arrives and
+signing in is decided; `/authorised`, the one address an instance sends a browser back to, which
+carries a code rather than a subject; and `/reports/<subject>`, which answers with the years that
+subject has a report here and nothing else. A route comes by a report through
 `reportFor` in `src/service/reports.ts`, which finds it in the store, puts it through the
 gate every page's data goes through, and narrows it — so a route never holds what it must
 not publish. Both halves of the address pick the report rather than confirm the only one

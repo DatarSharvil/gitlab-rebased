@@ -46,6 +46,11 @@ export interface ReportStore {
    * reports to expect passes a store that loaded none of them.
    */
   list(): ReportAddress[];
+  /**
+   * Which years it holds a report of that subject for. A signed-in viewer is told a username and
+   * no year, so this is how a page offers them their own without guessing one.
+   */
+  yearsFor(subject: string): string[];
   close(): void;
 }
 
@@ -112,6 +117,9 @@ const FIND = `
 
 const LIST = 'SELECT subject_id, year, username FROM reports ORDER BY username_key, year';
 
+/** Newest first: a page offering one report offers the year a reader most likely came for. */
+const YEARS = 'SELECT DISTINCT year FROM reports WHERE username_key = ? ORDER BY year DESC';
+
 type Row = Record<string, unknown>;
 
 /**
@@ -157,6 +165,7 @@ export const openStore = (path: string = databasePath()): ReportStore => {
   const save = database.prepare(SAVE);
   const find = database.prepare(FIND);
   const list = database.prepare(LIST);
+  const years = database.prepare(YEARS);
 
   return {
     save: ({ subjectId, year, username, provenance, report }) => {
@@ -177,6 +186,7 @@ export const openStore = (path: string = databasePath()): ReportStore => {
       return row === undefined ? undefined : reportIn(row);
     },
     list: () => list.all().map(addressIn),
+    yearsFor: (subject) => years.all(usernameKey(subject)).map((row) => String(row.year)),
     close: () => database.close(),
   };
 };

@@ -2,6 +2,7 @@
 import { ClientRouter } from 'astro:transitions';
 import { type PublishedData, readPublishedData } from '~/cli/published_data';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
+import ThemeClass from '../components/ThemeClass.astro';
 
 interface Props {
   /** The report the page renders. A route serving one to a visitor hands it over; a fork build has the one on disk. */
@@ -78,30 +79,7 @@ const { privateWork } = report.run_capabilities;
     />
     {previewImage && <meta name="twitter:image" content={previewImage} />}
 
-    <script is:inline>
-      // Runs inline in the head so the class is set before first paint.
-      (function () {
-        function applyTheme() {
-          const theme = localStorage.getItem('theme');
-          if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            document.documentElement.classList.add('dark');
-          } else {
-            document.documentElement.classList.remove('dark');
-          }
-        }
-
-        applyTheme();
-
-        // On the incoming document, before the swap, so the new page never paints light.
-        document.addEventListener('astro:before-swap', (e) => {
-          const theme = localStorage.getItem('theme');
-          if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-            e.newDocument.documentElement.classList.add('dark');
-          }
-        });
-        document.addEventListener('astro:after-swap', applyTheme);
-      })();
-    </script>
+    <ThemeClass />
   </head>
   <body class:list={['text-neutral-900 dark:text-neutral-50 antialiased', !privateWork && 'pb-10']}>
     <div id="page-loading-bar" transition:persist></div>

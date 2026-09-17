@@ -22,7 +22,11 @@ export default defineConfig({
   // A spec is addressed at one of the two, and says which by the origin its project gives it.
   projects: [
     { name: 'published', testMatch: /page_smoke\.spec\.ts/, use: { baseURL: `http://localhost:${publishedPort}` } },
-    { name: 'service', testMatch: /served_report\.spec\.ts/, use: { baseURL: `http://localhost:${servicePort}` } },
+    {
+      name: 'service',
+      testMatch: /(?:served_report|signing_in)\.spec\.ts/,
+      use: { baseURL: `http://localhost:${servicePort}` },
+    },
   ],
   webServer: [
     {
@@ -44,7 +48,14 @@ export default defineConfig({
       // The port rather than a URL: every route the service has takes a subject, and Playwright
       // reads the 404 the wrong one answers with as a server that never came up.
       port: servicePort,
-      env: { PORT: String(servicePort) },
+      env: {
+        PORT: String(servicePort),
+        // An application registered on the service's own origin, so the endpoints the sign-in
+        // spec stubs are same-origin: a cross-origin stub needs the preflight intercepted, and
+        // Chromium does not offer one to route.
+        REBASED_INSTANCE_URL: `http://localhost:${servicePort}`,
+        REBASED_OAUTH_CLIENT_ID: 'a-smoke-run',
+      },
       reuseExistingServer: false,
     },
   ],

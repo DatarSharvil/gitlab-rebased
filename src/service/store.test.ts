@@ -124,6 +124,37 @@ describe('the store the service answers out of', () => {
     expect(() => stored(report({ provenance: { ...GATHERED, gatheredAt: 'last tuesday' } }))).toThrow('not a timestamp'); // prettier-ignore
   });
 
+  // Signing in tells a page a username and no year, so a page offering somebody their own report
+  // asks which years there are rather than guessing one and serving a 404.
+  it('names the years it holds a subject’s reports of, newest first', () => {
+    const held = stored(
+      report({ year: '2025' }),
+      report({ year: '2026' }),
+      report({ subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2024' }),
+    );
+
+    expect(held.yearsFor('alice')).toEqual(['2026', '2025']);
+    expect(held.yearsFor('bob')).toEqual(['2024']);
+  });
+
+  it('names no year for a subject it holds none for, rather than somebody else’s', () => {
+    expect(stored(report()).yearsFor('bob')).toEqual([]);
+  });
+
+  // The same rule the address resolves under: GitLab resolves a username in any case, and a viewer
+  // signs in under whatever spelling their account has.
+  it('names them whichever case the subject is asked for in', () => {
+    expect(stored(report()).yearsFor('ALICE')).toEqual(['2026']);
+  });
+
+  // One name two people have held is one row each, and a reader asking for years wants the years
+  // rather than a year per person who has answered at that name.
+  it('names a year once however many subjects have held that name', () => {
+    const held = stored(report(), report({ subjectId: 'gid://gitlab/User/2' }));
+
+    expect(held.yearsFor('alice')).toEqual(['2026']);
+  });
+
   it('names every report it holds, as the addresses they answer at', () => {
     const held = stored(report(), report({ subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2025' }));
 
