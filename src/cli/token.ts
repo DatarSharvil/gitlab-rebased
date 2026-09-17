@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sameUsername } from '~/shared/usernames';
 import { type GitLabApiClient, responseStatus } from './client';
 import { type ETLConfig, PUBLIC_ONLY_OPTION } from './config';
 import type { Logger } from './logger';
@@ -22,12 +23,8 @@ const oauthTokenSchema = z.object({
 /** `undetermined` is not a class of token: it is what is left when no endpoint would describe the one in hand. */
 export type TokenClass = 'legacy' | 'granular' | 'oauth' | 'undetermined';
 
-// GitLab usernames resolve case-insensitively.
-export const tokenOwnsSubject = (tokenOwner: string, subject: string): boolean =>
-  tokenOwner.toLowerCase() === subject.toLowerCase();
-
 export function assertTokenOwner(tokenOwner: string, target: string): void {
-  if (tokenOwnsSubject(tokenOwner, target)) {
+  if (sameUsername(tokenOwner, target)) {
     return;
   }
 

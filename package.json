@@ -9,6 +9,9 @@
     "astro:build": "astro build",
     "astro:preview": "astro preview",
     "astro": "astro",
+    "service:dev": "astro dev --config astro.config.service.ts",
+    "service:build": "astro build --config astro.config.service.ts",
+    "service:start": "node tmp/service/server/entry.mjs",
     "compile:cli": "tsc -p src/cli/tsconfig.json --noEmit",
     "compile:vue": "vue-tsc --noEmit",
     "compile:astro": "astro check --tsconfig tsconfig.astro-check.json",
@@ -22,9 +25,10 @@
     "map:generate": "tsx src/cli/interface_map/generate.ts",
     "lint:fix": "biome check --write && eslint --fix --max-warnings 0 && prettier --write .",
     "lint": "biome check && eslint --max-warnings 0 && prettier --check .",
-    "verify": "pnpm fixtures:generate && pnpm lint && pnpm test --coverage && pnpm compile:cli && pnpm astro sync && pnpm compile:vue && pnpm compile:astro && pnpm astro:build && pnpm test:smoke"
+    "verify": "pnpm fixtures:generate && pnpm lint && pnpm test --coverage && pnpm compile:cli && pnpm astro sync && pnpm compile:vue && pnpm compile:astro && pnpm astro:build && pnpm service:build && pnpm test:smoke"
   },
   "dependencies": {
+    "@astrojs/node": "^11.1.5",
     "@gitlab/fonts": "^1.3.1",
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.3",

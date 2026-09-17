@@ -85,8 +85,9 @@ describe('the source tree', () => {
   // A part of the split is a directory of `src/`, not one of the overlapping views above: a file is
   // in exactly one, which is what lets a rule ask whether two files are in the same one.
   it('puts every file it reads in exactly one part of the split, and the configs in none', () => {
-    expect(SPLIT).toEqual(['src/cli', 'src/rules', 'src/shared', 'src/web']);
+    expect(SPLIT).toEqual(['src/cli', 'src/rules', 'src/service', 'src/shared', 'src/web']);
     expect(partOf('src/web/pages/index.astro')).toBe('src/web');
+    expect(partOf('src/service/reports.ts')).toBe('src/service');
     expect(partOf('src/shared/capabilities.ts')).toBe('src/shared');
     expect(partOf('astro.config.ts')).toBeUndefined();
     expect(partOf('tmp/published/user.json')).toBeUndefined();

@@ -1,14 +1,30 @@
 ---
 import { ClientRouter } from 'astro:transitions';
-import { readPublishedData } from '~/cli/published_data';
+import { type PublishedData, readPublishedData } from '~/cli/published_data';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 
-const year = import.meta.env.PUBLIC_GITLAB_YEAR;
-const username = import.meta.env.PUBLIC_GITLAB_USERNAME;
+interface Props {
+  /** The report the page renders. A route serving one to a visitor hands it over; a fork build has the one on disk. */
+  report?: PublishedData;
+  /** The year that report is of, where a URL carried it. */
+  year?: string;
+}
 
-// Here rather than on a page: a run gathering public work alone narrows every page at once, and a
-// total computed over both buckets is a total of the public one wherever it is shown.
-const { privateWork } = (await readPublishedData()).run_capabilities;
+const report = Astro.props.report ?? (await readPublishedData());
+const year = Astro.props.year ?? import.meta.env.PUBLIC_GITLAB_YEAR;
+
+// The build draws one preview image and draws its own subject and year into it, so it previews
+// this build's report and no other. Handed somebody else's there is none to offer yet, and a card
+// with the wrong name in the picture is worse than a card with no picture.
+const previewImage = Astro.props.report === undefined ? '/rebased.png' : undefined;
+
+// Off the report rather than off the run that built the site, so a card shared from a page names
+// whoever that page is about.
+const { username } = report.user_info;
+
+// Here rather than on a page: a report gathering public work alone narrows every page at once, and
+// a total computed over both buckets is a total of the public one wherever it is shown.
+const { privateWork } = report.run_capabilities;
 ---
 
 <!doctype html>
@@ -38,17 +54,23 @@ const { privateWork } = (await readPublishedData()).run_capabilities;
       property="og:description"
       content={`Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`}
     />
-    <meta property="og:image" content="/rebased.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    {
+      previewImage && (
+        <>
+          <meta property="og:image" content={previewImage} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+        </>
+      )
+    }
 
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:card" content={previewImage ? 'summary_large_image' : 'summary'} />
     <meta name="twitter:title" content={`GitLab Rebased ${year} - @${username}`} />
     <meta
       name="twitter:description"
       content={`Check out @${username}'s GitLab year in review for ${year}! See their impact, collaboration stats, and more.`}
     />
-    <meta name="twitter:image" content="/rebased.png" />
+    {previewImage && <meta name="twitter:image" content={previewImage} />}
 
     <script is:inline>
       // Runs inline in the head so the class is set before first paint.

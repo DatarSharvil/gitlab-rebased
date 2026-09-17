@@ -30,10 +30,12 @@ const frontmatter = (source: string): string => /^---\r?\n([\s\S]*?)\r?\n---/.ex
 
 const familiesTaken = (source: string): string[] => [...frontmatter(source).matchAll(FAMILY)].map(([family]) => family);
 
-// Every Astro file that reads the published data, not the pages alone: a layout reading a family
-// hands it to the islands of all six at once.
-const pages = () =>
-  sourcesOf('browser').filter(({ name, source }) => name.endsWith('.astro') && source.includes('readPublishedData'));
+/** How an Astro file comes by a report: off the disk the fork build read, or off the store a route serves from. */
+const A_READER = /\b(?:readPublishedData|reportFor)\b/;
+
+// Every Astro file that reads a report, not the pages alone: a layout reading a family hands it to
+// the islands of all six at once, and a service route publishes one page all by itself.
+const pages = () => sourcesOf('browser').filter(({ name, source }) => name.endsWith('.astro') && A_READER.test(source));
 
 const tally = (): Record<string, number> =>
   Object.fromEntries(
@@ -47,9 +49,11 @@ describe('the pages', () => {
     expect(tally()).toEqual({});
   });
 
-  // The six, the layout over all of them, and the profile every one of them renders in its navbar.
-  it('are the eight this rule read', () => {
+  // The service's route, the six the fork publishes, the layout over all of them, and the profile
+  // every one of those six renders in its navbar.
+  it('are the nine this rule read', () => {
     expect(pages().map(({ name }) => name)).toEqual([
+      'src/service/pages/[subject]/[year]/index.astro',
       'src/web/components/NavbarUserProfile.astro',
       'src/web/layouts/Layout.astro',
       ...['code', 'impact', 'index', 'overview', 'social', 'stats'].map((page) => `src/web/pages/${page}.astro`),

@@ -64,9 +64,11 @@ build:
     - pnpm fixtures:generate
     - pnpm astro sync
     - pnpm astro:build
+    - pnpm service:build
   artifacts:
     paths:
       - public/
+      - tmp/service/
     expire_in: 1 week
   rules: *canonical-only
 page-smoke:
@@ -78,6 +80,9 @@ page-smoke:
   needs:
     - build
   script:
+    # The service reads a report per request, and no artifact carries one. The seed is fixed, so
+    # this is the report the build was made from.
+    - pnpm fixtures:generate
     - pnpm test:smoke
   artifacts:
     when: always

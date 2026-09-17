@@ -1,7 +1,9 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "public"],
+  // `tmp/` holds what a build wrote, the service's bundled server among it: typechecking that
+  // reports on the bundler's output rather than on anything anybody wrote.
+  "exclude": ["dist", "public", "tmp"],
   "compilerOptions": {
     "allowSyntheticDefaultImports": true,
     "jsx": "preserve",

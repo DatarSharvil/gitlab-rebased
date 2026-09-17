@@ -50,6 +50,26 @@ Astro's other two directory conventions are inverted, and neither directory is u
 the build writes to `public/` at the repository root, because GitLab Pages publishes whatever the
 `pages` job leaves there, and takes its static input from `tmp/assets/` instead.
 
+## Serving a report at a URL
+
+`src/service/` is a second set of routes over the same components, rendered per request instead of
+at build time:
+
+```sh
+pnpm service:dev                      # http://localhost:4321/<username>/<year>
+pnpm service:build && pnpm service:start
+```
+
+`astro.config.service.ts` is what builds them — `output: 'server'`, the node adapter, and
+`src/service/` as `srcDir`. `pnpm astro:build` reaches none of it, and
+`src/rules/fork_build.test.ts` holds it that way.
+
+A route takes its report from `reportFor` in `src/service/reports.ts`, which answers for one
+subject and one year, and narrows the report on the way out — see **Narrowing** and **Service**
+in [`CONTEXT.md`](../CONTEXT.md). `Layout.astro` renders the report it is handed, so the preview card
+in the first response names whoever the page is about; given none, it reads the one on disk, which
+is the fork build's.
+
 ## Components
 
 ### Core Components

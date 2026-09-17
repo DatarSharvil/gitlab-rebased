@@ -12,14 +12,7 @@ import {
   OAUTH_TOKEN_INFO,
   refusing,
 } from './testing/token_endpoints';
-import {
-  assertTokenOwner,
-  grantsAreFiltered,
-  readTokenClass,
-  type TokenClass,
-  tokenOwnsSubject,
-  verifyToken,
-} from './token';
+import { assertTokenOwner, grantsAreFiltered, readTokenClass, type TokenClass, verifyToken } from './token';
 
 const reportOn = (username: string, publicOnly = false) => ({
   instanceUrl: 'https://gitlab.com',
@@ -55,17 +48,6 @@ describe('assertTokenOwner', () => {
   // spell the flag the way commander built it, or it names an option the CLI rejects.
   it('offers the flag that reports on the target anyway', () => {
     expect(() => assertTokenOwner('alice-personal', 'alice')).toThrow(`--${PUBLIC_ONLY_OPTION}`);
-  });
-});
-
-describe('tokenOwnsSubject', () => {
-  it.each([
-    ['alice', 'alice', true],
-    ['Alice', 'alice', true],
-    ['alice2', 'alice', false],
-    ['alice', 'bob', false],
-  ])('reads %s against %s as %s', (owner, subject, owns) => {
-    expect(tokenOwnsSubject(owner, subject)).toBe(owns);
   });
 });
 
