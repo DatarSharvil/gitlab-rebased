@@ -101,10 +101,17 @@ A route takes its report from `reportFor` in `src/service/serving/reports.ts`, w
 username and year the path spells, and narrows it on the way out unless the reader is signed in as
 the person it is about — see **Store**, **Provenance**, **Narrowing** and **Their own page** in
 [`CONTEXT.md`](../CONTEXT.md). A URL naming nobody the store holds gets a 404
-and `NoReport.astro`, which says as much. `Layout.astro` renders the report, the year and the
+and `NoReport.astro`, which says as much and offers the years that subject does have.
+`Layout.astro` renders the report, the year and the
 instance it is handed, so the preview card in the first response names whoever the page is about
 and the connection it warms is the one that report came from; given none of the three it reads the
 report on disk and the environment the build was told, which is the fork's.
+
+`/<subject>` carries no year, so it redirects to the newest one held of them rather than becoming a
+second address for that page; `/<subject>/<anything-but-a-year>` is a miss, `isYear` in
+`src/shared/years.ts` being what the wire schema and the `--year` flag ask too. `YearsHeld.astro`
+is the control a reader moves between years with, rendered where there is another year to go to.
+What a cache may keep is decided with which projection to serve, in `src/service/report/caching.ts`.
 
 ## Signing in
 

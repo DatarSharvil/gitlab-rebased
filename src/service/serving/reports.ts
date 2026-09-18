@@ -12,6 +12,12 @@ export interface Asked {
 /** What a route is served: a report it may publish whole, and what the run that wrote it recorded. */
 export interface Served {
   readonly report: PublishedData;
+  /**
+   * The year it is of, as the store holds it rather than as the path spelled it. Every island
+   * filters its records by the year it is handed, so this is what the page is of and not a label
+   * on it: rendered under any other year, the page is complete, well-formed and empty.
+   */
+  readonly year: string;
   readonly provenance: Provenance;
   /**
    * Whether this is the subject's own reading of it, and so whether the private aggregates are in
@@ -41,7 +47,12 @@ export const reportFor = async (
   // about to be rendered.
   const theirOwn = theirOwnPage(looking, report.user_info, stored.provenance);
 
-  return { report: theirOwn ? report : narrowed(report), provenance: stored.provenance, theirOwn };
+  return {
+    report: theirOwn ? report : narrowed(report),
+    year: stored.year,
+    provenance: stored.provenance,
+    theirOwn,
+  };
 };
 
 /**

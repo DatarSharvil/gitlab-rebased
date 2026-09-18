@@ -1,0 +1,95 @@
+---
+import { isYear } from '~/shared/years';
+import GitLabRebasedStory from '~/web/index/GitLabRebasedStory.vue';
+import Layout from '~/web/layouts/Layout.astro';
+import { storySources } from '~/web/projections/storySources';
+import { applicationOffered } from '../../authorising/registration';
+import { cachingFor } from '../../report/caching';
+import NoReport from '../../report/NoReport.astro';
+import SignIn from '../../report/SignIn.vue';
+import YearsHeld from '../../report/YearsHeld.astro';
+import { reportFor, yearsFor } from '../../serving/reports';
+import { whoIsLooking } from '../../serving/viewing';
+
+const subject = Astro.params.subject ?? '';
+
+/** Nothing where a shared link carries only the person, and more than a year where it carries a path. */
+const asked = Astro.params.year;
+
+// Asked once for the two answers that read it: the newest is where an address carrying no year
+// resolves to, and the rest are where a reader goes next.
+const held = yearsFor(subject);
+const [newest] = held;
+
+// The address below is the one that settles the spelling, so a name spelled another way redirects
+// twice rather than this one asking the store a second question about whose name it is.
+if (asked === undefined && newest !== undefined) {
+  return Astro.redirect(`/${encodeURIComponent(subject)}/${newest}`, 302);
+}
+
+// A rest parameter collects whatever follows the name, so what it collected is checked before a
+// report is asked for, and a path is not rendered back at whoever sent it.
+const year = asked !== undefined && isYear(asked) ? asked : undefined;
+
+// The instance the deployment registered an application on, which is not the one this report was
+// gathered from: a store holds reports from more than one, and who the instance answers for an
+// authorisation is an account on that instance alone.
+const application = applicationOffered();
+
+// Before the report, because which projection of it this route may hold is decided rather than
+// rendered: an island's props are serialised into the page, so a figure withheld in the template
+// is a figure published anyway.
+const served =
+  year === undefined
+    ? undefined
+    : await reportFor({ subject, year }, await whoIsLooking(application, Astro.request.headers));
+
+// One page, one address: a username resolves in any case, and two URLs for it are two of
+// everything counted against it. Not permanent — a released username can come to mean somebody else.
+if (served !== undefined && served.report.user_info.username !== subject) {
+  return Astro.redirect(`/${served.report.user_info.username}/${served.year}`, 302);
+}
+
+// What this page is depends on the cookie the request carried, and a cache told none of that would
+// hand one reader's own year to whoever asked next.
+Astro.response.headers.set('vary', 'cookie');
+Astro.response.headers.set('cache-control', cachingFor(served));
+
+// An ordinary answer rather than a fault: the store holds a few subjects and the internet names
+// everybody, so most of what arrives here is about nobody it has.
+if (served === undefined) {
+  Astro.response.status = 404;
+}
+
+// The island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
+const page = served && { ...served, story: storySources(served.report) };
+---
+
+{
+  page === undefined ? (
+    <NoReport subject={subject} year={year} years={held} />
+  ) : (
+    <Layout report={page.report} year={page.year} instanceUrl={page.provenance.instanceUrl}>
+      {/* Above the story, which opens on a modal covering the viewport at `z-50`: which year you are
+      reading and who you are are the page's, and the story is what the page is showing. They float
+      because there is no navbar to put them in — #207 is where the chrome they belong in gets built. */}
+      <div class="fixed left-4 top-4 z-[60]">
+        <YearsHeld subject={page.report.user_info.username} year={page.year} years={held} />
+      </div>
+      {application && (
+        <div class="fixed right-4 top-4 z-[60]">
+          <SignIn client:only="vue" application={application} />
+        </div>
+      )}
+      <main class="pt-20">
+        <GitLabRebasedStory
+          client:only="vue"
+          {...page.story}
+          capabilities={page.report.run_capabilities}
+          userInfo={page.report.user_info}
+          gitlabYear={page.year}
+        />
+      </main>
+    </Layout>
+  )
+}

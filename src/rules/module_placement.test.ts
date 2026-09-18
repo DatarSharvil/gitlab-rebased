@@ -11,7 +11,7 @@ import { directoriesIn, ROOT, sourcesOf } from '~/rules/tree';
 //
 // The service is held to the same count, from its routes rather than from the fork's pages. The one
 // thing that does not transfer is how a page's own directory is found: the web app's is derived from
-// the page's filename, and a route here is `[subject]/[year]/index.astro`. That map is spelled out
+// the page's filename, and a route here is `[subject]/[...year].astro`. That map is spelled out
 // below for the reason `DECIDED_OTHERWISE` is — a name a rule computes is a name a rename empties
 // without the rule noticing.
 const WEB = 'src/web';
@@ -217,7 +217,7 @@ const ROUTE_DIRS: Readonly<Record<string, string>> = {
   [`${SERVICE}/pages/authorised.astro`]: `${SERVICE}/authorised`,
   [`${SERVICE}/pages/gather.astro`]: `${SERVICE}/gather`,
   [`${SERVICE}/pages/publish.ts`]: `${SERVICE}/publish`,
-  [`${SERVICE}/pages/[subject]/[year]/index.astro`]: `${SERVICE}/report`,
+  [`${SERVICE}/pages/[subject]/[...year].astro`]: `${SERVICE}/report`,
 };
 
 /**

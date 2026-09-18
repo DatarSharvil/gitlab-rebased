@@ -89,6 +89,17 @@ describe('the report a URL asks for', () => {
     expect((await reportFor({ subject: SUBJECT, year: YEAR }, undefined, store))?.provenance).toEqual(GATHERED);
   });
 
+  // Every island filters its records by the year it is handed, so the year is what the page is of
+  // rather than a label on it. Asked of a store that answers with a row of another year, the one
+  // below being keyed on the year: nothing it can answer with would disagree with what was asked,
+  // and a page rendered under a year its report is not of is complete, well-formed and empty.
+  it('comes with the year it was found under rather than the year the path asked for', async () => {
+    const answeringWithAnother: ReportStore = { ...store, find: (asked) => store.find(asked, YEAR) };
+    const served = await reportFor({ subject: SUBJECT, year: '2019' }, undefined, answeringWithAnother);
+
+    expect(served?.year).toBe(YEAR);
+  });
+
   it('is nothing for a subject no report is about, so the route has a miss to answer with', async () => {
     expect(await reportFor({ subject: `not-${SUBJECT}`, year: YEAR }, undefined, store)).toBeUndefined();
   });

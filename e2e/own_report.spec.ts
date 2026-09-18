@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { AUTHORISATION } from '~/service/authorising/browser';
-import { openStore, type StoredReport } from '~/service/serving/store';
+import { openStore } from '~/service/serving/store';
 import { accountIn } from '~/service/serving/viewing';
 import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
 import { privateRecordsPublishedBy } from './page_source';
+import { aSeededReport, storedAs } from './stored_reports';
 
 /**
  * Whose page it is, and who is looking, are separate facts here: the accounts below are on the
@@ -28,38 +29,18 @@ let year = '';
 /**
  * Written straight into the store rather than through the seed, because what these turn on is the
  * instance a report was gathered from — and every seeded one names the instance the fixtures do.
- * The blob is one of those, re-addressed: which subject a report is about is `user_info`.
- *
- * They join the store the other specs in this project read, so they are whole reports under names
- * nothing else uses: what those specs say about every report the store holds stays true of these
- * two, and the one that takes whichever report comes first wants any of them.
  */
 test.beforeAll(() => {
-  const store = openStore();
+  const seeded = aSeededReport();
+  year = seeded.year;
 
-  try {
-    const [first] = store.list();
-
-    if (first === undefined) throw new Error('the store holds no report — run `pnpm store:seed` first');
-    const held = store.find(first.username, first.year);
-
-    if (held === undefined) throw new Error(`the store lost @${first.username} ${first.year} between two reads`);
-    year = first.year;
-
-    for (const { account, username } of [THE_SUBJECT, SOMEBODY_ELSE]) {
-      const report = held.report as { user_info: Record<string, unknown> };
-      const subjectId = `gid://gitlab/User/${account}`;
-
-      store.save({
-        subjectId,
-        username,
-        year,
-        provenance: { instanceUrl: instanceUrl(), gatheredAt: held.provenance.gatheredAt, tokenOwner: 'subject' },
-        report: { ...report, user_info: { ...report.user_info, id: subjectId, username } },
-      } satisfies StoredReport);
-    }
-  } finally {
-    store.close();
+  for (const { account, username } of [THE_SUBJECT, SOMEBODY_ELSE]) {
+    storedAs(seeded, {
+      account,
+      username,
+      years: [year],
+      provenance: { instanceUrl: instanceUrl(), gatheredAt: seeded.provenance.gatheredAt, tokenOwner: 'subject' },
+    });
   }
 });
 
@@ -159,5 +140,6 @@ test.describe('a subject’s own figures', () => {
     expect(theirs.headers().vary).toBe('cookie');
     expect(theirs.headers()['cache-control']).toBe('private, no-store');
     expect(anyone.headers().vary).toBe('cookie');
+    expect(anyone.headers()['cache-control']).toContain('public');
   });
 });
