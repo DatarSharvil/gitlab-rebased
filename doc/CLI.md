@@ -8,6 +8,9 @@ A command-line interface tool that generates statistics and insights about a Git
 pnpm install
 ```
 
+Or from the container, which needs neither Node nor pnpm on the machine — see
+[Running from a container](./WebApp.md#running-from-a-container).
+
 ## Usage
 
 ```bash

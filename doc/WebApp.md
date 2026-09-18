@@ -202,6 +202,42 @@ held. The command says what the run cost and nothing about what it read: see **S
 Nobody is waiting on one of these. Throttles are per user and per address, so a deployment can have
 few in flight at once; the path this is really for is batch precompute, which is #193.
 
+## Running from a container
+
+`Dockerfile` builds the service and every command above into one image, which needs nothing on the
+machine but a container runtime.
+
+```sh
+docker build -t rebased .
+docker run -p 4321:4321 -v rebased-data:/data rebased
+```
+
+That is the address a checkout serves on, with an empty store behind it: every report address is a
+404 until a report reaches one. The store is `/data/reports.db`, on a volume because a container's
+own filesystem does not outlive it.
+
+What is built in is the service and not the fork's site, which would carry the year and username
+that build was told. The subject comes from the URL and everything a deployment differs by comes
+from `docker run`; `src/rules/container_image.test.ts` is what holds it there.
+
+The shortest way to a report being served is a gather straight into the store:
+
+```sh
+docker run --rm -v rebased-data:/data -e GITLAB_TOKEN rebased pnpm store:gather -u <username> -i https://gitlab.com
+```
+
+`pnpm cli:run`, `pnpm store:load` and `pnpm report:publish` run the same way. What `cli:run` writes
+is on no volume, though: the report lands under `/app/tmp/published`, and the `.env` the other two
+read its provenance from lands in `/app` beside it. Chain them in one container rather than passing
+files between two. What `store:load` then puts in the store is on `/data`, as a row gathered any
+other way is. Sign-in needs the two variables under **Signing in** passed as well; the image sets
+neither, so a deployment that leaves them out serves reports and offers no sign-in.
+
+The canonical pipeline builds the image and proves it answers a request; a fork does not, a
+container being additive to fork-and-run rather than part of it. Its default branch publishes
+`registry.gitlab.com/gitlab-org/gitlab-rebased:latest`, so a colleague can pull one instead of
+building it.
+
 ## Components
 
 ### Core Components

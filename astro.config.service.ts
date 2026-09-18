@@ -14,8 +14,10 @@ export default defineConfig({
   srcDir: './src/service',
   outDir: 'tmp/service',
   // Astro's default is `./public`, which here is the fork's build output: left unset, the service
-  // would serve a whole second site out of it.
-  publicDir: 'tmp/assets',
+  // would serve a whole second site out of it. The favicons alone, and from the source rather than
+  // from `tmp/assets/`, which holds them only where a fork build already ran in the same tree — and
+  // holds the preview image beside them, which is drawn with that build's own subject in it.
+  publicDir: './src/web/assets/favicons',
   integrations: [vue({})],
   vite: {
     assetsInclude: ['**/*.svg'],
