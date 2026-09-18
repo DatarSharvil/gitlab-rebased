@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
-import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
-import { oncePerKey } from '../once_per_key';
 import type { Bucketing } from '../publishability/buckets';
 import { EPIC } from '../publishability/privacy';
+import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
+import { oncePerKey } from '../run/once_per_key';
 import type {
   Epic,
   EpicDetailsResponse,
@@ -31,8 +31,7 @@ const epicItemisedStatisticsSchema = z.object({
   ),
 });
 
-// `satisfies` runs no excess-property check through a spread, so the redacted-output test is what
-// catches a key added here reaching a private epic.
+// `satisfies` runs no excess-property check through a spread.
 export const publicEpicSchema = z
   .object({
     epicTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),

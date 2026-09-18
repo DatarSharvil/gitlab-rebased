@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { asyncLocalScope } from '../async_scope';
 import { gather, type RunCost } from '../gather';
-import { ConsoleLogger } from '../logger';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
-import { toDirectory } from '../sink';
+import { ConsoleLogger } from '../run/logger';
+import { toDirectory } from '../run/sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
 import { CALIBRATED_WORLD } from '../testing/world';
 
@@ -37,8 +37,6 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
   };
 
   try {
-    // Calibrated volumes: over a world of two projects, a census reports a fifth of a real run as two requests.
-    // Refusing everything foreign fills both buckets: a world where all is readable publishes no redaction.
     const cost = await gather({
       transport: gitlabDouble(NOTHING_FOREIGN_IS_READABLE, CALIBRATED_WORLD),
       config,
@@ -48,8 +46,6 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
       scope: asyncLocalScope(),
     });
 
-    // Read back off the disk rather than taken from the sink, so a file the run failed to write is
-    // one file short here rather than one nobody looked for, and so the golden master is of bytes.
     const written = (await readdir(outputPath)).sort();
     const published = new Map(
       await Promise.all(

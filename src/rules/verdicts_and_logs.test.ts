@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sourcesOf } from './tree';
 
-// The rules in CONTRIBUTING.md that are propositions about the source. Each counts the sites that
-// exist rather than judging a new one: an addition fails here and gets ruled on in review.
 const tally = (count: (source: string, name: string) => number): Record<string, number> =>
   Object.fromEntries(
     sourcesOf('cli')
@@ -24,16 +22,6 @@ const identifying = (source: string): string[] =>
   );
 
 describe('the CLI source', () => {
-  // Classifiers compute a verdict from it, four processors narrow one with it, group_etl
-  // publishes it, and merge_request_etl and network_graph_etl each carry it onto a record whose
-  // schema checks it. The project client answers for a project's group as well as the project, so
-  // the group's visibility is read where the project's is — narrowed on the way in, and carried to
-  // the issue that narrows a verdict with it.
-  //
-  // The double is the one site that writes a visibility rather than reading one, and so the one
-  // whose count says nothing about what gets published: it stands where the instance does, and the
-  // field every site above reads is the field it answered with. It is counted anyway, because a
-  // list with a hole in it is a list that stops being read.
   it('reads a raw visibility field only where a verdict is computed, narrowed, carried or answered', () => {
     expect(tally((source) => [...source.matchAll(RAW_VISIBILITY)].length)).toEqual({
       'src/cli/epics/epics_etl.ts': 2,
@@ -53,14 +41,11 @@ describe('the CLI source', () => {
   // A banner and a missing-token message, both before there is anything privileged to say.
   it('prints through the Logger, which is what knows about CI', () => {
     const outsideTheLogger = (source: string, name: string) =>
-      name === 'src/cli/logger.ts' ? 0 : [...source.matchAll(CONSOLE)].length;
+      name === 'src/cli/run/logger.ts' ? 0 : [...source.matchAll(CONSOLE)].length;
 
     expect(tally(outsideTheLogger)).toEqual({ 'src/cli/main.ts': 2 });
   });
 
-  // Four name the run's own subject, whom the report publishes on its front page. The fifth names
-  // the token's owner, who is the subject of every run but a public-only one, and whose own fork
-  // publishes the log either way.
   it('names a path, a title or an identity outside loggableRef only where the log is not the leak', () => {
     expect(tally((source) => identifying(source).length)).toEqual({
       'src/cli/fixtures/generate.ts': 3,

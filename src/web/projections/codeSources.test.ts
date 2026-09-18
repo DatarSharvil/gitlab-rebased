@@ -45,7 +45,6 @@ describe.each([
     expect(carried(sources.publicReviewedMergeRequests)).toEqual(expected);
   });
 
-  // A private record has none of the content these islands sum, and an unread bucket is published for nothing.
   it('keeps every public record of each family, and reaches no private one', () => {
     const sources = reading(corpus);
 
@@ -59,7 +58,6 @@ describe.each([
     }
   });
 
-  // A projection that dropped the path would empty the dropdown without emptying the chart under it.
   it('leaves the project filter offering the same paths', () => {
     const sources = reading(corpus);
     const offered = projectFilterOptions(itemised(corpus.authored_merge_requests));
@@ -68,8 +66,6 @@ describe.each([
     expect(offered.length).toBeGreaterThan(1);
   });
 });
-
-// Each closes with a figure the corpus makes something of, so a reading counted off nothing cannot pass.
 
 describe('fileTypeSources', () => {
   it('leaves the file-type tally, the diff totals and the language bar unchanged, so no figure moves', () => {

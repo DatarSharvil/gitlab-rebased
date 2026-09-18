@@ -304,9 +304,6 @@ describe('readPublishedData', () => {
   });
 });
 
-// A report that was stored rather than written to a directory arrives whole, as one value with a
-// member per file. It goes through the gate above rather than beside it: a second reader is a
-// second answer to what may be published, and the one that is wrong is the one nobody is looking at.
 describe('a report held whole', () => {
   const held = (edit: (report: Record<string, unknown>) => void = () => {}): PublishedSource => {
     const report = JSON.parse(JSON.stringify(corpus)) as Record<string, unknown>;
@@ -344,8 +341,6 @@ describe('a report held whole', () => {
     await expect(readPublishedData(source)).rejects.toThrow(source.at);
   });
 
-  // Re-running the CLI rewrites the directory and leaves the stored report exactly as it was, so
-  // the two sets of files are not fixed by the same thing and are not told to be.
   it('says to load it again, which the directory the CLI rewrites is not told to do', async () => {
     const source = held((report) => delete report.user_info);
 
@@ -353,8 +348,6 @@ describe('a report held whole', () => {
     expect(fromDirectory('tmp/published').remedy).not.toContain('store');
   });
 
-  // A report stored as something other than nine members reads as nine absent ones rather than
-  // throwing somewhere with no file named.
   it.each([
     ['null', null],
     ['an array', []],
@@ -422,13 +415,6 @@ const permissiveObjectPaths = (): string[] => {
   return [...new Set(found)].sort();
 };
 
-/**
- * Read off the templates rather than off the constant: which files the schemas cover is settled by
- * PublishedData at compile time, but nothing about a type says a template took that route. This is
- * the half of that route a page has to take; `src/rules/published_data_imports.test.ts` holds the
- * other, that no source file imports a published file and infers a type from the bytes on disk
- * instead.
- */
 describe('the route from a published file into a template', () => {
   it('is taken by every page, so a page renders what a schema parsed or nothing', () => {
     const pages = sourcesOf('pages').filter(({ name }) => name.endsWith('.astro'));
@@ -452,12 +438,6 @@ describe('PUBLISHED_SCHEMAS', () => {
     }
   });
 
-  /**
-   * A nested object added without .strict() accepts an undeclared key at a level no other test here
-   * reaches, and nothing else would say so. The one exception is a ruling: a diffStats element is
-   * emitted by value off the GraphQL response, so refusing an unrecognised key there would rest on
-   * the server rather than on us, and would fail a run on an instance nobody has tested.
-   */
   it('declares every key it accepts, everywhere but the one position ruled out', () => {
     expect(permissiveObjectPaths()).toEqual([
       'assigned_merge_requests.publicMergeRequests.[].diffStats.[]',

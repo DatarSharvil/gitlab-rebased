@@ -106,8 +106,6 @@ const projectionAt = async (module: string, name: string): Promise<Projection> =
 const valueAt = (value: unknown, path: readonly string[]): unknown =>
   path.reduce<unknown>((reached, key) => (reached as Record<string, unknown>)?.[key], value);
 
-// The walk runs from the pages and the views: a projection module names no island, and an island
-// names neither.
 export const consumption = async (pages: readonly SourceFile[]): Promise<Consumption> => {
   const { corpus, asked } = markerCorpus();
   const islands: IslandFields[] = [];
@@ -131,8 +129,6 @@ export const consumption = async (pages: readonly SourceFile[]): Promise<Consump
       for (const { binding } of handed) reached.add(binding);
 
       if (handed.length === 0) continue;
-      // A view the walk reads for itself, where its own props are the bindings. Credited here as
-      // well, it would be named beside every island it renders, on every field there is.
       if (module !== undefined && walked.has(module)) continue;
 
       const props: Handover[] = [];

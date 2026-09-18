@@ -11,16 +11,8 @@ import { accountToken, instanceUrl } from './instance';
 
 const run = promisify(execFile);
 
-/**
- * The account the stub answers for, which is the account the world it answers out of is about: a
- * report is of one subject, and the instance is what says which.
- */
 const THE_SUBJECT = { account: accountIn(THE_SUBJECT_ID) ?? 0, username: CALIBRATED_WORLD.username };
 
-/**
- * Another year of that subject. The browser spec gathers the current one for the same account, and
- * a row is keyed on the account and the year — so this is a second report rather than a race for one.
- */
 const YEAR = String(new Date().getFullYear() - 1);
 
 test.describe.configure({ mode: 'serial' });
@@ -39,8 +31,6 @@ test.describe('a gather run on the server', () => {
     said = stdout;
   });
 
-  // No browser did the work: a command read the instance, and what it collected is in the store the
-  // service answers out of.
   test('is served at the address the service answers with, as any other report is', async ({ request }) => {
     expect(said).toContain(`Stored the report for @${THE_SUBJECT.username} ${YEAR}`);
 
@@ -50,8 +40,6 @@ test.describe('a gather run on the server', () => {
     expect(await served.text()).toContain(`<title>GitLab Rebased ${YEAR} - @${THE_SUBJECT.username}`);
   });
 
-  // The row is the only record that a run happened at all, and the only thing an operator has to
-  // read while one is going.
   test('is written down as a run, as far as it got and when it stopped being one', () => {
     const store = openStore();
 
@@ -66,8 +54,6 @@ test.describe('a gather run on the server', () => {
     }
   });
 
-  // The whole of the log a run leaves on a server: what it cost, and nothing it read. Progress
-  // chatter names projects, and an operator's log is nobody's who the run is about.
   test('says what it cost and nothing about whose work it read', () => {
     expect(said).toContain('API requests over');
     expect(said).toContain('network_graph');

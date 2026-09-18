@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { PUBLISHED_FILES, type PublishedData } from './published_data';
+import { PUBLISHED_FILES, type PublishedData } from '../published_data';
 
 export interface Sink {
   /** Called once per record set, and only ever after its schema has passed. */

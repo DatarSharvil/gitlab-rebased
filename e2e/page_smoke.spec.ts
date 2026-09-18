@@ -5,8 +5,6 @@ import { expect, test } from '@playwright/test';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
-// Read the output rather than src/web/pages/, so nested routes and anything getStaticPaths emits
-// are covered without this file having to know how build.format maps a route to a file.
 function findPublishedPages(): string[] {
   let entries: string[];
 
@@ -57,9 +55,6 @@ interface Watchers {
   resize: number;
 }
 
-// Runs before the page's own scripts, so it stands alone and sees every registration. It counts
-// what is watching now rather than what ever watched: the nav swaps the document instead of
-// reloading it, so a watch made by one page's islands is still there to be counted on the next.
 function countWatchers(): void {
   const counts: Watchers = { documentElement: 0, resize: 0 };
   Reflect.set(window, 'watchers', counts);
@@ -99,9 +94,7 @@ const navLinks = () => [
   ...new Set([...document.querySelectorAll('a[data-astro-prefetch]')].map((link) => link.getAttribute('href') ?? '')),
 ];
 
-// A real click is intercepted by the transition animation and by any overlay an island puts up, and
-// neither is what this is testing. Waits for the swap from inside the page, because `page.url()`
-// changes when the history entry is pushed rather than when the new document is in place.
+// `page.url()` changes when the history entry is pushed rather than when the new document is in place.
 const followNavLink = (href: string) =>
   new Promise<boolean>((resolve) => {
     const done = setTimeout(() => resolve(false), 15_000);
@@ -119,8 +112,6 @@ const followNavLink = (href: string) =>
 test.describe('every published page', () => {
   for (const file of publishedPages) {
     test(`${file} hydrates without a browser error`, async ({ page, baseURL }) => {
-      // Every same-origin judgement below rests on this, and both defaults are wrong: an
-      // empty prefix claims every third-party host, and a closed one silently drops a check.
       if (baseURL === undefined) throw new Error('playwright.config.ts must set use.baseURL');
 
       const problems: string[] = [];
@@ -130,8 +121,6 @@ test.describe('every published page', () => {
         if (message.type() === 'error') problems.push(`console.error: ${message.text()}`);
       });
       page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
-      // Fixture and real data both carry avatar URLs on the instance's own host. Those are
-      // unreachable from CI and are not this project's code, so only our own origin counts.
       page.on('requestfailed', (request) => {
         if (isOurs(request.url())) problems.push(`request failed: ${request.url()}`);
       });
@@ -142,8 +131,7 @@ test.describe('every published page', () => {
       });
 
       await page.goto(`/${file}`, { waitUntil: 'load' });
-      // An island that throws never settles, so this poll is expected to expire on a
-      // regression. The assertions below are what name the offender.
+      // An island that throws never settles, so this poll is expected to expire on a regression.
       await expect
         .poll(async () => unsettled(await page.evaluate(surveyIslands)).length, { timeout: 20_000 })
         .toBe(0)
@@ -152,8 +140,7 @@ test.describe('every published page', () => {
       const rendered = await page.evaluate(() => document.body.getBoundingClientRect().height);
       const islands = await page.evaluate(surveyIslands);
       const empty = islands.filter((island) => island.children === 0).map((island) => island.name);
-      // Only client:only islands are required to paint: NavBar's mobile MusicControl is a
-      // client:load island that is correctly collapsed at this viewport.
+      // NavBar's mobile MusicControl is a client:load island, correctly collapsed at this viewport.
       const unpainted = islands
         .filter((island) => island.client === 'only' && !island.painted)
         .map((island) => island.name);
@@ -165,10 +152,6 @@ test.describe('every published page', () => {
     });
   }
 
-  // The story opens on a modal covering the viewport, and the navbar is drawn above it: a reader
-  // who has not answered the prompt can still leave the story, and the same chrome carries the
-  // year and the sign-in on a served page. A real click rather than a scripted one, because what
-  // this is about is what the pointer reaches.
   test('leaves the story by the navbar, the prompt it opens on still up', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'load' });
 
@@ -178,10 +161,6 @@ test.describe('every published page', () => {
     await expect(page).toHaveURL(/stats/);
   });
 
-  // Two ways to end up back where `useDarkMode` started, neither visible in the source: a bundler
-  // that inlines it into each island's chunk gives every island a private copy, and an island that
-  // does not release its watch on the way out leaves it behind. Both cost one page load to see,
-  // so they share a test.
   test('watches the document and the window once, however many islands and navigations', async ({ page }) => {
     test.setTimeout(120_000);
     const counted: (Watchers & { at: string })[] = [];
@@ -212,8 +191,6 @@ test.describe('every published page', () => {
     // A page with no component that reads either watches nothing, so a cap is what is asserted.
     expect.soft(counted.filter(({ documentElement }) => documentElement > 1)).toEqual([]);
     expect.soft(counted.filter(({ resize }) => resize > 1)).toEqual([]);
-    // Both caps pass an instrument stuck at zero, and the navigations pass a swap that never
-    // happened.
     expect.soft(followed, 'nav links followed').toEqual(links);
     expect.soft(links.length).toBeGreaterThan(2);
     expect(counted.some(({ documentElement, resize }) => documentElement === 1 && resize === 1)).toBe(true);

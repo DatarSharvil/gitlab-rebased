@@ -12,10 +12,6 @@ export const LIFETIME_SECONDS = 7200;
 /** The floor an administrator can set the lifetime to, which expires while a page is still open. */
 export const SHORTEST_LIFETIME_SECONDS = 300;
 
-/**
- * A refresh token among them, because GitLab answers with one whether or not a client asked for
- * offline access. A rule and a case both turn on nothing here keeping it.
- */
 const A_TOKEN = {
   access_token: 'an-access-token',
   token_type: 'Bearer',

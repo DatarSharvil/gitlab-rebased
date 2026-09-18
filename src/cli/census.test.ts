@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { asyncLocalScope } from './async_scope';
 import { RequestCensus, UNATTRIBUTED, UNSCOPED } from './census';
 import { GitLabApiClient, type GitLabTransport } from './client';
-import { ApiRequestError } from './request_failure';
+import { ApiRequestError } from './run/request_failure';
 import { withoutRetryBackoff } from './testing/etl_harness';
 import { silentLogger } from './testing/silent_logger';
 
@@ -78,8 +78,6 @@ describe('the request census', () => {
     expect(census.byProcessor()).toEqual([{ processor: UNATTRIBUTED, requests: 1 }]);
   });
 
-  // What a runtime with no async context costs, said once here rather than found out from a report.
-  // The total still stands: it is the per-processor breakdown that a browser run has to do without.
   it('charges every request to nobody in particular when the run is handed no scope to read', async () => {
     const census = new RequestCensus(UNSCOPED);
     const transport = census.counting(answering({}));

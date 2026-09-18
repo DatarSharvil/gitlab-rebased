@@ -41,7 +41,6 @@ describe('filterOptions', () => {
     expect(filterOptions(records, 'month')).toStrictEqual(['January', 'March']);
   });
 
-  // A private record's merge date is an aggregate, so the month it landed in is a month to filter by.
   it('offers the month a private record merged in', () => {
     expect(filterOptions([redacted({ mergedAt: '2024-05-02T00:00:00Z' })], 'month')).toStrictEqual(['May']);
   });
@@ -50,7 +49,6 @@ describe('filterOptions', () => {
     expect(filterOptions([listed({ mergedAt: null })], 'month')).toStrictEqual([]);
   });
 
-  // A private record's milestone is one redacted placeholder, so it names none of the reader's.
   it('offers the milestones of public records alone', () => {
     expect(filterOptions([listed({ milestone: '17.0' }), redacted(), listed()], 'milestone')).toStrictEqual(['17.0']);
   });
@@ -95,7 +93,6 @@ describe('mergeRequestTotals', () => {
     expect(mergeRequestTotals([listed(), listed()]).projectCount).toBe(1);
   });
 
-  // Both bars are drawn at the share, so an unguarded division would put `width: NaN%` on the page.
   it('takes no proportion of a selection with no lines to divide', () => {
     expect(mergeRequestTotals([])).toMatchObject({ additionShare: 0, deletionShare: 0 });
     expect(mergeRequestTotals([listed()])).toMatchObject({ additionShare: 0, deletionShare: 0 });
@@ -114,7 +111,6 @@ describe('byProject', () => {
     expect(grouped.get('busy')).toHaveLength(2);
   });
 
-  // A private record has no name to head a group with; the panel summarises it instead.
   it('leaves the private records out of the listing entirely', () => {
     expect(byProject([redacted()]).size).toBe(0);
   });

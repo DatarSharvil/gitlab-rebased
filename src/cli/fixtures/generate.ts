@@ -5,8 +5,8 @@ import type { z } from 'zod';
 import { CAPABILITY_NAMES, type Capability, EVERY_CAPABILITY } from '~/shared/capabilities';
 import { parseYear } from '../command_line';
 import { saveToDotEnv } from '../dot_env';
-import { logger } from '../logger';
 import { PUBLISHED_DATA_DIR, PUBLISHED_SCHEMAS } from '../published_data';
+import { logger } from '../run/logger';
 import { buildFixtures, type FixtureBundle } from './builders';
 import { buildWorld } from './world';
 

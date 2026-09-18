@@ -89,7 +89,6 @@ describe('what the pages hand their islands', () => {
     expect((await consumption(wiring())).unfollowed).toEqual([]);
   });
 
-  // The rule above passes on a walk that followed nothing: these are the two ways it can miss published data.
   describe('says so when it cannot', () => {
     const page = (body: string): SourceFile => ({
       path: '',
@@ -111,9 +110,6 @@ describe('what the pages hand their islands', () => {
     });
   });
 
-  // The chrome names the person a page is about and says when the report was gathered, so it is
-  // handed fields off the report like any island. Nothing of it is serialised — it is drawn on the
-  // server — but what it draws is published, and a row saying so is worth more than a hole.
   describe('over a component Astro renders on the server', () => {
     const page = (body: string): SourceFile => ({
       path: '',
@@ -137,8 +133,6 @@ describe('what the pages hand their islands', () => {
       expect(fieldsOf(islands[0])).toEqual(['user_info.user_info.username']);
     });
 
-    // A page hands its view the whole report, and the view is walked for itself: crediting it here
-    // as well would name it beside every island it renders, on every field there is.
     it('follows one the walk reads for itself, rather than crediting it with everything', async () => {
       const shell: SourceFile = {
         path: '',
@@ -163,8 +157,6 @@ describe('what the pages hand their islands', () => {
 
     expect(islands.length).toBeGreaterThan(15);
     expect(projections.length).toBeGreaterThan(15);
-    // Every page of the site is in the account, whether the walk reached it as a page or as the
-    // view it renders: a page missing from here is a page the map says nothing about.
     expect(new Set(islands.map(({ page }) => page)).size).toBe(wiring().length);
     expect(islands.filter((island) => fieldsOf(island).length === 0)).toEqual([]);
   });

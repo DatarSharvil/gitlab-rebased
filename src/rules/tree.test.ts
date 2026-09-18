@@ -1,10 +1,7 @@
 import { isAbsolute } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { directoriesIn, filesOf, type Part, partOf, SPLIT, sourcesOf, views } from './tree';
+import { directoriesIn, documents, filesOf, type Part, partOf, SPLIT, sourcesOf, views } from './tree';
 
-// Every rule beside this one reads the tree through `sourcesOf`, so a walk that quietly stopped
-// early, or a filter that quietly took everything, would pass each of them rather than fail it:
-// most of those rules assert an absence. These say what the walk reached and what it left out.
 const names = (part: Part): string[] => sourcesOf(part).map(({ name }) => name);
 
 describe('the source tree', () => {
@@ -21,8 +18,6 @@ describe('the source tree', () => {
     }
   });
 
-  // A rule counts matches in the text it is handed, so a file read as empty is a file with nothing
-  // wrong in it.
   it('hands over the text of each file it read', () => {
     const main = sourcesOf('cli').find(({ name }) => name === 'src/cli/main.ts');
 
@@ -38,8 +33,6 @@ describe('the source tree', () => {
     expect(names('compiled')).not.toContain('README.md');
   });
 
-  // A rule that counts the sites reading something counts the ones a test helper holds, so the
-  // helpers are in and only the tests themselves are out.
   it('leaves out the tests and keeps the helpers beside them', () => {
     expect(names('cli')).not.toContain('src/cli/published_data.test.ts');
     expect(names('browser')).not.toContain('src/shared/fileExtension.test.ts');
@@ -47,8 +40,6 @@ describe('the source tree', () => {
     expect(names('web')).toContain('src/web/testing/carried.ts');
   });
 
-  // A rule about where a file sits, or what it names, rules on a test as much as on a module. Left
-  // to `sourcesOf` it would read `src/rules` as one file, that part being thirteen tests and `tree`.
   it('hands the tests over as well, to a rule the build has no say in', () => {
     const all = filesOf('cli').map(({ name }) => name);
 
@@ -65,8 +56,6 @@ describe('the source tree', () => {
     expect(names('pages').every((name) => name.startsWith('src/web/pages/'))).toBe(true);
   });
 
-  // The root is the one directory read for its own files alone. Descending into it would take in
-  // `node_modules/` and the directories the build writes.
   it('reads the repository root for its configs without descending into it', () => {
     const compiled = names('compiled');
 
@@ -82,8 +71,6 @@ describe('the source tree', () => {
     expect(names('browser')).toEqual([...names('browser')].sort());
   });
 
-  // A part of the split is a directory of `src/`, not one of the overlapping views above: a file is
-  // in exactly one, which is what lets a rule ask whether two files are in the same one.
   it('puts every file it reads in exactly one part of the split, and the configs in none', () => {
     expect(SPLIT).toEqual(['src/cli', 'src/rules', 'src/service', 'src/shared', 'src/web']);
     expect(partOf('src/web/pages/index.astro')).toBe('src/web');
@@ -95,8 +82,6 @@ describe('the source tree', () => {
     expect(partOf('src/web')).toBeUndefined();
   });
 
-  // The views are found by their name rather than by a directory, so a rule counting them reads
-  // here: one that filtered for itself would go on passing over a view renamed out from under it.
   it('names the views, which are a page each and sit in no directory of their own', () => {
     const found = views().map(({ name }) => name);
 
@@ -105,14 +90,20 @@ describe('the source tree', () => {
     expect(found.length).toBe(names('pages').filter((name) => name.endsWith('.astro')).length);
   });
 
+  it('names the documents a person wrote, and not the ones a command writes', () => {
+    const named = documents().map(({ name }) => name);
+
+    expect(named).toEqual(['AGENTS.md', 'CONTEXT.md', 'CONTRIBUTING.md', 'README.md', 'doc/CLI.md', 'doc/Service.md', 'doc/WebApp.md', 'doc/decisions/ci-runner-tags-exemption.md']); // prettier-ignore
+    expect(named.filter((name) => name.startsWith('doc/generated/'))).toEqual([]);
+    expect(documents().find(({ name }) => name === 'AGENTS.md')?.source).toContain('# AGENTS.md');
+  });
+
   it('names the directories immediately under one, and nothing deeper', () => {
     expect(directoriesIn('src/web')).toContain('src/web/figures');
     expect(directoriesIn('src/web')).not.toContain('src/web/assets/icons');
     expect(directoriesIn('src/web')).not.toContain('src/web/pages/index.astro');
   });
 
-  // Asking the files would answer for the directories holding one, which is every directory but
-  // the kind a misfiling leaves behind.
   it('names a directory holding no source file, which no part of the tree would surface', () => {
     expect(names('web')).not.toContain('src/web/assets/favicons/favicon.ico');
     expect(directoriesIn('src/web/assets')).toContain('src/web/assets/favicons');

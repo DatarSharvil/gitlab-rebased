@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
-import { batchedByProject, ISSUE_BATCH } from '../batching';
-import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
-import { oncePerKey } from '../once_per_key';
 import type { ProjectInfo } from '../projects/project_info';
 import type { Bucketing } from '../publishability/buckets';
 import { loggableRef } from '../publishability/loggable_ref';
 import { ISSUE } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
+import { batchedByProject, ISSUE_BATCH } from '../run/batching';
+import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
+import { oncePerKey } from '../run/once_per_key';
 import {
   type GitLabIssues,
   type Issue,
@@ -26,8 +26,7 @@ import {
 } from './issue_fetch';
 import { getIssueStatistics, issueAggregateStatisticsSchema, issueItemisedStatisticsSchema } from './issue_statistics';
 
-// `satisfies` runs no excess-property check through a spread, so the redacted-output test is what
-// catches a key added here reaching a private issue.
+// `satisfies` runs no excess-property check through a spread.
 export const publicIssueSchema = z
   .object({
     issueTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),

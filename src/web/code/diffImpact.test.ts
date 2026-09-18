@@ -23,7 +23,6 @@ describe('diffImpact', () => {
     expect(impact).toEqual({ additions: 16, deletions: 9, total: 25, additionShare: (16 / 25) * 100 });
   });
 
-  // The churn ratio is divided by the total, and a project filter can leave no merge request at all.
   it('reports no churn ratio over an empty population', () => {
     expect(diffImpact([])).toEqual({ additions: 0, deletions: 0, total: 0, additionShare: 0 });
   });
@@ -41,7 +40,6 @@ describe('languageShare', () => {
     ]);
   });
 
-  // Ranked on the text `toFixed` makes, `9.5` would sort above `80.0` and the bar would end short.
   it('ranks and places the bands on the number rather than on the text they are printed as', () => {
     const bands = languageShare([tallied('Ruby', 1), tallied('TypeScript', 2), tallied('Go', 3)]);
 

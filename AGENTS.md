@@ -1,103 +1,96 @@
 # AGENTS.md
 
-Guidance for AI agents and for anyone new to GitLab Rebased.
+## What to read for what you are changing
 
-Nothing here assumes a particular agent, editor or skill set. This file is a map:
-the authoritative documents are listed below, and they are worth reading before
-the code.
+Open the rows matching the paths you touch. `CONTEXT.md` is a glossary: read the section
+named, not the file.
 
-## What this is
+| Touching                                | Read                                                                     |
+| --------------------------------------- | ------------------------------------------------------------------------ |
+| A processor or fetch under `src/cli/`   | `CONTEXT.md` § Publishing; `CONTRIBUTING.md` § Working on data handling  |
+| `src/cli/publishability/`               | Same, plus `src/rules/bucket_reads.test.ts`'s failure text if it fails   |
+| `src/web/`                              | `CONTEXT.md` § Pages; `doc/WebApp.md` § Directory Structure              |
+| `src/service/`                          | `CONTEXT.md` § Serving; `doc/Service.md` § Environment Variables         |
+| `src/shared/`                           | `CONTEXT.md` § What the tool is                                          |
+| `src/rules/`                            | `CONTEXT.md` § Naming and placement; `src/rules/tree.ts`                 |
+| `Dockerfile`, `astro.config.service.ts` | `doc/Service.md` § Running from a container                              |
+| `.gitlab-ci.yml`, `mise.toml`           | `doc/decisions/ci-runner-tags-exemption.md`                              |
+| `doc/`, `README.md`, this file          | § Conventions below; `src/rules/document_{dependencies,scripts}.test.ts` |
+| `CODEOWNERS`                            | `CODEOWNERS` itself, it explains its own paths                           |
 
-GitLab Rebased builds a personal year in review from a GitLab user's activity.
-Users **fork** the project, set CI/CD variables, and run a pipeline: a Node CLI
-queries the GitLab API, Astro builds a static site, GitLab Pages serves it.
+`.gitlab-ci.yml` has to run in a fork in any namespace, and the canonical project switches
+the `pages` job off by project id: a green pipeline here is no evidence that publishing
+works, so a change reaching `pages` wants a fork pipeline that ran it.
 
-## Read these before changing code
+## Verifying
 
-| Document          | What it settles                                            |
-| ----------------- | ---------------------------------------------------------- |
-| `CONTEXT.md`      | Vocabulary, the publishability invariant, build and verify |
-| `CONTRIBUTING.md` | DCO sign-off, local setup, the pre-merge-request gate list |
-| `doc/CLI.md`      | The CLI, its flags and what its token must reach           |
-| `doc/WebApp.md`   | The Astro site and its components                          |
-| `CODEOWNERS`      | Which paths get a deliberate review, and why               |
+Run the loop as often as you like. Run the gate once, at the end.
 
-Start with `CONTEXT.md`. It defines the words this project uses in schemas, commit
-messages and review comments, and it carries the two rules most changes get wrong.
-
-## Two things that are load-bearing
-
-**The fork-and-run model.** A change that only works inside `gitlab-org` breaks
-every user. Anything touching `.gitlab-ci.yml` has to run in a fork in any
-namespace. `doc/decisions/ci-runner-tags-exemption.md` is the worked example: the
-pipeline deliberately omits the handbook's mandated runner tags, because a job
-pinned to them finds no matching runner in a fork and hangs until it times out.
-
-**What may be published.** Most of this codebase decides what is safe to put on a
-public website. A mistake there does not surface as a visible bug — it silently
-publishes private data. `CONTEXT.md` defines the invariant and the vocabulary;
-`CONTRIBUTING.md` has the concrete rules for adding or changing a processor.
-
-Note that the canonical project never runs the `pages` job (`.gitlab-ci.yml`
-switches it off by project id), so a green pipeline here is not evidence that
-publishing works. Changes that reach `pages` want a fork pipeline that ran it.
-
-## Before opening a merge request
+```sh
+pnpm vitest run <paths you touched, or their directory>
+pnpm compile:cli                      # if src/cli or src/shared changed
+pnpm astro sync && pnpm compile:vue   # if .vue or src/web changed
+pnpm verify:quick                     # the above plus lint; no coverage, no builds
+pnpm verify:cli                       # one half with its tests; also :web, :service
+```
 
 ```sh
 pnpm verify
 ```
 
-It runs the gate list in `CONTRIBUTING.md` in the one order that works — fixtures
-first, because three of the later steps read `tmp/published/`. CI runs the same
-commands, so a failure locally is a failure in CI.
+The gate prints one line per step, and on failure that step's last lines and how to rerun
+it alone. CI runs the same commands, so a failure here is a failure in CI. Never run it in
+the loop: it takes minutes and says nothing the loop did not.
+
+## When a rule under `src/rules/` fails
+
+Read the failure. It names the file, the rule and what to do — do not open the rule's
+source. A message that says too little is a defect in the rule: fix it here.
+
+## Files that are not for reading
+
+Generated, reference and lock files. `.ignore` keeps them out of every ripgrep-backed
+search; if you are reading one anyway, stop.
+
+- `doc/generated/` (the data interface map; `pnpm map:generate` rewrites it)
+- `src/cli/reference/expected/*.json` and `census.json` (reference-run captures)
+- `pnpm-lock.yaml`
+- `tmp/`, `public/` (build output)
+- `src/web/assets/`
 
 ## Issues and merge requests
 
 Issues live on
-[`gitlab-org/gitlab-rebased`](https://gitlab.com/gitlab-org/gitlab-rebased/-/issues),
-and `.gitlab/` holds the templates. `glab` infers the project from `git remote`, which
-in a fork is the fork — pass `-R gitlab-org/gitlab-rebased` when that matters.
+[`gitlab-org/gitlab-rebased`](https://gitlab.com/gitlab-org/gitlab-rebased/-/issues), and
+`.gitlab/` holds the templates. `glab` infers the project from `git remote`, which in a fork
+is the fork — pass `-R gitlab-org/gitlab-rebased` when that matters.
 
-**`main` moves only through a merge request** Always branch off `origin/main` before the first commit, named
-`<issue-number>-<slug>`, then open the merge request against `main`. Being on `main`
-is not permission to commit to it.
+**`main` moves only through a merge request.** Branch off `origin/main` before the first
+commit, named `<issue-number>-<slug>` where there is an issue and `<slug>` where there is
+not. Being on `main` is not permission to commit to it.
 
 The project is public, and so is every merge request, comment and CI job log. Two
 consequences:
 
-- **Do not open a public issue for a security vulnerability**; follow the disclosure
-  process in `CONTRIBUTING.md`. In a merge request that fixes one, describe the
-  _change_, not the vulnerability — a description that explains the flaw is a roadmap
-  to every unpatched fork.
-- **No decision records in the diff.** No ADR, `ARCHITECTURE.md` or rationale
-  document. `doc/decisions/ci-runner-tags-exemption.md` predates this and stays; do
-  not add siblings. Reasoning about alternatives goes in the issue.
+- **Never open a public issue for a security vulnerability**; use the disclosure process in
+  `CONTRIBUTING.md`. A merge request fixing one describes the _change_, not the flaw: a
+  description that explains it is a roadmap to every unpatched fork.
+- **No decision records in the diff.** No ADR, `ARCHITECTURE.md` or rationale document.
+  `doc/decisions/ci-runner-tags-exemption.md` predates this and stays; add no siblings.
+  Reasoning about alternatives goes in the issue.
 
 ## Conventions
 
-**Prose is a cost.** The reviewer reads every line you add. Change documentation
-when a statement is false, or when a user has to know a behaviour, in as few words
-as that takes. Reasoning about alternatives belongs in the issue, not the diff.
+**Prose is a cost.** The reviewer reads every line you add. Change documentation when a
+statement is false, or when a user has to know a behaviour, in as few words as that takes.
 
-**Comments. Default to none.** Write one only when it carries something the code
-cannot: why this ordering, why the obvious simplification breaks, what a caller must
-hold, what a workaround works around. One line, at the line it is about.
+**Comments. Default to none.** One line, stating a fact about GitLab, a browser, Node or
+the CI runner that the code cannot state itself. Everything else goes in the failure
+message of the rule enforcing it, the name of the test checking it, or the merge request.
+`src/rules/comment_length.test.ts` says so at failure time.
 
-Nothing above a function describing the function. The name and the signature do that.
-If they do not, fix them; a preamble is how a bad name survives. Never restate the
-line below, narrate a change, or describe code that is gone.
-
-Numbers do not live in comments. A limit belongs in a named constant, a budget in a
-rule under `src/rules/`, a decision in the issue. Move it, do not drop it.
-
-Before writing one, and before deleting one: could a competent reader reconstruct
-this from the code in front of them? If yes it should not exist. If no it stays.
-Judge it where you stand; if you cannot tell without going looking, leave it alone.
-
-**Parallel sessions take a worktree.** Two sessions in one working tree interleave:
-`git status` shows files you never touched, and your commit lands on the other
-session's branch.
+**Parallel sessions take a worktree.** Two sessions in one tree interleave: `git status`
+shows files you never touched, and your commit lands on the other session's branch.
 
 ```sh
 git worktree add ../rebased-<topic> -b <branch> origin/main

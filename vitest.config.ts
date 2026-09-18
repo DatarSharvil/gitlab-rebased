@@ -10,12 +10,8 @@ export default defineConfig({
     coverage: {
       reporter: ['text', 'cobertura'],
       reportsDirectory: 'tmp/coverage',
-      // Without this the v8 provider measures only what a test happened to load, so a module
-      // nothing imports is absent from the report rather than counted as uncovered.
+      // The v8 provider measures only what a test happened to load.
       include: ['src/**/*.ts', 'astro.config.ts'],
-      // Doubles and builders are covered by construction: every case a test adds covers itself.
-      // A double named for what it stands in for is matched by the suffix, wherever it sits.
-      // fixtures/generate.ts is a CLI that ships fixture data, so it stays in the denominator.
       exclude: [
         'src/cli/testing/**',
         'src/service/testing/**',

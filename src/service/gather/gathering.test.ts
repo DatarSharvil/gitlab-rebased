@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
-import { errorChain } from '~/cli/logger';
 import { PUBLISHED_FILES } from '~/cli/published_data';
-import { ApiRequestError } from '~/cli/request_failure';
+import { errorChain } from '~/cli/run/logger';
+import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { silentLogger } from '~/cli/testing/silent_logger';
 import { WORLD } from '~/cli/testing/world';
@@ -74,8 +74,6 @@ describe('a gather run in a browser', () => {
     expect(run.failure).toBeUndefined();
   });
 
-  // The whole of why it reports at all: a run is minutes, and a page that waited for the end would
-  // show nothing for all of them.
   it('reports each record set as it arrives, rather than the run once it is over', async () => {
     const { filling } = await ran();
 
@@ -95,8 +93,6 @@ describe('a gather run in a browser', () => {
     expect(run.endedMs).toBeGreaterThan(afterMs.at(-1) ?? 0);
   });
 
-  // The first two sets are the capability record and the reader's own details, and neither is a
-  // count of anything: a page reporting the first arrival as its first figure reports a blank one.
   it('records the first figure as the first set that is a count of something', async () => {
     const { run } = await ran();
     const counted = run.arrivals.filter((arrival) => figuresIn(arrival.records).length > 0);
@@ -117,8 +113,6 @@ describe('a gather run in a browser', () => {
     expect(await shelf.taken(WHOSE.account, WHOSE.year)).toEqual(run);
   });
 
-  // Put down before the first request, because a browser that will not keep a gather says so now
-  // rather than in five minutes, when saying it means telling somebody their run is gone.
   it('is on the shelf even having made no request the instance would answer', async () => {
     const { run, shelf } = await ran(refusing());
 
@@ -126,8 +120,6 @@ describe('a gather run in a browser', () => {
     expect(await shelf.taken(WHOSE.account, WHOSE.year)).toEqual(run);
   });
 
-  // The client wraps what it gave up on and the processor wraps that, so the message on top names
-  // the step rather than the reason. What a person needs is the reason.
   it('stops saying what it started as, not the wrappings it arrived in', async () => {
     const { run } = await ran(refusing());
 
@@ -135,14 +127,9 @@ describe('a gather run in a browser', () => {
     expect(run.endedMs).toBe(STEP_MS);
   });
 
-  // Two failures at once, and the second must not eat the first: a shelf that will not take the
-  // record of why a run stopped would otherwise leave a page reporting a storage problem to
-  // somebody whose authorisation ran out.
   it('has said why it stopped before the shelf gets the chance to refuse the record of it', async () => {
     const filling: Run[] = [];
     const refusedWrite = new Error('the browser would not keep it');
-    // The first write is what says a browser will keep a gather at all, and this one does; it is
-    // the write of how the run ended that it refuses.
     let written = 0;
     const shelf: Shelf = {
       put: () => (written++ === 0 ? Promise.resolve() : Promise.reject(refusedWrite)),
@@ -170,9 +157,6 @@ describe('what a run has still to collect', () => {
   });
 });
 
-// The one credential in the service that is spent over minutes rather than in a single request.
-// gitlab.com issues two hours, and a self-managed administrator can cut that to five minutes with
-// nothing saying so in advance — which is inside the time a gather takes.
 describe('an authorisation a gather reads with', () => {
   const answering = () =>
     vi.fn((_url: string, _init: RequestInit) =>
@@ -187,9 +171,6 @@ describe('an authorisation a gather reads with', () => {
     vi.unstubAllGlobals();
   });
 
-  // Read by the instance out of a bearer header alone: this is Doorkeeper's, and the route-by-route
-  // choice the fork path's token allows would have it refused on every route the CLI asks the other
-  // way — GraphQL being the first of them.
   it('is carried as a bearer token, however each route would take one', async () => {
     const instance = answering();
     vi.stubGlobal('fetch', instance);
@@ -204,8 +185,6 @@ describe('an authorisation a gather reads with', () => {
     ]);
   });
 
-  // A gather takes minutes, so the moment the lifetime runs out falls mid-run. Sending anything
-  // after it would ask the instance to answer 401 to a credential this already knows is spent.
   it('stops being read with from the moment it runs out, a run outliving it mid-flight', async () => {
     const instance = answering();
     vi.stubGlobal('fetch', instance);
@@ -221,8 +200,6 @@ describe('an authorisation a gather reads with', () => {
     expect(instance.mock.calls.length).toBe(2);
   });
 
-  // A refusal the client reads as worth another go is one it sends again, backing off between
-  // attempts until they run out — a run that cannot come good, spending a while finding that out.
   it('stops the run it is refusing, rather than being tried again until the attempts run out', async () => {
     const client = new GitLabApiClient(
       '',

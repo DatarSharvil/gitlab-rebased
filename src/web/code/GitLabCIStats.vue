@@ -9,7 +9,6 @@ import { itemised, type MergeRequestBuckets, population } from '../projections/p
 import { ciTotals, type PipelineRecord } from './ciStats';
 import { type ProjectPathRecord, projectFilterOptions } from './projectFilter';
 
-// A private record carries the pipeline aggregates; it carries no path.
 type CIMergeRequests = MergeRequestBuckets<PipelineRecord & ProjectPathRecord, PipelineRecord>;
 
 const props = defineProps<{
@@ -47,7 +46,6 @@ const currentStats = computed(() => {
 
 const mergeRequests = computed(() => {
   const stats = currentStats.value;
-  // A private record carries no path, so a project selection narrows to the itemised bucket regardless.
   if (selectedProject.value !== 'all') {
     return itemised(stats).filter((mr) => mr.projectFullPath === selectedProject.value);
   }

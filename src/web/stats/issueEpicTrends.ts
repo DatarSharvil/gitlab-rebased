@@ -4,7 +4,6 @@ export type ItemMetric = 'count' | 'comments';
 
 export type Assignment = 'Assigned' | 'Authored';
 
-// Both are aggregates, so a private record carries them.
 export interface TrendItem {
   createdAt: string;
   commentCount: number;
@@ -27,7 +26,6 @@ export const monthlyItemTotals = (items: TrendItem[], metric: ItemMetric): numbe
   return months;
 };
 
-// An epic names no milestone at all, so the epics tab draws nothing here.
 export const milestoneItemTotals = (
   items: (TrendItem & { milestone?: string | null })[],
   metric: ItemMetric,

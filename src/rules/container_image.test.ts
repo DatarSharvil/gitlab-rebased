@@ -3,12 +3,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from './tree';
 
-// The fork build inlines the run's own username and year into the HTML, so an image with a site in
-// it is one subject's configuration and the second colleague to pull it gets the first colleague's
-// page. The image carries the service instead, which renders per request and reads no `.env` — and
-// then the only thing keeping a run out of it is that nothing puts one there, which is what this
-// rules on, along with the versions it would otherwise drift from the pipeline and the manifest on.
-
 const IMAGE = 'Dockerfile';
 const CONTEXT = '.dockerignore';
 const PIPELINE = '.gitlab-ci.yml';
@@ -71,22 +65,19 @@ const theOne = (found: string[], what: string): string => {
 };
 
 describe('the container image', () => {
-  // A token in a layer is a token published: `docker save` hands over every one of them, and a
-  // `RUN` that consumed one leaves it in the layer that ran.
   it('names no variable a run is described by, so the same image serves whoever a request names', () => {
     const named = [...recordedByARun(), 'GITLAB_TOKEN'].filter((name) => file(IMAGE).includes(name));
 
-    expect(named).toEqual([]);
+    expect(
+      named,
+      'the fork build inlines one subject\u2019s username and year into the HTML, so an image carrying a run is one colleague\u2019s page served to the next. The image carries the service, which renders per request.', // prettier-ignore
+    ).toEqual([]);
   });
 
-  // The rule above is a list of names, and the next variable to carry a run will not be on it.
-  // This is the closed half: the image decides these two and everything else comes from a caller.
   it('decides only where it listens, where it keeps the store, and that it phones nothing home', () => {
     expect(defaulted().sort()).toEqual(['ASTRO_TELEMETRY_DISABLED', 'HOST', 'REBASED_DATABASE']);
   });
 
-  // `COPY . .` takes the build context whole, and a developer building this locally has a `.env`
-  // the CLI wrote beside the report it last gathered.
   it('takes none of what the repository keeps out of git, the CLI having written a token owner into one', () => {
     const excluded = file(CONTEXT)
       .split('\n')
@@ -95,24 +86,17 @@ describe('the container image', () => {
     expect(excluded).toEqual(expect.arrayContaining(['.env', 'node_modules/', 'tmp/', 'public/']));
   });
 
-  // Native modules resolve a musl build or a glibc one, and the smoke job already pays for that
-  // distinction once. An image on a runtime the pipeline never ran is a difference no job catches.
   it('is the runtime the pipeline runs, down to the libc, and the pnpm the manifest names', () => {
     expect(theOne(every(NODE, file(IMAGE)), 'base images')).toBe(theOne(every(NODE, file(PIPELINE)), 'node images'));
     expect(theOne(every(PNPM, file(IMAGE)), 'pnpm versions')).toBe(manifest().packageManager);
   });
 
-  // The command line is reached through the same scripts a checkout is, so the written
-  // instructions are the written instructions. Starting the service is the one that cannot be:
-  // `pnpm` re-reads its own version before it runs anything, and a container has no reason to.
   it('starts what the manifest starts, so where that build lands is named once', () => {
     expect(JSON.parse(firstMatch(RUNS, file(IMAGE), 'a default command'))).toEqual(
       manifest().scripts['service:start'].split(' '),
     );
   });
 
-  // The store's default is under `tmp/`, which is also where the service is built to. Kept there,
-  // the volume an operator mounts to hold the database across a restart covers the server as well.
   it('keeps the store where a volume over it covers nothing the build wrote', () => {
     const kept = firstMatch(KEPT, file(IMAGE), 'a volume');
     const app = firstMatch(WORKDIR, file(IMAGE), 'a working directory');
@@ -132,8 +116,6 @@ describe('the container image', () => {
     expect(client).toBeDefined();
   });
 
-  // Every rule above is an absence or a comparison, and both are green against a file that was
-  // never read or a pattern that matches nothing. These are the spellings the two files are in.
   it.each([
     ['a variable for whatever starts', NAMES_A_VALUE, 'ENV REBASED_DATABASE=/data/reports.db', ['REBASED_DATABASE']],
     ['both of a pair on one line', NAMES_A_VALUE, 'ENV PORT=8080 HOST=0.0.0.0', ['PORT', 'HOST']],

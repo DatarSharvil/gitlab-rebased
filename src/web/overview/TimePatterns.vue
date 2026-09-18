@@ -13,7 +13,6 @@ import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from 
 
 use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent]);
 
-// `trigger: "axis"` hands the formatter one entry per series at the hovered index.
 type AxisTooltipParams = { dataIndex: number; value: number }[];
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
@@ -38,7 +37,6 @@ const parts = computed(() =>
 
 const busiestPart = computed(() => PART_STYLE[figures.value.busiestPart]);
 
-// `dayPartOf` comes from the module, so the bars and the four totals beneath cannot disagree on where morning starts.
 const barColour = (hour: number): string => {
   if (hour === figures.value.peakHour.hour) {
     return PEAK_BAR;

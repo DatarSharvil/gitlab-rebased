@@ -40,7 +40,6 @@ describe('milestoneTotals', () => {
     expect(milestoneTotals([mr()], 'count', 'merged')).toStrictEqual([]);
   });
 
-  // The order itself is `byMilestoneName`'s; this pins that the axis goes through it.
   it('orders the axis the way milestones are ordered', () => {
     const records = [mr({ milestone: '10' }), mr({ milestone: '9' })];
 

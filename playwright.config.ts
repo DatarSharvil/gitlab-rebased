@@ -7,14 +7,12 @@ const servicePort = 4322;
 
 export default defineConfig({
   testDir: 'e2e',
-  // Comfortably over the 20s a page is given to settle, so a regression is reported by the
-  // assertion that names the island rather than by Playwright's own timeout.
   timeout: 60_000,
   // tmp/ is already ignored by git, biome, eslint, prettier and vitest.
   outputDir: 'tmp/playwright',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? [['list'], ['junit', { outputFile: 'tmp/playwright/junit.xml' }]] : [['list']],
+  reporter: process.env.CI ? [['list'], ['junit', { outputFile: 'tmp/playwright/junit.xml' }]] : [['dot']],
   use: {
     browserName: 'chromium',
     viewport: { width: 1280, height: 720 },
@@ -33,29 +31,19 @@ export default defineConfig({
     {
       command: `pnpm astro:preview --port ${publishedPort}`,
       url: `http://localhost:${publishedPort}`,
-      // Opts out of astro's agent detection, which forks the preview server into a background
-      // daemon and exits 0 — which Playwright reads as the server dying on boot. Any non-empty
-      // value means "the caller decided", and no --background flag means foreground.
+      // Astro's agent detection forks the preview server into a daemon and exits 0.
       env: { ASTRO_PREVIEW_BACKGROUND: '1' },
-      // Never reused, including locally: the preview server maps the output directory once at
-      // boot, so an already-running one serves the build it started with and reports a stale
-      // pass. It boots in milliseconds.
+      // The preview server maps the output directory once, at boot.
       reuseExistingServer: false,
     },
     {
-      // The service asks it who an authorisation belongs to before it renders, and that request is
-      // the server's rather than the browser's — so it reaches the network, and a spec that stubbed
-      // only the browser's would prove a page nobody was identified for.
       command: 'pnpm exec tsx e2e/instance_stub.ts',
       port: INSTANCE_PORT,
       reuseExistingServer: false,
     },
     {
-      // The service answers out of a store rather than off the disk, and nothing else fills one:
-      // the seed is fixed, so these are the same reports on every run.
       command: 'pnpm store:seed && pnpm service:start',
-      // The port rather than a URL: every route the service has takes a subject, and Playwright
-      // reads the 404 the wrong one answers with as a server that never came up.
+      // Playwright reads the 404 a subject-less URL answers with as a server that never came up.
       port: servicePort,
       env: {
         PORT: String(servicePort),

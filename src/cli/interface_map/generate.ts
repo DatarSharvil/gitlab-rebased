@@ -1,6 +1,6 @@
 import { writeFile } from 'node:fs/promises';
 import { relative } from 'node:path';
-import { logger } from '../logger';
+import { logger } from '../run/logger';
 import { interfaceMap, MAP_FILE } from './map';
 import { render } from './render';
 

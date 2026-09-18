@@ -15,11 +15,6 @@ export interface HeldBrowser extends Browser {
   readonly jar: HeldJar;
 }
 
-/**
- * A jar that keeps what a browser would and remembers how it was told to. Attributes are not
- * interpreted beyond the one that deletes a cookie — expiry and `Secure` are the browser's to act
- * on, and asserting over what it was told is the point of `written`.
- */
 export const aJar = (): HeldJar => {
   const held = new Map<string, string>();
   const written: string[] = [];
@@ -41,7 +36,7 @@ export const aJar = (): HeldJar => {
   };
 };
 
-export const aTab = (): HeldTab => {
+const aTab = (): HeldTab => {
   const held = new Map<string, string>();
 
   return {

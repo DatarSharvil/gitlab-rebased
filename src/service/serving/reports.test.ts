@@ -67,9 +67,6 @@ describe('the report a URL asks for', () => {
     expect(served?.report.user_info).toEqual(publishedCorpus.user_info);
   });
 
-  // The four cells this slice is about, at the one place that chooses between the two projections.
-  // Three of them are the open form; the fourth is somebody's own year, and the one that would be
-  // an incident is the third — signed in, on a page about somebody else.
   it.each([
     ['signed out, on their own page', undefined, SUBJECT, false],
     ['signed out, on somebody else’s', undefined, ANOTHER_SUBJECT, false],
@@ -83,16 +80,10 @@ describe('the report a URL asks for', () => {
     expect(served?.theirOwn).toBe(whole);
   });
 
-  // No published file carries the instance or the hour, and a page rendered against the build's
-  // own would follow whichever instance the service was deployed for.
   it('comes with what the run that wrote it recorded about itself', async () => {
     expect((await reportFor({ subject: SUBJECT, year: YEAR }, undefined, store))?.provenance).toEqual(GATHERED);
   });
 
-  // Every island filters its records by the year it is handed, so the year is what the page is of
-  // rather than a label on it. Asked of a store that answers with a row of another year, the one
-  // below being keyed on the year: nothing it can answer with would disagree with what was asked,
-  // and a page rendered under a year its report is not of is complete, well-formed and empty.
   it('comes with the year it was found under rather than the year the path asked for', async () => {
     const answeringWithAnother: ReportStore = { ...store, find: (asked) => store.find(asked, YEAR) };
     const served = await reportFor({ subject: SUBJECT, year: '2019' }, undefined, answeringWithAnother);
@@ -104,9 +95,6 @@ describe('the report a URL asks for', () => {
     expect(await reportFor({ subject: `not-${SUBJECT}`, year: YEAR }, undefined, store)).toBeUndefined();
   });
 
-  // A report is stored under the year it is of, so another year finds none. It used to be served
-  // under any year: every island filters its records by the year it is handed, and the page that
-  // came out was complete, well-formed and empty.
   it.each([
     ['a year no report here is of', '2019'],
     ['no year at all', ''],
@@ -115,16 +103,12 @@ describe('the report a URL asks for', () => {
     expect(await reportFor({ subject: SUBJECT, year }, undefined, store)).toBeUndefined();
   });
 
-  // Every rule above passes a store that answers for nobody, and the year rules one that answers
-  // for no year either.
   it('came from a store holding that subject, that year, with private work in it', async () => {
     expect(await reportFor({ subject: SUBJECT, year: YEAR }, undefined, store)).toBeDefined();
     expect(publishedCorpus.run_capabilities.privateWork).toBe(true);
     expect(publishedCorpus.issues.privateIssues.length).toBeGreaterThan(0);
   });
 
-  // The store keeps a blob, so what comes back out of it is parsed against the schemas the site is
-  // built from rather than trusted — an older CLI wrote some of what is in there.
   it('fails, naming which stored report it was, when the stored one does not parse', async () => {
     const wrong = storing(held({ report: { ...publishedCorpus, user_info: ['a-project-path'] } }));
 

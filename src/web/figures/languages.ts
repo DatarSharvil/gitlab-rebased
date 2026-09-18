@@ -4,11 +4,9 @@ export interface Language {
 }
 
 interface KnownLanguage extends Language {
-  // Spelled as `extensionOf` returns them: a leading dot, lower case.
   extensions: readonly string[];
 }
 
-// Colours are GitHub Linguist's.
 export const LANGUAGES: readonly KnownLanguage[] = [
   { name: 'JavaScript', color: '#f1e05a', extensions: ['.js', '.jsx', '.mjs', '.cjs'] },
   { name: 'TypeScript', color: '#3178c6', extensions: ['.ts', '.tsx'] },
@@ -27,8 +25,6 @@ export const LANGUAGES: readonly KnownLanguage[] = [
   { name: 'Scala', color: '#c22d40', extensions: ['.scala'] },
   { name: 'Go', color: '#00add8', extensions: ['.go'] },
   { name: 'Rust', color: '#dea584', extensions: ['.rs'] },
-  // `.h` is Linguist's default for C, and the table this came from read it as a "C/C++" it then
-  // had no colour for.
   { name: 'C', color: '#555555', extensions: ['.c', '.h'] },
   { name: 'C++', color: '#f34b7d', extensions: ['.cpp', '.cc', '.hpp'] },
   { name: 'C#', color: '#178600', extensions: ['.cs'] },
@@ -65,14 +61,11 @@ const BY_EXTENSION = new Map<string, Language>(
   ),
 );
 
-// An unmapped extension is drawn verbatim, so this is the second guard after the ETL strips every
-// `<`. A whitelist rather than escaping, because the same label is drawn as an SVG text node.
 const safeLabel = /^[\w +#-]+$/;
 
 const UNNAMED = '#808080';
 
 export const languageOf = (extension: string): Language =>
-  // An unnamed extension keeps its own label rather than being dropped, so a chart's total stays whole.
   BY_EXTENSION.get(extension) ?? {
     name: safeLabel.test(extension.slice(1)) ? extension.slice(1) : 'Other',
     color: UNNAMED,

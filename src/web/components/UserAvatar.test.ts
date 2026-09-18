@@ -13,7 +13,6 @@ const renderFunctionFor = (path: string) => {
 };
 
 describe('UserAvatar', () => {
-  // A parent's layout classes reach the avatar only through single-root fallthrough; a second root drops them silently.
   it('renders one element root, so a parent class reaches the avatar', () => {
     expect(renderFunctionFor('src/web/components/UserAvatar.vue')).not.toMatch(/Fragment/);
   });

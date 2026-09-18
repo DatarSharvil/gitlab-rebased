@@ -76,7 +76,6 @@ describe('mergeRequestCycleTimePoints', () => {
     expect(mergeRequestCycleTimePoints([merged({ mergedAt: null })], 'days')).toStrictEqual([]);
   });
 
-  // Zero is a span, and the page's other figures count it.
   it('plots a record merged in the instant it opened on the axis', () => {
     const points = mergeRequestCycleTimePoints([merged({ mergedAt: '2024-01-01T00:00:00Z' })], 'days');
 
@@ -97,7 +96,6 @@ describe('mergeRequestCycleTimePoints', () => {
     });
   });
 
-  // Its span is an aggregate; everything the panel would name it by is content.
   it('names a private record without reaching for content it does not carry', () => {
     const [point] = mergeRequestCycleTimePoints(
       [{ private: true, createdAt: '2024-01-01T00:00:00Z', mergedAt: '2024-01-03T00:00:00Z' }],
@@ -134,7 +132,6 @@ describe('itemCycleTimePoints', () => {
     expect(point.metadata).toMatchObject({ state: 'closed', weight: 3, hasEpic: true, projectName: 'a project' });
   });
 
-  // Absent rather than undefined: the panel shows a row for a weight it was handed.
   it('leaves the issue-only fields off an epic', () => {
     const [point] = itemCycleTimePoints(
       [
@@ -185,7 +182,6 @@ describe('movingAverages', () => {
     expect(run(2, 4, 6).map((average) => average.cycleTime)).toStrictEqual([2, 3, 4]);
   });
 
-  // Seven is the window, so the eighth point is the first to drop one off the back.
   it('drops the oldest point once the window is full', () => {
     const averages = run(70, 0, 0, 0, 0, 0, 0, 7);
 
@@ -222,7 +218,6 @@ describe('nearestPointIndex', () => {
     expect(nearestPointIndex(points, Date.UTC(2025, 0, 1))).toBe(2);
   });
 
-  // Two equidistant points are equally right; the later one would make selection depend on rounding.
   it('keeps the earlier point when two are equally close', () => {
     expect(nearestPointIndex([point(1, 0), point(3, 0)], Date.UTC(2024, 0, 2))).toBe(0);
   });
@@ -261,7 +256,6 @@ describe('selectionFor', () => {
     });
   });
 
-  // echarts hit-tests symbols and the line draws none, so a click on it arrives with no index.
   it('falls back to the click position when the line reports no index', () => {
     expect(select(1, undefined, () => 0)).toMatchObject({ type: 'average', dataPointIndex: 0 });
     expect(select(1, -1, () => 1)).toMatchObject({ type: 'average', dataPointIndex: 1 });
@@ -313,7 +307,6 @@ describe('cycleTimeChartOption', () => {
     expect(option().yAxis).toMatchObject({ name: 'Cycle Time (days)' });
   });
 
-  // echarts only hit-tests symbols, of which the line has none.
   it('makes the average line clickable and keeps the dots above it', () => {
     const [scatter, line] = option().series as { z?: number; triggerEvent?: string }[];
 
@@ -378,7 +371,6 @@ describe('useCycleTimeChart', () => {
     individualSeriesName: 'Individual Items',
   };
 
-  // The chart instance exists only in a browser; this stands in, reporting where a click landed.
   const chartAt = (time: number) => shallowRef({ convertFromPixel: () => [time, 0] });
 
   const panel = (
@@ -447,7 +439,6 @@ describe('useCycleTimeChart', () => {
     expect(shortestCycleTimeItem.value?.cycleTime).toBe(1);
   });
 
-  // Sorting in place would reorder the array every other computed reads, and the chart plots by time.
   it('leaves the plotted points in date order after reading the shortest off them', () => {
     const { chartOption, shortestCycleTimeItem } = panel(() => [point(1, 4), point(2, 1)]);
 

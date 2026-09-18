@@ -3,13 +3,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT, type SourceFile, sourcesOf } from './tree';
 
-// A fork owner runs the pipeline in their own namespace and publishes files to GitLab Pages, which
-// runs nothing. The service renders a report per request, so it needs an adapter and a route that
-// is not prerendered — and a fork that inherited either would build something its host cannot
-// serve. The two builds are kept apart by having a config each, and this is what holds them apart:
-// the fork's names no adapter, every route it has prerenders, and the pipeline builds it with no
-// `--config` at all.
-
 const FORK = 'astro.config.ts';
 const SERVICE = 'astro.config.service.ts';
 
@@ -73,20 +66,17 @@ describe('the build a fork runs', () => {
     expect(pagesJobBuild()).toBe('pnpm astro:build');
   });
 
-  // A config of its own keeps the service's adapter out of the fork. What it does not keep out is
-  // an import: a component the fork renders, reaching one module under `src/service/`, puts the
-  // store — and the database behind it — in a build published by GitLab Pages, which runs nothing.
   it('reaches nothing under the service, there being no server in a fork to answer for one', () => {
     const reaching = sourcesOf('compiled')
       .filter(({ name, source }) => !name.startsWith(`${SERVICE_SRC}/`) && REACHES_THE_SERVICE.test(source))
       .map(({ name }) => name);
 
-    expect(reaching).toEqual([]);
+    expect(
+      reaching,
+      'GitLab Pages runs nothing, so one import into src/service/ puts the store and the database behind it in a build that can only be served as files.', // prettier-ignore
+    ).toEqual([]);
   });
 
-  // Every rule above is about the fork config alone, and each reads as met on a repo with no
-  // service in it at all. This is the other half: the service is what needs the two things the
-  // fork refuses, and it asks for them in a config of its own rather than a flag on the fork's.
   it('is not the build the service runs, which needs both of the things it refuses', () => {
     expect(OUTPUT.exec(config(SERVICE))?.[1]).toBe('server');
     expect(config(SERVICE)).toMatch(NAMES_AN_ADAPTER);
@@ -94,8 +84,6 @@ describe('the build a fork runs', () => {
     expect(scripts()['service:build']).toContain(SERVICE);
   });
 
-  // The rules above read patterns over two configs and a route, and a pattern that matches nothing
-  // reads as a config that asks for nothing. These are the spellings the two are written in.
   it.each([
     ['an adapter', NAMES_AN_ADAPTER, "  adapter: node({ mode: 'standalone' }),", true],
     ['no adapter in a mention of one', NAMES_AN_ADAPTER, '// The fork build names no adapter.', false],

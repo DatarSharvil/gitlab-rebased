@@ -4,12 +4,8 @@ import ThemeClass from '~/web/components/ThemeClass.astro';
 import AuthorisingViewer from '../authorised/AuthorisingViewer.vue';
 import { applicationOffered } from '../authorising/registration';
 
-// The code in the query is exchanged in the browser, by the tab that holds the verifier it has to
-// be proved with. Nothing here reads it.
 const application = applicationOffered();
 
-// The address exists because an application names it, and a deployment that registered none has
-// nothing to come back from.
 if (application === undefined) {
   Astro.response.status = 404;
 }
@@ -21,7 +17,6 @@ if (application === undefined) {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-    <!-- An address only an instance sends anyone to, and this one carries an authorisation code. -->
     <meta name="robots" content="noindex" />
     <title>Signing you in to GitLab Rebased</title>
     <ThemeClass />

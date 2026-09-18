@@ -16,11 +16,9 @@ type Listed = {
   commentCounts: { numberOfComments: number }[];
 };
 
-// Declared rather than optional: a projection that stopped sending one should fail the page, not fold nothing.
 type CountedIssue = Counted & {
   issueTypes: Assignment[];
   weight: number | null;
-  // Folded off both arms: a private issue's is the redacted placeholder, which the filter offers too.
   milestone: string | null;
   hasBlockingIssues: boolean;
   projectId: string;
@@ -43,7 +41,6 @@ export type FilterType = 'month' | 'milestone' | 'weight';
 
 export const isIssue = <Item extends StatsItem>(item: Item): item is Item & StatsIssue => 'issueTypes' in item;
 
-// Private records fill these lists too: a month, a weight and a redacted milestone are aggregates.
 export const filterOptions = (items: StatsItem[], filterType: FilterType): string[] => {
   if (filterType === 'weight') {
     const weights = items.flatMap((item) => (isIssue(item) && item.weight != null ? [item.weight] : []));
@@ -93,7 +90,6 @@ export const topLabels = (items: StatsItem[]): [string, number][] => {
   const tally = new Map<string, number>();
 
   for (const item of items) {
-    // A label is content, so the projection keeps it off the private arm and there is none to read.
     if (item.private) {
       continue;
     }
@@ -128,7 +124,6 @@ export const byPath = (items: StatsItem[]): Map<string, ListedStatsItem[]> => {
   return new Map([...paths.entries()].sort(([, a], [, b]) => b.length - a.length));
 };
 
-// A count and no name: the private half is summarised rather than listed.
 export const privateSummary = (items: StatsItem[]) => ({
   count: items.filter((item) => item.private).length,
 });

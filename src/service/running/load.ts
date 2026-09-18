@@ -1,7 +1,7 @@
 import { Command, InvalidArgumentError } from 'commander';
 import { DOT_ENV, type RecordedRun, readFromDotEnv } from '~/cli/dot_env';
-import { errorChain, logger } from '~/cli/logger';
 import { fromDirectory, PUBLISHED_DATA_DIR, readPublishedData } from '~/cli/published_data';
+import { errorChain, logger } from '~/cli/run/logger';
 import { databasePath, openStore, TOKEN_OWNERS, type TokenOwner } from '../serving/store';
 
 /** One way out, so every failure here reads alike rather than some of them as a stack trace. */
@@ -60,15 +60,10 @@ const options = program.opts<{
   tokenOwner?: TokenOwner;
 }>();
 
-// No such file is not a failure here: every field it would have carried can be given on the
-// command line, and the check below is what says which are still missing. Any other failure is —
-// a `--env` pointing at a directory would otherwise read as four fields nobody stated.
 const recorded: RecordedRun = await readFromDotEnv(options.env).catch((error: NodeJS.ErrnoException) =>
   error.code === 'ENOENT' ? {} : fail(error),
 );
 
-// Each is stated once, so the one that says whether a year's private half was empty or unreachable
-// fails as loudly as the rest rather than defaulting to the answer that reads as fine.
 const stated = {
   year: options.year ?? recorded.year,
   instanceUrl: options.instanceUrl ?? recorded.instanceUrl,
@@ -89,8 +84,6 @@ type Stated = { [Name in keyof typeof stated]: NonNullable<(typeof stated)[Name]
 
 const { year, ...provenance } = stated as Stated;
 
-// Through the gate on the way in as well as on the way out, so a report the service cannot render
-// fails the load that would have stored it rather than the request that reaches it.
 const report = await readPublishedData(fromDirectory(options.directory)).catch(fail);
 const { id, username } = report.user_info;
 const store = openStore(options.database);

@@ -1,17 +1,17 @@
 import type { z } from 'zod';
-import type { CallScope } from './census';
-import type { GitLabApiClient } from './client';
-import type { ETLConfig } from './config';
+import type { CallScope } from '../census';
+import type { GitLabApiClient } from '../client';
+import type { ETLConfig } from '../config';
+import type { GroupInfoClient } from '../groups/group_info_client';
+import type { ProjectInfoClient } from '../projects/project_info_client';
+import { type Bucketing, type Buckets, bucket, type Redaction } from '../publishability/buckets';
+import { classify, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
+import { stripMarkupOpeners } from '../publishability/strip_markup';
+import { describeUnreachable } from '../unreachable';
 import type { Gathered } from './gathered';
-import type { GroupInfoClient } from './groups/group_info_client';
 import type { Logger } from './logger';
-import type { ProjectInfoClient } from './projects/project_info_client';
-import { type Bucketing, type Buckets, bucket, type Redaction } from './publishability/buckets';
-import { classify, type RecordFacts, type RecordKind, type Verdict } from './publishability/privacy';
-import { stripMarkupOpeners } from './publishability/strip_markup';
 import type { Sink } from './sink';
 import { describeTruncated } from './truncation';
-import { describeUnreachable } from './unreachable';
 
 export interface ETLProcessorOptions {
   client: GitLabApiClient;

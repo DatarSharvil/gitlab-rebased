@@ -1,10 +1,6 @@
 import { z } from 'zod';
 
-/**
- * `users` is bounded by the names it is given; the `pageInfo` is there if a batch ever outgrows a page.
- * `starredProjects` is walked instead, because a collaborator can star thousands.
- * One document for page and continuation: re-reading a profile field costs a field, not a request.
- */
+/** `starredProjects` is walked rather than bounded, because a collaborator can star thousands. */
 export const userDetailsQuery = `
   query Users($usernames: [String!]!, $after: String) {
     users(usernames: $usernames, first: 100) {
@@ -58,7 +54,7 @@ const starredProjectSchema = z.object({
 
 export type StarredProject = z.infer<typeof starredProjectSchema>;
 
-export const userDetailsSchema = z.object({
+const userDetailsSchema = z.object({
   users: z.object({
     pageInfo: z.object({ hasNextPage: z.boolean() }),
     nodes: z.array(

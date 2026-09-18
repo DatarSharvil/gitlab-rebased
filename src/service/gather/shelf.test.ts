@@ -20,8 +20,6 @@ describe('a gather a browser put down', () => {
     expect(await held.taken(A_RUN.account, A_RUN.year)).toEqual(A_RUN);
   });
 
-  // The account and not the username, so a run is still theirs after a rename — and never somebody
-  // else's after that name is registered again.
   it.each([
     ['another year of the same account', { account: A_RUN.account, year: 2025 }],
     ['the same year of another account', { account: 43, year: A_RUN.year }],
@@ -37,8 +35,6 @@ describe('a gather a browser put down', () => {
     expect(await shelf(inMemory()).taken(A_RUN.account, A_RUN.year)).toBeUndefined();
   });
 
-  // Written once per record set and the whole run each time, the frame being what says how far it
-  // got — so what a reload finds is everything that had arrived by the last write.
   it('is what had arrived when it was last written, records and all', async () => {
     const held = shelf(inMemory());
     const arrivals = [...A_RUN.arrivals, { name: 'issues', records: { publicIssues: [{ iid: '1' }] }, afterMs: 900 }];

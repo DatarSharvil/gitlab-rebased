@@ -1,4 +1,4 @@
-import { ApiRequestError } from '../request_failure';
+import { ApiRequestError } from '../run/request_failure';
 
 /* Measured off the two routes that describe a token: `token.ts` reads which of them answered and,
  * where neither did, the status it declined with. A double inventing either proves nothing. */

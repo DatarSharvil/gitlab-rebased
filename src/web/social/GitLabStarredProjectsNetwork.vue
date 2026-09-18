@@ -73,7 +73,6 @@ const usersWithCommonStars = computed(() => {
     .map((user) => {
       const commonProjects = user.starredProjects.filter((p) => currentUserProjects.has(p.fullPath));
 
-      // No total beside the overlap: the list is both redacted and page-limited, so its length means nothing.
       return {
         username: user.username,
         avatarUrl: user.avatarUrl,
@@ -116,7 +115,6 @@ const heatmapData = computed(() =>
 
     return uniqueProjects.value.map((project, projectIndex) => ({
       value: [projectIndex, userIndex, userStars.has(project) ? 1 : 0] as [number, number, number],
-      // The visual map owns the fill, so the current-user row is marked by a border here.
       ...(userIndex === currentUserIndex.value
         ? { itemStyle: { borderColor: isDark.value ? '#3b82f6' : '#60a5fa', borderWidth: 2 } }
         : {}),
@@ -142,7 +140,6 @@ const chartOption = computed<EChartsOption>(() => ({
       ${starred === 1 ? '⭐ Starred' : 'Not starred'}`;
     },
   },
-  // echarts throws "Heatmap must use with visualMap" without this, and it owns the cell fill.
   visualMap: {
     type: 'piecewise',
     orient: 'horizontal',

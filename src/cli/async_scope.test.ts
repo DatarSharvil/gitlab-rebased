@@ -8,8 +8,6 @@ describe('the async scope the command line runs under', () => {
     expect(asyncLocalScope().current()).toBeUndefined();
   });
 
-  // A variable set on the way in would answer with whichever scope was entered last, which is the
-  // whole reason the charge follows the call: the pipeline overlaps requests, and one day processors.
   it('answers with the scope the caller is inside, across awaits and across one running beside it', async () => {
     const scope = asyncLocalScope();
     const seen: string[] = [];

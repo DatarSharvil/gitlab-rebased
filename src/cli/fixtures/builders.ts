@@ -82,8 +82,6 @@ class Ids {
 
 const iidOf = (gid: string): string => gid.split('/').pop() ?? '1';
 
-// Each file is one query, so the bucket already asserts the user's relationship to every record in it: sampling
-// author and reviewers independently produces records that query could not have returned.
 const participants = (world: FixtureWorld, mrType: MrType): { author: string; reviewers: string[] } => {
   const other = () => faker.helpers.arrayElement(world.collaborators);
   switch (mrType) {
@@ -109,8 +107,6 @@ const commitAuthors = (world: FixtureWorld, author: string, count: number): stri
   );
 };
 
-// All three queries filter on `mergedAfter`/`mergedBefore`, so the merge date is the one field guaranteed to fall
-// inside the year. Anchoring there and working back is what puts a December-of-the-previous-year opening in the data.
 const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids, mrType: MrType): MergeRequest => {
   const mergedAt = activityTimestamp(world.year);
   const createdAt = earlierTimestamp(mergedAt, 14 * 24);
@@ -126,8 +122,6 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
     webUrl: `${world.instanceUrl}/${project.fullPath}/-/merge_requests/${iid}`,
     createdAt,
     mergedAt,
-    // A run that cannot read diff statistics never asked for them, so every merge request in the
-    // corpus arrives with the empty diff the ETL substitutes.
     diffStats: world.capabilities.diffStats
       ? times(faker.number.int({ min: 1, max: 14 }), () => ({
           additions: faker.number.int({ min: 0, max: 240 }),
@@ -436,8 +430,6 @@ const buildNetworkGraph = (
     });
   }
 
-  // The API reports a relates_to link from both ends, so a public pair is symmetric; a link to a private issue
-  // survives on the public side alone, which the graph must still draw.
   const publicGraphIssues = graphIssues.filter((issue) => !issue.isPrivate);
   const linkedIssueIdsById = new Map<string, Set<string>>(publicGraphIssues.map((issue) => [issue.id, new Set()]));
   const privateIssueIds = graphIssues.filter((issue) => issue.isPrivate).map((issue) => issue.id);
@@ -462,11 +454,6 @@ const buildNetworkGraph = (
   return { epics: graphEpics, issues: graphIssues, mergeRequests: graphMergeRequests };
 };
 
-/**
- * A subject's id follows their username rather than the counter every other id follows: two
- * fixture worlds are two people, and a store keyed on `user_info.id` holds the second in place of
- * the first when they share one.
- */
 const userGid = (username: string): string => {
   let id = 0;
   for (const character of username) id = (id * 31 + (character.codePointAt(0) ?? 0)) % 1_000_003;

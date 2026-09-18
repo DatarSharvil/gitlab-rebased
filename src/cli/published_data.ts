@@ -3,8 +3,6 @@ import path from 'node:path';
 import type { z } from 'zod';
 import { PUBLISHED_FILES, PUBLISHED_SCHEMAS, type PublishedData, type PublishedFile } from './published_files';
 
-// The list a report is made of is next door, and reached through here by everything that was
-// reaching through here already: a caller with no filesystem takes it from there instead.
 export { PUBLISHED_FILES, PUBLISHED_SCHEMAS, type PublishedData, type PublishedFile };
 
 export interface PublishedDataFailure {
@@ -24,11 +22,6 @@ interface PublishedFileValue {
 /** One file's contents as JSON, or why the set does not have them. Never the contents in the reason. */
 export type PublishedFileRead = { readonly value: unknown } | { readonly problem: string };
 
-/**
- * Where a set of published files comes from: a directory the CLI wrote, or a report held whole.
- * The gate below is one gate whichever it is, because a second reader is a second answer to what
- * may be published and the wrong one is the one nobody is looking at.
- */
 export interface PublishedSource {
   /** Where the set came from, named in a failure: a store holds many, and the file alone says which. */
   readonly at: string;
@@ -137,8 +130,6 @@ const RELOAD_IT = 'Re-run the CLI on this revision and load what it writes into 
 
 /** A report already in hand rather than on a disk: one value with a member per file, however it was stored. */
 export const fromReport = (report: unknown, at: string, remedy: string = RELOAD_IT): PublishedSource => {
-  // Anything that is not a set of members is a report holding none of them, so the failure names
-  // every file rather than being thrown from somewhere that names none.
   const held: Record<string, unknown> =
     typeof report === 'object' && report !== null && !Array.isArray(report) ? (report as Record<string, unknown>) : {};
 

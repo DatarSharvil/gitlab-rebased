@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { httpUrlSchema } from './httpUrlSchema';
 
-// A redacted schema shares no block with its public sibling, so a key added to the public shape cannot reach it.
-
+// A redacted schema shares no block with its public sibling, so a key added here cannot reach it.
 export const publicEpicSchemaFields = z
   .object({
     isDirectlyRelatedToUser: z.boolean(),

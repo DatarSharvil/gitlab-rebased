@@ -106,7 +106,6 @@ describe('linkedIssueIdsFromLinks', () => {
   });
 
   // Captured verbatim from gitlab.com on 31 Aug 2026: GET /projects/gitlab-org%2Fgitlab/issues/487062/links.
-  // The cases above invent the vocabulary; this one pins `relates_to` and `issue` to what the API returned.
   it('keeps exactly the related issues out of a real API response', () => {
     const captured = [
       { id: 174654540, iid: 766, issue_type: 'issue', link_type: 'relates_to' },
@@ -159,10 +158,7 @@ describe('linkedIssuesResponseSchema', () => {
   });
 });
 
-/**
- * The double builds the connection's answer out of the REST one, so a test through it round-trips this adapter.
- * The nodes below are what gitlab.com answered on 2026-09-14, copied rather than constructed.
- */
+/** The nodes below are what gitlab.com answered on 2026-09-14, copied rather than constructed. */
 describe('linkFromWorkItem', () => {
   const node = (linkType: string, id: number, typeName: string): LinkedWorkItemNode => ({
     linkType,

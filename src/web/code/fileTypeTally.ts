@@ -21,7 +21,6 @@ export interface FileTypeTally extends ExtensionTotals {
   additionShare: number;
 }
 
-// A path is content, so the records handed in are the public ones.
 export const fileTypeTally = (mergeRequests: readonly FileTypeSource[]): FileTypeTally[] => {
   const stats = new Map<string, ExtensionTotals>();
 

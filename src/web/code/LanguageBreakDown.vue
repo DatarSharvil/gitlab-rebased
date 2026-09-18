@@ -7,7 +7,6 @@ import { formatNumber, projectLabels } from '../components/utils';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
 import { inProject, type ProjectPathRecord, projectPaths } from './projectFilter';
 
-// Every figure below sums itemised content, so the page hands over public merge requests alone.
 const props = defineProps<{
   publicAssignedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
   publicAuthoredMergeRequests: (FileTypeSource & ProjectPathRecord)[];

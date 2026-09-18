@@ -10,7 +10,6 @@ export interface TimelineMergeRequest {
 export interface LinePoint {
   label: string;
   additions: number;
-  // Positive: the chart mirrors deletions below the axis itself.
   deletions: number;
 }
 
@@ -35,7 +34,6 @@ const linesBy = (
 };
 
 export const dailyLines = (mergeRequests: readonly TimelineMergeRequest[]): LinePoint[] =>
-  // UTC, so the chart does not depend on where it was built.
   linesBy(mergeRequests, (mergeRequest) =>
     mergeRequest.mergedAt ? new Date(mergeRequest.mergedAt).toISOString().split('T')[0] : null,
   ).sort((a, b) => a.label.localeCompare(b.label));

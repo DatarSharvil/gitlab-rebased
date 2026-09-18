@@ -7,7 +7,7 @@ import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
 import { mergeRequestsQuery } from '../merge_request/merge_request_fetch';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import { query as projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
-import { ApiRequestError } from '../request_failure';
+import { ApiRequestError } from '../run/request_failure';
 import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
 import {
   type Answer,
@@ -27,8 +27,7 @@ import {
   issueWeightProbe,
 } from './capabilities_fetch';
 
-// What salsa.debian, gnome, kde and freedesktop all return for an enterprise field: 200, no `data`,
-// the type and field in `extensions`.
+// salsa.debian, gnome, kde and freedesktop answer an enterprise field with 200 and no `data`.
 const undefinedFieldError = (typeName: string, fieldName: string): ApiRequestError =>
   new ApiRequestError(
     `Field '${fieldName}' doesn't exist on type '${typeName}' [undefinedField ${typeName}.${fieldName}]`,

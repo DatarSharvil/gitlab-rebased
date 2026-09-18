@@ -1,7 +1,6 @@
 import { gql } from 'graphql-request';
 
-/** One document per field: GitLab's validator keeps the first five `errors`, measured alike on seven instances. */
-
+/** GitLab's validator keeps the first five `errors`, measured alike on seven instances. */
 export const issueWeightProbe = gql`
   query ProbeIssueWeight($username: String!) {
     issues(authorUsername: $username, first: 0) {

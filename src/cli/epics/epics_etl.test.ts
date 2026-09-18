@@ -221,7 +221,6 @@ describe('EpicETLProcessor.transform', () => {
   });
 
   // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
-  // The fixture fills every field the builder leaves empty; a key written only under one is invisible here.
   it('produces redacted output the redacted schema accepts', async () => {
     const { privateEpics } = await transform([
       anEpic({

@@ -42,19 +42,6 @@ reported by emailing <contact@gitlab.com>.
 This Code of Conduct is adapted from the [Contributor Covenant](https://contributor-covenant.org), version 1.1.0,
 available at [https://contributor-covenant.org/version/1/1/0/](https://contributor-covenant.org/version/1/1/0/).
 
-## About this project
-
-GitLab Rebased generates a personal "year in review" from your GitLab activity.
-
-It has three parts:
-
-| Part     | Location         | What it does                                                                                    |
-| -------- | ---------------- | ----------------------------------------------------------------------------------------------- |
-| CLI      | `src/cli/`       | Node.js tool that fetches your activity from the GitLab API and writes JSON to `tmp/published/` |
-| Web app  | `src/web/`       | Astro static site with Vue islands, rendered from that JSON                                     |
-| Service  | `src/service/`   | Astro routes that serve any stored report per request, narrowed to its public half              |
-| Pipeline | `.gitlab-ci.yml` | Runs the CLI, builds the site, publishes to GitLab Pages                                        |
-
 ## Reporting a security issue
 
 **Do not open a public issue for a security vulnerability.**
@@ -67,11 +54,11 @@ rather than the issue tracker.
 
 ## Getting set up
 
-Runtime versions are pinned in `mise.toml`. Use [mise](https://mise.jdx.dev/)
-if you have it; otherwise match the versions it names manually.
+Node is pinned in `mise.toml`; use [mise](https://mise.jdx.dev/) if you have it, otherwise
+match the version it names. pnpm is pinned in `package.json`.
 
 ```sh
-npm i -g pnpm@11
+corepack enable && corepack prepare pnpm@12.4.1 --activate
 pnpm install
 ```
 
@@ -97,19 +84,8 @@ pnpm astro:dev
 pnpm verify
 ```
 
-It runs the whole gate, in the order the gate has to run in:
-
-```sh
-pnpm fixtures:generate                # compile:vue, compile:astro and astro:build read tmp/published/
-pnpm lint                             # pnpm lint:fix first to autofix what it can
-pnpm test --coverage                  # the thresholds in vitest.config.ts are what CI enforces
-pnpm compile:cli                      # typecheck the CLI
-pnpm astro sync && pnpm compile:vue   # typecheck the Vue components
-pnpm compile:astro                    # typecheck the pages, and the props they pass to islands
-pnpm astro:build                      # verify the site builds
-pnpm service:build                    # verify the service builds
-pnpm test:smoke                       # load the built pages in a browser and fail on any error
-```
+`pnpm verify` runs every gate in order; `scripts/verify.ts` lists them. `AGENTS.md`
+§ Verifying has the loop commands.
 
 `pnpm test:smoke` needs its browser once: `pnpm exec playwright install chromium`.
 
@@ -190,7 +166,7 @@ Both are worth reading before adding a field that needs a fresh walk over every 
 
 ### The data interface map
 
-[`doc/DataInterfaceMap.md`](doc/DataInterfaceMap.md) is one row per published field: which
+[`doc/generated/DataInterfaceMap.md`](doc/generated/DataInterfaceMap.md) is one row per published field: which
 bucket carries it, how it is fetched, what class of cost that is, which projection takes it
 to a page and which island renders it. Read grouped by island at the bottom, it is what each
 chart costs to fill. Both readings are worth a minute before adding a field.

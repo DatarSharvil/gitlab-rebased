@@ -56,7 +56,6 @@ describe('gradientAreaSeries', () => {
     expect(gradientAreaSeries({ ...options, showLabel: false }).label).toMatchObject({ show: false });
   });
 
-  // An absent key and a `formatter: undefined` are not the same option to echarts, so the spread is not a redundancy.
   it('leaves the formatter key off entirely when the chart passes none', () => {
     expect(gradientAreaSeries(options).label).not.toHaveProperty('formatter');
   });
@@ -124,7 +123,6 @@ describe('axisTooltip', () => {
     expect(markup).toBe('Jan<br />Issues: 3 days<br />Epics: 1 days');
   });
 
-  // A series is named after a project, milestone or branch the user does not control.
   it('escapes a series name rather than emitting it as markup', () => {
     expect(axisTooltip([{ axisValueLabel: 'Jan', seriesName: injection, value: 1 }], format)).toBe(
       `Jan<br />${escaped}: 1 days`,
@@ -157,7 +155,6 @@ describe('tooltipShell', () => {
     });
   });
 
-  // echarts draws a 1px grey border unless told otherwise, and it reads as a seam against the translucent fill.
   it('suppresses the border echarts would otherwise draw, in both themes', () => {
     expect(tooltipShell(false).borderColor).toBe('transparent');
     expect(tooltipShell(true).borderColor).toBe('transparent');
@@ -174,7 +171,6 @@ describe('toolbox', () => {
     expect(toolbox({ colour: '#000', zoomAxis: 'y' }).feature).toMatchObject({ dataZoom: { xAxisIndex: 'none' } });
   });
 
-  // Nothing else undoes a drawn zoom box, so a toolbox offering one without restore is a trap.
   it('pairs restore with every zoom it offers', () => {
     expect(toolbox({ colour: '#000', zoomAxis: 'x' }).feature).toHaveProperty('restore');
   });
@@ -201,13 +197,11 @@ describe('legend', () => {
     });
   });
 
-  // A legend given both would be positioned twice, and echarts resolves that silently.
   it('never carries both placements at once', () => {
     expect(legend({ colour: '#000', place: 'top-left' })).not.toHaveProperty('bottom');
     expect(legend({ colour: '#000' })).not.toHaveProperty('top');
   });
 
-  // A chart whose series array is built conditionally still wants a fixed reading order.
   it('pins the series order when the chart supplies one', () => {
     expect(legend({ colour: '#000', series: ['MRs Merged', 'Issues Closed'] })).toMatchObject({
       data: ['MRs Merged', 'Issues Closed'],
@@ -231,7 +225,6 @@ describe('legend', () => {
 });
 
 describe('foreground', () => {
-  // A role whose two themes agreed would be invisible in one of them, which is the whole reason the pairs exist.
   it('gives every role a colour per theme, and no role the same colour twice', () => {
     for (const role of ['chrome', 'network', 'insight'] as const) {
       expect(foreground(role, false), role).not.toBe(foreground(role, true));

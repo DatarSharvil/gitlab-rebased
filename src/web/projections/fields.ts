@@ -1,4 +1,3 @@
-// An island's props are serialised into the page, so a bucket handed over whole is published whole.
 export const fields = <Item, Key extends keyof Item>(records: readonly Item[], ...keys: Key[]): Pick<Item, Key>[] =>
   records.map((record) => {
     const projected = {} as Pick<Item, Key>;

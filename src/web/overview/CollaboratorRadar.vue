@@ -12,7 +12,6 @@ import { type AuthoredCollaboration, topCollaborators } from './collaboratorScor
 
 use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
 
-// A collaborator is content, so they are read off public merge requests; no route from here to a private one.
 const props = defineProps<{
   publicAuthoredMergeRequests: AuthoredCollaboration[];
   publicReviewedMergeRequests: { authorUsername: string }[];

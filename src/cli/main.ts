@@ -8,9 +8,9 @@ import { parseYear } from './command_line';
 import { type ETLConfig, PUBLIC_ONLY_OPTION } from './config';
 import { saveToDotEnv } from './dot_env';
 import { gather } from './gather';
-import { errorChain, logger } from './logger';
 import { PUBLISHED_DATA_DIR } from './published_data';
-import { toDirectory } from './sink';
+import { errorChain, logger } from './run/logger';
+import { toDirectory } from './run/sink';
 import { verifyToken } from './token';
 
 const program = new Command();

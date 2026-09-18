@@ -1,29 +1,13 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import type { TokenAuth } from '~/cli/client';
-import { ApiRequestError } from '~/cli/request_failure';
+import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { CALIBRATED_WORLD } from '~/cli/testing/world';
 import { AN_ACCOUNT, INSTANCE_PORT, instanceUrl, REVOKED_PATH } from './instance';
 
-/**
- * An instance for the smoke run to be an account on. The service asks one who an authorisation
- * belongs to before it renders, and that request is the server's rather than the browser's — so it
- * reaches the network and nothing a spec can intercept. This is what it reaches.
- *
- * A separate origin, as a real one is, which puts the browser's half of the dance cross-origin. The
- * sign-in spec still stubs those endpoints; what it cannot stub is the preflight Chromium sends
- * before the one request there that needs one. Answering that is this server's other job.
- *
- * The third is the API a browser gather reads. Those requests a spec could intercept, and one that
- * did would prove a page filling from Playwright rather than from an instance — so they are
- * answered here, out of the same world the CLI's own suites are gathered from.
- */
 const PORT = Number(process.env.PORT ?? INSTANCE_PORT);
 
-/**
- * `max-age` because a gather is hundreds of requests to this origin, every one of which needs a
- * preflight for the header it carries: unanswered, Chromium asks again five seconds later.
- */
+/** Unanswered, Chromium asks the preflight again five seconds later, and a gather is hundreds of requests. */
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'authorization, content-type, private-token',
@@ -33,11 +17,6 @@ const CORS = {
 
 const GRAPHQL = '/api/graphql';
 
-/**
- * The world the reference run is gathered from, and an OAuth token because that is what a browser
- * holds. The measured one rather than the landmarks: this is the only place a gather is watched
- * filling a page, and a world small enough to finish instantly fills it all at once.
- */
 const world = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, oauthToken: true }, CALIBRATED_WORLD);
 
 /** Every token handed back, so a spec can ask whether one reached here rather than only left. */
@@ -72,13 +51,6 @@ const refusal = (error: unknown): Answer => {
 /** The double answers off a world in memory and reads no signal, so this is one that never fires. */
 const noDeadline = (): AbortSignal => new AbortController().signal;
 
-/**
- * A real instance answers in tens of milliseconds and this one, on the same machine and out of a
- * map, in none — which finishes a run of hundreds of requests before a page can be watched filling.
- * Paced so a spec sees the phases a person does, and on the gather's routes alone, which is why no
- * other spec waits for it. The run then costs the pace rather than the machine, so what a case can
- * say about when a figure arrived relative to the end of the run holds on a slower one too.
- */
 const PACE_MS = 20;
 
 const gathered = async (request: IncomingMessage, url: string, pathname: string): Promise<Answer> => {
@@ -127,8 +99,7 @@ const server = createServer((request, response) => {
     return;
   }
 
-  // Either header, as GitLab's own API reads either: a browser gather holds a bearer token, and a
-  // run on the server carries a personal access token the way the command line carries one.
+  // GitLab's own API reads either header.
   const presented = request.headers.authorization?.replace(/^Bearer /, '') ?? request.headers['private-token'];
   const held = AN_ACCOUNT.exec(typeof presented === 'string' ? presented : '');
 

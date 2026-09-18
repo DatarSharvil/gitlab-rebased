@@ -2,16 +2,16 @@ import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
 import { sourcesOf } from '~/rules/tree';
 import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
-import { errorChain } from './logger';
-import { MERGE_REQUEST_VARIANTS, type MergeRequestVariant } from './merge_request/merge_request_variants';
-import { ApiRequestError, requestFailure, requestLabel } from './request_failure';
-import { collectStrings } from './testing/collect_strings';
+import { MERGE_REQUEST_VARIANTS, type MergeRequestVariant } from '../merge_request/merge_request_variants';
+import { collectStrings } from '../testing/collect_strings';
 import {
   ceValidationResponse,
   clientErrorFrom,
   partialResolutionResponse,
   proxyFailureResponse,
-} from './testing/graphql_responses';
+} from '../testing/graphql_responses';
+import { errorChain } from './logger';
+import { ApiRequestError, requestFailure, requestLabel } from './request_failure';
 
 const asApiRequestError = (error: unknown): ApiRequestError => {
   expect(error).toBeInstanceOf(ApiRequestError);
@@ -53,10 +53,6 @@ describe('naming a GraphQL request', () => {
 
     const editions = [EVERY_CAPABILITY, NO_CAPABILITY];
 
-    // A capability-gated document is a function of what the instance answers, so both editions
-    // have to be built and checked. Reading only the string exports would skip them in silence.
-    // The merge request builder takes a variant before the capabilities, and the three variants
-    // send three different operations.
     const documentsFrom = (value: unknown): string[] => {
       if (isDocument(value)) {
         return [value];
@@ -139,8 +135,6 @@ describe('naming a REST request', () => {
     expect(requestLabel({ rest: url })).toBe('REST');
   });
 
-  // Newline-free: otherwise two backticked words either side of a path mention match the comment between.
-  // Two roots, because Doorkeeper's token route is not under the versioned API.
   const REST_URL = /`([^`\n]*(?:\/api\/v4\/|\/oauth\/)[^`\n]*)`/g;
 
   // A floor rather than an equality, so adding a URL does not fail this and hiding one does.

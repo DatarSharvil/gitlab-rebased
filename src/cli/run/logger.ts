@@ -1,11 +1,6 @@
 import chalk from 'chalk';
 import { pastel } from 'gradient-string';
 
-/**
- * What a run narrates itself to. An interface rather than the writer below it, so `prefixed` is a
- * member no implementer inherits, and none can answer it with a logger louder than the run's own.
- * `pastel` is not here: the banner is a terminal's, and only the command line prints one.
- */
 export interface Logger {
   info(message: string): void;
   success(message: string): void;
@@ -13,7 +8,6 @@ export interface Logger {
   error(message: string): void;
   /** Progress chatter, withheld entirely wherever the log is itself published. */
   safe(message: string): void;
-  /** The logger one step of a run narrates itself under. */
   prefixed(prefix: string): Logger;
 }
 

@@ -6,7 +6,6 @@ describe('projectPaths', () => {
     expect(projectPaths([{ projectFullPath: 'z/one' }], [{ projectFullPath: 'a/two' }, { projectFullPath: 'z/one' }])).toEqual(['a/two', 'z/one']); // prettier-ignore
   });
 
-  // Every dropdown on the page is built from this, and a blank option selects a project nobody has.
   it('leaves out a record that names no project', () => {
     expect(projectPaths([{ projectFullPath: '' }, { projectFullPath: 'a/two' }])).toEqual(['a/two']);
   });

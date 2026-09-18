@@ -12,7 +12,6 @@ type Counted = {
 
 export type PublicStatsMergeRequest = Counted & {
   private: false;
-  // Public arm alone: a private record's milestone is one redacted placeholder, worth filtering on nowhere.
   milestone?: string | null;
   projectName: string;
   title: string;
@@ -24,7 +23,6 @@ export type StatsMergeRequest = PublicStatsMergeRequest | PrivateStatsMergeReque
 
 export type FilterType = 'month' | 'milestone';
 
-// A private record's merge date is an aggregate, so it puts a month in the list.
 export const filterOptions = (mergeRequests: StatsMergeRequest[], filterType: FilterType): string[] => {
   if (filterType === 'milestone') {
     return [...new Set(mergeRequests.flatMap((mr) => (!mr.private && mr.milestone ? [mr.milestone] : [])))];
@@ -85,7 +83,6 @@ export const byProject = (mergeRequests: StatsMergeRequest[]): Map<string, Publi
   return new Map([...projects.entries()].sort(([, a], [, b]) => b.length - a.length));
 };
 
-// Aggregates and no name: the private half is summarised rather than listed.
 export const privateSummary = (mergeRequests: StatsMergeRequest[]) => {
   const redacted = mergeRequests.filter((mr) => mr.private);
 

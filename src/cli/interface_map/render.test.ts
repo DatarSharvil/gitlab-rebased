@@ -85,8 +85,6 @@ describe('the rendered map', () => {
     expect(render(map())).toContain('| `ContributionHeatmap` | overview | browser | `activitySources` | `issues` | 2 | 102 |'); // prettier-ignore
   });
 
-  // What the chrome draws is published as surely as what an island serialises, and it is drawn
-  // from fields off the report: a row that said nothing of the difference would read as an island.
   it('says of each consumer where Astro renders it', () => {
     const chrome = map({ islands: [{ ...map().islands[0], island: 'NavBar', hydrated: false }] });
 

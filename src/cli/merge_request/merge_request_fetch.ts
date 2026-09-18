@@ -1,7 +1,7 @@
 import { gql } from 'graphql-request';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { CONNECTION_PAGE, type Connection } from '../client';
-import type { Bounded } from '../truncation';
+import type { Bounded } from '../run/truncation';
 import type { MergeRequestVariant } from './merge_request_variants';
 
 /** `diffStats` is `[DiffStats!]`: a token that cannot read the element fails the page, not just the field. */
@@ -98,11 +98,7 @@ const PIPELINE_TOTALS = gql`
   }
 `;
 
-/**
- * `@include` narrows a redacted record: what it cannot publish is left off, not fetched and discarded.
- * The cursors cannot be variables: one `$after` per connection per document, and this carries 25 of each.
- * The outer connection is bounded by the iids it is handed; its `pageInfo` is what reports a batch cut wrong.
- */
+/** GraphQL allows one `$after` per connection per document, and this carries 25 of each. */
 export const mergeRequestActivityQuery = gql`
   ${COMMENTED_BY}
   ${COMMITTED_BY}
@@ -155,8 +151,7 @@ export const mergeRequestActivityQuery = gql`
   }
 `;
 
-/* One document per connection: one carrying all three would ask for the two a record had finished. */
-
+/* One carrying all three would ask for the two a record had finished. */
 const mergeRequestCommentsQuery = gql`
   ${COMMENTED_BY}
 

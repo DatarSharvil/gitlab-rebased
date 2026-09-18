@@ -1,7 +1,7 @@
 import { gql } from 'graphql-request';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { ISSUE_BATCH } from '../../batching';
-import type { Bounded } from '../../truncation';
+import { ISSUE_BATCH } from '../../run/batching';
+import type { Bounded } from '../../run/truncation';
 
 export type ProjectIssueEpicQuery = {
   projectFullPath: string;

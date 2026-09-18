@@ -13,9 +13,9 @@ import {
 } from '~/shared/networkGraphSchema';
 import { asyncLocalScope } from '../async_scope';
 import { GitLabApiClient, type GitLabTransport } from '../client';
-import { GitLabETL } from '../etl';
-import { ConsoleLogger } from '../logger';
-import { toDirectory } from '../sink';
+import { GitLabETL } from '../run/etl';
+import { ConsoleLogger } from '../run/logger';
+import { toDirectory } from '../run/sink';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { PAGE_SIZE } from '../testing/connections';
@@ -136,7 +136,6 @@ describe('public network graph nodes', () => {
     }
   });
 
-  // The verdict is computed and the raw fact is not, so a node whose two disagree is a classifier bug.
   it('refuse a node whose raw fact contradicts the verdict beside it', () => {
     const url = 'https://gitlab.example.com/x';
     expect(networkGraphEpicSchema.safeParse({ ...aPublicEpicNode(url), confidential: true }).success).toBe(false);
@@ -385,10 +384,7 @@ describe('the issue-to-issue edges', () => {
   });
 });
 
-/**
- * `Issue.relatedMergeRequests` resolves once per document: a hundred issues is one answer and 99 errors.
- * Checked against `gitlab.com/api/graphql` on 2026-09-15 — a resolver's limit, nowhere in the schema.
- */
+/** `Issue.relatedMergeRequests` resolves once per document (gitlab.com, 2026-09-15). */
 describe('the double, standing where the instance does', () => {
   const relatedMergeRequestsFor = (iids: string[]) =>
     gitlabDouble({}, WORLD).gql(

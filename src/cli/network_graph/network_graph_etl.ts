@@ -1,14 +1,14 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { networkGraphEpicSchema, networkGraphIssueSchema, networkGraphMRSchema } from '~/shared/networkGraphSchema';
-import { batchedByProject, ISSUE_BATCH, inBatches } from '../batching';
-import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { GroupInfo } from '../groups/group_info';
 import type { publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { handleProjectGid } from '../projects/project_info';
 import { loggableRef } from '../publishability/loggable_ref';
-import { singleFlight } from '../single_flight';
+import { batchedByProject, ISSUE_BATCH, inBatches } from '../run/batching';
+import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
+import { singleFlight } from '../run/single_flight';
 import {
   bucketGraph,
   type EpicRecord,
@@ -152,7 +152,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       if (!mrMapItem) {
         this.#mergeRequestMap.set(mr.mr.mrId, {
           isDirectlyRelatedToUser: true,
-          // GID format
           id: mr.mr.mrId,
           title: mr.mr.title,
           issueIds: mr.issues.map(issueNodeGid),
@@ -174,11 +173,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     }
   }
 
-  /**
-   * REST because no GraphQL field batches this: `linkedWorkItems` refuses a second merge request per document,
-   * `workItemRelations` needs a work-in-progress flag, and both carry a narrower edge. Checked 2026-09-14.
-   * Not the granular-token reason `queries/linked_issues.ts` gives: `MergeRequestWorkItemRelation` authorizes one.
-   */
+  /** `linkedWorkItems` refuses a second merge request per document (2026-09-14). */
   async #getRelatedIssuesForMRs(): Promise<RelatedIssuesInfo> {
     const [reviewedMRData, authoredMRData, assignedMRData] = [REVIEWED_MRS, AUTHORED_MRS, ASSIGNED_MRS].map(
       (variant) => this.gathered.take(variant.file).publicMergeRequests,
@@ -208,7 +203,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const projectGidsToFullPaths = new Map<string, string>();
     await Promise.all(
       Array.from(uniqueMRMap.values()).map(async ({ mr, mrType }) => {
-        // Project ID arrives as "gid://gitlab/Project/123".
         const [projectGid, projectNumber] = handleProjectGid(mr.projectId);
 
         // Bounded, not walked: the recording's largest is five, and a walk here would re-read page one forever.
@@ -505,10 +499,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     }
   }
 
-  /**
-   * `Issue.relatedMergeRequests` resolves once per document, so a page of iids is refused here (#161).
-   * An issue that comes back with nothing is absent rather than empty, so the graph keeps what it already holds.
-   */
+  /** `Issue.relatedMergeRequests` resolves once per document, so a page of iids is refused here (#161). */
   async #mergeRequestsByIssue(issues: Iterable<IssueToAsk>): Promise<Map<string, AnsweredIssue>> {
     const answers = await Promise.all(
       [...issues].map(async (issueInfo) => {

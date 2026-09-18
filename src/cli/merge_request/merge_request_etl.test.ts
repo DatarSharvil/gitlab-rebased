@@ -5,11 +5,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { GitLabApiClient } from '../client';
-import type { ETLProcessorOptions } from '../etl_processor';
-import { errorChain } from '../logger';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import { ApiRequestError, requestFailure } from '../request_failure';
-import { toDirectory } from '../sink';
+import type { ETLProcessorOptions } from '../run/etl_processor';
+import { errorChain } from '../run/logger';
+import { ApiRequestError, requestFailure } from '../run/request_failure';
+import { toDirectory } from '../run/sink';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, PAGE_SIZE, pagesOf, withinBound } from '../testing/connections';
@@ -344,7 +344,6 @@ describe('MergeRequestETLProcessor.transform', () => {
   });
 
   // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
-  // The fixture fills every field the builder leaves empty; a key written only under one is invisible here.
   it('produces redacted output the redacted schema accepts', async () => {
     const dependencies = permissiveDependencies();
     vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
@@ -677,10 +676,7 @@ describe('each merge request variant', () => {
   });
 });
 
-/**
- * A field that raised beside fields that resolved is a `200` carrying both `data` and `errors`.
- * The run fails: reading the `data` beside them would publish a connection silently at zero.
- */
+/** A field that raised beside fields that resolved is a `200` carrying both `data` and `errors`. */
 describe('when part of the merged query fails', () => {
   const partlyRaised = (part: 'notes' | 'commits' | 'pipelines') => {
     const resolved = { iid: '2', notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection, [part]: null }; // prettier-ignore

@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
-import { ETLProcessor } from '../etl_processor';
 import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
 import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { PROJECT } from '../publishability/privacy';
+import { ETLProcessor } from '../run/etl_processor';
 import { type StarredProject, type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
 
 const starredProjectSchema = z
@@ -163,8 +163,6 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
               groupRef: group?.fullPath,
             });
 
-            // The verdict already fails closed; this narrows it to the raw facts.
-            // A star it cannot publish is dropped: a profile naming it would publish somebody else's reading list.
             if (isPrivate || project.visibility !== 'public' || (group && group.visibility !== 'public')) {
               return null;
             }

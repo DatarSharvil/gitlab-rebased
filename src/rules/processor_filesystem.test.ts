@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sourcesOf } from './tree';
 
-// A processor hands its output to the sink the caller chose and takes a sibling's off `Gathered`,
-// so a processor naming the filesystem has hard-coded one destination and works only for the
-// callers that chose it. Counted rather than judged, as the rules beside this one count.
-
 const FILESYSTEM = /['"](?:node:)?fs(?:\/promises)?['"]/;
 const A_PROCESSOR = /\b(?:class|extends)\s+\w*ETLProcessor\b/;
 
@@ -19,11 +15,10 @@ describe('a processor', () => {
     ).toEqual([]);
   });
 
-  // The rule above passes on an empty list, so a detector matching no processor is green forever.
   it('read the base class and every processor beneath it to say so', () => {
     const read = processors().map(({ name }) => name);
 
-    expect(read).toContain('src/cli/etl_processor.ts');
+    expect(read).toContain('src/cli/run/etl_processor.ts');
     expect(read).toContain('src/cli/network_graph/network_graph_etl.ts');
     expect(read).toContain('src/cli/user_info/user_details_etl.ts');
     expect(read.length).toBeGreaterThan(8);

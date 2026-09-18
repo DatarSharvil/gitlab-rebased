@@ -3,11 +3,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT, sourcesOf } from './tree';
 
-// `pnpm-workspace.yaml` turns `autoInstallPeers` off, so a peer reaches node_modules only because
-// this manifest names it. Dropping one leaves the install green — a warning pnpm does not fail on,
-// or nothing at all for an optional peer — and fails the build later, on an import inside the
-// package that needed it. This counts the dependencies no file here reaches, so an addition fails
-// here and gets ruled on in review.
 const DECLARED_FOR: Record<string, string> = {
   'd3-force': 'v-network-graph',
   graphql: 'graphql-request',
@@ -26,9 +21,6 @@ const SPECIFIER = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
 // How a stylesheet reaches a font file inside a package.
 const CSS_URL = /\burl\(\s*['"]?([^'")]+)/g;
 
-// `echarts/core` and `@gitlab/fonts/gitlab-sans/GitLabSans.woff2` are two of the names the manifest
-// carries. A relative path is none, and neither is anything with a scheme: `node:fs`, a Vite
-// virtual module, a font inlined as `data:`.
 const packageOf = (specifier: string): string | null => {
   if (/^[./~]/.test(specifier) || specifier.includes(':')) return null;
 
@@ -42,8 +34,6 @@ const packagesIn = (source: string): string[] =>
     .flatMap((pattern) => [...source.matchAll(pattern)].map(([, specifier]) => packageOf(specifier)))
     .filter((name): name is string => name !== null);
 
-// Everything here that can name a package: the CLI, the pages and components, the stylesheets, and
-// the root configs, which reach a dependency no file under src/ mentions.
 const unreached = (): string[] => {
   const reached = new Set(sourcesOf('compiled').flatMap(({ source }) => packagesIn(source)));
 
@@ -54,11 +44,12 @@ const unreached = (): string[] => {
 
 describe('the dependency list', () => {
   it('names nothing this repo does not reach, beyond the peers it carries for a package that does', () => {
-    expect(unreached()).toEqual(Object.keys(DECLARED_FOR).sort());
+    expect(
+      unreached(),
+      'pnpm-workspace.yaml turns autoInstallPeers off, so a peer reaches node_modules only because this manifest names it: dropping one leaves the install green and fails the build later, inside the package that needed it.', // prettier-ignore
+    ).toEqual(Object.keys(DECLARED_FOR).sort());
   });
 
-  // A package stops asking for a peer, and the manifest is then carrying it for nothing. Read what
-  // the installed package asks for rather than the manifest that was true when the line was written.
   it.each(Object.entries(DECLARED_FOR))('carries %s for %s, which peers on it', (peer, consumer) => {
     const dependencies = readManifest(ROOT, 'package.json').dependencies ?? {};
 

@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ETLConfig } from './config';
-import type { Logger } from './logger';
+import type { Logger } from './run/logger';
 
 /** What the run says about itself. The `PUBLIC_` four are the ones Astro inlines into the pages. */
 type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'username' | 'year' | 'publicOnly'>;
@@ -17,8 +17,6 @@ export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {
     PUBLIC_GITLAB_USERNAME: config.username,
     PUBLIC_GITLAB_YEAR: config.year,
     PUBLIC_LAST_RUN_DATE: new Date().toISOString(),
-    // Unprefixed, because a page renders nothing from it: it says whether the private half of the
-    // year is absent because there was none or because this token could not see it.
     GITLAB_TOKEN_OWNER: config.publicOnly ? 'other' : 'subject',
   };
   for (const [key, value] of Object.entries(envObject)) {
@@ -42,11 +40,6 @@ export type RecordedRun = { [Name in keyof typeof RECORDED]?: string };
 
 const ASSIGNMENT = /^\s*([A-Z][A-Z\d_]*)\s*=\s*(.*)$/gm;
 
-/**
- * What a run recorded beside its report, read back. A key the file does not carry comes back
- * `undefined` rather than as a failure: whoever needs one has a better thing to say about its
- * absence than this does.
- */
 export const readFromDotEnv = async (file: string = DOT_ENV): Promise<RecordedRun> => {
   const text = await readFile(file, 'utf8');
   const assigned = new Map([...text.matchAll(ASSIGNMENT)].map(([, key, value]) => [key, value.trim()]));

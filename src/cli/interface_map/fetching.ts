@@ -72,9 +72,7 @@ const MERGE_REQUESTS: Fetching = {
   },
 };
 
-// Declared, not derived: no query says which field it fills, and `src/rules/interface_map.test.ts` holds
-// this to the schemas, so it can be stale about how a field is fetched but never about which fields exist.
-// Keyed by file then collection: network_graph publishes three collections, and a field name differs in each.
+// Keyed by file then collection: network_graph publishes three, and a field name differs in each.
 const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
   run_capabilities: {
     run_capabilities: {

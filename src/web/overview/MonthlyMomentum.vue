@@ -155,7 +155,6 @@ onMounted(() => {
     );
   }
 
-  // Simulate chart loading
   setTimeout(() => {
     isLoading.value = false;
   }, 100);

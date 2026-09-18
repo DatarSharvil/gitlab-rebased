@@ -13,8 +13,6 @@ describe('what the rest of an address asked for', () => {
     expect(askedFor(rest, PAGES)).toEqual(expected);
   });
 
-  // A rest parameter collects whatever follows the subject, and the year is what picks the report:
-  // asked for under one nothing is stored of, a page is complete, well-formed and empty.
   it.each([
     ['a link carrying only the person', undefined],
     ['something that is not a year', 'last'],

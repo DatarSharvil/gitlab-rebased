@@ -1,8 +1,8 @@
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
-import type { Logger } from '../logger';
 import { loggableRef } from '../publishability/loggable_ref';
-import { singleFlight } from '../single_flight';
+import type { Logger } from '../run/logger';
+import { singleFlight } from '../run/single_flight';
 import { type GroupDetails, GroupInfo, groupDetailsSchema, handleGroupGid, toGroupInfoArgs } from './group_info';
 
 /** The type, never the value: this reaches a public job log. */
@@ -90,11 +90,7 @@ export class GroupInfoClient {
     return newInfo;
   }
 
-  /**
-   * REST for `ip_restriction_ranges` alone: GraphQL spells it nowhere, on `Group` or any type (2026-09-14).
-   * The rest comes off the same answer because the route has no field selection; splitting would buy a request.
-   * A granular token reaches this route as it reaches `Group`: both declare `read_group` and nothing narrower.
-   */
+  /** REST for `ip_restriction_ranges` alone: GraphQL spells it nowhere, on `Group` or any type (2026-09-14). */
   async fetchGroupDetails(input: string, type: 'fullPath' | 'gid'): Promise<GroupDetails | undefined> {
     const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleGroupGid(input)[1];
     // Only a refusal answers `undefined`; a `catch` here would redact a record on a transient 500.

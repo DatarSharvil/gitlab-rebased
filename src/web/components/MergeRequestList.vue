@@ -74,7 +74,6 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { population } from '../projections/population';
 import { pluralize } from './utils';
 
-// A read shape, not the published schema: a caller that narrowed its records still satisfies it.
 interface ListedMergeRequest {
   webUrl: string;
   title: string;
@@ -98,7 +97,6 @@ const props = defineProps<{
   title: string;
   instanceUrl: string;
   mergeRequests: ListedMergeRequest[];
-  // A private merge request is counted and never rendered, so no field of one is a reading here.
   privateMergeRequests?: unknown[];
   capabilities: RunCapabilities;
 }>();
@@ -110,7 +108,6 @@ const records = computed(() => ({
 
 const privateCount = computed(() => records.value.privateMergeRequests.length);
 
-// The count names the bucket, not the rows: a record too private to list is still in it.
 const summaryLabel = computed(() => pluralize(population(records.value).length, 'MR'));
 
 const privateLabel = computed(() => pluralize(privateCount.value, 'private merge request'));

@@ -1,12 +1,10 @@
 import { percentageOf } from '../figures/percentage';
 
-// A private record carries all of these: they are aggregates.
 export interface PipelineRecord {
   pipelineCount: number;
   pipelineDuration: number;
   jobCount: number;
   failedJobCount: number;
-  // `PipelineStatusEnum` as GitLab spells it, so `SUCCESS` rather than `success`.
   pipelineStatusCounts: { status: string; count: number }[];
 }
 
@@ -31,7 +29,6 @@ export const ciTotals = (mergeRequests: PipelineRecord[]) => {
     totalPipelineDurationSeconds,
     totalJobs,
     totalFailedJobs,
-    // Over every pipeline, not the statuses named: a skipped or running one did not pass either.
     successRate: percentageOf(pipelineStatusCounts.SUCCESS ?? 0, totalPipelines),
     pipelineStatusCounts,
     averagePipelineDuration: totalPipelines ? totalPipelineDurationSeconds / totalPipelines : 0,

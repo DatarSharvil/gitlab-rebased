@@ -56,8 +56,6 @@ describe('a report sent to the service', () => {
     expect(store.find(THE_NAME, YEAR)?.report).toEqual(publishedCorpus);
   });
 
-  // The three things no published file says. Two the service knows itself; the third is in the
-  // report, because one flag on the run decided both the capability and whose token it held.
   it('is stored with what the service can vouch for about the run, rather than what it was told', async () => {
     const store = aStore();
 
@@ -117,8 +115,6 @@ describe('a report the service refuses', () => {
     expect(store.list()).toEqual([]);
   });
 
-  // The envelope is strict, so a sender relying on a field this deployment has never heard of is
-  // told rather than having it dropped in silence. The field is named; whatever was in it is not.
   it('is one carrying a field this service has never heard of, named without its value', async () => {
     const secret = 'a-private-project-path';
 
@@ -129,8 +125,6 @@ describe('a report the service refuses', () => {
     expect(said(answer)).not.toContain(secret);
   });
 
-  // Account numbers are an instance's own, so the id in a report gathered elsewhere is not the
-  // account this service was answered about — whatever the two numbers happen to be.
   it('is one gathered from another instance than the service answers for', async () => {
     const answer = await accepted(sent({ instanceUrl: 'https://gitlab.elsewhere.example' }), sending(), aStore());
 
@@ -138,9 +132,7 @@ describe('a report the service refuses', () => {
     expect(said(answer)).toContain('instance');
   });
 
-  // The same gate a page's data goes through, on the way in as well as on the way out: a report the
-  // service could not render fails the request that would have stored it.
-  it('is one that does not match the schemas the site is built from, named by field path', async () => {
+  it('is one the schemas catch against itself, which is a buggy sender and not a hostile one, named by field path', async () => {
     const wrong = { ...publishedCorpus, issues: { ...publishedCorpus.issues, publicIssues: [{}] } };
 
     const answer = await accepted(sent({ report: wrong }), sending(), aStore());
@@ -149,8 +141,6 @@ describe('a report the service refuses', () => {
     expect(said(answer)).toContain('issues.json: publicIssues');
   });
 
-  // The envelope reads the report unopened, so something in that field that is not a report at all
-  // is the gate's answer rather than the envelope's — and the gate names every file it wanted.
   it('is one whose report is not one, named by every file it is short of', async () => {
     const answer = await accepted(sent({ report: null }), sending(), aStore());
 
@@ -169,8 +159,6 @@ describe('a report the service refuses', () => {
     expect(epics).toBeDefined();
   });
 
-  // The refusal lands wherever the sender's output goes, which for the command line is a job log on
-  // a project designed to be forked into a public one.
   it('is one whose refusal quotes no value out of the report it rejected', async () => {
     const secret = 'a-private-project-path';
 
@@ -191,8 +179,6 @@ describe('a report the service refuses', () => {
     expect(store.list()).toEqual([]);
   });
 
-  // A row is found by the username and the page redirects to whichever one the report claims, so a
-  // report claiming a name its subject does not hold is that name squatted at another's figures.
   it('is one claiming an account name the sender does not hold', async () => {
     const store = aStore();
 
@@ -202,8 +188,6 @@ describe('a report the service refuses', () => {
     expect(store.list()).toEqual([]);
   });
 
-  // GitLab resolves a username in any case, and a viewer signs in under the spelling their account
-  // has: a difference of case is the same name, not a squatted one.
   it('is not one claiming that name in another case', async () => {
     const answer = await accepted(sent(), sending({ username: THE_NAME.toUpperCase() }), aStore());
 

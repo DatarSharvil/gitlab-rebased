@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { sameUsername } from '~/shared/usernames';
 import { type GitLabApiClient, responseStatus } from './client';
 import { type ETLConfig, PUBLIC_ONLY_OPTION } from './config';
-import type { Logger } from './logger';
+import type { Logger } from './run/logger';
 
 type TokenApiClient = Pick<GitLabApiClient, 'fetchRest'>;
 

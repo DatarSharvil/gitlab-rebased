@@ -116,10 +116,6 @@ export const isGroupGid = (id: string): boolean => {
   return id.startsWith('gid://gitlab/Group/');
 };
 
-/**
- * Only what the classification reads, of the fifty-odd `GET /groups/:id` returns.
- * A field named here that it does not read is another way an API change redacts a whole group's records.
- */
 export const groupDetailsSchema = z.object({
   id: z.number(),
   full_path: z.string(),
@@ -127,7 +123,6 @@ export const groupDetailsSchema = z.object({
   parent_id: z.number().nullable(),
   share_with_group_lock: z.boolean().nullable(),
   // Absent without the Premium feature, null unless ranges are set, a comma-joined string when they are.
-  // Absence is not a restriction: an instance without the feature has nothing to restrict access with.
   ip_restriction_ranges: z.string().nullish(),
 });
 

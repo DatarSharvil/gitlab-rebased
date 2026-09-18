@@ -8,7 +8,7 @@ import { type CostClass, fetchingOf, sourceOf } from './fetching';
 import { fieldKey, fileOf, publishedRecords } from './published_fields';
 
 // Under `doc/` rather than beside the code: a contributor reads it before writing anything.
-export const MAP_FILE = join(ROOT, 'doc', 'DataInterfaceMap.md');
+export const MAP_FILE = join(ROOT, 'doc', 'generated', 'DataInterfaceMap.md');
 
 const PAGES = 'src/web/pages';
 
@@ -55,12 +55,6 @@ export interface InterfaceMap {
   readonly unfollowed: readonly string[];
 }
 
-/**
- * Where the published data is read and where each island's props are decided: the routes read it,
- * and the view each renders is what hands it on. Both are walked, so nothing a page does with a
- * report is outside the account — and a view handed one is followed rather than credited with
- * every field in it.
- */
 export const wiring = (): SourceFile[] => [
   ...sourcesOf('pages').filter(({ name }) => name.endsWith('.astro')),
   ...views(),

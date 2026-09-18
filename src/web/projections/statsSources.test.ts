@@ -36,7 +36,6 @@ import {
   mergeRequestTrendSources,
 } from './statsSources';
 
-// Fewer public than the population, so the private half really did reach the projection.
 const keepsEveryRecord = (projected: BucketPair<object, object>, family: BucketPair<object, object>) => {
   expect(population(projected)).toHaveLength(population(family).length);
   expect(itemised(projected)).toHaveLength(itemised(family).length);
@@ -86,7 +85,6 @@ describe('mergeRequestCycleTimeSources', () => {
 
 describe('mergeRequestStatSources', () => {
   const FOLDED = ['commitCount', 'mergeDurationSeconds', 'mergedAt', 'private', 'projectId', 'totalLinesAdded', 'totalLinesDeleted']; // prettier-ignore
-  // The milestone among them: the filter offers a private record none, so its arm never carries one.
   const LISTED = ['authorUsername', 'milestone', 'projectName', 'title', 'webUrl'];
 
   it('carries what is folded on both buckets and what is listed on the public one', () => {
@@ -230,14 +228,11 @@ describe('issueEpicTrendSources', () => {
 });
 
 describe('issueEpicStatSources', () => {
-  // A private record is not among them: identity is public-only on both arms of this reading.
   const named = (records: object[]) => records.flatMap((record) => ('id' in record ? [record.id] : []));
 
-  // `private` among the folded: it is what the panel tells its two halves apart by.
   const ISSUE_FOLDED = ['commentCount', 'createdAt', 'hasBlockingIssues', 'issueTypes', 'milestone', 'private', 'projectId', 'state', 'weight']; // prettier-ignore
   const ISSUE_LISTED = ['authorUsername', 'commentCounts', 'id', 'labels', 'projectFullPath', 'title', 'webUrl'];
   const EPIC_FOLDED = ['commentCount', 'createdAt', 'epicTypes', 'groupId', 'private', 'state'];
-  // `id` is listed on both arms: the listing drops the private records before it keys a row.
   const EPIC_LISTED = ['commentCounts', 'groupFullPath', 'id', 'labels', 'title', 'webUrl'];
 
   it('carries what the panel folds on both buckets and what the grouped listing renders on the public one', () => {
@@ -279,7 +274,6 @@ describe('issueEpicStatSources', () => {
       expect(itemFilterOptions(projected, filterType)).toEqual(options);
       expect(options.length).toBeGreaterThan(0);
       for (const option of options) {
-        // By name where there is one, and by count over the population, which holds records with none.
         expect(named(itemsMatchingFilter(projected, filterType, option))).toEqual(named(itemsMatchingFilter(whole, filterType, option))); // prettier-ignore
         expect(itemsMatchingFilter(projected, filterType, option)).toHaveLength(itemsMatchingFilter(whole, filterType, option).length); // prettier-ignore
       }

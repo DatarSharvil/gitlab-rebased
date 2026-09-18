@@ -1,7 +1,7 @@
 import { analyzeDocument } from 'graphql-request';
 import { CONNECTION_PAGE, type GitLabTransport, type TokenAuth } from '../client';
 import { MERGE_REQUEST_BATCH } from '../merge_request/merge_request_fetch';
-import { ApiRequestError, requestLabel } from '../request_failure';
+import { ApiRequestError, requestLabel } from '../run/request_failure';
 import { boundedTo, pageFrom, withinBound } from './connections';
 import { NOT_A_PERSONAL_ACCESS_TOKEN, NOT_AN_OAUTH_TOKEN, OAUTH_TOKEN_INFO } from './token_endpoints';
 import type { World, WorldEpic, WorldGroup, WorldIssue, WorldMergeRequest, WorldProject } from './world';
@@ -45,12 +45,9 @@ const operationOf = (document: string): string => {
   return name;
 };
 
-// Past the limit the first call is answered and every one after comes back `null` beside an error, so a client
-// reading through errors publishes the first record's answer as though it were everybody's.
-// Per type and field: `Issue.linkedWorkItems` answers for a hundred issues at a time (#151),
-// `MergeRequest.linkedWorkItems` for one (#157).
-// Nowhere in the schema, so each entry is a measurement against a real instance (#161).
+// Past the limit the first call is answered and every one after comes back `null` beside an error.
 const CALLS_PER_DOCUMENT: readonly {
+  /** Per type and field, and nowhere in the schema (#161). */
   readonly field: string;
   readonly records: (variables: Record<string, unknown>) => number;
   readonly refusal: string;
@@ -81,7 +78,6 @@ const calledTooOften = (document: string, variables: Record<string, unknown>): A
 };
 
 // 294 of the 353 links one run read were issue-to-issue and of the type the graph draws.
-// Reproduced: that filter left the field empty for two seasons, and a world whose links all pass it tests nothing.
 const LINK_KINDS: readonly (readonly [string, string, number])[] = [
   ['relates_to', 'issue', 294],
   ['blocks', 'issue', 25],
@@ -170,11 +166,6 @@ const indexed = (world: World) => {
   };
 };
 
-/**
- * The account the world's subject is, and so the account a report gathered from this double is
- * about. Named because publishing such a report is authorised against it: a spec signing in as
- * anybody else is a spec whose gather nobody may send.
- */
 export const THE_SUBJECT_ID = 'gid://gitlab/User/1';
 
 export const gitlabDouble = (
@@ -193,8 +184,7 @@ export const gitlabDouble = (
 
   const held = indexed(world);
 
-  /* Four shapes and no more: a double answering with a field nothing asked for is one a processor could read. */
-
+  /* A double answering with a field nothing asked for is one a processor could read. */
   const groupRef = (group: WorldGroup) => ({
     id: group.gid,
     fullPath: group.fullPath,
@@ -334,8 +324,6 @@ export const gitlabDouble = (
       failedJobsCount,
     }));
 
-  // Both REST routes served from this: different edges would let a change pass on one and break the other.
-  // The kind is the issue's own, offset by where the link sits, so two issues do not carry the same run of them.
   const linksOf = (issue: WorldIssue | undefined) =>
     (issue?.links ?? [])
       .map((gid) => held.issuesByGid.get(gid))
@@ -504,8 +492,6 @@ export const gitlabDouble = (
           return { user: { reviewRequestedMergeRequests: ofVariant('Reviewed') } };
         case 'AssignedMergeRequests':
           return { user: { assignedMergeRequests: ofVariant('Assigned') } };
-        // Three connections per record, the first page of each: the batch carries no cursor, so the continuations
-        // below are where a record that overflowed a page is asked again.
         // A connection the query did not select is left off rather than nulled, which is what `@include` does.
         case 'GetMRActivity': {
           if (withheld || !project) {

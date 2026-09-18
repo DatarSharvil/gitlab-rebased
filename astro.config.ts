@@ -12,8 +12,7 @@ import { publishedDataGate } from './src/cli/published_data';
 const buildAssetsDir = 'tmp/assets';
 const publicDir = 'public';
 const srcDir = './src/web';
-// Subset of @gitlab/fonts GitLabSans.woff2, instanced at wght 900 and converted to TrueType.
-// satori cannot read woff2, so the packaged font cannot be used directly.
+// satori cannot read woff2, so the packaged @gitlab/fonts file is subset and converted to TrueType.
 const ogFontPath = `${srcDir}/assets/fonts/GitLabSans-Black.ttf`;
 const faviconDir = `${srcDir}/assets/favicons`;
 
@@ -21,16 +20,13 @@ const faviconDir = `${srcDir}/assets/favicons`;
 export default defineConfig({
   // Static output mode - no SSR, purely client-side rendered
   output: 'static',
-  // Astro routes `<srcDir>/pages`, and its default `./src` holds the CLI too: pointed at the wrong
-  // directory this builds a site with no pages and exits green.
+  // Astro routes `<srcDir>/pages`, and its default `./src` holds the CLI too.
   srcDir,
   outDir: publicDir,
   publicDir: buildAssetsDir,
   integrations: [
     vue({}),
-    // Each page imports these files and hands them whole to a client:only island, so whatever is
-    // on disk is serialised into the published HTML. The CLI parses them on the way out; without
-    // this nothing parses them on the way in.
+    // Astro serialises whatever is on disk into the published HTML, so nothing else parses these on the way in.
     publishedDataGate(),
     {
       name: 'og-images',
@@ -127,8 +123,6 @@ export default defineConfig({
           const pngData = resvg.render();
           const pngBuffer = pngData.asPng();
 
-          // The OG image is a published artifact a fork owner cannot tell is missing, so a
-          // failure here has to fail the build rather than leaving the page without one.
           await createDirectories();
           await Promise.all([handleOGImage(username, year, pngBuffer), handleFavicons()]);
         },

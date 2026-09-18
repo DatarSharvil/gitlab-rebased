@@ -14,11 +14,8 @@ type Props = ReportView;
 const { report, year, instanceUrl, lastUpdated, base } = Astro.props;
 const capabilities = report.run_capabilities;
 
-// Whose code this is, off the report rather than off whatever built the page: every link one of
-// these islands makes is to that person's work on the instance it was gathered from.
 const userInfo = report.user_info;
 
-// Each island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
 const fileTypes = fileTypeSources(report);
 const directories = directorySources(report);
 const timeline = codeTimelineSources(report);

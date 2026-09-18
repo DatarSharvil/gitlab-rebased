@@ -38,7 +38,6 @@ type Listed = { title: string; webUrl: string; authorUsername: string };
 type Milestoned = TrendMergeRequest & { milestone?: string | null };
 type PublicMergeRequest = Milestoned & Listed;
 type MergeRequests = MergeRequestBuckets<PublicMergeRequest, Milestoned>;
-// A record from either bucket, which is what a predicate narrowing a whole family has to take.
 type MergeRequest = Milestoned;
 
 const props = defineProps<{
@@ -66,7 +65,6 @@ const hasPrivateMRs = computed(
 const monthlySeries = (mrs: MergeRequests) =>
   monthlyTotals(includePrivate.value ? population(mrs) : itemised(mrs), metricMode.value, sortMode.value);
 
-// `itemised`, not `population`: a private record's milestone is one placeholder, with no axis entry.
 const milestoneSeries = (mrs: MergeRequests) => milestoneTotals(itemised(mrs), metricMode.value, sortMode.value);
 
 const monthlyData = computed(() => ({
@@ -81,7 +79,6 @@ const milestoneData = computed(() => ({
   reviewed: milestoneSeries(props.reviewedMRs),
 }));
 
-// Both halves narrowed by the one predicate, so a heading's count is the population, not the rows shown.
 const byRole = (keep: (mr: MergeRequest) => boolean) => {
   const narrow = (mrs: MergeRequests) => {
     const listed = itemised(mrs).filter(keep);

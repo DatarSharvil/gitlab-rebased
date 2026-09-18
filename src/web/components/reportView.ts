@@ -3,11 +3,6 @@ import type { PublishedData } from '~/cli/published_data';
 /** The person a report is about, which is who the chrome around every page of it names. */
 export type Subject = PublishedData['user_info'];
 
-/**
- * What every view of a report is handed, which is why a route serving one can render any of them.
- * All of it comes from the report and the row it was found in, never from the build: a service
- * built for nobody in particular serves whoever the address names.
- */
 export interface ReportView {
   readonly report: PublishedData;
   /** The year it is of. Every island filters its records by the one it is handed. */

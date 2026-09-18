@@ -30,7 +30,6 @@ describe('the reference run', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
     first = await referenceRun();
-    // Run twice: two of the questions here are about a second run.
     second = await referenceRun();
     captured = await capturedPublished();
     recorded = await capturedRequests();
@@ -72,9 +71,6 @@ describe('the reference run', () => {
     }
   });
 
-  // And the other direction, which the comparison above cannot see: a capture never deletes, so a
-  // published file renamed out from under one leaves a file nothing compares against, and the
-  // golden master goes on reading as met with an orphan sitting in it.
   it('holds a capture for every published file and nothing besides', async () => {
     expect((await readdir(EXPECTED_DIR)).sort()).toEqual(PUBLISHED_FILES.map((file) => `${file}.json`).sort());
   });
@@ -83,8 +79,6 @@ describe('the reference run', () => {
     expect([...second.published]).toEqual([...first.published]);
   });
 
-  // The byte comparison cannot say the panel has anything to draw: over an empty overlap it renders nothing.
-  // Counted, not asserted non-empty: an overlap of one is the same artefact a step from zero.
   it('publishes a subject whose stars the collaborators share, so the panel has a grid to draw', () => {
     const { users } = JSON.parse(first.published.get('user_details') ?? '') as {
       users: { username: string; starredProjects: { fullPath: string }[] }[];
@@ -137,8 +131,7 @@ describe('the reference run', () => {
     ).toEqual([]);
   });
 
-  // A fraction of one against the double: an answer from memory costs microseconds, and the span is nearly all idle.
-  // Only that it is reported and within bounds: the arithmetic is pinned in `client.test.ts`, over a real interval.
+  // An answer from the double costs microseconds, so the span is nearly all idle.
   it('reports how busy the concurrency limiter was', () => {
     expect(first.occupancy.elapsedMs).toBeGreaterThan(0);
     expect(first.occupancy.mean).toBeGreaterThan(0);

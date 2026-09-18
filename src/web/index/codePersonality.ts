@@ -13,10 +13,8 @@ export interface CodePersonality {
 
 export const codePersonality = (figures: PersonalityFigures): CodePersonality => {
   const { totalAuthoredMRs, totalReviewedMRs, totalLinesAdded, totalLinesDeleted } = figures;
-  // `|| 1` leaves the reviews standing as one, so a reader who only reviews is a Guardian from their first.
   const ratio = totalReviewedMRs / (totalAuthoredMRs || 1);
 
-  // The order is the classification: reviewing outweighs writing, writing outweighs the line balance.
   if (ratio > 2) {
     return {
       title: 'The Guardian',

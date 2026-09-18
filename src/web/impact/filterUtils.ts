@@ -79,7 +79,6 @@ export const getFilteredData = (
   let filteredIssues = issues;
   let filteredEpics = epics;
 
-  // Ensure we have arrays even if they're proxies
   const selectedMrTypes = Array.from(filters.selectedMrTypes || []);
   const selectedEpics = Array.from(filters.selectedEpics || []);
   const selectedIssues = Array.from(filters.selectedIssues || []);

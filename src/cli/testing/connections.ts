@@ -1,5 +1,5 @@
 import { CONNECTION_PAGE, type Connection } from '../client';
-import type { Bounded } from '../truncation';
+import type { Bounded } from '../run/truncation';
 
 // The client's own Connection, so a change to what the walk requires fails here, not in a processor's suite.
 export const onePage = <TNode>(nodes: TNode[]): Connection<TNode> => ({

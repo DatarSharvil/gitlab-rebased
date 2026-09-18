@@ -15,7 +15,6 @@ const whole = {
 };
 
 describe('activitySources', () => {
-  // No suite mounts an island, so a narrowing that dropped a field one needs would go unnoticed.
   it.each([
     ['the contribution heatmap', () => activityDays],
     ['the time-of-day panel', () => timeOfDayFigures],
@@ -76,7 +75,6 @@ describe('the itemised projections', () => {
     expect(sources.username).toBe(corpus.user_info.username);
   });
 
-  // No suite mounts the radar, so a dropped field leaves the page compiling and the chart short.
   it('leave the collaborators the radar plots unchanged', () => {
     const sources = collaborationSources(corpus);
     const plotted = topCollaborators(
@@ -99,7 +97,6 @@ describe('the itemised projections', () => {
     expect(carried(languageSources(corpus).publicAuthoredMergeRequests)).toEqual(['diffStats']);
   });
 
-  // A bucket with no reader that reaches an island is published for nothing.
   it('reach no private record at all, public bucket in and public bucket out', () => {
     expect(collaborationSources(corpus).publicAuthoredMergeRequests).toHaveLength(
       itemised(corpus.authored_merge_requests).length,

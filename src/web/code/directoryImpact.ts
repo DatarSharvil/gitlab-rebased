@@ -41,7 +41,6 @@ export const directoryImpact = (mergeRequests: readonly DirectorySource[]): Dire
   }
 
   return {
-    // The root is every project at once, so as a tile it would scale every other one against it.
     directories: [...totals.values()].filter((entry) => entry.directory !== ROOT).sort((a, b) => b.impact - a.impact),
     root: totals.get(ROOT) ?? empty(ROOT),
   };

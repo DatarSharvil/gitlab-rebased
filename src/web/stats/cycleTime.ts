@@ -34,7 +34,6 @@ export const cycleTimeIn = (unit: CycleTimeUnit, createdAt: string, endedAt?: st
 };
 
 type Timed = { createdAt: string };
-// Only a public record carries these: a title and a URL are content.
 type Listed = { title: string; webUrl: string };
 
 type Merged = Timed & { mergedAt?: string | null };
@@ -102,7 +101,6 @@ export const mergeRequestCycleTimePoints = (
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 
 type Closed = Timed & { closedAt: string | null; state: string };
-// The two fields an issue carries and an epic does not, which is what `'hasEpic' in item` tests below.
 type IssueOnly = { weight: number | null; hasEpic: boolean };
 
 type PublicCycleTimeIssue = Closed & IssueOnly & Listed & { private: false; projectName: string };
@@ -208,7 +206,6 @@ export const selectionFor = <Meta>({
     return { type: 'individual', data: points[index], seriesIndex, dataPointIndex: index };
   }
 
-  // Both series are built from the same array, so one index addresses both.
   const average = averages[index];
   return {
     type: 'average',
@@ -219,7 +216,6 @@ export const selectionFor = <Meta>({
 };
 
 export type CycleTimeChrome = {
-  // The scatter colour, then the average line's.
   palette: [string, string];
   dateAxisName: string;
   individualSeriesName: string;
@@ -253,7 +249,6 @@ export const cycleTimeChartOption = <Meta extends { title: string }>({
     dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 32 }],
     tooltip: {
       trigger: 'item',
-      // The tooltip functions bring their own shell, so echarts must not draw a second one around it.
       backgroundColor: 'transparent',
       borderWidth: 0,
       padding: 0,

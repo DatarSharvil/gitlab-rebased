@@ -35,7 +35,6 @@ type ChartValue = number | [string | number, number];
 
 const isDark = useDarkMode();
 
-// A private record carries the day and the milestone, but not the path the filter above is over.
 const props = defineProps<{
   publicAuthoredMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
   publicReviewedMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
@@ -118,7 +117,6 @@ const dailyChartOption = computed<EChartsOption>(() => ({
       '#4ade80',
       dailyData.value.map((point) => [point.label, point.additions] as ChartValue),
     ),
-    // Mirrored below the axis, which is this chart's reading of a count the module keeps positive.
     areaSeries(
       'Deletions',
       '#ef4444',

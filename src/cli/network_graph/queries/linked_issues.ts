@@ -1,8 +1,8 @@
 import { gql } from 'graphql-request';
 import { z } from 'zod';
-import { ISSUE_BATCH } from '../../batching';
 import { CONNECTION_PAGE } from '../../client';
-import type { Bounded } from '../../truncation';
+import { ISSUE_BATCH } from '../../run/batching';
+import type { Bounded } from '../../run/truncation';
 
 /** Not strict: `/links` returns the whole issue entity, which gains fields with GitLab releases. */
 export const linkedIssuesResponseSchema = z.array(
@@ -15,10 +15,7 @@ export const linkedIssuesResponseSchema = z.array(
 
 export type LinkedIssue = z.infer<typeof linkedIssuesResponseSchema>[number];
 
-/**
- * `Issue.linkedWorkItems` nulls every node for a granular token: `LinkedWorkItemType` authorizes none (2026-09-14).
- * No bound is stated because this route takes no page: one issue in the recording answered with 55 links.
- */
+/** `Issue.linkedWorkItems` nulls every node for a granular token: `LinkedWorkItemType` authorizes none (2026-09-14). */
 export const linkedIssuesUrl = (instanceUrl: string, projectId: number, issueIid: string): string =>
   `${instanceUrl}/api/v4/projects/${projectId}/issues/${issueIid}/links`;
 
@@ -41,10 +38,7 @@ export interface LinkedWorkItemsResponse {
   project: { issues?: Bounded<IssueLinkedWorkItems> | null } | null;
 }
 
-/**
- * Both connections are bounded, the inner one by a page against the recording's most-linked issue at 55.
- * Nothing here reads the `pageInfo`: `fetchGql` records an overflowed bound off the shape of the answer.
- */
+/** The inner connection is bounded by a page, against the recording's most-linked issue at 55 links. */
 export const linkedWorkItemsQuery = gql`
   query IssueLinkedWorkItems($projectFullPath: ID!, $iids: [String!]) {
     project(fullPath: $projectFullPath) {

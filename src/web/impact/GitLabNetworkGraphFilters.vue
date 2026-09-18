@@ -41,7 +41,6 @@ const initialGraphData = Graph.computeGraphData({
   mergeRequests: props.mergeRequests,
 });
 
-// A new value here remounts the graph, which is how a filter change redraws it.
 let hash = `${isDark.value ? 'dark' : 'light'}-${crypto.randomUUID()}`;
 
 const computedGraphData = computed(() => {

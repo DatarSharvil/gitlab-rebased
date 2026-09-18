@@ -114,7 +114,6 @@ const milestoneData = computed(() => bySeries((items) => milestoneItemTotals(ite
 
 const weightData = computed(() => bySeries((items) => weightItemTotals(items, metricMode.value)));
 
-// Both halves narrowed alike, so a heading's count is the population; epics carry no milestone to list.
 const itemsWithoutMilestone = computed(() => {
   const withoutMilestone = (assignment: Assignment) => {
     const keep = (item: PublicIssue | PrivateIssue) => !item.milestone && item.issueTypes.includes(assignment);

@@ -23,8 +23,6 @@ describe('where a page of a site is', () => {
     expect(pageHref(base, path)).toBe(expected);
   });
 
-  // A reader moving between pages stays on the site they were reading, which is the whole of what
-  // the base is for: a link that lost it lands on the fork owner's page from a stranger's.
   it('keeps a reader under the site they were reading', () => {
     const under = SITE_PAGES.map(({ path }) => pageHref('/dmeister/2025', path));
 

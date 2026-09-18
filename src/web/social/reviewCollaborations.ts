@@ -14,7 +14,6 @@ export interface ProjectCollaboration<MergeRequest> {
   mergeRequests: { mr: MergeRequest; collaborators: string[] }[];
 }
 
-// What the stacked chart has room for.
 const RANKED_PROJECTS = 10;
 
 export const projectCollaborations = <MergeRequest extends ReviewedCollaboration>(
@@ -24,7 +23,6 @@ export const projectCollaborations = <MergeRequest extends ReviewedCollaboration
   const projects = new Map<string, ProjectCollaboration<MergeRequest>>();
 
   for (const mr of mergeRequests) {
-    // Names, not commit counts: this island bins by how many people worked on one and quotes no per-person figure.
     const collaborators = new Set<string>();
     if (isCollaborator(mr.authorUsername, reader)) {
       collaborators.add(mr.authorUsername);

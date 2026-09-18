@@ -1,7 +1,5 @@
 # GitLab Rebased CLI
 
-A command-line interface tool that generates statistics and insights about a GitLab user's activity over a specified year.
-
 ## Installation
 
 ```bash
@@ -9,7 +7,7 @@ pnpm install
 ```
 
 Or from the container, which needs neither Node nor pnpm on the machine — see
-[Running from a container](./WebApp.md#running-from-a-container).
+[Running from a container](./Service.md#running-from-a-container).
 
 ## Usage
 
@@ -17,23 +15,22 @@ Or from the container, which needs neither Node nor pnpm on the machine — see
 pnpm run cli:run -- -u <username> [-t <token>] [-y <year>] [-i <instance>] [--publicOnly]
 ```
 
-### Required Arguments
+`pnpm cli:run --help` lists the flags and their defaults. What it cannot say:
 
-- `-u, --username`: GitLab username to fetch stats for
-
-### Optional Arguments
-
-- `-t, --token`: GitLab API token (defaults to GITLAB_TOKEN environment variable)
-- `-y, --year`: Four-digit year to fetch stats for (defaults to current year)
-- `-i, --instanceUrl`: GitLab instance to report on — GitLab.com, GitLab Dedicated, or self-managed
-  on any edition and tier (defaults to https://gitlab.com). The pipeline passes the instance it runs
-  on, so a fork needs no variable for this.
-- `--publicOnly`: Report on the username's public work alone, with a token that need not belong to
+- `-u, --username`
+- `-y, --year`
+- `-t, --token`: falls back to the `GITLAB_TOKEN` environment variable.
+- `-i, --instanceUrl`: GitLab.com, GitLab Dedicated, or self-managed on any edition and tier. The
+  pipeline passes the instance it runs on, so a fork needs no variable for this.
+- `--publicOnly`: report on the username's public work alone, with a token that need not belong to
   that account. No record a visibility check redacts is written, and `run_capabilities.json` records
   `privateWork: false`, which replaces every include-private control with a notice. A total the site
   computes over both buckets becomes a total of the public one. A run without the flag is the fuller
   report, and is what the pipeline does. A public project may restrict its pipelines to members, so
   expect the CI figures to read low for a token that is not one.
+
+A fork's pipeline sets no flags itself. It reads `GITLAB_TOKEN`, `GITLAB_USERNAME` — falling back to
+`GITLAB_USER_LOGIN`, whoever started the pipeline — and `GITLAB_YEAR`, all as CI/CD variables.
 
 ### Token Requirements
 
@@ -56,7 +53,7 @@ have been.
 The tool generates JSON files in `tmp/published/`, the one directory the site reads — and the one
 `pnpm store:load` loads into the store the service answers out of, or `pnpm report:publish` sends to
 a service over the wire. A service can also run this gather itself, writing no files at all — see
-[`WebApp.md`](WebApp.md) for all three:
+[`Service.md`](Service.md) for all three:
 
 - `run_capabilities.json`: What the run could not collect, and why
 - `user_info.json`: User profile and maintainer project details
@@ -68,132 +65,16 @@ a service over the wire. A service can also run this gather itself, writing no f
 - `network_graph.json`: Statistics about the network graph
 - `user_details.json`: Statistics about the user
 
-## Technical Details
-
-### Dependencies
-
-- GraphQL for API queries
-- Commander.js for CLI interface
-- Zod for data validation
-
-### Architecture
-
-The CLI follows a modular ETL (Extract, Transform, Load) architecture with the following structure:
-
-```mermaid
-graph TD
-    A[CLI Entry Point] --> B[GitLab ETL]
-    B --> C[ETL Processors]
-
-    subgraph "Core Services"
-        D[GitLab API Client]
-        E[Logger]
-        F[Config]
-    end
-
-    subgraph "Data Processors"
-        G[User Info]
-        H[Merge Requests]
-        I[Issues]
-        J[Epics]
-        K[Network Graph]
-    end
-
-    C --> G
-    C --> H
-    C --> I
-    C --> J
-    C --> K
-
-    D --> C
-    E --> C
-    F --> C
-```
-
-#### Directory Structure
-
-```
-src/cli/
-├── main.ts                 # CLI entry point
-├── config.ts              # Configuration management
-├── client.ts              # GitLab API client
-├── etl.ts                 # Main ETL orchestrator
-├── etl_processor.ts       # Base ETL processor
-├── logger.ts              # Logging utilities
-├── merge_request/         # MR-related processors
-├── issues/               # Issue-related processors
-├── epics/                # Epic-related processors
-├── network_graph/        # Social graph processors
-├── groups/               # Group validation
-├── projects/             # Project validation
-└── user_info/           # User data processors
-```
-
-#### ETL Process Flow
-
-```mermaid
-sequenceDiagram
-    participant CLI as CLI Entry
-    participant ETL as ETL Orchestrator
-    participant Processor as ETL Processor
-    participant API as GitLab API
-    participant FS as File System
-
-    CLI->>ETL: Initialize
-    ETL->>Processor: Create Processors
-    loop Each Processor
-        Processor->>API: Extract Data
-        API-->>Processor: Raw Data
-        Processor->>Processor: Transform
-        Processor->>Processor: Validate
-        Processor->>FS: Load to JSON
-    end
-    ETL-->>CLI: Complete
-```
-
-#### Processor Architecture
-
-Each processor extends the base `ETLProcessor` class and implements:
-
-```mermaid
-classDiagram
-    class ETLProcessor {
-        +process()
-        #abstract getProcessorName()
-        #abstract getSchema()
-        #abstract extract()
-        #abstract transform()
-        #validate()
-        #load()
-    }
-
-    class ConcreteProcessor {
-        +getProcessorName()
-        +getSchema()
-        +extract()
-        +transform()
-    }
-
-    ETLProcessor <|-- ConcreteProcessor
-```
-
-The processors handle:
-
-- Data extraction from GitLab API
-- Data transformation for the web app
-- Schema validation using Zod
-- JSON file generation
-
 ## Requirements
 
-- Node.js 22.12.0 or higher
-- GitLab API token with appropriate permissions
+Node as `mise.toml` pins it, and a token as above.
 
 ## Rate Limiting
 
-The CLI keeps at most 10 requests in flight and gives each one a 60 second timeout. It does not model
+The CLI does not model
 [GitLab.com's rate limits](https://docs.gitlab.com/ee/user/gitlab_com/index.html#gitlabcom-specific-rate-limits),
-it reacts to them: a `429` is retried after the `Retry-After` the server asks for.
+it reacts to them: a `429` is retried after the `Retry-After` the server asks for. What it keeps in
+flight and how long it waits are `CONCURRENCY` and `REQUEST_TIMEOUT_MS` in `src/cli/client.ts`.
 
 ## CLI Security
 
@@ -204,9 +85,9 @@ is written either way; see [Handling Access Levels](#handling-access-levels).
 
 ### Handling Access Levels
 
-For Data Summarization, we separate the data into public and private. Public is data that is accessible to the internet, and private can be both internal/members only/confidential/etc. Private records are reduced to aggregates — counts, durations, dates — before anything is written. Note that the site's `includePrivate` toggle controls what is _displayed_, not what is published.
-
-The Rebased CLI tries to handle data access levels as closely and best as possible according to the following documentation:
+Every record is classified public or private before it is written, and a private one is reduced to
+aggregates — counts, durations, dates. See **Bucketing** and **Private aggregate** in
+[`CONTEXT.md`](../CONTEXT.md). These are the checks each kind runs.
 
 #### Group Validation
 

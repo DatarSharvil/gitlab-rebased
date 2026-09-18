@@ -36,8 +36,6 @@ const arm = (option: unknown, discriminator: string): 'public' | 'private' => {
   return flag.value === true ? 'private' : 'public';
 };
 
-// Three shapes reach here and no others, which `published_fields.test.ts` pins.
-// A fourth throws rather than yielding nothing: a record type this cannot read is fields missing from the map.
 const recordsIn = (file: PublishedFile, key: string, property: z.ZodType): PublishedRecords[] => {
   if (!(property instanceof z.ZodArray)) {
     return [];
@@ -67,10 +65,6 @@ const recordsIn = (file: PublishedFile, key: string, property: z.ZodType): Publi
   return [{ file, key, ...named(key), fields: Object.keys(element.shape) }];
 };
 
-// The order is the schemas' own, so the generated map moves only where a schema moved.
-// Zod's own accessors, not a cast into its internals: a zod that rearranges itself fails to compile here
-// rather than reading every schema as empty.
-// The schemas are a parameter so `published_fields.test.ts` can exhibit each shape; the gather has one set.
 export const publishedRecords = (schemas: Record<string, z.ZodType> = PUBLISHED_SCHEMAS): PublishedRecords[] =>
   Object.entries(schemas).flatMap(([name, schema]) => {
     const file = name as PublishedFile;

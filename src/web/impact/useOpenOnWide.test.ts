@@ -63,7 +63,6 @@ describe('useOpenOnWide', () => {
     expect(isOpen.value).toBe(true);
   });
 
-  // A reader on a wide screen who closes the panel must keep it closed through a drag of the window edge.
   it('leaves a panel the reader closed alone until the viewport crosses', async () => {
     const isOpen = panel();
     isOpen.value = false;

@@ -17,8 +17,6 @@ async function imageVersions(): Promise<string[]> {
 }
 
 describe('the playwright version', () => {
-  // The image ships the browsers, and playwright refuses to drive a build it was not
-  // released against, so a bump to one that misses the other fails the smoke job.
   it('is the same in package.json and every CI image tag', async () => {
     const pinned = await declaredVersion();
 

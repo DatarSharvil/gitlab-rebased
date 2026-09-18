@@ -12,7 +12,6 @@ const animatedCurrent = ref(0);
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// `new Date()` is what makes the current streak current; the module clamps a year already gone to its end.
 const figures = computed(() => streakFigures(props, props.gitlabYear, new Date()));
 
 // UTC, like the day keys the figures are folded from: a local rendering moves a day west and names the wrong one.

@@ -6,8 +6,6 @@ const SCRIPT_TAG = /<script\b[^>]*>/gi;
 const LINK_TAG = /<link\b[^>]*>/gi;
 const REMOTE_IMPORT = /@import\s+(?:url\()?["']?(?:https?:)?\/\/[^"')\s]+/gi;
 const FETCHING_REL = /\brel=["'](?:stylesheet|preload|modulepreload|prefetch)["']/i;
-// preconnect and dns-prefetch fetch nothing, so they are not subresources — but they open a real
-// DNS lookup and TLS handshake to the host from every reader of every published fork.
 const CONNECTING_REL = /\brel=["'](?:preconnect|dns-prefetch)["']/i;
 
 // Attribute order is free in HTML, so the URL is read from the tag rather than matched in sequence.
@@ -51,20 +49,14 @@ describe('browser-facing source', () => {
     expect(offendingIn(remoteSubresources)).toEqual([]);
   });
 
-  // Blind to a URL the CLI supplies: a `src` bound to published data is a third-party fetch this
-  // scan cannot see, and the instance's own `dns-prefetch` passes only because its href is an
-  // expression. What keeps data-driven avatars on the instance is `instanceAvatarUrl`, not this.
   it('opens no connection to a third party', () => {
     expect(offendingIn(remoteConnections)).toEqual([]);
   });
 
-  // Both rules above are absence checks, and each passes a scan that read nothing.
   it('read the web app and what it shares with the CLI to say so', () => {
     expect(sourcesOf('browser').length).toBeGreaterThan(50);
   });
 
-  // They pass a detector that matches nothing too. These are the spellings a remote subresource
-  // arrives in, one per `rel` the fetching pattern names, and the same-origin ones it must leave.
   it.each([
     ['script', '<script src="https://cdn.example.com/chart.js"></script>'],
     ['scheme-relative script', '<script src="//cdn.example.com/chart.js"></script>'],

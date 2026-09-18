@@ -34,8 +34,6 @@ describe('reading a page', () => {
       expect(bound(frontmatter)).toEqual(expected);
     });
 
-    // A view is handed the report a page read, so its props are where it comes by one. Taken off
-    // `Astro.props` and nowhere else: a view that read one for itself would read the fork owner's.
     it.each([
       ['the report a page handed it', 'const { report } = Astro.props;', { report: { path: [] } }],
       ['it under a name of its own', 'const { report: published } = Astro.props;', { published: { path: [] } }],
@@ -119,8 +117,6 @@ describe('reading a page', () => {
       expect(handedTo(page(frontmatter, body), 'Panel')?.unfollowed).toEqual(expected);
     });
 
-    // Which file a component is, so a component the walk reads for itself can be told from one it
-    // cannot: what the first was handed is accounted for where its own props are the bindings.
     it('says which file each component is, where the page named one', () => {
       const body = '<Panel client:only="vue" {...ci} />\n<Footer />';
       const named = `import Panel from '../code/Panel.vue';\nimport Footer from '../components/Footer.astro';\n${frontmatter}`;

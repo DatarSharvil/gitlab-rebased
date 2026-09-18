@@ -1,17 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sourcesOf } from './tree';
 
-// Astro scopes a component's `<style>` by rewriting its selectors, and a selector naming `body` or
-// `html` has nothing in that component's subtree to be scoped to — so it is emitted as written and
-// applies to every page the route's stylesheet reaches. That is not a style issue. `NoReport.astro`
-// styled `body` for its own chrome-less page, the route that serves a report imports it to answer
-// a miss, and the rule landed on the report page too: `display: grid` there made the story's
-// `w-full` resolve against a grid container, which laid the whole slideshow out at the widest box
-// a browser will take and left a page that rendered nothing a reader could see. No console error,
-// no failing assertion — the islands were all present and all off-screen.
-//
-// A page that wants the document styled says so in a class, or in a stylesheet it imports.
-
 /** A block whose selectors Astro rewrites. `is:global` is the opt out, and the layout uses it. */
 const SCOPED_STYLE = /<style(?![^>]*\bis:global\b)[^>]*>([\s\S]*?)<\/style>/g;
 
@@ -32,10 +21,12 @@ describe('a template’s own styles', () => {
       stylingTheDocument(source).map((selector) => `${name}: ${selector}`),
     );
 
-    expect(leaking).toEqual([]);
+    expect(
+      leaking,
+      'Astro scopes a style block by rewriting its selectors, and `body` or `html` has nothing in the component\u2019s subtree to be scoped to: the rule is emitted as written and reaches every page the route\u2019s stylesheet does. Say it in a class instead.', // prettier-ignore
+    ).toEqual([]);
   });
 
-  // The rule above is an absence check over a scan, and reads as met on one that read nothing.
   it('were read off every template the browser gets, the layout’s global block among them', () => {
     const read = templates();
 
@@ -45,8 +36,6 @@ describe('a template’s own styles', () => {
     expect(read.find(({ name }) => name === 'src/web/layouts/Layout.astro')?.source).toContain('<style is:global>');
   });
 
-  // The rule passes on a detector that matches nothing. These are the spellings the templates use
-  // on both sides of the distinction, and the near misses each has to leave alone.
   it.each([
     ['a body rule in a scoped block', '<style>\n  body { display: grid; }\n</style>', 1],
     ['an html rule', '<style>\n  html { overflow: hidden; }\n</style>', 1],

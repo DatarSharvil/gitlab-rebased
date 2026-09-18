@@ -1,10 +1,5 @@
 import { openStore, type Provenance, type StoredReport } from '~/service/serving/store';
 
-/**
- * What a spec puts in the store to have a page to ask for, where what it turns on is something no
- * seeded report has: another year of one subject, or a report gathered from another instance. A
- * whole report either way, because the seed is where a whole one comes from.
- */
 export interface ReAddressed {
   /** The account it becomes about. An account number is the instance's own numbering of one. */
   readonly account: number;
@@ -32,12 +27,6 @@ export const aSeededReport = (): StoredReport => {
   }
 };
 
-/**
- * That report under another name, in the store the other specs read: which subject a report is
- * about is `user_info`, so re-addressing one is those two fields and the row that carries them.
- * Under names nothing else uses, so what every spec says about every report the store holds stays
- * true of these.
- */
 export const storedAs = (seeded: StoredReport, { account, username, years, provenance }: ReAddressed): void => {
   const store = openStore();
 
