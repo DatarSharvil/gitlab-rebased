@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourcesOf } from '~/rules/tree';
+import { wiring } from './map';
 import { readPage } from './pages';
 
 const PAGE = 'src/web/pages/code.astro';
@@ -30,6 +30,21 @@ describe('reading a page', () => {
         'const { user_details } = await readPublishedData();',
         { user_details: { path: ['user_details'] } },
       ],
+    ])('%s', (_case, frontmatter, expected) => {
+      expect(bound(frontmatter)).toEqual(expected);
+    });
+
+    // A view is handed the report a page read, so its props are where it comes by one. Taken off
+    // `Astro.props` and nowhere else: a view that read one for itself would read the fork owner's.
+    it.each([
+      ['the report a page handed it', 'const { report } = Astro.props;', { report: { path: [] } }],
+      ['it under a name of its own', 'const { report: published } = Astro.props;', { published: { path: [] } }],
+      [
+        'it beside the rest of what it was handed',
+        'const { report, year, base } = Astro.props;',
+        { report: { path: [] } },
+      ],
+      ['nothing, where it was handed no report', 'const { year, base } = Astro.props;', {}],
     ])('%s', (_case, frontmatter, expected) => {
       expect(bound(frontmatter)).toEqual(expected);
     });
@@ -104,6 +119,19 @@ describe('reading a page', () => {
       expect(handedTo(page(frontmatter, body), 'Panel')?.unfollowed).toEqual(expected);
     });
 
+    // Which file a component is, so a component the walk reads for itself can be told from one it
+    // cannot: what the first was handed is accounted for where its own props are the bindings.
+    it('says which file each component is, where the page named one', () => {
+      const body = '<Panel client:only="vue" {...ci} />\n<Footer />';
+      const named = `import Panel from '../code/Panel.vue';\nimport Footer from '../components/Footer.astro';\n${frontmatter}`;
+      const read = readPage(PAGE, page(named, body));
+
+      expect(read.components.map(({ component, module }) => [component, module])).toEqual([
+        ['Panel', 'src/web/code/Panel.vue'],
+        ['Footer', 'src/web/components/Footer.astro'],
+      ]);
+    });
+
     it('says which components Astro renders in the browser, because those are the ones that publish', () => {
       const body = '<Layout>\n<Panel client:only="vue" {...ci} />\n<Footer />\n</Layout>';
       const read = readPage(PAGE, page(frontmatter, body));
@@ -129,26 +157,23 @@ describe('reading a page', () => {
     });
   });
 
-  // The cases above are spellings; these are the pages themselves.
-  describe('over the pages as they are', () => {
-    const pages = () =>
-      sourcesOf('pages')
-        .filter(({ name }) => name.endsWith('.astro'))
-        .map(({ name, source }) => readPage(name, source));
+  // The cases above are spellings; these are the pages and the views themselves.
+  describe('over the wiring as it is', () => {
+    const read = () => wiring().map(({ name, source }) => readPage(name, source));
 
-    it('binds the published data on every one of them', () => {
-      expect(pages().filter(({ bindings }) => bindings.size === 0)).toEqual([]);
+    it('binds the published data on every page and every view', () => {
+      expect(read().filter(({ bindings }) => bindings.size === 0)).toEqual([]);
     });
 
-    it('finds an island on every one of them, and something published in the hands of each', () => {
-      const islands = pages().flatMap(({ components }) => components.filter(({ hydrated }) => hydrated));
+    it('finds the islands in the views, and something published in the hands of each', () => {
+      const islands = read().flatMap(({ components }) => components.filter(({ hydrated }) => hydrated));
 
       expect(islands.length).toBeGreaterThan(15);
       expect(islands.filter(({ handed }) => handed.length === 0)).toEqual([]);
     });
 
     it('resolves every binding a component was handed', () => {
-      const dangling = pages().flatMap(({ bindings, components }) =>
+      const dangling = read().flatMap(({ bindings, components }) =>
         components.flatMap(({ handed }) => handed.filter(({ binding }) => !bindings.has(binding))),
       );
 

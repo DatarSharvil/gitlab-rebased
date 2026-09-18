@@ -1,4 +1,6 @@
 ---
+import { pageHref } from '~/web/components/sitePages';
+
 interface Props {
   /** Whose years these are, spelled as the address they are links to spells it. */
   subject: string;
@@ -6,9 +8,11 @@ interface Props {
   year?: string;
   /** Which years this service holds a report of them, newest first. */
   years: string[];
+  /** Which page of it is being read, so switching year keeps a reader on the page they were on. */
+  page?: string;
 }
 
-const { subject, year, years } = Astro.props;
+const { subject, year, years, page = '' } = Astro.props;
 
 // Rendered where there is somewhere else to go, so one year is no control and a year with no
 // report is still offered the ones that have one.
@@ -23,7 +27,7 @@ const elsewhere = years.some((held) => held !== year);
     >
       {years.map((held) => (
         <a
-          href={`/${encodeURIComponent(subject)}/${held}`}
+          href={pageHref(`/${encodeURIComponent(subject)}/${held}`, page)}
           aria-current={held === year ? 'page' : undefined}
           class:list={[
             'rounded-full px-3 py-1 text-sm font-semibold transition-colors',

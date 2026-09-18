@@ -1,86 +1,20 @@
 ---
 import { readPublishedData } from '~/cli/published_data';
-import Footer from '../components/Footer.astro';
-import NavBar from '../components/NavBar.astro';
+import { theRun } from '../components/theRun';
 import Layout from '../layouts/Layout.astro';
-import { mrCollaboratorSources, reviewCollaborationSources, socialNetworkSources } from '../projections/socialSources';
-import GitLabMRCollaborators from '../social/GitLabMRCollaborators.vue';
-import GitLabMRReviewCollaborations from '../social/GitLabMRReviewCollaborations.vue';
-import GitLabSocialNetwork from '../social/GitLabSocialNetwork.vue';
-import GitLabStarredProjectsNetwork from '../social/GitLabStarredProjectsNetwork.vue';
+import SocialView from '../social/SocialView.astro';
 
 const published = await readPublishedData();
-const capabilities = published.run_capabilities;
-const userDetails = published.user_details;
 
-// Each island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
-const network = socialNetworkSources(published);
-const collaborators = mrCollaboratorSources(published);
-const reviewCollaborations = reviewCollaborationSources(published);
+const { year, instanceUrl, lastUpdated, previewImage } = theRun;
 ---
 
-<Layout>
-  <div id="container" class="min-h-screen">
-    <NavBar currentPage="/social" />
-
-    <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
-      <header class="mb-8">
-        <div class="flex items-center gap-3 mb-2">
-          <div class="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-            <svg
-              class="w-6 h-6 text-purple-600 dark:text-purple-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-              ></path>
-            </svg>
-          </div>
-          <h1 class="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white">Social & Collaboration</h1>
-        </div>
-        <p class="text-neutral-600 dark:text-neutral-400 max-w-2xl">
-          Explore your collaboration network, see who you've worked with, and discover your social footprint across
-          GitLab.
-        </p>
-      </header>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <GitLabSocialNetwork
-          client:only="vue"
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          {...network}
-          capabilities={capabilities}
-          userDetails={userDetails}
-        />
-        <GitLabStarredProjectsNetwork
-          client:only="vue"
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          userDetails={userDetails}
-        />
-        <GitLabMRCollaborators
-          client:only="vue"
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          {...collaborators}
-          userDetails={userDetails}
-          capabilities={capabilities}
-        />
-        <GitLabMRReviewCollaborations
-          client:only="vue"
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          {...reviewCollaborations}
-          capabilities={capabilities}
-        />
-      </div>
-    </main>
-
-    <Footer />
-  </div>
+<Layout
+  username={published.user_info.username}
+  year={year}
+  instanceUrl={instanceUrl}
+  privateWork={published.run_capabilities.privateWork}
+  previewImage={previewImage}
+>
+  <SocialView report={published} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="" />
 </Layout>

@@ -1,26 +1,20 @@
 ---
 import { readPublishedData } from '~/cli/published_data';
-import NavBar from '../components/NavBar.astro';
-import GitLabNetworkGraphFilters from '../impact/GitLabNetworkGraphFilters.vue';
+import { theRun } from '../components/theRun';
+import ImpactView from '../impact/ImpactView.astro';
 import Layout from '../layouts/Layout.astro';
 
-const { network_graph: networkGraph, run_capabilities: capabilities } = await readPublishedData();
+const published = await readPublishedData();
+
+const { year, instanceUrl, lastUpdated, previewImage } = theRun;
 ---
 
-<Layout>
-  <div id="container" class="min-h-screen">
-    <NavBar currentPage="/impact" />
-    <main class="pt-20 pb-8 px-4 sm:px-6 lg:px-8">
-      <div class="w-full h-[calc(100vh-8rem)] flex items-center justify-center">
-        <GitLabNetworkGraphFilters
-          client:only="vue"
-          mergeRequests={networkGraph.mergeRequests}
-          epics={networkGraph.epics}
-          capabilities={capabilities}
-          issues={networkGraph.issues}
-          gitlabYear={import.meta.env.PUBLIC_GITLAB_YEAR}
-        />
-      </div>
-    </main>
-  </div>
+<Layout
+  username={published.user_info.username}
+  year={year}
+  instanceUrl={instanceUrl}
+  privateWork={published.run_capabilities.privateWork}
+  previewImage={previewImage}
+>
+  <ImpactView report={published} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="" />
 </Layout>

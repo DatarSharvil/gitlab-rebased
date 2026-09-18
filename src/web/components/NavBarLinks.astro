@@ -1,19 +1,17 @@
 ---
+import { pageHref, SITE_PAGES } from './sitePages';
+
 interface Props {
+  /** Which page of the site this is, as `SITE_PAGES` spells its path. */
   currentPage: string;
+  /** The site these are the pages of: a fork's is the root, and a served report's is its subject and year. */
+  base: string;
   mobile?: boolean;
 }
 
-const { currentPage, mobile = false } = Astro.props;
+const { currentPage, base, mobile = false } = Astro.props;
 
-const links = [
-  { href: '/', label: 'Rebased', icon: 'sparkles' },
-  { href: '/overview', label: 'Overview', icon: 'home' },
-  { href: '/stats', label: 'Stats', icon: 'chart' },
-  { href: '/social', label: 'Social', icon: 'users' },
-  { href: '/code', label: 'Code', icon: 'code' },
-  { href: '/impact', label: 'Impact', icon: 'lightbulb' },
-];
+const links = SITE_PAGES.map((page) => ({ ...page, href: pageHref(base, page.path) }));
 
 const baseClass = mobile
   ? 'flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium rounded-full transition-all duration-200'
@@ -33,8 +31,8 @@ const inactiveClass = mobile
     links.map((link) => (
       <a
         href={link.href}
-        class:list={[baseClass, currentPage === link.href ? activeClass : inactiveClass]}
-        aria-current={currentPage === link.href ? 'page' : undefined}
+        class:list={[baseClass, currentPage === link.path ? activeClass : inactiveClass]}
+        aria-current={currentPage === link.path ? 'page' : undefined}
         data-astro-prefetch="hover"
       >
         {link.icon === 'home' && (

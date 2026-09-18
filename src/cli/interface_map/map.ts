@@ -1,5 +1,6 @@
 import { join } from 'node:path';
-import { ROOT, sourcesOf } from '~/rules/tree';
+import { basename, dirname } from 'node:path/posix';
+import { ROOT, type SourceFile, sourcesOf, views } from '~/rules/tree';
 import type { PublishedFile } from '../published_data';
 import { capturedRequests } from '../reference/run';
 import { consumption, fieldsOf } from './consumers';
@@ -8,6 +9,8 @@ import { fieldKey, fileOf, publishedRecords } from './published_fields';
 
 // Under `doc/` rather than beside the code: a contributor reads it before writing anything.
 export const MAP_FILE = join(ROOT, 'doc', 'DataInterfaceMap.md');
+
+const PAGES = 'src/web/pages';
 
 export interface FieldRow {
   readonly collection: string;
@@ -30,7 +33,9 @@ export interface FileRows {
 
 export interface IslandRow {
   readonly island: string;
+  /** Which page of the site it is on, a view being named for the page it is the body of. */
   readonly page: string;
+  readonly hydrated: boolean;
   readonly takenBy: readonly string[];
   readonly files: readonly PublishedFile[];
   readonly fields: number;
@@ -50,9 +55,23 @@ export interface InterfaceMap {
   readonly unfollowed: readonly string[];
 }
 
+/**
+ * Where the published data is read and where each island's props are decided: the routes read it,
+ * and the view each renders is what hands it on. Both are walked, so nothing a page does with a
+ * report is outside the account — and a view handed one is followed rather than credited with
+ * every field in it.
+ */
+export const wiring = (): SourceFile[] => [
+  ...sourcesOf('pages').filter(({ name }) => name.endsWith('.astro')),
+  ...views(),
+];
+
+/** Which page of the site a file is: a view sits in the directory named for the page it is the body of. */
+const pageOf = (file: string): string =>
+  file.startsWith(`${PAGES}/`) ? basename(file, '.astro') : basename(dirname(file));
+
 export const interfaceMap = async (): Promise<InterfaceMap> => {
-  const pages = sourcesOf('pages').filter(({ name }) => name.endsWith('.astro'));
-  const { islands, phantom, projections, unfollowed } = await consumption(pages);
+  const { islands, phantom, projections, unfollowed } = await consumption(wiring());
   // Per file, the grain the census counts at: no finer reading of it would be a measurement.
   const census = await capturedRequests();
 
@@ -118,7 +137,8 @@ export const interfaceMap = async (): Promise<InterfaceMap> => {
 
       return {
         island: island.island,
-        page: island.page,
+        page: pageOf(island.page),
+        hydrated: island.hydrated,
         takenBy: [...new Set(island.handed.map(({ projection }) => projection ?? 'handed whole'))],
         files: read,
         fields: fields.length,

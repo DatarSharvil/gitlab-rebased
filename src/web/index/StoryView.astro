@@ -1,0 +1,31 @@
+---
+import NavBar from '../components/NavBar.astro';
+import type { ReportView } from '../components/reportView';
+import { storySources } from '../projections/storySources';
+import GitLabRebasedStory from './GitLabRebasedStory.vue';
+
+type Props = ReportView;
+
+const { report, year, base } = Astro.props;
+const capabilities = report.run_capabilities;
+const userInfo = report.user_info;
+
+// The island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
+const story = storySources(report);
+---
+
+<div id="container" class="min-h-screen">
+  <NavBar currentPage="" base={base} year={year} userInfo={userInfo}>
+    <slot name="controls" slot="controls" />
+  </NavBar>
+
+  <main class="pt-20">
+    <GitLabRebasedStory
+      client:only="vue"
+      {...story}
+      capabilities={capabilities}
+      userInfo={userInfo}
+      gitlabYear={year}
+    />
+  </main>
+</div>

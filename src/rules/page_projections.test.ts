@@ -30,11 +30,14 @@ const frontmatter = (source: string): string => /^---\r?\n([\s\S]*?)\r?\n---/.ex
 
 const familiesTaken = (source: string): string[] => [...frontmatter(source).matchAll(FAMILY)].map(([family]) => family);
 
-/** How an Astro file comes by a report: off the disk the fork build read, or off the store a route serves from. */
-const A_READER = /\b(?:readPublishedData|reportFor)\b/;
+/**
+ * How an Astro file comes by a report: off the disk the fork build read, off the store a route
+ * serves from, or handed one by the page whose body it is.
+ */
+const A_READER = /\b(?:readPublishedData|reportFor)\b|\bconst\s*\{[^}]*\breport\b[^}]*\}\s*=\s*Astro\.props/;
 
-// Every Astro file that reads a report, not the pages alone: a layout reading a family hands it to
-// the islands of all six at once, and a service route publishes one page all by itself.
+// Every Astro file that comes by a report, not the pages alone: a view hands the islands of one
+// page whatever it took, and a service route publishes one page all by itself.
 const pages = () => sourcesOf('browser').filter(({ name, source }) => name.endsWith('.astro') && A_READER.test(source));
 
 const tally = (): Record<string, number> =>
@@ -49,14 +52,18 @@ describe('the pages', () => {
     expect(tally()).toEqual({});
   });
 
-  // The service's route, the six the fork publishes, the layout over all of them, and the profile
-  // every one of those six renders in its navbar.
-  it('are the nine this rule read', () => {
+  // The service's route, the six pages the fork publishes, and the view each of them is the body
+  // of — which is the half that hands an island anything.
+  it('are the thirteen this rule read', () => {
     expect(pages().map(({ name }) => name)).toEqual([
       'src/service/pages/[subject]/[...year].astro',
-      'src/web/components/NavbarUserProfile.astro',
-      'src/web/layouts/Layout.astro',
+      'src/web/code/CodeView.astro',
+      'src/web/impact/ImpactView.astro',
+      'src/web/index/StoryView.astro',
+      'src/web/overview/OverviewView.astro',
       ...['code', 'impact', 'index', 'overview', 'social', 'stats'].map((page) => `src/web/pages/${page}.astro`),
+      'src/web/social/SocialView.astro',
+      'src/web/stats/StatsView.astro',
     ]);
   });
 
@@ -74,6 +81,7 @@ describe('the pages', () => {
     ['the files a page may read whole', page('const { run_capabilities: capabilities, user_details: d } = await readPublishedData();'), 0], // prettier-ignore
     ['a graph slice, which is not a family', page('const { network_graph: g } = await readPublishedData();', '<G issues={g.issues} epics={g.epics} />'), 0], // prettier-ignore
     ['a family named in prose below the fence', page('const x = 1;', '<p>See your merge requests, issues, and epics stats.</p>'), 0], // prettier-ignore
+    ['one taken off the report a view was handed', page('const { report } = Astro.props;\nconst { issues } = report;'), 1], // prettier-ignore
     ['what replaced them', page("import { socialNetworkSources } from '../projections/socialSources';\nconst network = socialNetworkSources(await readPublishedData());"), 0], // prettier-ignore
   ])('finds %s %i times', (_case, source, expected) => {
     expect(familiesTaken(source)).toHaveLength(expected);

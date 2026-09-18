@@ -1,37 +1,33 @@
 ---
 import { ClientRouter } from 'astro:transitions';
-import { type PublishedData, readPublishedData } from '~/cli/published_data';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import ThemeClass from '../components/ThemeClass.astro';
 
 interface Props {
-  /** The report the page renders. A route serving one to a visitor hands it over; a fork build has the one on disk. */
-  report?: PublishedData;
-  /** The year that report is of, where a URL carried it. */
-  year?: string;
-  /** The instance that report was gathered from, where a store recorded which one it was. */
-  instanceUrl?: string;
+  /** Whose year the page is of, which is what a card shared from it names. */
+  username: string;
+  /** The year it is of, off the report rather than off whatever built the page. */
+  year: string;
+  /**
+   * The instance the report was gathered from. A store holds reports from more than one and a
+   * build knows only its own: prefetching that one warms a host this page links to nothing on.
+   */
+  instanceUrl: string;
+  /**
+   * Whether the report covers private work. Here rather than on a page: a report gathering public
+   * work alone narrows every page at once, and a total computed over both buckets is a total of
+   * the public one wherever it is shown.
+   */
+  privateWork: boolean;
+  /**
+   * The card a shared link previews, where there is one of this subject and year. A card with the
+   * wrong name in the picture is worse than a card with no picture, so a served page offers none
+   * until #185 draws it.
+   */
+  previewImage?: string;
 }
 
-const report = Astro.props.report ?? (await readPublishedData());
-const year = Astro.props.year ?? import.meta.env.PUBLIC_GITLAB_YEAR;
-
-// A store holds reports from more than one instance, and the build knows only its own: prefetching
-// that one warms a host this page links to nothing on.
-const instanceUrl = Astro.props.instanceUrl ?? import.meta.env.PUBLIC_GITLAB_INSTANCE_URL;
-
-// The build draws one preview image and draws its own subject and year into it, so it previews
-// this build's report and no other. Handed somebody else's there is none to offer yet, and a card
-// with the wrong name in the picture is worse than a card with no picture.
-const previewImage = Astro.props.report === undefined ? '/rebased.png' : undefined;
-
-// Off the report rather than off the run that built the site, so a card shared from a page names
-// whoever that page is about.
-const { username } = report.user_info;
-
-// Here rather than on a page: a report gathering public work alone narrows every page at once, and
-// a total computed over both buckets is a total of the public one wherever it is shown.
-const { privateWork } = report.run_capabilities;
+const { username, year, instanceUrl, privateWork, previewImage } = Astro.props;
 ---
 
 <!doctype html>

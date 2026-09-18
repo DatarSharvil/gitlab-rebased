@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { readPublishedData } from '~/cli/published_data';
 import { openStore, type ReportAddress } from '~/service/serving/store';
+import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import { privateRecordsIn, serialisedProps } from './page_source';
 import { aSeededReport, storedAs } from './stored_reports';
 
@@ -37,6 +38,20 @@ const year = (): string => {
 const servedPage = async (): Promise<string> => `/${await subject()}/${year()}`;
 
 /**
+ * What a reader sees of each page of a report, in the page's own words: the nav says which page
+ * this is, and these say what it is a page of. A chart named instead of a sentence is a page whose
+ * copy is all in its islands.
+ */
+const PAGE_READS = [
+  { path: '', of: 'GitLabRebasedStory' },
+  { path: 'overview', of: 'Discover your contributions' },
+  { path: 'stats', of: 'See your merge requests, issues, and epics stats' },
+  { path: 'social', of: 'Explore your collaboration network' },
+  { path: 'code', of: 'Dive deep into your code contributions' },
+  { path: 'impact', of: 'GitLabNetworkGraphFilters' },
+];
+
+/**
  * A subject two finished years of whose report the store holds. Written straight into it because no
  * seeded report has a second year, and of years no other spec gathers: one arriving while these run
  * would move which of them is the newest under the assertions below.
@@ -54,6 +69,13 @@ test.beforeAll(() => {
 
 const meta = (source: string, attribute: string, name: string): string | undefined =>
   new RegExp(`<meta ${attribute}="${name}" content="([^"]*)"`).exec(source)?.[1];
+
+/**
+ * The chrome above a page, which is the half that used to read a report of its own. Read up to the
+ * page's own content rather than to a closing tag: the years control is a nav inside the navbar.
+ */
+const navbar = (source: string): string =>
+  source.slice(source.indexOf('<nav id="main-navbar"'), source.indexOf('<main'));
 
 // Runs in the browser, so it stands alone — it cannot call anything defined out here.
 function paintedIslands(): number {
@@ -82,6 +104,55 @@ test.describe('a report served at a URL', () => {
     ]) {
       expect(meta(source, attribute, name), `${name} in the first response`).toContain(`@${username}`);
     }
+  });
+
+  // A fork publishes six pages of its owner's year, and a visitor arriving at one of a stranger's
+  // followed a link from another: a page the service does not serve is where the site ends.
+  test('is every page the fork publishes, each at the subject’s address', async ({ request }) => {
+    const at = `/${await subject()}/${year()}`;
+
+    expect(PAGE_READS.map(({ path }) => path)).toEqual(SITE_PAGES.map(({ path }) => path));
+    for (const { path, of } of PAGE_READS) {
+      const href = pageHref(at, path);
+      const response = await request.get(href);
+      const source = await response.text();
+
+      expect(response.status(), href).toBe(200);
+      expect(source, `${href} is the page it says it is`).toContain(of);
+      // The nav says which of the six this is, so a route serving the same view for every path
+      // fails here rather than reading as six pages.
+      expect(source, `${href} is the current page in its own navbar`).toMatch(
+        new RegExp(`href="${href}"[^>]*aria-current="page"`),
+      );
+    }
+  });
+
+  // One report, six pages, and the narrowing is of the report — so a page added to the site is a
+  // page whose islands are handed the same narrowed report. Counted per page all the same: the
+  // props each hands over are its own.
+  test('publishes no private record on any of its pages', async ({ request }) => {
+    const at = `/${await subject()}/${year()}`;
+
+    for (const { path } of SITE_PAGES) {
+      const href = pageHref(at, path);
+      const islands = serialisedProps(await (await request.get(href)).text());
+
+      expect(islands.length, href).toBeGreaterThan(0);
+      expect(islands.flatMap(privateRecordsIn), href).toEqual([]);
+    }
+  });
+
+  // Every link on a served page is under the subject and the year it is of, so a reader moving
+  // between the pages of a stranger's report stays in it: a link that lost either half lands on
+  // the story of whoever the service was built for, or on a year nothing is stored of.
+  test('keeps the subject in every link a reader moves by', async ({ request }) => {
+    const at = `/${await subject()}/${year()}`;
+    const source = await (await request.get(`${at}/stats`)).text();
+    const moving = [...source.matchAll(/<a\s[^>]*data-astro-prefetch[^>]*>/g)].flatMap(
+      ([link]) => /href="([^"]*)"/.exec(link)?.[1] ?? [],
+    );
+
+    expect([...new Set(moving)].sort()).toEqual(SITE_PAGES.map(({ path }) => pageHref(at, path)).sort());
   });
 
   test('publishes no private record and claims no private work, whatever the report held', async ({ request }) => {
@@ -126,6 +197,34 @@ test.describe('a report served at a URL', () => {
     expect(meta(source, 'name', 'twitter:image')).toBeUndefined();
   });
 
+  // The chrome around a page is where the fork owner's name and face would appear on a stranger's:
+  // everything in it — the subject, the year, the instance, the hour it was gathered — a fork build
+  // is told and a service is not. Read of somebody the build was never about, so a page rendering
+  // what it was built with names the wrong person here rather than the right one by accident.
+  test('names the person its report is about, and not the person the service was built for', async ({ request }) => {
+    const { username, years } = SOMEBODY_WITH_TWO_YEARS;
+    const [held] = years;
+    const built = await subject();
+    const source = await (await request.get(`/${username}/${held}/social`)).text();
+
+    expect(built).not.toBe(username);
+    expect(source).toContain(`<title>GitLab Rebased ${held} - @${username}`);
+    // The navbar's profile rather than anywhere on the page: it is the half that used to read a
+    // report of its own, whoever the page was about.
+    expect(navbar(source)).toContain(`@${username}`);
+    expect(navbar(source)).toContain(`GitLab Rebased`);
+    expect(navbar(source)).toContain(held);
+    expect(source).not.toContain(`@${built}`);
+    // And so is the person every island on the page keys its links on, which is the figure a
+    // build inlines: an island told the wrong one links a stranger's page to somebody else's work.
+    const keyedOn = serialisedProps(source).flatMap((props) =>
+      [...props.matchAll(/"currentUser":\[0,"([^"]*)"/g)].map(([, named]) => named),
+    );
+
+    expect(keyedOn.length).toBeGreaterThan(0);
+    expect([...new Set(keyedOn)]).toEqual([username]);
+  });
+
   // GitLab resolves a username in any case, so every spelling is the same person's page — and one
   // page wants one address, or everything counted against it is counted twice.
   test('sends a differently spelled username to the one spelling the account has', async ({ request }) => {
@@ -137,6 +236,22 @@ test.describe('a report served at a URL', () => {
     expect(response.status()).toBe(302);
     expect(response.headers().location).toBe(`/${username}/${year()}`);
   });
+
+  // The page a reader was on rather than the story of a year they were not reading: a redirect
+  // that dropped the page is a link shared to one page of a report opening another. A path ending
+  // in a separator is the same page by a second address, and answered the same way.
+  for (const { of, spelled, at } of [
+    { of: 'a username spelled another way', spelled: (username: string) => username.toUpperCase(), at: '/code' },
+    { of: 'a path ending in a separator', spelled: (username: string) => username, at: '/code/' },
+  ]) {
+    test(`sends ${of} to the one address that page has`, async ({ request }) => {
+      const username = await subject();
+      const response = await request.get(`/${spelled(username)}/${year()}${at}`, { maxRedirects: 0 });
+
+      expect(response.status()).toBe(302);
+      expect(response.headers().location).toBe(`/${username}/${year()}/code`);
+    });
+  }
 
   // One report on a disk was one subject and one year. A store is what makes the address mean
   // something: the subject in the path picks the report, rather than confirming the only one there is.
@@ -209,6 +324,17 @@ test.describe('a report served at a URL', () => {
     );
   });
 
+  // The control is in the navbar, which every page of a report has: a reader switching year from
+  // one of them is reading the same page of another year, not sent back to the story of it.
+  test('offers those years as the page of them a reader is on', async ({ request }) => {
+    const { username, years } = SOMEBODY_WITH_TWO_YEARS;
+    const [newest, older] = years;
+    const source = await (await request.get(`/${username}/${older}/stats`)).text();
+
+    expect(navbar(source)).toContain(`href="/${username}/${newest}/stats"`);
+    expect(navbar(source)).toContain(`href="/${username}/${older}/stats"`);
+  });
+
   // A year with no report is still a page about somebody, and the years they do have are what
   // makes the miss an answer rather than a dead end.
   test('offers those years at an address no report of theirs is at', async ({ request }) => {
@@ -261,6 +387,20 @@ test.describe('a report served at a URL', () => {
     expect(problems, 'browser errors on the served page').toEqual([]);
   });
 
+  // The navbar is the chrome a reader moves by, and a link in it is only as good as the page it
+  // opens: the islands of the page it lands on are the fork's, and they hydrate here or nowhere.
+  test('opens the page a reader clicks to, with the subject still in the address', async ({ page }) => {
+    const problems: string[] = [];
+
+    page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+    await page.goto(`${await servedPage()}/overview`, { waitUntil: 'load' });
+    await page.getByRole('link', { name: 'Stats' }).first().click();
+
+    await expect(page).toHaveURL(`${await servedPage()}/stats`);
+    await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
+    expect(problems, 'browser errors moving between served pages').toEqual([]);
+  });
+
   // The rule above counts islands that cover area, which a slideshow laid out past the edge of the
   // world does: every slide present, correctly sized, and 16 million pixels to the right. A page
   // can be well-formed, error-free and blank, so this asks the one thing a reader would — whether
@@ -271,7 +411,12 @@ test.describe('a report served at a URL', () => {
     // The story opens on a prompt about sound, which is what stands between a reader and the year.
     await page.getByRole('button', { name: /No thanks/i }).click();
 
-    const opening = page.getByText(`@${await subject()}`).first();
+    // Inside the story rather than anywhere on the page: the navbar names the subject too, in a
+    // profile that is closed until a reader opens it.
+    const opening = page
+      .locator('main')
+      .getByText(`@${await subject()}`)
+      .first();
 
     await expect(opening).toBeVisible();
     await expect(opening).toBeInViewport();

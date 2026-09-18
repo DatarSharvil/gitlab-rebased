@@ -1,8 +1,13 @@
 ---
-import { readPublishedData } from '~/cli/published_data';
+import type { Subject } from './reportView';
 import UserAvatar from './UserAvatar.vue';
 
-const { user_info: userInfo } = await readPublishedData();
+interface Props {
+  /** Whose page this is. Handed over rather than read here: the service has a report of more than one person. */
+  userInfo: Subject;
+}
+
+const { userInfo } = Astro.props;
 ---
 
 <div class="relative">

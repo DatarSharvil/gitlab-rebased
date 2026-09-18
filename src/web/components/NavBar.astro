@@ -4,28 +4,53 @@ import MusicControl from './MusicControl.vue';
 import NavBarLinks from './NavBarLinks.astro';
 import NavbarTitle from './NavbarTitle.astro';
 import NavbarUserProfile from './NavbarUserProfile.astro';
+import type { Subject } from './reportView';
 
-const currentPage = Astro.props.currentPage;
+interface Props {
+  /** Which page of the site this is, as `SITE_PAGES` spells its path. */
+  currentPage: string;
+  /** The site it is a page of, which every link in here is under. */
+  base: string;
+  year: string;
+  /**
+   * The person the report is about, handed down rather than read here: a navbar reading the report
+   * on the service's disk would put the fork owner's name and face on a stranger's page.
+   */
+  userInfo: Subject;
+}
+
+const { currentPage, base, year, userInfo } = Astro.props;
 ---
 
-<nav id="main-navbar" class="fixed top-0 left-0 right-0 z-50">
+{
+  /* Above the story, which opens on a modal covering the viewport at `z-50`: which page of whose
+report a reader is on, which year of it, and who they are signed in as are the site's rather than
+the story's, and a reader who has not answered the story yet can still leave it. */
+}
+<nav id="main-navbar" class="fixed top-0 left-0 right-0 z-[60]">
   <div class="mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
       <div class="flex items-center gap-4 lg:gap-8">
-        <NavbarTitle />
+        <NavbarTitle base={base} year={year} />
 
         <div class="hidden md:block">
-          <NavBarLinks currentPage={currentPage} />
+          <NavBarLinks currentPage={currentPage} base={base} />
         </div>
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
+        {
+          /* Which year a reader is on and who they are, where a service offers either. A fork
+        publishes one year of one person's work, and fills neither. */
+        }
+        <slot name="controls" />
+
         <div class="hidden md:flex items-center gap-2 sm:gap-3">
           <MusicControl client:load />
           <DarkModeToggle />
         </div>
 
-        <NavbarUserProfile />
+        <NavbarUserProfile userInfo={userInfo} />
 
         <button
           id="mobile-menu-button"
@@ -54,7 +79,7 @@ const currentPage = Astro.props.currentPage;
     </div>
 
     <div class="px-4 py-3 space-y-1">
-      <NavBarLinks currentPage={currentPage} mobile={true} />
+      <NavBarLinks currentPage={currentPage} base={base} mobile={true} />
     </div>
   </div>
 </nav>
