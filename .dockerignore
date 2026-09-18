@@ -1,0 +1,10 @@
+# `COPY . .` takes the context whole, and `.env` is what the CLI wrote about the last gather.
+.env
+.env.production
+node_modules/
+public/
+tmp/
+.astro/
+
+.git/
+.DS_Store
