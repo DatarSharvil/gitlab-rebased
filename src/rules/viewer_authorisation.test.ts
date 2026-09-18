@@ -40,6 +40,12 @@ const REGISTRATION = `${SERVICE}/authorising/registration.ts`;
 /** The other module a server alone runs: the database it is told to open is a path a server has. */
 const STORE = `${SERVICE}/serving/store.ts`;
 
+/**
+ * The gather a server runs itself, which is a command rather than a module: no route reaches it, so
+ * no bundle holds it, and the token it reads is an operator's rather than anything a viewer granted.
+ */
+const SERVER_GATHER = `${SERVICE}/running/gather.ts`;
+
 /** What finishes the dance, and so needs to know whose report to send them on to. */
 const CALLBACK = `${SERVICE}/authorised/AuthorisingViewer.vue`;
 
@@ -180,7 +186,7 @@ describe('the authorisation a viewer gives the service', () => {
   // Vite inlines what an island reads, so an island taking this module publishes whatever the
   // service happened to be built with — or binds `process` in a browser and finds nothing there.
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
-    expect(naming(READS_THE_ENVIRONMENT)).toEqual([REGISTRATION, STORE].sort());
+    expect(naming(READS_THE_ENVIRONMENT)).toEqual([REGISTRATION, STORE, SERVER_GATHER].sort());
     expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter((name) => !isRoute(name))).toEqual([]);
   });
 
@@ -190,7 +196,7 @@ describe('the authorisation a viewer gives the service', () => {
     const read = serviceSources().map(({ name }) => name);
 
     expect(read).toEqual(
-      expect.arrayContaining([BROWSER, AUTHORISATION, SIGNED_IN, REGISTRATION, STORE, CALLBACK, VIEWING, A_DOUBLE, SHELF, GATHERING]), // prettier-ignore
+      expect.arrayContaining([BROWSER, AUTHORISATION, SIGNED_IN, REGISTRATION, STORE, CALLBACK, VIEWING, A_DOUBLE, SHELF, GATHERING, SERVER_GATHER]), // prettier-ignore
     );
     expect(read.filter((name) => name.endsWith('.vue')).length).toBeGreaterThan(1);
     // The shelf is what says the exemption above is load-bearing rather than the rule going green

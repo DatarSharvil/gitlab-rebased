@@ -127,7 +127,10 @@ const server = createServer((request, response) => {
     return;
   }
 
-  const held = AN_ACCOUNT.exec(request.headers.authorization?.replace(/^Bearer /, '') ?? '');
+  // Either header, as GitLab's own API reads either: a browser gather holds a bearer token, and a
+  // run on the server carries a personal access token the way the command line carries one.
+  const presented = request.headers.authorization?.replace(/^Bearer /, '') ?? request.headers['private-token'];
+  const held = AN_ACCOUNT.exec(typeof presented === 'string' ? presented : '');
 
   if (held === null) {
     answer(401, { message: '401 Unauthorized' });

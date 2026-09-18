@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GATHERED, storing } from '../testing/storeDouble';
-import { openStore, type ReportStore, type StoredReport, theStore } from './store';
+import { type GatherRun, openStore, type Store, type StoredReport, theStore } from './store';
 
 /** A store on a disk rather than in memory: a journal and a second connection need a file. */
 const onDisk = (assert: (path: string) => void): void => {
@@ -29,9 +29,9 @@ const report = (over: Partial<StoredReport> = {}): StoredReport => ({
   ...over,
 });
 
-const opened: ReportStore[] = [];
+const opened: Store[] = [];
 
-const stored = (...reports: StoredReport[]): ReportStore => {
+const stored = (...reports: StoredReport[]): Store => {
   const store = storing(...reports);
 
   opened.push(store);
@@ -217,5 +217,72 @@ describe('the store the service answers out of', () => {
         delete process.env.REBASED_DATABASE;
       }
     });
+  });
+});
+
+const run = (over: Partial<GatherRun> = {}): GatherRun => ({
+  id: 'the-run',
+  username: 'alice',
+  year: '2026',
+  instanceUrl: 'https://gitlab.example.com',
+  startedAt: '2027-01-02T03:04:05.000Z',
+  sets: 0,
+  ...over,
+});
+
+const kept = (...runs: GatherRun[]): Store => {
+  const store = stored();
+
+  for (const one of runs) store.keep(one);
+  return store;
+};
+
+describe('the runs the store holds', () => {
+  it('holds one per run rather than one per write, however often a run is kept', () => {
+    const held = kept(run(), run({ sets: 4 }), run({ id: 'another', sets: 1 }));
+
+    expect(held.runs()).toEqual([run({ sets: 4 }), run({ id: 'another', sets: 1 })]);
+  });
+
+  // A run is minutes, and how far it has got is the only answer there is while it is going.
+  it('shows a run filling to a second connection, which is where anything watching one reads it', () => {
+    onDisk((path) => {
+      const gathering = openStore(path);
+      const watching = openStore(path);
+
+      try {
+        gathering.keep(run({ sets: 3 }));
+        expect(watching.runs()[0]?.sets).toBe(3);
+
+        gathering.keep(run({ sets: 4 }));
+        expect(watching.runs()[0]?.sets).toBe(4);
+      } finally {
+        watching.close();
+        gathering.close();
+      }
+    });
+  });
+
+  it('keeps how a run ended, and says nothing of either for one still going', () => {
+    const held = kept(run({ endedAt: '2027-01-02T03:09:05.000Z', failure: 'The instance stopped answering' }));
+
+    expect(held.runs()[0]).toEqual(run({ endedAt: '2027-01-02T03:09:05.000Z', failure: 'The instance stopped answering' })); // prettier-ignore
+    expect(kept(run()).runs()[0]?.endedAt).toBeUndefined();
+    expect(kept(run()).runs()[0]?.failure).toBeUndefined();
+  });
+
+  // Newest first, and that order is lexical: a timestamp in another shape sorts by its first
+  // character, and puts a run from last year on top of the one going now.
+  it('names them most recently started first, whatever shape the timestamp arrived in', () => {
+    const held = kept(
+      run({ id: 'earlier', startedAt: '2027-01-02T03:04:05.000Z' }),
+      run({ id: 'later', startedAt: 'Fri, 31 Dec 2027 12:00:00 GMT' }),
+    );
+
+    expect(held.runs().map(({ id }) => id)).toEqual(['later', 'earlier']);
+  });
+
+  it('refuses a started-at it could not have ordered them by, rather than keeping one', () => {
+    expect(() => kept(run({ startedAt: 'last tuesday' }))).toThrow('not a timestamp');
   });
 });

@@ -37,6 +37,30 @@ export interface StoredReport extends ReportAddress {
   readonly report: unknown;
 }
 
+/**
+ * A gather the server itself ran: still going, finished, or as far as it got before it stopped. The
+ * browser's own runs are on the **shelf** in the tab that ran them; these are the server's, and are
+ * the only record that one was started at all.
+ */
+export interface GatherRun {
+  readonly id: string;
+  /** Who it is of, as the run was asked for them: a run has no account number until it has read one. */
+  readonly username: string;
+  readonly year: string;
+  readonly instanceUrl: string;
+  readonly startedAt: string;
+  /** How many record sets have arrived, out of the whole report's. */
+  readonly sets: number;
+  /** When it ended, whichever way it ended. Absent on one still going. */
+  readonly endedAt?: string;
+  /**
+   * Why it stopped short, absent on one that did not. What a run was reading when it stopped is the
+   * subject's work, so this is held beside the reports and served on no route: #187 is what groups
+   * it into something a route may answer with.
+   */
+  readonly failure?: string;
+}
+
 export interface ReportStore {
   /** The report a URL asks for, by the name it spells and the year it names. */
   find(subject: string, year: string): StoredReport | undefined;
@@ -52,6 +76,14 @@ export interface ReportStore {
    */
   yearsFor(subject: string): string[];
   close(): void;
+}
+
+/** One file, and so one connection: the reports a route answers out of, and the runs that write them. */
+export interface Store extends ReportStore {
+  /** A run as it stands: kept when it starts, again as each record set arrives, and once when it ends. */
+  keep(run: GatherRun): void;
+  /** Every run it holds, the most recently started first. */
+  runs(): GatherRun[];
 }
 
 /** Under `tmp/`, which is git-ignored and is where everything else generated here goes. */
@@ -91,6 +123,16 @@ const SCHEMA = `
     PRIMARY KEY (subject_id, year)
   ) STRICT;
   CREATE INDEX IF NOT EXISTS reports_by_address ON reports (username_key, year);
+  CREATE TABLE IF NOT EXISTS gathers (
+    id           TEXT NOT NULL PRIMARY KEY,
+    username     TEXT NOT NULL,
+    year         TEXT NOT NULL,
+    instance_url TEXT NOT NULL,
+    started_at   TEXT NOT NULL,
+    sets         INTEGER NOT NULL,
+    ended_at     TEXT,
+    failure      TEXT
+  ) STRICT;
 `;
 
 const SAVE = `
@@ -120,12 +162,28 @@ const LIST = 'SELECT subject_id, year, username FROM reports ORDER BY username_k
 /** Newest first: a page offering one report offers the year a reader most likely came for. */
 const YEARS = 'SELECT DISTINCT year FROM reports WHERE username_key = ? ORDER BY year DESC';
 
+/** One row per run rather than one per write: a run is kept again every time it gets further. */
+const KEEP = `
+  INSERT INTO gathers (id, username, year, instance_url, started_at, sets, ended_at, failure)
+  VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT (id) DO UPDATE SET
+    sets = excluded.sets,
+    ended_at = excluded.ended_at,
+    failure = excluded.failure
+`;
+
+const RUNS = `
+  SELECT id, username, year, instance_url, started_at, sets, ended_at, failure
+  FROM gathers ORDER BY started_at DESC
+`;
+
 type Row = Record<string, unknown>;
 
 /**
  * Normalised on the way in, because `find` orders on this column to resolve a username two people
- * have held. A timestamp in any other shape sorts against these lexically rather than
- * chronologically, and serves the wrong one of them without saying it did.
+ * have held, and `runs` to put the run going now on top. A timestamp in any other shape sorts
+ * against these lexically rather than chronologically, and answers with the wrong row without
+ * saying it did.
  */
 const anInstant = (gatheredAt: string): string => {
   const at = new Date(gatheredAt);
@@ -152,7 +210,18 @@ const reportIn = (row: Row): StoredReport => ({
   report: JSON.parse(String(row.report)),
 });
 
-export const openStore = (path: string = databasePath()): ReportStore => {
+const runIn = (row: Row): GatherRun => ({
+  id: String(row.id),
+  username: String(row.username),
+  year: String(row.year),
+  instanceUrl: String(row.instance_url),
+  startedAt: String(row.started_at),
+  sets: Number(row.sets),
+  endedAt: row.ended_at === null ? undefined : String(row.ended_at),
+  failure: row.failure === null ? undefined : String(row.failure),
+});
+
+export const openStore = (path: string = databasePath()): Store => {
   // The directory is not the database's to create, and a server that fails to open one on the
   // first request fails every request after it.
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
@@ -166,6 +235,8 @@ export const openStore = (path: string = databasePath()): ReportStore => {
   const find = database.prepare(FIND);
   const list = database.prepare(LIST);
   const years = database.prepare(YEARS);
+  const keep = database.prepare(KEEP);
+  const runs = database.prepare(RUNS);
 
   return {
     save: ({ subjectId, year, username, provenance, report }) => {
@@ -187,14 +258,18 @@ export const openStore = (path: string = databasePath()): ReportStore => {
     },
     list: () => list.all().map(addressIn),
     yearsFor: (subject) => years.all(usernameKey(subject)).map((row) => String(row.year)),
+    keep: ({ id, username, year, instanceUrl, startedAt, sets, endedAt, failure }) => {
+      keep.run(id, username, year, instanceUrl, anInstant(startedAt), sets, endedAt ?? null, failure ?? null);
+    },
+    runs: () => runs.all().map(runIn),
     close: () => database.close(),
   };
 };
 
-let opened: ReportStore | undefined;
+let opened: Store | undefined;
 
 /**
  * Opened on the first request that needs one and kept open. One connection for the process: a route
  * that serves a report and a route that takes one are two readers of one store, not two stores.
  */
-export const theStore = (): ReportStore => (opened ??= openStore());
+export const theStore = (): Store => (opened ??= openStore());

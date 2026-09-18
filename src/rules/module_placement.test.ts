@@ -220,14 +220,14 @@ const ROUTE_DIRS: Readonly<Record<string, string>> = {
   [`${SERVICE}/pages/[subject]/[year]/index.astro`]: `${SERVICE}/report`,
 };
 
-/** Astro's own, and the doubles a test reaches for: neither is placed by a count of routes. */
-const SERVICE_DECIDED_OTHERWISE = [`${SERVICE}/pages`, `${SERVICE}/testing`];
-
 /**
- * The one file the service runs rather than serves: the loader that fills the store, which no route
- * reaches and no count can therefore place. It sits at the top as the CLI's entry point does.
+ * What the service runs rather than serves — the loader that fills the store and the gather that
+ * fills it from an instance — which no route reaches and no count can therefore place. Astro's own
+ * and the doubles a test reaches for are likewise placed by something other than a count of routes.
  */
-const RUN_NOT_READ = `${SERVICE}/load.ts`;
+const RUNNING = `${SERVICE}/running`;
+
+const SERVICE_DECIDED_OTHERWISE = [`${SERVICE}/pages`, `${SERVICE}/testing`, RUNNING];
 
 const serviceSources = (): string[] => sourcesOf('service').map(({ name }) => name);
 
@@ -276,8 +276,8 @@ describe('where a module in the service sits', () => {
     expect(sorted(misfiled)).toEqual([]);
   });
 
-  // Between the three lists that is every directory under `src/service/`, and the loader is the
-  // only file above them. One on none is one a module landed in for want of anywhere obvious.
+  // Between the three lists that is every directory under `src/service/`, and nothing is above
+  // them. One on none is one a module landed in for want of anywhere obvious.
   it('leaves no directory undecided, and no module loose above them', () => {
     const decided = [AUTHORISING, SERVING, ...Object.values(ROUTE_DIRS), ...SERVICE_DECIDED_OTHERWISE];
     const under = directoriesIn(SERVICE);
@@ -286,7 +286,7 @@ describe('where a module in the service sits', () => {
     // Spelled out rather than read off the disk, so a directory renamed out from under either list
     // leaves behind a name excusing nothing and the rules above read as met.
     expect(decided.filter((dir) => !under.includes(dir))).toEqual([]);
-    expect(serviceSources().filter(inDir(SERVICE))).toEqual([RUN_NOT_READ]);
+    expect(serviceSources().filter(inDir(SERVICE))).toEqual([]);
   });
 
   // The rules above compare computed sets, so a walk that reached nothing passes all three. This
@@ -297,8 +297,12 @@ describe('where a module in the service sits', () => {
     expect(sorted(routes())).toEqual(sorted([...Object.keys(ROUTE_DIRS), `${SERVICE}/pages/reports/[subject].ts`]));
     expect([...reading].filter(([, read]) => read.length > 1).length).toBeGreaterThan(5);
     expect([...reading].filter(([, read]) => read.length === 1).length).toBeGreaterThan(5);
-    // The loader is in the count as a module no route reads, which is what excuses its position.
-    expect(reading.get(RUN_NOT_READ)).toEqual([]);
+    // What the service runs is in the count as modules no route reads, which is what excuses their
+    // position: a count of routes places the rest of the tree and cannot place these.
+    const running = [...reading].filter(([name]) => dirname(name) === RUNNING);
+
+    expect(running.length).toBeGreaterThan(1);
+    expect(running.flatMap(([, read]) => read)).toEqual([]);
     expect([...reachedBy(`${SERVICE}/pages/gather.astro`)]).toContain(`${SERVICE}/gather/gathering.ts`);
   });
 

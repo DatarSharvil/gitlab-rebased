@@ -129,10 +129,13 @@ test.describe('a report served at a URL', () => {
     const reports = held();
 
     // A fixture id is a hash of the username, so two colliding is two subjects the store holds as
-    // one. Asserted as the property rather than as a count, because a store is also whatever an
-    // operator loaded into it by hand and that is not a fault.
-    expect(new Set(reports.map(({ subjectId }) => subjectId)).size).toBe(reports.length);
-    expect(new Set(reports.map(({ username }) => username)).size).toBeGreaterThan(1);
+    // one. Counted against the names rather than against the rows: a subject with a report of two
+    // years is two rows and one person, which is what a gather run here of another year leaves.
+    const subjects = new Set(reports.map(({ subjectId }) => subjectId));
+    const names = new Set(reports.map(({ username }) => username));
+
+    expect(subjects.size).toBe(names.size);
+    expect(names.size).toBeGreaterThan(1);
     expect(new Set(reports.map(({ year: of }) => of)).size).toBeGreaterThan(1);
 
     for (const { username, year: of } of reports) {
