@@ -2,8 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { permissiveDependencies } from '../testing/etl_harness';
 import { classify, EPIC, ISSUE, MERGE_REQUEST, PROJECT } from './privacy';
 
-// The four kinds run one sequence, so most of what can go wrong goes wrong for all four at once.
-
 const inAProject = { confidential: false, projectPath: 'open-group/open-project', groupRef: 'open-group' };
 const inAGroup = { confidential: false, groupRef: 'gid://gitlab/Group/1' };
 

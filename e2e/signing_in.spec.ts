@@ -4,10 +4,6 @@ import { AUTHORISATION } from '~/service/authorising/browser';
 import { openStore } from '~/service/serving/store';
 import { LIFETIME_SECONDS } from '~/service/testing/authorisationDouble';
 
-/**
- * A page the service can answer for, taken off the store rather than named here: `pnpm store:seed`
- * decides which reports there are, and any of them will do to sign in from.
- */
 const servedPage = (): string => {
   const store = openStore();
 
@@ -42,12 +38,6 @@ interface Stub {
   readonly sent: Sent[];
 }
 
-/**
- * The instance's half of the dance, as the browser asks it. Stubbed because a smoke run reaches no
- * GitLab; answered with the header that lets a browser read a cross-origin answer, because the
- * instance is a separate origin as a real one is. The preflight Chromium sends before the one
- * request here that needs one cannot be routed, and goes to `e2e/instance_stub.ts` instead.
- */
 const CORS = { 'access-control-allow-origin': '*' };
 
 const anInstance = async (page: Page, over: { lifetime?: number; refuses?: string } = {}): Promise<Stub> => {
@@ -102,8 +92,6 @@ const signedIn = (page: Page) => page.getByText(`@${A_VIEWER.username}`).first()
 const sentTo = ({ sent }: Stub, endpoint: RegExp): Sent[] => sent.filter(({ url }) => endpoint.test(url));
 
 test.describe('signing in with GitLab', () => {
-  // Somebody arriving knowing no username lands here. What signing in grants is described on no
-  // screen — #206 is where that is decided, and the scope is named once, in one constant.
   test('is offered on the landing page, as a button and nothing describing it', async ({ page }) => {
     await page.goto('/');
 
@@ -154,8 +142,6 @@ test.describe('signing in with GitLab', () => {
     await expect(signInButton(page)).toBeVisible();
   });
 
-  // The whole reason the authorisation is in a cookie: a server cannot choose which projection of
-  // a report to render without one, and a reader opening a second tab has not signed out.
   test('is still signed in in another tab, and on the landing page, having signed in once', async ({
     page,
     context,
@@ -173,8 +159,6 @@ test.describe('signing in with GitLab', () => {
     await next.close();
   });
 
-  // Somebody who started here came to read their own year, not to arrive back at the card they
-  // started from. Signing in says who and says no year, so which one is asked rather than guessed.
   test('lands whoever signed in here on their own report, rather than back on this card', async ({ page }) => {
     const report = servedPage();
     const [subject] = report.split('/').slice(1);
@@ -188,8 +172,6 @@ test.describe('signing in with GitLab', () => {
     await expect(page).toHaveURL(new RegExp(`${report}$`));
   });
 
-  // Coming back to the card later is not signing in, so it offers rather than routes: signing out
-  // is here, and a reader with more than one year has to be able to pick.
   test('offers the reports it holds for somebody already signed in', async ({ page }) => {
     const report = servedPage();
     const [subject, year] = report.split('/').slice(1);
@@ -215,8 +197,6 @@ test.describe('signing in with GitLab', () => {
     await expect(page.getByText('no Rebased here', { exact: false })).toBeVisible();
   });
 
-  // "We never write it down" is on the consent card, so it has to be true of the browser as well
-  // as of the service: one cookie, nothing on the machine, and no refresh token anywhere.
   test('is a cookie and nothing a closed browser comes back to', async ({ page, context }) => {
     await anInstance(page);
     await page.goto(servedPage());
@@ -263,8 +243,6 @@ test.describe('signing in with GitLab', () => {
     expect(await context.cookies()).toEqual([]);
   });
 
-  // The floor an instance's lifetime can be set to runs out while a page like this one is still
-  // open. One second here, because the behaviour is the same at either length.
   test('returns to its open form when the authorisation expires under the reader', async ({ page }) => {
     await anInstance(page, { lifetime: 1 });
     await page.goto(servedPage());
@@ -284,10 +262,6 @@ test.describe('signing in with GitLab', () => {
     await expect(page.getByText('access_denied')).toBeVisible();
   });
 
-  // Dark mode on this site is the `dark` class on the document, which one script applies. The
-  // pages that render no layout have to run it themselves, and for a while they did not: a reader
-  // whose machine asks for dark got these in light, because a `dark:` utility with no class to
-  // hang off does nothing. Asserted over the colour a reader sees rather than over the class.
   test.describe('on a machine that asks for dark', () => {
     test.use({ colorScheme: 'dark' });
 
@@ -311,8 +285,6 @@ test.describe('signing in with GitLab', () => {
     });
   });
 
-  // The verifier is what proves the code, and it is in the tab that asked. A code arriving at any
-  // other tab — a shared link, a reload of a spent address — buys nothing.
   test('finishes no authorisation this tab did not ask for', async ({ page }) => {
     await anInstance(page);
     await page.goto(`${RETURN_PATH}?code=an-authorisation-code&state=whatever`);

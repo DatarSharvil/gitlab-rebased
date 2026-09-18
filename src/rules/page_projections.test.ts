@@ -2,42 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { PUBLISHED_FILES } from '~/cli/published_data';
 import { sourcesOf } from './tree';
 
-// A page's islands are `client:only`, so their props are serialised into the HTML it publishes. A
-// page that takes a record family out of the published data has the whole family to hand over —
-// every field of every record, private ones included, whether an island renders one or not. A page
-// that takes a projection instead can hand over only what it selected. This counts the pages still
-// taking a family rather than judging a new one, so a page that starts taking one fails here and
-// gets ruled on in review.
-
-/**
- * The published files a page may read whole: the capabilities each island is gated on, the reader's
- * own details, and the network graph, whose slices the ETL already narrowed. None is a record
- * family — none arrives in a public and a private bucket — so none has a private half to leave
- * behind.
- */
 const READ_WHOLE = ['run_capabilities', 'user_info', 'user_details', 'network_graph'];
 
 const RECORD_FAMILIES = PUBLISHED_FILES.filter((file) => !READ_WHOLE.includes(file));
 
 const FAMILY = new RegExp(String.raw`\b(?:${RECORD_FAMILIES.join('|')})\b`, 'g');
 
-/**
- * The fenced block at the top of a page, which is where it reads its data and decides what each
- * island is handed. The body below names only what the frontmatter bound, so a family absent here
- * cannot be passed down there.
- */
 const frontmatter = (source: string): string => /^---\r?\n([\s\S]*?)\r?\n---/.exec(source)?.[1] ?? '';
 
 const familiesTaken = (source: string): string[] => [...frontmatter(source).matchAll(FAMILY)].map(([family]) => family);
 
-/**
- * How an Astro file comes by a report: off the disk the fork build read, off the store a route
- * serves from, or handed one by the page whose body it is.
- */
 const A_READER = /\b(?:readPublishedData|reportFor)\b|\bconst\s*\{[^}]*\breport\b[^}]*\}\s*=\s*Astro\.props/;
 
-// Every Astro file that comes by a report, not the pages alone: a view hands the islands of one
-// page whatever it took, and a service route publishes one page all by itself.
 const pages = () => sourcesOf('browser').filter(({ name, source }) => name.endsWith('.astro') && A_READER.test(source));
 
 const tally = (): Record<string, number> =>
@@ -49,11 +25,12 @@ const tally = (): Record<string, number> =>
 
 describe('the pages', () => {
   it('take no record family at all, every island having a projection to be handed instead', () => {
-    expect(tally()).toEqual({});
+    expect(
+      tally(),
+      'an island\u2019s props are serialised into the HTML, so a page holding a whole record family publishes every field of every record, private ones included, whether an island renders one or not.', // prettier-ignore
+    ).toEqual({});
   });
 
-  // The service's route, the six pages the fork publishes, and the view each of them is the body
-  // of — which is the half that hands an island anything.
   it('are the thirteen this rule read', () => {
     expect(pages().map(({ name }) => name)).toEqual([
       'src/service/pages/[subject]/[...year].astro',
@@ -67,8 +44,6 @@ describe('the pages', () => {
     ]);
   });
 
-  // The rule above expects an empty tally, so a detector that matches nothing is green forever.
-  // Assembled from the module's own list, or these samples are the spellings they stand for.
   const page = (frontmatterBody: string, body = '') => `---\n${frontmatterBody}\n---\n\n${body}\n`;
 
   it.each(RECORD_FAMILIES)('finds %s taken out of the reader', (family) => {

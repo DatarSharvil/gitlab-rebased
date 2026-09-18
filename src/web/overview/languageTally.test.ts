@@ -33,7 +33,6 @@ describe('languageTally', () => {
     expect(tally).toEqual([{ name: 'Ruby', color: '#701516', files: 2, lines: 4 }]);
   });
 
-  // Dropping an unmapped extension would leave it a share of the code page's breakdown and absent from this chart.
   it('draws an unmapped extension under the safe label rather than dropping it', () => {
     const tally = languageTally([
       {
@@ -63,7 +62,6 @@ describe('languageTally', () => {
     expect(tally).toEqual([{ name: 'TypeScript', color: '#3178c6', files: 2, lines: 2 }]);
   });
 
-  // The overview page projects to the one field this declares; reaching a second would drop it and move the figures.
   it('reads the one field it declares and no other, over a whole corpus', () => {
     const whole = itemised(corpus.authored_merge_requests);
 
@@ -72,9 +70,7 @@ describe('languageTally', () => {
   });
 });
 
-// The treemap reads paths, the breakdown reads the ETL's extension buckets; one repository must draw one reading.
 describe('the treemap and the diff tally', () => {
-  // The bucket is written out, not parsed, so the two readings are checked against a third thing and not each other.
   it.each([
     ['src/foo.ts', '.ts', 'TypeScript'],
     ['src/Foo.TS', '.ts', 'TypeScript'],
@@ -93,7 +89,6 @@ describe('the treemap and the diff tally', () => {
     expect(treemap.color).toBe(breakdown.color);
   });
 
-  // The buckets here are the ETL's own: the corpus's paths carry a shouted extension and a dotted directory for it.
   it('agree over a whole corpus, language for language and colour for colour', () => {
     const mergeRequests = itemised(corpus.authored_merge_requests);
 

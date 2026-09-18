@@ -1,5 +1,4 @@
 export const byMilestoneName = (a: string, b: string): number => {
-  // Sorted as text, `9.0` would land after `17.2`.
   const numericA = Number.parseInt(a, 10);
   const numericB = Number.parseInt(b, 10);
 

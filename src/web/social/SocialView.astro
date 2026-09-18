@@ -14,11 +14,8 @@ const { report, year, instanceUrl, lastUpdated, base } = Astro.props;
 const capabilities = report.run_capabilities;
 const userDetails = report.user_details;
 
-// Whose network this is, off the report rather than off whatever built the page: every link one of
-// these islands makes is to that person's work on the instance it was gathered from.
 const userInfo = report.user_info;
 
-// Each island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
 const network = socialNetworkSources(report);
 const collaborators = mrCollaboratorSources(report);
 const reviewCollaborations = reviewCollaborationSources(report);

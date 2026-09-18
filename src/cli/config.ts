@@ -7,6 +7,4 @@ export interface ETLConfig {
   publicOnly: boolean;
 }
 
-// Commander builds the flag from this and the ownership failure tells the user to pass it, so the
-// two cannot come to disagree about its spelling.
 export const PUBLIC_ONLY_OPTION = 'publicOnly' satisfies keyof ETLConfig;

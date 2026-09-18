@@ -2,14 +2,7 @@ import { dirname, join } from 'node:path/posix';
 import { describe, expect, it } from 'vitest';
 import { filesOf, partOf, SPLIT } from './tree';
 
-// An import crossing between the parts of `src/` names its target on the `~/` alias, so moving the
-// file that holds it changes nothing; one to a neighbour in the same part stays relative. Left
-// unenforced the convention rots quietly: a relative path across the tree resolves, nothing
-// complains, and the layout stops being cheap to rearrange. Like the rules beside it this counts
-// the sites that exist rather than judging a new one, so an addition fails here and is ruled on in
-// review. Which part a file is in is `tree`'s answer, not one this spells out again.
-
-/** A static import, a re-export and a dynamic import, spelled relatively: an alias is not one, and neither is a package. */
+/** Spelled relatively: an alias is not one, and neither is a package. */
 const RELATIVE = /\b(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g;
 
 const targetOf = (from: string, specifier: string): string => join(dirname(from), specifier.split(/[?#]/)[0]);
@@ -43,33 +36,24 @@ describe('an import that crosses between parts of the tree', () => {
       crossings(name, source).map((specifier) => `${name} → ${specifier}`),
     );
 
-    expect(crossed).toEqual([]);
+    expect(
+      crossed,
+      'a relative path across the parts of src/ resolves and nothing complains, so the layout stops being cheap to rearrange. Name the target on the ~/ alias.', // prettier-ignore
+    ).toEqual([]);
   });
 
-  // The rule above passes on a walk that read nothing, and on one that read every file and found no
-  // relative import in any of them. This says what it read and that it saw what it is ruling on.
-  //
-  // What it cannot see: a specifier assembled rather than written, and a part of the split holding
-  // no file at all, which the pin below would read as a part with nothing wrong in it. What it sees
-  // that was never an import: a specifier spelled out in a string, which is why the cases at the
-  // bottom are assembled and why a rule beside this one has to be too.
   it('read every part of the tree, and the relative imports the parts hold', () => {
     const read = ruledOn();
     const names = read.map(({ name }) => name);
 
     expect(names.length).toBeGreaterThan(200);
     expect(SPLIT.filter((part) => !names.some((name) => partOf(name) === part))).toEqual([]);
-    // The rules are thirteen tests and one module, so leaving the tests out would leave the part the
-    // convention was last spelled in ruled on by a single file.
     expect(names).toContain('src/rules/module_placement.test.ts');
     // A root config is in no part, so it has none to cross out of and none of its paths are ruled on.
     expect(names).not.toContain('astro.config.ts');
     expect(read.flatMap(({ source }) => [...source.matchAll(RELATIVE)]).length).toBeGreaterThan(400);
   });
 
-  // The rule above passes on an empty list, so a detector that matches nothing is green forever.
-  // These are the spellings the tree uses on both sides of the convention: what may stay relative,
-  // and what an addition would have to spell on the alias instead.
   it.each([
     ['a neighbour', FIGURE, line('import { activity } from ', './activity'), []],
     ['one deeper in the same part', FIGURE, line('import Chart from ', '../components/Chart.vue'), []],
@@ -86,11 +70,6 @@ describe('an import that crosses between parts of the tree', () => {
     expect(crossings(from, spelling)).toEqual(expected);
   });
 
-  // What makes the assembly above load-bearing rather than a style. Written out, each case would be
-  // read as an import this file holds, from `src/rules/` rather than from the file it names: today
-  // they land outside `src/` and are dropped, but only because both files named are three deep and
-  // this one is two. A shallower case would resolve into a part and fail the rule at the top, for a
-  // crossing nobody wrote. This fails here first, and says which line did it.
   it('holds one import of its own for the rule to find, and none its cases spell', () => {
     const self = ruledOn().find(({ name }) => name === SELF);
 

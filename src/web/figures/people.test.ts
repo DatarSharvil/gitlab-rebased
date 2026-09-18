@@ -6,7 +6,6 @@ describe('isPerson', () => {
     expect(isPerson('ada')).toBe(true);
   });
 
-  // One rule for every figure, so two on one page cannot count different populations.
   it.each([
     ['the per-project bot one island matched by pattern', 'project_7_bot'],
     ['a later bot of the same project, which the pattern also matches', 'project_7_bot2'],
@@ -17,7 +16,6 @@ describe('isPerson', () => {
     expect(isPerson(username)).toBe(false);
   });
 
-  // A rule that matched everything would pass every claim above and count nobody at all.
   it.each(['project_bot', 'robotics', 'ghost-writer', 'unknown-pleasures'])(
     'reads %s as somebody, because a name a rule half matches is still a person',
     (username) => {

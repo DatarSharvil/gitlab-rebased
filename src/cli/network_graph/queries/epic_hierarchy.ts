@@ -1,6 +1,6 @@
 import { gql } from 'graphql-request';
 import type { Connection } from '../../client';
-import type { Bounded } from '../../truncation';
+import type { Bounded } from '../../run/truncation';
 
 export interface EpicHierarchyQuery {
   groupPath: string;
@@ -54,10 +54,7 @@ export interface EpicIssuesResponse {
   } | null;
 }
 
-/**
- * `ancestors` is bounded because GitLab caps the nesting; `issues` is not, so it selects a cursor and is walked.
- * The cursor cannot be a variable: one `$after` per document, and this has an epic and every ancestor of it.
- */
+/** `ancestors` is bounded because GitLab caps epic nesting; `issues` is not, so it selects a cursor and is walked. */
 const ISSUE_FIELDS = gql`
   fragment IssueFields on EpicIssue {
     id

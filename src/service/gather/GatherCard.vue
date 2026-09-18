@@ -33,11 +33,6 @@ const run = ref<Run>();
 const gathering = ref(false);
 const firstFigure = computed(() => (run.value === undefined ? undefined : firstFigureMs(run.value)));
 
-/**
- * How long this page's own run has been going. A run is minutes and the graph is most of it, so
- * there is a stretch near the end where nothing arrives — and a page with no clock on it is one a
- * reader reloads, which is the one thing that costs them the run.
- */
 const runningMs = ref(0);
 let counting: ReturnType<typeof setInterval> | undefined;
 
@@ -53,10 +48,6 @@ const countFrom = (startedAt: number): void => {
 
 onUnmounted(() => clearInterval(counting));
 
-/**
- * Taken off the shelf once, when the instance says who is looking. Never cleared: an authorisation
- * that runs out mid-run signs the viewer out, and that is the moment the figures matter most.
- */
 watch(viewer, async (signedIn) => {
   if (signedIn === undefined || run.value !== undefined) return;
   run.value = await shelf().taken(signedIn.id, year);
@@ -77,8 +68,6 @@ const start = async (): Promise<void> => {
       run.value = filling;
     });
   } catch (cause) {
-    // Narrated where the rest of the run is. The shelf refusing to keep a gather is the only
-    // failure that reaches here, and the card reports none.
     console.error(failureIn(cause));
   } finally {
     clearInterval(counting);
@@ -86,21 +75,12 @@ const start = async (): Promise<void> => {
   }
 };
 
-/**
- * Whether there is a whole report here to send. A run that stopped short is a page of figures and
- * not a report: the service takes every file or none, so the button is absent rather than refused.
- */
 const whole = computed(() => !gathering.value && run.value !== undefined && reportIn(run.value) !== undefined);
 
 const sending = ref(false);
 const served = ref<string>();
 const refusal = ref<string>();
 
-/**
- * Sent from here rather than as the run ends, because publishing is the reader's decision: the
- * gather is theirs until they say otherwise, and a run they stopped to look at is one they may not
- * want a URL for.
- */
 const publish = async (): Promise<void> => {
   const held = authorisationIn(browser().jar);
 
@@ -186,8 +166,6 @@ const publish = async (): Promise<void> => {
             </li>
           </ul>
         </li>
-        <!-- Named while the run is going, so the stretch where nothing arrives is a wait with
-             something in it rather than a page that has stopped. -->
         <li v-for="name of gathering ? stillToCome(run) : []" :key="name">
           <h3 class="text-sm font-medium text-neutral-400 dark:text-neutral-600">{{ titleOf(name) }}</h3>
         </li>

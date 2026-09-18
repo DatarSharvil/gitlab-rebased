@@ -2,14 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { SITE_PAGES } from '~/web/components/sitePages';
 import { sourcesOf, views } from './tree';
 
-// A report has six pages, and two things publish them: a fork build, which prerenders one route
-// each, and a service, which serves all six of one subject at their address. Each page is one
-// view, rendered by both — so a page a fork publishes and a service does not is a link a visitor
-// follows off the end of the site, and a page whose view only one of them renders is two pages.
-//
-// `SITE_PAGES` is the list the navbar offers, so a page missing from any of the three below is a
-// page a reader is offered and nobody serves.
-
 const WEB = 'src/web';
 const PAGES = `${WEB}/pages`;
 const ROUTE = 'src/service/pages/[subject]/[...year].astro';
@@ -52,8 +44,6 @@ describe('every page of a report', () => {
     expect(forkPages().length).toBe(SITE_PAGES.length);
   });
 
-  // One route with the page in the address rather than six repeating it: every view is handed the
-  // same thing, so the address is what picks which of them a visitor is reading.
   it('is served at the subject’s address, by the route that answers for them', () => {
     const served = sourceOf(ROUTE);
     const missing = views().filter(({ name }) => !new RegExp(`\\b${nameOf(name)}\\b`).test(served));
@@ -62,7 +52,6 @@ describe('every page of a report', () => {
     expect(SITE_PAGES.filter(({ path }) => !serves(served, path))).toEqual([]);
   });
 
-  // The three rules above compare computed sets, so a walk that found no view passes all of them.
   it('was read off the tree to say so', () => {
     expect(views().map(({ name }) => name)).toEqual([
       `${WEB}/code/CodeView.astro`,
@@ -76,7 +65,6 @@ describe('every page of a report', () => {
     expect(SITE_PAGES.length).toBeGreaterThan(1);
   });
 
-  // And each reads a pattern over a template, which a pattern matching nothing leaves met.
   it.each([
     ['the page a view is the body of', ITS_PAGE, '<NavBar currentPage="overview" base={base} year={year}>', 'overview'], // prettier-ignore
     ['the story, which is the site itself', ITS_PAGE, '<NavBar currentPage="" base={base} year={year}>', ''],

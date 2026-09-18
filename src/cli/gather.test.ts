@@ -5,9 +5,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { asyncLocalScope } from './async_scope';
 import { GitLabApiClient, type GitLabTransport } from './client';
 import { describeRun, gather, type RunCost } from './gather';
-import { ConsoleLogger } from './logger';
 import { PUBLISHED_FILES } from './published_data';
-import { toDirectory, toMemory } from './sink';
+import { ConsoleLogger } from './run/logger';
+import { toDirectory, toMemory } from './run/sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
 import { WORLD } from './testing/world';
 
@@ -64,8 +64,6 @@ describe('a gather', () => {
   });
 });
 
-// The record families mark a redacted record `private`, the graph's nodes `isPrivate`; both are counted,
-// because a walk that knows one spelling is a walk that passes on the family using the other.
 const redactedRecordsIn = (value: unknown): number => {
   if (Array.isArray(value)) {
     return value.reduce<number>((found, element) => found + redactedRecordsIn(element), 0);
@@ -95,8 +93,6 @@ const RECORD_FAMILIES = [
   'assigned_merge_requests',
 ] as const;
 
-// Gathered into memory rather than onto disk: these are questions about what a run collects, and
-// the second destination answering them the same way is what says the choice reaches only the write.
 describe('a gather told to collect public work alone', () => {
   beforeAll(() => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -131,9 +127,6 @@ describe('a gather told to collect public work alone', () => {
     expect((await run(false)).run_capabilities).toMatchObject({ privateWork: true });
   });
 
-  // Measured against a real subject before it was written down: the flag took 657 records out of
-  // the private buckets and left all 853 public ones, byte for byte. Nothing else asserts that the
-  // flag reaches only one of the two halves, so a run dropping public work would pass every test above.
   it('leaves the public bucket exactly as an ordinary run writes it', async () => {
     const [withheld, ordinary] = [await run(true), await run(false)];
 
@@ -141,8 +134,6 @@ describe('a gather told to collect public work alone', () => {
       expect(bucketsOf(withheld[family]).open).toEqual(bucketsOf(ordinary[family]).open);
     }
 
-    // Not per family: the world leaves one of them with nothing public, and a run of empty arrays
-    // would satisfy every equality above.
     const published = RECORD_FAMILIES.reduce((count, family) => count + bucketsOf(ordinary[family]).open.length, 0);
     expect(published).toBeGreaterThan(0);
   });

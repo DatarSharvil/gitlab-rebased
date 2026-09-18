@@ -4,7 +4,6 @@ import { type MergeRequestBuckets, population } from '../projections/population'
 const SECONDS_PER_HOUR = 3600;
 
 const inHours = (spans: (number | null)[]): number[] =>
-  // `flatMap` makes the copy this sorts; sorting in place would reorder the records a panel is listing.
   spans.flatMap((seconds) => (seconds === null ? [] : [seconds / SECONDS_PER_HOUR])).sort((a, b) => a - b);
 
 export type MergeRequestDurationSource = MergeRequestBuckets<{ createdAt: string; mergedAt?: string | null }>;
@@ -13,7 +12,6 @@ export const recomputedDurationsInHours = (mergeRequests: MergeRequestDurationSo
   inHours(population(mergeRequests).map((mr) => spanSeconds(mr.createdAt, mr.mergedAt)));
 
 export interface StoredDuration {
-  // A private record carries this: a duration is an aggregate rather than content.
   mergeDurationSeconds: number | null;
 }
 

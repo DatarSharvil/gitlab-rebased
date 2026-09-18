@@ -1,15 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
-import { ApiRequestError } from '../request_failure';
+import { ApiRequestError } from '../run/request_failure';
 import { testConfig } from '../testing/etl_harness';
 import { silentLogger } from '../testing/silent_logger';
 import { GroupInfoClient } from './group_info_client';
 
-/**
- * Real `GET /api/v4/groups/:id` responses, reduced to the fields the classification reads.
- * `ip_restriction_ranges` is exposed only where `group_ip_restriction` is licensed, so it is absent below Premium.
- */
+/** `ip_restriction_ranges` is exposed only where `group_ip_restriction` is licensed, so it is absent below Premium. */
 const RESPONSES = {
   // gitlab.com, Ultimate (gitlab-org).
   premium: {

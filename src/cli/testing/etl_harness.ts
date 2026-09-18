@@ -3,11 +3,11 @@ import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { type CallScope, UNSCOPED } from '../census';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import type { ETLConfig } from '../config';
-import { Gathered } from '../gathered';
 import { GroupInfoClient } from '../groups/group_info_client';
-import type { Logger } from '../logger';
 import { ProjectInfoClient } from '../projects/project_info_client';
-import { type CollectedSink, toMemory } from '../sink';
+import { Gathered } from '../run/gathered';
+import type { Logger } from '../run/logger';
+import { type CollectedSink, toMemory } from '../run/sink';
 import { silentLogger } from './silent_logger';
 
 export const testConfig = (overrides: Partial<ETLConfig> = {}): ETLConfig => ({
@@ -88,7 +88,6 @@ export const permissiveDependencies = (
   return dependencies;
 };
 
-// Five attempts of real delay is fifteen seconds, past vitest's timeout.
 // Each retry schedules its timer only once the one before it fires, so the advance is a loop, not a single jump.
 export const withoutRetryBackoff = async <T>(work: () => Promise<T>): Promise<T> => {
   vi.useFakeTimers();

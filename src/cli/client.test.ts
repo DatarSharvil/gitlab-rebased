@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Connection, GitLabApiClient, type GitLabTransport, httpTransport } from './client';
-import { errorChain } from './logger';
-import { ApiRequestError, requestFailure } from './request_failure';
+import { errorChain } from './run/logger';
+import { ApiRequestError, requestFailure } from './run/request_failure';
 import { collectStrings } from './testing/collect_strings';
 import { withoutRetryBackoff } from './testing/etl_harness';
 import { type CapturedResponse, clientErrorFrom, partialResolutionResponse } from './testing/graphql_responses';
@@ -517,9 +517,7 @@ describe('the client the CLI actually builds', () => {
     ]);
   });
 
-  // A route-by-route choice is a personal access token's, which either header carries. An OAuth
-  // token is Doorkeeper's and is read out of a bearer one alone, so a browser gather carrying it
-  // the CLI's way would be refused everywhere the CLI asks for the other — GraphQL included.
+  // An OAuth token is read out of a bearer header alone, so a run holding one cannot let each route pick.
   it('carries it in the one header it is told to, on every route and on GraphQL', async () => {
     const sent = vi.fn((_url: string, _init: RequestInit) =>
       Promise.resolve(

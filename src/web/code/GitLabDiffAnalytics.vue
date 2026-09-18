@@ -27,7 +27,6 @@ use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent,
 
 const isDark = useDarkMode();
 
-// Every figure below sums itemised content, so the page hands over public merge requests alone.
 const props = defineProps<{
   publicAssignedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
   publicAuthoredMergeRequests: (FileTypeSource & ProjectPathRecord)[];
@@ -56,7 +55,6 @@ const labelFor = computed(() => projectLabels(projectOptions.value));
 
 const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 
-// A chart decision, not a tally one: the figures under the bars are over every extension.
 const topFileTypes = computed(() => fileTypeStats.value.slice(0, 10));
 
 const foreColor = computed(() => foreground('chrome', isDark.value));
@@ -101,13 +99,10 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
         formatter: ({ value }: { value: unknown }) => Number(value).toLocaleString(),
       },
     })),
-    // echarts labels a segment, never a stack, so the stack total rides on an empty series at the end.
     {
-      // Deliberately unnamed: the legend is built from series names, so this one stays out of it.
       type: 'bar' as const,
       stack: 'lines',
       silent: true,
-      // The axis tooltip lists every series, and this one would report itself as an unnamed zero.
       tooltip: { show: false },
       data: stackTotals.value.map(() => 0),
       itemStyle: { color: 'transparent' },

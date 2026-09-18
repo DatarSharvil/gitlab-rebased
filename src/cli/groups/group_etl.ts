@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { ETLProcessor } from '../etl_processor';
 import { loggableRef } from '../publishability/loggable_ref';
+import { ETLProcessor } from '../run/etl_processor';
 import { type GroupMembership, type GroupNode, type UserGroupsResponse, userGroupsQuery } from './group_fetch';
 import { isGroupGid } from './group_info';
 
-export const groupSchema = z
+const groupSchema = z
   .object({
     id: z.string(),
     fullPath: z.string(),

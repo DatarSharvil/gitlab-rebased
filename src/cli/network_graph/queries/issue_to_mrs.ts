@@ -52,10 +52,7 @@ interface IssueToMRsQuery {
   iid: string;
 }
 
-/**
- * One document for page and continuation: `$after` is all it adds, and re-reading costs a field, not a request.
- * `Issue.relatedMergeRequests` resolves once per document, aliases included, so a page of iids is refused (#161).
- */
+/** `Issue.relatedMergeRequests` resolves once per document, aliases included, so a page of iids is refused (#161). */
 export const query = gql`
   ${RELATED_MERGE_REQUEST}
 

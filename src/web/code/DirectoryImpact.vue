@@ -21,7 +21,6 @@ use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComp
 const isDark = useDarkMode();
 const isMobile = useIsMobile();
 
-// A diff's path is content and places its lines, so this takes public records and no file type counts.
 const props = defineProps<{
   publicAssignedMergeRequests: (DirectorySource & ProjectPathRecord)[];
   publicAuthoredMergeRequests: (DirectorySource & ProjectPathRecord)[];
@@ -85,7 +84,6 @@ const directoryChartOption = computed<EChartsOption>(() => ({
       roam: false,
       nodeClick: false,
       breadcrumb: { show: false },
-      // Anchored on all four sides; echarts otherwise centres the treemap at 80% of the box.
       top: 40,
       left: 0,
       right: 0,

@@ -14,7 +14,6 @@ async function loadMusicTracks(): Promise<string[]> {
     import('../assets/8bit/the-return-of-the-8-bit-era-301292.mp3').then((m) => m.default),
   ]);
 
-  // astro-relative-links needs these relative; the imports hand back absolute URLs.
   musicTracks = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit].map((url) => {
     const filename = url.split('/').pop();
     return `./_astro/${filename}`;
@@ -30,9 +29,7 @@ class AudioManager {
   private _isPlaying = false;
   private saveInterval: ReturnType<typeof setInterval> | null = null;
 
-  private constructor() {
-    // Private constructor for singleton
-  }
+  private constructor() {}
 
   static getInstance(): AudioManager {
     if (!AudioManager.instance) {
@@ -57,9 +54,7 @@ class AudioManager {
   savePreference(enabled: boolean): void {
     try {
       localStorage.setItem(MUSIC_PREF_KEY, String(enabled));
-    } catch {
-      // localStorage not available
-    }
+    } catch {}
   }
 
   private saveState(): void {
@@ -68,9 +63,7 @@ class AudioManager {
       if (this.audioElement) {
         localStorage.setItem(MUSIC_TIME_KEY, String(this.audioElement.currentTime));
       }
-    } catch {
-      // localStorage not available
-    }
+    } catch {}
   }
 
   private loadState(): { trackIndex: number; time: number } | null {
@@ -83,9 +76,7 @@ class AudioManager {
           time: time ? parseFloat(time) : 0,
         };
       }
-    } catch {
-      // localStorage not available
-    }
+    } catch {}
     return null;
   }
 

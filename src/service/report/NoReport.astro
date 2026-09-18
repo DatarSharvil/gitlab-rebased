@@ -1,8 +1,4 @@
 ---
-// The site's own stylesheet rather than a second one. A `<style>` here would be worse than
-// duplication: Astro leaves a `body` selector in a component style unscoped, and this file is
-// reached by the route that serves a report — so its page chrome became that page's too, and the
-// story's `w-full` resolved against a grid container to the widest box a browser will lay out.
 import '~/web/styles/theme.css';
 import ThemeClass from '~/web/components/ThemeClass.astro';
 import YearsHeld from './YearsHeld.astro';

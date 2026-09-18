@@ -78,7 +78,6 @@ describe('filterOptions', () => {
     expect(filterOptions(records, 'month')).toStrictEqual(['January', 'March']);
   });
 
-  // The month a private record opened in is an aggregate, so it is a month to filter by.
   it('offers the month a private record opened in', () => {
     expect(filterOptions([redactedIssue({ createdAt: '2024-05-02T00:00:00Z' })], 'month')).toStrictEqual(['May']);
   });
@@ -97,7 +96,6 @@ describe('filterOptions', () => {
     expect(filterOptions(records, 'weight')).toStrictEqual(['2', '5']);
   });
 
-  // A private issue's weight is an aggregate, unlike a merge request's milestone, so it is offered.
   it('offers the weight and milestone a private issue carries', () => {
     const records = [redactedIssue({ weight: 3, milestone: 'Private milestone' })];
 
@@ -111,7 +109,6 @@ describe('filterOptions', () => {
     expect(filterOptions(records, 'milestone')).toStrictEqual(['17.0', '17.1']);
   });
 
-  // Empty rather than silently the months, which no epic would then match.
   it('offers an epic no weight and no milestone', () => {
     const records = [listedEpic(), redactedEpic()];
 
@@ -119,7 +116,6 @@ describe('filterOptions', () => {
     expect(filterOptions(records, 'milestone')).toStrictEqual([]);
   });
 
-  // The panel hands one family over at a time, so nothing asks this today.
   it('reads the weights and milestones of the issues among a mixed population', () => {
     const records = [listedIssue({ weight: 3, milestone: '17.0' }), listedEpic()];
 
@@ -194,7 +190,6 @@ describe('itemTotals', () => {
     expect(totals.blockingIssuesCount).toBe(2);
   });
 
-  // The weight of a private issue is an aggregate, so it is summed with the rest.
   it('sums the weight of both buckets, unweighted issues counting nothing', () => {
     const totals = itemTotals([listedIssue({ weight: 5 }), redactedIssue({ weight: 2 }), listedIssue()]);
 
@@ -207,7 +202,6 @@ describe('itemTotals', () => {
 });
 
 describe('topLabels', () => {
-  // Labels are content, so the projection keeps them off the private bucket entirely.
   it('tallies the labels of the public records over a population holding both', () => {
     const tally = topLabels([
       listedIssue({ labels: ['bug', 'frontend'] }),
@@ -260,7 +254,6 @@ describe('byPath', () => {
     expect(grouped.get('group/a-project')?.map((item) => item.id)).toStrictEqual(['newer', 'older']);
   });
 
-  // A private record has no path to head a group with; the panel summarises it instead.
   it('leaves the private records out of the listing entirely', () => {
     expect(byPath([redactedIssue(), redactedEpic()]).size).toBe(0);
   });

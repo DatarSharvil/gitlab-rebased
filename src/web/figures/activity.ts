@@ -11,7 +11,6 @@ export interface ActivitySources {
 interface ContributionWeight {
   label: string;
   weight: number;
-  // A run without the capability saw no such event; the weight is withheld rather than quoted as zero.
   capability: Capability | null;
 }
 
@@ -43,13 +42,11 @@ const moments = (sources: ActivitySources, year: string | number): Moment[] => {
     if (!timestamp?.startsWith(prefix)) {
       return;
     }
-    // The API writes UTC ISO-8601, so day is the `YYYY-MM-DD` and hour the 0–23 the work happened in.
     found.push({ event, day: timestamp.slice(0, 10), hour: Number(timestamp.slice(11, 13)) });
   };
 
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics } = sources;
 
-  // Both buckets: a date is an aggregate rather than content, so private work counts here too.
   for (const mergeRequest of population(authoredMergeRequests)) {
     add('authoredOpened', mergeRequest.createdAt);
     add('authoredMerged', mergeRequest.mergedAt);
@@ -92,7 +89,6 @@ const along = (slots: number, buckets: Map<number, number>): number[] =>
 const sum = (numbers: number[]): number => numbers.reduce((total, number) => total + number, 0);
 
 const peak = (slots: number[]): { slot: number; total: number } => {
-  // Callers peak over an axis of fixed length; one with no slots would be named slot -1 here.
   const total = Math.max(...slots, 0);
   return { slot: slots.indexOf(total), total };
 };
@@ -155,7 +151,6 @@ export const timeOfDayFigures = (sources: ActivitySources, year: string | number
 };
 
 export interface BusiestWeekday {
-  // 0 is Sunday, as `Date.getUTCDay` numbers them.
   weekday: number;
   contributions: number;
 }
@@ -216,7 +211,6 @@ export interface StreakFigures {
 const lastDayOf = (year: string | number, asOf: Date): string => {
   const read = asOf.toISOString().slice(0, 10);
   const yearEnd = `${Number(year)}-12-31`;
-  // Unclamped, a year gone by shows no streak; a floor would buy nothing, as no day of it is folded.
   return read < yearEnd ? read : yearEnd;
 };
 
@@ -237,7 +231,6 @@ const longestRun = (days: number[], active: string[]): Streak => {
 };
 
 const runEndingOn = (days: number[], active: string[], reference: number): Streak => {
-  // Falls back to the day before: a report read in the small hours would otherwise show no streak.
   const end = days.includes(reference) ? days.indexOf(reference) : days.indexOf(reference - 1);
   if (end < 0) {
     return NO_STREAK;
@@ -255,7 +248,6 @@ export const streakFigures = (sources: ActivitySources, year: string | number, a
   const events = moments(sources, year);
   const active = [...weighed(events, (moment) => moment.day).keys()].sort();
   const days = active.map(dayNumber);
-  // Days rather than contributions, because the panel offers this figure as a month's worth of them.
   const month = peak(along(12, counted(active.map(monthOf))));
 
   return {
@@ -277,7 +269,6 @@ export interface MonthlyFigures {
 }
 
 const monthlyCount = (events: Moment[], event: ActivityEvent): number[] =>
-  // A count rather than a weight: three series share one axis, and weighing scales them apart.
   along(12, counted(events.filter((moment) => moment.event === event).map((moment) => monthOf(moment.day))));
 
 export const monthlyFigures = (sources: ActivitySources, year: string | number): MonthlyFigures => {

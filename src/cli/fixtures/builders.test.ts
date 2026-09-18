@@ -149,9 +149,6 @@ const subjectOf = (username: string, seed: number) =>
     buildWorld({ year: 2026, username, instanceUrl: 'https://gitlab.com', capabilities: EVERY_CAPABILITY, seed }),
   ).user_info;
 
-// Fixtures are how the service's store is loaded with more than one report, and it is keyed on
-// `user_info.id`. Every other id here comes off a counter that starts again with each world, so two
-// of them sharing one is two people the store holds as one.
 describe('the subject a fixture world is about', () => {
   it('is a different person from the subject of another world, whatever seed either was built on', () => {
     expect(subjectOf('rebased-demo', 7).id).not.toBe(subjectOf('rebased-reviewer', 7).id);

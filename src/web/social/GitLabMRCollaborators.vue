@@ -28,7 +28,6 @@ use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent])
 const isDark = useDarkMode();
 const isMobile = useIsMobile();
 
-// A commit author is content, so the page hands over public merge requests alone: a private record names nobody.
 interface CollaboratorMergeRequest extends CommittedMergeRequest {
   webUrl: string;
   title: string;

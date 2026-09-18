@@ -9,23 +9,19 @@ import {
   population,
 } from '../projections/population';
 
-// A private merge request carries aggregates, so these are the private arm of the family below.
 interface AuthoredAggregates {
   createdAt: string;
-  // An optional field is the gap the compiler leaves; `storySources.test.ts` pins the field lists exactly.
   mergedAt?: string | null;
   projectId: string;
   totalLinesAdded: number;
   totalLinesDeleted: number;
 }
 
-// Smaller than the authored set: a reviewed merge request has no lines, and no figure reads its merge date.
 interface ReviewedAggregates {
   createdAt: string;
   projectId: string;
 }
 
-// A read shape, not the published schemas: a bucket satisfies it, and so does a projection to these fields.
 export interface StorySources {
   authoredMergeRequests: MergeRequestBuckets<
     AuthoredAggregates & {
@@ -41,7 +37,6 @@ export interface StorySources {
     ReviewedAggregates
   >;
   issues: IssueBuckets<{ createdAt: string; closedAt: string | null }>;
-  // Required where `ActivitySources` leaves it optional: an omitted family counts zero epics with no notice why.
   epics: EpicBuckets<{ createdAt: string; closedAt: string | null }>;
   username: string;
 }
@@ -86,7 +81,6 @@ const monthName = (month: string): string =>
 export const storyFigures = (sources: StorySources, year: string | number): StoryFigures => {
   const { authoredMergeRequests, reviewedMergeRequests, issues, epics, username } = sources;
 
-  // Aggregates read `population`, so private work counts; content reads `itemised` and is over public work alone.
   const authored = population(authoredMergeRequests);
   const reviewed = population(reviewedMergeRequests);
   const publicAuthored = itemised(authoredMergeRequests);
@@ -106,7 +100,6 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
     }
   }
   let totalComments = 0;
-  // A private merge request carries how many comments it drew, but not who left them.
   for (const mr of publicReviewed) {
     collaborators.add(mr.authorUsername);
     for (const comment of mr.commentCounts) {
@@ -127,9 +120,7 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
     totalEpics: population(epics).length,
     totalLinesAdded: authored.reduce((sum, mr) => sum + mr.totalLinesAdded, 0),
     totalLinesDeleted: authored.reduce((sum, mr) => sum + mr.totalLinesDeleted, 0),
-    // A project id identifies private work, so it is counted and never returned.
     uniqueProjects: new Set([...authored, ...reviewed].map((mr) => mr.projectId)).size,
-    // Asked of `people.ts` rather than answered here, so this is the population the social page shows.
     uniqueCollaborators: [...collaborators].filter((name) => isCollaborator(name, username)).length,
     topLanguages: ranked(languages).slice(0, TOP_LANGUAGES),
     activeDays,

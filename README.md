@@ -2,33 +2,18 @@
 
 > Your year at GitLab, rebased.
 
-![GitLab Rebased](./doc/rebased_preview.png){width=1000}
+![GitLab Rebased](./doc/images/rebased_preview.png){width=1000}
 
-![GitLab Rebased](./doc/rebased_1.png){width=1000} ![GitLab Rebased](./doc/rebased_2.png){width=1000}
+![GitLab Rebased](./doc/images/rebased_1.png){width=1000} ![GitLab Rebased](./doc/images/rebased_2.png){width=1000}
 
 GitLab Rebased is an easy way to export and visualize your year at GitLab.
 
-Getting started is easy! All you need to do is fork this repository and set one CI/CD variable.
-
-To get started, see the [Getting Started](#getting-started) section.
+Fork this repository, set one CI/CD variable, run the pipeline. See
+[Getting Started](#getting-started).
 
 > **Origin**: This project was created by [Michael Angelo Rivera](https://gitlab.com/michaelangeloio) as an independent community project. It is now maintained by GitLab. Our thanks to Michael Angelo and to everyone who contributed before us. Their work is preserved in this repository's history.
 
 ## How it Works
-
-GitLab Rebased is comprised of 3 key components:
-
-1. The [GitLab Rebased CLI](./doc/CLI.md#gitlab-rebased-cli)
-2. The [GitLab Rebased Web App](./doc/WebApp.md#gitlab-rebased-web-app)
-3. [GitLab Pages](https://docs.gitlab.com/ee/user/project/pages/) (for deployment)
-
-What you'll get with GitLab Rebased:
-
-- A personal website for your GitLab Rebased to share
-- A summary of your year at GitLab, including your top MRs, commenters, issues, and more
-- A generated Open Graph image for your GitLab Rebased (available at `<your_website>/rebased.png`)
-
-Here's a quick overview of how the two components work together:
 
 ```mermaid
 flowchart LR
@@ -49,11 +34,14 @@ flowchart LR
     class D,E,G storage
 ```
 
-Located under [`src/cli`](./src/cli), the CLI is a Node.js based command-line tool responsible for fetching data, some summarization, and exporting the data. When you run the pipeline, we compile the CLI fresh from the source code and run it based off of your configured Environment Variables. It includes a rate limiter, access level validation, schema validation, and more. You can find more details in the [GitLab Rebased CLI](./doc/CLI.md#gitlab-rebased-cli) section.
+What you'll get:
 
-The Web App is a Static Web application located under [`src/web`](./src/web). It's build with Astro for static compilation and Vue.js for interactivity. The Web App requires the data exported by the CLI. You can find more details in the [GitLab Rebased Web App](./doc/WebApp.md#gitlab-rebased-web-app) section.
+- A personal website for your GitLab Rebased to share
+- A summary of your year at GitLab, including your top MRs, commenters, issues, and more
+- A generated Open Graph image for your GitLab Rebased (available at `<your_website>/rebased.png`)
 
-A unique aspect of this project is being able to run everything locally. You can clone this repository, install the dependencies, and run the same commands as the pipeline to generate your own build assets. This is useful if you'd like to make any custom changes or deploy the build assets to your own domain (not hosted by GitLab Pages).
+Everything runs in your fork, and runs locally too: see
+[CONTRIBUTING.md](./CONTRIBUTING.md) for a local build.
 
 # Getting Started
 
@@ -113,7 +101,7 @@ fetches your data, builds the site and deploys it. It usually takes around ten m
 The `pages` job prints your URL when it finishes. You can also find it under **Deploy -> Pages**,
 or through the **GitLab Pages** link on your project's overview page.
 
-![pages_url](./doc/pages_url.png){width=200}
+![pages_url](./doc/images/pages_url.png){width=200}
 
 GitLab gives each Pages site its own domain, so the URL is not one you can guess from your
 username.
@@ -124,7 +112,7 @@ Your Rebased is public by default. To restrict it, go to
 **Settings -> General -> Visibility, project features, permissions -> Pages** and choose
 **Only Project Members**.
 
-![pages_visibility](./doc/pages_visibility.png){width=300}
+![pages_visibility](./doc/images/pages_visibility.png){width=300}
 
 Job logs are visible to everyone who can see the project, so set **CI/CD** to **Only Project
 Members** in the same place if that matters to you.

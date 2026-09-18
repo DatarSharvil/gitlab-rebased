@@ -1,11 +1,8 @@
 import { gql } from 'graphql-request';
 import type { Connection } from '../client';
-import type { Bounded } from '../truncation';
+import type { Bounded } from '../run/truncation';
 
-/**
- * `Group.epics` rather than `workItems(types: [EPIC])`: a granular token has every work item filtered out, silently.
- * Descendants are excluded because this walks every group: left on, an epic comes back once per ancestor.
- */
+/** A granular token has every `workItems(types: [EPIC])` result filtered out, silently. */
 export const epicAuthoredQuery = gql`
   query EpicsAsAuthor($fullPath: ID!, $username: String!, $after: String) {
     group(fullPath: $fullPath) {

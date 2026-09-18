@@ -2,7 +2,7 @@ import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { PUBLISHED_FILES } from './published_data';
+import { PUBLISHED_FILES } from '../published_data';
 import { toDirectory, toMemory } from './sink';
 
 const cleaning: string[] = [];

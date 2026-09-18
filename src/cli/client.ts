@@ -1,8 +1,8 @@
 import { GraphQLClient } from 'graphql-request';
 import { z } from 'zod';
-import type { Logger } from './logger';
-import { ApiRequestError, requestFailure, requestLabel } from './request_failure';
-import { TruncationTally, truncationsIn } from './truncation';
+import type { Logger } from './run/logger';
+import { ApiRequestError, requestFailure, requestLabel } from './run/request_failure';
+import { TruncationTally, truncationsIn } from './run/truncation';
 import { UnreachableTally, unreachableStatus } from './unreachable';
 
 /** A batch of ids longer than a page comes back a page short, so whatever sizes a batch reads this too. */
@@ -66,14 +66,7 @@ const statusIsRetryable = (status: number): boolean => status === 429 || (status
 const tokenHeader = (token: string, auth: TokenAuth): Record<string, string> =>
   auth === 'bearer' ? { Authorization: `Bearer ${token}` } : { 'PRIVATE-TOKEN': token };
 
-/**
- * Exported so a caller that means to wrap the real transport can name it, rather than stand in for it.
- *
- * `sentAs` overrides the route-by-route choice below. A personal access token is read out of either
- * header, so the CLI lets each route ask for the one it reads; an OAuth token is Doorkeeper's and is
- * read out of a bearer header alone, so a run holding one says so once and every request carries it
- * that way.
- */
+/** An OAuth token is Doorkeeper's and is read out of a bearer header alone. */
 export const httpTransport = (token: string, instanceUrl: string, sentAs?: TokenAuth): GitLabTransport => {
   const carrying = (asked: TokenAuth): Record<string, string> => tokenHeader(token, sentAs ?? asked);
   const gqlClient = new GraphQLClient(`${instanceUrl}/api/graphql`, {
@@ -204,7 +197,6 @@ export class GitLabApiClient {
   /** Reported once per processor, then reset. */
   readonly unreachable = new UnreachableTally();
 
-  /** Reported the same way. */
   readonly truncated = new TruncationTally();
 
   get occupancy(): Occupancy {
@@ -344,8 +336,7 @@ export class GitLabApiClient {
   }
 
   #isRetryable(error: unknown): boolean {
-    // No status means no response: replaying is safe because every operation here is a read, POST
-    // or not, which RFC 9110 §9.2.2 permits repeating regardless of method.
+    // RFC 9110 §9.2.2 permits repeating a request that got no response, whatever its method.
     if (!(error instanceof ApiRequestError) || error.status === undefined) {
       return true;
     }

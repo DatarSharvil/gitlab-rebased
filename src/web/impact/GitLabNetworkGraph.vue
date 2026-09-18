@@ -407,7 +407,6 @@ onMounted(async () => {
                     paddingLeft: `${Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) * 1.5}rem`,
                   }"
                 >
-                  <!-- Tree line (vertical) -->
                   <div
                     v-if="Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) > 1"
                     class="absolute border-l-2 border-neutral-300 dark:border-neutral-800"
@@ -420,7 +419,6 @@ onMounted(async () => {
                       width: '1px',
                     }"
                   ></div>
-                  <!-- Tree line (horizontal) -->
                   <div
                     v-if="Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) > 1"
                     class="absolute border-t-2 border-neutral-300 dark:border-neutral-800"
@@ -476,7 +474,6 @@ onMounted(async () => {
         </ul>
       </div>
 
-      <!-- Tooltip Arrow -->
       <div
         class="absolute w-3 h-3 bg-white dark:bg-neutral-950 border-r border-b border-neutral-200 dark:border-neutral-800 transform rotate-45"
         style="left: 50%; bottom: -7px; margin-left: -6px"

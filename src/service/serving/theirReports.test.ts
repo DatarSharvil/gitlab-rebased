@@ -32,8 +32,6 @@ describe('the reports a service holds of somebody’s', () => {
     expect(instance.asked).toEqual(['/reports/a%2F..%2Fb']);
   });
 
-  // A page offering somebody their own report is a courtesy. None of these is worth a failure on
-  // it: the address they can always type is the one the card falls back to saying.
   it.each([
     ['it holds none of theirs', { body: { years: [] } }],
     ['it refuses to say', { status: 500 }],

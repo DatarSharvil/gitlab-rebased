@@ -16,8 +16,6 @@ async function unitTestsCoveragePattern(): Promise<RegExp> {
 }
 
 describe('the CI coverage number', () => {
-  // The pattern scrapes the `text` reporter's summary table, so dropping that reporter costs the
-  // merge request widget its figure without failing anything.
   it('is scraped from a report the run still prints', () => {
     expect(coverage?.reporter).toContain('text');
   });

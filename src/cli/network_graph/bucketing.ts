@@ -15,7 +15,6 @@ import { type Bucketing, type BucketOptions, bucket, type Redaction } from '../p
 import { type Classifier, EPIC, ISSUE, MERGE_REQUEST } from '../publishability/privacy';
 
 // The raw fact appears on the node too, widened back here to whatever the API answered.
-
 export type EpicRecord = Omit<z.infer<typeof publicEpicSchemaFields>, 'confidential'> & {
   confidential: boolean;
   groupId: string | undefined;

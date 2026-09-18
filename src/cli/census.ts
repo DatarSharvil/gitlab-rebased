@@ -2,11 +2,6 @@ import type { GitLabTransport, TokenAuth } from './client';
 
 export const UNATTRIBUTED = '(outside any processor)';
 
-/**
- * Whose call a request is, while calls overlap. Async context is the runtime's own — node has
- * `AsyncLocalStorage`, a browser has nothing like it — so a run is handed one rather than reaching
- * for either.
- */
 export interface CallScope {
   run<T>(processor: string, work: () => Promise<T>): Promise<T>;
   /** Whoever `run` is inside, however many awaits down. */

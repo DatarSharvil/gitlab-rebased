@@ -20,10 +20,6 @@ const valuesIn = function* (value: unknown): Generator<Record<string, unknown>> 
 const privateRecords = (data: PublishedData): Record<string, unknown>[] =>
   [...valuesIn(data)].filter((value) => value.private === true || value.isPrivate === true);
 
-/**
- * A bucket named for the half it carries, which is how a family says which records are in it. An
- * array, so the capability named the same way is not read as a bucket with a record in it.
- */
 const privateBuckets = (data: PublishedData): [string, unknown[]][] =>
   PUBLISHED_FILES.flatMap((file) =>
     Object.entries(data[file] as Record<string, unknown>).filter(
@@ -88,11 +84,6 @@ describe('a narrowed report', () => {
     expect(narrowed(report)).toEqual(report);
   });
 
-  // The generated report has a public node naming a private one in two of the four places one can,
-  // so the repair is read off a graph written for it — parsed against the published schema, or a
-  // node shaped like nothing the gather writes would prove the repair works on nothing. Every node
-  // here names a private one and a public one both, because a repair that dropped the references it
-  // should keep passes an absence check and leaves the graph with nothing joined to anything.
   describe('the references a narrowed graph node carries', () => {
     const graph = PUBLISHED_SCHEMAS.network_graph.parse({
       epics: [
@@ -136,7 +127,6 @@ describe('a narrowed report', () => {
     });
   });
 
-  // Every rule above is an absence check, and each passes a corpus with nothing to remove.
   it('was given a report with private work in every family it narrows', () => {
     expect(privateRecords(corpus).length).toBeGreaterThan(100);
     expect(privateBuckets(corpus).filter(([, records]) => records.length === 0)).toEqual([]);

@@ -1,8 +1,3 @@
-// Every figure below was read off one recording of a real gather — gitlab.com, a full year, 2784 requests — so
-// changing one is argued against the measurement it replaces rather than adjusted until a test passes.
-// No clock and no shared generator: a fixed point that moves on its own is not one.
-// Records point at each other by id, because a world holding the cycle would be one no comparison could walk.
-
 import { dealt, drawnFrom, type Measured, pick, sequence, shuffled, weighted } from './measured';
 
 type Visibility = 'public' | 'private';
@@ -146,8 +141,6 @@ interface WorldVolumes {
   readonly subjectStarredProjects: number;
 }
 
-/* The measurements: one row per figure, each the quantiles of it over the recording named above. */
-
 /** Over 144 merge requests, mean 4.81. */
 const NOTES_PER_MERGE_REQUEST: Measured = [0, 1, 1, 1, 4, 12, 19, 47, 99];
 /** Over 144 merge requests, mean 1.72. */
@@ -190,8 +183,6 @@ const PARTICIPANTS_PER_EPIC: Measured = [5, 5, 5, 5, 8, 11, 11, 11, 11];
 /** 186 merge requests over 10 projects: a merge request's own project is a cache hit after the first few. */
 const MERGE_REQUESTS_PER_PROJECT = [140, 14, 7, 6, 5, 4, 4, 3, 2, 1];
 
-/* The proportions, each off the same recording — read from it, or where said so, folded out of it. */
-
 /** 216 of the 249 projects looked up were public, 31 private and 2 internal — the last two alike here. */
 const PROJECT_IS_PUBLIC = 216 / 249;
 /** 128 of the 132 groups looked up were public. */
@@ -210,9 +201,7 @@ const MERGE_REQUEST_HAS_MILESTONE = 6 / 145;
 /** 518 of 525 pipelines reported a duration; the rest had not finished. */
 const PIPELINE_REPORTS_DURATION = 518 / 525;
 
-// Folded, not read: the recording predates `status`, so GitLab's precedence over a pipeline's jobs is applied
-// to the 519 recorded pipelines that held one, replacing the mix over 10171 jobs.
-// Neither `SKIPPED` nor `MANUAL` survives the fold, because a fifth of the pipelines carry a failure.
+// The recording predates `status`, so GitLab's precedence over a pipeline's jobs is folded onto the 519 that held one.
 const PIPELINE_STATUSES: readonly (readonly [string, number])[] = [
   ['SUCCESS', 406],
   ['FAILED', 108],
@@ -546,7 +535,6 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     }),
   ];
 
-  // Filled once every record they point at exists.
   for (const [index, issue] of issues.entries()) {
     issue.links = times(
       drawnFrom(LINKS_PER_ISSUE, draw()),
@@ -558,11 +546,6 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     );
   }
 
-  // Where a run meets nearly every project it looks up: 18 hold every record the subject has a part in, and 230
-  // more arrive on the profiles of the people who wrote them. Taken off the far end for that reason — the 240
-  // starred overlapped the ones the records sit in by 10, and these by 9.
-  // Dealt off a cursor, not drawn: a project is starred once or twice where a real one was starred 1.42 times on
-  // average and up to 13, so the lookups are the measured number and the hits a floor.
   const starrable = projects.slice(Math.max(0, projects.length - volumes.starredProjects));
   let star = 0;
   const starring: WorldCollaborator[] = collaborators.map((username) => ({
@@ -570,10 +553,6 @@ export const buildWorld = (volumes: WorldVolumes): World => {
     starred: times(drawnFrom(STARRED_PROJECTS_PER_COLLABORATOR, draw()), () => starrable[star++ % starrable.length]),
   }));
 
-  // Off the same cursor after the collaborators, so every one is a project a collaborator starred too. Counted,
-  // not drawn: that distribution comes up empty two times in five, which is what this one rules out.
-  // Shared to the last star, so a change telling the overlap from the subject's own list measures as free; the
-  // recording's subject overlapped on the single project it starred.
   const starred = times(volumes.subjectStarredProjects, () => starrable[star++ % starrable.length]);
 
   return {
@@ -621,10 +600,7 @@ export const LANDMARKS_ONLY: WorldVolumes = {
   subjectStarredProjects: 0,
 };
 
-// The volumes one real account was measured at, each from the recording named at the top of this file.
-// The graph walked 256 issues, 47 of them the subject's own, which is why `relatedIssues` is 209.
-// `subjectStarredProjects` is the exception: the subject starred one project and it was private, so the
-// collaborators' mean stands in, 6.42 rounded down.
+/** The volumes of one recorded gather: gitlab.com, a full year, 2784 requests. */
 export const MEASURED: WorldVolumes = {
   groups: 132,
   groupMemberships: 12,
@@ -641,6 +617,7 @@ export const MEASURED: WorldVolumes = {
   epics: 3,
   collaborators: 53,
   starredProjects: 240,
+  // The recording's subject starred one private project, so the collaborators' mean stands in.
   subjectStarredProjects: 6,
 };
 

@@ -12,10 +12,6 @@ import { accountToken, instanceUrl } from './instance';
 
 const run = promisify(execFile);
 
-/**
- * The account a report is sent for, on the instance `e2e/instance_stub.ts` plays. Its own name and
- * number, so what arrives here joins the store the other specs read without being any of theirs.
- */
 const THE_SENDER = { account: 8_100_004, username: 'rebased-sent-report' };
 
 const SOMEBODY_ELSE = { account: 8_100_005, username: 'rebased-not-the-sender' };
@@ -32,10 +28,6 @@ interface Held {
   readonly year: string;
 }
 
-/**
- * A whole report to send, taken out of the store the seed filled and re-addressed to the sender:
- * which subject a report is about is `user_info`, and the account is what the service authorises on.
- */
 const aReport = ({ account, username }: { account: number; username: string }): Held => {
   const store = openStore();
 
@@ -68,9 +60,6 @@ const onDisk = (report: Record<string, unknown>): string => {
 };
 
 test.describe('a report sent over the wire', () => {
-  // The sender #181 names, run as a person runs it: the flags, the token, the exit code and the
-  // address it prints. Everything below this posts the request itself, which proves the route and
-  // not the command.
   test('is sent by the command line, which says where it ended up', async ({ request, baseURL }) => {
     const { report, year } = aReport(THE_COMMAND_LINE);
     const directory = onDisk(report);
@@ -93,8 +82,6 @@ test.describe('a report sent over the wire', () => {
     expect(await served.text()).toContain(`<title>GitLab Rebased ${year} - @${THE_COMMAND_LINE.username}`);
   });
 
-  // The whole of what this slice is for: something else produced the report, and the page it is
-  // served at is the page any other route would have produced.
   test('is served at the address the service answers with, as any other report is', async ({ request }) => {
     const { report, year } = aReport(THE_SENDER);
 
@@ -123,8 +110,6 @@ test.describe('a report sent over the wire', () => {
     expect((await request.get(`/${SOMEBODY_ELSE.username}/${year}`)).status()).toBe(404);
   });
 
-  // The stable id and never the username in the payload: a credential proves an account, and the
-  // report says which account it is about.
   test('is refused where the credential is somebody else’s, whatever the report is addressed to', async ({
     request,
   }) => {
@@ -139,8 +124,6 @@ test.describe('a report sent over the wire', () => {
     expect((await request.get(`/${SOMEBODY_ELSE.username}/${year}`)).status()).toBe(404);
   });
 
-  // The same gate a page's data goes through. The refusal names the file and the field path and
-  // quotes no value out of it: it lands in the sender's output, which for a fork is a public log.
   test('is refused where it does not match the schemas, named by field and never by value', async ({ request }) => {
     const secret = 'a-private-project-path';
     const { report, year } = aReport(THE_SENDER);
@@ -156,8 +139,6 @@ test.describe('a report sent over the wire', () => {
     expect(refused).not.toContain(secret);
   });
 
-  // An account number is one instance's numbering, so a report gathered elsewhere cannot be matched
-  // against the account this service was answered about.
   test('is refused where it was gathered from another instance than the service answers for', async ({ request }) => {
     const { report, year } = aReport(THE_SENDER);
 

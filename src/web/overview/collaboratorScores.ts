@@ -49,7 +49,6 @@ export const topCollaborators = (
     }
   }
 
-  // A review counts either way round, so a merge request the reader reviewed lands on the same axis.
   for (const mr of reviewedMergeRequests) {
     if (isCollaborator(mr.authorUsername, reader)) {
       scoreFor(mr.authorUsername).reviews += 1;

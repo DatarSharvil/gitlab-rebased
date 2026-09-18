@@ -79,8 +79,6 @@ describe('the authorisation a browser asks for', () => {
     expect(request.searchParams.get('code_challenge')).toBe(await digestOf(verifierIn(browser)));
   });
 
-  // The verifier is what proves the code. A cookie would send it to the server on every request
-  // for the length of the flow, which is a secret travelling for no reason.
   it('keeps that verifier in the tab and out of the cookie, nothing needing it anywhere else', async () => {
     const browser = aBrowser();
     await asking(browser);
@@ -89,8 +87,6 @@ describe('the authorisation a browser asks for', () => {
     expect(browser.jar.read()).toBe('');
   });
 
-  // The scope is read access to everything the person can see, and GitLab offers nothing narrower
-  // for a report of their own work. Offline access is not asked for, so there is no refresh token.
   it('asks for the one grant, and for no access while nobody is present', async () => {
     const request = await asking(aBrowser());
 
@@ -107,8 +103,6 @@ describe('the authorisation a browser asks for', () => {
     expect(request.searchParams.get('confidential')).toBeNull();
   });
 
-  // Every endpoint is hung off the address the application was registered with, and a self-managed
-  // instance can be served from under a path.
   it('goes to the instance where it is served from, path and all', async () => {
     const under = { ...THE_INSTANCE, instanceUrl: 'https://example.com/gitlab' };
     const request = new URL(await beginAuthorisation(under, { origin: ORIGIN, returnTo: REPORT }, aBrowser()));
@@ -144,8 +138,6 @@ describe('the authorisation a browser comes back with', () => {
     expect(form.get('client_secret')).toBeNull();
   });
 
-  // Nothing says which lifetime an instance is set to until a token arrives carrying it, and the
-  // floor runs out at the finish line of a run the length of a gather.
   it.each([
     ['what a hosted instance issues', LIFETIME_SECONDS],
     ['the shortest a self-managed one can be set to', SHORTEST_LIFETIME_SECONDS],
@@ -159,8 +151,6 @@ describe('the authorisation a browser comes back with', () => {
     expect(authorisation.expiresAt).toBe(AUTHORISED_AT + lifetime * 1000);
   });
 
-  // The cookie and not the tab, because a server cannot choose what to render without it, and a
-  // second tab is a browser that is still signed in.
   it('is left in the cookie, which is what signed in means', async () => {
     const browser = aBrowser();
     const request = await asking(browser);
@@ -170,8 +160,6 @@ describe('the authorisation a browser comes back with', () => {
     expect(authorisationIn(browser.jar, AUTHORISED_AT)).toEqual(authorisation);
   });
 
-  // Whose it is would be a claim anyone with the console open could rewrite, and the answer it
-  // rewrote is somebody else's private figures. Only the token travels; `whoHolds` answers the rest.
   it('carries what it may read with and not whose it is, that not being the browser’s to assert', async () => {
     const browser = aBrowser();
     const request = await asking(browser);
@@ -185,8 +173,6 @@ describe('the authorisation a browser comes back with', () => {
     });
   });
 
-  // GitLab answers with one whether or not it was asked for, and keeping it is what would make an
-  // authorisation renewable with nobody present.
   it('keeps no refresh token, so nothing here can renew an authorisation', async () => {
     const browser = aBrowser();
     const request = await asking(browser);
@@ -205,9 +191,6 @@ describe('the authorisation a browser comes back with', () => {
     expect(returnTo).toBe(REPORT);
   });
 
-  // The page to come back to sits in the tab, which anyone with the console open can write. An
-  // absolute address there sends the browser off this origin the moment it signs in — and a
-  // browser resolving one reads more strings as absolute than a reader of them does.
   it.each([
     ['an absolute address', 'https://phishing.example.net/rebased-reviewer/2026'],
     ['a scheme-relative one, which is an origin too', '//phishing.example.net/rebased-reviewer/2026'],
@@ -223,8 +206,6 @@ describe('the authorisation a browser comes back with', () => {
     expect(returnTo).toBe('/');
   });
 
-  // The one written is always a path, so this is a value nobody here sets. It resolves onto this
-  // origin, which is the only question asked of it.
   it('comes back to where a relative address resolves, that being somewhere here', async () => {
     const browser = aBrowser();
     const request = await asking(browser, 'rebased-reviewer/2026');
@@ -257,8 +238,6 @@ describe('the authorisation a browser comes back with', () => {
     ).rejects.toThrow();
   });
 
-  // The person at the authorisation screen said no. An answer rather than a fault: the page has to
-  // say so and go back to its open form.
   it('reports a refusal the person made, naming what the instance said', async () => {
     const browser = aBrowser();
     const request = await asking(browser);
@@ -270,8 +249,6 @@ describe('the authorisation a browser comes back with', () => {
     ).rejects.toThrow(/access_denied/);
   });
 
-  // A verifier is single use, and a code the instance already spent buys nothing on a second
-  // attempt. Leaving the pending request behind is what would let a reload try one.
   it.each([
     ['one it completed', {}],
     ['one it refused', { state: 'another' }],
@@ -295,9 +272,6 @@ describe('the authorisation a browser comes back with', () => {
     ).rejects.toThrow('401');
   });
 
-  // The registration form defaults `confidential` on, which is the wrong value for a browser, and
-  // a public client that is one is answered `invalid_client`. Without the instance's own word for
-  // it, the likeliest misconfiguration there is reads as a correct client failing for no reason.
   it('quotes what the instance refused it for, that being the failure nothing else reports', async () => {
     const browser = aBrowser();
     const request = await asking(browser);
@@ -337,8 +311,6 @@ describe('the authorisation a browser comes back with', () => {
 
 const AUTHORISED = { accessToken: 'an-access-token', expiresAt: AUTHORISED_AT + LIFETIME_SECONDS * 1000 };
 
-// A cookie is attacker-writable, so a page that read the username out of one would hand somebody's
-// private figures to whoever wrote it. The token is self-proving: the instance says whose it is.
 describe('who an authorisation belongs to', () => {
   it('is whoever the instance answers for it, asked as a bearer token', async () => {
     const instance = anInstance();
@@ -364,16 +336,12 @@ describe('who an authorisation belongs to', () => {
   it.each([
     ['refuses to say', { user: { status: 403 } }],
     ['answers with no username', { user: { body: { id: 42, name: 'A Reviewer' } } }],
-    // The id is what a report's subject is matched against, and a viewer without one would be
-    // matched on their username instead — which is the thing a username can stop meaning.
     ['answers with no id', { user: { body: { username: 'rebased-reviewer', name: 'A Reviewer' } } }],
   ])('is nobody, loudly, where the instance %s', async (_case, answering) => {
     await expect(whoHolds(THE_INSTANCE, AUTHORISED, anInstance(answering).send)).rejects.toThrow();
   });
 });
 
-// A token dropped locally is one the instance answers for until its lifetime runs out, which can be
-// two hours of a credential nobody meant to leave live.
 describe('an authorisation given back', () => {
   it('is revoked at the instance, named by the application that was granted it', async () => {
     const instance = anInstance();
@@ -389,10 +357,6 @@ describe('an authorisation given back', () => {
     expect(form.get('client_secret')).toBeNull();
   });
 
-  // Signing out is also what takes the page somewhere else — the page is rendered off who is
-  // looking, so it is fetched again as nobody — and a browser drops an ordinary request in flight
-  // when it navigates. That would leave the token live for the rest of its lifetime, which is the
-  // one outcome this request exists to prevent.
   it('outlives the page it was sent from, that being what signing out does to the page', async () => {
     const instance = anInstance();
 
@@ -413,8 +377,6 @@ describe('an authorisation given back', () => {
   });
 });
 
-// A browser on a plain navigation sends a cookie and nothing else, so a page is rendered off one.
-// A sender is not a navigation: it presents the credential, and this is the one way one travels.
 describe('a credential a request presents', () => {
   it('is carried in the header the instance itself reads one from', () => {
     expect(presenting(AUTHORISED)).toEqual({ Authorization: 'Bearer an-access-token' });
@@ -430,8 +392,6 @@ describe('a credential a request presents', () => {
     ['a scheme with no credential after it', 'Bearer'],
     ['a scheme with only space after it', 'Bearer   '],
     ['another scheme entirely', 'Basic an-access-token'],
-    // Doorkeeper reads a bearer header alone, so a token sent the way the fork path sends one is a
-    // token this service would ask the instance about and the instance would refuse.
     ['the header the fork path’s token travels in', 'PRIVATE-TOKEN an-access-token'],
   ])('is nobody’s where the request carried %s', (_case, header) => {
     expect(credentialPresented(header)).toBeUndefined();

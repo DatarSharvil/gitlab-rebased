@@ -15,11 +15,9 @@ const renderFunctionFor = (path: string) => {
     .code;
 };
 
-// Every literal, not just the one holding the sentence: a pattern anchored to a declaration reads nothing once renamed.
 const readerFacingCopy = (): string => {
   const source = readFileSync(SOURCE, 'utf8');
   const { template, scriptSetup } = parse(source, { filename: SOURCE }).descriptor;
-  // Strip comments first: a backtick pair inside one would be matched as a literal.
   const script = (scriptSetup?.content ?? '').replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
   const literals = script.match(/`[^`]*`|'[^']*'|"[^"]*"/g) ?? [];
 
@@ -27,7 +25,6 @@ const readerFacingCopy = (): string => {
 };
 
 describe('CapabilityNotice', () => {
-  // It stands in for a figure in a flex row, so a second root silently collapses the position; no checker sees arity.
   it('renders one element root, so it sits where the figure sat', () => {
     expect(renderFunctionFor(SOURCE)).not.toMatch(/Fragment/);
   });
@@ -47,7 +44,6 @@ describe('CapabilityNotice', () => {
     expect(Object.keys(CAPABILITY_LABELS).sort()).toEqual(Object.keys(runCapabilitiesSchema.shape).sort());
   });
 
-  // An absence check passes on an empty string, so both halves the component reads from are pinned first.
   it.each([
     ['the markup', ':title="detail"'],
     ['the sentence the script builds', 'CAPABILITY_LABELS[props.capability]'],
@@ -55,7 +51,6 @@ describe('CapabilityNotice', () => {
     expect(readerFacingCopy()).toContain(marker);
   });
 
-  // The instance and the token withhold different things, so a sentence naming either is false for the other.
   it.each(['instance', 'token', 'permission', 'licence', 'license'])(
     'blames no cause, so one wording stays true of all of them: %s',
     (cause) => {

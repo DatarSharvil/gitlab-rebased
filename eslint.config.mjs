@@ -3,8 +3,7 @@ import prettier from 'eslint-config-prettier';
 import vue from 'eslint-plugin-vue';
 import vueParser from 'vue-eslint-parser';
 
-// Biome does the linting everywhere else. It cannot parse a Vue template, so no rule it has can
-// ever fire inside one — this covers that gap and nothing else.
+// Biome cannot parse a Vue template, so no rule it has can fire inside one. This covers that gap and nothing else.
 export default [
   { ignores: ['public/**', 'tmp/**', 'dist/**', '.astro/**'] },
   ...vue.configs['flat/recommended'],

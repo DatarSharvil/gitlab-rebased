@@ -46,7 +46,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  // The flag is one module-wide subscription, so a reader left standing leaks into the next test.
   for (const scope of scopes.splice(0)) scope.stop();
   vi.unstubAllGlobals();
 });

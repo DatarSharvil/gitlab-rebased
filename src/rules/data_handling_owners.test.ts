@@ -3,11 +3,6 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT, sourcesOf } from './tree';
 
-// `CODEOWNERS` is the one list of the paths that decide what a public site ends up carrying, and
-// `CONTRIBUTING.md` sends a contributor there rather than repeating it. Nothing read it, so a module
-// that started writing the published files joined the pipeline without joining the list — twice.
-// This reads it: what was missing both times was not the entry but the check.
-
 const A_SECTION = /^\[([^\]]+)]/;
 /** The rule before the first section, which owns whatever no section claims. It names no path. */
 const CATCH_ALL = '*';
@@ -42,31 +37,14 @@ const covers = (listed: string, name: string): boolean => {
   return path.endsWith('/') ? name.startsWith(path) : path === name;
 };
 
-// A file that writes reaches the filesystem module and calls something there that puts bytes
-// somewhere. Neither half is enough alone: most readers of that module only read, and `rename` and
-// `cp` are words a module of our own may export. The `node:` prefix is optional here because Biome
-// only warns on a bare `fs`, and `biome check` exits zero on a warning — the prefix every file
-// happens to use today is a habit, not a gate. Matched between the quotes, so `./fs` is not it.
 const FILESYSTEM = /['"](?:node:)?fs(?:\/promises)?['"]/;
 const A_WRITE = /\b(?:appendFile|copyFile|cp|createWriteStream|mkdir|mkdtemp|rename|writeFile)(?:Sync)?\s*\(/;
 
-// A processor names the filesystem nowhere and still writes: it inherits `load` from the base class,
-// and that is the call that saves its file. A processor is what the list was short of both previous
-// times, so the inherited write counts as a write.
-//
-// Either half is enough, because each covers the other's blind spot. `extends` catches a processor
-// named against the convention; the class name catches one that reaches the base class through an
-// intermediate subclass or an aliased import, where the leaf's own source never says `ETLProcessor`.
-// One escapes both only by being unconventionally named *and* indirectly extended.
 const A_PROCESSOR = /\b(?:class|extends)\s+\w*ETLProcessor\b/;
 
 const writesToDisk = (source: string): boolean =>
   (FILESYSTEM.test(source) && A_WRITE.test(source)) || A_PROCESSOR.test(source);
 
-// `tmp/` holds more than the published directory — the build stages its assets there, the test
-// runners write their reports — so writing does not by itself make a module one that publishes.
-// These two write the favicons the build copies and the `.env` that names a run. The rule reads the
-// list back, so a file that stops writing, or starts being owned here, cannot sit in it for nothing.
 const WRITES_ELSEWHERE = ['astro.config.ts', 'src/cli/dot_env.ts'];
 
 describe('the [Data handling] path list', () => {
@@ -77,12 +55,12 @@ describe('the [Data handling] path list', () => {
       .map(({ name }) => name)
       .filter((name) => !listed.some((path) => covers(path, name)));
 
-    expect(unlisted).toEqual(WRITES_ELSEWHERE);
+    expect(
+      unlisted,
+      'CODEOWNERS is the one list of the paths that decide what a public site carries. A module that writes the published files and is not on it is reviewed by the catch-all.', // prettier-ignore
+    ).toEqual(WRITES_ELSEWHERE);
   });
 
-  // Every path is spelled out by hand. A directory renamed out from under one leaves a line granting
-  // review of nothing, and the rule above goes on reading as met while the files are owned by the
-  // catch-all instead.
   it('names nothing that has since been renamed or deleted', () => {
     const listed = [...listedBySection().values()].flat().filter((path) => path !== CATCH_ALL);
 
@@ -96,12 +74,10 @@ describe('the [Data handling] path list', () => {
     expect(listed.get(DATA_HANDLING)).toContain('/src/cli/publishability/');
     expect([...listed.values()].flat()).toContain(CATCH_ALL);
     expect(read.length).toBeGreaterThan(100);
-    expect(read).toContain('src/cli/etl_processor.ts');
+    expect(read).toContain('src/cli/run/etl_processor.ts');
     expect(read).toContain('astro.config.ts');
   });
 
-  // The rule above passes on an empty list of writers, so a detector that matches nothing is green
-  // forever. These are the calls the files it rules on make, and the reads it must not take for one.
   it.each([
     ['a write', "import { writeFile } from 'node:fs/promises';\nawait writeFile(path, data);", true],
     [

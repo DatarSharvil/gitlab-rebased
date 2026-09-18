@@ -21,7 +21,6 @@ import { storySlides } from './storySlides';
 
 type UserInfo = z.infer<typeof userInfoSchema>;
 
-// The families arrive projected to what the figures read, so a new field is a change to `storySources` too.
 const props = defineProps<{
   authoredMergeRequests: StorySources['authoredMergeRequests'];
   reviewedMergeRequests: StorySources['reviewedMergeRequests'];
@@ -135,22 +134,11 @@ const prevSlide = () => {
   swiperRef.value?.slidePrev();
 };
 
-// Progress bar auto-advance (optional - can be disabled)
-// const SLIDE_DURATION = 8000; // 8 seconds per slide
-
 watch(activeIndex, () => {
   if (autoAdvanceInterval.value) {
     clearInterval(autoAdvanceInterval.value);
   }
   progress.value = 0;
-
-  // Auto-advance disabled by default - uncomment to enable
-  // autoAdvanceInterval.value = setInterval(() => {
-  //   progress.value += 100 / (SLIDE_DURATION / 100);
-  //   if (progress.value >= 100) {
-  //     nextSlide();
-  //   }
-  // }, 100);
 });
 
 onMounted(() => {
@@ -167,7 +155,6 @@ onMounted(() => {
     showMusicPrompt.value = false;
     animateSlide(0);
   }
-  // If savedPref is null, show the prompt (first visit)
 
   syncInterval.value = setInterval(() => {
     isPlaying.value = audioManager.isPlaying;
@@ -175,7 +162,6 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  // Don't stop the music when leaving - let it persist across pages
   if (syncInterval.value) {
     clearInterval(syncInterval.value);
   }
@@ -285,7 +271,6 @@ const formatNumber = (n: number) => n.toLocaleString();
                 <span class="text-5xl md:text-7xl font-black tracking-tight text-white"> Rebased </span>
 
                 <svg class="tanuki-icon w-16 h-16 md:w-20 md:h-20" viewBox="95 95 190 180" fill="none">
-                  <!-- Official GitLab Tanuki in white -->
                   <path
                     d="M265.26416,174.37243l-.2134-.55822-21.19899-55.30908c-.4236-1.08359-1.18542-1.99642-2.17699-2.62689-.98837-.63373-2.14749-.93253-3.32305-.87014-1.1689.06239-2.29195.48925-3.20809,1.21821-.90957.73554-1.56629,1.73047-1.87493,2.85346l-14.31327,43.80662h-57.90965l-14.31327-43.80662c-.30864-1.12299-.96536-2.11791-1.87493-2.85346-.91614-.72895-2.03911-1.15582-3.20809-1.21821-1.17548-.06239-2.33468.23641-3.32297.87014-.99166.63047-1.75348,1.5433-2.17707,2.62689l-21.19891,55.31237-.21348.55493c-6.28158,16.38521-.92929,34.90803,13.05891,45.48782.02621.01641.04922.03611.07552.05582l.18719.14119,32.29094,24.17392,15.97151,12.09024,9.71951,7.34871c2.34117,1.77316,5.57877,1.77316,7.92002,0l9.71943-7.34871,15.96822-12.09024,32.48142-24.31511c.02958-.02299.05588-.04269.08538-.06568,13.97834-10.57977,19.32735-29.09604,13.04905-45.47796Z"
                     fill="white"
@@ -303,18 +288,15 @@ const formatNumber = (n: number) => n.toLocaleString();
                     fill="rgba(255,255,255,0.85)"
                   />
                   <g class="sparkles">
-                    <!-- Top right sparkle -->
                     <path
                       d="M270,130 L273,140 L283,143 L273,146 L270,156 L267,146 L257,143 L267,140 Z"
                       fill="#FCA326"
                     />
-                    <!-- Top left small sparkle -->
                     <path
                       d="M120,145 L122,150 L127,152 L122,154 L120,159 L118,154 L113,152 L118,150 Z"
                       fill="#FFB84D"
                       opacity="0.8"
                     />
-                    <!-- Bottom sparkle -->
                     <path
                       d="M255,235 L257,242 L264,244 L257,246 L255,253 L253,246 L246,244 L253,242 Z"
                       fill="#FCA326"
@@ -329,7 +311,6 @@ const formatNumber = (n: number) => n.toLocaleString();
               </div>
             </h1>
 
-            <!-- Decorative line -->
             <div class="animate-in mt-6 w-32 h-1 rounded-full bg-white/50 mx-auto"></div>
 
             <div class="animate-in mt-8 flex items-center gap-3 justify-center">
@@ -352,7 +333,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in mt-8 text-white/60 text-sm">Tap or swipe to continue →</p>
           </div>
           <div v-else-if="slide.id === 'total-mrs'" class="text-center">
-            <!-- Merge Request Icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
@@ -385,7 +365,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             </div>
           </div>
           <div v-else-if="slide.id === 'lines-of-code'" class="text-center">
-            <!-- Code brackets icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
@@ -444,7 +423,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             </template>
           </div>
           <div v-else-if="slide.id === 'active-days'" class="text-center">
-            <!-- Calendar icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
@@ -477,7 +455,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             </div>
           </div>
           <div v-else-if="slide.id === 'busiest-month'" class="text-center">
-            <!-- Rocket icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
@@ -503,7 +480,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in mt-8 text-white/60 text-lg">🔥 You were on fire!</p>
           </div>
           <div v-else-if="slide.id === 'collaborators'" class="text-center">
-            <!-- People/team icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
@@ -527,7 +503,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in mt-8 text-white/60 text-lg">Through code reviews, commits, and teamwork! 🤝</p>
           </div>
           <div v-else-if="slide.id === 'top-project'" class="text-center">
-            <!-- Folder/project icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
@@ -548,7 +523,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             </div>
           </div>
           <div v-else-if="slide.id === 'languages'" class="text-center">
-            <!-- Terminal/code icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
@@ -580,7 +554,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             </template>
           </div>
           <div v-else-if="slide.id === 'code-reviews'" class="text-center">
-            <!-- Magnifying glass/search icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
@@ -607,7 +580,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in mt-6 text-white/60 text-lg">Helping teammates ship better code! 💪</p>
           </div>
           <div v-else-if="slide.id === 'issues-epics'" class="text-center">
-            <!-- Checklist/task icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
@@ -641,7 +613,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in mt-8 text-white/60 text-lg">Planning and tracking the big picture! 🎯</p>
           </div>
           <div v-else-if="slide.id === 'cycle-time'" class="text-center">
-            <!-- Clock/timer icon -->
             <svg
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
@@ -664,7 +635,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in mt-4 text-white/50 text-sm">(Based on {{ figures.totalMergedMRs }} merged MRs)</p>
           </div>
           <div v-else-if="slide.id === 'personality'" class="text-center">
-            <!-- Sparkles decoration -->
             <div class="animate-in flex justify-center gap-4 mb-6">
               <svg class="w-8 h-8 md:w-10 md:h-10" viewBox="0 0 24 24" fill="white">
                 <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z" />
@@ -686,7 +656,6 @@ const formatNumber = (n: number) => n.toLocaleString();
             </p>
           </div>
           <div v-else-if="slide.id === 'outro'" class="text-center">
-            <!-- Trophy/achievement icon -->
             <svg
               class="animate-in w-20 h-20 md:w-24 md:h-24 mx-auto mb-2"
               viewBox="0 0 24 24"
@@ -736,7 +705,6 @@ const formatNumber = (n: number) => n.toLocaleString();
       </SwiperSlide>
     </Swiper>
 
-    <!-- Tap zones for mobile -->
     <div class="absolute inset-0 z-20 flex pointer-events-none">
       <div class="w-1/3 h-full pointer-events-auto" @click="prevSlide" />
       <div class="w-1/3 h-full" />

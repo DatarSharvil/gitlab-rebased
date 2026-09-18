@@ -26,7 +26,6 @@ describe('ciTotals', () => {
     expect(totals.totalPipelineDurationSeconds).toBe(100);
   });
 
-  // Both off the pipeline's own totals, so they cost no walk over the jobs they count.
   it('sums the jobs and the failures of every record it is given', () => {
     const totals = ciTotals([record({ jobCount: 12, failedJobCount: 1 }), record({ jobCount: 30, failedJobCount: 3 })]);
 
@@ -38,7 +37,6 @@ describe('ciTotals', () => {
     expect(ciTotals([record({ pipelineCount: 2, pipelineDuration: 60 })]).averagePipelineDuration).toBe(30);
   });
 
-  // Dividing by a count of zero would put NaN in the panel where a figure goes.
   it('reports no average for a run with no pipelines', () => {
     expect(ciTotals([])).toMatchObject({ averagePipelineDuration: 0, successRate: 0 });
   });
@@ -53,7 +51,6 @@ describe('ciTotals', () => {
     expect(totals.successRate).toBe(75);
   });
 
-  // A pipeline still running, or skipped, did not pass: the denominator is every pipeline counted.
   it('rates success against the pipelines counted, not the statuses named', () => {
     const totals = ciTotals([record({ pipelineCount: 4, pipelineStatusCounts: [{ status: 'SUCCESS', count: 1 }] })]);
 
@@ -70,11 +67,9 @@ describe('ciTotals', () => {
   });
 });
 
-// The projection is what the page publishes; the figures above are what the island reads off it.
 describe('ciSources', () => {
   const FAMILIES = ['assigned_merge_requests', 'authored_merge_requests', 'reviewed_merge_requests'] as const;
 
-  // The claims below are about reaching private records. On a corpus with none, they cost nothing.
   it('has private merge requests in every family, so counting them is a claim worth making', () => {
     for (const family of FAMILIES) {
       expect(corpus[family].privateMergeRequests.length).toBeGreaterThan(0);

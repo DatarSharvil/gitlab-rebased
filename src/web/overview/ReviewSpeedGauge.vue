@@ -18,7 +18,6 @@ import {
 
 use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
-// `trigger: "axis"` hands the formatter one entry per series at the hovered index.
 type AxisTooltipParams = { name: string; value: number }[];
 type BarLabelParams = { value: number };
 

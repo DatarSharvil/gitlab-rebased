@@ -16,8 +16,4 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'impact', label: 'Impact', icon: 'lightbulb' },
 ];
 
-/**
- * Where a page of a site is. A fork publishes one site, at the root; a service publishes one per
- * subject and year, so every link on a page it serves carries whose page a reader is on.
- */
 export const pageHref = (base: string, path: string): string => (path === '' ? base || '/' : `${base}/${path}`);

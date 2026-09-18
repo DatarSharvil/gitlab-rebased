@@ -45,11 +45,9 @@ const attributeIs = (node: Element, name: string, content: string): boolean =>
 
 const descendants = (node: Element): Element[] => node.children.flatMap((child) => [child, ...descendants(child)]);
 
-// A `client:only` island runs in no job here, so its template has no runtime oracle but its shape.
 describe('IssueEpicSpline', () => {
   const assignedEpicsNotice = (): Element => {
     const found = templateElements().filter((node) => attributeIs(node, 'capability', 'assignedEpics'));
-    // An absence check passes on an extraction that found nothing, so pin what it found first.
     expect(found, 'the assigned-epics notice is not in the template at all').toHaveLength(1);
     return found[0];
   };
@@ -58,7 +56,6 @@ describe('IssueEpicSpline', () => {
     expect(directiveNames(assignedEpicsNotice())).toContain('if');
   });
 
-  // `v-else-if` can only attach to the preceding chain, which here is the one that draws the chart.
   it('keeps the notice out of the chain the chart is drawn on', () => {
     expect(directiveNames(assignedEpicsNotice())).not.toContain('else-if');
     expect(directiveNames(assignedEpicsNotice())).not.toContain('else');

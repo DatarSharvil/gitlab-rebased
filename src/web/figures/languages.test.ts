@@ -25,7 +25,6 @@ describe('the language table', () => {
     expect(extensions).toEqual(extensions.map((extension) => extensionOf(`file${extension}`)));
   });
 
-  // These six rows are pinned one by one, because no other claim here would catch one going missing.
   it.each([
     ['.zig', 'Zig'],
     ['.node', 'Node.js'],

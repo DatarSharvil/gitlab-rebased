@@ -59,7 +59,6 @@ describe('socialNetworkSources', () => {
     expect(sources.publicIssueRecords.length).toBeLessThan(population(corpus.issues).length);
   });
 
-  // No suite mounts the island, so a field dropped from one ranking leaves the other two intact.
   it.each(['comments', 'reviews_received', 'reviews_given'] as const)(
     'leaves the %s ranking unchanged, so the chart reads the same',
     (activity) => {
@@ -79,7 +78,6 @@ describe('socialNetworkSources', () => {
   });
 });
 
-// Both islands read a commit author themselves; the rest is what the nested `MergeRequestList` renders.
 const COLLABORATOR_FIELDS = [
   'authorUsername',
   'commitCounts',
@@ -111,7 +109,6 @@ describe('mrCollaboratorSources', () => {
 
   it('leaves the ranking, and the count the sentence above it quotes, unchanged on all three families', () => {
     const sources = mrCollaboratorSources(corpus);
-    // The records themselves differ — narrowing them is what this tests — so compare by name.
     const ranking = (mergeRequests: CommittedMergeRequest[], role: MergeRequestRole) =>
       commitCollaborators(mergeRequests, reader, role).map(({ username, commitCount, mergeRequests: credited }) => [
         username,

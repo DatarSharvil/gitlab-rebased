@@ -43,7 +43,6 @@ export const ceValidationResponse: CapturedResponse = {
 };
 
 // Captured against gitlab.com: one field raised, siblings resolved — 200 with `errors` and `data`, no `extensions`.
-// The records are stand-ins, so the assertions on it have known needles.
 export const partialResolutionResponse = (title: string): CapturedResponse => {
   const data = {
     issues: {

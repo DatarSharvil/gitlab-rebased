@@ -53,8 +53,6 @@ describe('the report a browser gathered', () => {
     expect(reportIn(aRun({ arrivals: arrived.slice(1) }))).toBeUndefined();
   });
 
-  // Assembled from the list the site reads rather than from what the shelf kept, so a set under a
-  // name no schema covers cannot ride along into the store.
   it('is every file the site reads and nothing else the shelf happened to hold', () => {
     const run = aRun({ arrivals: [...arrived, { name: 'whatever_else', records: ['a-value'], afterMs: 9 }] });
 
@@ -76,8 +74,6 @@ describe('a report sent from the browser that gathered it', () => {
     expect(service.asked[0]?.body.report).toEqual(publishedCorpus);
   });
 
-  // The cookie is what a browser sends whoever asked it to. A route that wrote to the store off one
-  // is a route another site can have a reader's browser reach, so the credential is presented.
   it('presents the credential, rather than leaving the cookie to carry it', async () => {
     const service = aService({ url: '/rebased-demo/2026' });
 

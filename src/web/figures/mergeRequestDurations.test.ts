@@ -33,7 +33,6 @@ describe('recomputedDurationsInHours', () => {
     expect(durations).toEqual([2, 4]);
   });
 
-  // A zero is a span, so dropping the absent ones cannot be a test of truthiness.
   it('leaves out the records with no span and keeps the one whose span is zero', () => {
     const durations = recomputedDurationsInHours(
       set([
@@ -89,9 +88,7 @@ describe('storedDurationsInHours', () => {
   });
 });
 
-// Nothing else compares the two sides, so a rule applied to one alone shows two figures for one record.
 describe('the CLI and the browser, over the same records', () => {
-  // Spelled out rather than cast, so a merge request that drops either timestamp fails here.
   const fetched = (createdAt: string, mergedAt: string | null): MergeRequest => ({
     id: 'gid://gitlab/MergeRequest/1',
     iid: '1',
@@ -106,7 +103,6 @@ describe('the CLI and the browser, over the same records', () => {
     reviewers: withinBound([]),
   });
 
-  // Parsed rather than read straight, so a duration the schema rejects fails here, not in a real run.
   const published = (createdAt: string, mergedAt: string | null): StoredDuration =>
     mergeRequestAggregateStatisticsSchema.parse(getMergeRequestStatistics(fetched(createdAt, mergedAt)).aggregate);
 
@@ -128,7 +124,6 @@ describe('the CLI and the browser, over the same records', () => {
     const stored = storedDurationsInHours(records.map((record) => published(record.createdAt, record.mergedAt)));
 
     expect(stored).toEqual(recomputedDurationsInHours(set(records)));
-    // Two of the four have no span, so this is a family the rule really did withhold records from.
     expect(stored).toHaveLength(2);
     expect(median(stored)).toBe(median(recomputedDurationsInHours(set(records))));
   });

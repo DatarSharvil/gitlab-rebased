@@ -13,7 +13,6 @@ const containerRef = ref<HTMLElement | null>(null);
 const isVisible = ref(false);
 const isDark = useDarkMode();
 
-// The panel renders the fold's own weights, so the two are one list; an entry the run lacked would quote no figure.
 const describedWeights = computed(() =>
   CONTRIBUTION_WEIGHTS.filter((entry) => entry.capability === null || props.capabilities[entry.capability]),
 );

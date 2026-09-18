@@ -3,7 +3,6 @@ import { byMilestoneName } from '../figures/milestones';
 export type TrendMetric = 'count' | 'lines';
 export type TrendSort = 'merged' | 'created';
 
-// A private record carries every field here: all of them are aggregates.
 export interface TrendMergeRequest {
   createdAt: string;
   mergedAt?: string | null;
@@ -28,7 +27,6 @@ export const monthlyTotals = (mergeRequests: TrendMergeRequest[], metric: TrendM
   return months;
 };
 
-// A private record's milestone is one redacted placeholder, so it has no axis entry here.
 export const milestoneTotals = (
   mergeRequests: (TrendMergeRequest & { milestone?: string | null })[],
   metric: TrendMetric,

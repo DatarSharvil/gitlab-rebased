@@ -1,13 +1,9 @@
 ---
-// The site's own stylesheet rather than a second one: the card is built from the same utilities
-// every other island is. Taken here because this page renders no report, so it has no layout.
 import '~/web/styles/theme.css';
 import ThemeClass from '~/web/components/ThemeClass.astro';
 import { applicationOffered } from '../authorising/registration';
 import SignInCard from '../index/SignInCard.vue';
 
-// Where somebody arrives knowing no username, and where signing in is decided — so this is where
-// what it asks for is said. Handed no report, because it is about nobody until somebody signs in.
 const application = applicationOffered();
 ---
 

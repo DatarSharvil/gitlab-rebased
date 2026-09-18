@@ -31,8 +31,6 @@ describe('what a cache may do with a served report', () => {
     expect(cachingFor(undefined, IN(2026))).toBe(cachingFor({ year: '2026', theirOwn: false }, IN(2026)));
   });
 
-  // A cache that ignores a `Vary` it does not understand is every reader after this one being
-  // served the private aggregates in that page's props.
   it('keeps no part of a subject’s own reading, whatever year it is of', () => {
     for (const year of ['2024', '2026']) {
       const kept = directives(cachingFor({ year, theirOwn: true }, IN(2026)));

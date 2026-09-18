@@ -5,7 +5,6 @@ interface CommentCount {
   numberOfComments: number;
 }
 
-// A read shape, not the published schemas: a bucket satisfies it, and so does a projection to exactly these fields.
 export interface InteractionSources {
   publicAuthoredMergeRequests: {
     projectFullPath: string;
@@ -21,7 +20,6 @@ export type InteractionDimension = 'all' | 'merge_requests' | 'issues' | 'epics'
 
 export type InteractionActivity = 'comments' | 'reviews_received' | 'reviews_given';
 
-// `all` is either one unnarrowed.
 export interface InteractionFilter {
   dimension: InteractionDimension;
   path: string;
@@ -32,7 +30,6 @@ export interface Interaction {
   count: number;
 }
 
-// Exported, not applied here: the list below the chart offers all of them and says how many that is.
 export const RANKED_INTERACTIONS = 10;
 
 const EVERYTHING = 'all';
@@ -56,7 +53,6 @@ const commentedOn = (
   }
   if (within('epics')) {
     for (const epic of sources.publicEpicRecords) {
-      // GitLab draws group and project paths from one namespace, so no group path is ever a project path.
       commented.push({ commentCounts: epic.commentCounts, path: epic.groupFullPath });
     }
   }
@@ -64,7 +60,6 @@ const commentedOn = (
   return commented;
 };
 
-// One walk with the tally below, so the paths the select offers are the paths the tally is over.
 export const interactionPaths = (sources: InteractionSources, dimension: InteractionDimension): string[] =>
   [...new Set([EVERYTHING, ...commentedOn(sources, dimension).map(({ path }) => path)])].sort();
 
@@ -92,7 +87,6 @@ export const interactions = (
     }
   }
 
-  // A review is only ever a merge request's, so the family select narrows the comment tally alone.
   if (activity === 'reviews_received') {
     for (const mr of sources.publicAuthoredMergeRequests) {
       if (under(mr.projectFullPath)) {

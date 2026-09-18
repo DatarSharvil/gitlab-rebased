@@ -38,7 +38,7 @@ unit-tests:
   extends: '.node'
   stage: verify
   script:
-    - pnpm test --coverage --reporter=default --reporter=junit --outputFile=tmp/junit.xml
+    - pnpm test:verbose --coverage --reporter=junit --outputFile=tmp/junit.xml
   coverage: '/^All files\s+\|\s+([\d.]+)/'
   artifacts:
     when: always

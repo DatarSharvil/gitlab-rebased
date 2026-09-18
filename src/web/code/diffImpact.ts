@@ -42,7 +42,6 @@ export const languageShare = (tally: readonly FileTypeTally[]): LanguageBand[] =
     .sort((a, b) => b.share - a.share);
 
   const bands: LanguageBand[] = [];
-  // Unrounded, so the last band ends where the bar does rather than where the roundings added up to.
   let offset = 0;
   for (const band of ranked) {
     bands.push({ ...band, offset });

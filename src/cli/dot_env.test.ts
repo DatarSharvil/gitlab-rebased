@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { DOT_ENV, readFromDotEnv, saveToDotEnv } from './dot_env';
-import type { Logger } from './logger';
+import type { Logger } from './run/logger';
 
 const SILENT = { info: () => {}, success: () => {} } as unknown as Logger;
 
@@ -25,8 +25,6 @@ const inSandbox = async (assert: (sandbox: string) => Promise<void>): Promise<vo
 };
 
 describe('what a run records beside its report', () => {
-  // The two halves name the same keys in the same file and are held apart by nothing else: a
-  // reader spelling one differently reads `undefined` and says nothing about why.
   it('is read back as the run wrote it', async () => {
     await inSandbox(async () => {
       const before = new Date().toISOString();
@@ -44,8 +42,6 @@ describe('what a run records beside its report', () => {
     });
   });
 
-  // The store renders a report gathered by a token that was not the subject's differently from one
-  // whose private half was empty, and nothing but this says which a report is.
   it('says whose token the run held, which is the one thing here no page inlines', async () => {
     await inSandbox(async () => {
       await saveToDotEnv({ ...RUN, publicOnly: true }, SILENT);

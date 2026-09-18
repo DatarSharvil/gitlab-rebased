@@ -1,9 +1,9 @@
 import { gql } from 'graphql-request';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { ISSUE_BATCH } from '../batching';
 import { CONNECTION_PAGE, type Connection } from '../client';
 import type { ProjectGroup, Visibility } from '../projects/project_info';
-import type { Bounded } from '../truncation';
+import { ISSUE_BATCH } from '../run/batching';
+import type { Bounded } from '../run/truncation';
 
 const issueQuery = (operationName: string, subjectFilter: string, capabilities: RunCapabilities): string => gql`
   query ${operationName}($username: String!, $after: String, $startDate: Time!, $endDate: Time!) {
@@ -91,10 +91,7 @@ const COMMENTED_BY = gql`
   }
 `;
 
-/**
- * The cursor cannot be a variable: one `$after` per document, and this carries a hundred issues' connections.
- * The outer connection is bounded by the iids it is handed; its `pageInfo` is what reports a batch cut wrong.
- */
+/** GraphQL allows one `$after` per document, and this carries a hundred issues' connections. */
 export const issueNotesQuery = gql`
   ${COMMENTED_BY}
 

@@ -55,7 +55,6 @@ const hasPrivateItems = computed(() => {
   return props.epics.privateEpics.some((epic) => epic.epicTypes.includes(type));
 });
 
-// Authorship is an aggregate on both arms, so the records merge first and narrow to the tab after.
 const currentStats = computed<StatsItem[]>(() => {
   const type = ROLE[selectedType.value];
   if (selectedItemType.value === 'issues') {
@@ -74,7 +73,6 @@ const stats = computed(() => itemTotals(items.value));
 
 const labelTally = computed(() => topLabels(items.value));
 
-// The tally is busiest-first, so its head is the bar every other one is drawn against.
 const busiestLabel = computed(() => labelTally.value[0]?.[1] ?? 0);
 
 const groupedItems = computed(() => byPath(items.value));

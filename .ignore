@@ -1,0 +1,7 @@
+# ripgrep reads this, and so does every agent search built on it. `.gitignore` already hides tmp/, public/ and node_modules/.
+
+doc/generated/
+src/cli/reference/expected/
+src/cli/reference/census.json
+pnpm-lock.yaml
+src/web/assets/

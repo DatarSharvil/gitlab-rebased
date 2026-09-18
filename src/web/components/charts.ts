@@ -64,13 +64,11 @@ export const categoryAxis = ({
   name,
   nameLocation: 'middle' as const,
   nameGap: rotate ? 76 : 30,
-  // containLabel grows the grid until labels fit, so a name rotated 45 degrees would outgrow the chart uncapped.
   axisLabel: { color: colour, ...(rotate ? { rotate: 45, width: 110, overflow: 'truncate' as const } : {}) },
 });
 
 export const tooltipShell = (isDark: boolean) => ({
   backgroundColor: isDark ? 'rgba(23, 23, 23, 0.95)' : 'rgba(255, 255, 255, 0.95)',
-  // echarts draws a 1px grey border by default, which reads as a seam against the translucent fill.
   borderColor: 'transparent',
   textStyle: { color: isDark ? '#e5e5e5' : '#1f2937' },
 });
@@ -85,7 +83,6 @@ export const toolbox = ({
   saveAsImage?: boolean;
 }) => ({
   feature: {
-    // echarts names the axis a zoom box may *not* move on, hence the swap; only restore undoes a drawn box.
     ...(zoomAxis ? { dataZoom: { [zoomAxis === 'x' ? 'yAxisIndex' : 'xAxisIndex']: 'none' }, restore: {} } : {}),
     ...(saveAsImage ? { saveAsImage: {} } : {}),
   },
@@ -125,7 +122,6 @@ const foregrounds = {
 export const foreground = (role: keyof typeof foregrounds, isDark: boolean): string =>
   foregrounds[role][isDark ? 'dark' : 'light'];
 
-// echarts types axis tooltip rows as datapoint params, omitting the axisValueLabel it does in fact pass.
 export type AxisTooltipRow = { axisValueLabel?: string; seriesName?: string; value?: unknown };
 
 export const asAxisRows = (params: unknown): AxisTooltipRow[] =>

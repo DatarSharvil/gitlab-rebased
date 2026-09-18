@@ -17,7 +17,7 @@ export const stripMarkupOpeners = <T>(data: T): StripMarkupResult<T> => {
       }
       fields.add(path);
       count++;
-      // Not escaped: the graph takes five of these back off the run, so it double-applies. `<` alone: 16% of bios carry `&` or `'`.
+      // Stripped rather than escaped: the graph takes five of these back off the run, so it double-applies.
       return value.replaceAll('<', '');
     }
     if (Array.isArray(value)) {

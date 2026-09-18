@@ -13,7 +13,6 @@ import { type ActivitySources, weekdayFigures } from '../figures/activity';
 
 use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
 
-// Each heatmap cell is a [slot, weekday, contributions] triple, as `heatmapData` below lays it out.
 type HeatmapCellParams = { value: [number, number, number] };
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
@@ -28,7 +27,6 @@ const figures = computed(() => weekdayFigures(props, props.gitlabYear));
 
 const heatmapData = computed(() => figures.value.cells.map((cell) => [cell.slot, cell.weekday, cell.contributions]));
 
-// A grid of nothing still needs a scale to be drawn against.
 const maxValue = computed(() => Math.max(figures.value.peakCell, 1));
 
 const busiestDay = computed(() => days[figures.value.busiestWeekday.weekday]);

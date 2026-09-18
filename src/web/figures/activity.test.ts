@@ -16,7 +16,6 @@ const noMergeRequests = { publicMergeRequests: [], privateMergeRequests: [] };
 const noIssues = { publicIssues: [], privateIssues: [] };
 const noEpics = { publicEpics: [], privateEpics: [] };
 
-// Fixtures carry only the fields under test, so the widening cast is here rather than at each call site.
 const sources = (overrides: Record<string, unknown> = {}): ActivitySources =>
   ({
     authoredMergeRequests: noMergeRequests,
@@ -58,7 +57,6 @@ const under = <Figure>(timezone: string, read: () => Figure): Figure => {
   try {
     return read();
   } finally {
-    // Assigning `undefined` back leaves the string "undefined", which every later suite reads as its zone.
     if (reader === undefined) {
       delete process.env.TZ;
     } else {
@@ -70,7 +68,6 @@ const under = <Figure>(timezone: string, read: () => Figure): Figure => {
 const WEST = 'America/Los_Angeles';
 
 describe('the reported zone', () => {
-  // `Date` re-reads `process.env.TZ`, which is what every claim below rests on.
   it('is one the harness can actually switch, or every claim below is vacuous', () => {
     const weekday = () => new Date('2026-03-01T00:00:00Z').getDay();
 
@@ -173,7 +170,6 @@ describe('activityDays', () => {
 });
 
 describe('CONTRIBUTION_WEIGHTS', () => {
-  // An event the walk emits without an entry here is a type error; an entry it never emits is not.
   it('accounts for every weight the fold applies', () => {
     expect(CONTRIBUTION_WEIGHTS.reduce((total, entry) => total + entry.weight, 0)).toBe(
       activityDays(everyEventInOneDay, 2026).get('2026-06-01'),
@@ -220,7 +216,6 @@ describe('timeOfDayFigures', () => {
     ]);
   });
 
-  // The panel colours bars with `dayPartOf` and totals them with the parts, so the two must agree.
   it('places every hour of the day in exactly one part', () => {
     const placed = Array.from({ length: 24 }, (_, hour) => dayPartOf(hour));
 
@@ -255,7 +250,6 @@ describe('timeOfDayFigures', () => {
 });
 
 describe('weekdayFigures', () => {
-  // 2026-03-01 is a Sunday, so these three land on weekday 0, 1 and 2.
   const acrossTheWeek = authored(
     mr('2026-03-01T01:00:00Z'),
     mr('2026-03-02T04:00:00Z', '2026-03-02T05:00:00Z'),
@@ -333,7 +327,6 @@ describe('streakFigures', () => {
     expect(run('2026-04-06T20:00:00Z')).toEqual({ days: 0, from: '', to: '' });
   });
 
-  // A report opened before its reader has got to work would otherwise show a streak of nothing.
   it('reaches back a day, and says which days the run it found covers', () => {
     expect(streakFigures(runOfDays, 2026, new Date('2026-04-04T02:00:00Z')).current).toEqual({
       days: 3,
@@ -342,7 +335,6 @@ describe('streakFigures', () => {
     });
   });
 
-  // Pins the one-sided clamp, so a floor at the year's start is not later "corrected" in.
   it('reports no current streak for a year that has not begun', () => {
     const activityTheYearBefore = authored(mr('2026-04-01T09:00:00Z'));
 
@@ -385,7 +377,6 @@ describe('streakFigures', () => {
   });
 
   it('reads the same month and weekday whatever zone the page is read in', () => {
-    // A UTC-midnight timestamp is the month and weekday before it west of UTC.
     const newYear = authored(mr('2026-01-01T00:00:00Z'));
     const read = () => streakFigures(newYear, 2026, new Date('2026-12-31T00:00:00Z'));
 
@@ -422,7 +413,6 @@ describe('monthlyFigures', () => {
     epics: { publicEpics: [issue('2026-01-01T09:00:00Z', '2026-08-05T09:00:00Z')], privateEpics: [] },
   });
 
-  // A count, not a weight: three series share one axis, and weighing would scale them apart.
   it('counts what each month delivered, one entry per month of the year', () => {
     const figures = monthlyFigures(overTheYear, 2026);
 

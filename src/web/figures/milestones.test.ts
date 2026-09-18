@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { busiestMilestone, byMilestoneName } from './milestones';
 
 describe('byMilestoneName', () => {
-  // Sorted as text, `9.0` would land after `17.2`.
   it('orders numbered milestones by the number they start with', () => {
     expect(['17.2', '9.0', '10.1'].sort(byMilestoneName)).toStrictEqual(['9.0', '10.1', '17.2']);
   });
 
-  // Only the leading integer is read, so `17.2` and `17.10` tie and the sort is left to break it.
   it('leaves two milestones of one release in the order they arrived', () => {
     expect(['17.10', '17.2'].sort(byMilestoneName)).toStrictEqual(['17.10', '17.2']);
   });

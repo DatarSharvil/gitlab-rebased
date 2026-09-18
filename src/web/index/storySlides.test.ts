@@ -8,7 +8,6 @@ describe('the story slides', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  // Tailwind reads these classes out of this file; a gradient spelt otherwise builds green with no background.
   it('gives each slide a three-stop gradient, because that is what Tailwind emits a wash for', () => {
     expect(storySlides.filter((slide) => !/^from-\S+ via-\S+ to-\S+$/.test(slide.gradient))).toEqual([]);
   });

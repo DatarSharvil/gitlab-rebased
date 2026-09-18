@@ -29,9 +29,9 @@
 # that is wrong about who reads a field is a reviewer misled about what a change
 # exposes.
 /src/cli/interface_map/
-/doc/DataInterfaceMap.md
-/src/cli/etl.ts
-/src/cli/etl_processor.ts
+/doc/generated/DataInterfaceMap.md
+/src/cli/run/etl.ts
+/src/cli/run/etl_processor.ts
 /src/cli/published_data.ts
 # Taking the private records out of a report, and the routes that serve what is left to a visitor
 # who is not its subject.
@@ -40,8 +40,8 @@
 # A sink writes the published files, and what the run gathers is what a processor classifies. The
 # publisher reads them back off the disk and puts the whole report on a network.
 /src/cli/publish.ts
-/src/cli/sink.ts
-/src/cli/gathered.ts
+/src/cli/run/sink.ts
+/src/cli/run/gathered.ts
 /src/shared/
 # The web app decides too: an island's props are what a page publishes, and a projection is what
 # selects them. A figure computes over what a projection already handed across, so it cannot widen

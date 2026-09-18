@@ -1,8 +1,8 @@
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
-import type { Logger } from '../logger';
 import { loggableRef } from '../publishability/loggable_ref';
-import { singleFlight } from '../single_flight';
+import type { Logger } from '../run/logger';
+import { singleFlight } from '../run/single_flight';
 import { handleProjectGid, ProjectInfo } from './project_info';
 import {
   PROJECT_BATCH,
@@ -21,10 +21,7 @@ const groupOf = (group: { id: string; fullPath: string; visibility: string } | u
 /** A project as `projects(ids:)` and `project(fullPath:)` both answer for it. */
 type ProjectNode = NonNullable<ProjectDetailsFullPathResponse['project']>;
 
-/**
- * `repository_access_level` is why the REST half is made: nothing in the GraphQL schema answers it (2026-09-14).
- * The other two are read here too, so one spelling reaches the merge request check: `ENABLED` vs `enabled`.
- */
+/** `repository_access_level` is why the REST half is made: nothing in the GraphQL schema answers it (2026-09-14). */
 type ProjectDetails = {
   permissions: Pick<
     ProjectDetailsFetch,
@@ -73,10 +70,6 @@ export class ProjectInfoClient {
     return this.#remember(fetchedProjectInfo.projects.nodes[0], projectDetails);
   }
 
-  /**
-   * Left out rather than remembered as unreadable: the first verdict on it then takes the lookup that fails closed.
-   * Remembering the refusal would hold a transient one for the rest of the run, against every caller.
-   */
   async prefetchProjectsByProjectId(projectIds: readonly (string | number)[]): Promise<void> {
     const wanted = [...new Set(projectIds.map((projectId) => handleProjectGid(projectId)[0]))].filter(
       (gid) => !this.#projectIdToProjectInfo.has(gid),

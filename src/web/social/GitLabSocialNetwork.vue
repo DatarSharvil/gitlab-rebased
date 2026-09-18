@@ -32,7 +32,6 @@ const isDark = useDarkMode();
 const showDataLabels = ref(false);
 const isMobile = useIsMobile();
 
-// A collaborator is content, so the page hands over public records alone: a private record names nobody.
 interface Props extends InteractionSources {
   currentUser: string;
   instanceUrl: string;

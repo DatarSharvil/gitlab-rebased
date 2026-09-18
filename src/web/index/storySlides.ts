@@ -1,5 +1,3 @@
-// Position is the slide index, so this order is the progress dots, the arrow bounds and the wash behind each slide.
-// `as const` narrows `slide.id`, so content addressed to any other id fails `compile:vue` rather than rendering empty.
 export const storySlides = [
   { id: 'intro', gradient: 'from-purple-600 via-pink-500 to-orange-400' },
   { id: 'total-mrs', gradient: 'from-blue-600 via-cyan-500 to-teal-400' },

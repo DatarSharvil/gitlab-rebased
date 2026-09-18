@@ -1,7 +1,4 @@
-// A measurement of a real account is never a range: a merge request carries one note or ninety-nine, and the
-// mean of five describes neither. Quantiles, interpolated: the median exact, the mean to within a tenth.
-
-/** The nine quantiles a `Measured` states its figure at. */
+/** The nine quantiles a `Measured` states its figure at; a draw between two is interpolated. */
 const QUANTILES = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 1] as const;
 
 export type Measured = readonly [number, number, number, number, number, number, number, number, number];

@@ -6,7 +6,6 @@ import { itemised } from './population';
 
 type PublicMergeRequest = z.infer<typeof mergeRequestsSchema>['publicMergeRequests'][number];
 
-// Each of those figures sums itemised content, which is why the public bucket alone comes out.
 export const publicMergeRequestFamilies = <Key extends keyof PublicMergeRequest>(
   data: PublishedData,
   ...keys: Key[]

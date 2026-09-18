@@ -17,7 +17,7 @@ export type GraphData = {
   edges: Record<string, { source: string; target: string }>;
 };
 
-export const calculateEpicDescendants = (
+const calculateEpicDescendants = (
   epicId: string,
   epics: Epic[],
 ): { directChildren: number; totalDescendants: number } => {
@@ -31,9 +31,8 @@ export const calculateEpicDescendants = (
   return { directChildren, totalDescendants };
 };
 
-export const getEpicNodeSize = (epicId: string, epics: Epic[]): number => {
+const getEpicNodeSize = (epicId: string, epics: Epic[]): number => {
   const { directChildren, totalDescendants } = calculateEpicDescendants(epicId, epics);
-  // Capped so a node with many descendants stays readable.
   const maxSizeIncrease = 20;
   const sizeIncrease = Math.min(directChildren * 4 + totalDescendants * 2, maxSizeIncrease);
   const nodeSize = 28 + sizeIncrease;

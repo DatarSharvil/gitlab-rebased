@@ -8,22 +8,8 @@ interface Props {
   username: string;
   /** The year it is of, off the report rather than off whatever built the page. */
   year: string;
-  /**
-   * The instance the report was gathered from. A store holds reports from more than one and a
-   * build knows only its own: prefetching that one warms a host this page links to nothing on.
-   */
   instanceUrl: string;
-  /**
-   * Whether the report covers private work. Here rather than on a page: a report gathering public
-   * work alone narrows every page at once, and a total computed over both buckets is a total of
-   * the public one wherever it is shown.
-   */
   privateWork: boolean;
-  /**
-   * The card a shared link previews, where there is one of this subject and year. A card with the
-   * wrong name in the picture is worse than a card with no picture, so a served page offers none
-   * until #185 draws it.
-   */
   previewImage?: string;
 }
 

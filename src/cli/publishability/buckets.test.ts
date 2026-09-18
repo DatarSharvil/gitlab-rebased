@@ -130,8 +130,6 @@ describe('bucket', () => {
   });
 });
 
-// A run that could not see the subject's private work would leave this bucket empty by accident, and
-// an empty bucket reads as "there is none". Emptying it deliberately is what the capability record labels.
 describe('bucket, for a run gathering public work alone', () => {
   const publicOnly = { publicOnly: true };
 

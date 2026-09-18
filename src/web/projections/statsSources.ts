@@ -1,8 +1,6 @@
 import type { PublishedData } from '~/cli/published_data';
 import { epicFields, issueFields, mergeRequestFields } from './population';
 
-// An island's props are serialised into the page, so the fields selected here are the fields published.
-
 const cycleTimeMergeRequestFields = (family: PublishedData['assigned_merge_requests']) =>
   mergeRequestFields(family, {
     shared: ['private', 'createdAt', 'mergedAt'],
@@ -15,7 +13,6 @@ export const mergeRequestCycleTimeSources = (data: PublishedData) => ({
   reviewedMergeRequests: cycleTimeMergeRequestFields(data.reviewed_merge_requests),
 });
 
-// `private` is selected because the panel summarises one half rather than listing it.
 const statsFields = (family: PublishedData['assigned_merge_requests']) =>
   mergeRequestFields(family, {
     shared: ['private', 'projectId', 'mergedAt', 'mergeDurationSeconds', 'totalLinesAdded', 'totalLinesDeleted', 'commitCount'], // prettier-ignore
@@ -28,7 +25,6 @@ export const mergeRequestStatSources = (data: PublishedData) => ({
   reviewedMergeRequests: statsFields(data.reviewed_merge_requests),
 });
 
-// Both dates: the reader picks one. `milestone` is shared, as this chart counts the private with none.
 const trendFields = (family: PublishedData['assigned_merge_requests']) =>
   mergeRequestFields(family, {
     shared: ['createdAt', 'mergedAt', 'milestone', 'totalLinesAdded', 'totalLinesDeleted'],
@@ -41,7 +37,6 @@ export const mergeRequestTrendSources = (data: PublishedData) => ({
   reviewedMRs: trendFields(data.reviewed_merge_requests),
 });
 
-// `milestone` is shared: a private issue's is the redacted placeholder, with an axis entry of its own.
 export const issueEpicTrendSources = (data: PublishedData) => ({
   issues: issueFields(data.issues, {
     shared: ['issueTypes', 'createdAt', 'commentCount', 'milestone', 'weight'],
@@ -53,9 +48,6 @@ export const issueEpicTrendSources = (data: PublishedData) => ({
   }),
 });
 
-// `private` is shared: the panel counts the private half in and summarises it in one row.
-// `milestone` is shared: a private issue's is the redacted placeholder, offered over the whole population.
-// `id` is public-only: the listing drops the private records before it keys a row.
 export const issueEpicStatSources = (data: PublishedData) => ({
   issues: issueFields(data.issues, {
     shared: ['issueTypes', 'private', 'createdAt', 'weight', 'milestone', 'commentCount', 'state', 'hasBlockingIssues', 'projectId'], // prettier-ignore
@@ -67,7 +59,6 @@ export const issueEpicStatSources = (data: PublishedData) => ({
   }),
 });
 
-// An epic carries no weight and names no project, so the epic reading omits both.
 export const itemCycleTimeSources = (data: PublishedData) => ({
   issues: issueFields(data.issues, {
     shared: ['private', 'createdAt', 'closedAt', 'state', 'weight', 'hasEpic'],

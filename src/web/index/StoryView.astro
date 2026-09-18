@@ -10,7 +10,6 @@ const { report, year, base } = Astro.props;
 const capabilities = report.run_capabilities;
 const userInfo = report.user_info;
 
-// The island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
 const story = storySources(report);
 ---
 

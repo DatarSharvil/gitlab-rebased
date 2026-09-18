@@ -69,10 +69,8 @@ const mergeRequests = computed(() =>
   ),
 );
 
-// Offered over the whole population whatever the toggle says, so the control order cannot change them.
 const options = computed(() => filterOptions(population(currentStats.value), filterType.value));
 
-// Kept out of `stats` so that the metric buttons, which only `stats` reads, do not re-sort the list.
 const durations = computed(() => storedDurationsInHours(mergeRequests.value));
 
 const stats = computed(() => ({

@@ -69,7 +69,6 @@ import { computed, ref } from 'vue';
 import { pluralize } from '../components/utils';
 import { population } from '../projections/population';
 
-// Declared rather than imported from the published schema, so a narrowed caller cannot re-widen here.
 interface ListedIssue {
   webUrl: string;
   title: string;
@@ -92,7 +91,6 @@ const props = defineProps<{
   title: string;
   instanceUrl: string;
   issues: ListedIssue[];
-  // A private issue is counted and never rendered, so no field of one is a reading here.
   privateIssues?: unknown[];
 }>();
 
@@ -100,9 +98,7 @@ const records = computed(() => ({ publicIssues: props.issues, privateIssues: pro
 
 const privateCount = computed(() => records.value.privateIssues.length);
 
-// The count names the bucket, not the rows: a record too private to list is still in it.
 const summaryLabel = computed(() => pluralize(population(records.value).length, 'Issue'));
 
-// A private issue's only identifier is a GID, which is not a link: a count is all there is to show.
 const privateLabel = computed(() => pluralize(privateCount.value, 'private issue'));
 </script>

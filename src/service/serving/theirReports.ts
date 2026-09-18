@@ -3,11 +3,6 @@ import { z } from 'zod';
 /** What the endpoint beside the routes answers with, read back rather than trusted like any fetch. */
 const heldSchema = z.object({ years: z.array(z.string()) });
 
-/**
- * Which years this service holds a report of somebody's, newest first. Signing in says who and
- * says no year, so this is how a page offers a viewer their own rather than guessing one and
- * offering a link to a miss.
- */
 export const theirReports = async (username: string, send: typeof fetch = fetch): Promise<string[]> => {
   const answered = await send(`/reports/${encodeURIComponent(username)}`).catch(() => undefined);
 

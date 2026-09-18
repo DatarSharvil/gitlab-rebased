@@ -13,13 +13,11 @@ export interface CommitCollaborator<MergeRequest> {
   mergeRequests: MergeRequest[];
 }
 
-// Exported, not applied here: the sentence above the chart counts all of them, so the two cannot disagree.
 export const RANKED_COLLABORATORS = 10;
 
 const creditedBy = (mr: CommittedMergeRequest, reader: string, role: MergeRequestRole): Map<string, number> => {
   const credited = new Map<string, number>();
 
-  // On a merge request the reader reviewed the collaborator is its author; elsewhere it is everyone but the author.
   if (role === 'reviewed') {
     if (isCollaborator(mr.authorUsername, reader)) {
       const ownCommits = mr.commitCounts

@@ -13,10 +13,6 @@ const props = defineProps<Props>();
 
 const { viewer, asking, failure, signIn, signOut } = useViewer(props.application);
 
-/**
- * Which years this service holds a report of theirs. Signing in routes them straight to the newest,
- * so this is for a visit to this page by somebody already signed in.
- */
 const years = ref<string[]>();
 
 watch(viewer, async (signedIn) => {
@@ -52,8 +48,6 @@ watch(viewer, async (signedIn) => {
           Open my {{ year }}
         </a>
       </div>
-      <!-- A gather in their own browser shows them the figures, and offers to publish them: the
-           years above are what this card offers once one has been. Gathering here is #182. -->
       <div v-else class="mt-5 text-sm text-neutral-600 dark:text-neutral-300">
         <p>
           There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.

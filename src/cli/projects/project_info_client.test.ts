@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GitLabApiClient, type TokenAuth } from '../client';
-import { ApiRequestError } from '../request_failure';
+import { ApiRequestError } from '../run/request_failure';
 import { askedFor } from '../testing/asked_for';
 import { testConfig, withoutRetryBackoff } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
@@ -81,8 +81,6 @@ const clientOver = (projects: WorldProject[], unreachable: string[] = [], refuse
   const config = testConfig({ instanceUrl: WORLD.instanceUrl });
   const logger = silentLogger();
   const world = gitlabDouble({ unreachable }, { ...WORLD, projects: [...WORLD.projects, ...projects] });
-  // `unreachable` withholds from both halves at once; the case worth a test is the one where they disagree.
-  // Both spellings, because the batch addresses the route by id and the fallback by path.
   const refusedRefs = refusesRestFor ? [String(refusesRestFor.id), encodeURIComponent(refusesRestFor.fullPath)] : [];
   const requests = askedFor({
     gql: world.gql,
@@ -147,10 +145,7 @@ describe('looking a whole set of projects up at once', () => {
     expect(requests.documents).toEqual([]);
   });
 
-  /**
-   * `projects(ids:)` drops a project the token may not read, so a batch cannot say which of its ids failed closed.
-   * The REST half goes out for the ids GraphQL answered for and no others, or the single lookup pays it twice.
-   */
+  /** `projects(ids:)` drops a project the token may not read, so a batch cannot say which of its ids failed closed. */
   it('leaves a project it could not read to the single lookup that fails closed', async () => {
     const projects = someProjects(PROJECT_BATCH);
     const withheld = projects[0];
@@ -172,10 +167,6 @@ describe('looking a whole set of projects up at once', () => {
     expect(requests.urls).toHaveLength(1);
   });
 
-  /**
-   * GraphQL answers for the id, so the REST route has gone out by the time it refuses, and the fallback resends it.
-   * Remembering the refusal would hold a transient `403` against every later caller for the rest of the run.
-   */
   it('pays the REST half twice for a project GraphQL could read and REST could not', async () => {
     const projects = someProjects(PROJECT_BATCH);
     const refused = projects[0];

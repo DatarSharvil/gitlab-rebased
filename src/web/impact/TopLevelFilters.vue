@@ -81,8 +81,6 @@ const handleSpecificFiltersUpdate = (specificFilters: {
   selectedIssues.value = specificFilters.selectedIssues;
   selectedMrs.value = specificFilters.selectedMrs;
   selectedProjects.value = specificFilters.selectedProjects;
-
-  // No need to manually call updateFilters here as the watch will handle it
 };
 
 watch(

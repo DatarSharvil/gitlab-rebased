@@ -31,11 +31,6 @@ async function cliRunStep(): Promise<string> {
   return step;
 }
 
-/**
- * Runs the pipeline's own step with `pnpm` replaced by a printer. Asserting on argv rather than on
- * the YAML text is what catches an unquoted expansion, where an empty value makes one flag consume
- * the next.
- */
 function argvFrom(step: string, env: Record<string, string>): string[] {
   const result = spawnSync('sh', ['-c', step], {
     env: { PATH: `${shimDir}:${process.env.PATH}`, ...env },
@@ -69,12 +64,9 @@ describe('the pages job', () => {
 
     // An absence check passes an argv the shim never printed, so pin that the step ran.
     expect(flagValue(argv, '-u', '--username')).toBe('alice');
-    // The shell drops an unquoted empty word, and commander then reads the next flag as this
-    // flag's value. Asserting on the username instead passes: the argv is only wrong to commander.
     expect(consumingNextFlag(argv)).toEqual([]);
   });
 
-  // It passes a detector that matches nothing too: this is the argv an unquoted empty value leaves.
   it.each([
     ['a flag the value went missing from', ['-i', '-u', 'alice'], ['-i']],
     ['none where every flag got one', ['-i', 'https://gitlab.example.com', '-u', 'alice'], []],

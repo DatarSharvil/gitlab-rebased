@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sourcesOf } from './tree';
 
-/**
- * Each of these was written into component after component, so a page ran one copy per island:
- * two dozen observers of the same class attribute, eight listeners on the same resize. A second
- * copy costs nothing visible and is only found by counting, which is what this counts.
- */
 const OWNED = [
   {
     owner: 'src/web/components/composables/useDarkMode.ts',
@@ -42,7 +37,10 @@ describe('browser-facing source', () => {
 
     // An absence check passes a scan that read nothing, so pin that it read something.
     expect(scanned.length).toBeGreaterThan(50);
-    expect(offenders).toEqual([]);
+    expect(
+      offenders,
+      'page-wide document and window state has one owner, or two islands answer the same question and the second overwrites the first.', // prettier-ignore
+    ).toEqual([]);
   });
 
   // A rule whose pattern no longer matches its own owner passes everything, silently.

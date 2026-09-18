@@ -15,11 +15,9 @@ import { type LanguageSource, languageTally } from './languageTally';
 
 use([CanvasRenderer, TreemapChart, TitleComponent, TooltipComponent]);
 
-// `data` echoes back the series entry built below, which carries `lines`.
 type TreemapTooltipParams = { name: string; value: number; data: { lines: number } };
 
 const props = defineProps<{
-  // A language is content, so it is read off public merge requests; there is no route from here to a private one.
   publicAuthoredMergeRequests: LanguageSource[];
   capabilities: RunCapabilities;
 }>();

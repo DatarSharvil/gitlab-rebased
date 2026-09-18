@@ -59,7 +59,6 @@ describe('milestoneItemTotals', () => {
     expect(milestoneItemTotals([{ createdAt: '2024-01-01T00:00:00Z', commentCount: 1 }], 'count')).toStrictEqual([]);
   });
 
-  // The order itself is `byMilestoneName`'s; this pins that the axis goes through it.
   it('orders the axis the way milestones are ordered', () => {
     expect(milestoneItemTotals([issue({ milestone: '10' }), issue({ milestone: '9' })], 'count').map(([name]) => name)).toStrictEqual(['9', '10']); // prettier-ignore
   });
@@ -75,7 +74,6 @@ describe('weightItemTotals', () => {
     ]);
   });
 
-  // Zero is a weight the reader set; absent is not.
   it('keeps a weight of zero and leaves an unweighted item out', () => {
     expect(weightItemTotals([issue({ weight: 0 }), issue()], 'count')).toStrictEqual([[0, 1]]);
   });

@@ -26,7 +26,6 @@ describe('fileTypeTally', () => {
     ]);
   });
 
-  // An extension whose files were all moved rather than edited changes no line at all.
   it('reports no addition share for an extension with nothing changed under it', () => {
     const tally = fileTypeTally([
       { fileTypeCounts: [{ extension: '.ts', count: 1 }], diffStats: [{ path: 'a.ts', additions: 0, deletions: 0 }] },
@@ -56,7 +55,6 @@ describe('fileTypeTally', () => {
     expect(tally).toContainEqual(expect.objectContaining({ extension: '.md', count: 1, additions: 4, deletions: 0 }));
   });
 
-  // If this reached a third field, the projection would drop it and the figures would move.
   it('reads the two fields it declares and no other, over a whole corpus', () => {
     const whole = itemised(corpus.authored_merge_requests);
     const projected = fields(whole, 'fileTypeCounts', 'diffStats');

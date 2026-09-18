@@ -1,9 +1,9 @@
 import { type CallScope, type ProcessorRequests, RequestCensus } from './census';
 import { GitLabApiClient, type GitLabTransport, type Occupancy } from './client';
 import type { ETLConfig } from './config';
-import { GitLabETL } from './etl';
-import type { Logger } from './logger';
-import type { Sink } from './sink';
+import { GitLabETL } from './run/etl';
+import type { Logger } from './run/logger';
+import type { Sink } from './run/sink';
 
 /** The whole of what the core does not decide, so it reaches for none of it and runs anywhere. */
 export interface GatherRequest {

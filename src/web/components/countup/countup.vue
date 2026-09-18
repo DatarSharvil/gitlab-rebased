@@ -14,13 +14,10 @@ const props = withDefaults(
   defineProps<{
     endVal: number | string;
     startVal?: number | string;
-    // animation duration (s)
     duration?: number | string;
     decimalPlaces?: number;
     autoplay?: boolean;
-    // animation times，infinite loop if true
     loop?: boolean | number;
-    // delay (s) to animation
     delay?: number;
     options?: CountUpOptions;
   }>(),
@@ -73,7 +70,6 @@ function startAnimation() {
   if (!countUp.value) {
     initCountUp();
   }
-  // passing fn to start will override countup.js's options.onCompleteCallback)
   countUp.value?.start(_loop);
   loopCount++;
 

@@ -1,4 +1,4 @@
-import type { Logger } from '../logger';
+import type { Logger } from '../run/logger';
 
 export interface SilentLogger extends Logger {
   /** What a suite asserting on a refusal reads, rather than a console nobody is watching. */

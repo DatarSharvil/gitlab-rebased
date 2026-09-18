@@ -6,12 +6,6 @@ import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
 import { privateRecordsPublishedBy } from './page_source';
 import { aSeededReport, storedAs } from './stored_reports';
 
-/**
- * Whose page it is, and who is looking, are separate facts here: the accounts below are on the
- * instance `e2e/instance_stub.ts` plays, and the reports are gathered from it. The one cell that
- * would be an incident is signed in, on a page about somebody else, so both subjects are real
- * pages and the same cookie is carried to each.
- */
 const THE_SUBJECT = { account: 8_100_001, username: 'rebased-own-figures' };
 const SOMEBODY_ELSE = { account: 8_100_002, username: 'rebased-someone-else' };
 
@@ -26,10 +20,6 @@ const signedInAs = ({ account, username }: { account: number; username: string }
 
 let year = '';
 
-/**
- * Written straight into the store rather than through the seed, because what these turn on is the
- * instance a report was gathered from — and every seeded one names the instance the fixtures do.
- */
 test.beforeAll(() => {
   const seeded = aSeededReport();
   year = seeded.year;
@@ -45,8 +35,6 @@ test.beforeAll(() => {
 });
 
 test.describe('a subject’s own figures', () => {
-  // The four cells. Three of them are the page as anyone reads it; the fourth is somebody's own
-  // year, and it is the only one with a private record anywhere in the page source.
   const cells = [
     { of: 'signed out, on their own page', viewer: undefined, subject: THE_SUBJECT, own: false },
     { of: 'signed out, on somebody else’s', viewer: undefined, subject: SOMEBODY_ELSE, own: false },
@@ -63,20 +51,14 @@ test.describe('a subject’s own figures', () => {
 
       expect(response.status()).toBe(200);
       expect(privateRecordsPublishedBy(source).length > 0).toBe(own);
-      // The include-private controls stand down to this notice wherever the run capability is
-      // absent, which is what narrowing records. Its presence is the same answer read backwards.
       expect(source.includes('does not include private work')).toBe(!own);
     });
   }
 
-  // An account number is an instance's own, so the subject of a report gathered somewhere else is
-  // not the account this service signed anyone in as — whatever the two numbers happen to be.
   test('is not shown for a report gathered from another instance than the one they signed in to', async ({
     request,
   }) => {
     const store = openStore();
-    // Asked of the provenance of each rather than of the names: the store also holds what a spec
-    // published into it over the wire, and every one of those was gathered from this instance.
     const held = store
       .list()
       .map(({ username, year: of }) => store.find(username, of))
@@ -92,8 +74,6 @@ test.describe('a subject’s own figures', () => {
     expect(privateRecordsPublishedBy(await response.text())).toEqual([]);
   });
 
-  // The cookie is the thing anyone with the console open can rewrite, and it carries a token rather
-  // than a name for exactly this reason: whose it is is the instance's answer, not the cookie's.
   test('is not shown to a cookie that claims the subject rather than proving it', async ({ request }) => {
     const forged = `${AUTHORISATION}=${encodeURIComponent(
       JSON.stringify({ accessToken: 'not-a-token-any-account-holds', expiresAt: EXPIRES_AT, id: THE_SUBJECT.account }),
@@ -103,13 +83,6 @@ test.describe('a subject’s own figures', () => {
     expect(privateRecordsPublishedBy(await response.text())).toEqual([]);
   });
 
-  // Signing out is the browser's doing, and this page is the server's answer to a cookie: without
-  // the page being fetched again, a reader who signed out is still looking at their private figures.
-  //
-  // Fetching it again is a navigation, and a navigation is what ends a document — so the token
-  // being handed back has to outlive one. Asked of the instance rather than of the page: nothing
-  // reports the requests of a document that has gone, which is why `revokeAuthorisation` sends that
-  // one `keepalive` and why a unit test is what holds it to that. This says it arrived.
   test('is gone from the page when the reader signs out, the token having been handed back', async ({
     page,
     context,
@@ -131,8 +104,6 @@ test.describe('a subject’s own figures', () => {
       .toContain(accountToken(THE_SUBJECT.account, THE_SUBJECT.username));
   });
 
-  // Two requests for one address are two pages when one of them carried the subject's cookie, and
-  // a cache told none of that hands whichever it saw first to whoever asks next.
   test('is served as a page a cache may not hand to the next reader', async ({ request }) => {
     const theirs = await request.get(`/${THE_SUBJECT.username}/${year}`, { headers: signedInAs(THE_SUBJECT) });
     const anyone = await request.get(`/${THE_SUBJECT.username}/${year}`);

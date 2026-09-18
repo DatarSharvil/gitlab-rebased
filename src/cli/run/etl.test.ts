@@ -2,15 +2,15 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { asyncLocalScope } from './async_scope';
-import { GitLabApiClient } from './client';
+import { asyncLocalScope } from '../async_scope';
+import { GitLabApiClient } from '../client';
+import { checkPublishedData, fromDirectory, PUBLISHED_FILES } from '../published_data';
+import { testConfig } from '../testing/etl_harness';
+import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
+import { WORLD } from '../testing/world';
 import { GitLabETL } from './etl';
 import { ConsoleLogger } from './logger';
-import { checkPublishedData, fromDirectory, PUBLISHED_FILES } from './published_data';
 import { toDirectory } from './sink';
-import { testConfig } from './testing/etl_harness';
-import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
-import { WORLD } from './testing/world';
 
 // Nothing smaller stands in: a processor takes its inputs off the run, and the corpus runs none.
 const runAgainst = async (options: DoubleOptions) => {

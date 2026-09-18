@@ -1,6 +1,6 @@
 import { relative } from 'node:path';
 import { describeRun } from '../gather';
-import { logger } from '../logger';
+import { logger } from '../run/logger';
 import { CENSUS_FILE, capture, EXPECTED_DIR, referenceRun } from './run';
 
 // Not an --update flag on the comparing suite: that gets run reflexively on red, when the difference wants reading.

@@ -24,7 +24,6 @@ use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent, 
 
 const isDark = useDarkMode();
 
-// A commit author is itemised content a private record does not carry, so the page hands over public MRs alone.
 interface ReviewedMergeRequest extends ReviewedCollaboration {
   webUrl: string;
   title: string;
@@ -89,7 +88,6 @@ const chartOption = computed<EChartsOption>(() => ({
     name: 'Projects',
     nameLocation: 'middle',
     nameGap: 78,
-    // containLabel grows the grid to fit labels, so a name rotated 45 degrees would collapse the plot without a cap.
     axisLabel: { rotate: 45, color: labelColor.value, width: 110, overflow: 'truncate' },
   },
   yAxis: {

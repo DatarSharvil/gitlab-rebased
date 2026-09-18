@@ -4,12 +4,8 @@ import { fields } from './fields';
 import { publicMergeRequestFamilies } from './mergeRequestFamilies';
 import { itemised } from './population';
 
-// An island's props are serialised into the page, so the fields selected here are the fields published.
-// Every reading here is itemised: a collaborator is content, which a private record does not carry.
-
 const LISTED = ['webUrl', 'title', 'authorUsername', 'mergedAt', 'totalLinesAdded', 'totalLinesDeleted'] as const;
 
-// Named `...Records`, not `publicIssues`/`publicEpics`: `src/rules/bucket_reads.test.ts` forbids that.
 export const socialNetworkSources = (data: PublishedData): InteractionSources => ({
   publicAuthoredMergeRequests: fields(
     itemised(data.authored_merge_requests),

@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
-import { inBatches } from '../batching';
 import type { Connection } from '../client';
-import { ETLProcessor, type ETLProcessorOptions } from '../etl_processor';
 import type { Bucketing } from '../publishability/buckets';
 import { MERGE_REQUEST, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
+import { inBatches } from '../run/batching';
+import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
 import type {
   ActivityLeg,
   AdditionalMRInfo,
@@ -32,8 +32,7 @@ import {
 } from './merge_request_statistics';
 import type { MergeRequestVariant } from './merge_request_variants';
 
-// `satisfies` runs no excess-property check through a spread, so the redacted-output test is what
-// catches a key added here reaching a private merge request.
+// `satisfies` runs no excess-property check through a spread.
 export const publicMergeRequestSchema = z
   .object({
     mrId: z.string(),
@@ -46,8 +45,6 @@ export const publicMergeRequestSchema = z
     ...mergeRequestAggregateStatisticsSchema.shape,
     ...mergeRequestItemisedStatisticsSchema.shape,
     milestone: z.string().optional().nullable(),
-    // Not rendered: `network_graph_etl` takes these three back off the run, the last to decide whether
-    // a graph node is private.
     iid: z.string(),
     mrType: z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned')]),
     projectGroupFullPath: z.string().optional().nullable(),
@@ -55,8 +52,7 @@ export const publicMergeRequestSchema = z
     webUrl: httpUrlSchema,
     projectName: z.string(),
     projectFullPath: z.string(),
-    // Not `.strict()` like the rest: emitted by value off the response, so the check would rest on
-    // the server rather than on us.
+    // Not `.strict()`: emitted by value off the response, so the check would rest on the server rather than on us.
     diffStats: z.array(
       z.object({
         additions: z.number(),
@@ -187,8 +183,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
       // A cursor walk over a window that is still being written can repeat a node across pages.
       if (!seen.has(mr.id)) {
         seen.add(mr.id);
-        // Keyed off the capability, not the value: `??` would turn a diff missing after we asked
-        // for it into charts drawn to zero.
+        // `??` would turn a diff missing after we asked for it into charts drawn to zero.
         const diffStats = this.#capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [];
         mergeRequests.push({ ...mr, diffStats });
       }

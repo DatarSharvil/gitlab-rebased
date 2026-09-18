@@ -7,11 +7,6 @@ import { gitLabNetworkSchema } from './network_graph/network_graph_etl';
 import { userDetailsOutputSchema } from './user_info/user_details_etl';
 import { userInfoSchema } from './user_info/user_etl';
 
-// What a report is made of, apart from the gate that reads one and the disk it reads from. Apart
-// because a browser gather has neither and still has to name the sets a run collects: the list and
-// the reader in one module put `node:fs` in the bundle of a page that only counts them.
-// `published_data.ts` re-exports all of this, so nothing on the CLI's side had to learn the split.
-
 /** The CLI parses on the way out and the build on the way in, so the two ends cannot drift into separate lists. */
 export const PUBLISHED_SCHEMAS = {
   run_capabilities: runCapabilitiesSchema,

@@ -15,7 +15,8 @@
     "compile:cli": "tsc -p src/cli/tsconfig.json --noEmit",
     "compile:vue": "vue-tsc --noEmit",
     "compile:astro": "astro check --tsconfig tsconfig.astro-check.json",
-    "test": "vitest run",
+    "test": "vitest run --reporter=dot",
+    "test:verbose": "vitest run",
     "test:smoke": "playwright test",
     "test:watch": "vitest",
     "cli:run": "tsx src/cli/main.ts",
@@ -28,8 +29,12 @@
     "reference:report": "tsx src/cli/reference/report.ts",
     "map:generate": "tsx src/cli/interface_map/generate.ts",
     "lint:fix": "biome check --write && eslint --fix --max-warnings 0 && prettier --write .",
-    "lint": "biome check && eslint --max-warnings 0 && prettier --check .",
-    "verify": "pnpm fixtures:generate && pnpm lint && pnpm test --coverage && pnpm compile:cli && pnpm astro sync && pnpm compile:vue && pnpm compile:astro && pnpm astro:build && pnpm service:build && pnpm test:smoke"
+    "lint": "biome check --reporter=summary && eslint --max-warnings 0 && prettier --check . --log-level warn",
+    "verify:quick": "pnpm lint && pnpm compile:cli && pnpm astro sync && pnpm compile:vue && pnpm test",
+    "verify:cli": "pnpm compile:cli && pnpm vitest run --reporter=dot src/cli src/shared src/rules",
+    "verify:web": "pnpm fixtures:generate && pnpm astro sync && pnpm compile:vue && pnpm vitest run --reporter=dot src/web src/shared src/rules",
+    "verify:service": "pnpm fixtures:generate && pnpm astro sync && pnpm compile:vue && pnpm vitest run --reporter=dot src/service src/shared src/rules",
+    "verify": "tsx scripts/verify.ts"
   },
   "dependencies": {
     "@astrojs/node": "^11.1.5",

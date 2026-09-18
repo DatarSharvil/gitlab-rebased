@@ -2,23 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { PUBLISHED_DATA_DIR, PUBLISHED_FILES } from '~/cli/published_data';
 import { sourcesOf } from './tree';
 
-// The route from the output directory into a page runs through `src/cli/published_data.ts`, which
-// reads the bytes and parses each file against the schema the CLI wrote it from. An import goes
-// round that: the bundler inlines whatever is on disk and infers a type from it, and neither end is
-// checked. Nothing needs one, that module included, so this counts the sites that exist rather than
-// judging a new one, as the suites beside it do: an import fails here and is ruled on in review.
-//
-// A published file reaching a bundle from any of the compiled files is the same defect, the configs
-// that wire the gate onto the build included.
-
-// A specifier a bundler resolves: a static import or a re-export, a dynamic import, and the glob
-// that would take a directory of them at once.
 const SPECIFIER = /\b(?:from|import(?:\.meta\.glob)?)\s*\(?\s*(['"`])([^'"`]+)\1/g;
 
-// Either half is enough. The directory catches an output file no schema covers yet; the file name
-// catches a copy of one anywhere else in the tree. The query is Vite's, not the path's.
-// The directory is a path rather than one segment now, and it is matched slash-bounded, so a
-// directory whose name merely starts with it does not read as published data.
 const isPublished = (specifier: string): boolean => {
   const path = specifier.split(/[?#]/)[0];
   const fileName = path.split('/').at(-1);
@@ -50,8 +35,6 @@ describe('the source tree', () => {
     expect(read).toContain('astro.config.ts');
   });
 
-  // The rule above passes on an empty tally, so a detector that matches nothing is green forever.
-  // Assembled from the module's own list, or these samples are the imports they stand for.
   const published = (file: string) => `../../${PUBLISHED_DATA_DIR}/${file}.json`;
   const elsewhere = (file: string) => `../../out/${file}.json`;
 

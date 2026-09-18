@@ -1,8 +1,5 @@
 ---
-// Dark mode here is the `dark` class on the document, not `prefers-color-scheme`: that is what
-// `@custom-variant dark` in `theme.css` reads, so every `dark:` utility on every page hangs off
-// this script running. A page that renders no layout has to say so itself — the chrome-less ones
-// under `src/service/` did not, and were light for a reader whose machine asked for dark.
+// `@custom-variant dark` in theme.css reads the `dark` class on the document, not `prefers-color-scheme`.
 ---
 
 <script is:inline>

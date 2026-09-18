@@ -13,7 +13,6 @@ describe('fields', () => {
     expect(fields([publicMR('1')], 'mrId')).toEqual([{ mrId: '1' }]);
   });
 
-  // An explicit undefined is a key the record never carried, invented once per record.
   it('omits a field the record does not carry rather than adding it as undefined', () => {
     const projected = fields([publicMR('1')], 'mrId', 'mergedAt');
 

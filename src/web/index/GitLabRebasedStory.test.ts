@@ -3,13 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'vue/compiler-sfc';
 import { storySlides } from './storySlides';
 
-// A template that drifts from the deck fails silently: `animateSlide` returns on a missed selector.
 const STORY = 'src/web/index/GitLabRebasedStory.vue';
 
 const source = readFileSync(STORY, 'utf8');
 const template = parse(source, { filename: STORY }).descriptor.template?.content ?? '';
 
-// Sorted: a block is addressed by id, so where it sits among the others decides nothing.
 const addressed = (markup: string): string[] =>
   [...markup.matchAll(/slide\.id === '([^']+)'/g)].map(([, id]) => id).sort();
 

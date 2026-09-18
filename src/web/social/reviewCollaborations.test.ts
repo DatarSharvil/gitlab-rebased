@@ -46,7 +46,6 @@ describe('projectCollaborations', () => {
     expect(namesIn(projects)).toEqual([['acme/api-gateway', [['ada', 'grace']]]]);
   });
 
-  // The person test says who is named, not which merge requests are read: a bot's merge request is still one.
   it('names the committers on a merge request nobody authored, and never the placeholder', () => {
     const projects = projectCollaborations(
       [reviewedMR({ authorUsername: 'unknown', commitCounts: [{ author: 'grace', numberOfCommits: 1 }] })],

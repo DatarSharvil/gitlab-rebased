@@ -44,9 +44,6 @@ describe('the synthetic world', () => {
   });
 });
 
-// A run looks a project up once and remembers it, so a world of two projects answers every later lookup from
-// memory: an expansion that is a fifth of a real run costs two requests in the synthetic one.
-// The distinct projects arrive through the stars on collaborators' profiles, not the merge requests' own.
 describe('the projects a calibrated world holds', () => {
   it('holds enough of them that a lookup cache cannot answer from a handful of entries', () => {
     expect(CALIBRATED_WORLD.projects.length).toBeGreaterThan(200);
@@ -67,8 +64,6 @@ describe('the projects a calibrated world holds', () => {
     expect(CALIBRATED_WORLD.starred.filter((project) => shared.has(project))).toEqual(CALIBRATED_WORLD.starred);
   });
 
-  // Every one is looked up before `user_details` runs, so this world settles the subject's own stars for nothing.
-  // A gap pinned, not a property to keep: the recalibration that gives the subject its own star deletes this.
   it('gives the subject stars in projects its records already sit in, so settling them is free', () => {
     const worked = new Set([
       ...CALIBRATED_WORLD.mergeRequests.map(({ project }) => project),
@@ -104,9 +99,7 @@ describe('the projects a calibrated world holds', () => {
   });
 });
 
-// Each figure is the one measured over the recording named in `world.ts`, and the tolerance is what a draw of
-// this size lands within: quantiles reproduce the median exactly and the mean to within a tenth.
-// The tails matter as much as the means: a world where no pipeline exceeds a hundred jobs never pages one.
+// Quantiles reproduce the recording's median exactly and its mean to within a tenth.
 describe('the volumes a calibrated world is drawn at', () => {
   const mergeRequests = CALIBRATED_WORLD.mergeRequests;
 
@@ -156,8 +149,6 @@ describe('the volumes a calibrated world is drawn at', () => {
     expect(reviewed.length).toBeGreaterThan(100);
   });
 
-  // The widest tolerance here, because this is the shortest draw: 53 collaborators, over a distribution whose
-  // top twentieth is five times its mean. A mean either side says only that the tail landed elsewhere.
   it('draws 6.42 starred projects per collaborator over a median of 1', () => {
     const starred = CALIBRATED_WORLD.collaborators.map((collaborator) => collaborator.starred.length);
 

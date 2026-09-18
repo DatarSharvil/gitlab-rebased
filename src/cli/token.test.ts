@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TokenAuth } from './client';
 import { PUBLIC_ONLY_OPTION } from './config';
-import { ConsoleLogger } from './logger';
-import { ApiRequestError } from './request_failure';
+import { ConsoleLogger } from './run/logger';
+import { ApiRequestError } from './run/request_failure';
 import {
   type Answer,
   describing,
@@ -44,8 +44,6 @@ describe('assertTokenOwner', () => {
     expect(() => assertTokenOwner('alice', 'alice2')).toThrow();
   });
 
-  // Whoever the token belongs to, there is a run to be had; the message has to say so, and has to
-  // spell the flag the way commander built it, or it names an option the CLI rejects.
   it('offers the flag that reports on the target anyway', () => {
     expect(() => assertTokenOwner('alice-personal', 'alice')).toThrow(`--${PUBLIC_ONLY_OPTION}`);
   });

@@ -23,7 +23,6 @@ type Props = ReportView;
 const { report, year, lastUpdated, base } = Astro.props;
 const capabilities = report.run_capabilities;
 const userInfo = report.user_info;
-// Each island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
 const activity = activitySources(report);
 const mergeSpeed = mergeSpeedSources(report);
 const collaboration = collaborationSources(report);

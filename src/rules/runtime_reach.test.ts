@@ -5,21 +5,6 @@ import { dirname, join } from 'node:path/posix';
 import { describe, expect, it } from 'vitest';
 import { partOf, ROOT, sourcesOf } from './tree';
 
-// The gather core is what a `gather()` call runs, and the same code has to run on a command line,
-// in a browser and on a server. A `node:` builtin is a runtime two of the three do not have, and a
-// package that resolves only under node is that defect one level out. The shared modules are ruled
-// on beside the core because both halves reach them, and the compiler only ever saw the ones the
-// CLI imports — a shared module nothing in the CLI reaches was checked in neither direction.
-//
-// A DOM global is the mirror image, and the compiler is what rules that half out: `compile:cli`
-// typechecks both the core and the shared modules under a `lib` with no DOM in it. The second
-// suite here is what keeps it doing so, because widening that `lib` removes the check silently.
-//
-// What the walk cannot see: a specifier assembled rather than written, which drops that edge and
-// every module only it reaches. What it sees that was never a binding: a specifier spelled out in
-// a comment, and a clause of nothing but inline types, which it counts — the strict side of a
-// distinction TypeScript leaves to a compiler flag this repo does not set.
-
 /** The door into the core: a caller that is not the command line comes through here. */
 const ENTRY = 'src/cli/gather.ts';
 
@@ -30,17 +15,15 @@ const SHARED = 'src/shared';
 const PROJECT = 'src/cli/tsconfig.json';
 const COMPILE = 'compile:cli';
 
+/** Where the gate's steps are, `pnpm verify` being the wrapper that runs them. */
+const GATE = 'scripts/verify.ts';
+
 /** A `fetch` client and a validator: neither reaches for a runtime, so both run wherever the core does. */
 const PORTABLE_PACKAGES = ['graphql-request', 'zod'];
 
 /** Both spellings of every builtin: biome only warns on a bare `fs`, and `biome check` exits zero on a warning. */
 const BUILTINS = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
 
-/**
- * A specifier bound when the module runs: a value import, a re-export, a dynamic import, or a bare
- * one taken for its side effects. `import type` and `export type` are erased before anything runs,
- * so a module reached only that way is not in the core, and a builtin it names reaches no bundle.
- */
 const FROM = /\b(?:import|export)\b([^'"]*?)\bfrom\s*['"]([^'"]+)['"]/g;
 const DYNAMIC = /\bimport\s*\(\s*['"]([^'"]+)['"]/g;
 const SIDE_EFFECT = /(?:^|\n)\s*import\s*['"]([^'"]+)['"]/g;
@@ -129,30 +112,27 @@ const packagesReached = (files: Map<string, string>): string[] =>
 
 describe('the gather core and the shared modules', () => {
   it('bind no node builtin, so the same code runs on a command line, in a browser and on a server', () => {
-    expect(builtinsReached(ruledOn())).toEqual([]);
+    expect(
+      builtinsReached(ruledOn()),
+      'the same gather runs on a command line, in a browser and on a server: a node builtin here is a module two of the three cannot load.', // prettier-ignore
+    ).toEqual([]);
   });
 
   it('bind only packages every runtime has, so a node-only one fails here and is ruled on in review', () => {
     expect(packagesReached(ruledOn())).toEqual([...PORTABLE_PACKAGES].sort());
   });
 
-  // Both rules above pass on a walk that read nothing, and the second on one that found no package
-  // at all. This says the walk is the whole graph: the entry, the modules it reaches through the
-  // processors, and the shared half whether or not the CLI imports any of it.
   it('were walked from the entry outwards to say so', () => {
     const core = coreFiles();
 
     expect(core.size).toBeGreaterThan(40);
     expect([...core.keys()]).toContain(ENTRY);
-    expect([...core.keys()]).toContain('src/cli/etl_processor.ts');
+    expect([...core.keys()]).toContain('src/cli/run/etl_processor.ts');
     expect([...core.keys()]).toContain('src/cli/network_graph/network_graph_etl.ts');
     expect(sharedFiles().size).toBeGreaterThan(4);
     expect(packagesReached(ruledOn()).length).toBeGreaterThan(0);
   });
 
-  // A core that stopped doing the work reads as portable too. These are the modules the work was
-  // moved into, each still reaching what the core may not, so the two rules above are about a
-  // division of labour rather than about labour nobody does.
   it.each([
     ['node’s async context', 'src/cli/async_scope.ts', 'node:async_hooks'],
     ['the .env the site is built from', 'src/cli/dot_env.ts', 'node:fs/promises'],
@@ -161,9 +141,6 @@ describe('the gather core and the shared modules', () => {
     expect(boundIn(SOURCES.get(name) ?? '')).toContain(specifier);
   });
 
-  // The rules above pass on a detector that matches nothing. These are the spellings the tree uses
-  // on both sides of the distinction, assembled rather than written, or each would read as an
-  // import this file holds.
   const spelling = (clause: string, to: string) => `import ${clause} from '${to}';`;
 
   it.each([
@@ -225,8 +202,6 @@ const includedPaths = (): string[] =>
 const scripts = (): Record<string, string> =>
   JSON.parse(readFileSync(onDisk(ROOT, 'package.json'), 'utf8')).scripts ?? {};
 
-// The suite above rules on what a module imports. Nothing there looks for a DOM global, and nothing
-// needs to: the compiler fails on one, under this project and under no other.
 describe('the project the DOM-free typecheck runs over', () => {
   it('covers every module the rules above read, so a DOM global in one fails to compile', () => {
     const uncovered = [...ruledOn().keys()].filter((name) => !includedPaths().some((path) => name.startsWith(path)));
@@ -238,9 +213,9 @@ describe('the project the DOM-free typecheck runs over', () => {
     expect((project().compilerOptions?.lib ?? []).filter((lib) => /dom/i.test(lib))).toEqual([]);
   });
 
-  // A project nothing typechecks rules on nothing, and both rules above read as met.
   it('is the one `pnpm verify` typechecks', () => {
     expect(scripts()[COMPILE]).toContain(PROJECT);
-    expect(scripts().verify).toContain(COMPILE);
+    expect(scripts().verify).toContain(GATE);
+    expect(readFileSync(onDisk(ROOT, GATE), 'utf8')).toContain(COMPILE);
   });
 });

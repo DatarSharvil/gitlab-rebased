@@ -4,7 +4,7 @@ import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import type { GitLabTransport } from '../client';
 import { projectDetailsGidQuery } from '../projects/project_info_fetch';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import { ApiRequestError, requestLabel } from '../request_failure';
+import { ApiRequestError, requestLabel } from '../run/request_failure';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, PAGE_SIZE, withinBound } from '../testing/connections';
@@ -235,7 +235,6 @@ describe('IssueETLProcessor.transform', () => {
     expect(collectStrings(publicIssues)).not.toContain('gid://gitlab/Issue/300');
   });
 
-  // An instance without the enterprise fields sends none of them back.
   it('publishes an issue from an instance that answers for none of the enterprise fields', async () => {
     const fromCommunityEdition = anIssue({ weight: undefined, blockedByIssues: undefined, epic: undefined });
 
@@ -265,7 +264,6 @@ describe('IssueETLProcessor.transform', () => {
   });
 
   // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
-  // The fixture fills every field the builder leaves empty; a key written only under one is invisible here.
   it('produces redacted output the redacted schema accepts', async () => {
     const { privateIssues } = await transform([
       anIssue({

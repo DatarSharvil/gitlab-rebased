@@ -25,9 +25,7 @@ describe('html', () => {
   it('rejects a value with no meaningful string form', () => {
     const optionalField = undefined as string | undefined;
 
-    // @ts-expect-error An optional field is the likely misuse, and it must not reach a tooltip as
-    // the text "undefined". Widening the tag's values back to `unknown[]` makes this suppression
-    // unused, which fails compile:vue.
+    // @ts-expect-error An optional field must not reach a tooltip as the text "undefined".
     expect(html`${optionalField}`).toBe('undefined');
   });
 });

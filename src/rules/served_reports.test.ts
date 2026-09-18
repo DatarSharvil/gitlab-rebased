@@ -2,18 +2,6 @@ import { dirname, join } from 'node:path/posix';
 import { describe, expect, it } from 'vitest';
 import { type SourceFile, sourcesOf } from './tree';
 
-// `narrowed` takes the private records out of a report, and `src/service/reports.ts` is where that
-// happens. These rules keep it the one way in: a route that read a report for itself would hold
-// the whole of one, and so would a route that reached a component reading its own — which is what
-// would put the fork owner's name and face on a stranger's page.
-//
-// One report has two projections, and which of them a route holds turns on who is looking. The
-// rules below count that decision too: made once, in the same module, and never by a template.
-//
-// The chrome is the other half. Everything it names — the subject, the year, the instance, the
-// hour the report was gathered — a fork build is told and a service is not, and Vite inlines what
-// a build is told: a page reading one renders whoever the service was built for, whoever asked.
-
 const SERVICE = 'src/service';
 const ROUTES = `${SERVICE}/pages`;
 
@@ -46,11 +34,6 @@ const SAYS_WHAT_A_CACHE_MAY_KEEP = /\bheaders\s*\.\s*set\s*\(\s*['"]cache-contro
 /** The subject named on the preview card is the report's or the run's, and only one of them travels. */
 const THE_RUNS_SUBJECT = /PUBLIC_GITLAB_USERNAME/;
 
-/**
- * Anything the build was told rather than the request. Vite inlines it, so a page rendering one
- * renders whatever the service happened to be built for, whoever asked — and the year it renders
- * is the one every island filters its records by.
- */
 const THE_RUNS_OWN = /(?:import\.meta|process)\.env\.PUBLIC_\w+/;
 
 /** What a route hands the layout, which is every figure on the card a shared link previews. */
@@ -102,42 +85,41 @@ const routes = (): SourceFile[] =>
 const reachedByRoutes = (): string[] => [...new Set(routes().flatMap(({ name }) => [...reachedBy(name)]))].sort();
 
 describe('a report the service serves', () => {
-  // The chrome takes what it names as props, so the one module a route reaches that reads a report
-  // at all is the one that answers for a subject — and a second reader is a second answer to whose
-  // page this is, on a page already rendering somebody's.
   it('is put through the gate by the module that answers for a subject, and by nothing else a route reaches', () => {
     const readers = reachedByRoutes().filter((name) => TAKES_THE_READER.test(sourceOf(name)));
 
-    expect(readers).toEqual([REPORTS]);
+    expect(
+      readers,
+      'the store keeps a blob an older CLI may have written, so what comes out of it is parsed against the schemas the site is built from rather than trusted.', // prettier-ignore
+    ).toEqual([REPORTS]);
   });
 
   it('is narrowed by that module, rather than by whatever renders it', () => {
     expect(sourceOf(REPORTS)).toMatch(NARROWS);
     const elsewhere = reachedByRoutes().filter((name) => name !== REPORTS && NARROWS.test(sourceOf(name)));
 
-    expect(elsewhere).toEqual([]);
+    expect(
+      elsewhere,
+      'narrowing anywhere but here makes the two readings of a report two readings of a page: what no route can get hold of, no template can publish.', // prettier-ignore
+    ).toEqual([]);
   });
 
-  // A route deciding it for itself is a second answer to whose figures these are, and a template
-  // deciding it is no decision at all: the props are serialised by then.
   it('is matched against whoever is looking by that module, and by nothing else a route reaches', () => {
     expect(sourceOf(REPORTS)).toMatch(MATCHES_THE_SUBJECT);
     const elsewhere = reachedByRoutes().filter((name) => name !== REPORTS && MATCHES_THE_SUBJECT.test(sourceOf(name)));
 
-    expect(elsewhere).toEqual([]);
+    expect(
+      elsewhere,
+      'a second answer to whether the page is the viewer\u2019s own is a second chance to answer it yes for somebody else.', // prettier-ignore
+    ).toEqual([]);
   });
 
-  // Two requests for one address are two pages when one of them carried the subject's cookie. A
-  // cache told nothing of that serves whichever it saw first to whoever asks next.
   it('is served by a route that says a cache may not ignore the cookie it came with', () => {
     const silent = routes().filter(({ source }) => SERVES_A_REPORT.test(source) && !SAYS_WHAT_IT_VARIES_BY.test(source)); // prettier-ignore
 
     expect(silent.map(({ name }) => name)).toEqual([]);
   });
 
-  // A finished year is a licence to keep the page forever, and the same route answers with a
-  // subject's own reading of it. Silent, the two are one default: whatever the cache in front of
-  // the service does with an answer it was told nothing about.
   it('is served by a route that says what a cache may keep of it', () => {
     const silent = routes().filter(({ source }) => SERVES_A_REPORT.test(source) && !SAYS_WHAT_A_CACHE_MAY_KEEP.test(source)); // prettier-ignore
 
@@ -151,18 +133,12 @@ describe('a report the service serves', () => {
     expect(openers.map(({ name }) => name)).toEqual([STORE]);
   });
 
-  // A server run records why it stopped, and what a gather was reading when it stopped is the
-  // subject's work: the withholding the CLI does keys on a variable that is false in a service. The
-  // row is the operator's, and #187 is what turns it into something a route may answer with.
   it('is what a route reads out of the store, no route reaching the runs that wrote one', () => {
     const readers = reachedByRoutes().filter((name) => READS_A_RUN.test(sourceOf(name)));
 
     expect(readers).toEqual([]);
   });
 
-  // Handed none of them, the layout would name the subject the build was for and prefetch the
-  // instance that build was told about — on a page about somebody else, of another year, gathered
-  // somewhere else.
   it('is what the layout names its subject, its year and its instance from', () => {
     expect(sourceOf(LAYOUT)).not.toMatch(THE_RUNS_SUBJECT);
     const withheld = routes().flatMap(({ name, source }) => {
@@ -175,20 +151,12 @@ describe('a report the service serves', () => {
     expect(withheld).toEqual([]);
   });
 
-  // The rule above says nothing about a route that renders no layout, and one of them renders no
-  // report either: the address an instance sends a browser back to from an authorisation screen
-  // carries a code, not a subject. This is what keeps that an exemption rather than the way round
-  // the rule — a route that comes by a report renders it under the chrome that names it.
   it('is rendered under that layout by every route that comes by one, or the route comes by none', () => {
     const unchromed = routes().filter(({ source }) => SERVES_A_REPORT.test(source) && !RENDERS_THE_LAYOUT.test(source));
 
     expect(unchromed.map(({ name }) => name)).toEqual([]);
   });
 
-  // The store carries the year, the subject and the instance of every report it holds, so there is
-  // nothing left for the service to take from the build it was made by. Everything a route reaches
-  // rather than the service's own files alone: the chrome and the views are the fork's, and one of
-  // them reading what the fork build was told renders it on a page about somebody else.
   it('is asked for and rendered off the request, nothing a route reaches naming what the build was told', () => {
     const service = sourcesOf('browser').filter(({ name }) => name.startsWith(`${SERVICE}/`)).map(({ name }) => name); // prettier-ignore
     const fromTheBuild = [...new Set([...service, ...reachedByRoutes()])].filter((name) => THE_RUNS_OWN.test(sourceOf(name))); // prettier-ignore
@@ -196,8 +164,6 @@ describe('a report the service serves', () => {
     expect(fromTheBuild.sort()).toEqual([]);
   });
 
-  // The rules above read a walk and two files, and each reads as met on a walk that reached
-  // nothing and a layout with no card on it.
   it('was read off a route, the chrome it renders and the projection it publishes', () => {
     const reached = reachedByRoutes();
 
@@ -209,18 +175,12 @@ describe('a report the service serves', () => {
     expect(reached).toContain('src/web/index/GitLabRebasedStory.vue');
     expect(reached).toContain('src/web/projections/storySources.ts');
     expect(sourceOf(LAYOUT)).toContain('og:title');
-    // The rule above reads the layout for a variable it must not name, which a layout naming
-    // nothing at all passes: this is one it does.
     expect(sourceOf(LAYOUT)).toContain('Astro.props');
     expect(sourcesOf('browser').filter(({ name }) => name.startsWith(`${SERVICE}/`)).length).toBeGreaterThan(2);
-    // Both layout rules above read as met on a set of routes where none renders one and none
-    // serves a report, which is every route having been exempted from each.
     expect(routes().filter(({ source }) => RENDERS_THE_LAYOUT.test(source))).not.toEqual([]);
     expect(routes().filter(({ source }) => SERVES_A_REPORT.test(source))).not.toEqual([]);
   });
 
-  // The rules above are absence checks over patterns, so one that matches nothing is green forever.
-  // The spellings here are the ones the tree uses, and the near misses each has to leave alone.
   it.each([
     ['the reader taken by a module', TAKES_THE_READER, "import { readPublishedData } from '~/cli/published_data';", true], // prettier-ignore
     ['one taken beside a type', TAKES_THE_READER, "import { type PublishedData, readPublishedData } from '~/cli/published_data';", true], // prettier-ignore
