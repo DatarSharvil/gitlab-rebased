@@ -104,10 +104,13 @@ const BUSY_TIMEOUT_MS = 5_000;
  * what lets a request read the last committed report while the next one is being written.
  *
  * `synchronous` is left where it is, so a commit still reaches the disk before it is one.
+ *
+ * The timeout is set first because setting the journal mode takes a brief exclusive lock itself:
+ * two openings collide over that statement, and one made before the timeout fails on the spot.
  */
 const CONNECTION = `
-  PRAGMA journal_mode = WAL;
   PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS};
+  PRAGMA journal_mode = WAL;
 `;
 
 const SCHEMA = `

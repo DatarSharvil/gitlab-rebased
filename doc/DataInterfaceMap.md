@@ -45,19 +45,19 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `issueWeight` | — | A probe for one field of the instance’s schema, one document per field so a rejection names it | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 | `issueBlocking` | — | A probe for one field of the instance’s schema, one document per field so a rejection names it | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 | `diffStats` | — | Which class the run’s token is, off one REST call for the token itself and a second where that route is for another class | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
-| `privateWork` | — | Nothing: the run was told which work to gather before it asked the instance anything | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
+| `privateWork` | — | Nothing: the run was told which work to gather before it asked the instance anything | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `Layout`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
 
 ### `user_info` — 1 API request
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `id` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory` |
-| `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | `collaborationSources`, handed whole | `CollaboratorRadar`, `GitLabRebasedStory` |
-| `name` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory` |
-| `avatarUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory` |
-| `webUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory` |
-| `joinedAt` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory` |
-| `bio` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory` |
+| `id` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
+| `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | `collaborationSources`, handed whole | `CollaboratorRadar`, `GitLabCIStats`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicStats`, `LanguageBreakDown`, `Layout`, `MergeRequestStats`, `NavBar` |
+| `name` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
+| `avatarUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
+| `webUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
+| `joinedAt` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
+| `bio` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
 
 ### `epics` — 28 API requests
 
@@ -277,39 +277,56 @@ Where a field arrives by more than one route, the class is the dearest of them.
 
 ## Read by island
 
+The chrome is in here beside the charts: a component Astro renders on the server publishes what
+it draws rather than its props, so its row is an upper bound of another kind — every field it was
+handed, drawn or not. The view each page is the body of is not, being read for itself: what it
+was handed is the rows of the islands it renders.
+
 What each chart costs to fill: every request the files it is handed part of cost the reference
 run. It is an upper bound rather than a saving — the column sums to more than the run made,
 because islands share files, and cutting one saves only what no other island reads. Even a file
 no other island reads saves less than its count: the processors share a project and group cache,
 so a lookup the cut one paid for is made by whichever processor next needs it.
 
-| Island | Page | Taken by | Reads | Fields | API requests |
-| --- | --- | --- | --- | --- | --- |
-| `GitLabCIStats` | code | `ciSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 24 | 72 |
-| `GitLabDiffAnalytics` | code | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 72 |
-| `LanguageBreakDown` | code | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 72 |
-| `DirectoryImpact` | code | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 12 | 72 |
-| `GitLabCodeImpactTimeline` | code | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 21 | 72 |
-| `GitLabNetworkGraphFilters` | impact | handed whole | `network_graph`, `run_capabilities` | 35 | 421 |
-| `GitLabRebasedStory` | index | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 124 |
-| `ContributionHeatmap` | overview | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 13 | 123 |
-| `ProductivityStreak` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
-| `TimePatterns` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
-| `WeekdayHeatmap` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
-| `MonthlyMomentum` | overview | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
-| `CollaboratorRadar` | overview | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 45 |
-| `LanguageTreemap` | overview | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 7 | 23 |
-| `ReviewSpeedGauge` | overview | `mergeSpeedSources` | `authored_merge_requests` | 2 | 17 |
-| `GitLabSocialNetwork` | social | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 24 | 129 |
-| `GitLabStarredProjectsNetwork` | social | handed whole | `user_details` | 8 | 6 |
-| `GitLabMRCollaborators` | social | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details` | 35 | 78 |
-| `GitLabMRReviewCollaborations` | social | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities` | 16 | 33 |
-| `MergeRequestStats` | stats | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 42 | 72 |
-| `MergeRequestSpline` | stats | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 30 | 72 |
-| `IssueEpicStats` | stats | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities` | 34 | 79 |
-| `IssueEpicSpline` | stats | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 20 | 79 |
-| `IssueCycleTimeAnalytics` | stats | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities` | 21 | 79 |
-| `MergeRequestCycleTimeAnalytics` | stats | `mergeRequestCycleTimeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 33 | 72 |
+| Island | Page | Rendered | Taken by | Reads | Fields | API requests |
+| --- | --- | --- | --- | --- | --- | --- |
+| `Layout` | code | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | impact | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | index | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | overview | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | social | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | stats | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `NavBar` | code | server | handed whole | `user_info` | 7 | 1 |
+| `GitLabCIStats` | code | browser | `ciSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 25 | 73 |
+| `GitLabDiffAnalytics` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 72 |
+| `LanguageBreakDown` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 16 | 73 |
+| `DirectoryImpact` | code | browser | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 12 | 72 |
+| `GitLabCodeImpactTimeline` | code | browser | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 21 | 72 |
+| `NavBar` | impact | server | handed whole | `user_info` | 7 | 1 |
+| `GitLabNetworkGraphFilters` | impact | browser | handed whole | `network_graph`, `run_capabilities` | 35 | 421 |
+| `NavBar` | index | server | handed whole | `user_info` | 7 | 1 |
+| `GitLabRebasedStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 124 |
+| `NavBar` | overview | server | handed whole | `user_info` | 7 | 1 |
+| `ContributionHeatmap` | overview | browser | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 13 | 123 |
+| `ProductivityStreak` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
+| `TimePatterns` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
+| `WeekdayHeatmap` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
+| `MonthlyMomentum` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
+| `CollaboratorRadar` | overview | browser | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 45 |
+| `LanguageTreemap` | overview | browser | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 7 | 23 |
+| `ReviewSpeedGauge` | overview | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 17 |
+| `NavBar` | social | server | handed whole | `user_info` | 7 | 1 |
+| `GitLabSocialNetwork` | social | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 25 | 130 |
+| `GitLabStarredProjectsNetwork` | social | browser | handed whole | `user_details`, `user_info` | 9 | 7 |
+| `GitLabMRCollaborators` | social | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 79 |
+| `GitLabMRReviewCollaborations` | social | browser | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities`, `user_info` | 17 | 34 |
+| `NavBar` | stats | server | handed whole | `user_info` | 7 | 1 |
+| `MergeRequestStats` | stats | browser | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 43 | 73 |
+| `MergeRequestSpline` | stats | browser | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 30 | 72 |
+| `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities`, `user_info` | 35 | 80 |
+| `IssueEpicSpline` | stats | browser | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 20 | 79 |
+| `IssueCycleTimeAnalytics` | stats | browser | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities`, `user_info` | 22 | 80 |
+| `MergeRequestCycleTimeAnalytics` | stats | browser | `mergeRequestCycleTimeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 33 | 72 |
 
 The reference run made 580 API requests in all.
 

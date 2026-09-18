@@ -18,7 +18,8 @@ const map = (over: Partial<InterfaceMap> = {}): InterfaceMap => ({
   islands: [
     {
       island: 'ContributionHeatmap',
-      page: 'src/web/pages/overview.astro',
+      page: 'overview',
+      hydrated: true,
       takenBy: ['activitySources'],
       files: ['issues'],
       fields: 2,
@@ -81,7 +82,16 @@ describe('the rendered map', () => {
   });
 
   it('reads grouped by island, where a chart is one row and its cost is the files it reads', () => {
-    expect(render(map())).toContain('| `ContributionHeatmap` | overview | `activitySources` | `issues` | 2 | 102 |');
+    expect(render(map())).toContain('| `ContributionHeatmap` | overview | browser | `activitySources` | `issues` | 2 | 102 |'); // prettier-ignore
+  });
+
+  // What the chrome draws is published as surely as what an island serialises, and it is drawn
+  // from fields off the report: a row that said nothing of the difference would read as an island.
+  it('says of each consumer where Astro renders it', () => {
+    const chrome = map({ islands: [{ ...map().islands[0], island: 'NavBar', hydrated: false }] });
+
+    expect(render(chrome)).toContain('| `NavBar` | overview | server |');
+    expect(render(chrome)).toMatch(/publishes what\s+it draws rather than its props/);
   });
 
   it('says a handed-whole row names who was passed the file, not who shows the field', () => {

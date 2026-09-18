@@ -21,8 +21,8 @@ src/web/
 ├── components/          # What more than one page reads that is not a figure
 │   ├── composables/     # Page-wide state: the dark-mode and mobile-breakpoint sources
 │   └── countup/         # Counter
-├── code/                # One per page, named for it: the page's islands and the figures
-├── impact/              # only it reads
+├── code/                # One per page, named for it: the page's view, its islands
+├── impact/              # and the figures only it reads
 ├── index/
 ├── overview/
 ├── social/
@@ -40,11 +40,15 @@ src/web/
     └── icons/           # SVGs imported by components
 ```
 
-A page's islands and the figures only it reads sit in a directory named for the page, beside
-`pages/` rather than under it: Astro routes a TypeScript file in `pages/` as an endpoint. What a
-second page starts reading moves out of there, to `figures/` if it is a figure computed over a
-projection and to `components/` if it is anything else. `src/rules/module_placement.test.ts` walks
-the import graph and fails on a module left in the wrong one.
+A page's view, its islands and the figures only it reads sit in a directory named for the page,
+beside `pages/` rather than under it: Astro routes a TypeScript file in `pages/` as an endpoint.
+What a second page starts reading moves out of there, to `figures/` if it is a figure computed over
+a projection and to `components/` if it is anything else. `src/rules/module_placement.test.ts`
+walks the import graph and fails on a module left in the wrong one.
+
+A route under `pages/` is the address and nothing else: it reads the report off the disk, and hands
+it to the view — so the page a fork publishes and the page the service serves are one file. See
+**View** and **Chrome** in [`CONTEXT.md`](../CONTEXT.md).
 
 Astro's other two directory conventions are inverted, and neither directory is under `src/web/`:
 the build writes to `public/` at the repository root, because GitLab Pages publishes whatever the
@@ -102,16 +106,24 @@ username and year the path spells, and narrows it on the way out unless the read
 the person it is about — see **Store**, **Provenance**, **Narrowing** and **Their own page** in
 [`CONTEXT.md`](../CONTEXT.md). A URL naming nobody the store holds gets a 404
 and `NoReport.astro`, which says as much and offers the years that subject does have.
-`Layout.astro` renders the report, the year and the
-instance it is handed, so the preview card in the first response names whoever the page is about
-and the connection it warms is the one that report came from; given none of the three it reads the
-report on disk and the environment the build was told, which is the fork's.
+
+Every page the fork publishes is served under that address — `/<subject>/<year>/overview` and its
+four siblings — by the one route, which renders the same **view** the fork's page of it renders and
+hands it the report and the row it was found in. Nothing it renders reads what the build was told:
+the **chrome** is handed whose page this is, the year, the instance and the hour it was gathered,
+so the preview card in the first response names whoever the page is about, the connection it warms
+is the one that report came from, and the navbar names the subject rather than the fork owner.
+`src/rules/served_reports.test.ts` fails on anything a route reaches naming `import.meta.env`, and
+`src/rules/site_pages.test.ts` on a page the fork publishes and the service does not.
 
 `/<subject>` carries no year, so it redirects to the newest one held of them rather than becoming a
 second address for that page; `/<subject>/<anything-but-a-year>` is a miss, `isYear` in
-`src/shared/years.ts` being what the wire schema and the `--year` flag ask too. `YearsHeld.astro`
-is the control a reader moves between years with, rendered where there is another year to go to.
-What a cache may keep is decided with which projection to serve, in `src/service/report/caching.ts`.
+`src/shared/years.ts` being what the wire schema and the `--year` flag ask too, and so is an
+address naming a page the site does not have. A name spelled another way is sent to the page of it
+the reader asked for rather than to the story. `YearsHeld.astro` is the control a reader moves
+between years with, rendered in the navbar where there is another year to go to, beside the
+sign-in. What a cache may keep is decided with which projection to serve, in
+`src/service/report/caching.ts`.
 
 ## Signing in
 
@@ -242,11 +254,16 @@ building it.
 
 ### Core Components
 
-- `NavBar.astro`: Main navigation component
+The chrome, all of it handed what it names rather than reading any of it:
+
+- `NavBar.astro`: Main navigation component, and the year and sign-in controls a service slots into it
+- `NavBarLinks.astro`: The site's pages, from `sitePages.ts`, linked under the site they are of
 - `Footer.astro`: Site footer
-- `NavbarUserProfile.astro`: User profile display
+- `NavbarUserProfile.astro`: The subject of the report the page renders
 - `DarkModeToggle.astro`: Theme switcher
-- `LastUpdated.astro`: Last update timestamp
+- `LastUpdated.astro`: When the run that wrote the report read the instance
+- `sitePages.ts`: The six pages there are, where a page of a site is, and what a view is handed
+- `theRun.ts`: What a fork build was told about its run, which is the one place any of it is read
 - `audioManager.ts`: The soundtrack the story plays through, driven by `MusicControl.vue`
 
 ### Data Visualization
@@ -302,10 +319,18 @@ The data flows through the app in three main stages:
 
 ## Environment Variables
 
-Required for build:
+What a fork build is told about the run that wrote the report on its disk, written to `.env` by the
+CLI and inlined by Vite. `src/rules/site_environment.test.ts` pairs what is written against what is
+read, in both directions.
 
-- `PUBLIC_GITLAB_YEAR`: Target year for statistics
-- `PUBLIC_GITLAB_USERNAME`: GitLab username
+- `PUBLIC_GITLAB_YEAR`: The year the report is of
+- `PUBLIC_GITLAB_INSTANCE_URL`: The instance it was gathered from
+- `PUBLIC_LAST_RUN_DATE`: When that run read it
+- `PUBLIC_GITLAB_USERNAME`: Whose it is, which the build draws into the preview card
+
+The first three are read in `components/theRun.ts` and handed down from there; the fourth is read
+by the build's own image step. Nothing the service renders reads any of them — see **Chrome** in
+[`CONTEXT.md`](../CONTEXT.md).
 
 ## Build Output
 

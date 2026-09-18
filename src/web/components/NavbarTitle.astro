@@ -1,8 +1,16 @@
 ---
-const year = import.meta.env.PUBLIC_GITLAB_YEAR;
+import { pageHref } from './sitePages';
+
+interface Props {
+  /** The site this page is part of, which the title is the way back to the story of. */
+  base: string;
+  year: string;
+}
+
+const { base, year } = Astro.props;
 ---
 
-<a href="/" class="flex items-center gap-3 group">
+<a href={pageHref(base, '')} class="flex items-center gap-3 group">
   <div class="relative">
     <svg class="w-8 h-8 transition-transform group-hover:scale-105" viewBox="95 95 190 180" fill="none">
       <!-- Official GitLab Tanuki -->

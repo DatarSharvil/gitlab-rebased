@@ -10,6 +10,8 @@ export interface Handed {
 
 export interface ComponentProps {
   readonly component: string;
+  /** Which file it is, where the page imported one: nothing for a tag the page names and imports nowhere. */
+  readonly module?: string;
   /** Astro serialises an island's props into the HTML, which is where a selection becomes published text. */
   readonly hydrated: boolean;
   /** What it was handed of the published data, in the order the tag names it. */
@@ -32,9 +34,12 @@ const split = (source: string): [string, string] => {
 /** A named import, however many lines its brace list is spread over. A type cannot be called, so it is not one. */
 const IMPORT = /\bimport\s*\{([\s\S]*?)\}\s*from\s*['"]([^'"]+)['"]/g;
 
+/** A component, which Astro takes as the module's default: the projections are the named half. */
+const DEFAULT_IMPORT = /\bimport\s+(\w+)\s+from\s*['"]([^'"]+)['"]/g;
+
 const imported = (page: string, frontmatter: string): Map<string, string> =>
-  new Map(
-    [...frontmatter.matchAll(IMPORT)].flatMap(([, names, specifier]) =>
+  new Map([
+    ...[...frontmatter.matchAll(IMPORT)].flatMap(([, names, specifier]) =>
       names
         .split(',')
         .map(
@@ -47,7 +52,10 @@ const imported = (page: string, frontmatter: string): Map<string, string> =>
         .filter((name) => name !== '' && name !== 'type')
         .map((name) => [name, join(dirname(page), specifier)] as [string, string]),
     ),
-  );
+    ...[...frontmatter.matchAll(DEFAULT_IMPORT)].map(
+      ([, name, specifier]) => [name, join(dirname(page), specifier)] as [string, string],
+    ),
+  ]);
 
 // Up to the semicolon: no expression a page binds holds one.
 const BINDING = /\bconst\s+(\{[^}]*\}|\w+)\s*=\s*([^;]+);/g;
@@ -55,12 +63,17 @@ const BINDING = /\bconst\s+(\{[^}]*\}|\w+)\s*=\s*([^;]+);/g;
 // Anchored, so a projection handed the reader reads as a projection, not a second name for the data.
 const READER = /^await\s+readPublishedData\(\s*\)$/;
 
+/** What a page hands the view it renders, which is where a view comes by a report. */
+const HANDED_OVER = /^Astro\.props$/;
+
+/** The prop it is handed under. A view taking it under another name is a view nothing walks. */
+const THE_REPORT = 'report';
+
 const DESTRUCTURED = /^(\w+)(?:\s*:\s*(\w+))?$/;
 
 const CALL = /^(\w+)\s*\(\s*([\s\S]+?)\s*\)$/;
 
-const bindingsIn = (page: string, frontmatter: string): Map<string, Bound> => {
-  const modules = imported(page, frontmatter);
+const bindingsIn = (modules: ReadonlyMap<string, string>, frontmatter: string): Map<string, Bound> => {
   const bindings = new Map<string, Bound>();
 
   const isReader = (expression: string): boolean => {
@@ -77,6 +90,11 @@ const bindingsIn = (page: string, frontmatter: string): Map<string, Bound> => {
       for (const entry of target.slice(1, -1).split(',')) {
         const taken = DESTRUCTURED.exec(entry.trim());
         if (taken) bindings.set(taken[2] ?? taken[1], { path: [taken[1]] });
+      }
+    } else if (target.startsWith('{') && HANDED_OVER.test(expression.trim())) {
+      for (const entry of target.slice(1, -1).split(',')) {
+        const taken = DESTRUCTURED.exec(entry.trim());
+        if (taken?.[1] === THE_REPORT) bindings.set(taken[2] ?? taken[1], { path: [] });
       }
     } else if (target.startsWith('{')) {
     } else if (isReader(expression)) {
@@ -116,13 +134,18 @@ const valuesIn = (attributes: string): { expression: string; of?: Handed }[] =>
     of: pathOf(expression),
   }));
 
-const componentsIn = (body: string, bindings: ReadonlyMap<string, Bound>): ComponentProps[] =>
+const componentsIn = (
+  body: string,
+  bindings: ReadonlyMap<string, Bound>,
+  modules: ReadonlyMap<string, string>,
+): ComponentProps[] =>
   [...body.matchAll(COMPONENT)].map(([, component, attributes]) => {
     const values = valuesIn(attributes);
     const followed = ({ of: handed }: { of?: Handed }): boolean => handed !== undefined && bindings.has(handed.binding);
 
     return {
       component,
+      module: modules.get(component),
       hydrated: /\bclient:/.test(attributes),
       handed: values.filter(followed).map(({ of }) => of as Handed),
       // A value naming no binding reaches no published data — `import.meta.env` is on every page.
@@ -139,7 +162,8 @@ const componentsIn = (body: string, bindings: ReadonlyMap<string, Bound>): Compo
 
 export const readPage = (page: string, source: string): PageWiring => {
   const [frontmatter, body] = split(source);
-  const bindings = bindingsIn(page, frontmatter);
+  const modules = imported(page, frontmatter);
+  const bindings = bindingsIn(modules, frontmatter);
 
-  return { bindings, components: componentsIn(body, bindings) };
+  return { bindings, components: componentsIn(body, bindings, modules) };
 };

@@ -165,6 +165,19 @@ test.describe('every published page', () => {
     });
   }
 
+  // The story opens on a modal covering the viewport, and the navbar is drawn above it: a reader
+  // who has not answered the prompt can still leave the story, and the same chrome carries the
+  // year and the sign-in on a served page. A real click rather than a scripted one, because what
+  // this is about is what the pointer reaches.
+  test('leaves the story by the navbar, the prompt it opens on still up', async ({ page }) => {
+    await page.goto('/index.html', { waitUntil: 'load' });
+
+    await expect(page.getByRole('button', { name: /No thanks/i })).toBeVisible();
+    await page.getByRole('link', { name: 'Stats' }).first().click();
+
+    await expect(page).toHaveURL(/stats/);
+  });
+
   // Two ways to end up back where `useDarkMode` started, neither visible in the source: a bundler
   // that inlines it into each island's chunk gives every island a private copy, and an island that
   // does not release its watch on the way out leaves it behind. Both cost one page load to see,

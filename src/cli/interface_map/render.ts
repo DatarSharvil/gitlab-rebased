@@ -1,4 +1,3 @@
-import { basename } from 'node:path/posix';
 import { apiRequests } from '../reference/run';
 import { COST_CLASSES } from './fetching';
 import type { FieldRow, FileRows, InterfaceMap } from './map';
@@ -85,6 +84,11 @@ export const render = (map: InterfaceMap): string =>
     ...map.files.flatMap(fileSection),
     '## Read by island',
     '',
+    'The chrome is in here beside the charts: a component Astro renders on the server publishes what',
+    'it draws rather than its props, so its row is an upper bound of another kind — every field it was',
+    'handed, drawn or not. The view each page is the body of is not, being read for itself: what it',
+    'was handed is the rows of the islands it renders.',
+    '',
     'What each chart costs to fill: every request the files it is handed part of cost the reference',
     'run. It is an upper bound rather than a saving — the column sums to more than the run made,',
     'because islands share files, and cutting one saves only what no other island reads. Even a file',
@@ -92,10 +96,11 @@ export const render = (map: InterfaceMap): string =>
     'so a lookup the cut one paid for is made by whichever processor next needs it.',
     '',
     ...table(
-      ['Island', 'Page', 'Taken by', 'Reads', 'Fields', 'API requests'],
+      ['Island', 'Page', 'Rendered', 'Taken by', 'Reads', 'Fields', 'API requests'],
       map.islands.map((island) => [
         code(island.island),
-        basename(island.page, '.astro'),
+        island.page,
+        island.hydrated ? 'browser' : 'server',
         names(island.takenBy),
         names(island.files),
         String(island.fields),

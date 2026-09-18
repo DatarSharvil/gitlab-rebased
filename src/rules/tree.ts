@@ -97,6 +97,17 @@ export const sourcesOf = (part: Part): readonly SourceFile[] => {
   return files;
 };
 
+/** The body of one page, named for what it is. */
+const A_VIEW = /View\.astro$/;
+
+/**
+ * The views: one per page, each in that page's own directory, each rendered by the route the fork
+ * prerenders and by the route the service serves. Found by the name rather than by a directory,
+ * because a view is read by the one page it is the body of — which is where a count of readers
+ * says it sits.
+ */
+export const views = (): readonly SourceFile[] => sourcesOf('web').filter(({ name }) => A_VIEW.test(name));
+
 /**
  * The directories immediately under one, named the same way. A rule that rules on where a directory
  * is asks here rather than inferring it from the files above: a directory holding only assets holds

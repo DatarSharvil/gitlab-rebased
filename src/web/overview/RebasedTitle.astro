@@ -1,5 +1,10 @@
 ---
-const year = import.meta.env.PUBLIC_GITLAB_YEAR;
+interface Props {
+  /** The year the report is of, which is the year in the title. */
+  year: string;
+}
+
+const { year } = Astro.props;
 ---
 
 <div class="rebased-title flex flex-col items-center text-center">

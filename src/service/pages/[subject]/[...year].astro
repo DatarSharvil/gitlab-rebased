@@ -1,35 +1,52 @@
 ---
-import { isYear } from '~/shared/years';
-import GitLabRebasedStory from '~/web/index/GitLabRebasedStory.vue';
+import CodeView from '~/web/code/CodeView.astro';
+import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
+import ImpactView from '~/web/impact/ImpactView.astro';
+import StoryView from '~/web/index/StoryView.astro';
 import Layout from '~/web/layouts/Layout.astro';
-import { storySources } from '~/web/projections/storySources';
+import OverviewView from '~/web/overview/OverviewView.astro';
+import SocialView from '~/web/social/SocialView.astro';
+import StatsView from '~/web/stats/StatsView.astro';
 import { applicationOffered } from '../../authorising/registration';
+import { askedFor } from '../../report/asked';
 import { cachingFor } from '../../report/caching';
 import NoReport from '../../report/NoReport.astro';
-import SignIn from '../../report/SignIn.vue';
-import YearsHeld from '../../report/YearsHeld.astro';
+import ServedControls from '../../report/ServedControls.astro';
 import { reportFor, yearsFor } from '../../serving/reports';
 import { whoIsLooking } from '../../serving/viewing';
 
+/**
+ * Every page of a report: the view the fork's page of it renders, so a served page is that page.
+ * One address with a page in it rather than six routes repeating this one, every view being handed
+ * the same thing — and what they are handed is the report and the row it was found in, never the
+ * build, which is why a service built for nobody serves whoever the address names.
+ */
+const VIEWS: Record<string, typeof StoryView> = {
+  '': StoryView,
+  overview: OverviewView,
+  stats: StatsView,
+  social: SocialView,
+  code: CodeView,
+  impact: ImpactView,
+};
+
 const subject = Astro.params.subject ?? '';
 
-/** Nothing where a shared link carries only the person, and more than a year where it carries a path. */
-const asked = Astro.params.year;
+/** Nothing where a shared link carries only the person, and a year and a page where it carries a path. */
+const rest = Astro.params.year;
 
 // Asked once for the two answers that read it: the newest is where an address carrying no year
 // resolves to, and the rest are where a reader goes next.
 const held = yearsFor(subject);
 const [newest] = held;
 
-// The address below is the one that settles the spelling, so a name spelled another way redirects
-// twice rather than this one asking the store a second question about whose name it is.
-if (asked === undefined && newest !== undefined) {
-  return Astro.redirect(`/${encodeURIComponent(subject)}/${newest}`, 302);
-}
-
-// A rest parameter collects whatever follows the name, so what it collected is checked before a
+// A rest parameter collects whatever follows the name, so what it collected is read before a
 // report is asked for, and a path is not rendered back at whoever sent it.
-const year = asked !== undefined && isYear(asked) ? asked : undefined;
+const asked = askedFor(
+  rest,
+  SITE_PAGES.map(({ path }) => path),
+);
+const View = VIEWS[asked.page];
 
 // The instance the deployment registered an application on, which is not the one this report was
 // gathered from: a store holds reports from more than one, and who the instance answers for an
@@ -40,56 +57,71 @@ const application = applicationOffered();
 // rendered: an island's props are serialised into the page, so a figure withheld in the template
 // is a figure published anyway.
 const served =
-  year === undefined
+  asked.year === undefined
     ? undefined
-    : await reportFor({ subject, year }, await whoIsLooking(application, Astro.request.headers));
+    : await reportFor({ subject, year: asked.year }, await whoIsLooking(application, Astro.request.headers));
 
-// One page, one address: a username resolves in any case, and two URLs for it are two of
-// everything counted against it. Not permanent — a released username can come to mean somebody else.
-if (served !== undefined && served.report.user_info.username !== subject) {
-  return Astro.redirect(`/${served.report.user_info.username}/${served.year}`, 302);
+// Every link a view renders is under the subject and year it is of, so a reader moving between the
+// pages of a report stays on the report they were reading.
+const page = served && { ...served, base: `/${served.report.user_info.username}/${served.year}` };
+
+/** Where a link carrying only the person goes: the newest year held of them, rather than a page of none. */
+const newestYear = rest === undefined && newest !== undefined ? `/${encodeURIComponent(subject)}/${newest}` : undefined;
+
+/**
+ * The one address this page has, where the request carried another: a username resolves in any
+ * case and a path ending in a separator is the same page again, and two URLs for a page are two of
+ * everything counted against it. The page rather than the story of the year, so a reader sent on
+ * is sent to what they asked for. Not permanent — a released username can come to mean somebody
+ * else — and the address it is sent to is the one that settles the spelling, so a name spelled
+ * another way redirects twice rather than this route asking the store a second question about it.
+ */
+const itsAddress = page === undefined ? undefined : pageHref(page.base, asked.page);
+
+const elsewhere = newestYear ?? (itsAddress === Astro.url.pathname ? undefined : itsAddress);
+
+if (elsewhere !== undefined) {
+  return Astro.redirect(elsewhere, 302);
 }
 
 // What this page is depends on the cookie the request carried, and a cache told none of that would
 // hand one reader's own year to whoever asked next.
 Astro.response.headers.set('vary', 'cookie');
-Astro.response.headers.set('cache-control', cachingFor(served));
+Astro.response.headers.set('cache-control', cachingFor(page));
 
 // An ordinary answer rather than a fault: the store holds a few subjects and the internet names
 // everybody, so most of what arrives here is about nobody it has.
-if (served === undefined) {
+if (page === undefined) {
   Astro.response.status = 404;
 }
-
-// The island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
-const page = served && { ...served, story: storySources(served.report) };
 ---
 
 {
   page === undefined ? (
-    <NoReport subject={subject} year={year} years={held} />
+    <NoReport subject={subject} year={asked.year} years={held} />
   ) : (
-    <Layout report={page.report} year={page.year} instanceUrl={page.provenance.instanceUrl}>
-      {/* Above the story, which opens on a modal covering the viewport at `z-50`: which year you are
-      reading and who you are are the page's, and the story is what the page is showing. They float
-      because there is no navbar to put them in — #207 is where the chrome they belong in gets built. */}
-      <div class="fixed left-4 top-4 z-[60]">
-        <YearsHeld subject={page.report.user_info.username} year={page.year} years={held} />
-      </div>
-      {application && (
-        <div class="fixed right-4 top-4 z-[60]">
-          <SignIn client:only="vue" application={application} />
-        </div>
-      )}
-      <main class="pt-20">
-        <GitLabRebasedStory
-          client:only="vue"
-          {...page.story}
-          capabilities={page.report.run_capabilities}
-          userInfo={page.report.user_info}
-          gitlabYear={page.year}
+    <Layout
+      username={page.report.user_info.username}
+      year={page.year}
+      instanceUrl={page.provenance.instanceUrl}
+      privateWork={page.report.run_capabilities.privateWork}
+    >
+      <View
+        report={page.report}
+        year={page.year}
+        instanceUrl={page.provenance.instanceUrl}
+        lastUpdated={page.provenance.gatheredAt}
+        base={page.base}
+      >
+        <ServedControls
+          slot="controls"
+          subject={page.report.user_info.username}
+          year={page.year}
+          years={held}
+          page={asked.page}
+          application={application}
         />
-      </main>
+      </View>
     </Layout>
   )
 }

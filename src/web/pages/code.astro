@@ -1,70 +1,20 @@
 ---
 import { readPublishedData } from '~/cli/published_data';
-import DirectoryImpact from '../code/DirectoryImpact.vue';
-import GitLabCIStats from '../code/GitLabCIStats.vue';
-import GitLabCodeImpactTimeline from '../code/GitLabCodeImpactTimeline.vue';
-import GitLabDiffAnalytics from '../code/GitLabDiffAnalytics.vue';
-import LanguageBreakDown from '../code/LanguageBreakDown.vue';
-import Footer from '../components/Footer.astro';
-import NavBar from '../components/NavBar.astro';
+import CodeView from '../code/CodeView.astro';
+import { theRun } from '../components/theRun';
 import Layout from '../layouts/Layout.astro';
-import { ciSources, codeTimelineSources, directorySources, fileTypeSources } from '../projections/codeSources';
 
 const published = await readPublishedData();
-const capabilities = published.run_capabilities;
 
-// Each island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
-const fileTypes = fileTypeSources(published);
-const directories = directorySources(published);
-const timeline = codeTimelineSources(published);
-const ci = ciSources(published);
+const { year, instanceUrl, lastUpdated, previewImage } = theRun;
 ---
 
-<Layout>
-  <div id="container" class="min-h-screen">
-    <NavBar currentPage="/code" />
-
-    <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
-      <header class="mb-8">
-        <div class="flex items-center gap-3 mb-2">
-          <div class="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-            <svg
-              class="w-6 h-6 text-blue-600 dark:text-blue-400"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-            </svg>
-          </div>
-          <h1 class="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white">Code Analytics</h1>
-        </div>
-        <p class="text-neutral-600 dark:text-neutral-400 max-w-2xl">
-          Dive deep into your code contributions, CI/CD pipelines, language breakdown, and directory impact analysis.
-        </p>
-      </header>
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <GitLabCIStats
-          client:only="vue"
-          {...ci}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          capabilities={capabilities}
-        />
-        <GitLabDiffAnalytics client:only="vue" {...fileTypes} capabilities={capabilities} />
-        <LanguageBreakDown
-          client:only="vue"
-          {...fileTypes}
-          currentUser={import.meta.env.PUBLIC_GITLAB_USERNAME}
-          instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}
-          capabilities={capabilities}
-        />
-        <DirectoryImpact client:only="vue" {...directories} capabilities={capabilities} />
-        <GitLabCodeImpactTimeline client:only="vue" {...timeline} capabilities={capabilities} />
-      </div>
-    </main>
-
-    <Footer />
-  </div>
+<Layout
+  username={published.user_info.username}
+  year={year}
+  instanceUrl={instanceUrl}
+  privateWork={published.run_capabilities.privateWork}
+  previewImage={previewImage}
+>
+  <CodeView report={published} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="" />
 </Layout>

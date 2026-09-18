@@ -141,6 +141,24 @@ named in a template with a `client:` directive. Astro serialises its props into 
 HTML, so what an island is handed is what the page publishes, which is why a page
 hands it a projection rather than the published data.
 
+**View** — the body of one page, in that page's own directory and named for it:
+`OverviewView.astro` is `/overview`. It is handed a report and the little a page
+shows that no published file carries — the year, the instance, the hour it was
+gathered, and the site every link on it is under — and it decides from those what
+each island gets. Two things render it: the route the fork prerenders, off the
+report on the build's disk, and the one the service serves, off the store. A served
+page is therefore the fork's page rather than a second copy of it, and
+`src/rules/site_pages.test.ts` counts the six views against the six pages
+`SITE_PAGES` offers and the route that serves them.
+
+**Chrome** — what is drawn around a view: the layout, the navbar and the footer.
+None of it reads a report and none of it reads the environment; every figure in it —
+whose page this is, which year, which instance, when it was gathered — arrives as a
+prop, because a fork build is told all four and a service is told none of them. A
+component that read one instead would name whoever the service was built for on a
+page about somebody else, and it publishes what it draws: `doc/DataInterfaceMap.md`
+accounts for the fields the chrome is handed beside the fields each island is.
+
 Everything under `src/web/projections/` decides what a page publishes; nothing
 under `src/web/figures/` can.
 
@@ -267,7 +285,9 @@ year. It is not a path for somebody waiting, throttles being per user and per ad
 precompute is #193.
 
 **Service** — the routes under `src/service/`, built by `astro.config.service.ts` and
-rendered per request: `/<subject>/<year>`, and `/<subject>`, which sends a reader on to the newest
+rendered per request: `/<subject>/<year>`, and every other page of that report under it —
+`/<subject>/<year>/overview` and its four siblings, one route with the page in the address rather
+than six repeating what picks the report; `/<subject>`, which sends a reader on to the newest
 year held of them rather than being a second address for it; `/`, where somebody who knows no username arrives and
 signing in is decided; `/authorised`, the one address an instance sends a browser back to, which
 carries a code rather than a subject; `/reports/<subject>`, which answers with the years that
@@ -280,9 +300,13 @@ never holds what it must not publish. Both halves of the address pick the report
 there is: a year no report here is of finds none, and the year the page is then of is the
 row's rather than the path's, because every island filters its
 records by the year it is handed and a report served under another would render a page
-that is complete, well-formed and empty. Which years a subject has is the answer a miss carries and
-the control a reader moves between years with, both being what an address anyone can ask for
-already says. The fork path is untouched by all of it:
+that is complete, well-formed and empty. An address naming a page the site does not have is a miss
+too, rather than the story of a year nobody asked for. Which years a subject has is the answer a
+miss carries and the control a reader moves between years with, both being what an address anyone
+can ask for already says — and it sits in the navbar beside the sign-in, both being the site's
+rather than a page's. Every link a served page renders is under the subject and the year it is of,
+so a reader moving between the pages of a report stays in that report. The fork path is untouched
+by all of it:
 `astro.config.ts` prerenders its six routes and names no adapter, nothing the fork
 compiles reaches `src/service/`, and `src/rules/fork_build.test.ts` holds the two apart.
 

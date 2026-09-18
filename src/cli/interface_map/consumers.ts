@@ -16,12 +16,15 @@ export interface Handover {
 export interface IslandFields {
   readonly island: string;
   readonly page: string;
+  /** An island publishes its props; a component Astro renders on the server publishes what it draws. */
+  readonly hydrated: boolean;
   readonly handed: readonly Handover[];
 }
 
 export const fieldsOf = (island: IslandFields): string[] => [...new Set(island.handed.flatMap(({ fields }) => fields))];
 
 export interface Consumption {
+  /** Every component handed published data: the islands, and the chrome drawn around them. */
   readonly islands: readonly IslandFields[];
   /** A projection named it, no record carries it: `fields()` skips a missing key, so it fails silently. */
   readonly phantom: readonly string[];
@@ -103,12 +106,14 @@ const projectionAt = async (module: string, name: string): Promise<Projection> =
 const valueAt = (value: unknown, path: readonly string[]): unknown =>
   path.reduce<unknown>((reached, key) => (reached as Record<string, unknown>)?.[key], value);
 
-// The walk runs from the pages: a projection module names no island, and an island names no page.
+// The walk runs from the pages and the views: a projection module names no island, and an island
+// names neither.
 export const consumption = async (pages: readonly SourceFile[]): Promise<Consumption> => {
   const { corpus, asked } = markerCorpus();
   const islands: IslandFields[] = [];
   const unfollowed: string[] = [];
   const projections = new Set<string>();
+  const walked = new Set(pages.map(({ name }) => name));
 
   const resolve = async (bound: Bound, path: readonly string[]): Promise<unknown> =>
     'path' in bound
@@ -119,17 +124,16 @@ export const consumption = async (pages: readonly SourceFile[]): Promise<Consump
     const { bindings, components } = readPage(name, source);
     const reached = new Set<string>();
 
-    for (const { component, hydrated, handed, unfollowed: unread } of components) {
+    for (const { component, module, hydrated, handed, unfollowed: unread } of components) {
       for (const reason of unread) {
         unfollowed.push(`${name} → ${component}: ${reason}`);
       }
       for (const { binding } of handed) reached.add(binding);
 
       if (handed.length === 0) continue;
-      if (!hydrated) {
-        unfollowed.push(`${name} → ${component}: handed published data, and Astro renders it on the server`);
-        continue;
-      }
+      // A view the walk reads for itself, where its own props are the bindings. Credited here as
+      // well, it would be named beside every island it renders, on every field there is.
+      if (module !== undefined && walked.has(module)) continue;
 
       const props: Handover[] = [];
       for (const { binding, path } of handed) {
@@ -140,7 +144,7 @@ export const consumption = async (pages: readonly SourceFile[]): Promise<Consump
         props.push('projection' in bound ? { projection: bound.projection, fields } : { fields });
       }
 
-      islands.push({ island: component, page: name, handed: props });
+      islands.push({ island: component, page: name, hydrated, handed: props });
     }
 
     // The reader is taken apart rather than handed on, so it is the one binding nothing is expected to reach.

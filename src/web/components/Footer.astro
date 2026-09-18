@@ -1,11 +1,16 @@
 ---
 import LastUpdated from './LastUpdated.astro';
+
+interface Props {
+  /** When the report this page renders was gathered, which is what the footer dates the page by. */
+  lastUpdated: string;
+}
 ---
 
 <footer class="w-full py-5 border-t border-neutral-200 dark:border-neutral-800">
   <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex flex-col items-center gap-4">
-      <LastUpdated />
+      <LastUpdated lastUpdated={Astro.props.lastUpdated} />
 
       <a
         href="https://gitlab.com/gitlab-org/gitlab-rebased"

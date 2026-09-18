@@ -4,11 +4,15 @@ import { type SourceFile, sourcesOf } from './tree';
 
 // `narrowed` takes the private records out of a report, and `src/service/reports.ts` is where that
 // happens. These rules keep it the one way in: a route that read a report for itself would hold
-// the whole of one, and so would a route that reached a component reading its own — the navbar
-// profile does, and would put the fork owner's name and face on a stranger's page.
+// the whole of one, and so would a route that reached a component reading its own — which is what
+// would put the fork owner's name and face on a stranger's page.
 //
 // One report has two projections, and which of them a route holds turns on who is looking. The
 // rules below count that decision too: made once, in the same module, and never by a template.
+//
+// The chrome is the other half. Everything it names — the subject, the year, the instance, the
+// hour the report was gathered — a fork build is told and a service is not, and Vite inlines what
+// a build is told: a page reading one renders whoever the service was built for, whoever asked.
 
 const SERVICE = 'src/service';
 const ROUTES = `${SERVICE}/pages`;
@@ -19,10 +23,7 @@ const REPORTS = `${SERVICE}/serving/reports.ts`;
 /** Where the reports are, and so the one module that may open a database. */
 const STORE = `${SERVICE}/serving/store.ts`;
 
-/**
- * The layout reads one too, where it is handed none — which is the fork build, whose six pages
- * render the report on its own disk. A route here hands it one, and the rule below says so.
- */
+/** The chrome a report is rendered under, which is handed what it names rather than reading any of it. */
 const LAYOUT = 'src/web/layouts/Layout.astro';
 
 /** Taking the reader is what lets a file read a report; the module that exports it is not one. */
@@ -52,8 +53,8 @@ const THE_RUNS_SUBJECT = /PUBLIC_GITLAB_USERNAME/;
  */
 const THE_RUNS_OWN = /(?:import\.meta|process)\.env\.PUBLIC_\w+/;
 
-/** What a route hands the layout. Given none of them, the layout falls back to the build's own. */
-const HANDED_OVER = ['report', 'year', 'instanceUrl'];
+/** What a route hands the layout, which is every figure on the card a shared link previews. */
+const HANDED_OVER = ['username', 'year', 'instanceUrl', 'privateWork'];
 
 /** The chrome a report is rendered under, as a route renders it. */
 const RENDERS_THE_LAYOUT = /<Layout\b[^>]*>/;
@@ -101,10 +102,13 @@ const routes = (): SourceFile[] =>
 const reachedByRoutes = (): string[] => [...new Set(routes().flatMap(({ name }) => [...reachedBy(name)]))].sort();
 
 describe('a report the service serves', () => {
+  // The chrome takes what it names as props, so the one module a route reaches that reads a report
+  // at all is the one that answers for a subject — and a second reader is a second answer to whose
+  // page this is, on a page already rendering somebody's.
   it('is put through the gate by the module that answers for a subject, and by nothing else a route reaches', () => {
     const readers = reachedByRoutes().filter((name) => TAKES_THE_READER.test(sourceOf(name)));
 
-    expect(readers).toEqual([LAYOUT, REPORTS].sort());
+    expect(readers).toEqual([REPORTS]);
   });
 
   it('is narrowed by that module, rather than by whatever renders it', () => {
@@ -156,9 +160,9 @@ describe('a report the service serves', () => {
     expect(readers).toEqual([]);
   });
 
-  // Handed none of the three, the layout reads the report on the service's own disk, names the
-  // subject the build was for and prefetches the instance that build was told about — on a page
-  // about somebody else, of another year, gathered somewhere else.
+  // Handed none of them, the layout would name the subject the build was for and prefetch the
+  // instance that build was told about — on a page about somebody else, of another year, gathered
+  // somewhere else.
   it('is what the layout names its subject, its year and its instance from', () => {
     expect(sourceOf(LAYOUT)).not.toMatch(THE_RUNS_SUBJECT);
     const withheld = routes().flatMap(({ name, source }) => {
@@ -182,13 +186,14 @@ describe('a report the service serves', () => {
   });
 
   // The store carries the year, the subject and the instance of every report it holds, so there is
-  // nothing left for the service to take from the build it was made by.
-  it('is asked for and rendered off the request, nothing in the service naming what the build was told', () => {
-    const fromTheBuild = sourcesOf('browser').filter(
-      ({ name, source }) => name.startsWith(`${SERVICE}/`) && THE_RUNS_OWN.test(source),
-    );
+  // nothing left for the service to take from the build it was made by. Everything a route reaches
+  // rather than the service's own files alone: the chrome and the views are the fork's, and one of
+  // them reading what the fork build was told renders it on a page about somebody else.
+  it('is asked for and rendered off the request, nothing a route reaches naming what the build was told', () => {
+    const service = sourcesOf('browser').filter(({ name }) => name.startsWith(`${SERVICE}/`)).map(({ name }) => name); // prettier-ignore
+    const fromTheBuild = [...new Set([...service, ...reachedByRoutes()])].filter((name) => THE_RUNS_OWN.test(sourceOf(name))); // prettier-ignore
 
-    expect(fromTheBuild.map(({ name }) => name)).toEqual([]);
+    expect(fromTheBuild.sort()).toEqual([]);
   });
 
   // The rules above read a walk and two files, and each reads as met on a walk that reached
@@ -199,10 +204,14 @@ describe('a report the service serves', () => {
     expect(routes().map(({ name }) => name)).not.toEqual([]);
     expect(reached.length).toBeGreaterThan(20);
     expect(reached).toContain(LAYOUT);
+    expect(reached).toContain('src/web/components/NavBar.astro');
+    expect(reached).toContain('src/web/index/StoryView.astro');
     expect(reached).toContain('src/web/index/GitLabRebasedStory.vue');
     expect(reached).toContain('src/web/projections/storySources.ts');
     expect(sourceOf(LAYOUT)).toContain('og:title');
-    expect(sourceOf(LAYOUT)).toContain('report.user_info');
+    // The rule above reads the layout for a variable it must not name, which a layout naming
+    // nothing at all passes: this is one it does.
+    expect(sourceOf(LAYOUT)).toContain('Astro.props');
     expect(sourcesOf('browser').filter(({ name }) => name.startsWith(`${SERVICE}/`)).length).toBeGreaterThan(2);
     // Both layout rules above read as met on a set of routes where none renders one and none
     // serves a report, which is every route having been exempted from each.
@@ -230,7 +239,7 @@ describe('a report the service serves', () => {
     ['not the store answering with them', READS_A_RUN, 'runs: () => runs.all().map(runIn),', false],
     ['not one named in prose', OPENS_A_DATABASE, '// The store is the one that reaches node:sqlite.', false],
     ['the run’s subject', THE_RUNS_SUBJECT, 'const username = import.meta.env.PUBLIC_GITLAB_USERNAME;', true],
-    ['not the report’s', THE_RUNS_SUBJECT, 'const { username } = report.user_info;', false],
+    ['not the report’s', THE_RUNS_SUBJECT, 'const { username } = Astro.props;', false],
     ['the run’s year', THE_RUNS_OWN, 'const year = import.meta.env.PUBLIC_GITLAB_YEAR;', true],
     ['the run’s instance', THE_RUNS_OWN, 'instanceUrl={import.meta.env.PUBLIC_GITLAB_INSTANCE_URL}', true],
     ['one an integration would take', THE_RUNS_OWN, 'const year = process.env.PUBLIC_GITLAB_YEAR;', true],

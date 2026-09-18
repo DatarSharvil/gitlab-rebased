@@ -1,0 +1,105 @@
+---
+import Footer from '../components/Footer.astro';
+import NavBar from '../components/NavBar.astro';
+import type { ReportView } from '../components/reportView';
+import {
+  issueEpicStatSources,
+  issueEpicTrendSources,
+  itemCycleTimeSources,
+  mergeRequestCycleTimeSources,
+  mergeRequestStatSources,
+  mergeRequestTrendSources,
+} from '../projections/statsSources';
+import IssueCycleTimeAnalytics from './IssueCycleTimeAnalytics.vue';
+import IssueEpicSpline from './IssueEpicSpline.vue';
+import IssueEpicStats from './IssueEpicStats.vue';
+import MergeRequestCycleTimeAnalytics from './MergeRequestCycleTimeAnalytics.vue';
+import MergeRequestSpline from './MergeRequestSpline.vue';
+import MergeRequestStats from './MergeRequestStats.vue';
+
+type Props = ReportView;
+
+const { report, year, instanceUrl, lastUpdated, base } = Astro.props;
+const capabilities = report.run_capabilities;
+
+// Whose records these are, off the report rather than off whatever built the page: every link one
+// of these islands makes is to that person's work on the instance it was gathered from.
+const userInfo = report.user_info;
+
+// Each island is handed a projection, not the buckets: props are serialised here, so this is what gets published.
+const mergeRequestCycleTime = mergeRequestCycleTimeSources(report);
+const itemCycleTime = itemCycleTimeSources(report);
+const mergeRequestTrends = mergeRequestTrendSources(report);
+const mergeRequestStats = mergeRequestStatSources(report);
+const issueEpicTrends = issueEpicTrendSources(report);
+const issueEpicStats = issueEpicStatSources(report);
+---
+
+<div id="container" class="min-h-screen">
+  <NavBar currentPage="stats" base={base} year={year} userInfo={userInfo}>
+    <slot name="controls" slot="controls" />
+  </NavBar>
+
+  <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">
+    <header class="mb-8">
+      <div class="flex items-center gap-3 mb-2">
+        <div class="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
+          <svg
+            class="w-6 h-6 text-orange-600 dark:text-orange-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+            ></path>
+          </svg>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-bold text-neutral-900 dark:text-white">Your Stats</h1>
+      </div>
+      <p class="text-neutral-600 dark:text-neutral-400 max-w-2xl">See your merge requests, issues, and epics stats.</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <MergeRequestStats
+        client:only="vue"
+        instanceUrl={instanceUrl}
+        currentUser={userInfo.username}
+        {...mergeRequestStats}
+        capabilities={capabilities}
+      />
+      <MergeRequestSpline
+        client:only="vue"
+        instanceUrl={instanceUrl}
+        {...mergeRequestTrends}
+        capabilities={capabilities}
+      />
+      <IssueEpicStats
+        capabilities={capabilities}
+        client:only="vue"
+        instanceUrl={instanceUrl}
+        currentUser={userInfo.username}
+        {...issueEpicStats}
+      />
+      <IssueEpicSpline client:only="vue" instanceUrl={instanceUrl} {...issueEpicTrends} capabilities={capabilities} />
+      <IssueCycleTimeAnalytics
+        client:only="vue"
+        instanceUrl={instanceUrl}
+        currentUser={userInfo.username}
+        {...itemCycleTime}
+        capabilities={capabilities}
+      />
+      <MergeRequestCycleTimeAnalytics
+        client:only="vue"
+        instanceUrl={instanceUrl}
+        {...mergeRequestCycleTime}
+        capabilities={capabilities}
+      />
+    </div>
+  </main>
+
+  <Footer lastUpdated={lastUpdated} />
+</div>

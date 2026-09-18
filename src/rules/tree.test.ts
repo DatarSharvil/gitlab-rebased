@@ -1,6 +1,6 @@
 import { isAbsolute } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { directoriesIn, filesOf, type Part, partOf, SPLIT, sourcesOf } from './tree';
+import { directoriesIn, filesOf, type Part, partOf, SPLIT, sourcesOf, views } from './tree';
 
 // Every rule beside this one reads the tree through `sourcesOf`, so a walk that quietly stopped
 // early, or a filter that quietly took everything, would pass each of them rather than fail it:
@@ -93,6 +93,16 @@ describe('the source tree', () => {
     expect(partOf('tmp/published/user.json')).toBeUndefined();
     // A part is not in itself, so `src/web` names the directory and never a file of it.
     expect(partOf('src/web')).toBeUndefined();
+  });
+
+  // The views are found by their name rather than by a directory, so a rule counting them reads
+  // here: one that filtered for itself would go on passing over a view renamed out from under it.
+  it('names the views, which are a page each and sit in no directory of their own', () => {
+    const found = views().map(({ name }) => name);
+
+    expect(found).toContain('src/web/overview/OverviewView.astro');
+    expect(found.filter((name) => !name.endsWith('View.astro'))).toEqual([]);
+    expect(found.length).toBe(names('pages').filter((name) => name.endsWith('.astro')).length);
   });
 
   it('names the directories immediately under one, and nothing deeper', () => {
