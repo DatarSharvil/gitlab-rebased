@@ -84,10 +84,14 @@ consequences:
 **Prose is a cost.** The reviewer reads every line you add. Change documentation when a
 statement is false, or when a user has to know a behaviour, in as few words as that takes.
 
-**Comments. Default to none.** One line, stating a fact about GitLab, a browser, Node or
-the CI runner that the code cannot state itself. Everything else goes in the failure
-message of the rule enforcing it, the name of the test checking it, or the merge request.
-`src/rules/comment_length.test.ts` says so at failure time.
+**Comments. Default to none.** One line, stating a fact about something outside the code
+— GitLab, a browser, Node, the build, the CI runner — that the code cannot state itself.
+A comment narrating the code beside it belongs in the name of the test checking it, the
+failure message of the rule holding it, or the merge request.
+
+**Most comments already here narrate, and are not the bar.** Nothing fails when a comment
+says nothing: `src/rules/comment_length.test.ts` rules a comment's length, width and
+position, never its subject. Match this paragraph rather than the file you are editing.
 
 **Parallel sessions take a worktree.** Two sessions in one tree interleave: `git status`
 shows files you never touched, and your commit lands on the other session's branch.
