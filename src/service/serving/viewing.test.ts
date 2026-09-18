@@ -29,7 +29,14 @@ const sent = (over: { accessToken?: string; expiresAt?: number } = {}): Headers 
 
 const looking = (over: Partial<Viewer> = {}, instanceUrl: string = THE_INSTANCE.instanceUrl): Viewing => ({
   instanceUrl,
-  viewer: { id: THE_VIEWER_ID, username: 'rebased-reviewer', name: 'A Reviewer', avatarUrl: null, ...over },
+  viewer: {
+    id: THE_VIEWER_ID,
+    username: 'rebased-reviewer',
+    name: 'A Reviewer',
+    avatarUrl: null,
+    webUrl: null,
+    ...over,
+  },
 });
 
 describe('who is looking at a page', () => {

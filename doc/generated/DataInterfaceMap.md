@@ -51,13 +51,13 @@ Where a field arrives by more than one route, the class is the dearest of them.
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `id` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
-| `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | `collaborationSources`, handed whole | `CollaboratorRadar`, `GitLabCIStats`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicStats`, `LanguageBreakDown`, `Layout`, `MergeRequestStats`, `NavBar` |
-| `name` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
-| `avatarUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
-| `webUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
-| `joinedAt` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
-| `bio` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavBar` |
+| `id` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavbarUserProfile` |
+| `username` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | `collaborationSources`, handed whole | `CollaboratorRadar`, `GitLabCIStats`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `GitLabStarredProjectsNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicStats`, `LanguageBreakDown`, `Layout`, `MergeRequestStats`, `NavbarUserProfile` |
+| `name` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavbarUserProfile` |
+| `avatarUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavbarUserProfile` |
+| `webUrl` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavbarUserProfile` |
+| `joinedAt` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavbarUserProfile` |
+| `bio` | — | One query for the reader’s own profile, which is the whole of what this file costs | free | handed whole | `GitLabRebasedStory`, `NavbarUserProfile` |
 
 ### `epics` — 28 API requests
 
@@ -291,22 +291,24 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | Island | Page | Rendered | Taken by | Reads | Fields | API requests |
 | --- | --- | --- | --- | --- | --- | --- |
 | `Layout` | code | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `NavbarUserProfile` | code | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | impact | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `NavbarUserProfile` | impact | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | index | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `NavbarUserProfile` | index | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | overview | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `NavbarUserProfile` | overview | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | social | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `NavbarUserProfile` | social | server | handed whole | `user_info` | 7 | 1 |
 | `Layout` | stats | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
-| `NavBar` | code | server | handed whole | `user_info` | 7 | 1 |
+| `NavbarUserProfile` | stats | server | handed whole | `user_info` | 7 | 1 |
 | `GitLabCIStats` | code | browser | `ciSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 25 | 73 |
 | `GitLabDiffAnalytics` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 72 |
 | `LanguageBreakDown` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 16 | 73 |
 | `DirectoryImpact` | code | browser | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 12 | 72 |
 | `GitLabCodeImpactTimeline` | code | browser | `codeTimelineSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 21 | 72 |
-| `NavBar` | impact | server | handed whole | `user_info` | 7 | 1 |
 | `GitLabNetworkGraphFilters` | impact | browser | handed whole | `network_graph`, `run_capabilities` | 35 | 421 |
-| `NavBar` | index | server | handed whole | `user_info` | 7 | 1 |
 | `GitLabRebasedStory` | index | browser | `storySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 30 | 124 |
-| `NavBar` | overview | server | handed whole | `user_info` | 7 | 1 |
 | `ContributionHeatmap` | overview | browser | `activitySources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities` | 13 | 123 |
 | `ProductivityStreak` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
 | `TimePatterns` | overview | browser | `activitySources` | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests` | 7 | 117 |
@@ -315,12 +317,10 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `CollaboratorRadar` | overview | browser | `collaborationSources` | `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 5 | 45 |
 | `LanguageTreemap` | overview | browser | `languageSources`, handed whole | `authored_merge_requests`, `run_capabilities` | 7 | 23 |
 | `ReviewSpeedGauge` | overview | browser | `mergeSpeedSources` | `authored_merge_requests` | 2 | 17 |
-| `NavBar` | social | server | handed whole | `user_info` | 7 | 1 |
 | `GitLabSocialNetwork` | social | browser | `socialNetworkSources`, handed whole | `authored_merge_requests`, `epics`, `issues`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 25 | 130 |
 | `GitLabStarredProjectsNetwork` | social | browser | handed whole | `user_details`, `user_info` | 9 | 7 |
 | `GitLabMRCollaborators` | social | browser | `mrCollaboratorSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_details`, `user_info` | 36 | 79 |
 | `GitLabMRReviewCollaborations` | social | browser | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities`, `user_info` | 17 | 34 |
-| `NavBar` | stats | server | handed whole | `user_info` | 7 | 1 |
 | `MergeRequestStats` | stats | browser | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 43 | 73 |
 | `MergeRequestSpline` | stats | browser | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 30 | 72 |
 | `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities`, `user_info` | 35 | 80 |

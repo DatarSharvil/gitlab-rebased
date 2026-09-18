@@ -15,7 +15,7 @@ const THE_NAME = publishedCorpus.user_info.username;
 
 const sending = (over: Partial<Viewing['viewer']> = {}): Viewing => ({
   instanceUrl: THE_INSTANCE.instanceUrl,
-  viewer: { id: THE_ACCOUNT, username: THE_NAME, name: 'The Subject', avatarUrl: null, ...over },
+  viewer: { id: THE_ACCOUNT, username: THE_NAME, name: 'The Subject', avatarUrl: null, webUrl: null, ...over },
 });
 
 const sent = (over: Record<string, unknown> = {}): Record<string, unknown> => ({

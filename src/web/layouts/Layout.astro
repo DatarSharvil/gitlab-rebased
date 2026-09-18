@@ -1,6 +1,7 @@
 ---
 import { ClientRouter } from 'astro:transitions';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
+import MusicTracks from '../components/MusicTracks.astro';
 import ThemeClass from '../components/ThemeClass.astro';
 
 interface Props {
@@ -65,6 +66,7 @@ const { username, year, instanceUrl, privateWork, previewImage } = Astro.props;
   </head>
   <body class:list={['text-neutral-900 dark:text-neutral-50 antialiased', !privateWork && 'pb-10']}>
     <div id="page-loading-bar" transition:persist></div>
+    <MusicTracks />
 
     <slot />
     {!privateWork && <CapabilityNotice capability="privateWork" layout="banner" />}

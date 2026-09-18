@@ -87,7 +87,12 @@ const anInstance = async (page: Page, over: { lifetime?: number; refuses?: strin
 
 const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in with GitLab' });
 const signOutButton = (page: Page) => page.getByRole('button', { name: 'Sign out' });
-const signedIn = (page: Page) => page.getByText(`@${A_VIEWER.username}`).first();
+const viewerMenu = (page: Page) => page.getByRole('button', { name: `Signed in as @${A_VIEWER.username}` });
+
+const signOutOfReport = async (page: Page): Promise<void> => {
+  await viewerMenu(page).click();
+  await signOutButton(page).click();
+};
 
 const sentTo = ({ sent }: Stub, endpoint: RegExp): Sent[] => sent.filter(({ url }) => endpoint.test(url));
 
@@ -111,7 +116,7 @@ test.describe('signing in with GitLab', () => {
 
     await page.goto(servedPage());
     await signInButton(page).click();
-    await expect(signedIn(page)).toBeVisible();
+    await expect(viewerMenu(page)).toBeVisible();
 
     const asked = instance.asked?.searchParams;
 
@@ -136,9 +141,9 @@ test.describe('signing in with GitLab', () => {
 
     // Back on the page it was asked from, rather than left on the address the instance sent it to.
     await expect(page).toHaveURL(new RegExp(`${report}$`));
-    await expect(signedIn(page)).toBeVisible();
+    await expect(viewerMenu(page)).toBeVisible();
 
-    await signOutButton(page).click();
+    await signOutOfReport(page);
     await expect(signInButton(page)).toBeVisible();
   });
 
@@ -149,7 +154,7 @@ test.describe('signing in with GitLab', () => {
     await anInstance(page);
     await page.goto(servedPage());
     await signInButton(page).click();
-    await expect(signedIn(page)).toBeVisible();
+    await expect(viewerMenu(page)).toBeVisible();
 
     const next = await context.newPage();
     await anInstance(next);
@@ -201,7 +206,7 @@ test.describe('signing in with GitLab', () => {
     await anInstance(page);
     await page.goto(servedPage());
     await signInButton(page).click();
-    await expect(signedIn(page)).toBeVisible();
+    await expect(viewerMenu(page)).toBeVisible();
 
     const kept = await page.evaluate(() => ({
       local: JSON.stringify(Object.entries(localStorage)),
@@ -232,10 +237,10 @@ test.describe('signing in with GitLab', () => {
 
     await page.goto(servedPage());
     await signInButton(page).click();
-    await expect(signedIn(page)).toBeVisible();
+    await expect(viewerMenu(page)).toBeVisible();
     expect(sentTo(instance, REVOKE)).toHaveLength(0);
 
-    await signOutButton(page).click();
+    await signOutOfReport(page);
     await expect(signInButton(page)).toBeVisible();
 
     await expect.poll(() => sentTo(instance, REVOKE).length).toBe(1);
@@ -247,7 +252,7 @@ test.describe('signing in with GitLab', () => {
     await anInstance(page, { lifetime: 1 });
     await page.goto(servedPage());
     await signInButton(page).click();
-    await expect(signedIn(page)).toBeVisible();
+    await expect(viewerMenu(page)).toBeVisible();
 
     await expect(signInButton(page)).toBeVisible({ timeout: 10_000 });
   });

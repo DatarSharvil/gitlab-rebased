@@ -1,5 +1,6 @@
 ---
 import { readPublishedData } from '~/cli/published_data';
+import NavbarUserProfile from '../components/NavbarUserProfile.astro';
 import { theRun } from '../components/theRun';
 import StoryView from '../index/StoryView.astro';
 import Layout from '../layouts/Layout.astro';
@@ -16,5 +17,7 @@ const { year, instanceUrl, lastUpdated, previewImage } = theRun;
   privateWork={published.run_capabilities.privateWork}
   previewImage={previewImage}
 >
-  <StoryView report={published} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="" />
+  <StoryView report={published} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="">
+    <NavbarUserProfile slot="viewer" userInfo={published.user_info} />
+  </StoryView>
 </Layout>

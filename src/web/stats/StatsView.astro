@@ -33,8 +33,9 @@ const issueEpicStats = issueEpicStatSources(report);
 ---
 
 <div id="container" class="min-h-screen">
-  <NavBar currentPage="stats" base={base} year={year} userInfo={userInfo}>
+  <NavBar currentPage="stats" base={base} year={year}>
     <slot name="controls" slot="controls" />
+    <slot name="viewer" slot="viewer" />
   </NavBar>
 
   <main class="pt-24 pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto">

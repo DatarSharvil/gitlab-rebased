@@ -152,6 +152,33 @@ test.describe('every published page', () => {
     });
   }
 
+  test('names the subject it published behind the navbar avatar, having no reader to name there', async ({ page }) => {
+    await page.goto('/stats.html', { waitUntil: 'load' });
+
+    const subject = /@(\S+)$/.exec(await page.title())?.[1];
+
+    expect(subject, 'the page title names no subject').toBeTruthy();
+    await page.locator('#user-menu-button').click();
+
+    await expect(page.locator('#user-dropdown')).toContainText(`@${subject}`);
+    await expect(page.getByRole('link', { name: 'View GitLab Profile' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Sign in with GitLab' })).toBeHidden();
+  });
+
+  test('carries a soundtrack the page reaches from wherever the fork published it', async ({ page }) => {
+    await page.goto('/stats.html', { waitUntil: 'load' });
+
+    const tracks = await page
+      .locator('#soundtrack audio')
+      .evaluateAll((elements) => elements.map((element) => (element as HTMLAudioElement).src));
+
+    expect(tracks.length, 'the page carries no soundtrack at all').toBeGreaterThan(0);
+    for (const track of tracks) {
+      expect((await page.request.get(track)).status(), track).toBe(200);
+    }
+  });
+
   test('leaves the story by the navbar, the prompt it opens on still up', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'load' });
 

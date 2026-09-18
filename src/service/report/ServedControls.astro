@@ -1,6 +1,4 @@
 ---
-import type { Application } from '../authorising/authorisation';
-import SignIn from './SignIn.vue';
 import YearsHeld from './YearsHeld.astro';
 
 interface Props {
@@ -11,18 +9,12 @@ interface Props {
   years: string[];
   /** Which page of it a reader is on, which another year of it has too. */
   page: string;
-  /** The application the deployment registered, where it registered one. */
-  application?: Application;
 }
 
-const { subject, year, years, page, application } = Astro.props;
+const { subject, year, years, page } = Astro.props;
 ---
 
-{
-  /* What a served page has and a fork's has not: more than one year of one person, and a reader who
-is somebody other than them. Both go in the navbar, which is where a reader looks for either. */
-}
+{/* What a served page has and a fork's has not: more than one year of one person. */}
 <div class="flex items-center gap-2">
   <YearsHeld subject={subject} year={year} years={years} page={page} />
-  {application && <SignIn client:only="vue" application={application} />}
 </div>
