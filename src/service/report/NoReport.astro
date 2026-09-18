@@ -5,13 +5,20 @@
 // story's `w-full` resolved against a grid container to the widest box a browser will lay out.
 import '~/web/styles/theme.css';
 import ThemeClass from '~/web/components/ThemeClass.astro';
+import YearsHeld from './YearsHeld.astro';
 
 interface Props {
   subject: string;
-  year: string;
+  /** The year asked for, absent where the address carried none or carried something that is not one. */
+  year?: string;
+  /** The years this service does hold a report of them, which is what makes the miss an answer. */
+  years: string[];
 }
 
-const { subject, year } = Astro.props;
+const { subject, year, years } = Astro.props;
+
+/** Said twice on the page, and nowhere is it "GitLab Rebased  for @somebody". */
+const named = year === undefined ? 'GitLab Rebased' : `GitLab Rebased ${year}`;
 ---
 
 <!doctype html>
@@ -21,13 +28,23 @@ const { subject, year } = Astro.props;
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <meta name="robots" content="noindex" />
-    <title>No GitLab Rebased {year} for @{subject}</title>
+    <title>No {named} for @{subject}</title>
     <ThemeClass />
   </head>
   <body class="grid min-h-screen place-items-center bg-neutral-100 p-6 text-center dark:bg-neutral-925">
     <main class="text-neutral-900 dark:text-neutral-50">
       <h1 class="text-2xl font-semibold">Nothing here yet</h1>
-      <p class="mt-2">There is no GitLab Rebased {year} for <strong>@{subject}</strong>.</p>
+      <p class="mt-2">There is no {named} for <strong>@{subject}</strong>.</p>
+      {
+        years.length > 0 && (
+          <>
+            <p class="mt-6 text-sm text-neutral-500 dark:text-neutral-400">Read one of these instead:</p>
+            <div class="mt-2 flex justify-center">
+              <YearsHeld subject={subject} year={year} years={years} />
+            </div>
+          </>
+        )
+      }
     </main>
   </body>
 </html>

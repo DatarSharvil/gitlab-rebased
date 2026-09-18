@@ -39,6 +39,9 @@ const MATCHES_THE_SUBJECT = /\btheirOwnPage\s*\(/;
 /** What a response says a cache may not ignore. Told nothing, one hands a subject's own year on. */
 const SAYS_WHAT_IT_VARIES_BY = /\bheaders\s*\.\s*set\s*\(\s*['"]vary['"]/i;
 
+/** What a response says a cache may keep of it, which for a subject's own reading is none of it. */
+const SAYS_WHAT_A_CACHE_MAY_KEEP = /\bheaders\s*\.\s*set\s*\(\s*['"]cache-control['"]/i;
+
 /** The subject named on the preview card is the report's or the run's, and only one of them travels. */
 const THE_RUNS_SUBJECT = /PUBLIC_GITLAB_USERNAME/;
 
@@ -128,6 +131,15 @@ describe('a report the service serves', () => {
     expect(silent.map(({ name }) => name)).toEqual([]);
   });
 
+  // A finished year is a licence to keep the page forever, and the same route answers with a
+  // subject's own reading of it. Silent, the two are one default: whatever the cache in front of
+  // the service does with an answer it was told nothing about.
+  it('is served by a route that says what a cache may keep of it', () => {
+    const silent = routes().filter(({ source }) => SERVES_A_REPORT.test(source) && !SAYS_WHAT_A_CACHE_MAY_KEEP.test(source)); // prettier-ignore
+
+    expect(silent.map(({ name }) => name)).toEqual([]);
+  });
+
   // A second opener is a second answer to which reports there are, and to whose they are.
   it('is found in one store, which is the one module here that opens a database', () => {
     const openers = sourcesOf('compiled').filter(({ source }) => OPENS_A_DATABASE.test(source));
@@ -211,6 +223,8 @@ describe('a report the service serves', () => {
     ['not the module that answers it', MATCHES_THE_SUBJECT, 'export const theirOwnPage = (', false],
     ['what a response varies by', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('vary', 'cookie');", true],
     ['not another header set', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('cache-control', 'private');", false], // prettier-ignore
+    ['what a cache may keep', SAYS_WHAT_A_CACHE_MAY_KEEP, "headers.set('cache-control', cachingFor(served));", true],
+    ['not what it varies by', SAYS_WHAT_A_CACHE_MAY_KEEP, "Astro.response.headers.set('vary', 'cookie');", false],
     ['a database opened', OPENS_A_DATABASE, "import { DatabaseSync } from 'node:sqlite';", true],
     ['the runs read out of a store', READS_A_RUN, 'const [latest] = store.runs();', true],
     ['not the store answering with them', READS_A_RUN, 'runs: () => runs.all().map(runIn),', false],

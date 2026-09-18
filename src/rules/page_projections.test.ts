@@ -53,7 +53,7 @@ describe('the pages', () => {
   // every one of those six renders in its navbar.
   it('are the nine this rule read', () => {
     expect(pages().map(({ name }) => name)).toEqual([
-      'src/service/pages/[subject]/[year]/index.astro',
+      'src/service/pages/[subject]/[...year].astro',
       'src/web/components/NavbarUserProfile.astro',
       'src/web/layouts/Layout.astro',
       ...['code', 'impact', 'index', 'overview', 'social', 'stats'].map((page) => `src/web/pages/${page}.astro`),

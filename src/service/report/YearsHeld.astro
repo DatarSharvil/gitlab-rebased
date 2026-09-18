@@ -1,0 +1,40 @@
+---
+interface Props {
+  /** Whose years these are, spelled as the address they are links to spells it. */
+  subject: string;
+  /** The year being read now, absent where the address asked for one there is no report of. */
+  year?: string;
+  /** Which years this service holds a report of them, newest first. */
+  years: string[];
+}
+
+const { subject, year, years } = Astro.props;
+
+// Rendered where there is somewhere else to go, so one year is no control and a year with no
+// report is still offered the ones that have one.
+const elsewhere = years.some((held) => held !== year);
+---
+
+{
+  elsewhere && (
+    <nav
+      aria-label="Years with a report"
+      class="flex items-center gap-1 rounded-full bg-white/80 p-1 shadow-sm backdrop-blur dark:bg-neutral-900/80"
+    >
+      {years.map((held) => (
+        <a
+          href={`/${encodeURIComponent(subject)}/${held}`}
+          aria-current={held === year ? 'page' : undefined}
+          class:list={[
+            'rounded-full px-3 py-1 text-sm font-semibold transition-colors',
+            held === year
+              ? 'bg-gitlab-orange text-white'
+              : 'text-neutral-700 hover:bg-neutral-200 dark:text-neutral-200 dark:hover:bg-neutral-800',
+          ]}
+        >
+          {held}
+        </a>
+      ))}
+    </nav>
+  )
+}

@@ -1,10 +1,8 @@
 import { z } from 'zod';
+import { isYear } from './years';
 
 /** Where a report arrives, named once so a sender and the route cannot disagree about it. */
 export const PUBLISH_PATH = '/publish';
-
-/** No published file carries the year, and every island filters its records by the one it is handed. */
-const A_YEAR = /^\d{4}$/;
 
 /**
  * What a sender puts on the wire: the report, and the two things no file in it says. The report is
@@ -15,7 +13,7 @@ export const sentReportSchema = z
   .object({
     /** The instance the run read. An account number is that instance's own numbering of one. */
     instanceUrl: z.string().min(1),
-    year: z.string().regex(A_YEAR),
+    year: z.string().refine(isYear),
     report: z.unknown(),
   })
   .strict();

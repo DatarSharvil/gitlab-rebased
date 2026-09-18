@@ -267,7 +267,8 @@ year. It is not a path for somebody waiting, throttles being per user and per ad
 precompute is #193.
 
 **Service** — the routes under `src/service/`, built by `astro.config.service.ts` and
-rendered per request: `/<subject>/<year>`; `/`, where somebody who knows no username arrives and
+rendered per request: `/<subject>/<year>`, and `/<subject>`, which sends a reader on to the newest
+year held of them rather than being a second address for it; `/`, where somebody who knows no username arrives and
 signing in is decided; `/authorised`, the one address an instance sends a browser back to, which
 carries a code rather than a subject; `/reports/<subject>`, which answers with the years that
 subject has a report here and nothing else; `/gather`, which answers nothing at all while it runs —
@@ -276,11 +277,22 @@ report arrives at whatever produced it. A route comes by a report through
 `reportFor` in `src/service/serving/reports.ts`, which finds it in the store, puts it through the
 gate every page's data goes through, and narrows it unless the viewer is its subject — so a route
 never holds what it must not publish. Both halves of the address pick the report rather than confirm the only one
-there is: a year no report here is of finds none, because every island filters its
+there is: a year no report here is of finds none, and the year the page is then of is the
+row's rather than the path's, because every island filters its
 records by the year it is handed and a report served under another would render a page
-that is complete, well-formed and empty. The fork path is untouched by all of it:
+that is complete, well-formed and empty. Which years a subject has is the answer a miss carries and
+the control a reader moves between years with, both being what an address anyone can ask for
+already says. The fork path is untouched by all of it:
 `astro.config.ts` prerenders its six routes and names no adapter, nothing the fork
 compiles reaches `src/service/`, and `src/rules/fork_build.test.ts` holds the two apart.
+
+**Caching licence** — how long an answer may be kept, decided beside which projection of the report
+it is, in `src/service/report/caching.ts`: a finished year cannot change, so the page of it need
+never be built again. Kept by a shared cache and revalidated by the reader, because the licence has
+to stay revocable — #202 means some stored finished-year reports are wrong, and a year in a reader's
+own cache is a wrong page nobody can purge. The year still being gathered is kept briefly, a miss no
+longer than that — an address a report has not been published to is one that will start answering —
+and a subject's own reading not at all.
 
 ## Two consequences people get wrong
 

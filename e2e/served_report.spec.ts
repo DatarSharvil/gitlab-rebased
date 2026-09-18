@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { readPublishedData } from '~/cli/published_data';
 import { openStore, type ReportAddress } from '~/service/serving/store';
 import { privateRecordsIn, serialisedProps } from './page_source';
+import { aSeededReport, storedAs } from './stored_reports';
 
 /** The subject of the report last loaded, which is the one the assertions below are written about. */
 const subject = async (): Promise<string> => (await readPublishedData()).user_info.username;
@@ -34,6 +35,22 @@ const year = (): string => {
 
 /** The one report the service can answer for, addressed the way a shared link addresses it. */
 const servedPage = async (): Promise<string> => `/${await subject()}/${year()}`;
+
+/**
+ * A subject two finished years of whose report the store holds. Written straight into it because no
+ * seeded report has a second year, and of years no other spec gathers: one arriving while these run
+ * would move which of them is the newest under the assertions below.
+ */
+const SOMEBODY_WITH_TWO_YEARS = {
+  account: 8_100_003,
+  username: 'rebased-two-years',
+  /** Newest first, which is the order the store answers in and the order a reader is offered. */
+  years: [String(new Date().getFullYear() - 1), String(new Date().getFullYear() - 2)],
+};
+
+test.beforeAll(() => {
+  storedAs(aSeededReport(), SOMEBODY_WITH_TWO_YEARS);
+});
 
 const meta = (source: string, attribute: string, name: string): string | undefined =>
   new RegExp(`<meta ${attribute}="${name}" content="([^"]*)"`).exec(source)?.[1];
@@ -162,6 +179,70 @@ test.describe('a report served at a URL', () => {
   // filters its records by the year it was handed. A 404 is what tells that from a quiet year.
   test('answers for no other year, an empty page being indistinguishable from a quiet one', async ({ request }) => {
     expect((await request.get(`/${await subject()}/2019`)).status()).toBe(404);
+  });
+
+  // A link is shared without the year as readily as with it, and the person is the half of the
+  // address a reader knows. Sent on rather than answered, so one page keeps one address.
+  test('sends an address carrying only a person to the newest year it holds of them', async ({ request }) => {
+    const { username, years } = SOMEBODY_WITH_TWO_YEARS;
+    const response = await request.get(`/${username}`, { maxRedirects: 0 });
+
+    expect(response.status()).toBe(302);
+    expect(response.headers().location).toBe(`/${username}/${years[0]}`);
+  });
+
+  // Nobody knows which years a service holds of somebody before it says so, and the year is the
+  // half of the address a shared link can be missing.
+  test('offers every year it holds of a subject, from the year one of them is being read', async ({ request }) => {
+    const { username, years } = SOMEBODY_WITH_TWO_YEARS;
+    const [newest, older] = years;
+    const source = await (await request.get(`/${username}/${older}`)).text();
+
+    // In the first response rather than after hydration: these are links, and a reader who cannot
+    // run the islands can still move between years.
+    for (const held of years) {
+      expect(source, `a link to ${held}`).toContain(`href="/${username}/${held}"`);
+    }
+    expect(source).toContain(`<title>GitLab Rebased ${older} - @${username}`);
+    expect(await (await request.get(`/${username}/${newest}`)).text()).toContain(
+      `<title>GitLab Rebased ${newest} - @${username}`,
+    );
+  });
+
+  // A year with no report is still a page about somebody, and the years they do have are what
+  // makes the miss an answer rather than a dead end.
+  test('offers those years at an address no report of theirs is at', async ({ request }) => {
+    const { username, years } = SOMEBODY_WITH_TWO_YEARS;
+    const response = await request.get(`/${username}/2019`);
+    const source = await response.text();
+
+    expect(response.status()).toBe(404);
+    for (const held of years) {
+      expect(source, `a link to ${held}`).toContain(`href="/${username}/${held}"`);
+    }
+  });
+
+  // A rest parameter collects whatever follows the name, and the page names the year it is about.
+  for (const asked of ['last', '25', '2024/and-more']) {
+    test(`answers for "${asked}", which is no year, naming none`, async ({ request }) => {
+      const { username } = SOMEBODY_WITH_TWO_YEARS;
+      const response = await request.get(`/${username}/${asked}`);
+
+      expect(response.status()).toBe(404);
+      expect(await response.text()).toContain(`<title>No GitLab Rebased for @${username}`);
+    });
+  }
+
+  test('is served as a finished year a shared cache may keep and a reader revalidates', async ({ request }) => {
+    const { username, years } = SOMEBODY_WITH_TWO_YEARS;
+    const finished = await request.get(`/${username}/${years[0]}`);
+    const going = await request.get(await servedPage());
+
+    expect(finished.headers()['cache-control']).toContain('s-maxage=31536000');
+    expect(finished.headers()['cache-control']).toContain('max-age=0');
+    // The year still being gathered is the one the next run changes under the address.
+    expect(year()).toBe(String(new Date().getFullYear()));
+    expect(going.headers()['cache-control']).toContain('s-maxage=3600');
   });
 
   test('renders the page it published, without a browser error', async ({ page }) => {
