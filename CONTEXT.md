@@ -165,9 +165,12 @@ its narrowing are two projections of one thing, and which of them a route holds 
 decided before it holds either: see **Their own page**.
 
 **Store** — where the reports are: one SQLite file, one row each, in
-`src/service/serving/store.ts`. A report is a blob and gains nothing from being relational; what
-a database is for is the counters that come later, which a file appended to from
-concurrent requests cannot carry. A row is keyed on `user_info.id` and the year, and
+`src/service/serving/store.ts`, and beside them the **server runs** that wrote some of
+them. A report is a blob and gains nothing from being relational; what
+a database is for is the rest — the runs, and the counters that come later, which a file
+appended to from concurrent requests cannot carry. `ReportStore` is the half a route
+reads, and `Store` is that file: a route takes the narrower of the two.
+A row is keyed on `user_info.id` and the year, and
 found by the username, because that is what a URL carries — and a name two people have
 held resolves to whichever of them was gathered under it most recently. It runs in WAL,
 so a load and a request do not exclude each other; an open store is that file and a
@@ -177,11 +180,13 @@ so a load and a request do not exclude each other; an open store is that file an
 read, when it read it, and whether the token was the subject's own. No published file
 carries any of it, so a store holding reports from more than one instance, or gathered
 by a foreign token, cannot render them correctly unless the row does. It reaches the row
-two ways. `src/service/load.ts` takes all three off the `.env` a run wrote beside its
+three ways. `src/service/running/load.ts` takes all three off the `.env` a run wrote beside its
 output. A **sent report** states the instance alone: the hour is when it arrived, because
 the store orders rows by that to resolve a username two people have held and a sender
 stating it would be a sender deciding which of them a name is, and whose token it was is
-read off the report's own `privateWork` capability, which is the same flag.
+read off the report's own `privateWork` capability, which is the same flag. A **server run**
+states the instance it was told to read and takes the hour and the token's owner the same
+way a sent report does, for the same two reasons.
 
 **Sent report** — a report that arrived over the wire rather than being loaded beside the
 service: `POST /publish`, answered by `accepted` in `src/service/publish/accepting.ts`, in
@@ -248,6 +253,19 @@ for, and a page with nobody signed in has nothing to look one up by. It keeps th
 collected and never what it read them with: the credential lives in the **jar**, which the browser
 drops when the instance stops answering for it.
 
+**Server run** — a gather the service itself ran, in `gatherOnServer` in
+`src/service/running/gathering.ts`, started by `pnpm store:gather` and stored where the routes answer
+out of. The same core the command line and the browser run, so the report is the same report;
+what differs is the runtime's own. The run is kept in the store as it goes, because a run is minutes:
+a row written only at the end would leave nothing to read while one was going, and a run that stopped
+would be a gap rather than a record of one that failed. Why it stopped is kept with it and served on
+no route — what a run was reading is the subject's work, and #187 is what groups that into something a
+route may answer with. The run itself narrates nothing: `logger.safe` and `loggableRef` withhold
+where `CI` is set, a fork's job log being published, and say it where it is not — which is a person's
+own terminal, and is also a server, whose log is the operator's while the run is of somebody else's
+year. It is not a path for somebody waiting, throttles being per user and per address; batch
+precompute is #193.
+
 **Service** — the routes under `src/service/`, built by `astro.config.service.ts` and
 rendered per request: `/<subject>/<year>`; `/`, where somebody who knows no username arrives and
 signing in is decided; `/authorised`, the one address an instance sends a browser back to, which
@@ -298,8 +316,9 @@ so this is counted rather than remembered.
 
 The service's shared directories are `authorising/` and `serving/`, which is the
 line the two rules beside that one already draw: what may hold a credential, and
-what may read or narrow a report. `testing/` and `pages/` are decided by something
-else, and `load.ts` by nothing — it is run rather than read, so no count places it.
+what may read or narrow a report. `testing/`, `pages/` and `running/` are decided
+by something else — what the service runs rather than serves, the loader and the
+gather, is reached by no route, so no count places either.
 
 The CLI is not held to a count. Its directories are the record kinds a run
 gathers, and what every processor reaches sits above them.

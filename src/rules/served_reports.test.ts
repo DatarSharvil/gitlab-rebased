@@ -30,6 +30,9 @@ const TAKES_THE_READER = /\bimport\s*\{[^}]*\breadPublishedData\b[^}]*\}\s*from/
 const NARROWS = /\bnarrowed\s*\(/;
 const OPENS_A_DATABASE = /\bfrom\s*['"]node:sqlite['"]/;
 
+/** The runs the store holds beside the reports, as anything reading them out of it asks. */
+const READS_A_RUN = /\.\s*runs\s*\(\s*\)/;
+
 /** Whether the person looking is the person the page is about, which is what picks the projection. */
 const MATCHES_THE_SUBJECT = /\btheirOwnPage\s*\(/;
 
@@ -132,6 +135,15 @@ describe('a report the service serves', () => {
     expect(openers.map(({ name }) => name)).toEqual([STORE]);
   });
 
+  // A server run records why it stopped, and what a gather was reading when it stopped is the
+  // subject's work: the withholding the CLI does keys on a variable that is false in a service. The
+  // row is the operator's, and #187 is what turns it into something a route may answer with.
+  it('is what a route reads out of the store, no route reaching the runs that wrote one', () => {
+    const readers = reachedByRoutes().filter((name) => READS_A_RUN.test(sourceOf(name)));
+
+    expect(readers).toEqual([]);
+  });
+
   // Handed none of the three, the layout reads the report on the service's own disk, names the
   // subject the build was for and prefetches the instance that build was told about — on a page
   // about somebody else, of another year, gathered somewhere else.
@@ -200,6 +212,8 @@ describe('a report the service serves', () => {
     ['what a response varies by', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('vary', 'cookie');", true],
     ['not another header set', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('cache-control', 'private');", false], // prettier-ignore
     ['a database opened', OPENS_A_DATABASE, "import { DatabaseSync } from 'node:sqlite';", true],
+    ['the runs read out of a store', READS_A_RUN, 'const [latest] = store.runs();', true],
+    ['not the store answering with them', READS_A_RUN, 'runs: () => runs.all().map(runIn),', false],
     ['not one named in prose', OPENS_A_DATABASE, '// The store is the one that reaches node:sqlite.', false],
     ['the run’s subject', THE_RUNS_SUBJECT, 'const username = import.meta.env.PUBLIC_GITLAB_USERNAME;', true],
     ['not the report’s', THE_RUNS_SUBJECT, 'const { username } = report.user_info;', false],

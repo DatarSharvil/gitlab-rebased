@@ -1,4 +1,4 @@
-import { openStore, type Provenance, type ReportStore, type StoredReport } from '../serving/store';
+import { openStore, type Provenance, type Store, type StoredReport } from '../serving/store';
 
 /** Neither the instance a fixture names nor an hour any run was at: a row carries what it is given. */
 export const GATHERED: Provenance = {
@@ -8,7 +8,7 @@ export const GATHERED: Provenance = {
 };
 
 /** In memory, because a suite asserting over a file on disk asserts over the last suite that ran. */
-export const storing = (...reports: StoredReport[]): ReportStore => {
+export const storing = (...reports: StoredReport[]): Store => {
   const store = openStore(':memory:');
 
   for (const report of reports) store.save(report);

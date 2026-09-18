@@ -174,7 +174,26 @@ A whole run offers to publish itself, and the card then links to the page it is 
 report is assembled off the shelf rather than out of the page, so a reader who came back after a
 reload can still send it, and a run that stopped short offers nothing — the service takes every
 record set or none. Publishing is the reader's decision rather than the end of the run: the gather
-is theirs until they say otherwise. Running the gather on the server is #182.
+is theirs until they say otherwise.
+
+## Gathering on the server
+
+The same core again, started by a command instead of by a tab, with a token the operator has rather
+than one a viewer granted:
+
+```sh
+GITLAB_TOKEN=… pnpm store:gather -u <username> -i https://gitlab.com -y <year>
+```
+
+It writes the report straight into the store the routes answer out of, and the run itself down
+beside it — how far it has got, kept as it goes, and how it ended — so a run is something to read
+while it is going, and one that stopped is a record rather than a gap. `--publicOnly` reads the
+subject's public work alone, with a token that need not be theirs, and the row says which kind it
+held. The command says what the run cost and nothing about what it read: see **Server run** in
+[`CONTEXT.md`](../CONTEXT.md), which has why, and where the reason a run stopped is instead.
+
+Nobody is waiting on one of these. Throttles are per user and per address, so a deployment can have
+few in flight at once; the path this is really for is batch precompute, which is #193.
 
 ## Components
 

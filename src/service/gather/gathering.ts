@@ -131,7 +131,7 @@ const MOST_CAUSES = 10;
  * What a failure started as. The client wraps whatever it gave up on and the processor wraps that,
  * so the message on top names the step that failed rather than the reason it did.
  */
-const whyItStopped = (cause: unknown): string => {
+export const whyItStopped = (cause: unknown): string => {
   let deepest = cause;
 
   for (let depth = 0; depth < MOST_CAUSES && deepest instanceof Error && deepest.cause !== undefined; depth++) {
