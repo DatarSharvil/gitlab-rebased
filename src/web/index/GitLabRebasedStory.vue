@@ -13,6 +13,7 @@ import type { userInfoSchema } from '~/cli/user_info/user_etl';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { audioManager } from '../components/audioManager';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
+import { pageUrl } from '../components/sitePages';
 import UserAvatar from '../components/UserAvatar.vue';
 import { languageName } from '../figures/languages';
 import { codePersonality } from './codePersonality';
@@ -29,6 +30,7 @@ const props = defineProps<{
   userInfo: UserInfo;
   gitlabYear: string;
   capabilities: RunCapabilities;
+  base: string;
 }>();
 
 const swiperRef = ref<SwiperType | null>(null);
@@ -59,6 +61,8 @@ const figures = computed(() =>
 );
 
 const personality = computed(() => codePersonality(figures.value));
+
+const dashboard = computed(() => pageUrl(props.base, 'overview', window.location.href));
 
 const linkedInShareUrl = computed(() => {
   const currentUrl = encodeURIComponent(window.location.href);
@@ -109,10 +113,10 @@ const animateSlide = (index: number) => {
   });
 };
 
-const startExperience = () => {
+const startExperience = async () => {
   showMusicPrompt.value = false;
-  audioManager.start();
-  isPlaying.value = true;
+  await audioManager.start();
+  isPlaying.value = audioManager.isPlaying;
   animateSlide(0);
 };
 
@@ -141,24 +145,21 @@ watch(activeIndex, () => {
   progress.value = 0;
 });
 
-onMounted(() => {
-  const savedPref = audioManager.loadPreference();
-
-  if (savedPref === true) {
-    showMusicPrompt.value = false;
-    if (!audioManager.isPlaying) {
-      audioManager.start();
-    }
-    isPlaying.value = true;
-    animateSlide(0);
-  } else if (savedPref === false) {
-    showMusicPrompt.value = false;
-    animateSlide(0);
-  }
-
+onMounted(async () => {
   syncInterval.value = setInterval(() => {
     isPlaying.value = audioManager.isPlaying;
   }, 500);
+
+  const savedPref = audioManager.loadPreference();
+
+  if (savedPref !== null) {
+    showMusicPrompt.value = false;
+    animateSlide(0);
+  }
+  if (savedPref === true && !audioManager.isPlaying) {
+    await audioManager.start();
+    isPlaying.value = audioManager.isPlaying;
+  }
 });
 
 onUnmounted(() => {
@@ -678,7 +679,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </p>
             <div class="animate-in mt-8 flex flex-col gap-4 items-center justify-center">
               <a
-                href="./overview"
+                :href="dashboard"
                 class="inline-block px-8 py-4 bg-white text-purple-600 rounded-full font-bold text-lg hover:scale-105 transition-transform"
               >
                 Explore Full Dashboard →

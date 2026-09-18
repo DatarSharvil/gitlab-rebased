@@ -14,8 +14,9 @@ const story = storySources(report);
 ---
 
 <div id="container" class="min-h-screen">
-  <NavBar currentPage="" base={base} year={year} userInfo={userInfo}>
+  <NavBar currentPage="" base={base} year={year}>
     <slot name="controls" slot="controls" />
+    <slot name="viewer" slot="viewer" />
   </NavBar>
 
   <main class="pt-20">
@@ -25,6 +26,7 @@ const story = storySources(report);
       capabilities={capabilities}
       userInfo={userInfo}
       gitlabYear={year}
+      base={base}
     />
   </main>
 </div>

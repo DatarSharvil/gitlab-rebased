@@ -1,5 +1,6 @@
 ---
 import CodeView from '~/web/code/CodeView.astro';
+import NavbarUserProfile from '~/web/components/NavbarUserProfile.astro';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import ImpactView from '~/web/impact/ImpactView.astro';
 import StoryView from '~/web/index/StoryView.astro';
@@ -12,6 +13,7 @@ import { askedFor } from '../../report/asked';
 import { cachingFor } from '../../report/caching';
 import NoReport from '../../report/NoReport.astro';
 import ServedControls from '../../report/ServedControls.astro';
+import ViewerMenu from '../../report/ViewerMenu.vue';
 import { reportFor, yearsFor } from '../../serving/reports';
 import { whoIsLooking } from '../../serving/viewing';
 
@@ -89,8 +91,12 @@ if (page === undefined) {
           year={page.year}
           years={held}
           page={asked.page}
-          application={application}
         />
+        {application ? (
+          <ViewerMenu slot="viewer" client:only="vue" application={application} />
+        ) : (
+          <NavbarUserProfile slot="viewer" userInfo={page.report.user_info} />
+        )}
       </View>
     </Layout>
   )

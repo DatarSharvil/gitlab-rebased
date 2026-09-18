@@ -8,12 +8,12 @@ type Props = ReportView;
 const { report, year, base } = Astro.props;
 const networkGraph = report.network_graph;
 const capabilities = report.run_capabilities;
-const userInfo = report.user_info;
 ---
 
 <div id="container" class="min-h-screen">
-  <NavBar currentPage="impact" base={base} year={year} userInfo={userInfo}>
+  <NavBar currentPage="impact" base={base} year={year}>
     <slot name="controls" slot="controls" />
+    <slot name="viewer" slot="viewer" />
   </NavBar>
   <main class="pt-20 pb-8 px-4 sm:px-6 lg:px-8">
     <div class="w-full h-[calc(100vh-8rem)] flex items-center justify-center">

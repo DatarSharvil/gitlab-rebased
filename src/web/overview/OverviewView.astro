@@ -22,7 +22,6 @@ type Props = ReportView;
 
 const { report, year, lastUpdated, base } = Astro.props;
 const capabilities = report.run_capabilities;
-const userInfo = report.user_info;
 const activity = activitySources(report);
 const mergeSpeed = mergeSpeedSources(report);
 const collaboration = collaborationSources(report);
@@ -30,8 +29,9 @@ const languages = languageSources(report);
 ---
 
 <div id="container" class="min-h-screen">
-  <NavBar currentPage="overview" base={base} year={year} userInfo={userInfo}>
+  <NavBar currentPage="overview" base={base} year={year}>
     <slot name="controls" slot="controls" />
+    <slot name="viewer" slot="viewer" />
   </NavBar>
   <header class="pt-24 pb-12 px-4 sm:px-6 lg:px-8">
     <div class="max-w-4xl mx-auto">

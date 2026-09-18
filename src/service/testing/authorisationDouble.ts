@@ -26,6 +26,7 @@ const A_USER = {
   username: 'rebased-reviewer',
   name: 'A Reviewer',
   avatar_url: 'https://gitlab.example.com/uploads/-/system/user/avatar/42/avatar.png',
+  web_url: 'https://gitlab.example.com/rebased-reviewer',
 };
 
 /** What one request reached the instance with, which is the half of the dance a client answers for. */

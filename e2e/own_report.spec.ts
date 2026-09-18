@@ -96,6 +96,7 @@ test.describe('a subject’s own figures', () => {
     await page.goto(`/${THE_SUBJECT.username}/${year}`);
     await expect(page.getByText('does not include private work')).toBeHidden();
 
+    await page.getByRole('button', { name: `Signed in as @${THE_SUBJECT.username}` }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
 
     await expect(page.getByText('does not include private work')).toBeVisible();

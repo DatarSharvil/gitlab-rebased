@@ -3,8 +3,6 @@ import DarkModeToggle from './DarkModeToggle.astro';
 import MusicControl from './MusicControl.vue';
 import NavBarLinks from './NavBarLinks.astro';
 import NavbarTitle from './NavbarTitle.astro';
-import NavbarUserProfile from './NavbarUserProfile.astro';
-import type { Subject } from './reportView';
 
 interface Props {
   /** Which page of the site this is, as `SITE_PAGES` spells its path. */
@@ -12,10 +10,9 @@ interface Props {
   /** The site it is a page of, which every link in here is under. */
   base: string;
   year: string;
-  userInfo: Subject;
 }
 
-const { currentPage, base, year, userInfo } = Astro.props;
+const { currentPage, base, year } = Astro.props;
 ---
 
 {
@@ -46,7 +43,7 @@ the story's, and a reader who has not answered the story yet can still leave it.
           <DarkModeToggle />
         </div>
 
-        <NavbarUserProfile userInfo={userInfo} />
+        <slot name="viewer" />
 
         <button
           id="mobile-menu-button"

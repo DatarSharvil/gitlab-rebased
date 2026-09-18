@@ -21,7 +21,7 @@ onMounted(async () => {
   const pref = audioManager.loadPreference();
   if (pref === true && !audioManager.isPlaying) {
     await audioManager.start();
-    isPlaying.value = true;
+    isPlaying.value = audioManager.isPlaying;
   }
 });
 

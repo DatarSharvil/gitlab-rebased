@@ -169,9 +169,9 @@ test.describe('a report served at a URL', () => {
 
     expect(built).not.toBe(username);
     expect(source).toContain(`<title>GitLab Rebased ${held} - @${username}`);
-    expect(navbar(source)).toContain(`@${username}`);
     expect(navbar(source)).toContain(`GitLab Rebased`);
     expect(navbar(source)).toContain(held);
+    expect(navbar(source)).not.toContain('@');
     expect(source).not.toContain(`@${built}`);
     const keyedOn = serialisedProps(source).flatMap((props) =>
       [...props.matchAll(/"currentUser":\[0,"([^"]*)"/g)].map(([, named]) => named),
@@ -327,6 +327,30 @@ test.describe('a report served at a URL', () => {
     await expect(page).toHaveURL(`${await servedPage()}/stats`);
     await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
     expect(problems, 'browser errors moving between served pages').toEqual([]);
+  });
+
+  test('leaves the story for the dashboard under the subject, not for a page beside them', async ({ page }) => {
+    const at = await servedPage();
+
+    await page.goto(at, { waitUntil: 'load' });
+
+    const onward = page.locator('main a', { hasText: 'Explore Full Dashboard' });
+
+    await expect(onward).toHaveAttribute('href', pageHref(at, 'overview'));
+    expect((await page.request.get(pageHref(at, 'overview'))).status()).toBe(200);
+  });
+
+  test('carries a soundtrack the page reaches from the address it is served at', async ({ page }) => {
+    await page.goto(`${await servedPage()}/stats`, { waitUntil: 'load' });
+
+    const tracks = await page
+      .locator('#soundtrack audio')
+      .evaluateAll((elements) => elements.map((element) => (element as HTMLAudioElement).src));
+
+    expect(tracks.length, 'the page carries no soundtrack at all').toBeGreaterThan(0);
+    for (const track of tracks) {
+      expect((await page.request.get(track)).status(), track).toBe(200);
+    }
   });
 
   test('shows its subject the story, on the screen rather than merely in the document', async ({ page }) => {

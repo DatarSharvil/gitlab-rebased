@@ -2,29 +2,33 @@ const MUSIC_PREF_KEY = 'gitlab-rebased-music-enabled';
 const MUSIC_TRACK_KEY = 'gitlab-rebased-current-track';
 const MUSIC_TIME_KEY = 'gitlab-rebased-track-time';
 
-let musicTracks: string[] | null = null;
+const VOLUME = 0.3;
 
-async function loadMusicTracks(): Promise<string[]> {
-  if (musicTracks) return musicTracks;
-
-  const [arcadeBeat, loveMyConsole, soHappy, returnOf8bit] = await Promise.all([
-    import('../assets/8bit/arcade-beat-323176.mp3').then((m) => m.default),
-    import('../assets/8bit/i-love-my-8-bit-game-console-301272.mp3').then((m) => m.default),
-    import('../assets/8bit/so-happy-with-my-8-bit-game-301275.mp3').then((m) => m.default),
-    import('../assets/8bit/the-return-of-the-8-bit-era-301292.mp3').then((m) => m.default),
-  ]);
-
-  musicTracks = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit].map((url) => {
-    const filename = url.split('/').pop();
-    return `./_astro/${filename}`;
-  });
-
-  return musicTracks;
+export interface HeldPlayback {
+  readonly trackIndex: number;
+  readonly time: number;
 }
+
+/** The spellings `saveState` writes, which is the whole of what a held position may be. */
+const AN_INDEX = /^\d+$/;
+const A_SECOND = /^\d+(?:\.\d+)?$/;
+
+// `localStorage` is the reader's own, so it answers with whatever anything on the origin put there.
+export const heldPlayback = (trackIndex: string | null, time: string | null, tracks: number): HeldPlayback | null => {
+  if (trackIndex === null || !AN_INDEX.test(trackIndex)) return null;
+
+  const held = Number(trackIndex);
+  const at = time !== null && A_SECOND.test(time) ? Number(time) : 0;
+
+  if (held >= tracks) return null;
+  return { trackIndex: held, time: at };
+};
+
+const soundtrack = (): HTMLAudioElement[] => [...document.querySelectorAll<HTMLAudioElement>('#soundtrack audio')];
 
 class AudioManager {
   private static instance: AudioManager;
-  private audioElement: HTMLAudioElement | null = null;
+  private playing: HTMLAudioElement | null = null;
   private currentTrackIndex = 0;
   private _isPlaying = false;
   private saveInterval: ReturnType<typeof setInterval> | null = null;
@@ -60,64 +64,63 @@ class AudioManager {
   private saveState(): void {
     try {
       localStorage.setItem(MUSIC_TRACK_KEY, String(this.currentTrackIndex));
-      if (this.audioElement) {
-        localStorage.setItem(MUSIC_TIME_KEY, String(this.audioElement.currentTime));
+      if (this.playing) {
+        localStorage.setItem(MUSIC_TIME_KEY, String(this.playing.currentTime));
       }
     } catch {}
   }
 
-  private loadState(): { trackIndex: number; time: number } | null {
+  private loadState(tracks: number): HeldPlayback | null {
     try {
-      const trackIndex = localStorage.getItem(MUSIC_TRACK_KEY);
-      const time = localStorage.getItem(MUSIC_TIME_KEY);
-      if (trackIndex !== null) {
-        return {
-          trackIndex: parseInt(trackIndex, 10),
-          time: time ? parseFloat(time) : 0,
-        };
-      }
-    } catch {}
-    return null;
+      return heldPlayback(localStorage.getItem(MUSIC_TRACK_KEY), localStorage.getItem(MUSIC_TIME_KEY), tracks);
+    } catch {
+      return null;
+    }
   }
 
   async start(resume = true): Promise<void> {
-    if (this.audioElement && this._isPlaying) return;
+    if (this._isPlaying) return;
 
-    if (this.audioElement && !this._isPlaying) {
-      this.audioElement.play();
-      this._isPlaying = true;
-      this.savePreference(true);
-      this.startSaveInterval();
+    const tracks = soundtrack();
+
+    if (tracks.length === 0) return;
+
+    if (this.playing === null) {
+      const held = resume ? this.loadState(tracks.length) : null;
+
+      for (const track of tracks) {
+        track.volume = VOLUME;
+        track.loop = false;
+        track.addEventListener('ended', () => void this.playNext(tracks));
+      }
+
+      this.currentTrackIndex = held?.trackIndex ?? Math.floor(Math.random() * tracks.length);
+      this.playing = tracks[this.currentTrackIndex];
+      if (held !== null && held.time > 0) this.playing.currentTime = held.time;
+    }
+
+    await this.playCurrent();
+  }
+
+  private async playNext(tracks: HTMLAudioElement[]): Promise<void> {
+    this.currentTrackIndex = (this.currentTrackIndex + 1) % tracks.length;
+    this.playing = tracks[this.currentTrackIndex];
+    this.saveState();
+    await this.playCurrent();
+  }
+
+  /** Playing is a request a browser can refuse, over an autoplay policy or a track it cannot decode. */
+  private async playCurrent(): Promise<void> {
+    if (this.playing === null) return;
+
+    try {
+      await this.playing.play();
+    } catch {
+      this._isPlaying = false;
+      this.stopSaveInterval();
       return;
     }
 
-    const tracks = await loadMusicTracks();
-
-    const savedState = resume ? this.loadState() : null;
-    if (savedState) {
-      this.currentTrackIndex = savedState.trackIndex;
-    } else {
-      this.currentTrackIndex = Math.floor(Math.random() * tracks.length);
-    }
-
-    this.audioElement = new Audio(tracks[this.currentTrackIndex]);
-    this.audioElement.volume = 0.3;
-    this.audioElement.loop = false;
-
-    if (savedState && savedState.time > 0) {
-      this.audioElement.currentTime = savedState.time;
-    }
-
-    this.audioElement.addEventListener('ended', () => {
-      this.currentTrackIndex = (this.currentTrackIndex + 1) % tracks.length;
-      if (this.audioElement) {
-        this.audioElement.src = tracks[this.currentTrackIndex];
-        this.audioElement.play();
-      }
-      this.saveState();
-    });
-
-    this.audioElement.play();
     this._isPlaying = true;
     this.savePreference(true);
     this.startSaveInterval();
@@ -141,9 +144,9 @@ class AudioManager {
 
   stop(): void {
     this.saveState();
-    if (this.audioElement) {
-      this.audioElement.pause();
-      this.audioElement.currentTime = 0;
+    if (this.playing) {
+      this.playing.pause();
+      this.playing.currentTime = 0;
     }
     this._isPlaying = false;
     this.savePreference(false);
@@ -152,8 +155,8 @@ class AudioManager {
 
   pause(): void {
     this.saveState();
-    if (this.audioElement) {
-      this.audioElement.pause();
+    if (this.playing) {
+      this.playing.pause();
     }
     this._isPlaying = false;
     this.stopSaveInterval();
@@ -163,10 +166,9 @@ class AudioManager {
     if (this._isPlaying) {
       this.stop();
       return false;
-    } else {
-      await this.start();
-      return true;
     }
+    await this.start();
+    return this._isPlaying;
   }
 }
 

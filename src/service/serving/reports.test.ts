@@ -28,7 +28,7 @@ const anotherCorpus: PublishedData = {
 
 const readingIt = (account: number): Viewing => ({
   instanceUrl: GATHERED.instanceUrl,
-  viewer: { id: account, username: 'whoever-the-cookie-cannot-say', name: 'Whoever', avatarUrl: null },
+  viewer: { id: account, username: 'whoever-the-cookie-cannot-say', name: 'Whoever', avatarUrl: null, webUrl: null },
 });
 
 const held = (over: Partial<StoredReport> = {}): StoredReport => ({

@@ -324,13 +324,16 @@ describe('who an authorisation belongs to', () => {
       username: 'rebased-reviewer',
       name: 'A Reviewer',
       avatarUrl: 'https://gitlab.example.com/uploads/-/system/user/avatar/42/avatar.png',
+      webUrl: 'https://gitlab.example.com/rebased-reviewer',
     });
   });
 
-  it('carries no avatar where the account has none, rather than an empty address', async () => {
+  it('carries no avatar or profile where the account has neither, rather than an empty address', async () => {
     const instance = anInstance({ user: { body: { id: 42, username: 'rebased-reviewer', name: 'A Reviewer' } } });
+    const viewer = await whoHolds(THE_INSTANCE, AUTHORISED, instance.send);
 
-    expect((await whoHolds(THE_INSTANCE, AUTHORISED, instance.send)).avatarUrl).toBeNull();
+    expect(viewer.avatarUrl).toBeNull();
+    expect(viewer.webUrl).toBeNull();
   });
 
   it.each([
