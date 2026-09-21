@@ -14,7 +14,7 @@ import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useDarkMode } from '../components/composables/useDarkMode';
-import { itemised, population } from '../projections/population';
+import { useShowing } from '../components/composables/useShowing';
 import {
   type CycleTimeMergeRequests,
   type CycleTimeUnit,
@@ -45,7 +45,9 @@ use([
 const isDark = useDarkMode();
 
 const itemType = ref<'reviewed' | 'authored' | 'assigned'>('authored');
-const includePrivate = ref(false);
+
+const showing = useShowing();
+const { includePrivate } = showing;
 
 const currentMergeRequests = computed(
   () =>
@@ -56,15 +58,11 @@ const currentMergeRequests = computed(
     })[itemType.value],
 );
 
-const hasPrivateItems = computed(() => currentMergeRequests.value.privateMergeRequests.length > 0);
+const hasPrivateItems = computed(() => showing.offered(currentMergeRequests.value));
 
 const chart = useTemplateRef<PixelReader>('chart');
 
-const collect = (unit: CycleTimeUnit) =>
-  mergeRequestCycleTimePoints(
-    includePrivate.value ? population(currentMergeRequests.value) : itemised(currentMergeRequests.value),
-    unit,
-  );
+const collect = (unit: CycleTimeUnit) => mergeRequestCycleTimePoints(showing.of(currentMergeRequests.value), unit);
 
 const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longestCycleTime, longestCycleTimeItem } =
   useCycleTimeChart({

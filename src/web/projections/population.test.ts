@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import type { epicsSchema } from '~/cli/epics/epics_etl';
 import type { issuesSchema } from '~/cli/issues/issue_etl';
 import type { mergeRequestsSchema } from '~/cli/merge_request/merge_request_etl';
-import { epicFields, issueFields, itemised, mergeRequestFields, population } from './population';
+import { epicFields, issueFields, itemised, mergeRequestFields, population, withheld } from './population';
 
 type MergeRequests = z.infer<typeof mergeRequestsSchema>;
 type PublicMergeRequest = MergeRequests['publicMergeRequests'][number];
@@ -51,6 +51,26 @@ describe('itemised', () => {
 
   it('is empty for a family this run never fetched', () => {
     expect(itemised(undefined)).toEqual([]);
+  });
+});
+
+describe('withheld', () => {
+  it('counts the private bucket alone', () => {
+    expect(withheld(mergeRequests([publicMR('1')], [privateMR('2'), privateMR('3')]))).toBe(2);
+  });
+
+  it('counts the private bucket of every family', () => {
+    expect(withheld(issues([{ n: 1 }], [{ n: 2 }]))).toBe(1);
+    expect(withheld(epics([{ n: 1 }], [{ n: 2 }, { n: 3 }]))).toBe(2);
+  });
+
+  it('counts only what a reading keeps, for a panel that withholds per role', () => {
+    expect(withheld(mergeRequests([publicMR('1')], [privateMR('2'), privateMR('3')]), (mr) => mr.mrId === '3')).toBe(1);
+  });
+
+  it('is nothing for a family withholding nothing, and for one this run never fetched', () => {
+    expect(withheld(mergeRequests([publicMR('1')]))).toBe(0);
+    expect(withheld(undefined)).toBe(0);
   });
 });
 

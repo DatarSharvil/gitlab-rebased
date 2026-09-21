@@ -18,10 +18,12 @@ const PRIVATE_SPREAD = /\.\.\.[^,;)\]]*\.private(MergeRequests|Issues|Epics)\b/g
 
 const NAMES_A_NON_PERSON = /'(gitlab-bot|ghost1|unknown)'|project_\\d\+_bot/g;
 
+const SHOWING = 'src/web/components/composables/useShowing.ts';
+
 const declares = (source: string) => /\bconst includePrivate = ref\(/.test(source);
 const binds = (source: string) => source.includes('v-model="includePrivate"');
-// A call, with or without the type arguments a union of two families has to spell out.
-const merges = (source: string) => /\bpopulation\s*[(<]/.test(source);
+const asks = (source: string) => /\buseShowing\s*\(/.test(source);
+const decides = (source: string) => /\.offered\s*\(|\bwithheld\s*\(/.test(source);
 // The notice `CapabilityNotice` renders for the one capability no probe answers.
 const standsIn = (source: string) => source.includes('capability="privateWork"');
 
@@ -46,12 +48,25 @@ describe('browser-facing source', () => {
     ).toEqual({});
   });
 
-  it('binds every include-private control it declares, so no unreachable branch survives', () => {
-    expect(componentsWhere((source) => declares(source) && !binds(source))).toEqual([]);
+  it("declares the reader's choice once, in the showing that answers it", () => {
+    expect(
+      componentsWhere(declares),
+      'two islands holding the choice are two places the records shown and the control offered can disagree: take both off `useShowing`.',
+    ).toEqual([SHOWING]);
   });
 
-  it('gives every include-private control it binds a population to include them in', () => {
-    expect(componentsWhere((source) => binds(source) && !merges(source))).toEqual([]);
+  it('takes every include-private control it binds to the showing that answers it', () => {
+    expect(
+      componentsWhere((source) => binds(source) && !asks(source)),
+      'a control bound to anything but a showing moves whatever its island remembers to apply it to: call `useShowing` and read the records off it.',
+    ).toEqual([]);
+  });
+
+  it('decides whether to offer every include-private control it binds', () => {
+    expect(
+      componentsWhere((source) => binds(source) && !decides(source)),
+      'a control offered where nothing is withheld moves no figure a reader can see: ask `offered` or count with `withheld` before rendering one.',
+    ).toEqual([]);
   });
 
   it('stands the notice where an include-private control it binds would be, but cannot be', () => {
