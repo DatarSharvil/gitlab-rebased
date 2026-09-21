@@ -22,6 +22,8 @@ const STORE = `${SERVICE}/serving/store.ts`;
 
 const SERVER_GATHER = `${SERVICE}/running/gather.ts`;
 
+const GATE = `${SERVICE}/gating/gate.ts`;
+
 /** What finishes the dance, and so needs to know whose report to send them on to. */
 const CALLBACK = `${SERVICE}/authorised/AuthorisingViewer.vue`;
 
@@ -98,7 +100,7 @@ describe('the authorisation a viewer gives the service', () => {
   it('is kept in one module, so there is one answer to what signed in means', () => {
     expect(serviceSources().length).toBeGreaterThan(10);
     expect(naming(REACHES_A_COOKIE)).toEqual([BROWSER]);
-    expect(naming(READS_A_SENT_COOKIE)).toEqual([VIEWING]);
+    expect(naming(READS_A_SENT_COOKIE)).toEqual([GATE, VIEWING].sort());
     expect(naming(THE_TAB)).toEqual([BROWSER]);
   });
 
@@ -130,7 +132,7 @@ describe('the authorisation a viewer gives the service', () => {
   });
 
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
-    expect(naming(READS_THE_ENVIRONMENT)).toEqual([REGISTRATION, STORE, SERVER_GATHER].sort());
+    expect(naming(READS_THE_ENVIRONMENT)).toEqual([GATE, REGISTRATION, STORE, SERVER_GATHER].sort());
     expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter((name) => !isRoute(name))).toEqual([]);
   });
 

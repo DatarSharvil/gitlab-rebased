@@ -39,13 +39,14 @@ services:
       <<: *connection
       REBASED_INSTANCE_URL: ${REBASED_INSTANCE_URL:-}
       REBASED_OAUTH_CLIENT_ID: ${REBASED_OAUTH_CLIENT_ID:-}
+      REBASED_GATE_PASSWORD: ${REBASED_GATE_PASSWORD:-}
     depends_on:
       postgres:
         condition: service_healthy
       seed:
         condition: service_completed_successfully
     healthcheck:
-      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:4321/reports/nobody']
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:4321/up']
       interval: 3s
       timeout: 3s
       retries: 20
