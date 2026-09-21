@@ -8,6 +8,10 @@ metadata:
   product_category: acquisition
 spec:
   container_port: 4321
+  cloud_providers:
+    gcp:
+      cloudsql_instances:
+        - instance_connection_name: gitlab-runway-production:us-east1:runway-db-rebased
   startup_probe:
     path: /reports/nobody
     failure_threshold: 30

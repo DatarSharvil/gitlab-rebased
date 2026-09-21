@@ -1,0 +1,28 @@
+apiVersion: runway/v1
+kind: RunwayService
+metadata:
+  name: rebased
+  department: mktg-community
+  department_group: mktg-community-shared-infra
+  owner_email_handle: dmeister
+  product_category: acquisition
+spec:
+  container_port: 4321
+  cloud_providers:
+    gcp:
+      cloudsql_instances:
+        - instance_connection_name: gitlab-runway-staging:us-east1:runway-db-rebased
+  startup_probe:
+    path: /reports/nobody
+    failure_threshold: 30
+  liveness_probe:
+    path: /reports/nobody
+    initial_delay_seconds: 30
+  resources:
+    limits:
+      cpu: '1'
+      memory: 1G
+    startup_cpu_boost: true
+  scalability:
+    min_instances: 1
+    max_instances: 1
