@@ -25,7 +25,7 @@ describe('truncationsIn', () => {
   it('counts one entry per record, not one per field', () => {
     expect(
       truncationsIn({
-        users: { nodes: [{ starredProjects: bounded(true) }, { starredProjects: bounded(false) }, { starredProjects: bounded(true) }] }, // prettier-ignore
+        users: { nodes: [{ starredProjects: bounded(true) }, { starredProjects: bounded(false) }, { starredProjects: bounded(true) }] }, // biome-ignore format: the records read a row at a time
       }),
     ).toEqual(['starredProjects', 'starredProjects']);
   });
@@ -33,7 +33,7 @@ describe('truncationsIn', () => {
   // A batch is a connection of connections, and both bounds are the run's to be wrong about.
   it('reaches a connection nested inside another one', () => {
     expect(
-      truncationsIn({ project: { mergeRequests: { pageInfo: { hasNextPage: true }, nodes: [{ labels: bounded(true) }] } } }), // prettier-ignore
+      truncationsIn({ project: { mergeRequests: { pageInfo: { hasNextPage: true }, nodes: [{ labels: bounded(true) }] } } }), // biome-ignore format: one response a line
     ).toEqual(['mergeRequests', 'labels']);
   });
 

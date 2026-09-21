@@ -87,7 +87,9 @@ describe('who is looking at a page', () => {
     const waiting: AbortSignal[] = [];
     const send: typeof fetch = async (_input, init) => {
       waiting.push(init?.signal as AbortSignal);
-      return new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('gone')))); // prettier-ignore
+      return new Promise((_resolve, reject) =>
+        init?.signal?.addEventListener('abort', () => reject(new Error('gone'))),
+      );
     };
 
     vi.useFakeTimers();
@@ -149,7 +151,9 @@ describe('who is sending a report', () => {
     const waiting: AbortSignal[] = [];
     const send: typeof fetch = async (_input, init) => {
       waiting.push(init?.signal as AbortSignal);
-      return new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('gone')))); // prettier-ignore
+      return new Promise((_resolve, reject) =>
+        init?.signal?.addEventListener('abort', () => reject(new Error('gone'))),
+      );
     };
 
     vi.useFakeTimers();

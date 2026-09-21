@@ -73,7 +73,7 @@ describe('the build a fork runs', () => {
 
     expect(
       reaching,
-      'GitLab Pages runs nothing, so one import into src/service/ puts the store and the database behind it in a build that can only be served as files.', // prettier-ignore
+      'GitLab Pages runs nothing, so one import into src/service/ puts the store and the database behind it in a build that can only be served as files.',
     ).toEqual([]);
   });
 
@@ -93,7 +93,7 @@ describe('the build a fork runs', () => {
     ['one prerendered by saying so', ON_DEMAND, 'export const prerender = true;', false],
     ['the service reached on the alias', REACHES_THE_SERVICE, "import { openStore } from '~/service/store';", true],
     ['one reached relatively', REACHES_THE_SERVICE, "import { reportFor } from '../../../service/reports';", true],
-    ['not a service of somebody else’s', REACHES_THE_SERVICE, "import { track } from 'analytics-service/browser';", false], // prettier-ignore
+    ['not a service of somebody else’s', REACHES_THE_SERVICE, "import { track } from 'analytics-service/browser';", false], // biome-ignore format: one case a line
     ['not one named outside an import', REACHES_THE_SERVICE, "const where = '~/service/store';", false],
   ])('finds %s', (_case, pattern, line, expected) => {
     expect(pattern.test(line)).toBe(expected);

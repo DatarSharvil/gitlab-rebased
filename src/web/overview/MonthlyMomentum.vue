@@ -10,9 +10,9 @@ import { foreground, legend, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { type ActivitySources, type MonthlyFigures, monthlyFigures } from '../figures/activity';
 
-use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
-
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
+
+use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();

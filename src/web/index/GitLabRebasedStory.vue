@@ -186,12 +186,14 @@ const formatNumber = (n: number) => n.toLocaleString();
         <p class="text-neutral-400 mb-6">This experience is best with sound. Enable 8-bit music?</p>
         <div class="flex gap-3 justify-center">
           <button
+            type="button"
             class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full font-semibold hover:scale-105 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-neutral-900 transition-all duration-200"
             @click="startExperience"
           >
             🔊 Yes, let's go!
           </button>
           <button
+            type="button"
             class="px-6 py-3 bg-neutral-700 text-white rounded-full font-semibold hover:bg-neutral-600 focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 focus:ring-offset-neutral-900 transition-all duration-200"
             @click="skipMusic"
           >
@@ -204,10 +206,12 @@ const formatNumber = (n: number) => n.toLocaleString();
 
   <div class="rebased-container h-screen w-full overflow-hidden bg-black relative">
     <div class="absolute top-4 left-4 right-4 z-30 flex gap-1">
-      <div
+      <button
         v-for="(slide, index) in storySlides"
         :key="slide.id"
+        type="button"
         class="h-1 flex-1 rounded-full bg-white/30 overflow-hidden cursor-pointer"
+        :aria-label="`Go to slide ${index + 1}`"
         @click="goToSlide(index)"
       >
         <div
@@ -216,10 +220,11 @@ const formatNumber = (n: number) => n.toLocaleString();
             width: index < activeIndex ? '100%' : index === activeIndex ? `${progress}%` : '0%',
           }"
         />
-      </div>
+      </button>
     </div>
 
     <button
+      type="button"
       class="absolute top-12 right-4 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
       @click="toggleMusic"
     >
@@ -229,19 +234,23 @@ const formatNumber = (n: number) => n.toLocaleString();
 
     <button
       v-if="activeIndex > 0"
+      type="button"
       class="absolute left-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
       @click="prevSlide"
     >
       <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <title>Previous slide</title>
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
       </svg>
     </button>
     <button
       v-if="activeIndex < storySlides.length - 1"
+      type="button"
       class="absolute right-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
       @click="nextSlide"
     >
       <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <title>Next slide</title>
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
       </svg>
     </button>
@@ -271,7 +280,12 @@ const formatNumber = (n: number) => n.toLocaleString();
               <div class="flex items-center gap-2 md:gap-4">
                 <span class="text-5xl md:text-7xl font-black tracking-tight text-white"> Rebased </span>
 
-                <svg class="tanuki-icon w-16 h-16 md:w-20 md:h-20" viewBox="95 95 190 180" fill="none">
+                <svg
+                  aria-hidden="true"
+                  class="tanuki-icon w-16 h-16 md:w-20 md:h-20"
+                  viewBox="95 95 190 180"
+                  fill="none"
+                >
                   <path
                     d="M265.26416,174.37243l-.2134-.55822-21.19899-55.30908c-.4236-1.08359-1.18542-1.99642-2.17699-2.62689-.98837-.63373-2.14749-.93253-3.32305-.87014-1.1689.06239-2.29195.48925-3.20809,1.21821-.90957.73554-1.56629,1.73047-1.87493,2.85346l-14.31327,43.80662h-57.90965l-14.31327-43.80662c-.30864-1.12299-.96536-2.11791-1.87493-2.85346-.91614-.72895-2.03911-1.15582-3.20809-1.21821-1.17548-.06239-2.33468.23641-3.32297.87014-.99166.63047-1.75348,1.5433-2.17707,2.62689l-21.19891,55.31237-.21348.55493c-6.28158,16.38521-.92929,34.90803,13.05891,45.48782.02621.01641.04922.03611.07552.05582l.18719.14119,32.29094,24.17392,15.97151,12.09024,9.71951,7.34871c2.34117,1.77316,5.57877,1.77316,7.92002,0l9.71943-7.34871,15.96822-12.09024,32.48142-24.31511c.02958-.02299.05588-.04269.08538-.06568,13.97834-10.57977,19.32735-29.09604,13.04905-45.47796Z"
                     fill="white"
@@ -335,6 +349,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'total-mrs'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -367,6 +382,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'lines-of-code'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -425,6 +441,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'active-days'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -457,6 +474,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'busiest-month'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -482,6 +500,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'collaborators'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -505,6 +524,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'top-project'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -525,6 +545,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'languages'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -556,6 +577,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'code-reviews'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -582,6 +604,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'issues-epics'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -615,6 +638,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'cycle-time'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
               viewBox="0 0 24 24"
               fill="none"
@@ -637,13 +661,13 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'personality'" class="text-center">
             <div class="animate-in flex justify-center gap-4 mb-6">
-              <svg class="w-8 h-8 md:w-10 md:h-10" viewBox="0 0 24 24" fill="white">
+              <svg aria-hidden="true" class="w-8 h-8 md:w-10 md:h-10" viewBox="0 0 24 24" fill="white">
                 <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z" />
               </svg>
-              <svg class="w-12 h-12 md:w-16 md:h-16" viewBox="0 0 24 24" fill="white">
+              <svg aria-hidden="true" class="w-12 h-12 md:w-16 md:h-16" viewBox="0 0 24 24" fill="white">
                 <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z" />
               </svg>
-              <svg class="w-8 h-8 md:w-10 md:h-10" viewBox="0 0 24 24" fill="white">
+              <svg aria-hidden="true" class="w-8 h-8 md:w-10 md:h-10" viewBox="0 0 24 24" fill="white">
                 <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z" />
               </svg>
             </div>
@@ -658,6 +682,7 @@ const formatNumber = (n: number) => n.toLocaleString();
           </div>
           <div v-else-if="slide.id === 'outro'" class="text-center">
             <svg
+              aria-hidden="true"
               class="animate-in w-20 h-20 md:w-24 md:h-24 mx-auto mb-2"
               viewBox="0 0 24 24"
               fill="none"
@@ -675,7 +700,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             <h2 class="animate-in text-4xl md:text-5xl font-black text-white mb-4">What a year!</h2>
             <p class="animate-in text-xl text-white/80 max-w-md">
               Thanks for being an amazing contributor. Here's to an even more impactful
-              {{ parseInt(gitlabYear) + 1 }}!
+              {{ parseInt(gitlabYear, 10) + 1 }}!
             </p>
             <div class="animate-in mt-8 flex flex-col gap-4 items-center justify-center">
               <a
@@ -687,10 +712,10 @@ const formatNumber = (n: number) => n.toLocaleString();
               <a
                 :href="linkedInShareUrl"
                 target="_blank"
-                rel="noopener"
+                rel="noopener noreferrer"
                 class="inline-flex items-center gap-2 px-6 py-3 bg-[#0A66C2] text-white rounded-full font-semibold hover:scale-105 transition-transform"
               >
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
                   <path
                     d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
                   />
@@ -707,9 +732,21 @@ const formatNumber = (n: number) => n.toLocaleString();
     </Swiper>
 
     <div class="absolute inset-0 z-20 flex pointer-events-none">
-      <div class="w-1/3 h-full pointer-events-auto" @click="prevSlide" />
+      <button
+        type="button"
+        tabindex="-1"
+        class="w-1/3 h-full pointer-events-auto"
+        aria-label="Previous slide"
+        @click="prevSlide"
+      />
       <div class="w-1/3 h-full" />
-      <div class="w-1/3 h-full pointer-events-auto" @click="nextSlide" />
+      <button
+        type="button"
+        tabindex="-1"
+        class="w-1/3 h-full pointer-events-auto"
+        aria-label="Next slide"
+        @click="nextSlide"
+      />
     </div>
   </div>
 </template>

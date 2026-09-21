@@ -39,7 +39,10 @@ export const milestoneTotals = (
       continue;
     }
     if (mergeRequest.milestone) {
-      milestones.set(mergeRequest.milestone, (milestones.get(mergeRequest.milestone) ?? 0) + weigh(mergeRequest, metric)); // prettier-ignore
+      milestones.set(
+        mergeRequest.milestone,
+        (milestones.get(mergeRequest.milestone) ?? 0) + weigh(mergeRequest, metric),
+      );
     }
   }
 

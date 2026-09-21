@@ -5,10 +5,10 @@ export default {
 };
 </script>
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue';
-import { CountUp } from 'countup.js';
 import type { CountUpOptions } from 'countup.js';
-import { useRaf, type RafContext } from './utils';
+import { CountUp } from 'countup.js';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { type RafContext, useRaf } from './utils';
 
 const props = withDefaults(
   defineProps<{

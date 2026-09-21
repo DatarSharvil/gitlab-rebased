@@ -36,9 +36,9 @@ describe('where a page of a site is for a browser already reading one', () => {
   const SERVED = 'https://rebased.example.com';
 
   it.each([
-    ['the directory a fork was published to, which it could not have known when it was built', `${PUBLISHED}/index.html`], // prettier-ignore
+    ['the directory a fork was published to, which it could not have known when it was built', `${PUBLISHED}/index.html`], // biome-ignore format: one case a line
     ['that directory named as itself', `${PUBLISHED}/`],
-    ['that directory with no trailing slash to resolve against, which drops it for a plain `new URL`', PUBLISHED], // prettier-ignore
+    ['that directory with no trailing slash to resolve against, which drops it for a plain `new URL`', PUBLISHED], // biome-ignore format: one case a line
     ['that directory named twice over, which a host may answer for', `${PUBLISHED}//`],
   ])('is under %s', (_case, story) => {
     expect(pageUrl('', 'overview', story)).toBe(`${PUBLISHED}/overview`);

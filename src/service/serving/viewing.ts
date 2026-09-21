@@ -1,4 +1,10 @@
-import { type Application, type Credential, credentialPresented, type Viewer, whoHolds } from '../authorising/authorisation'; // prettier-ignore
+import {
+  type Application,
+  type Credential,
+  credentialPresented,
+  type Viewer,
+  whoHolds,
+} from '../authorising/authorisation';
 import { authorisationSent } from '../authorising/browser';
 import type { Provenance } from './store';
 

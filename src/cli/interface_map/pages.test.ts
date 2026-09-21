@@ -57,7 +57,8 @@ describe('reading a page', () => {
     });
 
     it('leaves a binding that is not the published data unbound', () => {
-      const frontmatter = "const gitlabYear = import.meta.env.PUBLIC_GITLAB_YEAR;\nconst n = other(something);\nconst s = 'x';"; // prettier-ignore
+      const frontmatter =
+        "const gitlabYear = import.meta.env.PUBLIC_GITLAB_YEAR;\nconst n = other(something);\nconst s = 'x';";
 
       expect(bound(frontmatter)).toEqual({});
     });
@@ -85,13 +86,13 @@ describe('reading a page', () => {
 
     it.each([
       ['a projection spread whole', '<Panel client:only="vue" {...ci} />', [{ binding: 'ci', path: [] }]],
-      ['a slice of one spread', '<Panel client:only="vue" {...graph.issues} />', [{ binding: 'graph', path: ['issues'] }]], // prettier-ignore
+      ['a slice of one spread', '<Panel client:only="vue" {...graph.issues} />', [{ binding: 'graph', path: ['issues'] }]], // biome-ignore format: one case a line
       ['a spread of something the page did not bind', '<Panel client:only="vue" {...rest} />', []],
-      ['a file handed by name', '<Panel client:only="vue" capabilities={capabilities} />', [{ binding: 'capabilities', path: [] }]], // prettier-ignore
+      ['a file handed by name', '<Panel client:only="vue" capabilities={capabilities} />', [{ binding: 'capabilities', path: [] }]], // biome-ignore format: one case a line
       ['a slice of one', '<Panel client:only="vue" issues={graph.issues} />', [{ binding: 'graph', path: ['issues'] }]],
-      ['a prop that is not published data', '<Panel client:only="vue" year={import.meta.env.PUBLIC_GITLAB_YEAR} />', []], // prettier-ignore
+      ['a prop that is not published data', '<Panel client:only="vue" year={import.meta.env.PUBLIC_GITLAB_YEAR} />', []], // biome-ignore format: one case a line
       ['a literal prop', '<Panel client:only="vue" currentPage="/code" />', []],
-      ['a tag broken over several lines', '<Panel\n  client:only="vue"\n  {...ci}\n  capabilities={capabilities}\n/>', [{ binding: 'ci', path: [] }, { binding: 'capabilities', path: [] }]], // prettier-ignore
+      ['a tag broken over several lines', '<Panel\n  client:only="vue"\n  {...ci}\n  capabilities={capabilities}\n/>', [{ binding: 'ci', path: [] }, { binding: 'capabilities', path: [] }]], // biome-ignore format: one case a line
     ])('%s', (_case, body, expected) => {
       expect(handedTo(page(frontmatter, body), 'Panel')?.handed).toEqual(expected);
     });
@@ -106,12 +107,12 @@ describe('reading a page', () => {
       ['a ternary', '<Panel client:only="vue" either={ready ? ci : null} />', names('ready ? ci : null')],
       // A spread the map cannot follow publishes exactly as much as a prop it cannot follow.
       ['a spread of a call', '<Panel client:only="vue" {...pick(ci)} />', names('pick(ci)')],
-      ['a spread of a ternary', '<Panel client:only="vue" {...(ready ? ci : graph)} />', names('(ready ? ci : graph)')], // prettier-ignore
+      ['a spread of a ternary', '<Panel client:only="vue" {...(ready ? ci : graph)} />', names('(ready ? ci : graph)')], // biome-ignore format: one case a line
       ['a spread of an object literal', '<Panel client:only="vue" {...{ inner: ci }} />', names('{ inner: ci')],
       ['a spread of an optional chain', '<Panel client:only="vue" {...graph?.issues} />', names('graph?.issues')],
       // Read up to the first `>` outside a quote, so this stops at `when={a ` and never sees the prop after it.
-      ['a tag cut short by a `>` inside a prop', '<Panel client:only="vue" when={a > b} {...ci} />', ['its attributes end inside a prop']], // prettier-ignore
-      ['one naming nothing the page bound', '<Panel client:only="vue" year={import.meta.env.PUBLIC_GITLAB_YEAR} />', []], // prettier-ignore
+      ['a tag cut short by a `>` inside a prop', '<Panel client:only="vue" when={a > b} {...ci} />', ['its attributes end inside a prop']], // biome-ignore format: one case a line
+      ['one naming nothing the page bound', '<Panel client:only="vue" year={import.meta.env.PUBLIC_GITLAB_YEAR} />', []], // biome-ignore format: one case a line
       ['what it does follow', '<Panel client:only="vue" {...ci} issues={graph.issues} />', []],
     ])('reports %s, which it cannot follow', (_case, body, expected) => {
       expect(handedTo(page(frontmatter, body), 'Panel')?.unfollowed).toEqual(expected);

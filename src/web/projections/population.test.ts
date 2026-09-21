@@ -15,7 +15,10 @@ const privateMR = (mrId: string) => ({ mrId }) as unknown as PrivateMergeRequest
 const mergeRequests = (
   publicMergeRequests: PublicMergeRequest[],
   privateMergeRequests: PrivateMergeRequest[] = [],
-): MergeRequests => ({ publicMergeRequests, privateMergeRequests });
+): MergeRequests => ({
+  publicMergeRequests,
+  privateMergeRequests,
+});
 
 const issues = (publicIssues: unknown[], privateIssues: unknown[]) =>
   ({ publicIssues, privateIssues }) as unknown as z.infer<typeof issuesSchema>;
@@ -90,8 +93,16 @@ describe('the bucket-pair projections', () => {
   });
 
   it('names the buckets of a family the way that family names them', () => {
-    expect(issueFields(issues([{ createdAt: 'a', title: 't' }], [{ createdAt: 'b' }]), { shared: ['createdAt'] })).toEqual({ publicIssues: [{ createdAt: 'a' }], privateIssues: [{ createdAt: 'b' }] }); // prettier-ignore
-    expect(epicFields(epics([{ closedAt: 'c', title: 't' }], [{ closedAt: 'd' }]), { shared: ['closedAt'] })).toEqual({ publicEpics: [{ closedAt: 'c' }], privateEpics: [{ closedAt: 'd' }] }); // prettier-ignore
+    expect(
+      issueFields(issues([{ createdAt: 'a', title: 't' }], [{ createdAt: 'b' }]), { shared: ['createdAt'] }),
+    ).toEqual({
+      publicIssues: [{ createdAt: 'a' }],
+      privateIssues: [{ createdAt: 'b' }],
+    });
+    expect(epicFields(epics([{ closedAt: 'c', title: 't' }], [{ closedAt: 'd' }]), { shared: ['closedAt'] })).toEqual({
+      publicEpics: [{ closedAt: 'c' }],
+      privateEpics: [{ closedAt: 'd' }],
+    });
   });
 });
 
@@ -115,8 +126,24 @@ describe('the asymmetric projection', () => {
   });
 
   it('offers the same pair to the other two families', () => {
-    expect(issueFields(issues([{ createdAt: 'a', title: 't' }], [{ createdAt: 'b' }]), { shared: ['createdAt'], publicOnly: ['title'] })).toEqual({ publicIssues: [{ createdAt: 'a', title: 't' }], privateIssues: [{ createdAt: 'b' }] }); // prettier-ignore
-    expect(epicFields(epics([{ closedAt: 'c', title: 't' }], [{ closedAt: 'd' }]), { shared: ['closedAt'], publicOnly: ['title'] })).toEqual({ publicEpics: [{ closedAt: 'c', title: 't' }], privateEpics: [{ closedAt: 'd' }] }); // prettier-ignore
+    expect(
+      issueFields(issues([{ createdAt: 'a', title: 't' }], [{ createdAt: 'b' }]), {
+        shared: ['createdAt'],
+        publicOnly: ['title'],
+      }),
+    ).toEqual({
+      publicIssues: [{ createdAt: 'a', title: 't' }],
+      privateIssues: [{ createdAt: 'b' }],
+    });
+    expect(
+      epicFields(epics([{ closedAt: 'c', title: 't' }], [{ closedAt: 'd' }]), {
+        shared: ['closedAt'],
+        publicOnly: ['title'],
+      }),
+    ).toEqual({
+      publicEpics: [{ closedAt: 'c', title: 't' }],
+      privateEpics: [{ closedAt: 'd' }],
+    });
   });
 
   it('takes a public-only field on the public arm alone', () => {

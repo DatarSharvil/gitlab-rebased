@@ -12,7 +12,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const { viewer, asking, signIn, signOut } = useViewer(props.application);
+const { viewer, asking, signIn, signOut } = useViewer(() => props.application);
 
 const menu = ref<HTMLElement | null>(null);
 const open = ref(false);
@@ -54,7 +54,14 @@ onBeforeUnmount(() => {
       >
         <UserAvatar :username="viewer.username" :avatar-url="viewer.avatarUrl" :size="32" />
         <span :class="PROFILE_MENU.triggerName">{{ viewer.name }}</span>
-        <svg :class="PROFILE_MENU.chevron" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg
+          aria-hidden="true"
+          :class="PROFILE_MENU.chevron"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
           <path stroke-linecap="round" stroke-linejoin="round" :d="PROFILE_ICON.chevron" />
         </svg>
       </button>
@@ -87,11 +94,25 @@ onBeforeUnmount(() => {
             rel="noopener noreferrer"
             :class="PROFILE_MENU.item"
           >
-            <svg :class="PROFILE_MENU.itemIcon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg
+              aria-hidden="true"
+              :class="PROFILE_MENU.itemIcon"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
               <path stroke-linecap="round" stroke-linejoin="round" :d="PROFILE_ICON.person" />
             </svg>
             View GitLab Profile
-            <svg :class="PROFILE_MENU.itemHint" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg
+              aria-hidden="true"
+              :class="PROFILE_MENU.itemHint"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
               <path stroke-linecap="round" stroke-linejoin="round" :d="PROFILE_ICON.outward" />
             </svg>
           </a>
@@ -100,7 +121,14 @@ onBeforeUnmount(() => {
             class="w-full flex items-center gap-3 px-3 py-2 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
             @click="signOut"
           >
-            <svg :class="PROFILE_MENU.itemIcon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <svg
+              aria-hidden="true"
+              :class="PROFILE_MENU.itemIcon"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
               <path stroke-linecap="round" stroke-linejoin="round" :d="PROFILE_ICON.leaving" />
             </svg>
             Sign out

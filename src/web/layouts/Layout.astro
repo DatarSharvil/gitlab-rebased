@@ -71,7 +71,7 @@ const { username, year, instanceUrl, privateWork, previewImage } = Astro.props;
     <slot />
     {!privateWork && <CapabilityNotice capability="privateWork" layout="banner" />}
     <script is:inline>
-      (function () {
+      (() => {
         if (window.__transitionsInitialized) return;
         window.__transitionsInitialized = true;
 
@@ -221,6 +221,7 @@ const { username, year, instanceUrl, privateWork, previewImage } = Astro.props;
   @media (prefers-reduced-motion: reduce) {
     ::view-transition-old(root),
     ::view-transition-new(root) {
+      /* biome-ignore lint/complexity/noImportantStyles: Astro's ClientRouter injects its own transition animation, in a stylesheet this cannot be ordered after. */
       animation: none !important;
     }
 

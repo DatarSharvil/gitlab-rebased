@@ -40,7 +40,7 @@ describe('the application the deployment registered', () => {
   it.each([
     ['is no address', 'gitlab.example.com'],
     ['is on no scheme a browser will follow', 'javascript:alert(1)'],
-    ['carries a query, which every address built from it would carry into the middle', 'https://gitlab.example.com?a=1'], // prettier-ignore
+    ['carries a query, which every address built from it would carry into the middle', 'https://gitlab.example.com?a=1'], // biome-ignore format: one case a line
     ['carries a fragment, likewise', 'https://gitlab.example.com#top'],
     ['carries credentials, which would be sent to it on every request', 'https://user:pass@gitlab.example.com'],
   ])('fails, naming the variable, where the instance %s', (_case, instanceUrl) => {

@@ -64,7 +64,9 @@ const publishedStars = async (nodes: UserNode[], dependencies?: ETLDependencies)
 
 /** Only what the two share is settled at all, so a case about the verdict has to be one the reader shares. */
 const starredProjectsOf = async (nodes: StarredProject[], dependencies?: ETLDependencies) =>
-  (await publishedStars([theReader(nodes), aUser({ starredProjects: onePage(nodes) })], dependencies)).get('collaborator'); // prettier-ignore
+  (await publishedStars([theReader(nodes), aUser({ starredProjects: onePage(nodes) })], dependencies)).get(
+    'collaborator',
+  );
 
 describe('UserDetailsETLProcessor', () => {
   it('resolves an avatar the instance serves against the instance', async () => {
@@ -173,7 +175,7 @@ describe('a collaborator’s starred projects', () => {
   // These narrow the verdict to the raw facts, so a classifier that answered wrongly withholds the star.
   it.each([
     ['the project is not public', { visibility: 'private' }],
-    ['its group is not public', { group: { id: 'gid://gitlab/Group/1', fullPath: 'closed-group', visibility: 'private' } }], // prettier-ignore
+    ['its group is not public', { group: { id: 'gid://gitlab/Group/1', fullPath: 'closed-group', visibility: 'private' } }], // biome-ignore format: one case a line
   ])('drops one the raw facts say %s', async (_case, overrides) => {
     expect(await starredProjectsOf([aStarredProject(overrides)])).toEqual([]);
   });
@@ -186,7 +188,12 @@ describe('a collaborator’s starred projects', () => {
   const starring = ({ starred: count, shared }: Stars) => {
     const starred = openProjects(count, 'starred');
 
-    return { ...WORLD, projects: [...WORLD.projects, ...starred], collaborators: [{ username: 'ada-okoro', starred }], starred: starred.slice(0, shared) }; // prettier-ignore
+    return {
+      ...WORLD,
+      projects: [...WORLD.projects, ...starred],
+      collaborators: [{ username: 'ada-okoro', starred }],
+      starred: starred.slice(0, shared),
+    };
   };
 
   const lookups = ({ documents, urls }: { documents: readonly string[]; urls: readonly string[] }) => ({
@@ -286,7 +293,10 @@ describe('a collaborator’s starred projects', () => {
     const mine = aStarredProject({ id: 'gid://gitlab/Project/3', name: 'Mine', fullPath: 'open-group/mine' });
 
     it('is not published, where the one they both starred is', async () => {
-      const published = await publishedStars([theReader([shared, mine]), aUser({ starredProjects: onePage([shared, theirs]) })]); // prettier-ignore
+      const published = await publishedStars([
+        theReader([shared, mine]),
+        aUser({ starredProjects: onePage([shared, theirs]) }),
+      ]);
 
       expect(published.get('collaborator')).toEqual([{ name: 'Shared', fullPath: 'open-group/shared' }]);
     });
@@ -340,7 +350,9 @@ describe('a collaborator’s starred projects', () => {
   });
 
   it('names nothing of a star it dropped', async () => {
-    const dropped = [aStarredProject({ name: 'Acquisition Q4', fullPath: 'closed-group/acquisition', visibility: 'private' })]; // prettier-ignore
+    const dropped = [
+      aStarredProject({ name: 'Acquisition Q4', fullPath: 'closed-group/acquisition', visibility: 'private' }),
+    ];
     const { users } = await processorFor([theReader(dropped), aUser({ starredProjects: onePage(dropped) })]);
 
     expect(collectStrings(users).join('\n')).not.toContain('Acquisition Q4');

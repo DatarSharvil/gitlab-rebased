@@ -38,6 +38,13 @@ import {
   weightItemTotals,
 } from './issueEpicTrends';
 
+const props = defineProps<{
+  instanceUrl: string;
+  issues: Issues;
+  epics: Epics;
+  capabilities: RunCapabilities;
+}>();
+
 use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
 const isDark = useDarkMode();
@@ -60,13 +67,6 @@ type PrivateEpic = Counted & { epicTypes: Assignment[] };
 type Issues = IssueBuckets<PublicIssue, PrivateIssue>;
 type Epics = EpicBuckets<PublicEpic, PrivateEpic>;
 type Item = PublicIssue | PrivateIssue | PublicEpic | PrivateEpic;
-
-const props = defineProps<{
-  instanceUrl: string;
-  issues: Issues;
-  epics: Epics;
-  capabilities: RunCapabilities;
-}>();
 
 const viewMode = ref<'monthly' | 'milestone' | 'weight'>('monthly');
 const unavailable = computed<keyof RunCapabilities | null>(() => {
@@ -285,6 +285,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
       <div class="flex flex-wrap gap-4">
         <div class="flex gap-2">
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'issues'
@@ -296,6 +297,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
             Issues
           </button>
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'epics'
@@ -310,6 +312,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
 
         <div class="flex gap-2">
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               viewMode === 'monthly'
@@ -321,6 +324,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
             Monthly
           </button>
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               viewMode === 'milestone'
@@ -332,6 +336,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
             By Milestone
           </button>
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               viewMode === 'weight'
@@ -346,6 +351,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
 
         <div class="flex gap-2">
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               metricMode === 'count'
@@ -357,6 +363,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
             Item Count
           </button>
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               metricMode === 'comments'
@@ -408,7 +415,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
     <div v-if="!unavailable" class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 flex flex-col gap-2">
       <p>
         This chart shows the
-        {{ metricMode === 'count' ? 'number of ' + itemType : 'number of comments' }}
+        {{ metricMode === 'count' ? `number of ${itemType}` : 'number of comments' }}
         created over time, categorized by your role (assigned or authored).
       </p>
       <p v-if="itemType === 'issues' && viewMode === 'milestone'">
@@ -425,9 +432,13 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
       <p v-if="itemType === 'issues'">
         Your hottest issue was
         <span class="font-bold">
-          <a :href="issueWithMostComments[0]?.webUrl" target="_blank" class="text-blue-500 hover:text-blue-600">{{
-            issueWithMostComments[0]?.title
-          }}</a>
+          <a
+            :href="issueWithMostComments[0]?.webUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-blue-500 hover:text-blue-600"
+            >{{ issueWithMostComments[0]?.title }}</a
+          >
         </span>
         with
         <span class="font-bold">
@@ -438,9 +449,13 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
       <p v-if="itemType === 'epics'">
         Your hottest epic was
         <span class="font-bold">
-          <a :href="epicWithMostComments[0]?.webUrl" target="_blank" class="text-blue-500 hover:text-blue-600">{{
-            epicWithMostComments[0]?.title
-          }}</a>
+          <a
+            :href="epicWithMostComments[0]?.webUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-blue-500 hover:text-blue-600"
+            >{{ epicWithMostComments[0]?.title }}</a
+          >
         </span>
         with
         <span class="font-bold">
@@ -453,6 +468,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
     <div v-if="viewMode === 'milestone' && !unavailable" class="mt-8 space-y-4">
       <button
         v-if="itemsWithoutMilestone.count"
+        type="button"
         class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"
         @click="showItemsWithoutMilestone = !showItemsWithoutMilestone"
       >
@@ -461,6 +477,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
           <span class="text-neutral-500 dark:text-neutral-400 ml-2"> ({{ itemsWithoutMilestone.count }}) </span>
         </div>
         <svg
+          aria-hidden="true"
           class="w-6 h-6 transition-transform"
           :class="{ 'rotate-180': showItemsWithoutMilestone }"
           fill="none"

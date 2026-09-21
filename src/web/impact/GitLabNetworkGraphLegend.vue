@@ -4,6 +4,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { icons as gitlabIcons } from './data';
 import { useOpenOnWide } from './useOpenOnWide';
 
+const props = defineProps<Props>();
 const icons = gitlabIcons;
 const isLegendVisible = useOpenOnWide();
 
@@ -14,8 +15,6 @@ interface Props {
   capabilities: RunCapabilities;
 }
 
-const props = defineProps<Props>();
-
 const hasActiveFilters = computed(() => {
   return props.selectedMrTypes.length > 0 || props.showUserCreatedEpics || props.showUserCreatedIssues;
 });
@@ -24,6 +23,7 @@ const hasActiveFilters = computed(() => {
 <template>
   <div class="fixed top-20 right-4 z-40 flex flex-col gap-4">
     <button
+      type="button"
       class="ml-auto bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
       :class="{ 'rotate-180': !isLegendVisible }"
       @click="isLegendVisible = !isLegendVisible"
@@ -35,6 +35,7 @@ const hasActiveFilters = computed(() => {
         viewBox="0 0 24 24"
         stroke="currentColor"
       >
+        <title>Legend</title>
         <path
           stroke-linecap="round"
           stroke-linejoin="round"

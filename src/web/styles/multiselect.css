@@ -1,5 +1,5 @@
-@import 'vue-multiselect/dist/vue-multiselect.css';
-@reference './theme.css';
+@import "vue-multiselect/dist/vue-multiselect.css";
+@reference "./theme.css";
 
 /*
  * The theme for vue-multiselect, and the only one. It imports the vendor stylesheet it overrides,

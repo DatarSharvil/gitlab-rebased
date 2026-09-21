@@ -4,6 +4,9 @@
   "type": "module",
   "version": "2.0.0",
   "packageManager": "pnpm@12.5.1",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "astro:dev": "astro dev",
     "astro:build": "astro build",
@@ -14,7 +17,7 @@
     "service:start": "node --env-file-if-exists=.env tmp/service/server/entry.mjs",
     "compile:cli": "tsc -p src/cli/tsconfig.json --noEmit",
     "compile:vue": "vue-tsc --noEmit",
-    "compile:astro": "astro check --tsconfig tsconfig.astro-check.json",
+    "compile:astro": "astro check --tsconfig tsconfig.json",
     "test": "vitest run --reporter=dot",
     "test:verbose": "vitest run",
     "test:smoke": "playwright test",
@@ -28,8 +31,8 @@
     "reference:capture": "tsx src/cli/reference/capture.ts",
     "reference:report": "tsx src/cli/reference/report.ts",
     "map:generate": "tsx src/cli/interface_map/generate.ts",
-    "lint:fix": "biome check --write && eslint --fix --max-warnings 0 && prettier --write .",
-    "lint": "biome check --reporter=summary && eslint --max-warnings 0 && prettier --check . --log-level warn",
+    "lint:fix": "biome check --write && eslint --fix --max-warnings 0 && prettier --write \"**/*.{astro,vue,md,yaml,yml}\" --cache --cache-location tmp/.prettiercache",
+    "lint": "biome check --reporter=summary && eslint --max-warnings 0 && prettier --check \"**/*.{astro,vue,md,yaml,yml}\" --cache --cache-location tmp/.prettiercache --log-level warn && pnpm dedupe --check",
     "verify:quick": "pnpm lint && pnpm compile:cli && pnpm astro sync && pnpm compile:vue && pnpm test",
     "verify:cli": "pnpm compile:cli && pnpm vitest run --reporter=dot src/cli src/shared src/rules",
     "verify:web": "pnpm fixtures:generate && pnpm astro sync && pnpm compile:vue && pnpm vitest run --reporter=dot src/web src/shared src/rules",

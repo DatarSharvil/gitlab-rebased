@@ -26,6 +26,8 @@ import {
 } from './interactions';
 import UserProfileTooltip from './UserProfileTooltip.vue';
 
+const props = defineProps<Props>();
+
 use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
 const isDark = useDarkMode();
@@ -38,8 +40,6 @@ interface Props extends InteractionSources {
   userDetails: z.infer<typeof userDetailsOutputSchema>;
   capabilities: RunCapabilities;
 }
-
-const props = defineProps<Props>();
 
 const epicsUnavailable = computed(() => selectedDimension.value === 'epics' && !props.capabilities.epics);
 
@@ -64,12 +64,13 @@ const tooltipState = ref({
   userData: null as UserData | null,
 });
 
-const showTooltip = (event: MouseEvent, username: string) => {
+const showTooltip = (event: MouseEvent | FocusEvent, username: string) => {
   const userData = userDetailsMap.value.get(username);
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   tooltipState.value = {
     show: true,
-    x: event.clientX,
-    y: event.clientY,
+    x: event instanceof MouseEvent ? event.clientX : box.left + box.width / 2,
+    y: event instanceof MouseEvent ? event.clientY : box.bottom,
     username,
     userData: userData ?? null,
   };
@@ -265,8 +266,8 @@ const groupedInteractions = computed(() => {
           </div>
         </div>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mt-2">
-        <div
+      <ul class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mt-2">
+        <li
           v-for="stat in chartStats"
           :key="stat.username"
           class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-500 transition-colors"
@@ -293,8 +294,8 @@ const groupedInteractions = computed(() => {
               }}
             </p>
           </div>
-        </div>
-      </div>
+        </li>
+      </ul>
     </div>
 
     <div v-if="!epicsUnavailable" class="mt-8 space-y-4">
@@ -305,13 +306,15 @@ const groupedInteractions = computed(() => {
           <span class="font-bold dark:text-white">{{ groupedInteractions.title }}</span>
           <span class="text-neutral-600 dark:text-neutral-400"> ({{ groupedInteractions.stats.length }} people) </span>
         </summary>
-        <div class="mt-4 space-y-4">
-          <div
+        <ul class="mt-4 space-y-4">
+          <li
             v-for="user in groupedInteractions.stats"
             :key="user.username"
             class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
+            @focusin="showTooltip($event, user.username)"
+            @focusout="hideTooltip"
           >
             <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
               <UserAvatar :username="user.username" :avatar-url="user.avatarUrl" :size="40" />
@@ -345,8 +348,8 @@ const groupedInteractions = computed(() => {
                 </div>
               </div>
             </div>
-          </div>
-        </div>
+          </li>
+        </ul>
       </details>
     </div>
 

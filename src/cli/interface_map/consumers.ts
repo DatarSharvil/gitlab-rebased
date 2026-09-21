@@ -153,7 +153,11 @@ export const consumption = async (pages: readonly SourceFile[]): Promise<Consump
     }
   }
 
-  const published = new Set(publishedRecords().flatMap((bucket) => bucket.fields.map((field) => fieldKey(bucket.file, bucket.collection, field)))); // prettier-ignore
+  const published = new Set(
+    publishedRecords().flatMap((bucket) =>
+      bucket.fields.map((field) => fieldKey(bucket.file, bucket.collection, field)),
+    ),
+  );
   const phantom = [...asked]
     .flatMap(([collection, keys]) => [...keys].map((key) => `${collection}.${key}`))
     .filter((key) => !published.has(key))

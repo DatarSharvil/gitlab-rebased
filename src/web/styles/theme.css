@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 /* Tailwind v4 dark mode configuration */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -21,6 +21,6 @@
   --color-neutral-950: #18171e;
   --color-gitlab-orange: #fc6d26;
   --font-mono:
-    'GitLab Mono', 'JetBrains Mono', Menlo, 'DejaVu Sans Mono', 'Liberation Mono', Consolas, 'Ubuntu Mono',
-    'Courier New', monospace;
+    "GitLab Mono", "JetBrains Mono", Menlo, "DejaVu Sans Mono", "Liberation Mono", Consolas, "Ubuntu Mono",
+    "Courier New", monospace;
 }

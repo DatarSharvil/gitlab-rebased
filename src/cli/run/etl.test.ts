@@ -131,7 +131,7 @@ describe('a run that cannot read the projects it is not a member of', () => {
     ['/projects/:project', 'the project lookup every classification reaches', {}],
     ['/groups/:group', 'the group lookup', {}],
     ['/projects/:project/pipelines/:pipeline/jobs', 'the pipeline job list', {}],
-    ['/projects/:project/issues/:issue/links', 'the link list a fine-grained token is left with', { granularToken: true }], // prettier-ignore
+    ['/projects/:project/issues/:issue/links', 'the link list a fine-grained token is left with', { granularToken: true }], // biome-ignore format: one case a line
     ['/projects/:project/merge_requests/:mergeRequest/related_issues', 'a merge request\u2019s related issues', {}],
   ] satisfies [string, string, DoubleOptions][])('finishes when %s is refused: %s', async (route, _what, options) => {
     const { files, outputPath } = await run({ ...options, refusedRoutes: [route] });

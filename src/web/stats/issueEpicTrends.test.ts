@@ -4,7 +4,6 @@ import { assignedTo, milestoneItemTotals, monthlyItemTotals, mostCommented, weig
 const issue = (
   over: { createdAt?: string; comments?: number; milestone?: string | null; weight?: number | null } = {},
 ) => ({
-  // prettier-ignore
   issueTypes: ['Authored' as const],
   createdAt: over.createdAt ?? '2024-03-15T00:00:00Z',
   commentCount: over.comments ?? 0,
@@ -51,7 +50,9 @@ describe('monthlyItemTotals', () => {
 
 describe('milestoneItemTotals', () => {
   it('adds up the items under each milestone that has any', () => {
-    expect(milestoneItemTotals([issue({ milestone: '17.0' }), issue({ milestone: '17.0' })], 'count')).toStrictEqual([['17.0', 2]]); // prettier-ignore
+    expect(milestoneItemTotals([issue({ milestone: '17.0' }), issue({ milestone: '17.0' })], 'count')).toStrictEqual([
+      ['17.0', 2],
+    ]);
   });
 
   it('leaves out an item with no milestone, and an epic, which declares none at all', () => {
@@ -60,7 +61,9 @@ describe('milestoneItemTotals', () => {
   });
 
   it('orders the axis the way milestones are ordered', () => {
-    expect(milestoneItemTotals([issue({ milestone: '10' }), issue({ milestone: '9' })], 'count').map(([name]) => name)).toStrictEqual(['9', '10']); // prettier-ignore
+    expect(
+      milestoneItemTotals([issue({ milestone: '10' }), issue({ milestone: '9' })], 'count').map(([name]) => name),
+    ).toStrictEqual(['9', '10']);
   });
 });
 

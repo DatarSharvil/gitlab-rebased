@@ -21,8 +21,8 @@ describe('fileTypeTally', () => {
     ]);
 
     expect(tally).toEqual([
-      { extension: '.ts', count: 2, additions: 15, deletions: 3, total: 18, additionShare: (15 / 18) * 100, language: 'TypeScript', color: '#3178c6' }, // prettier-ignore
-      { extension: '.md', count: 1, additions: 3, deletions: 0, total: 3, additionShare: 100, language: 'Markdown', color: '#083fa1' }, // prettier-ignore
+      { extension: '.ts', count: 2, additions: 15, deletions: 3, total: 18, additionShare: (15 / 18) * 100, language: 'TypeScript', color: '#3178c6' }, // biome-ignore format: the records read a row at a time
+      { extension: '.md', count: 1, additions: 3, deletions: 0, total: 3, additionShare: 100, language: 'Markdown', color: '#083fa1' }, // biome-ignore format: the records read a row at a time
     ]);
   });
 
@@ -32,7 +32,16 @@ describe('fileTypeTally', () => {
     ]);
 
     expect(tally).toEqual([
-      { extension: '.ts', count: 1, additions: 0, deletions: 0, total: 0, additionShare: 0, language: 'TypeScript', color: '#3178c6' }, // prettier-ignore
+      {
+        extension: '.ts',
+        count: 1,
+        additions: 0,
+        deletions: 0,
+        total: 0,
+        additionShare: 0,
+        language: 'TypeScript',
+        color: '#3178c6',
+      },
     ]);
   });
 

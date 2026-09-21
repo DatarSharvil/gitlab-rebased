@@ -33,7 +33,14 @@ const { userInfo } = Astro.props;
       </div>
     </div>
     <span class={`${PROFILE_MENU.triggerName}`}>{userInfo.name}</span>
-    <svg class={`${PROFILE_MENU.chevron}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <svg
+      aria-hidden="true"
+      class={`${PROFILE_MENU.chevron}`}
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke="currentColor"
+      stroke-width="2"
+    >
       <path stroke-linecap="round" stroke-linejoin="round" d={PROFILE_ICON.chevron}></path>
     </svg>
   </button>
@@ -63,11 +70,25 @@ const { userInfo } = Astro.props;
 
     <div class="p-2">
       <a href={userInfo.webUrl} target="_blank" rel="noopener noreferrer" class={`${PROFILE_MENU.item}`}>
-        <svg class={`${PROFILE_MENU.itemIcon}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg
+          aria-hidden="true"
+          class={`${PROFILE_MENU.itemIcon}`}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
           <path stroke-linecap="round" stroke-linejoin="round" d={PROFILE_ICON.person}></path>
         </svg>
         View GitLab Profile
-        <svg class={`${PROFILE_MENU.itemHint}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+        <svg
+          aria-hidden="true"
+          class={`${PROFILE_MENU.itemHint}`}
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+        >
           <path stroke-linecap="round" stroke-linejoin="round" d={PROFILE_ICON.outward}></path>
         </svg>
       </a>

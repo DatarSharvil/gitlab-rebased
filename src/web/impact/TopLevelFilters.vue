@@ -204,10 +204,11 @@ const handleIssueChange = (event: Event) => {
     </div>
 
     <div>
-      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+      <label for="mr-type-filter" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
         MRs you've worked on
       </label>
       <Multiselect
+        id="mr-type-filter"
         v-model="selectedMrTypes"
         :options="mrTypes"
         :multiple="true"
@@ -228,6 +229,7 @@ const handleIssueChange = (event: Event) => {
           @change="handleEpicChange"
         />
         <svg
+          aria-hidden="true"
           class="pointer-events-none absolute h-4 w-4 text-white opacity-0 peer-checked:opacity-100"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
@@ -256,6 +258,7 @@ const handleIssueChange = (event: Event) => {
           @change="handleIssueChange"
         />
         <svg
+          aria-hidden="true"
           class="pointer-events-none absolute h-4 w-4 text-white opacity-0 peer-checked:opacity-100"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"

@@ -134,7 +134,9 @@ test.describe('a report served at a URL', () => {
     // An island serialises what it is handed whether it draws it or not, so this is the page source.
     expect(islands.length).toBeGreaterThan(0);
     expect(islands.flatMap(privateRecordsIn)).toEqual([]);
-    expect(islands.flatMap((props) => [...props.matchAll(/"(private[A-Z]\w*)"/g)].map(([, key]) => key))).not.toEqual([]); // prettier-ignore
+    expect(islands.flatMap((props) => [...props.matchAll(/"(private[A-Z]\w*)"/g)].map(([, key]) => key))).not.toEqual(
+      [],
+    );
     expect(source).toContain('does not include private work');
   });
 

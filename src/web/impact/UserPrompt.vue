@@ -15,7 +15,7 @@ const emit = defineEmits<{
 <template>
   <Teleport to="body">
     <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center">
-      <div class="absolute inset-0 bg-black/50" @click="emit('cancel')"></div>
+      <button type="button" class="absolute inset-0 bg-black/50" aria-label="Cancel" @click="emit('cancel')"></button>
 
       <div class="relative bg-white dark:bg-neutral-950 rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
         <h3 class="text-lg font-semibold text-neutral-900 dark:text-white mb-2">
@@ -26,12 +26,14 @@ const emit = defineEmits<{
         </p>
         <div class="flex justify-end gap-3">
           <button
+            type="button"
             class="px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
             @click="emit('cancel')"
           >
             Cancel
           </button>
           <button
+            type="button"
             class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
             @click="emit('confirm')"
           >

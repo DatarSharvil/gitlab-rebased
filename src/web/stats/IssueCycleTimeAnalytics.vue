@@ -26,6 +26,14 @@ import {
   useCycleTimeChart,
 } from './cycleTime';
 
+const props = defineProps<{
+  instanceUrl: string;
+  currentUser: string;
+  issues: CycleTimeIssues;
+  epics: CycleTimeEpics;
+  capabilities: RunCapabilities;
+}>();
+
 use([
   CanvasRenderer,
   ScatterChart,
@@ -38,14 +46,6 @@ use([
 ]);
 
 const isDark = useDarkMode();
-
-const props = defineProps<{
-  instanceUrl: string;
-  currentUser: string;
-  issues: CycleTimeIssues;
-  epics: CycleTimeEpics;
-  capabilities: RunCapabilities;
-}>();
 
 const itemType = ref<'issues' | 'epics'>('issues');
 const includePrivate = ref(false);
@@ -99,6 +99,7 @@ const {
       <div class="flex flex-wrap gap-4">
         <div class="flex gap-2">
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'issues'
@@ -110,6 +111,7 @@ const {
             Issues
           </button>
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'epics'
@@ -126,6 +128,7 @@ const {
           <button
             v-for="unit in ['days', 'weeks', 'months'] as const"
             :key="unit"
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               timeUnit === unit
@@ -172,10 +175,12 @@ const {
           {{ selectedItem.type === 'individual' ? 'Item Details' : '7-day Average Details' }}
         </h3>
         <button
+          type="button"
           class="p-1 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
           @click="selectedItem = null"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <title>Clear selection</title>
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
@@ -247,10 +252,11 @@ const {
             v-if="selectedItem.data.metadata.url"
             :href="selectedItem.data.metadata.url"
             target="_blank"
+            rel="noopener noreferrer"
             class="mt-4 inline-flex items-center px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md text-sm transition-colors"
           >
             View in GitLab
-            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -295,11 +301,18 @@ const {
                       v-if="item.metadata.url"
                       :href="item.metadata.url"
                       target="_blank"
+                      rel="noopener noreferrer"
                       class="font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 truncate block"
                     >
                       {{ item.metadata.title }}
                       <span class="inline-block ml-1">
-                        <svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg
+                          aria-hidden="true"
+                          class="w-3 h-3 inline"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
                           <path
                             stroke-linecap="round"
                             stroke-linejoin="round"
@@ -360,6 +373,7 @@ const {
           v-if="shortestCycleTimeItem?.metadata.url"
           :href="shortestCycleTimeItem.metadata.url"
           target="_blank"
+          rel="noopener noreferrer"
           class="text-blue-500 hover:text-blue-600"
         >
           {{ shortestCycleTimeItem.metadata.title }}
@@ -374,6 +388,7 @@ const {
           v-if="longestCycleTimeItem?.metadata.url"
           :href="longestCycleTimeItem.metadata.url"
           target="_blank"
+          rel="noopener noreferrer"
           class="text-blue-500 hover:text-blue-600"
         >
           {{ longestCycleTimeItem.metadata.title }}

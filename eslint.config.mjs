@@ -3,7 +3,7 @@ import prettier from 'eslint-config-prettier';
 import vue from 'eslint-plugin-vue';
 import vueParser from 'vue-eslint-parser';
 
-// Biome cannot parse a Vue template, so no rule it has can fire inside one. This covers that gap and nothing else.
+// Biome lints a Vue template but knows nothing of reactivity. This covers that gap and nothing else.
 export default [
   { ignores: ['public/**', 'tmp/**', 'dist/**', '.astro/**'] },
   ...vue.configs['flat/recommended'],
@@ -21,6 +21,12 @@ export default [
       'vue/first-attribute-linebreak': 'off',
       // A slot prop destructured only to keep it out of a v-bind rest object.
       'vue/no-unused-vars': ['error', { ignorePattern: '^_' }],
+      'vue/no-setup-props-reactivity-loss': 'error',
+      'vue/no-ref-object-reactivity-loss': 'error',
+      'vue/no-undef-properties': 'error',
+      'vue/no-unused-emit-declarations': 'error',
+      'vue/no-template-target-blank': 'error',
+      'vue/define-macros-order': 'error',
     },
   },
 ];

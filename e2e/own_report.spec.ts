@@ -13,9 +13,7 @@ const SOMEBODY_ELSE = { account: 8_100_002, username: 'rebased-someone-else' };
 const EXPIRES_AT = Date.parse('2099-01-01T00:00:00.000Z');
 
 const signedInAs = ({ account, username }: { account: number; username: string }): { cookie: string } => ({
-  cookie: `${AUTHORISATION}=${encodeURIComponent(
-    JSON.stringify({ accessToken: accountToken(account, username), expiresAt: EXPIRES_AT }),
-  )}`,
+  cookie: `${AUTHORISATION}=${encodeURIComponent(JSON.stringify({ accessToken: accountToken(account, username), expiresAt: EXPIRES_AT }))}`,
 });
 
 let year = '';
@@ -60,7 +58,9 @@ test.describe('a subject’s own figures', () => {
   }) => {
     const store = openStore();
     const every = await Promise.all((await store.list()).map(({ username, year: of }) => store.find(username, of)));
-    const held = every.find((candidate) => candidate !== undefined && candidate.provenance.instanceUrl !== instanceUrl()); // prettier-ignore
+    const held = every.find(
+      (candidate) => candidate !== undefined && candidate.provenance.instanceUrl !== instanceUrl(),
+    );
     await store.close();
 
     if (held === undefined) throw new Error('the store holds no report gathered anywhere else');

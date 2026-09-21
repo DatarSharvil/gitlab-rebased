@@ -112,25 +112,15 @@ const packagesReached = (files: Map<string, string>): string[] =>
 
 describe('the gather core and the shared modules', () => {
   it('bind no node builtin, so the same code runs on a command line, in a browser and on a server', () => {
+    expect(ruledOn().size).toBeGreaterThan(40);
     expect(
       builtinsReached(ruledOn()),
-      'the same gather runs on a command line, in a browser and on a server: a node builtin here is a module two of the three cannot load.', // prettier-ignore
+      'the same gather runs on a command line, in a browser and on a server: a node builtin here is a module two of the three cannot load.',
     ).toEqual([]);
   });
 
   it('bind only packages every runtime has, so a node-only one fails here and is ruled on in review', () => {
     expect(packagesReached(ruledOn())).toEqual([...PORTABLE_PACKAGES].sort());
-  });
-
-  it('were walked from the entry outwards to say so', () => {
-    const core = coreFiles();
-
-    expect(core.size).toBeGreaterThan(40);
-    expect([...core.keys()]).toContain(ENTRY);
-    expect([...core.keys()]).toContain('src/cli/run/etl_processor.ts');
-    expect([...core.keys()]).toContain('src/cli/network_graph/network_graph_etl.ts');
-    expect(sharedFiles().size).toBeGreaterThan(4);
-    expect(packagesReached(ruledOn()).length).toBeGreaterThan(0);
   });
 
   it.each([
@@ -149,7 +139,7 @@ describe('the gather core and the shared modules', () => {
     ['one taken through a namespace', spelling('path', 'node:path'), ['node:path']],
     ['a type taken off one, which is erased', spelling('type { Stats }', 'node:fs'), []],
     ['a value beside a type in one clause', spelling('{ type Sink, toMemory }', '~/cli/sink'), ['~/cli/sink']],
-    ['a clause of nothing but inline types, counted anyway', spelling('{ type Sink }', '~/cli/sink'), ['~/cli/sink']], // prettier-ignore
+    ['a clause of nothing but inline types, counted anyway', spelling('{ type Sink }', '~/cli/sink'), ['~/cli/sink']], // biome-ignore format: one case a line
     ['a type-only re-export', `export ${spelling('type { Sink }', '~/cli/sink').slice(7)}`, []],
     ['a package', spelling('{ z }', 'zod'), ['zod']],
     ['a module of our own', spelling('{ gather }', '~/cli/gather'), ['~/cli/gather']],

@@ -13,7 +13,9 @@ const publicGraph = (graph: Graph): Graph => {
   const issueIds = new Set(issues.map(({ id }) => id));
 
   return {
-    epics: epics.map(({ parentId, ...epic }) => (parentId !== undefined && epicIds.has(parentId) ? { ...epic, parentId } : epic)), // prettier-ignore
+    epics: epics.map(({ parentId, ...epic }) =>
+      parentId !== undefined && epicIds.has(parentId) ? { ...epic, parentId } : epic,
+    ),
     issues: issues.map(({ epicId, linkedIssueIds, ...issue }) => ({
       ...issue,
       ...(epicId !== undefined && epicIds.has(epicId) ? { epicId } : {}),

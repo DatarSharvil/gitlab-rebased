@@ -80,7 +80,10 @@ export interface Authorised {
 }
 
 const base64url = (bytes: Uint8Array): string =>
-  btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', ''); // prettier-ignore
+  btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
 
 const secret = (): string => base64url(crypto.getRandomValues(new Uint8Array(SECRET_BYTES)));
 
@@ -153,8 +156,10 @@ export const completeAuthorisation = async (
   if (refused !== null) throw new Error(`GitLab did not authorise this session: ${refused}`);
 
   const code = returned.searchParams.get('code');
-  if (!pending.success || code === null) throw new Error('This tab asked for no authorisation, so it has none to finish'); // prettier-ignore
-  if (returned.searchParams.get('state') !== pending.data.state) throw new Error('That authorisation answers another tab: the state is not the one this one sent'); // prettier-ignore
+  if (!pending.success || code === null)
+    throw new Error('This tab asked for no authorisation, so it has none to finish');
+  if (returned.searchParams.get('state') !== pending.data.state)
+    throw new Error('That authorisation answers another tab: the state is not the one this one sent');
 
   const token = tokenSchema.parse(
     await answered(

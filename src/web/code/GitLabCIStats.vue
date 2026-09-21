@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import CountUp from '../components/countup/countup.vue';
+import CountUp from '../components/countup/CountUp.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { percentageOf } from '../figures/percentage';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
@@ -89,6 +89,7 @@ const statusLabel = (status: string): string => {
           <button
             v-for="type in ['authored', 'reviewed', 'assigned']"
             :key="type"
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               selectedType === type
@@ -193,6 +194,7 @@ const statusLabel = (status: string): string => {
         <div class="text-center">
           <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900 mb-4">
             <svg
+              aria-hidden="true"
               xmlns="http://www.w3.org/2000/svg"
               class="h-5 w-5 text-blue-600 dark:text-blue-300"
               fill="none"

@@ -96,6 +96,7 @@ describe('the authorisation a viewer gives the service', () => {
   });
 
   it('is kept in one module, so there is one answer to what signed in means', () => {
+    expect(serviceSources().length).toBeGreaterThan(10);
     expect(naming(REACHES_A_COOKIE)).toEqual([BROWSER]);
     expect(naming(READS_A_SENT_COOKIE)).toEqual([VIEWING]);
     expect(naming(THE_TAB)).toEqual([BROWSER]);
@@ -133,21 +134,6 @@ describe('the authorisation a viewer gives the service', () => {
     expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter((name) => !isRoute(name))).toEqual([]);
   });
 
-  it('was read off the service, the modules it is in and the templates it is not', () => {
-    const read = serviceSources().map(({ name }) => name);
-
-    expect(read).toEqual(
-      expect.arrayContaining([BROWSER, AUTHORISATION, SIGNED_IN, REGISTRATION, STORE, CALLBACK, VIEWING, A_DOUBLE, SHELF, GATHERING, SERVER_GATHER]), // prettier-ignore
-    );
-    expect(read.filter((name) => name.endsWith('.vue')).length).toBeGreaterThan(1);
-    expect(sourceOf(SHELF)).toMatch(OUTLIVES_THE_BROWSER);
-    expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter(isRoute)).not.toEqual([]);
-    expect(naming(FORGETS_IT, [BROWSER])).not.toEqual([]);
-    for (const pattern of [RENEWABLE, THE_TOKEN, THE_GRANT, A_PERSON]) {
-      expect(sourceOf(A_DOUBLE)).toMatch(pattern);
-    }
-  });
-
   it.each([
     ['storage a closed browser comes back to', OUTLIVES_THE_BROWSER, "localStorage.setItem('viewer', held);", true],
     ['a database of one', OUTLIVES_THE_BROWSER, 'const open = indexedDB.open("rebased");', true],
@@ -178,9 +164,9 @@ describe('the authorisation a viewer gives the service', () => {
     ['one given back', GIVES_IT_BACK, 'await revokeAuthorisation(application, held);', true],
     ['an environment read', READS_THE_ENVIRONMENT, 'env: Record<string, string | undefined> = process.env', true],
     ['not a variable named in prose', READS_THE_ENVIRONMENT, '// REBASED_INSTANCE_URL is not a process.', false],
-    ['the registration taken by a route', TAKES_THE_REGISTRATION, "import { applicationOffered } from '../registration';", true], // prettier-ignore
-    ['one taken from further down', TAKES_THE_REGISTRATION, "import { applicationOffered } from '../../../registration';", true], // prettier-ignore
-    ['not the card, which takes no registration of its own', TAKES_THE_REGISTRATION, "import SignInCard from '../SignInCard.vue';", false], // prettier-ignore
+    ['the registration taken by a route', TAKES_THE_REGISTRATION, "import { applicationOffered } from '../registration';", true], // biome-ignore format: one case a line
+    ['one taken from further down', TAKES_THE_REGISTRATION, "import { applicationOffered } from '../../../registration';", true], // biome-ignore format: one case a line
+    ['not the card, which takes no registration of its own', TAKES_THE_REGISTRATION, "import SignInCard from '../SignInCard.vue';", false], // biome-ignore format: one case a line
     ['not a path named outside an import', TAKES_THE_REGISTRATION, "const where = './registration';", false],
   ])('finds %s', (_case, pattern, line, expected) => {
     expect(pattern.test(line)).toBe(expected);

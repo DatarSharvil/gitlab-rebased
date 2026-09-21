@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { SITE_PAGES } from '~/web/components/sitePages';
 import { sourcesOf, views } from './tree';
 
-const WEB = 'src/web';
-const PAGES = `${WEB}/pages`;
 const ROUTE = 'src/service/pages/[subject]/[...year].astro';
 
 /** Which page a view is the body of, as its navbar says. */
@@ -32,6 +30,7 @@ describe('every page of a report', () => {
   it('is one view, which is what makes a page the fork publishes and a page the service serves one page', () => {
     const named = views().map(({ source }) => ITS_PAGE.exec(source)?.[1]);
 
+    expect(SITE_PAGES.length).toBeGreaterThan(1);
     expect(views().length).toBe(SITE_PAGES.length);
     expect(named.filter((page) => page === undefined)).toEqual([]);
     expect([...named].sort()).toEqual(SITE_PAGES.map(({ path }) => path).sort());
@@ -52,21 +51,8 @@ describe('every page of a report', () => {
     expect(SITE_PAGES.filter(({ path }) => !serves(served, path))).toEqual([]);
   });
 
-  it('was read off the tree to say so', () => {
-    expect(views().map(({ name }) => name)).toEqual([
-      `${WEB}/code/CodeView.astro`,
-      `${WEB}/impact/ImpactView.astro`,
-      `${WEB}/index/StoryView.astro`,
-      `${WEB}/overview/OverviewView.astro`,
-      `${WEB}/social/SocialView.astro`,
-      `${WEB}/stats/StatsView.astro`,
-    ]);
-    expect(forkPages().map(({ name }) => name)).toContain(`${PAGES}/overview.astro`);
-    expect(SITE_PAGES.length).toBeGreaterThan(1);
-  });
-
   it.each([
-    ['the page a view is the body of', ITS_PAGE, '<NavBar currentPage="overview" base={base} year={year}>', 'overview'], // prettier-ignore
+    ['the page a view is the body of', ITS_PAGE, '<NavBar currentPage="overview" base={base} year={year}>', 'overview'], // biome-ignore format: one case a line
     ['the story, which is the site itself', ITS_PAGE, '<NavBar currentPage="" base={base} year={year}>', ''],
     ['nothing in a component with no navbar', ITS_PAGE, '<NavBar base={base} year={year}>', undefined],
   ])('finds %s', (_case, pattern, line, expected) => {

@@ -33,23 +33,29 @@ const selectedIssueOptions = ref<SelectOption[]>([]);
 const selectedMrOptions = ref<SelectOption[]>([]);
 const selectedProjectOptions = ref<ProjectOption[]>([]);
 
-const epicOptions = props.epics.map((epic) => ({
-  id: epic.id,
-  title: epic.isPrivate ? 'Private Epic' : epic.title,
-  isPrivate: epic.isPrivate,
-}));
+const epicOptions = computed(() =>
+  props.epics.map((epic) => ({
+    id: epic.id,
+    title: epic.isPrivate ? 'Private Epic' : epic.title,
+    isPrivate: epic.isPrivate,
+  })),
+);
 
-const issueOptions = props.issues.map((issue) => ({
-  id: issue.id,
-  title: issue.isPrivate ? 'Private Issue' : issue.title,
-  isPrivate: issue.isPrivate,
-}));
+const issueOptions = computed(() =>
+  props.issues.map((issue) => ({
+    id: issue.id,
+    title: issue.isPrivate ? 'Private Issue' : issue.title,
+    isPrivate: issue.isPrivate,
+  })),
+);
 
-const mrOptions = props.mergeRequests.map((mr) => ({
-  id: mr.id,
-  title: mr.isPrivate ? 'Private Merge Request' : mr.title,
-  isPrivate: mr.isPrivate,
-}));
+const mrOptions = computed(() =>
+  props.mergeRequests.map((mr) => ({
+    id: mr.id,
+    title: mr.isPrivate ? 'Private Merge Request' : mr.title,
+    isPrivate: mr.isPrivate,
+  })),
+);
 
 const projectOptions = computed(() => {
   const uniqueProjects = new Map<string, ProjectOption>();
@@ -104,8 +110,11 @@ watch(
     <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">Specific Filters</h3>
 
     <div>
-      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"> Filter by Projects </label>
+      <label for="project-filter" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+        Filter by Projects
+      </label>
       <Multiselect
+        id="project-filter"
         v-model="selectedProjectOptions"
         :options="projectOptions"
         :multiple="true"
@@ -118,8 +127,11 @@ watch(
     </div>
 
     <div v-if="capabilities.epics">
-      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"> Search Epics </label>
+      <label for="epic-search" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+        Search Epics
+      </label>
       <Multiselect
+        id="epic-search"
         v-model="selectedEpicOptions"
         :options="epicOptions"
         :multiple="true"
@@ -132,8 +144,11 @@ watch(
     </div>
 
     <div>
-      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2"> Search Issues </label>
+      <label for="issue-search" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+        Search Issues
+      </label>
       <Multiselect
+        id="issue-search"
         v-model="selectedIssueOptions"
         :options="issueOptions"
         :multiple="true"
@@ -146,10 +161,11 @@ watch(
     </div>
 
     <div>
-      <label class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+      <label for="mr-search" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
         Search Merge Requests
       </label>
       <Multiselect
+        id="mr-search"
         v-model="selectedMrOptions"
         :options="mrOptions"
         :multiple="true"

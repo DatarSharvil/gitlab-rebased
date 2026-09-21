@@ -11,11 +11,11 @@ import { useDarkMode } from '../components/composables/useDarkMode';
 import { html } from '../components/tooltip';
 import { type ActivitySources, weekdayFigures } from '../figures/activity';
 
+const props = defineProps<ActivitySources & { gitlabYear: string }>();
+
 use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
 
 type HeatmapCellParams = { value: [number, number, number] };
-
-const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();

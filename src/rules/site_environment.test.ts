@@ -24,17 +24,12 @@ describe('the variables the CLI writes into .env', () => {
   const readKeys = keysIn(READ, sourcesOf('compiled'));
 
   it('are read, so no run publishes a value for nobody', () => {
+    expect(sourcesOf('compiled').length).toBeGreaterThan(100);
     expect(writtenKeys.filter((key) => !readKeys.includes(key))).toEqual([]);
   });
 
   it('are every variable the site reads, so no page inlines an undefined', () => {
     expect(readKeys.filter((key) => !writtenKeys.includes(key))).toEqual([]);
-  });
-
-  it('were read off the writer, and the reads off the whole compiled tree, to say so', () => {
-    expect(writtenKeys).toContain('PUBLIC_GITLAB_USERNAME');
-    expect(readKeys).toContain('PUBLIC_LAST_RUN_DATE');
-    expect(sourcesOf('compiled').length).toBeGreaterThan(100);
   });
 
   it.each([

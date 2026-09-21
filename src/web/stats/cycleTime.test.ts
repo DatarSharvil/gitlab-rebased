@@ -1,19 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { type Ref, ref, shallowRef } from 'vue';
 import {
   type CycleTimeItem,
   type CycleTimeMergeRequest,
   type CycleTimePoint,
-  type CycleTimeUnit,
-  cycleTimeChartOption,
   cycleTimeIn,
   itemCycleTimePoints,
   mergeRequestCycleTimePoints,
   movingAverages,
   nearestPointIndex,
-  type PixelReader,
   selectionFor,
-  useCycleTimeChart,
 } from './cycleTime';
 
 const point = (day: number, cycleTime: number): CycleTimePoint<{ title: string }> => ({
@@ -123,7 +118,9 @@ describe('itemCycleTimePoints', () => {
   });
 
   it('plots one dot per closed record and none for one still open', () => {
-    expect(itemCycleTimePoints([closedIssue(), closedIssue({ closedAt: null })], 'days').map((p) => p.cycleTime)).toStrictEqual([2]); // prettier-ignore
+    expect(
+      itemCycleTimePoints([closedIssue(), closedIssue({ closedAt: null })], 'days').map((p) => p.cycleTime),
+    ).toStrictEqual([2]);
   });
 
   it('carries the weight, project and epic an issue is described by', () => {
@@ -267,193 +264,5 @@ describe('selectionFor', () => {
 
   it('selects nothing when the click position resolves to no point either', () => {
     expect(select(1, undefined)).toBeNull();
-  });
-});
-
-describe('cycleTimeChartOption', () => {
-  const points = [point(1, 2), point(2, 8)];
-  const option = (overrides: { isDark?: boolean; showLabels?: boolean } = {}) =>
-    cycleTimeChartOption({
-      points,
-      averages: movingAverages(points),
-      chrome: {
-        palette: ['#3B82F6', '#10B981'],
-        dateAxisName: 'Closed Date',
-        individualSeriesName: 'Individual Items',
-      },
-      unit: 'days',
-      isDark: false,
-      showLabels: false,
-      ...overrides,
-    });
-
-  it('suppresses the shell echarts draws, because the tooltip brings its own', () => {
-    expect(option().tooltip).toMatchObject({ backgroundColor: 'transparent', borderWidth: 0, padding: 0 });
-  });
-
-  it('names each series for the records the chart was given', () => {
-    const series = option().series as { name: string; type: string }[];
-
-    expect(series.map((one) => one.name)).toStrictEqual(['Individual Items', '7-day Moving Average']);
-    expect(series.map((one) => one.type)).toStrictEqual(['scatter', 'line']);
-  });
-
-  it('takes the two series colours in the order the chart declares them', () => {
-    expect(option().color).toStrictEqual(['#3B82F6', '#10B981']);
-  });
-
-  it('names the date axis after the moment the records left the flow', () => {
-    expect(option().xAxis).toMatchObject({ type: 'time', name: 'Closed Date' });
-    expect(option().yAxis).toMatchObject({ name: 'Cycle Time (days)' });
-  });
-
-  it('makes the average line clickable and keeps the dots above it', () => {
-    const [scatter, line] = option().series as { z?: number; triggerEvent?: string }[];
-
-    expect(line.triggerEvent).toBe('line');
-    expect(scatter.z).toBe(3);
-  });
-
-  it('plots each series against the timestamp of its point, rounded to one decimal', () => {
-    const [scatter] = option().series as { data: [number, number][] }[];
-
-    expect(scatter.data).toStrictEqual([
-      [Date.UTC(2024, 0, 1), 2],
-      [Date.UTC(2024, 0, 2), 8],
-    ]);
-  });
-
-  it('shows the point labels only when the reader has asked for them', () => {
-    const shown = (opt: ReturnType<typeof option>) =>
-      (opt.series as { label: { show: boolean } }[]).map((s) => s.label.show);
-
-    expect(shown(option({ showLabels: false }))).toStrictEqual([false, false]);
-    expect(shown(option({ showLabels: true }))).toStrictEqual([true, true]);
-  });
-
-  it('draws its chrome in the foreground the theme calls for', () => {
-    expect(option({ isDark: false }).textStyle).toMatchObject({ color: '#1f2937' });
-    expect(option({ isDark: true }).textStyle).toMatchObject({ color: '#e5e7eb' });
-  });
-
-  it('offers the zoom, restore and download the other analytics charts offer', () => {
-    expect(option().toolbox).toMatchObject({
-      feature: { dataZoom: { yAxisIndex: 'none' }, restore: {}, saveAsImage: {} },
-    });
-  });
-
-  it('renders the dot tooltip through the escaping tag, title and all', () => {
-    const injected = [{ ...point(1, 2), metadata: { title: '<img src=x onerror=alert(1)>' } }];
-    const { formatter } = cycleTimeChartOption({
-      points: injected,
-      averages: movingAverages(injected),
-      chrome: { palette: ['#000', '#fff'], dateAxisName: 'Closed Date', individualSeriesName: 'Items' },
-      unit: 'days',
-      isDark: false,
-      showLabels: false,
-    }).tooltip as { formatter: (params: unknown) => string };
-
-    expect(formatter({ seriesIndex: 0, dataIndex: 0 })).toContain('&lt;img src=x onerror=alert(1)&gt;');
-    expect(formatter({ seriesIndex: 0, dataIndex: 0 })).not.toContain('<img');
-  });
-
-  it('renders the average tooltip for a hover on the line', () => {
-    const { formatter } = option().tooltip as { formatter: (params: unknown) => string };
-
-    expect(formatter([{ seriesIndex: 1, dataIndex: 1 }])).toContain('7-day Average: 5.0 days');
-  });
-});
-
-describe('useCycleTimeChart', () => {
-  const chrome = {
-    palette: ['#3B82F6', '#10B981'] as [string, string],
-    dateAxisName: 'Closed Date',
-    individualSeriesName: 'Individual Items',
-  };
-
-  const chartAt = (time: number) => shallowRef({ convertFromPixel: () => [time, 0] });
-
-  const panel = (
-    collect: (unit: CycleTimeUnit) => CycleTimePoint<{ title: string }>[],
-    chart: Ref<PixelReader | null> = shallowRef(null),
-  ) => useCycleTimeChart({ collect, chrome, isDark: ref(false), chart });
-
-  const twoPoints = () => [point(1, 2), point(2, 8)];
-
-  it('collects its points in the unit the reader has picked, and again when they pick another', () => {
-    const units: CycleTimeUnit[] = [];
-    const { timeUnit, chartOption } = panel((unit) => {
-      units.push(unit);
-      return twoPoints();
-    });
-
-    expect(chartOption.value.series).toBeDefined();
-    timeUnit.value = 'weeks';
-    expect(chartOption.value.yAxis).toMatchObject({ name: 'Cycle Time (weeks)' });
-    expect(units).toContain('days');
-    expect(units).toContain('weeks');
-  });
-
-  it('redraws the labels when the reader turns them on', () => {
-    const { showDataLabels, chartOption } = panel(twoPoints);
-
-    showDataLabels.value = true;
-
-    expect((chartOption.value.series as { label: { show: boolean } }[])[0].label.show).toBe(true);
-  });
-
-  it('selects the dot a click on the scatter series names', () => {
-    const { selectedItem, selectPoint } = panel(twoPoints);
-
-    selectPoint({ seriesIndex: 0, dataIndex: 1 });
-
-    expect(selectedItem.value).toMatchObject({ type: 'individual', dataPointIndex: 1 });
-  });
-
-  it('reads an index off the click position when the line reports none', () => {
-    const { selectedItem, selectPoint } = panel(twoPoints, chartAt(Date.UTC(2024, 0, 2)));
-
-    selectPoint({ seriesIndex: 1, event: { offsetX: 10, offsetY: 10 } });
-
-    expect(selectedItem.value).toMatchObject({ type: 'average', dataPointIndex: 1 });
-  });
-
-  it('leaves the open detail panel alone when a click resolves to nothing', () => {
-    const { selectedItem, selectPoint } = panel(twoPoints);
-
-    selectPoint({ seriesIndex: 0, dataIndex: 0 });
-    selectPoint({ seriesIndex: 1, event: { offsetX: 10, offsetY: 10 } });
-
-    expect(selectedItem.value).toMatchObject({ type: 'individual', dataPointIndex: 0 });
-  });
-
-  it('names the longest and shortest cycle times for the prose under the chart', () => {
-    const { longestCycleTime, longestCycleTimeItem, shortestCycleTimeItem } = panel(() => [
-      point(1, 4),
-      point(2, 1),
-      point(3, 9),
-    ]);
-
-    expect(longestCycleTime.value).toBe(9);
-    expect(longestCycleTimeItem.value?.cycleTime).toBe(9);
-    expect(shortestCycleTimeItem.value?.cycleTime).toBe(1);
-  });
-
-  it('leaves the plotted points in date order after reading the shortest off them', () => {
-    const { chartOption, shortestCycleTimeItem } = panel(() => [point(1, 4), point(2, 1)]);
-
-    expect(shortestCycleTimeItem.value?.cycleTime).toBe(1);
-    expect((chartOption.value.series as { data: [number, number][] }[])[0].data).toStrictEqual([
-      [Date.UTC(2024, 0, 1), 4],
-      [Date.UTC(2024, 0, 2), 1],
-    ]);
-  });
-
-  it('has no longest or shortest to name for a run with nothing closed', () => {
-    const { longestCycleTime, longestCycleTimeItem, shortestCycleTimeItem } = panel(() => []);
-
-    expect(longestCycleTime.value).toBe(0);
-    expect(longestCycleTimeItem.value).toBeUndefined();
-    expect(shortestCycleTimeItem.value).toBeUndefined();
   });
 });

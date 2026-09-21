@@ -84,7 +84,15 @@ describe('mergeRequestCycleTimeSources', () => {
 });
 
 describe('mergeRequestStatSources', () => {
-  const FOLDED = ['commitCount', 'mergeDurationSeconds', 'mergedAt', 'private', 'projectId', 'totalLinesAdded', 'totalLinesDeleted']; // prettier-ignore
+  const FOLDED = [
+    'commitCount',
+    'mergeDurationSeconds',
+    'mergedAt',
+    'private',
+    'projectId',
+    'totalLinesAdded',
+    'totalLinesDeleted',
+  ];
   const LISTED = ['authorUsername', 'milestone', 'projectName', 'title', 'webUrl'];
 
   it('carries what is folded on both buckets and what is listed on the public one', () => {
@@ -121,7 +129,9 @@ describe('mergeRequestStatSources', () => {
       expect(filterOptions(projected, filterType)).toEqual(options);
       expect(options.length).toBeGreaterThan(0);
       for (const option of options) {
-        expect(matchingFilter(projected, filterType, option)).toHaveLength(matchingFilter(whole, filterType, option).length); // prettier-ignore
+        expect(matchingFilter(projected, filterType, option)).toHaveLength(
+          matchingFilter(whole, filterType, option).length,
+        );
       }
     }
   });
@@ -161,8 +171,12 @@ describe('mergeRequestTrendSources', () => {
 
     for (const metric of ['count', 'lines'] as const) {
       for (const sortBy of ['merged', 'created'] as const) {
-        expect(monthlyTotals(population(projected), metric, sortBy)).toEqual(monthlyTotals(population(whole), metric, sortBy)); // prettier-ignore
-        expect(milestoneTotals(itemised(projected), metric, sortBy)).toEqual(milestoneTotals(itemised(whole), metric, sortBy)); // prettier-ignore
+        expect(monthlyTotals(population(projected), metric, sortBy)).toEqual(
+          monthlyTotals(population(whole), metric, sortBy),
+        );
+        expect(milestoneTotals(itemised(projected), metric, sortBy)).toEqual(
+          milestoneTotals(itemised(whole), metric, sortBy),
+        );
       }
     }
   });
@@ -170,7 +184,9 @@ describe('mergeRequestTrendSources', () => {
   it('leaves the largest merge request the same one', () => {
     const projected = itemised(mergeRequestTrendSources(corpus).authoredMRs);
 
-    expect(largestMergeRequest(projected)?.webUrl).toBe(largestMergeRequest(itemised(corpus.authored_merge_requests))?.webUrl); // prettier-ignore
+    expect(largestMergeRequest(projected)?.webUrl).toBe(
+      largestMergeRequest(itemised(corpus.authored_merge_requests))?.webUrl,
+    );
   });
 });
 
@@ -230,7 +246,17 @@ describe('issueEpicTrendSources', () => {
 describe('issueEpicStatSources', () => {
   const named = (records: object[]) => records.flatMap((record) => ('id' in record ? [record.id] : []));
 
-  const ISSUE_FOLDED = ['commentCount', 'createdAt', 'hasBlockingIssues', 'issueTypes', 'milestone', 'private', 'projectId', 'state', 'weight']; // prettier-ignore
+  const ISSUE_FOLDED = [
+    'commentCount',
+    'createdAt',
+    'hasBlockingIssues',
+    'issueTypes',
+    'milestone',
+    'private',
+    'projectId',
+    'state',
+    'weight',
+  ];
   const ISSUE_LISTED = ['authorUsername', 'commentCounts', 'id', 'labels', 'projectFullPath', 'title', 'webUrl'];
   const EPIC_FOLDED = ['commentCount', 'createdAt', 'epicTypes', 'groupId', 'private', 'state'];
   const EPIC_LISTED = ['commentCounts', 'groupFullPath', 'id', 'labels', 'title', 'webUrl'];
@@ -274,8 +300,12 @@ describe('issueEpicStatSources', () => {
       expect(itemFilterOptions(projected, filterType)).toEqual(options);
       expect(options.length).toBeGreaterThan(0);
       for (const option of options) {
-        expect(named(itemsMatchingFilter(projected, filterType, option))).toEqual(named(itemsMatchingFilter(whole, filterType, option))); // prettier-ignore
-        expect(itemsMatchingFilter(projected, filterType, option)).toHaveLength(itemsMatchingFilter(whole, filterType, option).length); // prettier-ignore
+        expect(named(itemsMatchingFilter(projected, filterType, option))).toEqual(
+          named(itemsMatchingFilter(whole, filterType, option)),
+        );
+        expect(itemsMatchingFilter(projected, filterType, option)).toHaveLength(
+          itemsMatchingFilter(whole, filterType, option).length,
+        );
       }
     }
   });
@@ -293,7 +323,17 @@ describe('itemCycleTimeSources', () => {
   it('carries the span on both buckets and the content on the public one, per family', () => {
     const { issues, epics } = itemCycleTimeSources(corpus);
 
-    expect(carried(itemised(issues))).toEqual(['closedAt', 'createdAt', 'hasEpic', 'private', 'projectName', 'state', 'title', 'webUrl', 'weight']); // prettier-ignore
+    expect(carried(itemised(issues))).toEqual([
+      'closedAt',
+      'createdAt',
+      'hasEpic',
+      'private',
+      'projectName',
+      'state',
+      'title',
+      'webUrl',
+      'weight',
+    ]);
     expect(carried(issues.privateIssues)).toEqual(['closedAt', 'createdAt', 'hasEpic', 'private', 'state', 'weight']);
     expect(carried(itemised(epics))).toEqual(['closedAt', 'createdAt', 'private', 'state', 'title', 'webUrl']);
     expect(carried(epics.privateEpics)).toEqual(['closedAt', 'createdAt', 'private', 'state']);

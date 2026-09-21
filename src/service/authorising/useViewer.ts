@@ -19,7 +19,7 @@ export interface SignedIn {
   signOut(): Promise<void>;
 }
 
-export const useViewer = (application: Application | undefined): SignedIn => {
+export const useViewer = (application: () => Application | undefined): SignedIn => {
   const viewer = ref<Viewer>();
   const asking = ref(true);
   const failure = ref<string | undefined>();
@@ -33,11 +33,12 @@ export const useViewer = (application: Application | undefined): SignedIn => {
 
   const signOut = async (): Promise<void> => {
     const held = authorisationIn(browser().jar);
+    const registered = application();
 
     forget();
     // Released before the instance is told, so signing out is done here whatever it answers.
     releaseAuthorisation(browser().jar);
-    if (held !== undefined && application !== undefined) await revokeAuthorisation(application, held);
+    if (held !== undefined && registered !== undefined) await revokeAuthorisation(registered, held);
   };
 
   const untilItExpires = (expiresAt: number): void => {
@@ -48,19 +49,23 @@ export const useViewer = (application: Application | undefined): SignedIn => {
   };
 
   const signIn = async (): Promise<void> => {
+    const registered = application();
+
     failure.value = undefined;
-    if (application === undefined) return;
+    if (registered === undefined) return;
     try {
       const where = { origin: location.origin, returnTo: `${location.pathname}${location.search}` };
 
-      location.assign(await beginAuthorisation(application, where, browser()));
+      location.assign(await beginAuthorisation(registered, where, browser()));
     } catch (cause) {
       failure.value = failureIn(cause);
     }
   };
 
   onMounted(async () => {
-    if (application === undefined) {
+    const registered = application();
+
+    if (registered === undefined) {
       asking.value = false;
       return;
     }
@@ -68,7 +73,7 @@ export const useViewer = (application: Application | undefined): SignedIn => {
     const held = authorisationIn(browser().jar);
 
     try {
-      viewer.value = held && (await whoHolds(application, held));
+      viewer.value = held && (await whoHolds(registered, held));
       if (viewer.value !== undefined && held !== undefined) untilItExpires(held.expiresAt);
     } catch {
       releaseAuthorisation(browser().jar);

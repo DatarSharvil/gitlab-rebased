@@ -64,7 +64,13 @@ export const gatherOnServer = async (
       tokenOwner: report.run_capabilities.privateWork ? 'subject' : 'other',
     };
 
-    await into.save({ subjectId: report.user_info.id, username: report.user_info.username, year: run.year, provenance, report }); // prettier-ignore
+    await into.save({
+      subjectId: report.user_info.id,
+      username: report.user_info.username,
+      year: run.year,
+      provenance,
+      report,
+    });
 
     return { run: await keep({ ...run, endedAt }), cost };
   } catch (cause) {

@@ -33,7 +33,9 @@ describe('monthlyTotals', () => {
 
 describe('milestoneTotals', () => {
   it('adds up the records under each milestone that has any', () => {
-    expect(milestoneTotals([mr({ milestone: '17.0' }), mr({ milestone: '17.0' })], 'count', 'merged')).toStrictEqual([['17.0', 2]]); // prettier-ignore
+    expect(milestoneTotals([mr({ milestone: '17.0' }), mr({ milestone: '17.0' })], 'count', 'merged')).toStrictEqual([
+      ['17.0', 2],
+    ]);
   });
 
   it('leaves out a record with no milestone rather than giving it an axis entry', () => {

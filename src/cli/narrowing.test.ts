@@ -88,17 +88,17 @@ describe('a narrowed report', () => {
     const graph = PUBLISHED_SCHEMAS.network_graph.parse({
       epics: [
         { isPrivate: true, id: 'withheld-epic', isDirectlyRelatedToUser: false, epicType: ['NA'] },
-        { isPrivate: false, id: 'parent-epic', isDirectlyRelatedToUser: true, epicType: ['Authored'], confidential: false, title: 'A parent', webUrl: 'https://gitlab.example.com/parent' }, // prettier-ignore
-        { isPrivate: false, id: 'withheld-parent', parentId: 'withheld-epic', isDirectlyRelatedToUser: true, epicType: ['Authored'], confidential: false, title: 'An orphan', webUrl: 'https://gitlab.example.com/orphan' }, // prettier-ignore
-        { isPrivate: false, id: 'child-epic', parentId: 'parent-epic', isDirectlyRelatedToUser: true, epicType: ['Authored'], confidential: false, title: 'A child', webUrl: 'https://gitlab.example.com/child' }, // prettier-ignore
+        { isPrivate: false, id: 'parent-epic', isDirectlyRelatedToUser: true, epicType: ['Authored'], confidential: false, title: 'A parent', webUrl: 'https://gitlab.example.com/parent' }, // biome-ignore format: one graph record a line
+        { isPrivate: false, id: 'withheld-parent', parentId: 'withheld-epic', isDirectlyRelatedToUser: true, epicType: ['Authored'], confidential: false, title: 'An orphan', webUrl: 'https://gitlab.example.com/orphan' }, // biome-ignore format: one graph record a line
+        { isPrivate: false, id: 'child-epic', parentId: 'parent-epic', isDirectlyRelatedToUser: true, epicType: ['Authored'], confidential: false, title: 'A child', webUrl: 'https://gitlab.example.com/child' }, // biome-ignore format: one graph record a line
       ],
       issues: [
-        { isPrivate: true, id: 'withheld-issue', isDirectlyRelatedToUser: false, projectGid: 'project', issueType: ['NA'] }, // prettier-ignore
-        { isPrivate: false, id: 'linking-issue', epicId: 'withheld-epic', linkedIssueIds: ['withheld-issue', 'plain-issue'], isDirectlyRelatedToUser: true, projectGid: 'project', issueType: ['Authored'], confidential: false, title: 'A linking issue', webUrl: 'https://gitlab.example.com/linking', projectFullPath: 'group/project' }, // prettier-ignore
-        { isPrivate: false, id: 'plain-issue', epicId: 'parent-epic', isDirectlyRelatedToUser: true, projectGid: 'project', issueType: ['Authored'], confidential: false, title: 'A plain issue', webUrl: 'https://gitlab.example.com/plain', projectFullPath: 'group/project' }, // prettier-ignore
+        { isPrivate: true, id: 'withheld-issue', isDirectlyRelatedToUser: false, projectGid: 'project', issueType: ['NA'] }, // biome-ignore format: the records read a row at a time
+        { isPrivate: false, id: 'linking-issue', epicId: 'withheld-epic', linkedIssueIds: ['withheld-issue', 'plain-issue'], isDirectlyRelatedToUser: true, projectGid: 'project', issueType: ['Authored'], confidential: false, title: 'A linking issue', webUrl: 'https://gitlab.example.com/linking', projectFullPath: 'group/project' }, // biome-ignore format: one graph record a line
+        { isPrivate: false, id: 'plain-issue', epicId: 'parent-epic', isDirectlyRelatedToUser: true, projectGid: 'project', issueType: ['Authored'], confidential: false, title: 'A plain issue', webUrl: 'https://gitlab.example.com/plain', projectFullPath: 'group/project' }, // biome-ignore format: one graph record a line
       ],
       mergeRequests: [
-        { isPrivate: false, id: 'mr', issueIds: ['withheld-issue', 'plain-issue'], isDirectlyRelatedToUser: true, projectGid: 'project', mrType: ['Authored'], projectVisibility: 'public', title: 'A merge request', webUrl: 'https://gitlab.example.com/mr', projectFullPath: 'group/project' }, // prettier-ignore
+        { isPrivate: false, id: 'mr', issueIds: ['withheld-issue', 'plain-issue'], isDirectlyRelatedToUser: true, projectGid: 'project', mrType: ['Authored'], projectVisibility: 'public', title: 'A merge request', webUrl: 'https://gitlab.example.com/mr', projectFullPath: 'group/project' }, // biome-ignore format: one graph record a line
       ],
     });
     const narrowedGraph = narrowed({ ...corpus, network_graph: graph }).network_graph;
@@ -120,7 +120,10 @@ describe('a narrowed report', () => {
 
     it('was read off a graph naming a private node in each of the four places a node can', () => {
       expect(graph.epics.find((node) => node.id === 'withheld-parent')).toMatchObject({ parentId: 'withheld-epic' });
-      expect(graph.issues.find((node) => node.id === 'linking-issue')).toMatchObject({ epicId: 'withheld-epic', linkedIssueIds: ['withheld-issue', 'plain-issue'] }); // prettier-ignore
+      expect(graph.issues.find((node) => node.id === 'linking-issue')).toMatchObject({
+        epicId: 'withheld-epic',
+        linkedIssueIds: ['withheld-issue', 'plain-issue'],
+      });
       expect(graph.mergeRequests[0].issueIds).toContain('withheld-issue');
       // The one node with nothing optional on it, so the narrowing is asked for a field it has not got.
       expect(graph.issues.find((node) => node.id === 'plain-issue')).not.toHaveProperty('linkedIssueIds');

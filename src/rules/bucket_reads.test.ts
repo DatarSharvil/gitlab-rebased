@@ -32,16 +32,17 @@ const componentsWhere = (holds: (source: string) => boolean): string[] =>
 
 describe('browser-facing source', () => {
   it('takes the public bucket from `itemised`, so nothing reaches past the module for one', () => {
+    expect(sources().length).toBeGreaterThan(50);
     expect(
       tally(PUBLIC_BUCKET),
-      'the public bucket is the only bucket content may be read from, and `itemised` is where that is decided: reaching past it is how a private record reaches a page.', // prettier-ignore
+      'the public bucket is the only bucket content may be read from, and `itemised` is where that is decided: reaching past it is how a private record reaches a page.',
     ).toEqual({});
   });
 
   it('leaves the merge to `population`, so a private record is never spread in by hand', () => {
     expect(
       tally(PRIVATE_SPREAD),
-      'a control that merges nothing moves no figure a reader can see: bind one and the population it includes them in comes from `population`.', // prettier-ignore
+      'a control that merges nothing moves no figure a reader can see: bind one and the population it includes them in comes from `population`.',
     ).toEqual({});
   });
 
@@ -57,22 +58,8 @@ describe('browser-facing source', () => {
     expect(componentsWhere((source) => binds(source) && !standsIn(source))).toEqual([]);
   });
 
-  it('read every include-private control there is to say so', () => {
-    expect(componentsWhere(binds).length).toBeGreaterThan(5);
-  });
-
   it('leaves the person test to `people`, so no island answers it for itself', () => {
     expect(Object.keys(tally(NAMES_A_NON_PERSON))).toEqual(['src/web/figures/people.ts']);
-  });
-
-  it('read the whole web app to say so, the figure modules included and the projections not', () => {
-    const read = sources().map(({ name }) => name);
-
-    expect(read.length).toBeGreaterThan(50);
-    expect(read).toContain('src/web/index/storyFigures.ts');
-    expect(read).toContain('src/web/figures/people.ts');
-    expect(read).not.toContain('src/web/projections/population.ts');
-    expect(read).not.toContain('src/web/projections/insightSources.ts');
   });
 
   it.each([

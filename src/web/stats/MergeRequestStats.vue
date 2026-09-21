@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useIsMobile } from '../components/composables/useIsMobile';
-import CountUp from '../components/countup/countup.vue';
+import CountUp from '../components/countup/CountUp.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
@@ -94,6 +94,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           <button
             v-for="type in ['authored', 'assigned', 'reviewed']"
             :key="type"
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap flex-1 sm:flex-auto focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               selectedType === type
@@ -171,6 +172,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           <button
             v-for="metric in ['median', 'average']"
             :key="metric"
+            type="button"
             :class="[
               'px-2 py-1 text-xs font-medium rounded-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               timeMetric === metric

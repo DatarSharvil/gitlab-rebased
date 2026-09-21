@@ -9,6 +9,7 @@
           <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0">({{ summaryLabel }})</span>
         </div>
         <svg
+          aria-hidden="true"
           class="w-6 h-6 transition-transform group-open:rotate-180 text-neutral-700 dark:text-white"
           fill="none"
           stroke="currentColor"
@@ -78,21 +79,19 @@ interface ListedIssue {
   weight: number | null;
 }
 
-const isOpen = ref(false);
-const handleToggle = (e: Event) => {
-  const details = e.target as HTMLDetailsElement;
-  isOpen.value = details.open;
-  emit('toggle', details.open);
-};
-
-const emit = defineEmits(['toggle']);
-
 const props = defineProps<{
   title: string;
   instanceUrl: string;
   issues: ListedIssue[];
   privateIssues?: unknown[];
 }>();
+const emit = defineEmits(['toggle']);
+const isOpen = ref(false);
+const handleToggle = (e: Event) => {
+  const details = e.target as HTMLDetailsElement;
+  isOpen.value = details.open;
+  emit('toggle', details.open);
+};
 
 const records = computed(() => ({ publicIssues: props.issues, privateIssues: props.privateIssues ?? [] }));
 
