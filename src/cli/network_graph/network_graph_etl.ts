@@ -206,7 +206,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         const [projectGid, projectNumber] = handleProjectGid(mr.projectId);
 
         // Bounded, not walked: the recording's largest is five, and a walk here would re-read page one forever.
-        const url = `${this.config.instanceUrl}/api/v4/projects/${projectNumber}/merge_requests/${mr.iid}/related_issues?per_page=${RELATED_ISSUES_PER_PAGE}`; // prettier-ignore
+        const url = `${this.config.instanceUrl}/api/v4/projects/${projectNumber}/merge_requests/${mr.iid}/related_issues?per_page=${RELATED_ISSUES_PER_PAGE}`;
         const issues = (await this.client.fetchRestIfReachable<GitLabRelatedIssuesAPIResponse>(url)) ?? [];
         // A full page is the only evidence of truncation there is, so exactly a page reports one page too many.
         if (issues.length >= RELATED_ISSUES_PER_PAGE) {

@@ -219,9 +219,18 @@ export interface ActivityLeg<TResponse, TNode> {
 }
 
 export const MERGE_REQUEST_ACTIVITY = {
-  notes: { query: mergeRequestCommentsQuery, select: (response: MRCommentsResponse) => response.project?.mergeRequest?.notes } satisfies ActivityLeg<MRCommentsResponse, MRNote>, // prettier-ignore
-  commits: { query: mergeRequestCommitsQuery, select: (response: MRCommitsResponse) => response.project?.mergeRequest?.commits } satisfies ActivityLeg<MRCommitsResponse, MRCommit>, // prettier-ignore
-  pipelines: { query: mergeRequestPipelinesQuery, select: (response: MRPipelinesResponse) => response.project?.mergeRequest?.pipelines } satisfies ActivityLeg<MRPipelinesResponse, MRPipeline>, // prettier-ignore
+  notes: {
+    query: mergeRequestCommentsQuery,
+    select: (response: MRCommentsResponse) => response.project?.mergeRequest?.notes,
+  } satisfies ActivityLeg<MRCommentsResponse, MRNote>,
+  commits: {
+    query: mergeRequestCommitsQuery,
+    select: (response: MRCommitsResponse) => response.project?.mergeRequest?.commits,
+  } satisfies ActivityLeg<MRCommitsResponse, MRCommit>,
+  pipelines: {
+    query: mergeRequestPipelinesQuery,
+    select: (response: MRPipelinesResponse) => response.project?.mergeRequest?.pipelines,
+  } satisfies ActivityLeg<MRPipelinesResponse, MRPipeline>,
 };
 
 /** How many of a project's merge requests one label query asks about, well under a page. */

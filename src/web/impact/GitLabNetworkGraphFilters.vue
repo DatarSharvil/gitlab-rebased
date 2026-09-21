@@ -35,11 +35,13 @@ const selectedIssues = ref<string[]>([]);
 const selectedMrs = ref<string[]>([]);
 const selectedProjects = ref<string[]>([]);
 
-const initialGraphData = Graph.computeGraphData({
-  epics: props.epics,
-  issues: props.issues,
-  mergeRequests: props.mergeRequests,
-});
+const initialGraphData = computed(() =>
+  Graph.computeGraphData({
+    epics: props.epics,
+    issues: props.issues,
+    mergeRequests: props.mergeRequests,
+  }),
+);
 
 let hash = `${isDark.value ? 'dark' : 'light'}-${crypto.randomUUID()}`;
 
@@ -48,7 +50,7 @@ const computedGraphData = computed(() => {
   // eslint-disable-next-line vue/no-side-effects-in-computed-properties -- rewriting this needs the graph exercised by hand
   isGraphLoading.value = true;
 
-  const filteredData = getFilteredData(props.epics, props.issues, props.mergeRequests, initialGraphData, {
+  const filteredData = getFilteredData(props.epics, props.issues, props.mergeRequests, initialGraphData.value, {
     selectedMrTypes: selectedMrTypes.value,
     showUserCreatedEpics: showUserCreatedEpics.value,
     showUserCreatedIssues: showUserCreatedIssues.value,
@@ -108,6 +110,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
     </div>
 
     <button
+      type="button"
       class="fixed top-20 left-4 z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
       :class="{ 'rotate-180': isFiltersVisible }"
       @click="toggleFilters"
@@ -119,6 +122,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
         viewBox="0 0 24 24"
         stroke="currentColor"
       >
+        <title>Filters</title>
         <path
           stroke-linecap="round"
           stroke-linejoin="round"

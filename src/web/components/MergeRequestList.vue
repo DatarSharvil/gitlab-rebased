@@ -11,6 +11,7 @@
           >
         </div>
         <svg
+          aria-hidden="true"
           class="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-open:rotate-180 text-neutral-700 dark:text-white flex-shrink-0"
           fill="none"
           stroke="currentColor"
@@ -83,16 +84,6 @@ interface ListedMergeRequest {
   totalLinesDeleted: number;
 }
 
-const isOpen = ref(false);
-
-const handleToggle = (e: Event) => {
-  const details = e.target as HTMLDetailsElement;
-  isOpen.value = details.open;
-  emit('toggle', details.open);
-};
-
-const emit = defineEmits(['toggle']);
-
 const props = defineProps<{
   title: string;
   instanceUrl: string;
@@ -100,6 +91,16 @@ const props = defineProps<{
   privateMergeRequests?: unknown[];
   capabilities: RunCapabilities;
 }>();
+
+const emit = defineEmits(['toggle']);
+
+const isOpen = ref(false);
+
+const handleToggle = (e: Event) => {
+  const details = e.target as HTMLDetailsElement;
+  isOpen.value = details.open;
+  emit('toggle', details.open);
+};
 
 const records = computed(() => ({
   publicMergeRequests: props.mergeRequests,

@@ -23,6 +23,8 @@ import {
   RANKED_COLLABORATORS,
 } from './mrCollaborators';
 
+const props = defineProps<Props>();
+
 use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
 const isDark = useDarkMode();
@@ -45,8 +47,6 @@ interface Props {
   userDetails: z.infer<typeof userDetailsOutputSchema>;
   capabilities: RunCapabilities;
 }
-
-const props = defineProps<Props>();
 
 const selectedType = ref<MergeRequestRole>('authored');
 const showDataLabels = ref(false);
@@ -189,6 +189,7 @@ const userDetailsMap = computed(() => {
         <button
           v-for="type in ['authored', 'reviewed', 'assigned']"
           :key="type"
+          type="button"
           :class="[
             'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap flex-1 sm:flex-auto focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
             selectedType === type

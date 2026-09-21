@@ -98,7 +98,7 @@ describe('what the pages hand their islands', () => {
 
     it.each([
       ['a binding no island is handed', '<Panel client:only="vue" />', 'reaches no island'],
-      ['a prop spelled so it cannot be followed', '<Panel client:only="vue" caps={capabilities?.epics} />', 'names something the page bound'], // prettier-ignore
+      ['a prop spelled so it cannot be followed', '<Panel client:only="vue" caps={capabilities?.epics} />', 'names something the page bound'], // biome-ignore format: one case a line
     ])('reports %s', async (_case, body, expected) => {
       const { unfollowed } = await consumption([page(body)]);
 
@@ -137,12 +137,13 @@ describe('what the pages hand their islands', () => {
       const shell: SourceFile = {
         path: '',
         name: 'src/web/pages/code.astro',
-        source: "---\nimport CodeView from '../code/CodeView.astro';\nconst published = await readPublishedData();\n---\n<CodeView report={published} />\n", // prettier-ignore
+        source:
+          "---\nimport CodeView from '../code/CodeView.astro';\nconst published = await readPublishedData();\n---\n<CodeView report={published} />\n",
       };
       const view: SourceFile = {
         path: '',
         name: 'src/web/code/CodeView.astro',
-        source: "---\nimport { ciSources } from '../projections/codeSources';\nconst { report } = Astro.props;\nconst ci = ciSources(report);\n---\n<Panel client:only=\"vue\" {...ci} />\n", // prettier-ignore
+        source: "---\nimport { ciSources } from '../projections/codeSources';\nconst { report } = Astro.props;\nconst ci = ciSources(report);\n---\n<Panel client:only=\"vue\" {...ci} />\n", // biome-ignore format: one page source a line
       };
       const { islands, unfollowed } = await consumption([shell, view]);
 

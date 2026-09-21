@@ -109,7 +109,9 @@ describe('the store the service answers out of', () => {
   });
 
   it('refuses a gathered-at it could not have ordered them by, rather than storing one', async () => {
-    await expect(stored(report({ provenance: { ...GATHERED, gatheredAt: 'last tuesday' } }))).rejects.toThrow('not a timestamp'); // prettier-ignore
+    await expect(stored(report({ provenance: { ...GATHERED, gatheredAt: 'last tuesday' } }))).rejects.toThrow(
+      'not a timestamp',
+    );
   });
 
   it('names the years it holds a subject’s reports of, newest first', async () => {

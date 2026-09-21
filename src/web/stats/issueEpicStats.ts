@@ -24,7 +24,8 @@ type CountedIssue = Counted & {
   projectId: string;
 };
 
-export type PublicStatsIssue = CountedIssue & Listed & { private: false; projectFullPath: string; authorUsername: string }; // prettier-ignore
+export type PublicStatsIssue = CountedIssue &
+  Listed & { private: false; projectFullPath: string; authorUsername: string };
 export type PrivateStatsIssue = CountedIssue & { private: true };
 export type StatsIssue = PublicStatsIssue | PrivateStatsIssue;
 

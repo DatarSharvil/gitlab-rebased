@@ -25,7 +25,10 @@ test.describe('a gather run on the server', () => {
     const { stdout } = await run(
       'pnpm',
       ['exec', 'tsx', 'src/service/running/gather.ts', '-u', THE_SUBJECT.username, '-i', instanceUrl(), '-y', YEAR],
-      { cwd: ROOT, env: { ...process.env, GITLAB_TOKEN: accountToken(THE_SUBJECT.account, THE_SUBJECT.username) } },
+      {
+        cwd: ROOT,
+        env: { ...process.env, GITLAB_TOKEN: accountToken(THE_SUBJECT.account, THE_SUBJECT.username) },
+      },
     );
 
     said = stdout;
@@ -46,7 +49,11 @@ test.describe('a gather run on the server', () => {
     try {
       const ran = (await store.runs()).find(({ year }) => year === YEAR);
 
-      expect(ran).toMatchObject({ username: THE_SUBJECT.username, instanceUrl: instanceUrl(), sets: PUBLISHED_FILES.length }); // prettier-ignore
+      expect(ran).toMatchObject({
+        username: THE_SUBJECT.username,
+        instanceUrl: instanceUrl(),
+        sets: PUBLISHED_FILES.length,
+      });
       expect(ran?.endedAt).toBeDefined();
       expect(ran?.failure).toBeUndefined();
     } finally {

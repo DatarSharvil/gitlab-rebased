@@ -10,7 +10,11 @@ const authoredMR = (overrides: Partial<AuthoredCollaboration> = {}): AuthoredCol
 
 describe('topCollaborators', () => {
   it('counts a review per merge request of the reader that somebody reviewed', () => {
-    const scored = topCollaborators([authoredMR({ reviewerUsernames: ['ada'] }), authoredMR({ reviewerUsernames: ['ada'] })], [], 'reader'); // prettier-ignore
+    const scored = topCollaborators(
+      [authoredMR({ reviewerUsernames: ['ada'] }), authoredMR({ reviewerUsernames: ['ada'] })],
+      [],
+      'reader',
+    );
 
     expect(scored).toEqual([{ username: 'ada', reviews: 2, coauthored: 0, comments: 0, total: 4 }]);
   });
@@ -37,7 +41,8 @@ describe('topCollaborators', () => {
   });
 
   it('ranks by the score and keeps the leading five', () => {
-    const commits = (author: string, numberOfCommits: number) => authoredMR({ commitCounts: [{ author, numberOfCommits }] }); // prettier-ignore
+    const commits = (author: string, numberOfCommits: number) =>
+      authoredMR({ commitCounts: [{ author, numberOfCommits }] });
     const scored = topCollaborators(
       ['a', 'b', 'c', 'd', 'e', 'f'].map((name, index) => commits(name, index + 1)),
       [],

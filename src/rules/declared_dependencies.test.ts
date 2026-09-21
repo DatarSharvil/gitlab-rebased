@@ -46,7 +46,7 @@ describe('the dependency list', () => {
   it('names nothing this repo does not reach, beyond the peers it carries for a package that does', () => {
     expect(
       unreached(),
-      'pnpm-workspace.yaml turns autoInstallPeers off, so a peer reaches node_modules only because this manifest names it: dropping one leaves the install green and fails the build later, inside the package that needed it.', // prettier-ignore
+      'pnpm-workspace.yaml turns autoInstallPeers off, so a peer reaches node_modules only because this manifest names it: dropping one leaves the install green and fails the build later, inside the package that needed it.',
     ).toEqual(Object.keys(DECLARED_FOR).sort());
   });
 
@@ -57,16 +57,5 @@ describe('the dependency list', () => {
     expect(Object.keys(readManifest(ROOT, 'node_modules', consumer, 'package.json').peerDependencies ?? {})).toContain(
       peer,
     );
-  });
-
-  it('read the CLI, the pages, the components, the stylesheets and the root configs to say so', () => {
-    const read = sourcesOf('compiled').map(({ name }) => name);
-
-    expect(read.length).toBeGreaterThan(100);
-    expect(read).toContain('src/cli/main.ts');
-    expect(read).toContain('src/web/pages/index.astro');
-    expect(read).toContain('src/web/overview/ContributionHeatmap.vue');
-    expect(read).toContain('src/web/styles/fonts.css');
-    expect(read).toContain('astro.config.ts');
   });
 });

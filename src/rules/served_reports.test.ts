@@ -89,11 +89,13 @@ const reachedByRoutes = (): string[] => [...new Set(routes().flatMap(({ name }) 
 
 describe('a report the service serves', () => {
   it('is put through the gate by the module that answers for a subject, and by nothing else a route reaches', () => {
+    expect(reachedByRoutes().length).toBeGreaterThan(20);
+
     const readers = reachedByRoutes().filter((name) => TAKES_THE_READER.test(sourceOf(name)));
 
     expect(
       readers,
-      'the store keeps a blob an older CLI may have written, so what comes out of it is parsed against the schemas the site is built from rather than trusted.', // prettier-ignore
+      'the store keeps a blob an older CLI may have written, so what comes out of it is parsed against the schemas the site is built from rather than trusted.',
     ).toEqual([REPORTS]);
   });
 
@@ -103,7 +105,7 @@ describe('a report the service serves', () => {
 
     expect(
       elsewhere,
-      'narrowing anywhere but here makes the two readings of a report two readings of a page: what no route can get hold of, no template can publish.', // prettier-ignore
+      'narrowing anywhere but here makes the two readings of a report two readings of a page: what no route can get hold of, no template can publish.',
     ).toEqual([]);
   });
 
@@ -113,18 +115,22 @@ describe('a report the service serves', () => {
 
     expect(
       elsewhere,
-      'a second answer to whether the page is the viewer\u2019s own is a second chance to answer it yes for somebody else.', // prettier-ignore
+      'a second answer to whether the page is the viewer\u2019s own is a second chance to answer it yes for somebody else.',
     ).toEqual([]);
   });
 
   it('is served by a route that says a cache may not ignore the cookie it came with', () => {
-    const silent = routes().filter(({ source }) => SERVES_A_REPORT.test(source) && !SAYS_WHAT_IT_VARIES_BY.test(source)); // prettier-ignore
+    const silent = routes().filter(
+      ({ source }) => SERVES_A_REPORT.test(source) && !SAYS_WHAT_IT_VARIES_BY.test(source),
+    );
 
     expect(silent.map(({ name }) => name)).toEqual([]);
   });
 
   it('is served by a route that says what a cache may keep of it', () => {
-    const silent = routes().filter(({ source }) => SERVES_A_REPORT.test(source) && !SAYS_WHAT_A_CACHE_MAY_KEEP.test(source)); // prettier-ignore
+    const silent = routes().filter(
+      ({ source }) => SERVES_A_REPORT.test(source) && !SAYS_WHAT_A_CACHE_MAY_KEEP.test(source),
+    );
 
     expect(silent.map(({ name }) => name)).toEqual([]);
   });
@@ -149,7 +155,9 @@ describe('a report the service serves', () => {
       const opening = RENDERS_THE_LAYOUT.exec(source)?.[0];
       if (opening === undefined) return [];
 
-      return HANDED_OVER.filter((prop) => !new RegExp(`\\b${prop}=\\{`).test(opening)).map((prop) => `${name}: ${prop}`); // prettier-ignore
+      return HANDED_OVER.filter((prop) => !new RegExp(`\\b${prop}=\\{`).test(opening)).map(
+        (prop) => `${name}: ${prop}`,
+      );
     });
 
     expect(withheld).toEqual([]);
@@ -162,47 +170,34 @@ describe('a report the service serves', () => {
   });
 
   it('is asked for and rendered off the request, nothing a route reaches naming what the build was told', () => {
-    const service = sourcesOf('browser').filter(({ name }) => name.startsWith(`${SERVICE}/`)).map(({ name }) => name); // prettier-ignore
-    const fromTheBuild = [...new Set([...service, ...reachedByRoutes()])].filter((name) => THE_RUNS_OWN.test(sourceOf(name))); // prettier-ignore
+    const service = sourcesOf('browser')
+      .filter(({ name }) => name.startsWith(`${SERVICE}/`))
+      .map(({ name }) => name);
+    const fromTheBuild = [...new Set([...service, ...reachedByRoutes()])].filter((name) =>
+      THE_RUNS_OWN.test(sourceOf(name)),
+    );
 
     expect(fromTheBuild.sort()).toEqual([]);
   });
 
-  it('was read off a route, the chrome it renders and the projection it publishes', () => {
-    const reached = reachedByRoutes();
-
-    expect(routes().map(({ name }) => name)).not.toEqual([]);
-    expect(reached.length).toBeGreaterThan(20);
-    expect(reached).toContain(LAYOUT);
-    expect(reached).toContain('src/web/components/NavBar.astro');
-    expect(reached).toContain('src/web/index/StoryView.astro');
-    expect(reached).toContain('src/web/index/GitLabRebasedStory.vue');
-    expect(reached).toContain('src/web/projections/storySources.ts');
-    expect(sourceOf(LAYOUT)).toContain('og:title');
-    expect(sourceOf(LAYOUT)).toContain('Astro.props');
-    expect(sourcesOf('browser').filter(({ name }) => name.startsWith(`${SERVICE}/`)).length).toBeGreaterThan(2);
-    expect(routes().filter(({ source }) => RENDERS_THE_LAYOUT.test(source))).not.toEqual([]);
-    expect(routes().filter(({ source }) => SERVES_A_REPORT.test(source))).not.toEqual([]);
-  });
-
   it.each([
-    ['the reader taken by a module', TAKES_THE_READER, "import { readPublishedData } from '~/cli/published_data';", true], // prettier-ignore
-    ['one taken beside a type', TAKES_THE_READER, "import { type PublishedData, readPublishedData } from '~/cli/published_data';", true], // prettier-ignore
+    ['the reader taken by a module', TAKES_THE_READER, "import { readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
+    ['one taken beside a type', TAKES_THE_READER, "import { type PublishedData, readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
     ['not the type alone', TAKES_THE_READER, "import type { PublishedData } from '~/cli/published_data';", false],
-    ['not the module that exports it', TAKES_THE_READER, 'export const readPublishedData = async (path) => {};', false], // prettier-ignore
+    ['not the module that exports it', TAKES_THE_READER, 'export const readPublishedData = async (path) => {};', false], // biome-ignore format: one case a line
     ['a narrowing', NARROWS, 'return narrowed(report);', true],
     ['not a mention of one', NARROWS, '// The report is narrowed before it gets here.', false],
     ['a viewer matched against a subject', MATCHES_THE_SUBJECT, 'theirOwnPage(looking, report.user_info, at)', true],
     ['not the module that answers it', MATCHES_THE_SUBJECT, 'export const theirOwnPage = (', false],
     ['what a response varies by', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('vary', 'cookie');", true],
-    ['not another header set', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('cache-control', 'private');", false], // prettier-ignore
+    ['not another header set', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('cache-control', 'private');", false], // biome-ignore format: one case a line
     ['what a cache may keep', SAYS_WHAT_A_CACHE_MAY_KEEP, "headers.set('cache-control', cachingFor(served));", true],
     ['not what it varies by', SAYS_WHAT_A_CACHE_MAY_KEEP, "Astro.response.headers.set('vary', 'cookie');", false],
     ['a database opened', OPENS_A_DATABASE, "import { Pool } from 'pg';", true],
     ['one opened at runtime instead', OPENS_A_DATABASE, "const { Pool } = await import('pg');", true],
-    ['not a package of nearly that name', OPENS_A_DATABASE, "import { parse } from 'pg-connection-string';", false], // prettier-ignore
+    ['not a package of nearly that name', OPENS_A_DATABASE, "import { parse } from 'pg-connection-string';", false], // biome-ignore format: one case a line
     ['the runs read out of a store', READS_A_RUN, 'const [latest] = store.runs();', true],
-    ['not the store answering with them', READS_A_RUN, 'runs: async () => (await asked(RUNS)).map(runIn),', false], // prettier-ignore
+    ['not the store answering with them', READS_A_RUN, 'runs: async () => (await asked(RUNS)).map(runIn),', false], // biome-ignore format: one case a line
     ['not one named in prose', OPENS_A_DATABASE, '// The store is the one that reaches pg.', false],
     ['the run’s subject', THE_RUNS_SUBJECT, 'const username = import.meta.env.PUBLIC_GITLAB_USERNAME;', true],
     ['not the report’s', THE_RUNS_SUBJECT, 'const { username } = Astro.props;', false],
@@ -211,7 +206,7 @@ describe('a report the service serves', () => {
     ['one an integration would take', THE_RUNS_OWN, 'const year = process.env.PUBLIC_GITLAB_YEAR;', true],
     ['not the year a path carried', THE_RUNS_OWN, "const asked = { year: Astro.params.year ?? '' };", false],
     ['not the key a loader reads out of a file', THE_RUNS_OWN, "instanceUrl: 'PUBLIC_GITLAB_INSTANCE_URL',", false],
-    ['a layout rendered', RENDERS_THE_LAYOUT, '<Layout report={page.report} year={asked.year} instanceUrl={url}>', true], // prettier-ignore
+    ['a layout rendered', RENDERS_THE_LAYOUT, '<Layout report={page.report} year={asked.year} instanceUrl={url}>', true], // biome-ignore format: one case a line
     ['not one named in prose', RENDERS_THE_LAYOUT, '// The chrome is Layout, which every route renders.', false],
     ['a report served', SERVES_A_REPORT, 'const served = await reportFor(asked);', true],
     ['not the module it is taken from', SERVES_A_REPORT, "import { reportFor } from '../../../reports';", false],

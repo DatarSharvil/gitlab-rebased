@@ -14,6 +14,8 @@ import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
 import UserProfileTooltip from './UserProfileTooltip.vue';
 
+const props = defineProps<Props>();
+
 use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
 
 const isDark = useDarkMode();
@@ -23,8 +25,6 @@ interface Props {
   instanceUrl: string;
   userDetails: z.infer<typeof userDetailsOutputSchema>;
 }
-
-const props = defineProps<Props>();
 
 const tooltipState = ref({
   show: false,
@@ -45,12 +45,13 @@ const tooltipState = ref({
   } | null,
 });
 
-const showTooltip = (event: MouseEvent, username: string) => {
+const showTooltip = (event: MouseEvent | FocusEvent, username: string) => {
   const userData = props.userDetails.users.find((u) => u.username === username);
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   tooltipState.value = {
     show: true,
-    x: event.clientX,
-    y: event.clientY,
+    x: event instanceof MouseEvent ? event.clientX : box.left + box.width / 2,
+    y: event instanceof MouseEvent ? event.clientY : box.bottom,
     username,
     userData: userData ?? null,
   };
@@ -204,8 +205,8 @@ const truncate = (text: string, maxLength: number) => {
           </span>
         </div>
 
-        <div class="mt-4 flex flex-wrap gap-2">
-          <div
+        <ul class="mt-4 flex flex-wrap gap-2">
+          <li
             v-for="user in usersWithCommonStars.slice(0, 8)"
             :key="user.username"
             class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-500 transition-colors"
@@ -221,8 +222,8 @@ const truncate = (text: string, maxLength: number) => {
                 {{ user.commonProjectsCount }} common stars
               </p>
             </div>
-          </div>
-        </div>
+          </li>
+        </ul>
       </div>
 
       <div class="space-y-4">
@@ -235,13 +236,15 @@ const truncate = (text: string, maxLength: number) => {
               ({{ usersWithCommonStars.length }} people)
             </span>
           </summary>
-          <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div
+          <ul class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <li
               v-for="user in usersWithCommonStars"
               :key="user.username"
               class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
               @mouseenter="showTooltip($event, user.username)"
               @mouseleave="hideTooltip"
+              @focusin="showTooltip($event, user.username)"
+              @focusout="hideTooltip"
             >
               <div class="flex items-start gap-3">
                 <UserAvatar :username="user.username" :avatar-url="user.avatarUrl" :size="40" class="flex-shrink-0" />
@@ -290,8 +293,8 @@ const truncate = (text: string, maxLength: number) => {
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
+            </li>
+          </ul>
         </details>
       </div>
     </div>

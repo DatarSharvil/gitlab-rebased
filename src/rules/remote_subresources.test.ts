@@ -46,15 +46,12 @@ describe('browser-facing source', () => {
   const hint = (rel: string, href: string) => `<link rel="${rel}" href="${href}" />`;
 
   it('references no remote script, stylesheet or import', () => {
+    expect(sourcesOf('browser').length).toBeGreaterThan(50);
     expect(offendingIn(remoteSubresources)).toEqual([]);
   });
 
   it('opens no connection to a third party', () => {
     expect(offendingIn(remoteConnections)).toEqual([]);
-  });
-
-  it('read the web app and what it shares with the CLI to say so', () => {
-    expect(sourcesOf('browser').length).toBeGreaterThan(50);
   });
 
   it.each([

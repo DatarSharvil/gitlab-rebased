@@ -15,7 +15,7 @@ export const mergeRequestCycleTimeSources = (data: PublishedData) => ({
 
 const statsFields = (family: PublishedData['assigned_merge_requests']) =>
   mergeRequestFields(family, {
-    shared: ['private', 'projectId', 'mergedAt', 'mergeDurationSeconds', 'totalLinesAdded', 'totalLinesDeleted', 'commitCount'], // prettier-ignore
+    shared: ['private', 'projectId', 'mergedAt', 'mergeDurationSeconds', 'totalLinesAdded', 'totalLinesDeleted', 'commitCount'], // biome-ignore format: the field list reads as one list
     publicOnly: ['milestone', 'projectName', 'title', 'webUrl', 'authorUsername'],
   });
 
@@ -50,7 +50,7 @@ export const issueEpicTrendSources = (data: PublishedData) => ({
 
 export const issueEpicStatSources = (data: PublishedData) => ({
   issues: issueFields(data.issues, {
-    shared: ['issueTypes', 'private', 'createdAt', 'weight', 'milestone', 'commentCount', 'state', 'hasBlockingIssues', 'projectId'], // prettier-ignore
+    shared: ['issueTypes', 'private', 'createdAt', 'weight', 'milestone', 'commentCount', 'state', 'hasBlockingIssues', 'projectId'], // biome-ignore format: the field list reads as one list
     publicOnly: ['projectFullPath', 'labels', 'id', 'title', 'webUrl', 'commentCounts', 'authorUsername'],
   }),
   epics: epicFields(data.epics, {

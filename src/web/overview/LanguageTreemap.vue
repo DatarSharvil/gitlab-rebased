@@ -13,14 +13,14 @@ import { useDarkMode } from '../components/composables/useDarkMode';
 import { html } from '../components/tooltip';
 import { type LanguageSource, languageTally } from './languageTally';
 
-use([CanvasRenderer, TreemapChart, TitleComponent, TooltipComponent]);
-
-type TreemapTooltipParams = { name: string; value: number; data: { lines: number } };
-
 const props = defineProps<{
   publicAuthoredMergeRequests: LanguageSource[];
   capabilities: RunCapabilities;
 }>();
+
+use([CanvasRenderer, TreemapChart, TitleComponent, TooltipComponent]);
+
+type TreemapTooltipParams = { name: string; value: number; data: { lines: number } };
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();

@@ -6,6 +6,10 @@ import { type ForceEdgeDatum, ForceLayout, type ForceNodeDatum } from 'v-network
 import { icons } from './data';
 import * as Graph from './graph';
 
+const props = defineProps<Props>();
+
+const emit = defineEmits<(e: 'graph-ready') => void>();
+
 const iconMap = {
   epic: icons.epic,
   issue: icons.issue,
@@ -16,8 +20,6 @@ interface Props {
   computedGraphData: Graph.GraphData;
   isDark: boolean;
 }
-
-const props = defineProps<Props>();
 
 const selectedNodes = shallowRef<string[]>([]);
 const selectedEdges = shallowRef<string[]>([]);
@@ -211,11 +213,11 @@ const initialConfigs = defineConfigs({
   },
   edge: {
     normal: {
-      width: numOfNodes.value > 1000 ? 4 : 8,
-      color: props.isDark ? '#4B5563' : '#e3e3e3',
+      width: () => (numOfNodes.value > 1000 ? 4 : 8),
+      color: () => (props.isDark ? '#4B5563' : '#e3e3e3'),
     },
     hover: {
-      width: numOfNodes.value > 1000 ? 4 : 8,
+      width: () => (numOfNodes.value > 1000 ? 4 : 8),
       animate: true,
       color: (edge: Edge) => {
         return props.isDark
@@ -274,8 +276,6 @@ const getNodeColor = (nodeId: string): string => {
 
 const isTreeVisible = ref(true);
 
-const emit = defineEmits<(e: 'graph-ready') => void>();
-
 const NetworkGraphComponent = shallowRef<typeof VNetworkGraph | null>(null);
 
 onMounted(async () => {
@@ -306,6 +306,7 @@ onMounted(async () => {
       <template #override-node="{ nodeId, scale: _scale, config, ...slotProps }">
         <circle :r="config.radius" :fill="config.color" class="draggable selectable" v-bind="slotProps" />
         <svg
+          aria-hidden="true"
           xmlns="http://www.w3.org/2000/svg"
           :width="computedGraphData.nodes[nodeId].data.iconSize"
           :height="computedGraphData.nodes[nodeId].data.iconSize"
@@ -362,9 +363,10 @@ onMounted(async () => {
             <a
               :href="Graph.getNodeData(props.computedGraphData, tooltipNode).url"
               target="_blank"
+              rel="noopener noreferrer"
               class="flex items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
-              <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg aria-hidden="true" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   stroke-linecap="round"
                   stroke-linejoin="round"
@@ -379,10 +381,12 @@ onMounted(async () => {
 
           <li>
             <button
+              type="button"
               class="flex w-full items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 border-t border-neutral-200 dark:border-neutral-800"
               @click="isTreeVisible = !isTreeVisible"
             >
               <svg
+                aria-hidden="true"
                 class="w-4 h-4 mr-2 transition-transform duration-200"
                 :class="{ 'rotate-90': isTreeVisible }"
                 fill="none"
@@ -434,6 +438,7 @@ onMounted(async () => {
 
                   <button
                     v-if="Graph.getDirectChildren(props.computedGraphData, descendant).length > 0"
+                    type="button"
                     class="w-6 h-6 flex items-center justify-center mr-1"
                     :style="{ color: getNodeColor(descendant) }"
                     @click="toggleCollapse(descendant)"
@@ -445,6 +450,7 @@ onMounted(async () => {
                       stroke="currentColor"
                       viewBox="0 0 24 24"
                     >
+                      <title>Expand or collapse</title>
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                     </svg>
                   </button>
@@ -463,6 +469,7 @@ onMounted(async () => {
                   <a
                     :href="Graph.getNodeData(props.computedGraphData, descendant).url"
                     target="_blank"
+                    rel="noopener noreferrer"
                     class="flex-1 py-1.5 text-sm text-neutral-700 dark:text-neutral-200 pr-8"
                   >
                     <span class="truncate">{{ Graph.getNodeData(props.computedGraphData, descendant).name }}</span>

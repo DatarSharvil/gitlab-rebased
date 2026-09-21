@@ -91,7 +91,11 @@ const clientOver = (projects: WorldProject[], unreachable: string[] = [], refuse
   });
 
   return {
-    projectInfoClient: new ProjectInfoClient(new GitLabApiClient(config.token, config.instanceUrl, logger, requests.transport), logger, config), // prettier-ignore
+    projectInfoClient: new ProjectInfoClient(
+      new GitLabApiClient(config.token, config.instanceUrl, logger, requests.transport),
+      logger,
+      config,
+    ),
     requests,
   };
 };

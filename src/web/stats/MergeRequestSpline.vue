@@ -30,6 +30,14 @@ import { busiestMilestone } from '../figures/milestones';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
 import { largestMergeRequest, milestoneTotals, monthlyTotals, type TrendMergeRequest } from './mergeRequestTrends';
 
+const props = defineProps<{
+  instanceUrl: string;
+  assignedMRs: MergeRequests;
+  authoredMRs: MergeRequests;
+  reviewedMRs: MergeRequests;
+  capabilities: RunCapabilities;
+}>();
+
 use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
 const isDark = useDarkMode();
@@ -39,14 +47,6 @@ type Milestoned = TrendMergeRequest & { milestone?: string | null };
 type PublicMergeRequest = Milestoned & Listed;
 type MergeRequests = MergeRequestBuckets<PublicMergeRequest, Milestoned>;
 type MergeRequest = Milestoned;
-
-const props = defineProps<{
-  instanceUrl: string;
-  assignedMRs: MergeRequests;
-  authoredMRs: MergeRequests;
-  reviewedMRs: MergeRequests;
-  capabilities: RunCapabilities;
-}>();
 
 const viewMode = ref<'monthly' | 'milestone'>('monthly');
 const metricMode = ref<'count' | 'lines'>('count');
@@ -192,6 +192,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
       <div class="flex flex-wrap gap-4">
         <div class="flex gap-2">
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               viewMode === 'monthly'
@@ -203,6 +204,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
             Monthly
           </button>
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               viewMode === 'milestone'
@@ -217,6 +219,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
 
         <div class="flex gap-2">
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               metricMode === 'count'
@@ -229,6 +232,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
           </button>
           <button
             v-if="capabilities.diffStats"
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               metricMode === 'lines'
@@ -243,6 +247,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
 
         <div class="flex gap-2">
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               sortMode === 'merged'
@@ -254,6 +259,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
             Merged Date
           </button>
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               sortMode === 'created'
@@ -318,9 +324,13 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
       <p v-if="capabilities.diffStats && mrWithMostLinesChanged.authored">
         Your largest merge request was
         <span class="font-bold">
-          <a :href="mrWithMostLinesChanged.authored.webUrl" target="_blank" class="text-blue-500 hover:text-blue-600">{{
-            mrWithMostLinesChanged.authored.title
-          }}</a>
+          <a
+            :href="mrWithMostLinesChanged.authored.webUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-blue-500 hover:text-blue-600"
+            >{{ mrWithMostLinesChanged.authored.title }}</a
+          >
         </span>
         with
         <span class="font-bold">
@@ -331,9 +341,13 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
       <p v-if="capabilities.diffStats && mrWithMostLinesChanged.reviewed">
         Your largest MR review was
         <span class="font-bold">
-          <a :href="mrWithMostLinesChanged.reviewed.webUrl" target="_blank" class="text-blue-500 hover:text-blue-600">{{
-            mrWithMostLinesChanged.reviewed.title
-          }}</a>
+          <a
+            :href="mrWithMostLinesChanged.reviewed.webUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-blue-500 hover:text-blue-600"
+            >{{ mrWithMostLinesChanged.reviewed.title }}</a
+          >
         </span>
         with
         <span class="font-bold">
@@ -346,6 +360,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
     <div v-if="viewMode === 'milestone'" class="mt-8 space-y-4">
       <button
         v-if="mrsWithoutMilestone.count"
+        type="button"
         class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"
         @click="showMRsWithoutMilestone = !showMRsWithoutMilestone"
       >
@@ -354,6 +369,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
           ><span class="text-neutral-500 dark:text-neutral-400 ml-2"> ({{ mrsWithoutMilestone.count }}) </span>
         </div>
         <svg
+          aria-hidden="true"
           class="w-6 h-6 transition-transform"
           :class="{ 'rotate-180': showMRsWithoutMilestone }"
           fill="none"
@@ -392,6 +408,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
     </div>
     <button
       v-if="openMRs.count"
+      type="button"
       class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 mt-4"
       @click="showOpenMRs = !showOpenMRs"
     >
@@ -400,6 +417,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
         ><span class="text-neutral-500 dark:text-neutral-400 ml-2"> ({{ openMRs.count }}) </span>
       </div>
       <svg
+        aria-hidden="true"
         class="w-6 h-6 transition-transform"
         :class="{ 'rotate-180': showOpenMRs }"
         fill="none"

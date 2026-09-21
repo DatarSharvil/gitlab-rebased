@@ -139,7 +139,9 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
   protected async transform(data: UserDetailsData): Promise<z.infer<typeof userDetailsOutputSchema>> {
     const reader = data.collaborators.find((user) => user.username === this.config.username);
     if (reader === undefined) {
-      this.logger.warning('No profile came back for the reader, so no star can be shared and the panel drawing them will be empty'); // prettier-ignore
+      this.logger.warning(
+        'No profile came back for the reader, so no star can be shared and the panel drawing them will be empty',
+      );
     }
 
     const readerStars = new Set(reader?.starred.map(({ fullPath }) => fullPath));

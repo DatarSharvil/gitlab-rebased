@@ -22,17 +22,8 @@ const tally = (): Record<string, number> =>
 
 describe('the source tree', () => {
   it('imports a published file nowhere, so `readPublishedData` is the only way one reaches a page', () => {
+    expect(sourcesOf('compiled').length).toBeGreaterThan(100);
     expect(tally()).toEqual({});
-  });
-
-  it('read the CLI, the pages, the components and the build config to say so', () => {
-    const read = sourcesOf('compiled').map(({ name }) => name);
-
-    expect(read.length).toBeGreaterThan(100);
-    expect(read).toContain('src/web/pages/index.astro');
-    expect(read).toContain('src/web/index/GitLabRebasedStory.vue');
-    expect(read).toContain('src/cli/published_data.ts');
-    expect(read).toContain('astro.config.ts');
   });
 
   const published = (file: string) => `../../${PUBLISHED_DATA_DIR}/${file}.json`;

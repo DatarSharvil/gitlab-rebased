@@ -11,7 +11,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const { viewer, asking, failure, signIn, signOut } = useViewer(props.application);
+const { viewer, asking, failure, signIn, signOut } = useViewer(() => props.application);
 
 const years = ref<string[]>();
 

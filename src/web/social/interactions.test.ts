@@ -124,7 +124,11 @@ describe('interactions', () => {
       const nobody = ['reader', 'gitlab-bot', 'project_4_bot', 'ghost1', 'unknown'];
       const sources = interactionSources({
         publicAuthoredMergeRequests: [
-          { projectFullPath: 'acme/web', commentCounts: nobody.map((author) => commented(author)), reviewerUsernames: nobody }, // prettier-ignore
+          {
+            projectFullPath: 'acme/web',
+            commentCounts: nobody.map((author) => commented(author)),
+            reviewerUsernames: nobody,
+          },
         ],
         publicReviewedMergeRequests: nobody.map((authorUsername) => ({
           projectFullPath: 'acme/web',

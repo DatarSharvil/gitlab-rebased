@@ -85,7 +85,7 @@ describe('the published fields', () => {
   it.each([
     ['a file that is not an object', z.array(z.object({ a: z.string() }))],
     ['records this reads no fields off', z.object({ things: z.array(z.string()) })],
-    ['a bucket whose discriminator is not a literal on every arm', z.object({ things: z.array(z.discriminatedUnion('isPrivate', [z.object({ isPrivate: z.boolean(), a: z.string() }), z.object({ isPrivate: z.literal(true) })] as never)) })], // prettier-ignore
+    ['a bucket whose discriminator is not a literal on every arm', z.object({ things: z.array(z.discriminatedUnion('isPrivate', [z.object({ isPrivate: z.boolean(), a: z.string() }), z.object({ isPrivate: z.literal(true) })] as never)) })], // biome-ignore format: one case a line
     ['a record with no fields', z.object({ things: z.array(z.object({})) })],
   ])('refuses to read %s', (_case, schema) => {
     expect(() => publishedRecords({ file: schema as z.ZodType })).toThrow();

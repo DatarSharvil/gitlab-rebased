@@ -20,6 +20,8 @@ import {
   type ReviewedCollaboration,
 } from './reviewCollaborations';
 
+const props = defineProps<Props>();
+
 use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
 const isDark = useDarkMode();
@@ -38,8 +40,6 @@ interface Props {
   publicReviewedMergeRequests: ReviewedMergeRequest[];
   capabilities: RunCapabilities;
 }
-
-const props = defineProps<Props>();
 
 const showDataLabels = ref(false);
 
@@ -183,10 +183,12 @@ const groupedMergeRequests = computed(() => {
           {{ selectedProjectData.projectName }}
         </h3>
         <button
+          type="button"
           class="p-1 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
           @click="selectedProject = null"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <title>Clear selection</title>
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>

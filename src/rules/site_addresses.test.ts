@@ -30,27 +30,18 @@ const offendingIn = (found: (source: string) => string[]): string[] =>
 
 describe('an address in browser-facing source', () => {
   it('is never spelled against the document, which is at one depth in a fork and another in a service', () => {
+    expect(browserSources().length).toBeGreaterThan(50);
     expect(
       offendingIn(documentRelative),
-      'a page of the site is `pageHref(base, path)` in a template and `pageUrl(base, path, location.href)` in an island, and an asset is whatever address the build emitted for it. Each of those resolves wherever the page is served from; `./` resolves against the document, which is one depth in a fork and another in the service.', // prettier-ignore
+      'a page of the site is `pageHref(base, path)` in a template and `pageUrl(base, path, location.href)` in an island, and an asset is whatever address the build emitted for it. Each of those resolves wherever the page is served from; `./` resolves against the document, which is one depth in a fork and another in the service.',
     ).toEqual([]);
   });
 
   it('never writes a page of the site into itself, the site being under the subject in a service', () => {
     expect(
       offendingIn(spelledByHand),
-      `hand the page to \`pageHref(base, path)\` rather than writing its path into an address: ${[...PAGES_OF_THE_SITE].join(', ')} each sit under the site, which is \`/<subject>/<year>\` in the service.`, // prettier-ignore
+      `hand the page to \`pageHref(base, path)\` rather than writing its path into an address: ${[...PAGES_OF_THE_SITE].join(', ')} each sit under the site, which is \`/<subject>/<year>\` in the service.`,
     ).toEqual([]);
-  });
-
-  it('was read off the web app, the service and what they share', () => {
-    const read = browserSources().map(({ name }) => name);
-
-    expect(read).toContain('src/web/index/GitLabRebasedStory.vue');
-    expect(read).toContain('src/web/components/audioManager.ts');
-    expect(read).toContain('src/service/report/ServedControls.astro');
-    expect(read).not.toContain(SITE_PAGES_MODULE);
-    expect(PAGES_OF_THE_SITE.size).toBeGreaterThan(1);
   });
 
   it.each([

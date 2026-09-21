@@ -3,7 +3,9 @@ import { inProject, projectFilterOptions, projectPaths } from './projectFilter';
 
 describe('projectPaths', () => {
   it('names every path once, sorted, across the families given', () => {
-    expect(projectPaths([{ projectFullPath: 'z/one' }], [{ projectFullPath: 'a/two' }, { projectFullPath: 'z/one' }])).toEqual(['a/two', 'z/one']); // prettier-ignore
+    expect(
+      projectPaths([{ projectFullPath: 'z/one' }], [{ projectFullPath: 'a/two' }, { projectFullPath: 'z/one' }]),
+    ).toEqual(['a/two', 'z/one']);
   });
 
   it('leaves out a record that names no project', () => {
@@ -17,7 +19,12 @@ describe('projectPaths', () => {
 
 describe('projectFilterOptions', () => {
   it('offers every path once, with `all` sorted among them', () => {
-    expect(projectFilterOptions([{ projectFullPath: 'z/one' }], [{ projectFullPath: 'a/two' }, { projectFullPath: 'z/one' }])).toEqual(['a/two', 'all', 'z/one']); // prettier-ignore
+    expect(
+      projectFilterOptions(
+        [{ projectFullPath: 'z/one' }],
+        [{ projectFullPath: 'a/two' }, { projectFullPath: 'z/one' }],
+      ),
+    ).toEqual(['a/two', 'all', 'z/one']);
   });
 
   it('offers `all` alone when no record names a project', () => {

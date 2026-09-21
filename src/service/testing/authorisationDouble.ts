@@ -79,8 +79,10 @@ export const anInstance = (answering: { token?: Answer; user?: Answer; revoke?: 
   return { sent, send };
 };
 
-export const tokenAsked = ({ sent }: Instance): Sent | undefined => sent.find(({ url }) => url.endsWith(TOKEN_ENDPOINT)); // prettier-ignore
+export const tokenAsked = ({ sent }: Instance): Sent | undefined =>
+  sent.find(({ url }) => url.endsWith(TOKEN_ENDPOINT));
 
-export const revokeAsked = ({ sent }: Instance): Sent | undefined => sent.find(({ url }) => url.endsWith(REVOKE_ENDPOINT)); // prettier-ignore
+export const revokeAsked = ({ sent }: Instance): Sent | undefined =>
+  sent.find(({ url }) => url.endsWith(REVOKE_ENDPOINT));
 
-export const userAsked = ({ sent }: Instance): Sent | undefined => sent.find(({ url }) => url.includes('/api/v4/user')); // prettier-ignore
+export const userAsked = ({ sent }: Instance): Sent | undefined => sent.find(({ url }) => url.includes('/api/v4/user'));

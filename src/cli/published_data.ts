@@ -12,7 +12,8 @@ export interface PublishedDataFailure {
 
 /** Every file or none: a partial set is data the gate is about to fail the build over. */
 export type PublishedDataParse =
-  { success: true; data: PublishedData } | { success: false; failures: PublishedDataFailure[] };
+  | { success: true; data: PublishedData }
+  | { success: false; failures: PublishedDataFailure[] };
 
 interface PublishedFileValue {
   file: PublishedFile;

@@ -8,7 +8,9 @@ export type IssueBuckets<Public, Private = Public> = { publicIssues: Public[]; p
 export type EpicBuckets<Public, Private = Public> = { publicEpics: Public[]; privateEpics: Private[] };
 
 export type BucketPair<Public, Private> =
-  MergeRequestBuckets<Public, Private> | IssueBuckets<Public, Private> | EpicBuckets<Public, Private>;
+  | MergeRequestBuckets<Public, Private>
+  | IssueBuckets<Public, Private>
+  | EpicBuckets<Public, Private>;
 
 const buckets = <Public, Private>(family: BucketPair<Public, Private> | undefined): [Public[], Private[]] => {
   if (!family) {

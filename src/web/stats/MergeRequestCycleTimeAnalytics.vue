@@ -23,6 +23,14 @@ import {
   useCycleTimeChart,
 } from './cycleTime';
 
+const props = defineProps<{
+  instanceUrl: string;
+  assignedMergeRequests: CycleTimeMergeRequests;
+  authoredMergeRequests: CycleTimeMergeRequests;
+  reviewedMergeRequests: CycleTimeMergeRequests;
+  capabilities: RunCapabilities;
+}>();
+
 use([
   CanvasRenderer,
   ScatterChart,
@@ -35,14 +43,6 @@ use([
 ]);
 
 const isDark = useDarkMode();
-
-const props = defineProps<{
-  instanceUrl: string;
-  assignedMergeRequests: CycleTimeMergeRequests;
-  authoredMergeRequests: CycleTimeMergeRequests;
-  reviewedMergeRequests: CycleTimeMergeRequests;
-  capabilities: RunCapabilities;
-}>();
 
 const itemType = ref<'reviewed' | 'authored' | 'assigned'>('authored');
 const includePrivate = ref(false);
@@ -82,6 +82,7 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
       <div class="flex flex-wrap gap-4">
         <div class="flex gap-2">
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'authored'
@@ -93,6 +94,7 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
             Authored
           </button>
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'assigned'
@@ -104,6 +106,7 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
             Assigned
           </button>
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               itemType === 'reviewed'
@@ -120,6 +123,7 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
           <button
             v-for="unit in ['days', 'weeks', 'months'] as const"
             :key="unit"
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               timeUnit === unit
@@ -165,10 +169,12 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
           {{ selectedItem.type === 'individual' ? 'Merge Request Details' : '7-day Average Details' }}
         </h3>
         <button
+          type="button"
           class="p-1 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
           @click="selectedItem = null"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <title>Clear selection</title>
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
@@ -218,6 +224,7 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
                 <a
                   :href="`${instanceUrl}/${selectedItem.data.metadata.authorUsername}`"
                   target="_blank"
+                  rel="noopener noreferrer"
                   class="text-purple-600 hover:text-purple-800 dark:text-purple-400 dark:hover:text-purple-300"
                 >
                   @{{ selectedItem.data.metadata.authorUsername }}
@@ -252,6 +259,7 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
                 :key="username"
                 :href="`${instanceUrl}/${username}`"
                 target="_blank"
+                rel="noopener noreferrer"
                 class="px-2 py-1 text-xs bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200 rounded-full hover:bg-purple-200 dark:hover:bg-purple-800 transition-colors"
               >
                 @{{ username }}
@@ -263,10 +271,11 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
             v-if="selectedItem.data.metadata.url"
             :href="selectedItem.data.metadata.url"
             target="_blank"
+            rel="noopener noreferrer"
             class="mt-4 inline-flex items-center px-4 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-md text-sm transition-colors"
           >
             View in GitLab
-            <svg class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -311,11 +320,18 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
                       v-if="item.metadata.url"
                       :href="item.metadata.url"
                       target="_blank"
+                      rel="noopener noreferrer"
                       class="font-medium text-purple-600 hover:text-purple-800 dark:text-purple-400 dark:hover:text-purple-300 truncate block"
                     >
                       {{ item.metadata.title }}
                       <span class="inline-block ml-1">
-                        <svg class="w-3 h-3 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg
+                          aria-hidden="true"
+                          class="w-3 h-3 inline"
+                          fill="none"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                        >
                           <path
                             stroke-linecap="round"
                             stroke-linejoin="round"
@@ -371,6 +387,7 @@ const { timeUnit, showDataLabels, selectedItem, selectPoint, chartOption, longes
           v-if="longestCycleTimeItem?.metadata.url"
           :href="longestCycleTimeItem.metadata.url"
           target="_blank"
+          rel="noopener noreferrer"
           class="text-blue-500 hover:text-blue-600"
         >
           {{ longestCycleTimeItem.metadata.title }}

@@ -16,16 +16,16 @@ import {
   recomputedDurationsInHours,
 } from '../figures/mergeRequestDurations';
 
-use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
-
-type AxisTooltipParams = { name: string; value: number }[];
-type BarLabelParams = { value: number };
-
 const props = defineProps<{
   authoredMergeRequests: MergeRequestDurationSource;
   /** A figure over every review given, private work included, counted before it reached this page. */
   reviewsGiven: number;
 }>();
+
+use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, GridComponent]);
+
+type AxisTooltipParams = { name: string; value: number }[];
+type BarLabelParams = { value: number };
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();

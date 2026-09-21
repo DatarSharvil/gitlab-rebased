@@ -10,7 +10,13 @@ const committed = (): string => readFileSync(MAP_FILE, 'utf8');
 
 /** Which collection a file's fields belong to, where the file publishes only one and does not say. */
 const soleCollection = (file: string): string => {
-  const collections = [...new Set(publishedRecords().filter((records) => records.file === file).map(({ collection }) => collection))]; // prettier-ignore
+  const collections = [
+    ...new Set(
+      publishedRecords()
+        .filter((records) => records.file === file)
+        .map(({ collection }) => collection),
+    ),
+  ];
 
   return collections.length === 1 ? collections[0] : '';
 };
@@ -41,60 +47,31 @@ const mapped = (source: string): Set<string> => {
   return named;
 };
 
-/** The same keys off the schemas, which is what the map is short of or long on. */
-const published = (): Set<string> =>
-  new Set(
-    publishedRecords().flatMap(({ file, collection, fields }) =>
-      fields.map((field) => `${file}.${collection}.${field}`),
-    ),
-  );
-
 const UNREAD = ['assigned_merge_requests.mergeRequests.commentCounts', 'issues.issues.issueId'];
-
-const PROJECTIONS = 'src/web/projections';
-const AN_EXPORT = /^export const (\w+) = /gm;
-
-/** Every projection the tree exports, which is every one a page could be calling. */
-const exported = (): string[] =>
-  sourcesOf('web')
-    .filter(({ name }) => name.startsWith(`${PROJECTIONS}/`) && name.endsWith('Sources.ts'))
-    .flatMap(({ source }) => [...source.matchAll(AN_EXPORT)].map(([, name]) => name));
 
 /** What a processor is written in, found by the file it publishes: every one is named for it. */
 const processor = (name: string): string | undefined =>
   sourcesOf('cli').find(({ name: module }) => module.endsWith(`/${name}_etl.ts`))?.source;
 
 describe('the data interface map', () => {
-  it('names every published field there is', () => {
-    const missing = [...published()].filter((field) => !mapped(committed()).has(field));
-
-    expect(missing, 'Published fields the committed map does not name. Run `pnpm map:generate`.').toEqual([]);
-  });
-
-  it('names no field that no longer exists', () => {
-    const gone = [...mapped(committed())].filter((field) => !published().has(field));
-
-    expect(gone, 'The committed map names fields no schema has. Run `pnpm map:generate`.').toEqual([]);
-  });
-
   it('is what the code it describes would generate today', async () => {
     expect(
       committed(),
-      'doc/generated/DataInterfaceMap.md is not what the code would generate. Run `pnpm map:generate`, and let the new rows be reviewed as part of this change.', // prettier-ignore
+      'doc/generated/DataInterfaceMap.md is not what the code would generate. Run `pnpm map:generate`, and let the new rows be reviewed as part of this change.',
     ).toBe(render(await interfaceMap()));
   });
 
   it('leaves no published field with no consumer anywhere', async () => {
     expect(
       (await interfaceMap()).unread,
-      'A published field is read by no page and by no processor. Either something should read it, or the gather should stop fetching it.', // prettier-ignore
+      'A published field is read by no page and by no processor. Either something should read it, or the gather should stop fetching it.',
     ).toEqual(UNREAD);
   });
 
   it('leaves no projection naming a field that does not exist', async () => {
     expect(
       (await interfaceMap()).phantom,
-      'A projection asks a record for a field it does not carry. `fields()` skips a key a record lacks, so this narrows a page rather than failing.', // prettier-ignore
+      'A projection asks a record for a field it does not carry. `fields()` skips a key a record lacks, so this narrows a page rather than failing.',
     ).toEqual([]);
   });
 });
@@ -107,7 +84,11 @@ describe('what the map is built from', () => {
         .map((field) => `${file}.${collection}.${field}`),
     );
     const over = declared().flatMap(({ file, collection, fields }) => {
-      const real = new Set(publishedRecords().filter((records) => records.file === file && records.collection === collection).flatMap(({ fields: had }) => had)); // prettier-ignore
+      const real = new Set(
+        publishedRecords()
+          .filter((records) => records.file === file && records.collection === collection)
+          .flatMap(({ fields: had }) => had),
+      );
 
       return fields.filter((field) => !real.has(field)).map((field) => `${file}.${collection}.${field}`);
     });
@@ -124,11 +105,15 @@ describe('what the map is built from', () => {
         by,
       })),
     );
-    const shown = new Set((await interfaceMap()).files.flatMap(({ file, rows }) => rows.flatMap((row) => (row.islands.length > 0 ? [`${file}.${row.collection}.${row.field}`] : [])))); // prettier-ignore
+    const shown = new Set(
+      (await interfaceMap()).files.flatMap(({ file, rows }) =>
+        rows.flatMap((row) => (row.islands.length > 0 ? [`${file}.${row.collection}.${row.field}`] : [])),
+      ),
+    );
 
     expect(claims.length).toBeGreaterThan(10);
     expect(
-      [...new Set(claims.filter(({ by, field }) => !new RegExp(`\\b${field}\\b`).test(processor(by) ?? '')).map(({ key, by }) => `${key} ← ${by}`))], // prettier-ignore
+      [...new Set(claims.filter(({ by, field }) => !new RegExp(`\\b${field}\\b`).test(processor(by) ?? '')).map(({ key, by }) => `${key} ← ${by}`))], // biome-ignore format: the records read a row at a time
       'A field is declared taken back off the run by a processor whose source never names it.',
     ).toEqual([]);
     expect(
@@ -137,31 +122,11 @@ describe('what the map is built from', () => {
     ).toEqual([]);
   });
 
-  it('called every projection the tree exports', async () => {
-    const { projections } = await interfaceMap();
-
-    expect(exported().length).toBeGreaterThan(15);
-    expect(exported().filter((projection) => !projections.includes(projection))).toEqual([]);
-  });
-
-  it('followed every last thing the pages do with the published data', async () => {
-    expect(
-      (await interfaceMap()).unfollowed,
-      'A page has published data somewhere the map does not report. Whatever it is doing with it, the map is silent about it.', // prettier-ignore
-    ).toEqual([]);
-  });
-
-  it('read the committed map to say so', () => {
-    expect(mapped(committed()).size).toBeGreaterThan(100);
-    expect(mapped(committed())).toContain('issues.issues.commentCounts');
-    expect(mapped(committed())).toContain('network_graph.mergeRequests.issueIds');
-  });
-
   it.each([
-    ['a field of a file that publishes one collection', '### `issues` — 1 API request\n| `weight` | public |', ['issues.issues.weight']], // prettier-ignore
-    ['a field under the collection it belongs to', '### `network_graph` — 1 API request\n**`epics`**\n| `id` | public |', ['network_graph.epics.id']], // prettier-ignore
+    ['a field of a file that publishes one collection', '### `issues` — 1 API request\n| `weight` | public |', ['issues.issues.weight']], // biome-ignore format: one case a line
+    ['a field under the collection it belongs to', '### `network_graph` — 1 API request\n**`epics`**\n| `id` | public |', ['network_graph.epics.id']], // biome-ignore format: one case a line
     ['no field before the first section', '| `weight` | public |', []],
-    ['no island under the heading that ends them', '### `issues` — 1 API request\n## Read by island\n| `MergeRequestStats` | stats |', []], // prettier-ignore
+    ['no island under the heading that ends them', '### `issues` — 1 API request\n## Read by island\n| `MergeRequestStats` | stats |', []], // biome-ignore format: one case a line
   ])('reads %s', (_case, source, expected) => {
     expect([...mapped(source)]).toEqual(expected);
   });

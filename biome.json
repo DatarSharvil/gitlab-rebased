@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.13/schema.json",
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": {
     "enabled": false,
     "clientKind": "git",
@@ -21,7 +21,14 @@
       "!src/cli/reference/census.json"
     ]
   },
-  "formatter": { "enabled": false },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 120
+  },
+  "javascript": { "formatter": { "quoteStyle": "single", "trailingCommas": "all" } },
+  "html": { "experimentalFullSupportEnabled": true, "formatter": { "enabled": false } },
   "css": { "parser": { "tailwindDirectives": true } },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
@@ -38,22 +45,5 @@
         "noExplicitAny": "error"
       }
     }
-  },
-  "overrides": [
-    {
-      "includes": ["**/*.astro", "**/*.vue"],
-      "linter": {
-        "rules": {
-          "correctness": {
-            "noUnusedImports": "off",
-            "noUnusedVariables": "off"
-          },
-          "style": {
-            "useConst": "off",
-            "useImportType": "off"
-          }
-        }
-      }
-    }
-  ]
+  }
 }

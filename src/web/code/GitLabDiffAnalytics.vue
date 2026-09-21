@@ -16,16 +16,12 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, axisTooltip, foreground, legend, toolbox, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
-import CountUp from '../components/countup/countup.vue';
+import CountUp from '../components/countup/CountUp.vue';
 import { projectLabels } from '../components/utils';
 import CalculationTooltip from './CalculationTooltip.vue';
 import { diffImpact, languageShare } from './diffImpact';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
 import { inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
-
-use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
-
-const isDark = useDarkMode();
 
 const props = defineProps<{
   publicAssignedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
@@ -33,6 +29,10 @@ const props = defineProps<{
   publicReviewedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
   capabilities: RunCapabilities;
 }>();
+
+use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
+
+const isDark = useDarkMode();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
 const showDataLabels = ref(false);
@@ -152,6 +152,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
           <button
             v-for="type in ['authored', 'reviewed', 'assigned']"
             :key="type"
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               selectedType === type
@@ -225,7 +226,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
             v-for="(lang, index) in languageBands"
             :key="index"
             class="absolute h-full transition-all"
-            :style="{ backgroundColor: lang.color, left: lang.offset + '%', width: lang.share + '%' }"
+            :style="{ backgroundColor: lang.color, left: `${lang.offset}%`, width: `${lang.share}%` }"
             :title="`${lang.language}: ${lang.share.toFixed(1)}%`"
           ></div>
         </div>

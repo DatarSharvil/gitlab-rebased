@@ -10,13 +10,13 @@ import { foreground, legend, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { type AuthoredCollaboration, topCollaborators } from './collaboratorScores';
 
-use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
-
 const props = defineProps<{
   publicAuthoredMergeRequests: AuthoredCollaboration[];
   publicReviewedMergeRequests: { authorUsername: string }[];
   username: string;
 }>();
+
+use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();

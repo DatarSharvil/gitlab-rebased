@@ -134,7 +134,7 @@ describe('a gather run on the server', () => {
       try {
         await gatherOnServer(
           OF,
-          { gql: (q, v, s) => reading(() => double.gql(q, v, s)), rest: (u, s, a) => reading(() => double.rest(u, s, a)) }, // prettier-ignore
+          { gql: (q, v, s) => reading(() => double.gql(q, v, s)), rest: (u, s, a) => reading(() => double.rest(u, s, a)) }, // biome-ignore format: the records read a row at a time
           gathering,
           stepping(),
         );
@@ -153,7 +153,10 @@ describe('a gather run on the server', () => {
   it('is recorded as over once its report is stored, and not before', async () => {
     const { run, cost, store } = await ran();
 
-    expect([run.startedAt, run.endedAt]).toEqual([new Date(AT + STEP_MS).toISOString(), new Date(AT + 2 * STEP_MS).toISOString()]); // prettier-ignore
+    expect([run.startedAt, run.endedAt]).toEqual([
+      new Date(AT + STEP_MS).toISOString(),
+      new Date(AT + 2 * STEP_MS).toISOString(),
+    ]);
     expect(run.failure).toBeUndefined();
     expect(await store.runs()).toEqual([run]);
     expect(cost?.totalRequests).toBeGreaterThan(0);

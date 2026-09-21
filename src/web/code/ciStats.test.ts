@@ -43,7 +43,7 @@ describe('ciTotals', () => {
 
   it('adds up each pipeline status across the records', () => {
     const totals = ciTotals([
-      record({ pipelineCount: 3, pipelineStatusCounts: [{ status: 'SUCCESS', count: 2 }, { status: 'FAILED', count: 1 }] }), // prettier-ignore
+      record({ pipelineCount: 3, pipelineStatusCounts: [{ status: 'SUCCESS', count: 2 }, { status: 'FAILED', count: 1 }] }), // biome-ignore format: the statuses read as a table
       record({ pipelineCount: 1, pipelineStatusCounts: [{ status: 'SUCCESS', count: 1 }] }),
     ]);
 
@@ -79,8 +79,21 @@ describe('ciSources', () => {
   it('carries the pipeline aggregates on both buckets and the project path on the public one', () => {
     const { authoredMRs } = ciSources(corpus);
 
-    expect(carried(itemised(authoredMRs))).toEqual(['failedJobCount', 'jobCount', 'pipelineCount', 'pipelineDuration', 'pipelineStatusCounts', 'projectFullPath']); // prettier-ignore
-    expect(carried(authoredMRs.privateMergeRequests)).toEqual(['failedJobCount', 'jobCount', 'pipelineCount', 'pipelineDuration', 'pipelineStatusCounts']); // prettier-ignore
+    expect(carried(itemised(authoredMRs))).toEqual([
+      'failedJobCount',
+      'jobCount',
+      'pipelineCount',
+      'pipelineDuration',
+      'pipelineStatusCounts',
+      'projectFullPath',
+    ]);
+    expect(carried(authoredMRs.privateMergeRequests)).toEqual([
+      'failedJobCount',
+      'jobCount',
+      'pipelineCount',
+      'pipelineDuration',
+      'pipelineStatusCounts',
+    ]);
   });
 
   it('keeps every record of every family, public and private alike', () => {
@@ -110,8 +123,11 @@ describe('ciSources', () => {
     expect(
       projectFilterOptions(itemised(sources.assignedMRs), itemised(sources.authoredMRs), itemised(sources.reviewedMRs)),
     ).toEqual(
-      // prettier-ignore
-      projectFilterOptions(itemised(corpus.assigned_merge_requests), itemised(corpus.authored_merge_requests), itemised(corpus.reviewed_merge_requests)), // prettier-ignore
+      projectFilterOptions(
+        itemised(corpus.assigned_merge_requests),
+        itemised(corpus.authored_merge_requests),
+        itemised(corpus.reviewed_merge_requests),
+      ),
     );
   });
 });

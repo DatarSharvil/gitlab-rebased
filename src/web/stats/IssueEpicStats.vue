@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import CountUp from '../components/countup/countup.vue';
+import CountUp from '../components/countup/CountUp.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { type EpicBuckets, type IssueBuckets, itemised, population } from '../projections/population';
 import {
@@ -24,8 +24,6 @@ import {
 
 type IssueType = 'assigned' | 'authored';
 
-const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'Authored' };
-
 const props = defineProps<{
   instanceUrl: string;
   currentUser: string;
@@ -33,6 +31,8 @@ const props = defineProps<{
   epics: EpicBuckets<PublicStatsEpic, PrivateStatsEpic>;
   capabilities: RunCapabilities;
 }>();
+
+const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'Authored' };
 
 const selectedType = ref<IssueType>('authored');
 const selectedItemType = ref<'issues' | 'epics'>('issues');
@@ -43,8 +43,8 @@ const isItemOpen = ref<boolean>(false);
 
 const epicsUnavailable = computed(() => selectedItemType.value === 'epics' && !props.capabilities.epics);
 
-const handleItemToggle = (open: boolean) => {
-  isItemOpen.value = open;
+const handleItemToggle = (event: Event) => {
+  isItemOpen.value = (event.target as HTMLDetailsElement).open;
 };
 
 const hasPrivateItems = computed(() => {
@@ -92,6 +92,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             <button
               v-for="type in ['issues', 'epics']"
               :key="type"
+              type="button"
               :class="[
                 'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
                 selectedItemType === type
@@ -108,6 +109,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             <button
               v-for="type in ['authored', 'assigned']"
               :key="type"
+              type="button"
               :class="[
                 'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
                 selectedType === type
@@ -289,10 +291,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           :key="path"
           class="border-b border-neutral-200 dark:border-neutral-800 last:border-b-0"
         >
-          <details
-            class="group [&_summary::-webkit-details-marker]:hidden"
-            @toggle="(e: Event) => handleItemToggle((e.target as HTMLDetailsElement).open)"
-          >
+          <details class="group [&_summary::-webkit-details-marker]:hidden" @toggle="handleItemToggle">
             <summary
               class="flex items-center justify-between p-3 bg-white dark:bg-neutral-900/50 cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
             >
@@ -303,6 +302,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                 </span>
               </div>
               <svg
+                aria-hidden="true"
                 class="w-5 h-5 transition-transform group-open:rotate-180 text-neutral-500 dark:text-neutral-400 flex-shrink-0"
                 fill="none"
                 stroke="currentColor"
@@ -322,7 +322,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                     <a
                       :href="item.webUrl"
                       target="_blank"
-                      rel="noopener"
+                      rel="noopener noreferrer"
                       class="text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium transition-colors"
                     >
                       {{ item.title }}
@@ -369,6 +369,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                           viewBox="0 0 24 24"
                           stroke="currentColor"
                         >
+                          <title>Comments</title>
                           <path
                             stroke-linecap="round"
                             stroke-linejoin="round"

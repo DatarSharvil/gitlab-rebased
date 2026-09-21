@@ -22,7 +22,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const formattedDate = props.createdAt ? new Date(props.createdAt).toLocaleDateString() : null;
+const formattedDate = computed(() => (props.createdAt ? new Date(props.createdAt).toLocaleDateString() : null));
 
 const tooltipStyle = computed(() => {
   if (!props.x || !props.y) return {};

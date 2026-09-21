@@ -40,6 +40,7 @@ describe('the CLI source', () => {
 
   // A banner and a missing-token message, both before there is anything privileged to say.
   it('prints through the Logger, which is what knows about CI', () => {
+    expect(sourcesOf('cli').length).toBeGreaterThan(40);
     const outsideTheLogger = (source: string, name: string) =>
       name === 'src/cli/run/logger.ts' ? 0 : [...source.matchAll(CONSOLE)].length;
 
@@ -52,10 +53,6 @@ describe('the CLI source', () => {
       'src/cli/main.ts': 1,
       'src/cli/token.ts': 1,
     });
-  });
-
-  it('read the whole CLI to say so', () => {
-    expect(sourcesOf('cli').length).toBeGreaterThan(40);
   });
 
   // Assembled, or the samples read to every other tool here as forgotten template strings.

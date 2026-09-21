@@ -4,6 +4,10 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { useIsMobile } from '../components/composables/useIsMobile';
 
+const props = defineProps<{
+  year: string;
+  capabilities: RunCapabilities;
+}>();
 const isVisible = ref(true);
 const isMobile = useIsMobile();
 const isDark = useDarkMode();
@@ -11,11 +15,6 @@ const isDark = useDarkMode();
 const toggleVisibility = () => {
   isVisible.value = !isVisible.value;
 };
-
-const props = defineProps<{
-  year: string;
-  capabilities: RunCapabilities;
-}>();
 </script>
 
 <template>
@@ -34,6 +33,7 @@ const props = defineProps<{
               <span class="bg-gradient-text">Impact</span>
               <div class="info-tooltip group">
                 <svg
+                  aria-hidden="true"
                   xmlns="http://www.w3.org/2000/svg"
                   class="info-icon"
                   :class="{ dark: isDark, mobile: isMobile }"
@@ -61,6 +61,7 @@ const props = defineProps<{
             >
           </h1>
           <button
+            type="button"
             class="absolute -right-3 -top-3 p-2 rounded-full transition-all duration-200 pointer-events-auto hover:rotate-90 transform"
             :class="isDark ? 'bg-neutral-800/30 hover:bg-neutral-800/50' : 'bg-white/30 hover:bg-white/50'"
             @click="toggleVisibility"
@@ -73,6 +74,7 @@ const props = defineProps<{
               viewBox="0 0 24 24"
               stroke="currentColor"
             >
+              <title>Hide the heading</title>
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
@@ -89,6 +91,7 @@ const props = defineProps<{
   >
     <button
       v-show="!isVisible"
+      type="button"
       class="fixed top-20 right-4 z-40 p-2 rounded-full transition-all duration-200"
       :class="isDark ? 'bg-neutral-800/30 hover:bg-neutral-800/50' : 'bg-white/30 hover:bg-white/50'"
       @click="toggleVisibility"
@@ -101,6 +104,7 @@ const props = defineProps<{
         viewBox="0 0 24 24"
         stroke="currentColor"
       >
+        <title>Show the heading</title>
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
       </svg>
     </button>

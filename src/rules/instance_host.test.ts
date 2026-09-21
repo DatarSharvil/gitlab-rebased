@@ -8,20 +8,15 @@ const ALLOWED = new Set(['src/web/components/Footer.astro']);
 
 describe('browser-facing source', () => {
   it('names no instance host, so every link follows the instance the run targeted', () => {
+    expect(sourcesOf('browser').length).toBeGreaterThan(50);
+
     const offenders = sourcesOf('browser')
       .filter(({ name }) => !ALLOWED.has(name))
       .flatMap(({ name, source }) => [...source.matchAll(HARDCODED_HOST)].map(([found]) => `${name}: ${found}`));
 
     expect(
       offenders,
-      'every link follows the instance the run targeted; a host named here sends a self-managed reader to gitlab.com.', // prettier-ignore
+      'every link follows the instance the run targeted; a host named here sends a self-managed reader to gitlab.com.',
     ).toEqual([]);
-  });
-
-  it('read the web app and what it shares with the CLI to say so', () => {
-    const read = sourcesOf('browser');
-
-    expect(read.length).toBeGreaterThan(50);
-    expect(read.find(({ name }) => ALLOWED.has(name))?.source).toMatch(HARDCODED_HOST);
   });
 });

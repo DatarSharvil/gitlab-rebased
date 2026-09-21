@@ -604,7 +604,12 @@ describe('the activity of a project\u2019s merge requests', () => {
       {
         ...one,
         commitAuthors: Array.from({ length: PAGE_SIZE + 5 }, (_, at) => `committer-${at % 5}`),
-        pipelines: Array.from({ length: PAGE_SIZE + 7 }, () => ({ duration: 60, status: 'SUCCESS', totalJobs: 3, failedJobsCount: 0 })), // prettier-ignore
+        pipelines: Array.from({ length: PAGE_SIZE + 7 }, () => ({
+          duration: 60,
+          status: 'SUCCESS',
+          totalJobs: 3,
+          failedJobsCount: 0,
+        })),
       },
     ]);
 
@@ -617,7 +622,7 @@ describe('the activity of a project\u2019s merge requests', () => {
     const [one, other] = authored(WORLD.openProject, 2, 9000);
     const { records } = await gather([
       { ...one, noteAuthors: ['a-commenter'], commitAuthors: ['a-committer', 'another-committer'], pipelines: [] },
-      { ...other, noteAuthors: [], commitAuthors: [], pipelines: [{ duration: 60, status: 'SUCCESS', totalJobs: 3, failedJobsCount: 0 }] }, // prettier-ignore
+      { ...other, noteAuthors: [], commitAuthors: [], pipelines: [{ duration: 60, status: 'SUCCESS', totalJobs: 3, failedJobsCount: 0 }] }, // biome-ignore format: the records read a row at a time
     ]);
 
     expect(records.map((mr) => [mr.notes?.nodes.length, mr.commits?.nodes.length, mr.pipelines?.nodes.length])).toEqual(
@@ -679,7 +684,13 @@ describe('each merge request variant', () => {
 /** A field that raised beside fields that resolved is a `200` carrying both `data` and `errors`. */
 describe('when part of the merged query fails', () => {
   const partlyRaised = (part: 'notes' | 'commits' | 'pipelines') => {
-    const resolved = { iid: '2', notes: emptyConnection, commits: emptyConnection, pipelines: emptyConnection, [part]: null }; // prettier-ignore
+    const resolved = {
+      iid: '2',
+      notes: emptyConnection,
+      commits: emptyConnection,
+      pipelines: emptyConnection,
+      [part]: null,
+    };
     const data = { project: { mergeRequests: withinBound([resolved]) } };
     const errors = [
       {
@@ -689,7 +700,9 @@ describe('when part of the merged query fails', () => {
       },
     ];
 
-    return requestFailure({ gql: clientErrorFrom({ status: 200, data, errors, body: JSON.stringify({ data, errors }) }) }); // prettier-ignore
+    return requestFailure({
+      gql: clientErrorFrom({ status: 200, data, errors, body: JSON.stringify({ data, errors }) }),
+    });
   };
 
   const failureFrom = (rejection: unknown): Promise<unknown> =>

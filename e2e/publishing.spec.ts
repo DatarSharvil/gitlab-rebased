@@ -68,7 +68,10 @@ test.describe('a report sent over the wire', () => {
       const { stdout } = await run(
         'pnpm',
         ['exec', 'tsx', 'src/cli/publish.ts', '-s', baseURL ?? '', '-d', directory, '-y', year, '-i', instanceUrl()],
-        { cwd: ROOT, env: { ...process.env, GITLAB_TOKEN: accountToken(THE_COMMAND_LINE.account, THE_COMMAND_LINE.username) } }, // prettier-ignore
+        {
+          cwd: ROOT,
+          env: { ...process.env, GITLAB_TOKEN: accountToken(THE_COMMAND_LINE.account, THE_COMMAND_LINE.username) },
+        },
       );
 
       expect(stdout).toContain(`${baseURL}/${THE_COMMAND_LINE.username}/${year}`);

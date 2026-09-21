@@ -16,17 +16,17 @@ import { formatNumber, projectLabels } from '../components/utils';
 import { type DirectorySource, directoryImpact } from './directoryImpact';
 import { inProject, type ProjectPathRecord, projectPaths } from './projectFilter';
 
-use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComponent]);
-
-const isDark = useDarkMode();
-const isMobile = useIsMobile();
-
 const props = defineProps<{
   publicAssignedMergeRequests: (DirectorySource & ProjectPathRecord)[];
   publicAuthoredMergeRequests: (DirectorySource & ProjectPathRecord)[];
   publicReviewedMergeRequests: (DirectorySource & ProjectPathRecord)[];
   capabilities: RunCapabilities;
 }>();
+
+use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComponent]);
+
+const isDark = useDarkMode();
+const isMobile = useIsMobile();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
 const selectedProject = ref<string>('all');

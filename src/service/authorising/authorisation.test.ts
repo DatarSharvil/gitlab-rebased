@@ -47,10 +47,12 @@ const returned = (request: URL, over: Record<string, string> = {}): URL => {
 const formIn = (body: string): URLSearchParams => new URLSearchParams(body);
 
 const digestOf = async (verifier: string): Promise<string> =>
-  btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))))
+  btoa(
+    String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)))),
+  )
     .replaceAll('+', '-')
     .replaceAll('/', '_')
-    .replaceAll('=', ''); // prettier-ignore
+    .replaceAll('=', '');
 
 /** Everything either half of the browser is holding, for the rules about what it must not be. */
 const everythingIn = (browser: HeldBrowser): string =>
@@ -146,7 +148,13 @@ describe('the authorisation a browser comes back with', () => {
     const request = await asking(browser);
     const instance = anInstance({ token: { body: { access_token: 'an-access-token', expires_in: lifetime } } });
 
-    const { authorisation } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, instance.send, AUTHORISED_AT); // prettier-ignore
+    const { authorisation } = await completeAuthorisation(
+      THE_INSTANCE,
+      returned(request),
+      browser,
+      instance.send,
+      AUTHORISED_AT,
+    );
 
     expect(authorisation.expiresAt).toBe(AUTHORISED_AT + lifetime * 1000);
   });
@@ -155,7 +163,13 @@ describe('the authorisation a browser comes back with', () => {
     const browser = aBrowser();
     const request = await asking(browser);
 
-    const { authorisation } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send, AUTHORISED_AT); // prettier-ignore
+    const { authorisation } = await completeAuthorisation(
+      THE_INSTANCE,
+      returned(request),
+      browser,
+      anInstance().send,
+      AUTHORISED_AT,
+    );
 
     expect(authorisationIn(browser.jar, AUTHORISED_AT)).toEqual(authorisation);
   });
@@ -186,7 +200,13 @@ describe('the authorisation a browser comes back with', () => {
     const browser = aBrowser();
     const request = await asking(browser);
 
-    const { returnTo } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send, AUTHORISED_AT); // prettier-ignore
+    const { returnTo } = await completeAuthorisation(
+      THE_INSTANCE,
+      returned(request),
+      browser,
+      anInstance().send,
+      AUTHORISED_AT,
+    );
 
     expect(returnTo).toBe(REPORT);
   });
@@ -201,7 +221,13 @@ describe('the authorisation a browser comes back with', () => {
     const browser = aBrowser();
     const request = await asking(browser, poisoned);
 
-    const { returnTo } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send, AUTHORISED_AT); // prettier-ignore
+    const { returnTo } = await completeAuthorisation(
+      THE_INSTANCE,
+      returned(request),
+      browser,
+      anInstance().send,
+      AUTHORISED_AT,
+    );
 
     expect(returnTo).toBe('/');
   });
@@ -210,7 +236,13 @@ describe('the authorisation a browser comes back with', () => {
     const browser = aBrowser();
     const request = await asking(browser, 'rebased-reviewer/2026');
 
-    const { returnTo } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send, AUTHORISED_AT); // prettier-ignore
+    const { returnTo } = await completeAuthorisation(
+      THE_INSTANCE,
+      returned(request),
+      browser,
+      anInstance().send,
+      AUTHORISED_AT,
+    );
 
     expect(returnTo).toBe('/rebased-reviewer/2026');
   });
@@ -220,7 +252,13 @@ describe('the authorisation a browser comes back with', () => {
     const request = await asking(browser);
 
     await expect(
-      completeAuthorisation(THE_INSTANCE, returned(request, { state: 'another' }), browser, anInstance().send, AUTHORISED_AT), // prettier-ignore
+      completeAuthorisation(
+        THE_INSTANCE,
+        returned(request, { state: 'another' }),
+        browser,
+        anInstance().send,
+        AUTHORISED_AT,
+      ),
     ).rejects.toThrow(/state/i);
   });
 
@@ -268,7 +306,13 @@ describe('the authorisation a browser comes back with', () => {
     const request = await asking(browser);
 
     await expect(
-      completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance({ token: { status: 401 } }).send, AUTHORISED_AT), // prettier-ignore
+      completeAuthorisation(
+        THE_INSTANCE,
+        returned(request),
+        browser,
+        anInstance({ token: { status: 401 } }).send,
+        AUTHORISED_AT,
+      ),
     ).rejects.toThrow('401');
   });
 
@@ -278,7 +322,13 @@ describe('the authorisation a browser comes back with', () => {
     const refused = { status: 401, body: { error: 'invalid_client', error_description: 'Client failed' } };
 
     await expect(
-      completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance({ token: refused }).send, AUTHORISED_AT), // prettier-ignore
+      completeAuthorisation(
+        THE_INSTANCE,
+        returned(request),
+        browser,
+        anInstance({ token: refused }).send,
+        AUTHORISED_AT,
+      ),
     ).rejects.toThrow(/invalid_client.*Client failed/);
   });
 

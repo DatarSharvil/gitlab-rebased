@@ -29,18 +29,18 @@ import { projectLabels } from '../components/utils';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from './codeTimeline';
 import { inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
 
-use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
-
-type ChartValue = number | [string | number, number];
-
-const isDark = useDarkMode();
-
 const props = defineProps<{
   publicAuthoredMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
   publicReviewedMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
   publicAssignedMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
   capabilities: RunCapabilities;
 }>();
+
+use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
+
+type ChartValue = number | [string | number, number];
+
+const isDark = useDarkMode();
 
 const viewMode = ref<'daily' | 'milestone'>('daily');
 const showDataLabels = ref(false);
@@ -169,6 +169,7 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
           <button
             v-for="type in ['authored', 'reviewed', 'assigned']"
             :key="type"
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               selectedType === type
@@ -183,6 +184,7 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
 
         <div class="flex gap-2">
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               viewMode === 'daily'
@@ -194,6 +196,7 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
             Daily
           </button>
           <button
+            type="button"
             :class="[
               'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
               viewMode === 'milestone'

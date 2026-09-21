@@ -16,7 +16,7 @@ const tallied = (language: string, total: number): FileTypeTally => ({
 describe('diffImpact', () => {
   it('sums every diff of every merge request it is given', () => {
     const impact = diffImpact([
-      { diffStats: [{ additions: 10, deletions: 2 }, { additions: 5, deletions: 3 }] }, // prettier-ignore
+      { diffStats: [{ additions: 10, deletions: 2 }, { additions: 5, deletions: 3 }] }, // biome-ignore format: the diffs read as a table
       { diffStats: [{ additions: 1, deletions: 4 }] },
     ]);
 

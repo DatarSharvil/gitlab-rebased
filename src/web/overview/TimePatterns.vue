@@ -11,11 +11,11 @@ import { useDarkMode } from '../components/composables/useDarkMode';
 import { html } from '../components/tooltip';
 import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../figures/activity';
 
+const props = defineProps<ActivitySources & { gitlabYear: string }>();
+
 use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, LegendComponent, GridComponent]);
 
 type AxisTooltipParams = { dataIndex: number; value: number }[];
-
-const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
 const containerRef = ref<HTMLElement | null>(null);
 const isDark = useDarkMode();

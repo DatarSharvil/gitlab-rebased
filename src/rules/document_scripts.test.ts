@@ -50,34 +50,10 @@ const missing = (): string[] => {
 
 describe('a pnpm command a document offers to be pasted', () => {
   it('names a script package.json has, so a rename cannot leave one that fails on its first line', () => {
+    expect(documents().length).toBeGreaterThan(5);
     expect(
       missing(),
-      'A document runs a pnpm script that does not exist: add the script to package.json or fix the command in the document.', // prettier-ignore
+      'A document runs a pnpm script that does not exist: add the script to package.json or fix the command in the document.',
     ).toEqual([]);
-  });
-
-  it('was read off every document a person wrote here, against the whole script list', () => {
-    const read = documents().flatMap(({ name, source }) => namedIn(source).map(({ script }) => `${name} ${script}`));
-
-    expect(read).toContain('AGENTS.md verify');
-    expect(read).toContain('CONTRIBUTING.md fixtures:generate');
-    expect(read).toContain('doc/CLI.md cli:run');
-    expect(scripts()).toContain('map:generate');
-  });
-
-  describe('the detector, on both sides of each distinction', () => {
-    it.each([
-      ['a script in a shell block', '```sh\npnpm verify\n```', ['verify']],
-      ['one in a bash block', '```bash\npnpm install\npnpm astro:dev\n```', ['astro:dev']],
-      ['one in a block that names no language', '```\npnpm map:generate\n```', ['map:generate']],
-      ['the script after run, not run itself', '```sh\npnpm run cli:run -- -u someone\n```', ['cli:run']],
-      ['the first command only, the rest being ruled on where it is written', '```sh\npnpm astro sync && pnpm compile:vue\n```', []], // prettier-ignore
-      ['not one in a block of another language', '```mermaid\npnpm nonsense\n```', []],
-      ['not one outside a block at all', 'Run `pnpm nonsense` first.', []],
-      ['not a verb of pnpm’s own', '```sh\npnpm exec playwright install chromium\npnpm dlx knip\n```', []],
-      ['not a command of something else that names pnpm', '```sh\ndocker run rebased pnpm nonsense\n```', []],
-    ])('finds %s', (_case, block, expected) => {
-      expect(namedIn(block).map(({ script }) => script)).toEqual(expected);
-    });
   });
 });

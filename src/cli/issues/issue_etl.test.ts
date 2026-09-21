@@ -540,7 +540,7 @@ describe('the comments of the issues a run reached', () => {
           }
           const { project } = answer as IssueNotesResponse;
           return {
-            project: { issues: { ...project?.issues, nodes: (project?.issues?.nodes ?? []).filter((node) => node.iid !== iid) } }, // prettier-ignore
+            project: { issues: { ...project?.issues, nodes: (project?.issues?.nodes ?? []).filter((node) => node.iid !== iid) } }, // biome-ignore format: the records read a row at a time
           } as T;
         },
         rest: double.rest,

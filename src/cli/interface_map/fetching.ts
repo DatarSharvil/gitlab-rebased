@@ -27,7 +27,7 @@ export interface Fetching {
 // One field's value for several requests' cost, in the same shape four times over.
 const verdict = (fields: string[], hosted: 'project' | 'group'): Source =>
   hosted === 'project'
-    ? { fetched: 'The publishability verdict, off a project lookup and a group lookup', cost: 'once per project', fields } // prettier-ignore
+    ? { fetched: 'The publishability verdict, off a project lookup and a group lookup', cost: 'once per project', fields } // biome-ignore format: the fetch table reads a row at a time
     : {
         fetched: 'The publishability verdict, off a group lookup and one per ancestor',
         cost: 'once per group',
@@ -40,7 +40,7 @@ const MERGE_REQUESTS: Fetching = {
     {
       fetched: 'The merge request connection on the user this file is named for, walked once',
       cost: 'free',
-      fields: ['mrId', 'projectId', 'projectVisibility', 'createdAt', 'mergedAt', 'iid', 'projectGroupFullPath', 'title', 'webUrl', 'projectName', 'projectFullPath', 'authorUsername', 'reviewerUsernames', 'commitCount'], // prettier-ignore
+      fields: ['mrId', 'projectId', 'projectVisibility', 'createdAt', 'mergedAt', 'iid', 'projectGroupFullPath', 'title', 'webUrl', 'projectName', 'projectFullPath', 'authorUsername', 'reviewerUsernames', 'commitCount'], // biome-ignore format: the fetch table reads a row at a time
     },
     {
       fetched: 'Selected on that same walk, and only where the run\u2019s token may read a diff at all',
@@ -48,19 +48,19 @@ const MERGE_REQUESTS: Fetching = {
       fields: ['diffStats'],
     },
     {
-      fetched: 'Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing', // prettier-ignore
+      fetched: 'Folded from the diffs that walk carried, so an absent capability publishes zero rather than nothing', // biome-ignore format: the fetch table reads a row at a time
       cost: 'free',
       fields: ['totalLinesAdded', 'totalLinesDeleted', 'fileTypeCounts'],
     },
-    { fetched: 'The span between the two timestamps that walk carried', cost: 'free', fields: ['mergeDurationSeconds'] }, // prettier-ignore
+    { fetched: 'The span between the two timestamps that walk carried', cost: 'free', fields: ['mergeDurationSeconds'] }, // biome-ignore format: the fetch table reads a row at a time
     { fetched: 'Which of the three files this is, which is a constant', cost: 'free', fields: ['mrType'] },
     {
       fetched: 'A second query for labels and milestones, ten merge requests of one project at a time',
       cost: 'batched',
       fields: ['labels', 'milestone'],
     },
-    { fetched: 'One request for a page of the pipelines, comments and commits of twenty-five of a project\u2019s merge requests, and a walk on for a record whose page promised more', cost: 'batched', fields: ['pipelineCount', 'pipelineDuration', 'pipelineStatusCounts', 'jobCount', 'failedJobCount'] }, // prettier-ignore
-    { fetched: 'Selected on those same requests, and only for a merge request the verdict published', cost: 'batched', fields: ['commentCounts', 'commitCounts'] }, // prettier-ignore
+    { fetched: 'One request for a page of the pipelines, comments and commits of twenty-five of a project\u2019s merge requests, and a walk on for a record whose page promised more', cost: 'batched', fields: ['pipelineCount', 'pipelineDuration', 'pipelineStatusCounts', 'jobCount', 'failedJobCount'] }, // biome-ignore format: the fetch table reads a row at a time
+    { fetched: 'Selected on those same requests, and only for a merge request the verdict published', cost: 'batched', fields: ['commentCounts', 'commitCounts'] }, // biome-ignore format: the fetch table reads a row at a time
     verdict(['private'], 'project'),
   ],
   readBack: {
@@ -78,7 +78,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     run_capabilities: {
       sources: [
         {
-          fetched: 'A probe for one field of the instance\u2019s schema, one document per field so a rejection names it', // prettier-ignore
+          fetched: 'A probe for one field of the instance\u2019s schema, one document per field so a rejection names it', // biome-ignore format: the fetch table reads a row at a time
           cost: 'free',
           fields: ['issueWeight', 'issueBlocking'],
         },
@@ -88,7 +88,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           fields: ['epics'],
         },
         {
-          fetched: 'Which class the run\u2019s token is, off one REST call for the token itself and a second where that route is for another class', // prettier-ignore
+          fetched: 'Which class the run\u2019s token is, off one REST call for the token itself and a second where that route is for another class', // biome-ignore format: the fetch table reads a row at a time
           cost: 'free',
           fields: ['diffStats'],
         },
@@ -116,12 +116,12 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     epics: {
       sources: [
         {
-          fetched: 'A details query per epic the group walks found, which is where an epic\u2019s every fact comes from', // prettier-ignore
+          fetched: 'A details query per epic the group walks found, which is where an epic\u2019s every fact comes from', // biome-ignore format: the fetch table reads a row at a time
           cost: 'per record',
-          fields: ['id', 'groupId', 'createdAt', 'closedAt', 'state', 'confidential', 'ancestors', 'participantUsernames', 'title', 'webUrl', 'groupFullPath', 'authorUsername', 'labels'], // prettier-ignore
+          fields: ['id', 'groupId', 'createdAt', 'closedAt', 'state', 'confidential', 'ancestors', 'participantUsernames', 'title', 'webUrl', 'groupFullPath', 'authorUsername', 'labels'], // biome-ignore format: the fetch table reads a row at a time
         },
         { fetched: 'Which of the two group walks found the epic', cost: 'free', fields: ['epicTypes'] },
-        { fetched: 'A walk over the epic\u2019s comments', cost: 'per record, paged', fields: ['commentCount', 'commentCounts'] }, // prettier-ignore
+        { fetched: 'A walk over the epic\u2019s comments', cost: 'per record, paged', fields: ['commentCount', 'commentCounts'] }, // biome-ignore format: the fetch table reads a row at a time
         verdict(['private'], 'group'),
       ],
       readBack: {
@@ -138,16 +138,16 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         {
           fetched: 'The issues connection on the user, walked once as author and once as assignee',
           cost: 'free',
-          fields: ['projectId', 'createdAt', 'closedAt', 'weight', 'state', 'milestone', 'confidential', 'iid', 'epicId', 'assigneeUsernames', 'id', 'issueId', 'title', 'webUrl', 'authorUsername', 'labels'], // prettier-ignore
+          fields: ['projectId', 'createdAt', 'closedAt', 'weight', 'state', 'milestone', 'confidential', 'iid', 'epicId', 'assigneeUsernames', 'id', 'issueId', 'title', 'webUrl', 'authorUsername', 'labels'], // biome-ignore format: the fetch table reads a row at a time
         },
-        { fetched: 'Whether the issue has one, off a selection on that same walk', cost: 'free', fields: ['hasBlockingIssues', 'hasEpic'] }, // prettier-ignore
+        { fetched: 'Whether the issue has one, off a selection on that same walk', cost: 'free', fields: ['hasBlockingIssues', 'hasEpic'] }, // biome-ignore format: the fetch table reads a row at a time
         { fetched: 'Which of the two walks found the issue', cost: 'free', fields: ['issueTypes'] },
         {
           fetched: 'The same project lookup the verdict makes, which the walk selects none of',
           cost: 'once per project',
           fields: ['projectName', 'projectFullPath', 'projectGroupFullPath'],
         },
-        { fetched: 'One request for a page of the comments of a hundred of a project\u2019s issues, and a walk on for an issue whose page promised more', cost: 'batched', fields: ['commentCount', 'commentCounts'] }, // prettier-ignore
+        { fetched: 'One request for a page of the comments of a hundred of a project\u2019s issues, and a walk on for an issue whose page promised more', cost: 'batched', fields: ['commentCount', 'commentCounts'] }, // biome-ignore format: the fetch table reads a row at a time
         verdict(['private'], 'project'),
       ],
       readBack: {
@@ -182,7 +182,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     issues: {
       sources: [
         {
-          fetched: 'A query for a page of issue ids of one project, or the request for one issue\u2019s merge requests, or the issue file the run already wrote, or the walk over one epic\u2019s issues', // prettier-ignore
+          fetched: 'A query for a page of issue ids of one project, or the request for one issue\u2019s merge requests, or the issue file the run already wrote, or the walk over one epic\u2019s issues', // biome-ignore format: the fetch table reads a row at a time
           cost: 'per record',
           fields: ['id', 'epicId', 'projectGid', 'confidential', 'title', 'webUrl', 'projectFullPath'],
         },
@@ -193,7 +193,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
         },
         { fetched: 'The types the issue file already published', cost: 'free', fields: ['issueType'] },
         {
-          fetched: 'A hundred of one project\u2019s issues at a time, or a REST call per issue for a token that connection is nulled for', // prettier-ignore
+          fetched: 'A hundred of one project\u2019s issues at a time, or a REST call per issue for a token that connection is nulled for', // biome-ignore format: the fetch table reads a row at a time
           cost: 'per record',
           fields: ['linkedIssueIds'],
         },
@@ -203,7 +203,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
     mergeRequests: {
       sources: [
         {
-          fetched: 'The merge request files the run already wrote, or one request per issue for the merge requests it names \u2014 a field GitLab resolves once per document, so no page of issues can be asked at once \u2014 and a walk on for an issue that named more than a page of them', // prettier-ignore
+          fetched: 'The merge request files the run already wrote, or one request per issue for the merge requests it names \u2014 a field GitLab resolves once per document, so no page of issues can be asked at once \u2014 and a walk on for an issue that named more than a page of them', // biome-ignore format: the fetch table reads a row at a time
           cost: 'per record',
           fields: ['id', 'projectGid', 'projectVisibility', 'title', 'webUrl', 'projectFullPath'],
         },
@@ -218,7 +218,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           fields: ['isDirectlyRelatedToUser'],
         },
         {
-          fetched: 'A REST call for the merge request\u2019s related issues, made for every one of them, plus the issues that reached it the other way', // prettier-ignore
+          fetched: 'A REST call for the merge request\u2019s related issues, made for every one of them, plus the issues that reached it the other way', // biome-ignore format: the fetch table reads a row at a time
           cost: 'per record',
           fields: ['issueIds'],
         },
@@ -236,7 +236,7 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
           fields: ['username', 'bio', 'avatarUrl', 'createdAt', 'groupCount', 'jobTitle', 'organization'],
         },
         {
-          fetched: 'The stars on that same query, walked on for anyone who starred past a page, and kept only where the reader starred the same project \u2014 each of those classified before it is published and dropped if it fails, over projects looked up ten ids to a request and one REST call apiece', // prettier-ignore
+          fetched: 'The stars on that same query, walked on for anyone who starred past a page, and kept only where the reader starred the same project \u2014 each of those classified before it is published and dropped if it fails, over projects looked up ten ids to a request and one REST call apiece', // biome-ignore format: the fetch table reads a row at a time
           cost: 'once per project',
           fields: ['starredProjects'],
         },

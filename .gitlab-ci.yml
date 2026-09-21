@@ -26,8 +26,16 @@ stages:
   - smoke
   - pages
 .node:
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store
   before_script:
     - npm i -g "$(node -p "require('./package.json').packageManager")"
+    # The store has to sit under the build directory: a runner caches nothing outside it.
+    - pnpm config set store-dir .pnpm-store
     - pnpm install --frozen-lockfile
 .postgres:
   services:

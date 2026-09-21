@@ -52,7 +52,6 @@ const CALLS_PER_DOCUMENT: readonly {
   readonly records: (variables: Record<string, unknown>) => number;
   readonly refusal: string;
 }[] = [
-  // prettier-ignore
   {
     // `Issue.relatedMergeRequests`, checked against gitlab.com/api/graphql on 2026-09-15.
     field: 'relatedMergeRequests',
@@ -506,9 +505,13 @@ export const gitlabDouble = (
                   .filter((candidate) => asked.has(candidate.iid))
                   .map((candidate) => ({
                     iid: candidate.iid,
-                    ...(variables.withNotes === true && { notes: pageFrom(noteNodes(candidate.noteAuthors), undefined) }), // prettier-ignore
+                    ...(variables.withNotes === true && {
+                      notes: pageFrom(noteNodes(candidate.noteAuthors), undefined),
+                    }),
                     ...(variables.withCommits === true && { commits: pageFrom(commitNodes(candidate), undefined) }),
-                    ...(variables.withPipelines === true && { pipelines: pageFrom(pipelineNodes(candidate), undefined) }), // prettier-ignore
+                    ...(variables.withPipelines === true && {
+                      pipelines: pageFrom(pipelineNodes(candidate), undefined),
+                    }),
                   })),
               ),
             },
@@ -516,15 +519,21 @@ export const gitlabDouble = (
         }
         case 'MRComments': {
           const found = mergeRequest();
-          return withheld || !found ? { project: null } : { project: { mergeRequest: { notes: pageFrom(noteNodes(found.noteAuthors), after) } } }; // prettier-ignore
+          return withheld || !found
+            ? { project: null }
+            : { project: { mergeRequest: { notes: pageFrom(noteNodes(found.noteAuthors), after) } } };
         }
         case 'MRCommits': {
           const found = mergeRequest();
-          return withheld || !found ? { project: null } : { project: { mergeRequest: { commits: pageFrom(commitNodes(found), after) } } }; // prettier-ignore
+          return withheld || !found
+            ? { project: null }
+            : { project: { mergeRequest: { commits: pageFrom(commitNodes(found), after) } } };
         }
         case 'MRPipelines': {
           const found = mergeRequest();
-          return withheld || !found ? { project: null } : { project: { mergeRequest: { pipelines: pageFrom(pipelineNodes(found), after) } } }; // prettier-ignore
+          return withheld || !found
+            ? { project: null }
+            : { project: { mergeRequest: { pipelines: pageFrom(pipelineNodes(found), after) } } };
         }
         case 'GetMRDetails': {
           if (withheld || !project) {
@@ -613,7 +622,9 @@ export const gitlabDouble = (
         }
         case 'EpicIssues': {
           const found = epic();
-          return withheld || !found ? { group: null } : { group: { epic: { issues: pageFrom(epicIssueNodes(found), after) } } }; // prettier-ignore
+          return withheld || !found
+            ? { group: null }
+            : { group: { epic: { issues: pageFrom(epicIssueNodes(found), after) } } };
         }
         // One document for the first page and the walk past it: this field answers for one issue at a time.
         case 'IssueToMRs': {
