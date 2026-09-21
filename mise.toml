@@ -1,2 +1,6 @@
+[settings]
+# Reads pnpm's version from `packageManager` in package.json, so it is pinned in one place.
+idiomatic_version_file_enable_tools = ["pnpm"]
+
 [tools]
 node = "24.21.0"

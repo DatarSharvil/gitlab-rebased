@@ -54,11 +54,12 @@ rather than the issue tracker.
 
 ## Getting set up
 
-Node is pinned in `mise.toml`; use [mise](https://mise.jdx.dev/) if you have it, otherwise
-match the version it names. pnpm is pinned in `package.json`.
+Node is pinned in `mise.toml`, pnpm by `packageManager` in `package.json`, and
+[mise](https://mise.jdx.dev/) reads both. pnpm refuses to run at any other version, so match
+them by hand if you do not use mise.
 
 ```sh
-corepack enable && corepack prepare pnpm@12.4.1 --activate
+mise trust && mise install
 pnpm install
 cp .env.example .env && docker compose up -d
 ```

@@ -3,5 +3,8 @@ packages:
 
 autoInstallPeers: false
 
+# pnpm's default is to download and re-exec the pnpm `packageManager` names; this fails instead.
+pmOnFail: error
+
 allowBuilds:
   esbuild: true

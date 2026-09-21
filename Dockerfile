@@ -8,9 +8,9 @@ FROM node:24-alpine AS build
 
 ENV ASTRO_TELEMETRY_DISABLED=1
 WORKDIR /app
-RUN npm i -g pnpm@12.4.1
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN npm i -g "$(node -p "require('./package.json').packageManager")"
 RUN pnpm install --frozen-lockfile
 
 COPY . .
@@ -19,9 +19,9 @@ RUN pnpm service:build
 FROM node:24-alpine AS serve
 
 WORKDIR /app
-RUN npm i -g pnpm@12.4.1
 
 COPY --from=build --chown=node:node /app ./
+RUN npm i -g "$(node -p "require('./package.json').packageManager")"
 RUN chown node:node /app
 ENV HOST=0.0.0.0
 
