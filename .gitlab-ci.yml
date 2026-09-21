@@ -7,6 +7,9 @@ include:
     rules: *canonical-only
   - template: Jobs/Secret-Detection.gitlab-ci.yml
     rules: *canonical-only
+  - local: '.gitlab/ci/runway.yml'
+    rules:
+      - if: '$CI_PROJECT_ID == "85606680"'
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -25,6 +28,8 @@ stages:
   - build
   - smoke
   - pages
+  - runway_staging
+  - runway_production
 .node:
   cache:
     key:
