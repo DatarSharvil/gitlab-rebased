@@ -1,21 +1,7 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { Client } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
-import { GATHERED, storing } from '../testing/storeDouble';
-import { type GatherRun, openStore, type Store, type StoredReport, theStore } from './store';
-
-/** A store on a disk rather than in memory: a journal and a second connection need a file. */
-const onDisk = (assert: (path: string) => void): void => {
-  const directory = mkdtempSync(join(tmpdir(), 'rebased-store-'));
-
-  try {
-    assert(join(directory, 'nested', 'reports.db'));
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-};
+import { GATHERED, onOneSchema, storing } from '../testing/storeDouble';
+import { databaseUrl, type GatherRun, openStore, type Store, type StoredReport, theStore } from './store';
 
 const report = (over: Partial<StoredReport> = {}): StoredReport => ({
   subjectId: 'gid://gitlab/User/1',
@@ -28,35 +14,43 @@ const report = (over: Partial<StoredReport> = {}): StoredReport => ({
 
 const opened: Store[] = [];
 
-const stored = (...reports: StoredReport[]): Store => {
-  const store = storing(...reports);
+const stored = async (...reports: StoredReport[]): Promise<Store> => {
+  const store = await storing(...reports);
 
   opened.push(store);
   return store;
 };
 
-afterEach(() => {
-  for (const store of opened.splice(0)) store.close();
+/** A store that gives up on a lock rather than waiting on one, so a wait reads as a failure here. */
+const givingUp = (url: string): string => {
+  const at = new URL(url);
+
+  at.searchParams.set('options', `${at.searchParams.get('options')} -c lock_timeout=500ms`);
+  return at.href;
+};
+
+afterEach(async () => {
+  for (const store of opened.splice(0)) await store.close();
 });
 
 describe('the store the service answers out of', () => {
-  it('holds a report for more than one subject and more than one year, and finds each', () => {
-    const held = stored(
+  it('holds a report for more than one subject and more than one year, and finds each', async () => {
+    const held = await stored(
       report(),
       report({ subjectId: 'gid://gitlab/User/1', year: '2025' }),
       report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }),
     );
 
-    expect(held.find('alice', '2026')?.report).toEqual(report().report);
-    expect(held.find('alice', '2025')?.year).toBe('2025');
-    expect(held.find('bob', '2026')?.subjectId).toBe('gid://gitlab/User/2');
+    expect((await held.find('alice', '2026'))?.report).toEqual(report().report);
+    expect((await held.find('alice', '2025'))?.year).toBe('2025');
+    expect((await held.find('bob', '2026'))?.subjectId).toBe('gid://gitlab/User/2');
   });
 
   // The username is what a URL carries and what the store routes on; the id is what it is keyed by.
-  it('finds a subject however the URL spelled the username, and answers in the account’s spelling', () => {
-    const found = stored(report({ username: 'Alice' })).find('ALICE', '2026');
+  it('finds a subject however the URL spelled the username, and answers in the account’s spelling', async () => {
+    const held = await stored(report({ username: 'Alice' }));
 
-    expect(found?.username).toBe('Alice');
+    expect((await held.find('ALICE', '2026'))?.username).toBe('Alice');
   });
 
   it.each([
@@ -64,137 +58,156 @@ describe('the store the service answers out of', () => {
     ['a year it holds none of', 'alice', '2019'],
     ['no year at all', 'alice', ''],
     ['one that is not a year', 'alice', 'last'],
-  ])('gives nothing for %s, so the service has a miss to answer with', (_case, subject, year) => {
-    expect(stored(report()).find(subject, year)).toBeUndefined();
+  ])('gives nothing for %s, so the service has a miss to answer with', async (_case, subject, year) => {
+    const held = await stored(report());
+
+    expect(await held.find(subject, year)).toBeUndefined();
   });
 
-  it('gives back what the run recorded about itself', () => {
+  it('gives back what the run recorded about itself', async () => {
     const gathered = { ...GATHERED, tokenOwner: 'other' } as const;
+    const held = await stored(report({ provenance: gathered }));
 
-    expect(stored(report({ provenance: gathered })).find('alice', '2026')?.provenance).toEqual(gathered);
+    expect((await held.find('alice', '2026'))?.provenance).toEqual(gathered);
   });
 
   // Keyed on the id, so a subject who renames has one report per year rather than one per name.
-  it('moves a renamed subject’s report to the new name rather than keeping both', () => {
-    const held = stored(report(), report({ username: 'alison' }));
+  it('moves a renamed subject’s report to the new name rather than keeping both', async () => {
+    const held = await stored(report(), report({ username: 'alison' }));
 
-    expect(held.find('alice', '2026')).toBeUndefined();
-    expect(held.find('alison', '2026')?.subjectId).toBe(report().subjectId);
-    expect(held.list()).toHaveLength(1);
+    expect(await held.find('alice', '2026')).toBeUndefined();
+    expect((await held.find('alison', '2026'))?.subjectId).toBe(report().subjectId);
+    expect(await held.list()).toHaveLength(1);
   });
 
-  it('replaces a year’s report when it is gathered again', () => {
-    const held = stored(report(), report({ report: { user_info: { username: 'alice' }, issues: [] } }));
+  it('replaces a year’s report when it is gathered again', async () => {
+    const held = await stored(report(), report({ report: { user_info: { username: 'alice' }, issues: [] } }));
 
-    expect(held.find('alice', '2026')?.report).toEqual({ user_info: { username: 'alice' }, issues: [] });
-    expect(held.list()).toHaveLength(1);
+    expect((await held.find('alice', '2026'))?.report).toEqual({ user_info: { username: 'alice' }, issues: [] });
+    expect(await held.list()).toHaveLength(1);
   });
 
-  it('resolves a released username to the report gathered most recently under it', () => {
+  it('resolves a released username to the report gathered most recently under it', async () => {
     const earlier = { ...GATHERED, gatheredAt: '2027-01-01T00:00:00.000Z' };
     const later = { ...GATHERED, gatheredAt: '2027-06-01T00:00:00.000Z' };
-    const held = stored(
+    const held = await stored(
       report({ subjectId: 'gid://gitlab/User/2', provenance: later }),
       report({ subjectId: 'gid://gitlab/User/1', provenance: earlier }),
     );
 
-    expect(held.find('alice', '2026')?.subjectId).toBe('gid://gitlab/User/2');
+    expect((await held.find('alice', '2026'))?.subjectId).toBe('gid://gitlab/User/2');
   });
 
-  it('orders them by when they were gathered, whatever shape the timestamp arrived in', () => {
+  it('orders them by when they were gathered, whatever shape the timestamp arrived in', async () => {
     const gatheredAt = (at: string) => ({ ...GATHERED, gatheredAt: at });
-    const held = stored(
+    const held = await stored(
       report({ subjectId: 'gid://gitlab/User/1', provenance: gatheredAt('2027-06-01T00:00:00.000Z') }),
       report({ subjectId: 'gid://gitlab/User/2', provenance: gatheredAt('Fri, 31 Dec 2027 12:00:00 GMT') }),
     );
 
-    expect(held.find('alice', '2026')?.subjectId).toBe('gid://gitlab/User/2');
+    expect((await held.find('alice', '2026'))?.subjectId).toBe('gid://gitlab/User/2');
   });
 
-  it('refuses a gathered-at it could not have ordered them by, rather than storing one', () => {
-    expect(() => stored(report({ provenance: { ...GATHERED, gatheredAt: 'last tuesday' } }))).toThrow('not a timestamp'); // prettier-ignore
+  it('refuses a gathered-at it could not have ordered them by, rather than storing one', async () => {
+    await expect(stored(report({ provenance: { ...GATHERED, gatheredAt: 'last tuesday' } }))).rejects.toThrow('not a timestamp'); // prettier-ignore
   });
 
-  it('names the years it holds a subject’s reports of, newest first', () => {
-    const held = stored(
+  it('names the years it holds a subject’s reports of, newest first', async () => {
+    const held = await stored(
       report({ year: '2025' }),
       report({ year: '2026' }),
       report({ subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2024' }),
     );
 
-    expect(held.yearsFor('alice')).toEqual(['2026', '2025']);
-    expect(held.yearsFor('bob')).toEqual(['2024']);
+    expect(await held.yearsFor('alice')).toEqual(['2026', '2025']);
+    expect(await held.yearsFor('bob')).toEqual(['2024']);
   });
 
-  it('names no year for a subject it holds none for, rather than somebody else’s', () => {
-    expect(stored(report()).yearsFor('bob')).toEqual([]);
+  it('names no year for a subject it holds none for, rather than somebody else’s', async () => {
+    const held = await stored(report());
+
+    expect(await held.yearsFor('bob')).toEqual([]);
   });
 
-  it('names them whichever case the subject is asked for in, GitLab resolving a username in any case', () => {
-    expect(stored(report()).yearsFor('ALICE')).toEqual(['2026']);
+  it('names them whichever case the subject is asked for in, GitLab resolving a username in any case', async () => {
+    const held = await stored(report());
+
+    expect(await held.yearsFor('ALICE')).toEqual(['2026']);
   });
 
-  it('names a year once however many subjects have held that name', () => {
-    const held = stored(report(), report({ subjectId: 'gid://gitlab/User/2' }));
+  it('names a year once however many subjects have held that name', async () => {
+    const held = await stored(report(), report({ subjectId: 'gid://gitlab/User/2' }));
 
-    expect(held.yearsFor('alice')).toEqual(['2026']);
+    expect(await held.yearsFor('alice')).toEqual(['2026']);
   });
 
-  it('names every report it holds, as the addresses they answer at', () => {
-    const held = stored(report(), report({ subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2025' }));
+  it('names every report it holds, as the addresses they answer at', async () => {
+    const held = await stored(report(), report({ subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2025' }));
 
-    expect(held.list()).toEqual([
+    expect(await held.list()).toEqual([
       { subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' },
       { subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2025' },
     ]);
   });
 
-  it('keeps what it was given, so the process that loads a report is not the one that serves it', () => {
-    onDisk((path) => {
-      const writing = openStore(path);
-      writing.save(report());
-      writing.close();
+  it('keeps what it was given, so the process that loads a report is not the one that serves it', async () => {
+    await onOneSchema(async (url) => {
+      const writing = openStore(url);
+      await writing.save(report());
+      await writing.close();
 
-      const reading = openStore(path);
+      const reading = openStore(url);
       try {
-        expect(reading.find('alice', '2026')?.report).toEqual(report().report);
+        expect((await reading.find('alice', '2026'))?.report).toEqual(report().report);
       } finally {
-        reading.close();
+        await reading.close();
       }
     });
   });
 
-  it('takes a report while a request is reading, rather than one of them failing', () => {
-    onDisk((path) => {
-      const loading = openStore(path);
-      const serving = new DatabaseSync(path);
+  // What WAL bought under SQLite, which Postgres gives for the lock a `SELECT` takes.
+  it('takes a report while a request is reading, and would have waited on one that held the table', async () => {
+    await onOneSchema(async (url) => {
+      const loading = openStore(givingUp(url));
+      const reading = new Client({ connectionString: url });
 
+      await loading.save(report());
+      await reading.connect();
       try {
-        loading.save(report());
-        serving.exec('BEGIN');
-        serving.prepare('SELECT * FROM reports').all();
+        await reading.query('BEGIN');
+        await reading.query('SELECT * FROM reports');
 
-        expect(() => loading.save(report({ year: '2025' }))).not.toThrow();
+        await expect(loading.save(report({ year: '2025' }))).resolves.toBeUndefined();
+
+        // The other half, so the case above is the guarantee holding and not this reader being blind to it.
+        await reading.query('LOCK TABLE reports IN ACCESS EXCLUSIVE MODE');
+        await expect(loading.save(report({ year: '2024' }))).rejects.toThrow('lock timeout');
       } finally {
-        serving.exec('COMMIT');
-        serving.close();
-        loading.close();
+        await reading.query('ROLLBACK');
+        await reading.end();
+        await loading.close();
       }
     });
   });
 
-  it('is one connection for the process, however many routes ask it for a store', () => {
-    onDisk((path) => {
-      process.env.REBASED_DATABASE = path;
+  it('is one pool for the process, however many routes ask it for a store', async () => {
+    await onOneSchema(async (url) => {
+      const given = databaseUrl();
+      process.env.REBASED_DATABASE_URL = url;
       const first = theStore();
 
       try {
         expect(theStore()).toBe(first);
+        expect(await first.list()).toEqual([]);
       } finally {
-        first.close();
-        delete process.env.REBASED_DATABASE;
+        await first.close();
+        process.env.REBASED_DATABASE_URL = given;
       }
     });
+  });
+
+  it('refuses to open at all where nothing named a connection, rather than guessing one', () => {
+    expect(() => databaseUrl({})).toThrow('REBASED_DATABASE_URL');
   });
 });
 
@@ -208,57 +221,59 @@ const run = (over: Partial<GatherRun> = {}): GatherRun => ({
   ...over,
 });
 
-const kept = (...runs: GatherRun[]): Store => {
-  const store = stored();
+const kept = async (...runs: GatherRun[]): Promise<Store> => {
+  const store = await stored();
 
-  for (const one of runs) store.keep(one);
+  for (const one of runs) await store.keep(one);
   return store;
 };
 
 describe('the runs the store holds', () => {
-  it('holds one per run rather than one per write, however often a run is kept', () => {
-    const held = kept(run(), run({ sets: 4 }), run({ id: 'another', sets: 1 }));
+  it('holds one per run rather than one per write, however often a run is kept', async () => {
+    const held = await kept(run(), run({ sets: 4 }), run({ id: 'another', sets: 1 }));
 
-    expect(held.runs()).toEqual([run({ sets: 4 }), run({ id: 'another', sets: 1 })]);
+    expect(await held.runs()).toEqual([run({ sets: 4 }), run({ id: 'another', sets: 1 })]);
   });
 
   // A run is minutes, and how far it has got is the only answer there is while it is going.
-  it('shows a run filling to a second connection, which is where anything watching one reads it', () => {
-    onDisk((path) => {
-      const gathering = openStore(path);
-      const watching = openStore(path);
+  it('shows a run filling to a second connection, which is where anything watching one reads it', async () => {
+    await onOneSchema(async (url) => {
+      const gathering = openStore(url);
+      const watching = openStore(url);
 
       try {
-        gathering.keep(run({ sets: 3 }));
-        expect(watching.runs()[0]?.sets).toBe(3);
+        await gathering.keep(run({ sets: 3 }));
+        expect((await watching.runs())[0]?.sets).toBe(3);
 
-        gathering.keep(run({ sets: 4 }));
-        expect(watching.runs()[0]?.sets).toBe(4);
+        await gathering.keep(run({ sets: 4 }));
+        expect((await watching.runs())[0]?.sets).toBe(4);
       } finally {
-        watching.close();
-        gathering.close();
+        await watching.close();
+        await gathering.close();
       }
     });
   });
 
-  it('keeps how a run ended, and says nothing of either for one still going', () => {
-    const held = kept(run({ endedAt: '2027-01-02T03:09:05.000Z', failure: 'The instance stopped answering' }));
+  it('keeps how a run ended, and says nothing of either for one still going', async () => {
+    const ended = { endedAt: '2027-01-02T03:09:05.000Z', failure: 'The instance stopped answering' };
+    const held = await kept(run(ended));
+    const going = await kept(run());
 
-    expect(held.runs()[0]).toEqual(run({ endedAt: '2027-01-02T03:09:05.000Z', failure: 'The instance stopped answering' })); // prettier-ignore
-    expect(kept(run()).runs()[0]?.endedAt).toBeUndefined();
-    expect(kept(run()).runs()[0]?.failure).toBeUndefined();
+    expect((await held.runs())[0]).toEqual(run(ended));
+    expect((await going.runs())[0]?.endedAt).toBeUndefined();
+    expect((await going.runs())[0]?.failure).toBeUndefined();
   });
 
-  it('names them most recently started first, whatever shape the timestamp arrived in', () => {
-    const held = kept(
+  it('names them most recently started first, whatever shape the timestamp arrived in', async () => {
+    const held = await kept(
       run({ id: 'earlier', startedAt: '2027-01-02T03:04:05.000Z' }),
       run({ id: 'later', startedAt: 'Fri, 31 Dec 2027 12:00:00 GMT' }),
     );
 
-    expect(held.runs().map(({ id }) => id)).toEqual(['later', 'earlier']);
+    expect((await held.runs()).map(({ id }) => id)).toEqual(['later', 'earlier']);
   });
 
-  it('refuses a started-at it could not have ordered them by, rather than keeping one', () => {
-    expect(() => kept(run({ startedAt: 'last tuesday' }))).toThrow('not a timestamp');
+  it('refuses a started-at it could not have ordered them by, rather than keeping one', async () => {
+    await expect(kept(run({ startedAt: 'last tuesday' }))).rejects.toThrow('not a timestamp');
   });
 });

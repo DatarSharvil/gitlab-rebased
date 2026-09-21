@@ -8,8 +8,11 @@ const ROUTES = `${SERVICE}/pages`;
 /** The one module that answers for a subject, and so the only one that may read a report at all. */
 const REPORTS = `${SERVICE}/serving/reports.ts`;
 
-/** Where the reports are, and so the one module that may open a database. */
+/** Where the reports are, and so the one module a route may reach that opens a database. */
 const STORE = `${SERVICE}/serving/store.ts`;
+
+/** The one other opener, which hands a suite a store of its own and must make it somewhere to be. */
+const A_STORE_DOUBLE = `${SERVICE}/testing/storeDouble.ts`;
 
 /** The chrome a report is rendered under, which is handed what it names rather than reading any of it. */
 const LAYOUT = 'src/web/layouts/Layout.astro';
@@ -17,7 +20,7 @@ const LAYOUT = 'src/web/layouts/Layout.astro';
 /** Taking the reader is what lets a file read a report; the module that exports it is not one. */
 const TAKES_THE_READER = /\bimport\s*\{[^}]*\breadPublishedData\b[^}]*\}\s*from/;
 const NARROWS = /\bnarrowed\s*\(/;
-const OPENS_A_DATABASE = /\bfrom\s*['"]node:sqlite['"]/;
+const OPENS_A_DATABASE = /\b(?:from|import)\s*\(?\s*['"]pg['"]/;
 
 /** The runs the store holds beside the reports, as anything reading them out of it asks. */
 const READS_A_RUN = /\.\s*runs\s*\(\s*\)/;
@@ -126,11 +129,12 @@ describe('a report the service serves', () => {
     expect(silent.map(({ name }) => name)).toEqual([]);
   });
 
-  // A second opener is a second answer to which reports there are, and to whose they are.
-  it('is found in one store, which is the one module here that opens a database', () => {
+  // A second opener a route could reach is a second answer to whose reports there are.
+  it('is found in one store, which is the one module a route reaches that opens a database', () => {
     const openers = sourcesOf('compiled').filter(({ source }) => OPENS_A_DATABASE.test(source));
 
-    expect(openers.map(({ name }) => name)).toEqual([STORE]);
+    expect(openers.map(({ name }) => name)).toEqual([STORE, A_STORE_DOUBLE]);
+    expect(reachedByRoutes()).not.toContain(A_STORE_DOUBLE);
   });
 
   it('is what a route reads out of the store, no route reaching the runs that wrote one', () => {
@@ -194,10 +198,12 @@ describe('a report the service serves', () => {
     ['not another header set', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('cache-control', 'private');", false], // prettier-ignore
     ['what a cache may keep', SAYS_WHAT_A_CACHE_MAY_KEEP, "headers.set('cache-control', cachingFor(served));", true],
     ['not what it varies by', SAYS_WHAT_A_CACHE_MAY_KEEP, "Astro.response.headers.set('vary', 'cookie');", false],
-    ['a database opened', OPENS_A_DATABASE, "import { DatabaseSync } from 'node:sqlite';", true],
+    ['a database opened', OPENS_A_DATABASE, "import { Pool } from 'pg';", true],
+    ['one opened at runtime instead', OPENS_A_DATABASE, "const { Pool } = await import('pg');", true],
+    ['not a package of nearly that name', OPENS_A_DATABASE, "import { parse } from 'pg-connection-string';", false], // prettier-ignore
     ['the runs read out of a store', READS_A_RUN, 'const [latest] = store.runs();', true],
-    ['not the store answering with them', READS_A_RUN, 'runs: () => runs.all().map(runIn),', false],
-    ['not one named in prose', OPENS_A_DATABASE, '// The store is the one that reaches node:sqlite.', false],
+    ['not the store answering with them', READS_A_RUN, 'runs: async () => (await asked(RUNS)).map(runIn),', false], // prettier-ignore
+    ['not one named in prose', OPENS_A_DATABASE, '// The store is the one that reaches pg.', false],
     ['the run’s subject', THE_RUNS_SUBJECT, 'const username = import.meta.env.PUBLIC_GITLAB_USERNAME;', true],
     ['not the report’s', THE_RUNS_SUBJECT, 'const { username } = Astro.props;', false],
     ['the run’s year', THE_RUNS_OWN, 'const year = import.meta.env.PUBLIC_GITLAB_YEAR;', true],

@@ -22,7 +22,7 @@ export const reportFor = async (
   looking: Viewing | undefined,
   store: ReportStore = theStore(),
 ): Promise<Served | undefined> => {
-  const stored = store.find(asked.subject, asked.year);
+  const stored = await store.find(asked.subject, asked.year);
   if (stored === undefined) return undefined;
 
   const at = `the stored report for @${stored.username} ${stored.year}`;
@@ -37,4 +37,5 @@ export const reportFor = async (
   };
 };
 
-export const yearsFor = (subject: string, store: ReportStore = theStore()): string[] => store.yearsFor(subject);
+export const yearsFor = (subject: string, store: ReportStore = theStore()): Promise<string[]> =>
+  store.yearsFor(subject);

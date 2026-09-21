@@ -1,6 +1,4 @@
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { Pool } from 'pg';
 import { usernameKey } from '~/shared/usernames';
 
 /** Whose token a run held. A report gathered by anyone but the subject saw their public work alone. */
@@ -48,64 +46,63 @@ export interface GatherRun {
 
 export interface ReportStore {
   /** The report a URL asks for, by the name it spells and the year it names. */
-  find(subject: string, year: string): StoredReport | undefined;
-  save(stored: StoredReport): void;
-  list(): ReportAddress[];
-  yearsFor(subject: string): string[];
-  close(): void;
+  find(subject: string, year: string): Promise<StoredReport | undefined>;
+  save(stored: StoredReport): Promise<void>;
+  list(): Promise<ReportAddress[]>;
+  yearsFor(subject: string): Promise<string[]>;
+  close(): Promise<void>;
 }
 
-/** One file, and so one connection: the reports a route answers out of, and the runs that write them. */
+/** One connection string, and so one pool: the reports a route answers out of, and the runs that write them. */
 export interface Store extends ReportStore {
   /** A run as it stands: kept when it starts, again as each record set arrives, and once when it ends. */
-  keep(run: GatherRun): void;
+  keep(run: GatherRun): Promise<void>;
   /** Every run it holds, the most recently started first. */
-  runs(): GatherRun[];
+  runs(): Promise<GatherRun[]>;
 }
 
-/** Under `tmp/`, which is git-ignored and is where everything else generated here goes. */
-const DEFAULT_DATABASE = 'tmp/reports.db';
+const REBASED_DATABASE_URL = 'REBASED_DATABASE_URL';
 
-export const databasePath = (): string => process.env.REBASED_DATABASE || DEFAULT_DATABASE;
+/** A connection string names a host, a role and a database, and so has no default to fall back to. */
+export const databaseUrl = (env: Record<string, string | undefined> = process.env): string => {
+  const given = env[REBASED_DATABASE_URL];
 
-/** How long a write waits on another rather than failing the moment the two collide. */
-/** Setting the journal mode takes a brief exclusive lock itself, so the timeout is set first. */
-const BUSY_TIMEOUT_MS = 5_000;
+  if (!given) throw new Error(`No ${REBASED_DATABASE_URL}: the store is a Postgres connection, and needs one named.`);
+  return given;
+};
 
-/** Under SQLite's default journal a reader and a writer exclude each other. */
-const CONNECTION = `
-  PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS};
-  PRAGMA journal_mode = WAL;
-`;
+/** Two processes racing `CREATE TABLE IF NOT EXISTS` fail on a duplicate key in `pg_type`. The
+ * number is nothing to Postgres but the same number both times. */
+const TAKE_THE_SCHEMA_LOCK = 'SELECT pg_advisory_xact_lock(8211207301184211)';
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS reports (
-    subject_id   TEXT NOT NULL,
-    year         TEXT NOT NULL,
-    username     TEXT NOT NULL,
-    username_key TEXT NOT NULL,
-    instance_url TEXT NOT NULL,
-    gathered_at  TEXT NOT NULL,
-    token_owner  TEXT NOT NULL,
-    report       TEXT NOT NULL,
+    subject_id   text NOT NULL,
+    year         text NOT NULL,
+    username     text NOT NULL,
+    username_key text NOT NULL,
+    instance_url text NOT NULL,
+    gathered_at  text NOT NULL,
+    token_owner  text NOT NULL,
+    report       text NOT NULL,
     PRIMARY KEY (subject_id, year)
-  ) STRICT;
+  );
   CREATE INDEX IF NOT EXISTS reports_by_address ON reports (username_key, year);
   CREATE TABLE IF NOT EXISTS gathers (
-    id           TEXT NOT NULL PRIMARY KEY,
-    username     TEXT NOT NULL,
-    year         TEXT NOT NULL,
-    instance_url TEXT NOT NULL,
-    started_at   TEXT NOT NULL,
-    sets         INTEGER NOT NULL,
-    ended_at     TEXT,
-    failure      TEXT
-  ) STRICT;
+    id           text NOT NULL PRIMARY KEY,
+    username     text NOT NULL,
+    year         text NOT NULL,
+    instance_url text NOT NULL,
+    started_at   text NOT NULL,
+    sets         integer NOT NULL,
+    ended_at     text,
+    failure      text
+  );
 `;
 
 const SAVE = `
   INSERT INTO reports (subject_id, year, username, username_key, instance_url, gathered_at, token_owner, report)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
   ON CONFLICT (subject_id, year) DO UPDATE SET
     username = excluded.username,
     username_key = excluded.username_key,
@@ -117,19 +114,19 @@ const SAVE = `
 
 const FIND = `
   SELECT subject_id, year, username, instance_url, gathered_at, token_owner, report
-  FROM reports WHERE username_key = ? AND year = ?
+  FROM reports WHERE username_key = $1 AND year = $2
   ORDER BY gathered_at DESC LIMIT 1
 `;
 
 const LIST = 'SELECT subject_id, year, username FROM reports ORDER BY username_key, year';
 
 /** Newest first: a page offering one report offers the year a reader most likely came for. */
-const YEARS = 'SELECT DISTINCT year FROM reports WHERE username_key = ? ORDER BY year DESC';
+const YEARS = 'SELECT DISTINCT year FROM reports WHERE username_key = $1 ORDER BY year DESC';
 
 /** One row per run rather than one per write: a run is kept again every time it gets further. */
 const KEEP = `
   INSERT INTO gathers (id, username, year, instance_url, started_at, sets, ended_at, failure)
-  VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
   ON CONFLICT (id) DO UPDATE SET
     sets = excluded.sets,
     ended_at = excluded.ended_at,
@@ -143,7 +140,8 @@ const RUNS = `
 
 type Row = Record<string, unknown>;
 
-/** SQLite orders TEXT lexically, so a timestamp in any other shape sorts by its first character. */
+/** The columns are text, and Postgres orders text by collation: a fixed-width ISO-8601 instant is
+ * the one shape that sorts the same under every one of them. */
 const anInstant = (gatheredAt: string): string => {
   const at = new Date(gatheredAt);
 
@@ -180,25 +178,65 @@ const runIn = (row: Row): GatherRun => ({
   failure: row.failure === null ? undefined : String(row.failure),
 });
 
-export const openStore = (path: string = databasePath()): Store => {
-  // SQLite does not create a missing directory; it refuses to open the file.
-  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+/** Where it tried, and never the string it tried with: that one carries a password. */
+const hostIn = (url: string): string => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return 'the address it names';
+  }
+};
 
-  const database = new DatabaseSync(path);
-  // Before the schema, because the first statement to write is the one that creates it.
-  database.exec(CONNECTION);
-  database.exec(SCHEMA);
+/** A host that answered nothing reaches here as an `AggregateError` carrying no message of its
+ * own, and a command that fails with a blank line has said nothing at all. */
+const whyNot = (url: string, cause: unknown): Error => {
+  if (cause instanceof Error && cause.message !== '') return cause;
+  const code = (cause as { code?: string } | null)?.code;
 
-  const save = database.prepare(SAVE);
-  const find = database.prepare(FIND);
-  const list = database.prepare(LIST);
-  const years = database.prepare(YEARS);
-  const keep = database.prepare(KEEP);
-  const runs = database.prepare(RUNS);
+  return new Error(`No store at ${hostIn(url)}${code === undefined ? '' : `: ${code}`}`, { cause });
+};
+
+/** The tables, arriving once however many processes ask for them at once: the second one waits. */
+const schemaIn = async (pool: Pool): Promise<void> => {
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+    await client.query(TAKE_THE_SCHEMA_LOCK);
+    await client.query(SCHEMA);
+    await client.query('COMMIT');
+  } catch (cause) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw cause;
+  } finally {
+    client.release();
+  }
+};
+
+export const openStore = (url: string = databaseUrl()): Store => {
+  const pool = new Pool({ connectionString: url });
+  // A Postgres restart drops every idle client, and an EventEmitter with no 'error' listener throws.
+  pool.on('error', () => undefined);
+
+  let ready: Promise<void> | undefined;
+
+  /** Forgotten again where it failed, so a request after the database is back is not a 500 too. */
+  const prepared = (): Promise<void> =>
+    (ready ??= schemaIn(pool).catch((cause: unknown) => {
+      ready = undefined;
+      throw whyNot(url, cause);
+    }));
+
+  const asked = async (sql: string, values: unknown[] = []): Promise<Row[]> => {
+    await prepared();
+    const { rows } = await pool.query<Row>(sql, values);
+
+    return rows;
+  };
 
   return {
-    save: ({ subjectId, year, username, provenance, report }) => {
-      save.run(
+    save: async ({ subjectId, year, username, provenance, report }) => {
+      await asked(SAVE, [
         subjectId,
         year,
         username,
@@ -207,20 +245,29 @@ export const openStore = (path: string = databasePath()): Store => {
         anInstant(provenance.gatheredAt),
         provenance.tokenOwner,
         JSON.stringify(report),
-      );
+      ]);
     },
-    find: (subject, year) => {
-      const row = find.get(usernameKey(subject), year);
+    find: async (subject, year) => {
+      const [row] = await asked(FIND, [usernameKey(subject), year]);
 
       return row === undefined ? undefined : reportIn(row);
     },
-    list: () => list.all().map(addressIn),
-    yearsFor: (subject) => years.all(usernameKey(subject)).map((row) => String(row.year)),
-    keep: ({ id, username, year, instanceUrl, startedAt, sets, endedAt, failure }) => {
-      keep.run(id, username, year, instanceUrl, anInstant(startedAt), sets, endedAt ?? null, failure ?? null);
+    list: async () => (await asked(LIST)).map(addressIn),
+    yearsFor: async (subject) => (await asked(YEARS, [usernameKey(subject)])).map((row) => String(row.year)),
+    keep: async ({ id, username, year, instanceUrl, startedAt, sets, endedAt, failure }) => {
+      await asked(KEEP, [
+        id,
+        username,
+        year,
+        instanceUrl,
+        anInstant(startedAt),
+        sets,
+        endedAt ?? null,
+        failure ?? null,
+      ]);
     },
-    runs: () => runs.all().map(runIn),
-    close: () => database.close(),
+    runs: async () => (await asked(RUNS)).map(runIn),
+    close: () => pool.end(),
   };
 };
 

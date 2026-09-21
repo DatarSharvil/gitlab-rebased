@@ -1,4 +1,7 @@
+import { config } from 'dotenv';
 import { defineConfig } from 'vitest/config';
+
+config({ quiet: true });
 
 export default defineConfig({
   // Astro turns this on for its own Vite config; Vitest runs its own, and leaves it off.

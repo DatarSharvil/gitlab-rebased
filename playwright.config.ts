@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test';
+import { config } from 'dotenv';
 import { INSTANCE_PORT, instanceUrl } from './e2e/instance';
+import { databaseUrl } from './src/service/serving/store';
+
+config({ quiet: true });
 
 /** The published fork, served as files, and the service, which renders a report per request. */
 const publishedPort = 4321;
@@ -45,8 +49,10 @@ export default defineConfig({
       command: 'pnpm store:seed && pnpm service:start',
       // Playwright reads the 404 a subject-less URL answers with as a server that never came up.
       port: servicePort,
+      // Playwright replaces the environment rather than extending it, so the store is named here.
       env: {
         PORT: String(servicePort),
+        REBASED_DATABASE_URL: databaseUrl(),
         REBASED_INSTANCE_URL: instanceUrl(),
         REBASED_OAUTH_CLIENT_ID: 'a-smoke-run',
       },

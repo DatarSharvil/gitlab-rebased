@@ -1,0 +1,54 @@
+name: rebased
+
+x-service: &service
+  build: .
+  image: rebased-service
+  environment: &connection
+    REBASED_DATABASE_URL: postgres://rebased:rebased@postgres:5432/rebased
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: rebased
+      POSTGRES_PASSWORD: rebased
+      POSTGRES_DB: rebased
+    ports:
+      - '${REBASED_DB_PORT:-5432}:5432'
+    volumes:
+      - rebased-store:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U rebased -d rebased']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  seed:
+    <<: *service
+    command: ['pnpm', 'store:seed']
+    restart: 'no'
+
+  rebased:
+    <<: *service
+    ports:
+      - '${REBASED_PORT:-4321}:4321'
+    environment:
+      <<: *connection
+      REBASED_INSTANCE_URL: ${REBASED_INSTANCE_URL:-}
+      REBASED_OAUTH_CLIENT_ID: ${REBASED_OAUTH_CLIENT_ID:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://127.0.0.1:4321/reports/nobody']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  rebased-store:

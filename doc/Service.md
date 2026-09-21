@@ -4,23 +4,36 @@ The service renders a report per request out of a store, rather than publishing 
 fork does. **Service** in [`CONTEXT.md`](../CONTEXT.md) says how a route comes by a report; this
 says how to run one.
 
+## Getting one running
+
+```sh
+cp .env.example .env     # then fill in REBASED_OAUTH_CLIENT_ID, if you want sign-in
+docker compose up -d     # http://localhost:4321/rebased-demo/2026
+```
+
+Working on the service itself, start the store alone and run the server on the host, which reloads
+on a change where the container would have to be rebuilt:
+
+```sh
+docker compose up -d postgres
+pnpm service:dev
+```
+
 ## Environment Variables
 
-None is required. A service with none set serves reports out of `tmp/reports.db` and offers no
-sign-in.
+Every command here reads `.env` into its environment. A name
+the environment already carries wins over the file, which is how the pipeline sets its own and
+reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add their `PUBLIC_GITLAB_*` keys to
+the same file and leave every other line alone.
 
-| Variable                  | What it names                                                      |
-| ------------------------- | ------------------------------------------------------------------ |
-| `REBASED_INSTANCE_URL`    | The instance a viewer signs in to, which the application is on     |
-| `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret |
-| `REBASED_DATABASE`        | Where the store is. Defaults to `tmp/reports.db`                   |
-| `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather` alone                |
-| `HOST`, `PORT`            | What the node adapter listens on. Default `localhost` and `4321`   |
-
-The two `REBASED_OAUTH`/`REBASED_INSTANCE` variables are read off the process environment, so
-`.env` does not carry them: Astro loads that file into `import.meta.env`, and a page rendering per
-request reads neither from there. Export them on the command that starts the service. Put them in
-`.env` and the page offers no sign-in and says nothing about why.
+| Variable                  | What it names                                                                |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `REBASED_DATABASE_URL`    | The Postgres the store is. Required, for the service and every command below |
+| `REBASED_INSTANCE_URL`    | The instance a viewer signs in to, which the application is on               |
+| `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret           |
+| `REBASED_DB_PORT`         | Where compose publishes the store. Defaults to `5432`                        |
+| `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather` and `pnpm cli:run`             |
+| `HOST`, `PORT`            | What the node adapter listens on. Default `localhost` and `4321`             |
 
 ## Serving a report at a URL
 
@@ -34,8 +47,8 @@ pnpm service:build && pnpm service:start
 `pnpm store:load` reads `tmp/published/` and the `.env` the run wrote beside it, so the instance it
 read, the hour it read at and whose token it held reach the row that carries them; `--year`,
 `--instanceUrl`, `--gatheredAt` and `--tokenOwner` say so where that file does not, and a load with
-none of them said fails rather than guessing. It opens the database directly, so it runs where the
-file is.
+none of them said fails rather than guessing. It connects to the store directly, so it runs wherever
+the database is reachable from rather than beside it; `--database` points one load somewhere else.
 
 An address naming nobody the store holds, or a year it holds none of, is a 404 offering the years
 that subject does have. `/<subject>` redirects to the newest.
@@ -59,19 +72,22 @@ The other sender is a browser: see **Gathering in the browser** below.
 
 ## Signing in
 
-Register the application on the instance with **confidential turned off** — the form and the API
-both default it on, and a public client left confidential is refused at the token endpoint with
-`invalid_client`, which the failure the page shows quotes. Its one redirect URI is
-`<origin>/authorised`. The exchange needs `crypto.subtle`, so it runs over HTTPS or on localhost
-and nowhere else.
+Register the application on the instance — for GitLab.com, under
+[user settings](https://gitlab.com/-/user_settings/applications) — with **confidential turned
+off**: the form and the API both default it on, and a public client left confidential is refused at
+the token endpoint with `invalid_client`, which the failure the page shows quotes. Its scope is
+`read_api` and its one redirect URI is `<origin>/authorised`, so `http://localhost:4321/authorised`
+for a checkout. Put the application id in `.env` as `REBASED_OAUTH_CLIENT_ID` and the instance as
+`REBASED_INSTANCE_URL`.
 
 `/` is where somebody who knows no username arrives. Signing in there routes them to the newest
 report this service holds of theirs; coming back to the card later offers the years instead,
 because that visit is not a sign-in.
 
-Either variable unset is a service that serves reports and offers no sign-in. So is one set to an
-address no endpoint can be hung off — that is a mistake, and it is named in the server log rather
-than in a response, because reports are served whether or not anyone can sign in.
+Either variable unset is a service that serves reports and offers no sign-in, and it says which
+two to set in the server log at startup. So is one set to an address no endpoint can be hung off.
+Both are named in the log rather than in a response, because reports are served whether or not
+anyone can sign in, and a reader who cannot is owed no variable name.
 
 ## Gathering in the browser
 
@@ -109,26 +125,23 @@ few in flight at once; the path this is really for is batch precompute, which is
 
 ## Running from a container
 
-`Dockerfile` builds the service and every command above into one image, which needs nothing on the
-machine but a container runtime.
-
 ```sh
 docker build -t rebased .
-docker run -p 4321:4321 -v rebased-data:/data rebased
+docker run -p 4321:4321 -e REBASED_DATABASE_URL rebased
 ```
 
 That is the address a checkout serves on, with an empty store behind it: every report address is a
-404 until a report reaches one. The store is `/data/reports.db`, on a volume because a container's
-own filesystem does not outlive it.
+404 until a report reaches one. A `localhost` in that connection string is the container's own, so
+name the host the database is on.
 
 The shortest way to a report being served is a gather straight into the store:
 
 ```sh
-docker run --rm -v rebased-data:/data -e GITLAB_TOKEN rebased pnpm store:gather -u <username> -i https://gitlab.com
+docker run --rm -e REBASED_DATABASE_URL -e GITLAB_TOKEN rebased pnpm store:gather -u <username> -i https://gitlab.com
 ```
 
 `pnpm cli:run`, `pnpm store:load` and `pnpm report:publish` run the same way. What `cli:run` writes
-is on no volume, though: the report lands under `/app/tmp/published`, and the `.env` the other two
+outlives nothing, though: the report lands under `/app/tmp/published`, and the `.env` the other two
 read its provenance from lands in `/app` beside it. Chain them in one container rather than passing
 files between two. Sign-in needs the two variables above passed as well; the image sets neither.
 

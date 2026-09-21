@@ -29,13 +29,23 @@ stages:
   before_script:
     - npm i -g pnpm@11
     - pnpm install --frozen-lockfile
+.postgres:
+  services:
+    - postgres:18-alpine
+  variables:
+    POSTGRES_DB: rebased
+    POSTGRES_USER: rebased
+    POSTGRES_PASSWORD: rebased
+    REBASED_DATABASE_URL: postgres://rebased:rebased@postgres:5432/rebased
 lint:
   extends: '.node'
   stage: verify
   script:
     - pnpm lint
 unit-tests:
-  extends: '.node'
+  extends:
+    - '.node'
+    - '.postgres'
   stage: verify
   script:
     - pnpm test:verbose --coverage --reporter=junit --outputFile=tmp/junit.xml
@@ -74,7 +84,6 @@ build:
 container:
   stage: build
   needs: []
-  # The one job that builds an image instead of running in one, so it brings a daemon with it.
   image: docker:29.8.1-cli
   services:
     - docker:29.8.1-dind
@@ -85,15 +94,12 @@ container:
     DOCKER_CERT_PATH: /certs/client
     STARTS_WITHIN: '60'
   script:
+    - docker network create rebased
+    - docker run --detach --network rebased --name db -e POSTGRES_DB=rebased -e POSTGRES_USER=rebased -e POSTGRES_PASSWORD=rebased postgres:18-alpine
     - docker build --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
-    - docker run --detach --publish 4321:4321 --volume rebased-data:/data --name rebased "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
-    # A green build says the layers were written, not that anything in them starts. This route
-    # opens the store, so it answers only once the mounted volume is writable by the user the image
-    # drops to. The host is the daemon, not localhost: it is the one the port was published on.
+    - docker run --detach --network rebased --publish 4321:4321 --name rebased --env REBASED_DATABASE_URL=postgres://rebased:rebased@db:5432/rebased "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
     - for _ in $(seq "$STARTS_WITHIN"); do wget -q -O /dev/null http://docker:4321/reports/nobody && break; sleep 1; done
-    - wget -q -O /dev/null http://docker:4321/reports/nobody || (docker logs rebased && exit 1)
-    # Building it is how a merge request that broke the Dockerfile fails; publishing it is for
-    # whoever pulls rather than clones, and a tag per branch would serve nobody.
+    - wget -q -O /dev/null http://docker:4321/reports/nobody || (docker logs db && docker logs rebased && exit 1)
     - |
       if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
         echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
@@ -103,7 +109,9 @@ container:
       fi
   rules: *canonical-only
 page-smoke:
-  extends: '.node'
+  extends:
+    - '.node'
+    - '.postgres'
   stage: smoke
   # Playwright publishes no browser build for musl, so this is the one job that cannot run on
   # the default node:24-alpine. The image carries the same Node major and ships the browsers.

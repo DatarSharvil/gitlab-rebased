@@ -60,7 +60,14 @@ match the version it names. pnpm is pinned in `package.json`.
 ```sh
 corepack enable && corepack prepare pnpm@12.4.1 --activate
 pnpm install
+cp .env.example .env && docker compose up -d
 ```
+
+`.env` is where everything is configured; nothing needs exporting on a command. `docker compose`
+brings up the store, the service and a demo report — see
+[Service.md § Getting one running](doc/Service.md#getting-one-running). Only the store is needed
+for the tests and for `pnpm service:dev`, so `docker compose up -d postgres` is enough to work on
+the service. The fork needs neither: `pnpm fixtures:generate && pnpm astro:dev` opens no store.
 
 To generate your own data you need a GitLab access token exported as `GITLAB_TOKEN`.
 Only read scopes are required — the CLI performs no writes.
@@ -87,7 +94,11 @@ pnpm verify
 `pnpm verify` runs every gate in order; `scripts/verify.ts` lists them. `AGENTS.md`
 § Verifying has the loop commands.
 
-`pnpm test:smoke` needs its browser once: `pnpm exec playwright install chromium`.
+`pnpm test` and `pnpm test:smoke` need the store that `cp .env.example .env && docker compose up -d`
+gets you — see [Service.md § Getting one running](doc/Service.md#getting-one-running). They take a
+schema of their own inside it and drop it again. `pnpm test:smoke` serves on 4321, so stop the
+service first with `docker compose stop rebased`, and it needs its browser once:
+`pnpm exec playwright install chromium`.
 
 The pipeline runs these same commands, so a failure locally is a failure in CI.
 

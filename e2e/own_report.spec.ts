@@ -20,12 +20,12 @@ const signedInAs = ({ account, username }: { account: number; username: string }
 
 let year = '';
 
-test.beforeAll(() => {
-  const seeded = aSeededReport();
+test.beforeAll(async () => {
+  const seeded = await aSeededReport();
   year = seeded.year;
 
   for (const { account, username } of [THE_SUBJECT, SOMEBODY_ELSE]) {
-    storedAs(seeded, {
+    await storedAs(seeded, {
       account,
       username,
       years: [year],
@@ -59,11 +59,9 @@ test.describe('a subject’s own figures', () => {
     request,
   }) => {
     const store = openStore();
-    const held = store
-      .list()
-      .map(({ username, year: of }) => store.find(username, of))
-      .find((candidate) => candidate !== undefined && candidate.provenance.instanceUrl !== instanceUrl());
-    store.close();
+    const every = await Promise.all((await store.list()).map(({ username, year: of }) => store.find(username, of)));
+    const held = every.find((candidate) => candidate !== undefined && candidate.provenance.instanceUrl !== instanceUrl()); // prettier-ignore
+    await store.close();
 
     if (held === undefined) throw new Error('the store holds no report gathered anywhere else');
     const response = await request.get(`/${held.username}/${held.year}`, {

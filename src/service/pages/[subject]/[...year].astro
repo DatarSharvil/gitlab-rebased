@@ -31,7 +31,7 @@ const subject = Astro.params.subject ?? '';
 /** Nothing where a shared link carries only the person, and a year and a page where it carries a path. */
 const rest = Astro.params.year;
 
-const held = yearsFor(subject);
+const held = await yearsFor(subject);
 const [newest] = held;
 
 const asked = askedFor(

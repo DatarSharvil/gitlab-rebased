@@ -2,7 +2,10 @@ import node from '@astrojs/node';
 import vue from '@astrojs/vue';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+import { config } from 'dotenv';
 import svgLoader from 'vite-svg-loader';
+
+config({ quiet: true });
 
 export default defineConfig({
   output: 'server',

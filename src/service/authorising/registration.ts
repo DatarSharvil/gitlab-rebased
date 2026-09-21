@@ -28,7 +28,11 @@ export const applicationIn = (env: Record<string, string | undefined> = process.
 
 const read = (): { readonly application?: Application } => {
   try {
-    return { application: applicationIn() };
+    const application = applicationIn();
+
+    // In the log and never in the page: a reader who cannot sign in is owed no variable name.
+    if (application === undefined) logger.info(`No sign-in offered: set ${INSTANCE_URL} and ${CLIENT_ID} for one.`);
+    return { application };
   } catch (cause) {
     for (const line of errorChain(cause)) logger.error(line);
     return {};

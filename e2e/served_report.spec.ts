@@ -12,13 +12,13 @@ import { aSeededReport, storedAs } from './stored_reports';
 const subject = async (): Promise<string> => (await readPublishedData()).user_info.username;
 
 /** Every report the store holds, which is every one the service has to be able to answer for. */
-const held = (): ReportAddress[] => {
+const held = async (): Promise<ReportAddress[]> => {
   const store = openStore();
 
   try {
-    return store.list();
+    return await store.list();
   } finally {
-    store.close();
+    await store.close();
   }
 };
 
@@ -49,8 +49,8 @@ const SOMEBODY_WITH_TWO_YEARS = {
   years: [String(new Date().getFullYear() - 1), String(new Date().getFullYear() - 2)],
 };
 
-test.beforeAll(() => {
-  storedAs(aSeededReport(), SOMEBODY_WITH_TWO_YEARS);
+test.beforeAll(async () => {
+  await storedAs(await aSeededReport(), SOMEBODY_WITH_TWO_YEARS);
 });
 
 const meta = (source: string, attribute: string, name: string): string | undefined =>
@@ -207,7 +207,7 @@ test.describe('a report served at a URL', () => {
   test('answers for every report the store holds, of more than one subject and more than one year', async ({
     request,
   }) => {
-    const reports = held();
+    const reports = await held();
 
     const subjects = new Set(reports.map(({ subjectId }) => subjectId));
     const names = new Set(reports.map(({ username }) => username));
