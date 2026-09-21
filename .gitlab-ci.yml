@@ -27,7 +27,7 @@ stages:
   - pages
 .node:
   before_script:
-    - npm i -g pnpm@11
+    - npm i -g "$(node -p "require('./package.json').packageManager")"
     - pnpm install --frozen-lockfile
 .postgres:
   services:
