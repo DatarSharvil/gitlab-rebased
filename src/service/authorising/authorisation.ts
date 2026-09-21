@@ -91,7 +91,7 @@ const challengeFor = async (verifier: string): Promise<string> =>
   base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
 
 /** A browser reads `/\elsewhere` as `//elsewhere`, and both as an origin, so this resolves rather than matches. */
-const aPathHere = (returnTo: string, origin: string): string => {
+export const aPathHere = (returnTo: string, origin: string): string => {
   try {
     const resolved = new URL(returnTo, origin);
 

@@ -111,8 +111,8 @@ container:
     - docker run --detach --network rebased --name db -e POSTGRES_DB=rebased -e POSTGRES_USER=rebased -e POSTGRES_PASSWORD=rebased postgres:18-alpine
     - docker build --tag "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .
     - docker run --detach --network rebased --publish 4321:4321 --name rebased --env REBASED_DATABASE_URL=postgres://rebased:rebased@db:5432/rebased "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
-    - for _ in $(seq "$STARTS_WITHIN"); do wget -q -O /dev/null http://docker:4321/reports/nobody && break; sleep 1; done
-    - wget -q -O /dev/null http://docker:4321/reports/nobody || (docker logs db && docker logs rebased && exit 1)
+    - for _ in $(seq "$STARTS_WITHIN"); do wget -q -O /dev/null http://docker:4321/up && break; sleep 1; done
+    - wget -q -O /dev/null http://docker:4321/up || (docker logs db && docker logs rebased && exit 1)
     - |
       if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then
         echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"

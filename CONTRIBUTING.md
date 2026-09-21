@@ -61,7 +61,7 @@ them by hand if you do not use mise.
 ```sh
 mise trust && mise install
 pnpm install
-cp .env.example .env && docker compose up -d
+cp .env.example .env && docker compose up -d --build
 ```
 
 `.env` is where everything is configured; nothing needs exporting on a command. `docker compose`

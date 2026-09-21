@@ -7,9 +7,12 @@ says how to run one.
 ## Getting one running
 
 ```sh
-cp .env.example .env     # then fill in REBASED_OAUTH_CLIENT_ID, if you want sign-in
-docker compose up -d     # http://localhost:4321/rebased-demo/2026
+cp .env.example .env         # then fill in REBASED_OAUTH_CLIENT_ID, if you want sign-in
+docker compose up -d --build # http://localhost:4321/rebased-demo/2026
 ```
+
+`--build` because the image is pinned by name: without it `docker compose up` serves whatever was
+built last, however far the source has moved since.
 
 Working on the service itself, start the store alone and run the server on the host, which reloads
 on a change where the container would have to be rebuilt:
@@ -32,6 +35,7 @@ the same file and leave every other line alone.
 | `REBASED_INSTANCE_URL`    | The instance a viewer signs in to, which the application is on               |
 | `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret           |
 | `REBASED_DB_PORT`         | Where compose publishes the store. Defaults to `5432`                        |
+| `REBASED_GATE_PASSWORD`   | Locks every route behind it, so a deployment is not open. Unset, no gate     |
 | `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather` and `pnpm cli:run`             |
 | `HOST`, `PORT`            | What the node adapter listens on. Default `localhost` and `4321`             |
 
@@ -88,6 +92,19 @@ Either variable unset is a service that serves reports and offers no sign-in, an
 two to set in the server log at startup. So is one set to an address no endpoint can be hung off.
 Both are named in the log rather than in a response, because reports are served whether or not
 anyone can sign in, and a reader who cannot is owed no variable name.
+
+## Gating the deployment
+
+`REBASED_GATE_PASSWORD` locks every route behind a password, with a form at `/unlock`. Unset, there
+is no gate, which is what a checkout and a fork want. Nothing throttles a guess at it, so its
+length is what stands in for a lockout: fewer than 24 characters is refused outright, and the
+service answers nothing until it is given one. `openssl rand -base64 24`. The cookie it sets carries a digest of the
+password and never the password, and where a reader was headed is resolved against this origin, so
+an unlock cannot be aimed off the site.
+
+`/up` is outside the gate, a probe having nobody to enter a password. It opens the store and
+answers `200`, or `503` where it cannot reach one, which is what the Runway probes, the compose
+healthcheck and the pipeline's image smoke test all read.
 
 ## Gathering in the browser
 

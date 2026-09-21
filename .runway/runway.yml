@@ -13,10 +13,10 @@ spec:
       cloudsql_instances:
         - instance_connection_name: gitlab-runway-production:us-east1:runway-db-rebased
   startup_probe:
-    path: /reports/nobody
+    path: /up
     failure_threshold: 30
   liveness_probe:
-    path: /reports/nobody
+    path: /up
     initial_delay_seconds: 30
   resources:
     limits:
