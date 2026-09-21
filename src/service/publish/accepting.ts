@@ -62,7 +62,7 @@ export const accepted = async (
   };
 
   // The parsed report rather than what arrived, so a field no schema knows about never reaches the row.
-  store.save({ subjectId: id, username, year, provenance, report: parse.data });
+  await store.save({ subjectId: id, username, year, provenance, report: parse.data });
 
   return { status: 200, body: { url: `/${username}/${year}` } };
 };

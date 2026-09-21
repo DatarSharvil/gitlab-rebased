@@ -1,5 +1,5 @@
 import { mkdtempSync, rmSync } from 'node:fs';
-import { writeFile } from 'node:fs/promises';
+import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -9,6 +9,8 @@ import type { Logger } from './run/logger';
 const SILENT = { info: () => {}, success: () => {} } as unknown as Logger;
 
 const RUN = { instanceUrl: 'https://gitlab.example.com', username: 'Alice', year: 2026, publicOnly: false };
+
+const PERMISSIONS_APPLY = process.getuid?.() !== 0;
 
 /** The writer resolves against the working directory, so that is what points it at a file here. */
 const inSandbox = async (assert: (sandbox: string) => Promise<void>): Promise<void> => {
@@ -47,6 +49,52 @@ describe('what a run records beside its report', () => {
       await saveToDotEnv({ ...RUN, publicOnly: true }, SILENT);
 
       expect((await readFromDotEnv()).tokenOwner).toBe('other');
+    });
+  });
+
+  // The same file holds how a checkout reaches its store and signs in, which no run is asked about.
+  it('leaves a key the run does not record where it found it, rather than wiping the file', async () => {
+    await inSandbox(async (sandbox) => {
+      await writeFile(
+        join(sandbox, DOT_ENV),
+        '# how this checkout reaches its store\nREBASED_DATABASE_URL=postgres://rebased@localhost/rebased\n',
+      );
+
+      await saveToDotEnv(RUN, SILENT);
+
+      const written = await readFile(join(sandbox, DOT_ENV), 'utf8');
+      expect(written).toContain('REBASED_DATABASE_URL=postgres://rebased@localhost/rebased');
+      expect(written).toContain('# how this checkout reaches its store');
+      expect((await readFromDotEnv()).username).toBe(RUN.username);
+    });
+  });
+
+  it.runIf(PERMISSIONS_APPLY)(
+    'refuses to record a run over a file it could not read, rather than writing one without it',
+    async () => {
+      await inSandbox(async (sandbox) => {
+        const file = join(sandbox, DOT_ENV);
+        await writeFile(file, 'REBASED_DATABASE_URL=postgres://rebased@localhost/rebased\n');
+        await chmod(file, 0o222);
+
+        try {
+          await expect(saveToDotEnv(RUN, SILENT)).rejects.toThrow();
+        } finally {
+          await chmod(file, 0o644);
+        }
+        expect(await readFile(file, 'utf8')).toContain('REBASED_DATABASE_URL=');
+      });
+    },
+  );
+
+  it('records a run once however many runs have been recorded in that file before', async () => {
+    await inSandbox(async (sandbox) => {
+      await saveToDotEnv(RUN, SILENT);
+      await saveToDotEnv({ ...RUN, username: 'bob' }, SILENT);
+
+      const written = await readFile(join(sandbox, DOT_ENV), 'utf8');
+      expect(written.match(/^PUBLIC_GITLAB_USERNAME=/gm)).toHaveLength(1);
+      expect((await readFromDotEnv()).username).toBe('bob');
     });
   });
 

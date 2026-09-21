@@ -4,16 +4,16 @@ import { AUTHORISATION } from '~/service/authorising/browser';
 import { openStore } from '~/service/serving/store';
 import { LIFETIME_SECONDS } from '~/service/testing/authorisationDouble';
 
-const servedPage = (): string => {
+const servedPage = async (): Promise<string> => {
   const store = openStore();
 
   try {
-    const [held] = store.list();
+    const [held] = await store.list();
 
     if (held === undefined) throw new Error('the store holds no report — run `pnpm store:seed` first');
     return `/${held.username}/${held.year}`;
   } finally {
-    store.close();
+    await store.close();
   }
 };
 
@@ -105,7 +105,7 @@ test.describe('signing in with GitLab', () => {
   });
 
   test('is offered on a served report the same way', async ({ page }) => {
-    await page.goto(servedPage());
+    await page.goto(await servedPage());
 
     await expect(signInButton(page)).toBeVisible();
     await expect(page.getByText(GRANT, { exact: false })).toBeHidden();
@@ -114,7 +114,7 @@ test.describe('signing in with GitLab', () => {
   test('asks the instance for an authorisation code, proved by a challenge and for one scope', async ({ page }) => {
     const instance = await anInstance(page);
 
-    await page.goto(servedPage());
+    await page.goto(await servedPage());
     await signInButton(page).click();
     await expect(viewerMenu(page)).toBeVisible();
 
@@ -133,7 +133,7 @@ test.describe('signing in with GitLab', () => {
   });
 
   test('names who is signed in, and signs out back to the open form it started as', async ({ page }) => {
-    const report = servedPage();
+    const report = await servedPage();
     await anInstance(page);
 
     await page.goto(report);
@@ -152,7 +152,7 @@ test.describe('signing in with GitLab', () => {
     context,
   }) => {
     await anInstance(page);
-    await page.goto(servedPage());
+    await page.goto(await servedPage());
     await signInButton(page).click();
     await expect(viewerMenu(page)).toBeVisible();
 
@@ -165,7 +165,7 @@ test.describe('signing in with GitLab', () => {
   });
 
   test('lands whoever signed in here on their own report, rather than back on this card', async ({ page }) => {
-    const report = servedPage();
+    const report = await servedPage();
     const [subject] = report.split('/').slice(1);
     await anInstance(page);
     // The subject of a report the store holds, so there is something of theirs to be sent to.
@@ -178,7 +178,7 @@ test.describe('signing in with GitLab', () => {
   });
 
   test('offers the reports it holds for somebody already signed in', async ({ page }) => {
-    const report = servedPage();
+    const report = await servedPage();
     const [subject, year] = report.split('/').slice(1);
     await anInstance(page);
     await page.route(USER, (route) => route.fulfill({ headers: CORS, json: { ...A_VIEWER, username: subject } }));
@@ -204,7 +204,7 @@ test.describe('signing in with GitLab', () => {
 
   test('is a cookie and nothing a closed browser comes back to', async ({ page, context }) => {
     await anInstance(page);
-    await page.goto(servedPage());
+    await page.goto(await servedPage());
     await signInButton(page).click();
     await expect(viewerMenu(page)).toBeVisible();
 
@@ -235,7 +235,7 @@ test.describe('signing in with GitLab', () => {
   test('hands the authorisation back to the instance when signing out', async ({ page, context }) => {
     const instance = await anInstance(page);
 
-    await page.goto(servedPage());
+    await page.goto(await servedPage());
     await signInButton(page).click();
     await expect(viewerMenu(page)).toBeVisible();
     expect(sentTo(instance, REVOKE)).toHaveLength(0);
@@ -250,7 +250,7 @@ test.describe('signing in with GitLab', () => {
 
   test('returns to its open form when the authorisation expires under the reader', async ({ page }) => {
     await anInstance(page, { lifetime: 1 });
-    await page.goto(servedPage());
+    await page.goto(await servedPage());
     await signInButton(page).click();
     await expect(viewerMenu(page)).toBeVisible();
 
@@ -260,7 +260,7 @@ test.describe('signing in with GitLab', () => {
   // The person at the authorisation screen said no. An answer rather than a fault.
   test('says so where the person refused, rather than signing in as nobody', async ({ page }) => {
     await anInstance(page, { refuses: 'access_denied' });
-    await page.goto(servedPage());
+    await page.goto(await servedPage());
     await signInButton(page).click();
 
     await expect(page).toHaveURL(new RegExp(`${RETURN_PATH}\\?`));

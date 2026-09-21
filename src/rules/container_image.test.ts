@@ -6,6 +6,7 @@ import { ROOT } from './tree';
 const IMAGE = 'Dockerfile';
 const CONTEXT = '.dockerignore';
 const PIPELINE = '.gitlab-ci.yml';
+const COMPOSE = 'compose.yaml';
 
 const file = (name: string): string => readFileSync(join(ROOT, name), 'utf8');
 
@@ -15,10 +16,8 @@ const manifest = (): { scripts: Record<string, string>; packageManager: string }
 const NAMES_A_VALUE = /^(?:ENV|ARG)[ \t]+(.+)$/gm;
 /** What the image runs given no other argument, which is the whole of how a colleague starts it. */
 const RUNS = /^CMD[ \t]+(\[.*\])$/m;
-/** The directory the built service and the source the tool runs from are copied to. */
-const WORKDIR = /^WORKDIR[ \t]+(\S+)$/m;
-/** The one path whose contents outlive the container. */
-const KEPT = /^VOLUME[ \t]+(\S+)$/m;
+/** Nothing in the image outlives it: the store is a connection to a database somewhere else. */
+const KEPT = /^VOLUME\b/m;
 
 const nameOf = (assignment: string): string => assignment.split('=')[0];
 
@@ -27,15 +26,6 @@ const defaulted = (): string[] =>
   [...file(IMAGE).matchAll(NAMES_A_VALUE)]
     .flatMap(([, rest]) => rest.split(/\s+/).map(nameOf))
     .filter((name) => /^[A-Z][A-Z\d_]*$/.test(name));
-
-const valueGiven = (name: string): string => {
-  const found = [...file(IMAGE).matchAll(NAMES_A_VALUE)]
-    .flatMap(([, rest]) => rest.split(/\s+/))
-    .find((assignment) => nameOf(assignment) === name);
-
-  if (!found?.includes('=')) throw new Error(`the ${IMAGE} gives ${name} no value`);
-  return found.slice(found.indexOf('=') + 1);
-};
 
 const firstMatch = (pattern: RegExp, text: string, what: string): string => {
   const found = pattern.exec(text)?.[1];
@@ -55,6 +45,9 @@ const NODE = /^(?:FROM|\s+image:)[ \t]+node:(\S+)/gm;
 /** pnpm fetches what the manifest names the moment it finds it is not that, and an image that has
  * to reach the network before it can run anything is one that does not run offline. */
 const PNPM = /\bnpm i -g (pnpm@\S+)/g;
+/** The store, wherever one is started: twice in the pipeline and once in compose. A digit after
+ * the colon and no `@` before it, so neither `postgres://` nor a host called postgres is one. */
+const POSTGRES = /(?<![@:\w])postgres:(\d[\w.-]*)(?=$|[\s'"])/gm;
 
 const every = (pattern: RegExp, text: string): string[] => [...text.matchAll(pattern)].map(([, found]) => found);
 
@@ -74,8 +67,8 @@ describe('the container image', () => {
     ).toEqual([]);
   });
 
-  it('decides only where it listens, where it keeps the store, and that it phones nothing home', () => {
-    expect(defaulted().sort()).toEqual(['ASTRO_TELEMETRY_DISABLED', 'HOST', 'REBASED_DATABASE']);
+  it('decides only where it listens and that it phones nothing home, the store being elsewhere', () => {
+    expect(defaulted().sort()).toEqual(['ASTRO_TELEMETRY_DISABLED', 'HOST']);
   });
 
   it('takes none of what the repository keeps out of git, the CLI having written a token owner into one', () => {
@@ -84,6 +77,15 @@ describe('the container image', () => {
       .map((line) => line.trim());
 
     expect(excluded).toEqual(expect.arrayContaining(['.env', 'node_modules/', 'tmp/', 'public/']));
+  });
+
+  it('is one Postgres wherever one is started, the store being the same engine in each', () => {
+    const named = [PIPELINE, COMPOSE].flatMap((name) => every(POSTGRES, file(name)));
+
+    expect(
+      theOne(named, 'Postgres images'),
+      'a checkout, the pipeline and the container smoke-check each start their own store: on different majors they are different engines, and the one a test passed against is not the one anything else ran.', // prettier-ignore
+    ).toBe('18-alpine');
   });
 
   it('is the runtime the pipeline runs, down to the libc, and the pnpm the manifest names', () => {
@@ -97,12 +99,11 @@ describe('the container image', () => {
     );
   });
 
-  it('keeps the store where a volume over it covers nothing the build wrote', () => {
-    const kept = firstMatch(KEPT, file(IMAGE), 'a volume');
-    const app = firstMatch(WORKDIR, file(IMAGE), 'a working directory');
-
-    expect(valueGiven('REBASED_DATABASE').startsWith(`${kept}/`)).toBe(true);
-    expect(kept.startsWith(`${app}/`)).toBe(false);
+  it('keeps nothing of its own, so a restart loses none of a store it never held', () => {
+    expect(
+      KEPT.test(file(IMAGE)),
+      'the store is a Postgres connection the image is told about, so a volume here would keep an empty directory and read as somewhere the reports are.', // prettier-ignore
+    ).toBe(false);
   });
 
   it('is built by the pipeline, by a client the version of the daemon it talks to', () => {
@@ -117,7 +118,7 @@ describe('the container image', () => {
   });
 
   it.each([
-    ['a variable for whatever starts', NAMES_A_VALUE, 'ENV REBASED_DATABASE=/data/reports.db', ['REBASED_DATABASE']],
+    ['a variable for whatever starts', NAMES_A_VALUE, 'ENV REBASED_DATABASE_URL=postgres://db/rebased', ['REBASED_DATABASE_URL']], // prettier-ignore
     ['both of a pair on one line', NAMES_A_VALUE, 'ENV PORT=8080 HOST=0.0.0.0', ['PORT', 'HOST']],
     ['a build argument given no value', NAMES_A_VALUE, 'ARG GITLAB_TOKEN', ['GITLAB_TOKEN']],
     ['not a name in prose', NAMES_A_VALUE, '# ENV is where a run would leak in', []],
@@ -132,6 +133,9 @@ describe('the container image', () => {
   });
 
   it('read every file it compared to say all that', () => {
+    for (const name of [PIPELINE, COMPOSE]) expect(every(POSTGRES, file(name))).not.toEqual([]);
+    expect(every(POSTGRES, 'postgres://rebased:rebased@postgres:5432/rebased')).toEqual([]);
+    expect(every(POSTGRES, '    - postgres:18-alpine')).toEqual(['18-alpine']);
     expect(every(NODE, file(IMAGE))).toContain('24-alpine');
     expect(every(NODE, file(PIPELINE))).toContain('24-alpine');
     expect(every(PNPM, file(IMAGE))).toContain(manifest().packageManager);

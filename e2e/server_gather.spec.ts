@@ -40,17 +40,17 @@ test.describe('a gather run on the server', () => {
     expect(await served.text()).toContain(`<title>GitLab Rebased ${YEAR} - @${THE_SUBJECT.username}`);
   });
 
-  test('is written down as a run, as far as it got and when it stopped being one', () => {
+  test('is written down as a run, as far as it got and when it stopped being one', async () => {
     const store = openStore();
 
     try {
-      const ran = store.runs().find(({ year }) => year === YEAR);
+      const ran = (await store.runs()).find(({ year }) => year === YEAR);
 
       expect(ran).toMatchObject({ username: THE_SUBJECT.username, instanceUrl: instanceUrl(), sets: PUBLISHED_FILES.length }); // prettier-ignore
       expect(ran?.endedAt).toBeDefined();
       expect(ran?.failure).toBeUndefined();
     } finally {
-      store.close();
+      await store.close();
     }
   });
 

@@ -38,18 +38,18 @@ export const gatherOnServer = async (
     sets: 0,
   };
 
-  const keep = (next: GatherRun): GatherRun => {
+  const keep = async (next: GatherRun): Promise<GatherRun> => {
     run = next;
-    into.keep(next);
+    await into.keep(next);
     return next;
   };
 
-  keep(run);
+  await keep(run);
 
   const sink: Sink = {
     write: async (name, records) => {
       await collected.write(name, records);
-      keep({ ...run, sets: run.sets + 1 });
+      await keep({ ...run, sets: run.sets + 1 });
     },
   };
 
@@ -64,10 +64,10 @@ export const gatherOnServer = async (
       tokenOwner: report.run_capabilities.privateWork ? 'subject' : 'other',
     };
 
-    into.save({ subjectId: report.user_info.id, username: report.user_info.username, year: run.year, provenance, report }); // prettier-ignore
+    await into.save({ subjectId: report.user_info.id, username: report.user_info.username, year: run.year, provenance, report }); // prettier-ignore
 
-    return { run: keep({ ...run, endedAt }), cost };
+    return { run: await keep({ ...run, endedAt }), cost };
   } catch (cause) {
-    return { run: keep({ ...run, endedAt: new Date(now()).toISOString(), failure: whyItStopped(cause) }) };
+    return { run: await keep({ ...run, endedAt: new Date(now()).toISOString(), failure: whyItStopped(cause) }) };
   }
 };

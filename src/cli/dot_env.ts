@@ -9,9 +9,25 @@ type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'username' | 'year' | 'pu
 /** Beside the report rather than among its files: this is where a run says what it was. */
 export const DOT_ENV = '.env';
 
+/** Which key a line assigns, for deciding whether this run is the one that owns it. */
+const ASSIGNS = /^\s*([A-Z][A-Z\d_]*)\s*=/;
+
+/** The same file holds how this checkout reaches its store and signs in, which no run is asked
+ * about. What a run owns is rewritten; every other line, blank and comment alike, is left where it
+ * was found, with the gap this run's own keys left behind closed up. */
+const besides = (held: string, owned: Set<string>): string[] => {
+  const kept = held.split('\n').filter((line) => {
+    const key = ASSIGNS.exec(line)?.[1];
+
+    return key === undefined || !owned.has(key);
+  });
+
+  while (kept.at(-1)?.trim() === '') kept.pop();
+  return kept;
+};
+
 export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {
   logger.info('Saving config to .env file');
-  let dotEnv = '';
   const envObject = {
     PUBLIC_GITLAB_INSTANCE_URL: config.instanceUrl,
     PUBLIC_GITLAB_USERNAME: config.username,
@@ -19,11 +35,15 @@ export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {
     PUBLIC_LAST_RUN_DATE: new Date().toISOString(),
     GITLAB_TOKEN_OWNER: config.publicOnly ? 'other' : 'subject',
   };
-  for (const [key, value] of Object.entries(envObject)) {
-    dotEnv += `${key}=${value}\n`;
-  }
+  const file = path.join(process.cwd(), DOT_ENV);
+  const held = await readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  });
+  const kept = besides(held, new Set(Object.keys(envObject)));
+  const recorded = Object.entries(envObject).map(([key, value]) => `${key}=${value}`);
 
-  await writeFile(path.join(process.cwd(), DOT_ENV), dotEnv);
+  await writeFile(file, `${[...kept, ...recorded].join('\n')}\n`);
   logger.success('Config saved to .env file');
 };
 

@@ -98,8 +98,10 @@ else, who did not.
 **Narrowing** — taking the private records out of a report, in `narrowed` in `src/cli/narrowing.ts`. Upstream of every
 projection, which are designed to reach both buckets.
 
-**Store** — where the reports are: one SQLite file, one row each, in `src/service/serving/store.ts`, and beside them
-the server runs that wrote some. A row is keyed on `user_info.id` and the year, found by the username.
+**Store** — where the reports are: one Postgres database, one row each, reached over one connection by
+`src/service/serving/store.ts`, and beside them the server runs that wrote some. A row is keyed on `user_info.id` and
+the year, found by the username. It is out of the process and out of the container, so a reader and a writer are two
+connections to it rather than two openers of a file, and `REBASED_DATABASE_URL` is what names it.
 
 **Provenance** — what the run that wrote a report recorded about itself: the instance it read, when it read it, and
 whether the token was the subject's own. No published file carries any of it, so the store's row must.

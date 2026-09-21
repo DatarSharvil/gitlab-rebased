@@ -1,6 +1,3 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
@@ -14,7 +11,7 @@ import type { Whose } from '../gather/shelf';
 import { type GatherRun, openStore, type Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { aShelf } from '../testing/shelfDouble';
-import { storing } from '../testing/storeDouble';
+import { onOneSchema, storing } from '../testing/storeDouble';
 import { gatherOnServer } from './gathering';
 
 const OF: Omit<ETLConfig, 'token'> = {
@@ -52,35 +49,24 @@ const refusing = (): GitLabTransport => ({
   rest: () => Promise.reject(REFUSED),
 });
 
-/** A store on a disk rather than in memory: a second connection needs a file to open. */
-const onDisk = async (assert: (path: string) => Promise<void>): Promise<void> => {
-  const directory = mkdtempSync(join(tmpdir(), 'rebased-gathered-'));
-
-  try {
-    await assert(join(directory, 'reports.db'));
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-};
-
 const opened: Store[] = [];
 
-afterEach(() => {
-  for (const store of opened.splice(0)) store.close();
+afterEach(async () => {
+  for (const store of opened.splice(0)) await store.close();
 });
 
 /** The store, and every state of the run it was handed, which is what anything watching one reads. */
-const watching = (): { store: Store; kept: GatherRun[] } => {
-  const store = storing();
+const watching = async (): Promise<{ store: Store; kept: GatherRun[] }> => {
+  const store = await storing();
   const kept: GatherRun[] = [];
 
   opened.push(store);
   return {
     store: {
       ...store,
-      keep: (run) => {
+      keep: async (run) => {
         kept.push(run);
-        store.keep(run);
+        await store.keep(run);
       },
     },
     kept,
@@ -91,7 +77,7 @@ const ran = async (
   of: Omit<ETLConfig, 'token'> = OF,
   through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
 ) => {
-  const { store, kept } = watching();
+  const { store, kept } = await watching();
   const { run, cost } = await gatherOnServer(of, through, store, stepping());
 
   return { run, cost, store, kept };
@@ -103,7 +89,7 @@ const inABrowser = async (through: GitLabTransport = gitlabDouble(NOTHING_FOREIG
 describe('a gather run on the server', () => {
   it('stores the report it collected, at the account the instance answered for and the year it was told', async () => {
     const { store } = await ran();
-    const held = store.find(WORLD.username, YEAR);
+    const held = await store.find(WORLD.username, YEAR);
 
     expect(held?.subjectId).toBe(THE_SUBJECT_ID);
     expect(Object.keys(held?.report as object).sort()).toEqual([...PUBLISHED_FILES].sort());
@@ -112,7 +98,7 @@ describe('a gather run on the server', () => {
   it('records what the run recorded about itself, the report carrying none of it', async () => {
     const { store, run } = await ran();
 
-    expect(store.find(WORLD.username, YEAR)?.provenance).toEqual({
+    expect((await store.find(WORLD.username, YEAR))?.provenance).toEqual({
       instanceUrl: WORLD.instanceUrl,
       gatheredAt: run.endedAt,
       tokenOwner: 'subject',
@@ -122,7 +108,7 @@ describe('a gather run on the server', () => {
   it('records a run that read the public half alone as one whose token was not the subject’s', async () => {
     const { store } = await ran({ ...OF, publicOnly: true });
 
-    expect(store.find(WORLD.username, YEAR)?.provenance.tokenOwner).toBe('other');
+    expect((await store.find(WORLD.username, YEAR))?.provenance.tokenOwner).toBe('other');
   });
 
   it('keeps the run as each record set arrives, so what is watching it sees it fill', async () => {
@@ -135,13 +121,13 @@ describe('a gather run on the server', () => {
   });
 
   it('is read by another connection while it is still going, not merely once it is over', async () => {
-    await onDisk(async (path) => {
-      const gathering = openStore(path);
-      const watching = openStore(path);
+    await onOneSchema(async (url) => {
+      const gathering = openStore(url);
+      const watching = openStore(url);
       const seen: number[] = [];
       const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
-      const reading = <T>(send: () => Promise<T>): Promise<T> => {
-        seen.push(watching.runs()[0]?.sets ?? -1);
+      const reading = async <T>(send: () => Promise<T>): Promise<T> => {
+        seen.push((await watching.runs())[0]?.sets ?? -1);
         return send();
       };
 
@@ -155,10 +141,10 @@ describe('a gather run on the server', () => {
 
         expect(Math.max(...seen)).toBeGreaterThan(0);
         expect(Math.max(...seen)).toBeLessThan(EVERY_SET);
-        expect(watching.runs()[0]).toMatchObject({ sets: EVERY_SET });
+        expect((await watching.runs())[0]).toMatchObject({ sets: EVERY_SET });
       } finally {
-        watching.close();
-        gathering.close();
+        await watching.close();
+        await gathering.close();
       }
     });
   });
@@ -169,7 +155,7 @@ describe('a gather run on the server', () => {
 
     expect([run.startedAt, run.endedAt]).toEqual([new Date(AT + STEP_MS).toISOString(), new Date(AT + 2 * STEP_MS).toISOString()]); // prettier-ignore
     expect(run.failure).toBeUndefined();
-    expect(store.runs()).toEqual([run]);
+    expect(await store.runs()).toEqual([run]);
     expect(cost?.totalRequests).toBeGreaterThan(0);
   });
 
@@ -185,13 +171,13 @@ describe('a gather run on the server', () => {
     expect(run.failure).toBe(REFUSED.message);
     expect(run.endedAt).toBeDefined();
     expect(cost).toBeUndefined();
-    expect(store.runs()).toEqual([run]);
+    expect(await store.runs()).toEqual([run]);
   });
 
   it('stores no report for one that stopped, a page being better absent than a record set short', async () => {
     const { store } = await ran(OF, refusing());
 
-    expect(store.find(WORLD.username, YEAR)).toBeUndefined();
+    expect(await store.find(WORLD.username, YEAR)).toBeUndefined();
   });
 });
 
@@ -237,6 +223,6 @@ describe('a server run and a browser run of one subject', () => {
     const collected = reportIn(await inABrowser());
 
     expect(collected).toBeDefined();
-    expect(store.find(WORLD.username, YEAR)?.report).toEqual(JSON.parse(JSON.stringify(collected)));
+    expect((await store.find(WORLD.username, YEAR))?.report).toEqual(JSON.parse(JSON.stringify(collected)));
   });
 });

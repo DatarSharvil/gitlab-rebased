@@ -1,12 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
-import { GATHERED, storing } from '../testing/storeDouble';
+import { GATHERED, type OwnSchema, ownSchema, storing } from '../testing/storeDouble';
 import { reportFor } from './reports';
-import { openStore, type ReportStore, type StoredReport } from './store';
+import { databaseUrl, type ReportStore, type StoredReport, theStore } from './store';
 import { accountIn, type Viewing } from './viewing';
 
 const SUBJECT = publishedCorpus.user_info.username;
@@ -40,22 +37,27 @@ const held = (over: Partial<StoredReport> = {}): StoredReport => ({
   ...over,
 });
 
-let directory = '';
+let schema: OwnSchema;
 let store: ReportStore;
 
-beforeAll(() => {
-  directory = mkdtempSync(join(tmpdir(), 'rebased-reports-'));
+/** Pointed elsewhere below, and put back after: a worker runs more than one suite. */
+const GIVEN = databaseUrl();
+
+beforeAll(async () => {
+  schema = await ownSchema();
   // Set before the first call, because the store a route gets is opened once and kept.
-  process.env.REBASED_DATABASE = join(directory, 'reports.db');
-  store = storing(
+  process.env.REBASED_DATABASE_URL = schema.url;
+  store = await storing(
     held(),
     held({ subjectId: anotherCorpus.user_info.id, username: ANOTHER_SUBJECT, report: anotherCorpus }),
   );
 });
 
-afterAll(() => {
-  store.close();
-  rmSync(directory, { recursive: true, force: true });
+afterAll(async () => {
+  await store.close();
+  await theStore().close();
+  process.env.REBASED_DATABASE_URL = GIVEN;
+  await schema.drop();
 });
 
 describe('the report a URL asks for', () => {
@@ -110,26 +112,20 @@ describe('the report a URL asks for', () => {
   });
 
   it('fails, naming which stored report it was, when the stored one does not parse', async () => {
-    const wrong = storing(held({ report: { ...publishedCorpus, user_info: ['a-project-path'] } }));
+    const wrong = await storing(held({ report: { ...publishedCorpus, user_info: ['a-project-path'] } }));
 
     try {
       await expect(reportFor({ subject: SUBJECT, year: YEAR }, undefined, wrong)).rejects.toThrow(
         `@${SUBJECT} ${YEAR}`,
       );
     } finally {
-      wrong.close();
+      await wrong.close();
     }
   });
 
   // A route passes no store, so the default is the whole of what points the service at one.
-  it('comes out of the store on disk where a route asks for none', async () => {
-    const onDisk = openStore();
-
-    try {
-      onDisk.save(held({ username: 'someone-else' }));
-    } finally {
-      onDisk.close();
-    }
+  it('comes out of the connection named to the process where a route asks for none', async () => {
+    await theStore().save(held({ username: 'someone-else' }));
 
     expect(await reportFor({ subject: 'someone-else', year: YEAR }, undefined)).toBeDefined();
   });

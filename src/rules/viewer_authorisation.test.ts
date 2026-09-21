@@ -17,7 +17,7 @@ const SIGNED_IN = `${SERVICE}/authorising/useViewer.ts`;
 /** The one module that reads what the deployment registered, off an environment only a server has. */
 const REGISTRATION = `${SERVICE}/authorising/registration.ts`;
 
-/** The other module a server alone runs: the database it is told to open is a path a server has. */
+/** The other module a server alone runs: the connection it is told to open is one a server has. */
 const STORE = `${SERVICE}/serving/store.ts`;
 
 const SERVER_GATHER = `${SERVICE}/running/gather.ts`;

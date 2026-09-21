@@ -28,14 +28,14 @@ interface Held {
   readonly year: string;
 }
 
-const aReport = ({ account, username }: { account: number; username: string }): Held => {
+const aReport = async ({ account, username }: { account: number; username: string }): Promise<Held> => {
   const store = openStore();
 
   try {
-    const [first] = store.list();
+    const [first] = await store.list();
 
     if (first === undefined) throw new Error('the store holds no report — run `pnpm store:seed` first');
-    const held = store.find(first.username, first.year);
+    const held = await store.find(first.username, first.year);
 
     if (held === undefined) throw new Error(`the store lost @${first.username} ${first.year} between two reads`);
     const report = held.report as { user_info: Record<string, unknown> };
@@ -45,7 +45,7 @@ const aReport = ({ account, username }: { account: number; username: string }): 
       year: held.year,
     };
   } finally {
-    store.close();
+    await store.close();
   }
 };
 
@@ -61,7 +61,7 @@ const onDisk = (report: Record<string, unknown>): string => {
 
 test.describe('a report sent over the wire', () => {
   test('is sent by the command line, which says where it ended up', async ({ request, baseURL }) => {
-    const { report, year } = aReport(THE_COMMAND_LINE);
+    const { report, year } = await aReport(THE_COMMAND_LINE);
     const directory = onDisk(report);
 
     try {
@@ -83,7 +83,7 @@ test.describe('a report sent over the wire', () => {
   });
 
   test('is served at the address the service answers with, as any other report is', async ({ request }) => {
-    const { report, year } = aReport(THE_SENDER);
+    const { report, year } = await aReport(THE_SENDER);
 
     const answer = await request.post(PUBLISH_PATH, {
       headers: presenting(THE_SENDER),
@@ -102,7 +102,7 @@ test.describe('a report sent over the wire', () => {
   test('is refused where the request presents no credential, the instance having nobody to name', async ({
     request,
   }) => {
-    const { report, year } = aReport(SOMEBODY_ELSE);
+    const { report, year } = await aReport(SOMEBODY_ELSE);
 
     const answer = await request.post(PUBLISH_PATH, { data: { instanceUrl: instanceUrl(), year, report } });
 
@@ -113,7 +113,7 @@ test.describe('a report sent over the wire', () => {
   test('is refused where the credential is somebody else’s, whatever the report is addressed to', async ({
     request,
   }) => {
-    const { report, year } = aReport(SOMEBODY_ELSE);
+    const { report, year } = await aReport(SOMEBODY_ELSE);
 
     const answer = await request.post(PUBLISH_PATH, {
       headers: presenting(THE_SENDER),
@@ -126,7 +126,7 @@ test.describe('a report sent over the wire', () => {
 
   test('is refused where it does not match the schemas, named by field and never by value', async ({ request }) => {
     const secret = 'a-private-project-path';
-    const { report, year } = aReport(THE_SENDER);
+    const { report, year } = await aReport(THE_SENDER);
 
     const answer = await request.post(PUBLISH_PATH, {
       headers: presenting(THE_SENDER),
@@ -140,7 +140,7 @@ test.describe('a report sent over the wire', () => {
   });
 
   test('is refused where it was gathered from another instance than the service answers for', async ({ request }) => {
-    const { report, year } = aReport(THE_SENDER);
+    const { report, year } = await aReport(THE_SENDER);
 
     const answer = await request.post(PUBLISH_PATH, {
       headers: presenting(THE_SENDER),

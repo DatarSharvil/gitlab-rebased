@@ -2,12 +2,21 @@ import { Command, InvalidArgumentError } from 'commander';
 import { DOT_ENV, type RecordedRun, readFromDotEnv } from '~/cli/dot_env';
 import { fromDirectory, PUBLISHED_DATA_DIR, readPublishedData } from '~/cli/published_data';
 import { errorChain, logger } from '~/cli/run/logger';
-import { databasePath, openStore, TOKEN_OWNERS, type TokenOwner } from '../serving/store';
+import { openStore, type Store, TOKEN_OWNERS, type TokenOwner } from '../serving/store';
 
 /** One way out, so every failure here reads alike rather than some of them as a stack trace. */
 const fail = (error: unknown): never => {
   for (const line of errorChain(error)) logger.error(line);
   process.exit(1);
+};
+
+/** Named no connection, a store says so before it is opened, and that reads like the rest of these. */
+const opening = (url: string | undefined): Store => {
+  try {
+    return openStore(url);
+  } catch (why) {
+    return fail(why);
+  }
 };
 
 /** A spelling nothing recognises reads as unsaid, and is reported beside whatever else is. */
@@ -35,7 +44,7 @@ const program = new Command()
   .description('Load a report the CLI wrote into the store the service answers out of')
   .option('-d, --directory <path>', 'The published files to load', PUBLISHED_DATA_DIR)
   .option('-e, --env <path>', 'The file the run recorded itself in, beside them', DOT_ENV)
-  .option('--database <path>', 'The store to load them into', databasePath())
+  .option('--database <url>', 'The store to load them into, where REBASED_DATABASE_URL is not it')
   .option('-y, --year <year>', 'The year the report is of, where that file does not say')
   .option('-i, --instanceUrl <url>', 'The instance it was gathered from, where that file does not say')
   .option(
@@ -53,7 +62,7 @@ const program = new Command()
 const options = program.opts<{
   directory: string;
   env: string;
-  database: string;
+  database?: string;
   year?: string;
   instanceUrl?: string;
   gatheredAt?: string;
@@ -86,12 +95,11 @@ const { year, ...provenance } = stated as Stated;
 
 const report = await readPublishedData(fromDirectory(options.directory)).catch(fail);
 const { id, username } = report.user_info;
-const store = openStore(options.database);
+const store = opening(options.database);
 
-try {
-  store.save({ subjectId: id, username, year, provenance, report });
-} finally {
-  store.close();
-}
+await store
+  .save({ subjectId: id, username, year, provenance, report })
+  .finally(() => store.close())
+  .catch(fail);
 
-logger.success(`Stored the report for @${username} ${year} in ${options.database}`);
+logger.success(`Stored the report for @${username} ${year}`);

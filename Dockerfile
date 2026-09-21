@@ -21,23 +21,11 @@ FROM node:24-alpine AS serve
 WORKDIR /app
 RUN npm i -g pnpm@12.4.1
 
-# The whole directory rather than the files the service and the command line each reach: that list
-# is the one thing here that would go stale without failing. What it leaves behind is the pnpm
-# store, which is the reason there are two stages at all.
 COPY --from=build --chown=node:node /app ./
-
-# Its own directory, because `tmp/` is where the service was built to: a volume mounted there to
-# keep the database across a restart would cover the server with it.
-ENV REBASED_DATABASE=/data/reports.db
-# The working directory too, and not only what was copied into it: the command line writes the
-# report and the `.env` describing it beside each other, and neither exists to be copied yet.
-RUN install -d -o node -g node /data && chown node:node /app
-VOLUME /data
-
-# The adapter listens on loopback given nothing, which in a container is nobody. The port is left
-# where the service puts it, so the address is the one a checkout serves on.
+RUN chown node:node /app
 ENV HOST=0.0.0.0
 
 USER node
 EXPOSE 4321
-CMD ["node", "tmp/service/server/entry.mjs"]
+# `.dockerignore` keeps `.env` out, so the flag finds none here: it is for a checkout.
+CMD ["node", "--env-file-if-exists=.env", "tmp/service/server/entry.mjs"]

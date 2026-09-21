@@ -11,23 +11,26 @@ export interface ReAddressed {
 }
 
 /** One the seed left, whichever comes first: a spec re-addressing one wants any of them. */
-export const aSeededReport = (): StoredReport => {
+export const aSeededReport = async (): Promise<StoredReport> => {
   const store = openStore();
 
   try {
-    const [first] = store.list();
+    const [first] = await store.list();
 
     if (first === undefined) throw new Error('the store holds no report — run `pnpm store:seed` first');
-    const held = store.find(first.username, first.year);
+    const held = await store.find(first.username, first.year);
 
     if (held === undefined) throw new Error(`the store lost @${first.username} ${first.year} between two reads`);
     return held;
   } finally {
-    store.close();
+    await store.close();
   }
 };
 
-export const storedAs = (seeded: StoredReport, { account, username, years, provenance }: ReAddressed): void => {
+export const storedAs = async (
+  seeded: StoredReport,
+  { account, username, years, provenance }: ReAddressed,
+): Promise<void> => {
   const store = openStore();
 
   try {
@@ -35,7 +38,7 @@ export const storedAs = (seeded: StoredReport, { account, username, years, prove
     const subjectId = `gid://gitlab/User/${account}`;
 
     for (const year of years) {
-      store.save({
+      await store.save({
         subjectId,
         username,
         year,
@@ -44,6 +47,6 @@ export const storedAs = (seeded: StoredReport, { account, username, years, prove
       });
     }
   } finally {
-    store.close();
+    await store.close();
   }
 };

@@ -62,9 +62,14 @@ export const MAX_CAUSE_DEPTH = 10;
 export const errorChain = (error: unknown): string[] => {
   const lines: string[] = [];
   let current = error;
+  let visited = 0;
 
-  while (current !== undefined && current !== null && lines.length < MAX_CAUSE_DEPTH) {
-    lines.push(current instanceof Error ? current.message : String(current));
+  while (current !== undefined && current !== null && visited < MAX_CAUSE_DEPTH) {
+    const said = current instanceof Error ? current.message : String(current);
+
+    // A blank line reading "caused by:" and nothing else names no reason, so it is no line.
+    if (said !== '' || lines.length === 0) lines.push(said);
+    visited += 1;
     current = current instanceof Error ? current.cause : undefined;
   }
 
