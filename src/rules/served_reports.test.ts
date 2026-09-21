@@ -34,6 +34,12 @@ const SAYS_WHAT_IT_VARIES_BY = /\bheaders\s*\.\s*set\s*\(\s*['"]vary['"]/i;
 /** What a response says a cache may keep of it, which for a subject's own reading is none of it. */
 const SAYS_WHAT_A_CACHE_MAY_KEEP = /\bheaders\s*\.\s*set\s*\(\s*['"]cache-control['"]/i;
 
+/** A header named in a route rather than taken off the answer, which is a second licence to issue. */
+const NAMES_A_HEADER_OF_ITS_OWN = /\bheaders\s*\.\s*set\s*\(\s*['"][\w-]+['"]\s*,/i;
+
+/** Every header the answer carried, applied without the route knowing which they are. */
+const APPLIES_WHAT_IT_WAS_HANDED = /\bheaders\s*\.\s*set\s*\(\s*[A-Za-z_$][\w$]*\s*,/;
+
 /** The subject named on the preview card is the report's or the run's, and only one of them travels. */
 const THE_RUNS_SUBJECT = /PUBLIC_GITLAB_USERNAME/;
 
@@ -45,8 +51,14 @@ const HANDED_OVER = ['username', 'year', 'instanceUrl', 'privateWork'];
 /** The chrome a report is rendered under, as a route renders it. */
 const RENDERS_THE_LAYOUT = /<Layout\b[^>]*>/;
 
-/** A route that comes by a report, which is the one module that answers for a subject being called. */
-const SERVES_A_REPORT = /\breportFor\s*\(/;
+/** The module that answers for a subject being called: today by `answerFor`, which calls `reportFor`. */
+const SERVES_A_REPORT = /\b(?:reportFor|answerFor)\s*\(/;
+
+/** Where the licence is decided, so the rules below name a module rather than a vacuous route. */
+const ANSWERS_FOR_A_SUBJECT = `${SERVICE}/report/answering.ts`;
+
+/** The one route with a licence of its own to issue: a password form is nobody's to keep. */
+const THE_GATE = `${SERVICE}/pages/unlock.astro`;
 
 const COMPILED = new Map(sourcesOf('compiled').map(({ name, source }) => [name, source]));
 
@@ -119,20 +131,33 @@ describe('a report the service serves', () => {
     ).toEqual([]);
   });
 
-  it('is served by a route that says a cache may not ignore the cookie it came with', () => {
-    const silent = routes().filter(
-      ({ source }) => SERVES_A_REPORT.test(source) && !SAYS_WHAT_IT_VARIES_BY.test(source),
-    );
+  // The licence itself is asserted in `answering.test.ts`; a regex can see who decides it, never what they decided.
+  it('is answered for by one module, which is where a cache is told what the answer came with', () => {
+    const answering = sourceOf(ANSWERS_FOR_A_SUBJECT);
 
-    expect(silent.map(({ name }) => name)).toEqual([]);
+    expect(SAYS_WHAT_IT_VARIES_BY.test(answering), `${ANSWERS_FOR_A_SUBJECT} says nothing a cache may not ignore`).toBe(
+      true,
+    );
+    expect(
+      SAYS_WHAT_A_CACHE_MAY_KEEP.test(answering),
+      `${ANSWERS_FOR_A_SUBJECT} says nothing of what may be kept`,
+    ).toBe(true);
   });
 
-  it('is served by a route that says what a cache may keep of it', () => {
+  it('is served by a route that applies that answer rather than naming a header of its own', () => {
+    const deciding = routes().filter(({ source }) => NAMES_A_HEADER_OF_ITS_OWN.test(source));
     const silent = routes().filter(
-      ({ source }) => SERVES_A_REPORT.test(source) && !SAYS_WHAT_A_CACHE_MAY_KEEP.test(source),
+      ({ source }) => SERVES_A_REPORT.test(source) && !APPLIES_WHAT_IT_WAS_HANDED.test(source),
     );
 
-    expect(silent.map(({ name }) => name)).toEqual([]);
+    expect(
+      deciding.map(({ name }) => name),
+      'a header a route spells is a licence decided twice: take the headers off the answer and set what it carried.',
+    ).toEqual([THE_GATE]);
+    expect(
+      silent.map(({ name }) => name),
+      'a route that comes by an answer and sets none of its headers serves a subject\u2019s own year to a shared cache.',
+    ).toEqual([]);
   });
 
   // A second opener a route could reach is a second answer to whose reports there are.
@@ -191,8 +216,13 @@ describe('a report the service serves', () => {
     ['not the module that answers it', MATCHES_THE_SUBJECT, 'export const theirOwnPage = (', false],
     ['what a response varies by', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('vary', 'cookie');", true],
     ['not another header set', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('cache-control', 'private');", false], // biome-ignore format: one case a line
-    ['what a cache may keep', SAYS_WHAT_A_CACHE_MAY_KEEP, "headers.set('cache-control', cachingFor(served));", true],
+    ['what a cache may keep', SAYS_WHAT_A_CACHE_MAY_KEEP, "'cache-control': cachingFor(served),", false],
+    ['one a module names', SAYS_WHAT_A_CACHE_MAY_KEEP, "headers.set('cache-control', served.caching);", true],
     ['not what it varies by', SAYS_WHAT_A_CACHE_MAY_KEEP, "Astro.response.headers.set('vary', 'cookie');", false],
+    ['a header a route spells', NAMES_A_HEADER_OF_ITS_OWN, "Astro.response.headers.set('vary', 'cookie');", true],
+    ['not one it was handed', NAMES_A_HEADER_OF_ITS_OWN, 'Astro.response.headers.set(name, value);', false],
+    ['a header taken off an answer', APPLIES_WHAT_IT_WAS_HANDED, 'Astro.response.headers.set(name, value);', true],
+    ['not one spelled in place', APPLIES_WHAT_IT_WAS_HANDED, "Astro.response.headers.set('vary', 'cookie');", false],
     ['a database opened', OPENS_A_DATABASE, "import { Pool } from 'pg';", true],
     ['one opened at runtime instead', OPENS_A_DATABASE, "const { Pool } = await import('pg');", true],
     ['not a package of nearly that name', OPENS_A_DATABASE, "import { parse } from 'pg-connection-string';", false], // biome-ignore format: one case a line

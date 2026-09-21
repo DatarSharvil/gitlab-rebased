@@ -7,7 +7,7 @@ interface Props {
   /** The year being read now, absent where the address asked for one there is no report of. */
   year?: string;
   /** Which years this service holds a report of them, newest first. */
-  years: string[];
+  years: readonly string[];
   /** Which page of it is being read, so switching year keeps a reader on the page they were on. */
   page?: string;
 }

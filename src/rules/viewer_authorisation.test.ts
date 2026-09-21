@@ -17,6 +17,9 @@ const SIGNED_IN = `${SERVICE}/authorising/useViewer.ts`;
 /** The one module that reads what the deployment registered, off an environment only a server has. */
 const REGISTRATION = `${SERVICE}/authorising/registration.ts`;
 
+/** Reached by one route and nothing a browser runs, which the `pg` it comes by transitively settles. */
+const ANSWERING = `${SERVICE}/report/answering.ts`;
+
 /** The other module a server alone runs: the connection it is told to open is one a server has. */
 const STORE = `${SERVICE}/serving/store.ts`;
 
@@ -133,7 +136,10 @@ describe('the authorisation a viewer gives the service', () => {
 
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
     expect(naming(READS_THE_ENVIRONMENT)).toEqual([GATE, REGISTRATION, STORE, SERVER_GATHER].sort());
-    expect(naming(TAKES_THE_REGISTRATION, [REGISTRATION]).filter((name) => !isRoute(name))).toEqual([]);
+    expect(
+      naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING]).filter((name) => !isRoute(name)),
+      'an island taking the registration reads a server\u2019s environment in a browser: let a route hand it what it needs.',
+    ).toEqual([]);
   });
 
   it.each([

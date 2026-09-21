@@ -1,21 +1,16 @@
 ---
 import CodeView from '~/web/code/CodeView.astro';
 import NavbarUserProfile from '~/web/components/NavbarUserProfile.astro';
-import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import ImpactView from '~/web/impact/ImpactView.astro';
 import StoryView from '~/web/index/StoryView.astro';
 import Layout from '~/web/layouts/Layout.astro';
 import OverviewView from '~/web/overview/OverviewView.astro';
 import SocialView from '~/web/social/SocialView.astro';
 import StatsView from '~/web/stats/StatsView.astro';
-import { applicationOffered } from '../../authorising/registration';
-import { askedFor } from '../../report/asked';
-import { cachingFor } from '../../report/caching';
+import { answerFor } from '../../report/answering';
 import NoReport from '../../report/NoReport.astro';
 import ServedControls from '../../report/ServedControls.astro';
 import ViewerMenu from '../../report/ViewerMenu.vue';
-import { reportFor, yearsFor } from '../../serving/reports';
-import { whoIsLooking } from '../../serving/viewing';
 
 const VIEWS: Record<string, typeof StoryView> = {
   '': StoryView,
@@ -26,76 +21,52 @@ const VIEWS: Record<string, typeof StoryView> = {
   impact: ImpactView,
 };
 
-const subject = Astro.params.subject ?? '';
+const answer = await answerFor(Astro.request, Astro.params.subject ?? '', Astro.params.year);
 
-/** Nothing where a shared link carries only the person, and a year and a page where it carries a path. */
-const rest = Astro.params.year;
-
-const held = await yearsFor(subject);
-const [newest] = held;
-
-const asked = askedFor(
-  rest,
-  SITE_PAGES.map(({ path }) => path),
-);
-const View = VIEWS[asked.page];
-
-const application = applicationOffered();
-
-const served =
-  asked.year === undefined
-    ? undefined
-    : await reportFor({ subject, year: asked.year }, await whoIsLooking(application, Astro.request.headers));
-
-const page = served && { ...served, base: `/${served.report.user_info.username}/${served.year}` };
-
-/** Where a link carrying only the person goes: the newest year held of them, rather than a page of none. */
-const newestYear = rest === undefined && newest !== undefined ? `/${encodeURIComponent(subject)}/${newest}` : undefined;
-
-const itsAddress = page === undefined ? undefined : pageHref(page.base, asked.page);
-
-const elsewhere = newestYear ?? (itsAddress === Astro.url.pathname ? undefined : itsAddress);
-
-if (elsewhere !== undefined) {
-  return Astro.redirect(elsewhere, 302);
+if (answer.kind === 'elsewhere') {
+  return Astro.redirect(answer.at, 302);
 }
 
-Astro.response.headers.set('vary', 'cookie');
-Astro.response.headers.set('cache-control', cachingFor(page));
+for (const [name, value] of answer.headers) {
+  Astro.response.headers.set(name, value);
+}
 
-if (page === undefined) {
+if (answer.kind === 'nothing') {
   Astro.response.status = 404;
 }
+
+/** The empty path is the story's, which is the page an address carrying no page of its own asks for. */
+const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
 ---
 
 {
-  page === undefined ? (
-    <NoReport subject={subject} year={asked.year} years={held} />
+  answer.kind === 'nothing' ? (
+    <NoReport subject={answer.subject} year={answer.year} years={answer.years} />
   ) : (
     <Layout
-      username={page.report.user_info.username}
-      year={page.year}
-      instanceUrl={page.provenance.instanceUrl}
-      privateWork={page.report.run_capabilities.privateWork}
+      username={answer.served.report.user_info.username}
+      year={answer.served.year}
+      instanceUrl={answer.served.provenance.instanceUrl}
+      privateWork={answer.served.report.run_capabilities.privateWork}
     >
       <View
-        report={page.report}
-        year={page.year}
-        instanceUrl={page.provenance.instanceUrl}
-        lastUpdated={page.provenance.gatheredAt}
-        base={page.base}
+        report={answer.served.report}
+        year={answer.served.year}
+        instanceUrl={answer.served.provenance.instanceUrl}
+        lastUpdated={answer.served.provenance.gatheredAt}
+        base={answer.base}
       >
         <ServedControls
           slot="controls"
-          subject={page.report.user_info.username}
-          year={page.year}
-          years={held}
-          page={asked.page}
+          subject={answer.served.report.user_info.username}
+          year={answer.served.year}
+          years={answer.years}
+          page={answer.page}
         />
-        {application ? (
-          <ViewerMenu slot="viewer" client:only="vue" application={application} />
+        {answer.application ? (
+          <ViewerMenu slot="viewer" client:only="vue" application={answer.application} />
         ) : (
-          <NavbarUserProfile slot="viewer" userInfo={page.report.user_info} />
+          <NavbarUserProfile slot="viewer" userInfo={answer.served.report.user_info} />
         )}
       </View>
     </Layout>

@@ -6,7 +6,7 @@ interface Props {
   subject: string;
   year: string;
   /** Which years this service holds a report of them, newest first. */
-  years: string[];
+  years: readonly string[];
   /** Which page of it a reader is on, which another year of it has too. */
   page: string;
 }
