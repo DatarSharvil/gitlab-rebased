@@ -30,21 +30,29 @@ export interface SourceFile {
   readonly source: string;
 }
 
-const pathsUnder = (dir: string, descend: boolean): string[] =>
+const ANYTHING = /./;
+
+const pathsUnder = (dir: string, descend: boolean, wanted: RegExp): string[] =>
   readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
 
     if (statSync(path).isDirectory()) {
-      return descend ? pathsUnder(path, true) : [];
+      return descend ? pathsUnder(path, true, wanted) : [];
     }
-    return SOURCE_FILE.test(entry) ? [path] : [];
+    return wanted.test(entry) ? [path] : [];
   });
 
-const walkPart = (part: Part): readonly SourceFile[] =>
-  PARTS[part]
-    .flatMap((dir) => pathsUnder(join(ROOT, dir), dir !== CONFIGS))
+const read = (paths: readonly string[]): readonly SourceFile[] =>
+  paths
     .map((path) => ({ path, name: relative(ROOT, path).split(sep).join('/'), source: readFileSync(path, 'utf8') }))
     .sort((one, other) => (one.name < other.name ? -1 : 1));
+
+const walkPart = (part: Part): readonly SourceFile[] =>
+  read(PARTS[part].flatMap((dir) => pathsUnder(join(ROOT, dir), dir !== CONFIGS, SOURCE_FILE)));
+
+/** Every file under a part, whatever it is written in: what a build publishes is not only what compiles. */
+export const everythingIn = (part: Part): readonly SourceFile[] =>
+  read(PARTS[part].flatMap((dir) => pathsUnder(join(ROOT, dir), true, ANYTHING)));
 
 const walked = new Map<Part, readonly SourceFile[]>();
 const withoutTests = new Map<Part, readonly SourceFile[]>();
