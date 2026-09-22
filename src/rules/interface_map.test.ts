@@ -74,6 +74,14 @@ describe('the data interface map', () => {
       'A projection asks a record for a field it does not carry. `fields()` skips a key a record lacks, so this narrows a page rather than failing.',
     ).toEqual([]);
   });
+
+  // The map is the only account of what a page publishes, so a gap in it reads as a field nothing renders.
+  it('lost sight of nothing a page has published data in its hands for', async () => {
+    expect(
+      (await interfaceMap()).unfollowed,
+      'The walk could not follow published data a page holds, so the map understates what that page publishes. Spell the prop as a binding it can follow, or hand the island a projection.',
+    ).toEqual([]);
+  });
 });
 
 describe('what the map is built from', () => {

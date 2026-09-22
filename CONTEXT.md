@@ -102,7 +102,11 @@ The fork's route and the service's render the same one, held by `site_pages.test
 **Chrome** — what is drawn around a view: the layout, the navbar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
-Everything under `src/web/projections/` decides what a page publishes; nothing under `src/web/figures/` can.
+A projection is where a page decides what it publishes, and nothing under `src/web/figures/` can decide it. Where a
+page hands a file on without one, what it publishes is the whole file: `/impact` hands `network_graph` and
+`run_capabilities` to one island uncut, which is 35 fields and most of a run's requests.
+`doc/generated/DataInterfaceMap.md` says so per island, under `handed whole`, and
+`src/rules/interface_map.test.ts` fails where the walk could not tell.
 
 ## Serving
 
