@@ -14,8 +14,8 @@ import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useDarkMode } from '../components/composables/useDarkMode';
+import { useShowing } from '../components/composables/useShowing';
 import UserTitle from '../components/UserTitle.vue';
-import { itemised, population } from '../projections/population';
 import {
   type CycleTimeEpics,
   type CycleTimeIssues,
@@ -48,25 +48,23 @@ use([
 const isDark = useDarkMode();
 
 const itemType = ref<'issues' | 'epics'>('issues');
-const includePrivate = ref(false);
+
+const showing = useShowing();
+const { includePrivate } = showing;
 
 const epicsUnavailable = computed(() => itemType.value === 'epics' && !props.capabilities.epics);
 
-const hasPrivateItems = computed(() => {
-  if (itemType.value === 'issues') {
-    return props.issues.privateIssues.length > 0;
-  }
-  return props.epics.privateEpics.length > 0;
-});
+const currentFamily = computed(() => (itemType.value === 'issues' ? props.issues : props.epics));
+
+const hasPrivateItems = computed(() => showing.offered(currentFamily.value));
 
 const chart = useTemplateRef<PixelReader>('chart');
 
 const collect = (unit: CycleTimeUnit) => {
-  const family = itemType.value === 'issues' ? props.issues : props.epics;
   // Inference cannot see through the union of the two families into a bucket pair, so these are named.
-  const items = includePrivate.value
-    ? population<Extract<CycleTimeItem, { private: false }>, Extract<CycleTimeItem, { private: true }>>(family)
-    : itemised<Extract<CycleTimeItem, { private: false }>, Extract<CycleTimeItem, { private: true }>>(family);
+  const items = showing.of<Extract<CycleTimeItem, { private: false }>, Extract<CycleTimeItem, { private: true }>>(
+    currentFamily.value,
+  );
 
   return itemCycleTimePoints(items, unit);
 };

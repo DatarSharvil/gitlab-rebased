@@ -3,11 +3,12 @@ import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useIsMobile } from '../components/composables/useIsMobile';
+import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
-import { itemised, type MergeRequestBuckets, population } from '../projections/population';
+import type { MergeRequestBuckets } from '../projections/population';
 import {
   byProject,
   type FilterType,
@@ -33,7 +34,6 @@ const props = defineProps<{
 type MRType = 'assigned' | 'reviewed' | 'authored';
 
 const selectedType = ref<MRType>('authored');
-const includePrivate = ref(false);
 const timeMetric = ref<'median' | 'average'>('median');
 const filterType = ref<FilterType>('month');
 const selectedFilter = ref<string>('');
@@ -44,13 +44,8 @@ const handleMRItemOpen = (open: boolean) => {
   isMRItemOpen.value = open;
 };
 
-const hasPrivateMRs = computed(() => {
-  return (
-    props.assignedMergeRequests.privateMergeRequests.length > 0 ||
-    props.reviewedMergeRequests.privateMergeRequests.length > 0 ||
-    props.authoredMergeRequests.privateMergeRequests.length > 0
-  );
-});
+const showing = useShowing();
+const { includePrivate } = showing;
 
 const currentStats = computed(() => {
   const statsMap = {
@@ -61,15 +56,13 @@ const currentStats = computed(() => {
   return statsMap[selectedType.value];
 });
 
-const mergeRequests = computed(() =>
-  matchingFilter(
-    includePrivate.value ? population(currentStats.value) : itemised(currentStats.value),
-    filterType.value,
-    selectedFilter.value,
-  ),
-);
+const hasPrivateMRs = computed(() => showing.offered(currentStats.value));
 
-const options = computed(() => filterOptions(population(currentStats.value), filterType.value));
+const shown = computed(() => showing.of(currentStats.value));
+
+const mergeRequests = computed(() => matchingFilter(shown.value, filterType.value, selectedFilter.value));
+
+const options = computed(() => filterOptions(shown.value, filterType.value));
 
 const durations = computed(() => storedDurationsInHours(mergeRequests.value));
 

@@ -2,9 +2,10 @@
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
+import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import UserTitle from '../components/UserTitle.vue';
-import { type EpicBuckets, type IssueBuckets, itemised, population } from '../projections/population';
+import { type EpicBuckets, type IssueBuckets, withheld } from '../projections/population';
 import {
   type Assignment,
   byPath,
@@ -36,7 +37,6 @@ const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'A
 
 const selectedType = ref<IssueType>('authored');
 const selectedItemType = ref<'issues' | 'epics'>('issues');
-const includePrivate = ref(false);
 const selectedFilter = ref<string>('');
 const filterType = ref<FilterType>('month');
 const isItemOpen = ref<boolean>(false);
@@ -47,23 +47,22 @@ const handleItemToggle = (event: Event) => {
   isItemOpen.value = (event.target as HTMLDetailsElement).open;
 };
 
-const hasPrivateItems = computed(() => {
-  const type = ROLE[selectedType.value];
-  if (selectedItemType.value === 'issues') {
-    return props.issues.privateIssues.some((issue) => issue.issueTypes.includes(type));
-  }
-  return props.epics.privateEpics.some((epic) => epic.epicTypes.includes(type));
-});
+const showing = useShowing();
+const { includePrivate } = showing;
 
-const currentStats = computed<StatsItem[]>(() => {
-  const type = ROLE[selectedType.value];
-  if (selectedItemType.value === 'issues') {
-    const issues = includePrivate.value ? population(props.issues) : itemised(props.issues);
-    return issues.filter((issue) => issue.issueTypes.includes(type));
-  }
-  const epics = includePrivate.value ? population(props.epics) : itemised(props.epics);
-  return epics.filter((epic) => epic.epicTypes.includes(type));
-});
+/** The role is a field of a record rather than a bucket of its own, so it reads both buckets the same way. */
+const inRole = (item: StatsItem): boolean =>
+  ('issueTypes' in item ? item.issueTypes : item.epicTypes).includes(ROLE[selectedType.value]);
+
+const currentStats = computed<StatsItem[]>(() =>
+  selectedItemType.value === 'issues'
+    ? showing.of(props.issues).filter(inRole)
+    : showing.of(props.epics).filter(inRole),
+);
+
+const hasPrivateItems = computed(() =>
+  selectedItemType.value === 'issues' ? withheld(props.issues, inRole) > 0 : withheld(props.epics, inRole) > 0,
+);
 
 const items = computed(() => matchingFilter(currentStats.value, filterType.value, selectedFilter.value));
 

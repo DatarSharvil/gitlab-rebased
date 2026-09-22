@@ -25,6 +25,7 @@ import {
   tooltipShell,
 } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
+import { useShowing } from '../components/composables/useShowing';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import { busiestMilestone } from '../figures/milestones';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
@@ -50,22 +51,20 @@ type MergeRequest = Milestoned;
 
 const viewMode = ref<'monthly' | 'milestone'>('monthly');
 const metricMode = ref<'count' | 'lines'>('count');
-const includePrivate = ref(false);
 const showDataLabels = ref(false);
 const showMRsWithoutMilestone = ref(false);
 const sortMode = ref<'merged' | 'created'>('merged');
 const showOpenMRs = ref(false);
 
-const hasPrivateMRs = computed(
-  () =>
-    props.assignedMRs.privateMergeRequests.length > 0 ||
-    props.authoredMRs.privateMergeRequests.length > 0 ||
-    props.reviewedMRs.privateMergeRequests.length > 0,
-);
-const monthlySeries = (mrs: MergeRequests) =>
-  monthlyTotals(includePrivate.value ? population(mrs) : itemised(mrs), metricMode.value, sortMode.value);
+const showing = useShowing();
+const { includePrivate } = showing;
 
-const milestoneSeries = (mrs: MergeRequests) => milestoneTotals(itemised(mrs), metricMode.value, sortMode.value);
+/** Every family is drawn at once here, so the control is offered where any of the three withholds something. */
+const hasPrivateMRs = computed(() => showing.offered(props.assignedMRs, props.authoredMRs, props.reviewedMRs));
+
+const monthlySeries = (mrs: MergeRequests) => monthlyTotals(showing.of(mrs), metricMode.value, sortMode.value);
+
+const milestoneSeries = (mrs: MergeRequests) => milestoneTotals(showing.of(mrs), metricMode.value, sortMode.value);
 
 const monthlyData = computed(() => ({
   assigned: monthlySeries(props.assignedMRs),

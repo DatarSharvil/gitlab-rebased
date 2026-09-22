@@ -79,6 +79,11 @@ publishes.
 **Island** — a component Astro renders in the browser rather than at build time, named in a template with a `client:`
 directive. Astro serialises its props into the HTML, so what it is handed is what the page publishes.
 
+**Showing** — which of a family's two buckets a reader has asked an island for, in `useShowing()` in
+`src/web/components/composables/useShowing.ts`. It holds the choice and answers both questions off it: the records to
+draw, and whether the control may be offered at all. A control is offered only where flipping it would move a figure,
+which `withheld()` counts and no toggle can widen — a page publishes both buckets either way.
+
 **View** — the body of one page, in that page's own directory and named for it: `OverviewView.astro` is `/overview`.
 The fork's route and the service's render the same one, held by `site_pages.test.ts`.
 

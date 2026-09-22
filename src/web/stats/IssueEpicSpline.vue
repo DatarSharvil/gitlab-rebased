@@ -25,6 +25,7 @@ import {
   tooltipShell,
 } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
+import { useShowing } from '../components/composables/useShowing';
 import { busiestMilestone } from '../figures/milestones';
 import { type EpicBuckets, type IssueBuckets, itemised, population } from '../projections/population';
 import IssueList from './IssueList.vue';
@@ -82,23 +83,20 @@ const withoutMissingAssigned = <T extends { name: string }>(series: T[]): T[] =>
   assignedSeriesMissing.value ? series.filter((entry) => entry.name !== 'Assigned') : series;
 const metricMode = ref<ItemMetric>('count');
 const itemType = ref<'issues' | 'epics'>('issues');
-const includePrivate = ref(false);
 const showDataLabels = ref(false);
 const showItemsWithoutMilestone = ref(false);
 
-const hasPrivateItems = computed(() => {
-  if (itemType.value === 'issues') {
-    return props.issues.privateIssues.length > 0;
-  }
-  return props.epics.privateEpics.length > 0;
-});
+const showing = useShowing();
+const { includePrivate } = showing;
+
+/** Both roles are drawn at once, so what the family withholds settles the control without reading a role. */
+const currentFamily = computed(() => (itemType.value === 'issues' ? props.issues : props.epics));
+
+const hasPrivateItems = computed(() => showing.offered(currentFamily.value));
 
 const itemsFor = (assignment: Assignment): Item[] => {
-  const family = itemType.value === 'issues' ? props.issues : props.epics;
   // Inference cannot see through the union of the two families into a bucket pair, so these are named.
-  const source: Item[] = includePrivate.value
-    ? population<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family)
-    : itemised<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(family);
+  const source: Item[] = showing.of<PublicIssue | PublicEpic, PrivateIssue | PrivateEpic>(currentFamily.value);
 
   return assignedTo(source, assignment);
 };

@@ -2,12 +2,13 @@
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
+import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { percentageOf } from '../figures/percentage';
-import { itemised, type MergeRequestBuckets, population } from '../projections/population';
+import { itemised, type MergeRequestBuckets } from '../projections/population';
 import { ciTotals, type PipelineRecord } from './ciStats';
-import { type ProjectPathRecord, projectFilterOptions } from './projectFilter';
+import { EVERY_PROJECT, inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
 
 type CIMergeRequests = MergeRequestBuckets<PipelineRecord & ProjectPathRecord, PipelineRecord>;
 
@@ -21,15 +22,10 @@ const props = defineProps<{
 }>();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
-const includePrivate = ref(false);
-const selectedProject = ref<string>('all');
+const selectedProject = ref<string>(EVERY_PROJECT);
 
-const hasPrivateMRs = computed(
-  () =>
-    props.assignedMRs.privateMergeRequests.length > 0 ||
-    props.authoredMRs.privateMergeRequests.length > 0 ||
-    props.reviewedMRs.privateMergeRequests.length > 0,
-);
+const showing = useShowing();
+const { includePrivate } = showing;
 
 const projectOptions = computed(() =>
   projectFilterOptions(itemised(props.assignedMRs), itemised(props.authoredMRs), itemised(props.reviewedMRs)),
@@ -44,14 +40,16 @@ const currentStats = computed(() => {
   return statsMap[selectedType.value];
 });
 
-const mergeRequests = computed(() => {
-  const stats = currentStats.value;
-  if (selectedProject.value !== 'all') {
-    return itemised(stats).filter((mr) => mr.projectFullPath === selectedProject.value);
-  }
+const aProjectChosen = computed(() => selectedProject.value !== EVERY_PROJECT);
 
-  return includePrivate.value ? population(stats) : itemised(stats);
-});
+/** A withheld pipeline record carries no project path, so the control cannot be offered beside a chosen one. */
+const hasPrivateMRs = computed(() => !aProjectChosen.value && showing.offered(currentStats.value));
+
+const mergeRequests = computed(() =>
+  aProjectChosen.value
+    ? inProject(itemised(currentStats.value), selectedProject.value)
+    : showing.of(currentStats.value),
+);
 
 const ciStats = computed(() => ciTotals(mergeRequests.value));
 
@@ -81,7 +79,7 @@ const statusLabel = (status: string): string => {
           class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[150px] max-w-[300px] flex-shrink border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
         >
           <option v-for="option in projectOptions" :key="option" :value="option">
-            {{ option === 'all' ? 'All Projects' : option }}
+            {{ option === EVERY_PROJECT ? 'All Projects' : option }}
           </option>
         </select>
 
