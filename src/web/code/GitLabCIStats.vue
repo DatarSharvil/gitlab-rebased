@@ -78,8 +78,8 @@ const statusLabel = (status: string): string => {
           v-model="selectedProject"
           class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[150px] max-w-[300px] flex-shrink border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
         >
-          <option v-for="option in projectOptions" :key="option" :value="option">
-            {{ option === EVERY_PROJECT ? 'All Projects' : option }}
+          <option v-for="option in projectOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
           </option>
         </select>
 

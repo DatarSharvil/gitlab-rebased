@@ -3,9 +3,9 @@ import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import UserTitle from '../components/UserTitle.vue';
-import { formatNumber, projectLabels } from '../components/utils';
+import { formatNumber } from '../components/utils';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
-import { inProject, type ProjectPathRecord, projectPaths } from './projectFilter';
+import { EVERY_PROJECT, inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
 
 const props = defineProps<{
   publicAssignedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
@@ -17,7 +17,7 @@ const props = defineProps<{
 }>();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
-const selectedProject = ref<string>('all');
+const selectedProject = ref<string>(EVERY_PROJECT);
 const showDetails = ref(true);
 
 const currentMergeRequests = computed(() => {
@@ -31,9 +31,7 @@ const currentMergeRequests = computed(() => {
 
 const mergeRequests = computed(() => inProject(currentMergeRequests.value, selectedProject.value));
 
-const projectOptions = computed(() => projectPaths(currentMergeRequests.value));
-
-const labelFor = computed(() => projectLabels(projectOptions.value));
+const projectOptions = computed(() => projectFilterOptions(currentMergeRequests.value));
 
 const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 </script>
@@ -57,9 +55,8 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
             v-model="selectedProject"
             class="w-full sm:w-auto sm:max-w-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
           >
-            <option value="all">All Projects</option>
-            <option v-for="project in projectOptions" :key="project" :value="project">
-              {{ labelFor.get(project) }}
+            <option v-for="option in projectOptions" :key="option.value" :value="option.value">
+              {{ option.label }}
             </option>
           </select>
         </div>

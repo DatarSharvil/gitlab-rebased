@@ -1,34 +1,36 @@
 import { describe, expect, it } from 'vitest';
-import { inProject, projectFilterOptions, projectPaths } from './projectFilter';
+import { EVERY_PROJECT, inProject, projectFilterOptions } from './projectFilter';
 
-describe('projectPaths', () => {
-  it('names every path once, sorted, across the families given', () => {
+describe('projectFilterOptions', () => {
+  it('offers no filter at all ahead of every path, each named once', () => {
     expect(
-      projectPaths([{ projectFullPath: 'z/one' }], [{ projectFullPath: 'a/two' }, { projectFullPath: 'z/one' }]),
-    ).toEqual(['a/two', 'z/one']);
+      projectFilterOptions(
+        [{ projectFullPath: 'zebra/z' }],
+        [{ projectFullPath: 'acme/a' }, { projectFullPath: 'zebra/z' }],
+      ),
+    ).toEqual([
+      { value: EVERY_PROJECT, label: 'All Projects' },
+      { value: 'acme/a', label: 'acme/a' },
+      { value: 'zebra/z', label: 'zebra/z' },
+    ]);
   });
 
   it('leaves out a record that names no project', () => {
-    expect(projectPaths([{ projectFullPath: '' }, { projectFullPath: 'a/two' }])).toEqual(['a/two']);
+    expect(projectFilterOptions([{ projectFullPath: '' }, { projectFullPath: 'a/two' }])).toEqual([
+      { value: EVERY_PROJECT, label: 'All Projects' },
+      { value: 'a/two', label: 'a/two' },
+    ]);
   });
 
-  it('names nothing when no record does', () => {
-    expect(projectPaths()).toEqual([]);
-  });
-});
-
-describe('projectFilterOptions', () => {
-  it('offers every path once, with `all` sorted among them', () => {
-    expect(
-      projectFilterOptions(
-        [{ projectFullPath: 'z/one' }],
-        [{ projectFullPath: 'a/two' }, { projectFullPath: 'z/one' }],
-      ),
-    ).toEqual(['a/two', 'all', 'z/one']);
+  it('elides the middle of a path too deep to show whole', () => {
+    expect(projectFilterOptions([{ projectFullPath: 'acme/team/sub/deep' }])).toEqual([
+      { value: EVERY_PROJECT, label: 'All Projects' },
+      { value: 'acme/team/sub/deep', label: 'acme/…/deep' },
+    ]);
   });
 
-  it('offers `all` alone when no record names a project', () => {
-    expect(projectFilterOptions()).toEqual(['all']);
+  it('offers no filter at all when no record names a project', () => {
+    expect(projectFilterOptions()).toEqual([{ value: EVERY_PROJECT, label: 'All Projects' }]);
   });
 });
 
@@ -39,8 +41,8 @@ describe('inProject', () => {
     expect(inProject(records, 'a/one')).toEqual([{ projectFullPath: 'a/one' }, { projectFullPath: 'a/one' }]);
   });
 
-  it('leaves every record while `all` is selected', () => {
-    expect(inProject(records, 'all')).toBe(records);
+  it('leaves every record while no filter at all is selected', () => {
+    expect(inProject(records, EVERY_PROJECT)).toBe(records);
   });
 
   it('leaves nothing for a project none of them is in', () => {
