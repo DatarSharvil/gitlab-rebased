@@ -25,9 +25,8 @@ import {
   tooltipShell,
 } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
-import { projectLabels } from '../components/utils';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from './codeTimeline';
-import { inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
+import { EVERY_PROJECT, inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
 
 const props = defineProps<{
   publicAuthoredMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
@@ -44,7 +43,7 @@ const isDark = useDarkMode();
 
 const viewMode = ref<'daily' | 'milestone'>('daily');
 const showDataLabels = ref(false);
-const selectedProject = ref<string>('all');
+const selectedProject = ref<string>(EVERY_PROJECT);
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
 
 const currentMRs = computed(() => {
@@ -57,8 +56,6 @@ const currentMRs = computed(() => {
 });
 
 const projectOptions = computed(() => projectFilterOptions(currentMRs.value));
-
-const labelFor = computed(() => projectLabels(projectOptions.value));
 
 const mergeRequests = computed(() => inProject(currentMRs.value, selectedProject.value));
 
@@ -160,8 +157,8 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
           v-model="selectedProject"
           class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] max-w-full sm:max-w-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
         >
-          <option v-for="option in projectOptions" :key="option" :value="option">
-            {{ option === 'all' ? 'All Projects' : labelFor.get(option) }}
+          <option v-for="option in projectOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
           </option>
         </select>
 

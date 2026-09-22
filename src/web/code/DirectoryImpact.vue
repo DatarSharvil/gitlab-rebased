@@ -12,9 +12,9 @@ import { foreground, toolbox, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { useIsMobile } from '../components/composables/useIsMobile';
 import { html } from '../components/tooltip';
-import { formatNumber, projectLabels } from '../components/utils';
+import { formatNumber } from '../components/utils';
 import { type DirectorySource, directoryImpact } from './directoryImpact';
-import { inProject, type ProjectPathRecord, projectPaths } from './projectFilter';
+import { EVERY_PROJECT, inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
 
 const props = defineProps<{
   publicAssignedMergeRequests: (DirectorySource & ProjectPathRecord)[];
@@ -29,7 +29,7 @@ const isDark = useDarkMode();
 const isMobile = useIsMobile();
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
-const selectedProject = ref<string>('all');
+const selectedProject = ref<string>(EVERY_PROJECT);
 
 const currentMergeRequests = computed(() => {
   const byType = {
@@ -40,9 +40,7 @@ const currentMergeRequests = computed(() => {
   return byType[selectedType.value];
 });
 
-const projects = computed(() => projectPaths(currentMergeRequests.value));
-
-const labelFor = computed(() => projectLabels(projects.value));
+const projectOptions = computed(() => projectFilterOptions(currentMergeRequests.value));
 
 const mergeRequests = computed(() => inProject(currentMergeRequests.value, selectedProject.value));
 
@@ -121,9 +119,8 @@ const directoryChartOption = computed<EChartsOption>(() => ({
           v-model="selectedProject"
           class="w-full sm:w-auto sm:max-w-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
         >
-          <option value="all">All Projects</option>
-          <option v-for="project in projects" :key="project" :value="project">
-            {{ labelFor.get(project) }}
+          <option v-for="option in projectOptions" :key="option.value" :value="option.value">
+            {{ option.label }}
           </option>
         </select>
       </div>
