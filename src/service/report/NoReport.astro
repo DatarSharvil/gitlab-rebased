@@ -8,7 +8,7 @@ interface Props {
   /** The year asked for, absent where the address carried none or carried something that is not one. */
   year?: string;
   /** The years this service does hold a report of them, which is what makes the miss an answer. */
-  years: string[];
+  years: readonly string[];
 }
 
 const { subject, year, years } = Astro.props;

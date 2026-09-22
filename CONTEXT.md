@@ -137,11 +137,16 @@ by `pnpm store:gather`. Kept in the store as it goes, a run being minutes; why i
 on no route.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
-`doc/Service.md` is how one is run. A route comes by a report through `reportFor` in `src/service/serving/reports.ts`,
-which finds it in the store, gates it and narrows it unless the viewer is its subject.
+`doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else.
 
-**Caching licence** — how long an answer may be kept, decided beside which projection of the report it is, in
-`src/service/report/caching.ts`. A subject's own reading is never kept.
+**Answer** — what the service answers at a subject's address, from `answerFor` in
+`src/service/report/answering.ts`: another address to go to, the years it holds and no report, or a page of one. It
+decides which, and a route applies it. Only a rendered answer carries headers; the address a redirect names comes
+from the store rather than from who asked.
+
+**Caching licence** — how long an answer may be kept, decided where it is known whether the reading is the
+subject's own: `reportFor` in `src/service/serving/reports.ts` returns it on the report, so nothing downstream
+derives it again. A subject's own reading is never kept, held by `answering.test.ts`.
 
 ## Two consequences people get wrong
 
@@ -160,7 +165,8 @@ test with nothing beside it asserts over the tree rather than over an export; ev
 named for what it rules on, beside `tree.ts`, which is how they all read the tree.
 
 In the web app and in the service, how many pages or routes reach a module decides where it sits: what one of them
-reads sits in that page's or route's own directory, what two read has nowhere to sit but a shared one. The CLI is not
+reads sits in that page's or route's own directory, what two read has nowhere to sit but a shared one. Astro routes
+every `.ts` under a `pages/` directory, so what one route reads sits in `src/service/report/` instead. The CLI is not
 held to a count — its directories are the record kinds a run gathers. Held by `src/rules/module_placement.test.ts`.
 
 ## Open threads

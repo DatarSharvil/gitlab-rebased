@@ -79,7 +79,7 @@ describe('the report a URL asks for', () => {
 
     expect(served?.report.run_capabilities.privateWork).toBe(whole);
     expect((served?.report.issues.privateIssues ?? []).length > 0).toBe(whole);
-    expect(served?.theirOwn).toBe(whole);
+    expect(served?.caching.includes('no-store')).toBe(whole);
   });
 
   it('comes with what the run that wrote it recorded about itself', async () => {
