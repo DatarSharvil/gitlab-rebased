@@ -1,21 +1,10 @@
 import { Command, InvalidArgumentError } from 'commander';
-import { DOT_ENV, type RecordedRun, readFromDotEnv } from '~/cli/dot_env';
-import { fromDirectory, PUBLISHED_DATA_DIR, readPublishedData } from '~/cli/published_data';
+import { DOT_ENV } from '~/cli/dot_env';
+import { fromDirectory, PUBLISHED_DATA_DIR } from '~/cli/published_data';
 import { logger } from '~/cli/run/logger';
-import { storedReportWith } from '../serving/provenance';
-import { TOKEN_OWNERS, type TokenOwner } from '../serving/store';
+import { TOKEN_OWNERS } from '../serving/store';
 import { fail, opening } from './failing';
-
-/** A spelling nothing recognises reads as unsaid, and is reported beside whatever else is. */
-const ownerIn = (raw: string | undefined): TokenOwner | undefined =>
-  TOKEN_OWNERS.find((owner) => owner === raw?.trim());
-
-/** Likewise a time nothing can read: the store orders reports by this, and cannot order that. */
-const instantIn = (raw: string | undefined): string | undefined => {
-  const at = new Date(raw ?? '');
-
-  return Number.isNaN(at.getTime()) ? undefined : at.toISOString();
-};
+import { instantIn, loadReport, ownerIn, type Said } from './loading';
 
 const given = <T>(read: (raw: string) => T | undefined, expected: string) => {
   return (raw: string): T => {
@@ -46,46 +35,7 @@ const program = new Command()
   )
   .parse();
 
-const options = program.opts<{
-  directory: string;
-  env: string;
-  database?: string;
-  year?: string;
-  instanceUrl?: string;
-  gatheredAt?: string;
-  tokenOwner?: TokenOwner;
-}>();
+const { directory, database, ...said } = program.opts<Said & { directory: string; database?: string }>();
+const stored = await loadReport(said, fromDirectory(directory), () => opening(database)).catch(fail);
 
-const recorded: RecordedRun = await readFromDotEnv(options.env).catch((error: NodeJS.ErrnoException) =>
-  error.code === 'ENOENT' ? {} : fail(error),
-);
-
-const stated = {
-  year: options.year ?? recorded.year,
-  instanceUrl: options.instanceUrl ?? recorded.instanceUrl,
-  gatheredAt: options.gatheredAt ?? instantIn(recorded.gatheredAt),
-  tokenOwner: options.tokenOwner ?? ownerIn(recorded.tokenOwner),
-};
-
-const missing = Object.entries(stated)
-  .filter(([, value]) => !value)
-  .map(([name]) => name);
-
-if (missing.length > 0) {
-  fail(`No ${missing.join(', ')} for this report: ${options.env} does not say it, and neither did the command line.`);
-}
-
-/** What an empty `missing` means, which the compiler cannot read off a list built at runtime. */
-type Stated = { [Name in keyof typeof stated]: NonNullable<(typeof stated)[Name]> };
-
-const { year, ...provenance } = stated as Stated;
-
-const report = await readPublishedData(fromDirectory(options.directory)).catch(fail);
-const store = opening(options.database);
-
-await store
-  .save(storedReportWith(report, year, provenance))
-  .finally(() => store.close())
-  .catch(fail);
-
-logger.success(`Stored the report for @${report.user_info.username} ${year}`);
+logger.success(`Stored the report for @${stored.username} ${stored.year}`);

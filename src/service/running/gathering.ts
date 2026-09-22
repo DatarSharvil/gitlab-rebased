@@ -4,7 +4,7 @@ import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
 import type { Logger } from '~/cli/run/logger';
 import { type Sink, toMemory } from '~/cli/run/sink';
-import { whyItStopped } from '../gather/gathering';
+import { EVERY_SET, whyItStopped } from '../gather/gathering';
 import { storedReport } from '../serving/provenance';
 import type { GatherRun, Store } from '../serving/store';
 
@@ -66,4 +66,32 @@ export const gatherOnServer = async (
   } catch (cause) {
     return { run: await keep({ ...run, endedAt: new Date(now()).toISOString(), failure: whyItStopped(cause) }) };
   }
+};
+
+/** Absent where neither `GITLAB_TOKEN` nor `--token` named one, which is a refusal and not a public run. */
+export interface Asked extends Omit<ETLConfig, 'token'> {
+  readonly token?: string;
+}
+
+export interface Finished extends Ran {
+  readonly cost: RunCost;
+}
+
+export const gatherAsAsked = async (
+  asked: Asked,
+  opening: () => Store,
+  connecting: (token: string, instanceUrl: string) => GitLabTransport,
+): Promise<Finished> => {
+  /** Everything the run is told, which is everything but the token: it stops at the transport. */
+  const { token, ...of } = asked;
+
+  if (!token) throw new Error('No token to read the instance with: set GITLAB_TOKEN or pass --token.');
+
+  const into = opening();
+  const { run, cost } = await gatherOnServer(of, connecting(token, of.instanceUrl), into).finally(() => into.close());
+
+  if (cost === undefined) {
+    throw new Error(`Stopped after ${run.sets} of ${EVERY_SET} record sets. Run ${run.id} in the store says why.`);
+  }
+  return { run, cost };
 };

@@ -13,7 +13,7 @@ import { accountIn } from '../serving/viewing';
 import { aStore } from '../testing/memoryStore';
 import { aShelf } from '../testing/shelfDouble';
 import { onOneSchema } from '../testing/storeDouble';
-import { gatherOnServer } from './gathering';
+import { gatherAsAsked, gatherOnServer } from './gathering';
 
 const OF: Omit<ETLConfig, 'token'> = {
   instanceUrl: WORLD.instanceUrl,
@@ -202,6 +202,60 @@ describe('what a server run says for itself while it runs', () => {
     await inABrowser();
 
     expect(vi.mocked(console.info).mock.calls.length).toBeGreaterThan(0);
+  });
+});
+
+describe('a gather the command line asked for', () => {
+  const A_TOKEN = 'a-token';
+
+  /** One store, handed over as the script hands one over, with a count of the times it was asked for. */
+  const opening = (store: Store = aStore()) => {
+    const counted = { opened: 0, closed: 0 };
+
+    return {
+      counted,
+      open: (): Store => {
+        counted.opened += 1;
+
+        return {
+          ...store,
+          close: async () => {
+            counted.closed += 1;
+          },
+        };
+      },
+    };
+  };
+
+  it('opens the instance the run is for with the token the command line gave, and reads with that', async () => {
+    const opened: string[] = [];
+
+    await gatherAsAsked({ ...OF, token: A_TOKEN }, opening().open, (token, instanceUrl) => {
+      opened.push(`${token} at ${instanceUrl}`);
+      return gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+    });
+
+    expect(opened).toEqual([`${A_TOKEN} at ${WORLD.instanceUrl}`]);
+  });
+
+  it('refuses a gather with no token, and opens no store to refuse it in', async () => {
+    const { counted, open } = opening();
+
+    await expect(gatherAsAsked({ ...OF, token: undefined }, open, () => refusing())).rejects.toThrow(
+      'No token to read the instance with: set GITLAB_TOKEN or pass --token.',
+    );
+    expect(counted.opened).toBe(0);
+  });
+
+  it('refuses a run that stopped short, naming how far it got and the run the store holds it under', async () => {
+    const { store, kept } = watching();
+    const { counted, open } = opening(store);
+    const why = await gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => refusing()).catch(
+      ({ message }: Error) => message,
+    );
+
+    expect(why).toBe(`Stopped after 0 of ${EVERY_SET} record sets. Run ${kept.at(-1)?.id} in the store says why.`);
+    expect(counted.closed).toBe(1);
   });
 });
 
