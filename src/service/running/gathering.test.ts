@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { PUBLISHED_FILES } from '~/cli/published_data';
@@ -10,8 +10,9 @@ import { reportIn } from '../gather/sending';
 import type { Whose } from '../gather/shelf';
 import { type GatherRun, openStore, type Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
+import { aStore } from '../testing/memoryStore';
 import { aShelf } from '../testing/shelfDouble';
-import { onOneSchema, storing } from '../testing/storeDouble';
+import { onOneSchema } from '../testing/storeDouble';
 import { gatherOnServer } from './gathering';
 
 const OF: Omit<ETLConfig, 'token'> = {
@@ -49,18 +50,11 @@ const refusing = (): GitLabTransport => ({
   rest: () => Promise.reject(REFUSED),
 });
 
-const opened: Store[] = [];
-
-afterEach(async () => {
-  for (const store of opened.splice(0)) await store.close();
-});
-
-/** The store, and every state of the run it was handed, which is what anything watching one reads. */
-const watching = async (): Promise<{ store: Store; kept: GatherRun[] }> => {
-  const store = await storing();
+/** The store, and every state of the run it was handed: the upsert keeps one row, a watcher sees each. */
+const watching = (): { store: Store; kept: GatherRun[] } => {
+  const store = aStore();
   const kept: GatherRun[] = [];
 
-  opened.push(store);
   return {
     store: {
       ...store,
@@ -77,7 +71,7 @@ const ran = async (
   of: Omit<ETLConfig, 'token'> = OF,
   through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
 ) => {
-  const { store, kept } = await watching();
+  const { store, kept } = watching();
   const { run, cost } = await gatherOnServer(of, through, store, stepping());
 
   return { run, cost, store, kept };

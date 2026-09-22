@@ -1,5 +1,6 @@
 import { Pool } from 'pg';
 import { usernameKey } from '~/shared/usernames';
+import { anInstant } from './holding';
 
 /** Whose token a run held. A report gathered by anyone but the subject saw their public work alone. */
 export const TOKEN_OWNERS = ['subject', 'other'] as const;
@@ -44,21 +45,25 @@ export interface GatherRun {
   readonly failure?: string;
 }
 
+/** What a route reads a report out of, and nothing else: no route lists them and none reads a run. */
 export interface ReportStore {
   /** The report a URL asks for, by the name it spells and the year it names. */
   find(subject: string, year: string): Promise<StoredReport | undefined>;
   save(stored: StoredReport): Promise<void>;
-  list(): Promise<ReportAddress[]>;
   yearsFor(subject: string): Promise<string[]>;
   close(): Promise<void>;
 }
 
 /** One connection string, and so one pool: the reports a route answers out of, and the runs that write them. */
 export interface Store extends ReportStore {
+  /** Every report it holds, as the addresses they answer at. Read by an operator, by no route. */
+  list(): Promise<ReportAddress[]>;
   /** A run as it stands: kept when it starts, again as each record set arrives, and once when it ends. */
   keep(run: GatherRun): Promise<void>;
   /** Every run it holds, the most recently started first. */
   runs(): Promise<GatherRun[]>;
+  /** Whether it can be reached at all, which is the whole of what a health probe asks. */
+  reachable(): Promise<void>;
 }
 
 const REBASED_DATABASE_URL = 'REBASED_DATABASE_URL';
@@ -133,23 +138,14 @@ const KEEP = `
     failure = excluded.failure
 `;
 
+const REACHABLE = 'SELECT 1';
+
 const RUNS = `
   SELECT id, username, year, instance_url, started_at, sets, ended_at, failure
   FROM gathers ORDER BY started_at DESC
 `;
 
 type Row = Record<string, unknown>;
-
-/** The columns are text, and Postgres orders text by collation: a fixed-width ISO-8601 instant is
- * the one shape that sorts the same under every one of them. */
-const anInstant = (gatheredAt: string): string => {
-  const at = new Date(gatheredAt);
-
-  if (Number.isNaN(at.getTime())) {
-    throw new Error(`"${gatheredAt}" is not a timestamp, and the store orders reports by one`);
-  }
-  return at.toISOString();
-};
 
 const addressIn = (row: Row): ReportAddress => ({
   subjectId: String(row.subject_id),
@@ -242,7 +238,7 @@ export const openStore = (url: string = databaseUrl()): Store => {
         username,
         usernameKey(username),
         provenance.instanceUrl,
-        anInstant(provenance.gatheredAt),
+        anInstant(provenance.gatheredAt, 'reports'),
         provenance.tokenOwner,
         JSON.stringify(report),
       ]);
@@ -260,13 +256,15 @@ export const openStore = (url: string = databaseUrl()): Store => {
         username,
         year,
         instanceUrl,
-        anInstant(startedAt),
+        anInstant(startedAt, 'runs'),
         sets,
         endedAt ?? null,
         failure ?? null,
       ]);
     },
     runs: async () => (await asked(RUNS)).map(runIn),
+    // The schema transaction on the first ask, and nothing but a round trip on every one after it.
+    reachable: async () => void (await asked(REACHABLE)),
     close: () => pool.end(),
   };
 };

@@ -1,12 +1,18 @@
 import type { APIRoute } from 'astro';
-import { yearsFor } from '../serving/reports';
+import { type Store, theStore } from '../serving/store';
 
-export const GET: APIRoute = async () => {
+/** Answered for a store that is there and refused for one that is not, so a probe never passes blind. */
+export const upFor = async (open: () => Store): Promise<Response> => {
+  const kept = { 'cache-control': 'no-store' };
+
   try {
-    await yearsFor('');
+    // Opened in here, not handed in: naming no connection throws, and that is a probe's answer too.
+    await open().reachable();
 
-    return new Response(null, { status: 200, headers: { 'cache-control': 'no-store' } });
+    return new Response(null, { status: 200, headers: kept });
   } catch {
-    return new Response(null, { status: 503, headers: { 'cache-control': 'no-store' } });
+    return new Response(null, { status: 503, headers: kept });
   }
 };
+
+export const GET: APIRoute = () => upFor(theStore);

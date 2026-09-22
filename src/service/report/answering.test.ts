@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
-import { usernameKey } from '~/shared/usernames';
 import { AUTHORISATION } from '../authorising/browser';
 import type { Provenance, ReportStore, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { anInstance, LIFETIME_SECONDS, THE_INSTANCE } from '../testing/authorisationDouble';
+import { aStore } from '../testing/memoryStore';
 import { type Answering, answerFor, askedFor } from './answering';
 
 const PAGES = ['', 'overview', 'stats', 'social', 'code', 'impact'];
@@ -40,21 +40,6 @@ const row = (username: string, year: string, account = THE_SUBJECT_ACCOUNT): Sto
   year,
   provenance: GATHERED,
   report: reportOf(username, account),
-});
-
-/** The store's index is keyed on a folded spelling, so `find` here folds one too. */
-const holding = (...rows: StoredReport[]): ReportStore => ({
-  find: async (subject, year) =>
-    rows.find((held) => usernameKey(held.username) === usernameKey(subject) && held.year === year),
-  yearsFor: async (subject) =>
-    rows
-      .filter((held) => usernameKey(held.username) === usernameKey(subject))
-      .map(({ year }) => year)
-      .sort()
-      .reverse(),
-  save: async () => undefined,
-  list: async () => [],
-  close: async () => undefined,
 });
 
 /** Nobody is signed in, and no instance is there to ask: the reading every stranger gets. */
@@ -111,7 +96,7 @@ describe('what the rest of an address asked for', () => {
 
 describe('what the service answers at a subject’s address', () => {
   it('sends an address carrying only the person to the newest year held of them', async () => {
-    const store = holding(row(SUBJECT, A_FINISHED_YEAR), row(SUBJECT, YEAR));
+    const store = aStore(row(SUBJECT, A_FINISHED_YEAR), row(SUBJECT, YEAR));
 
     expect(await answering(`/${SUBJECT}`, undefined, asAnyone(store))).toEqual({
       kind: 'elsewhere',
@@ -120,7 +105,7 @@ describe('what the service answers at a subject’s address', () => {
   });
 
   it('holds nothing for a person no report is about, rather than answering with somebody else’s', async () => {
-    const answer = await answering(`/${SUBJECT}`, undefined, asAnyone(holding()));
+    const answer = await answering(`/${SUBJECT}`, undefined, asAnyone(aStore()));
 
     expect(answer.kind).toBe('nothing');
     expect(answer.kind === 'nothing' && answer.years).toEqual([]);
@@ -132,7 +117,7 @@ describe('what the service answers at a subject’s address', () => {
     ['one two digits short of a year', '25'],
     ['more path than a page of a year', '2024/and-more'],
   ])('names no year given %s, even where years are held', async (_case, rest) => {
-    const answer = await answering(`/${SUBJECT}/${rest}`, rest, asAnyone(holding(row(SUBJECT, YEAR))));
+    const answer = await answering(`/${SUBJECT}/${rest}`, rest, asAnyone(aStore(row(SUBJECT, YEAR))));
 
     expect(answer.kind).toBe('nothing');
     expect(answer.kind === 'nothing' && answer.year).toBeUndefined();
@@ -140,7 +125,7 @@ describe('what the service answers at a subject’s address', () => {
   });
 
   it('offers the years it does hold at an address no report of theirs is at', async () => {
-    const store = holding(row(SUBJECT, A_FINISHED_YEAR), row(SUBJECT, YEAR));
+    const store = aStore(row(SUBJECT, A_FINISHED_YEAR), row(SUBJECT, YEAR));
     const answer = await answering(`/${SUBJECT}/2019`, '2019', asAnyone(store));
 
     expect(answer.kind).toBe('nothing');
@@ -149,7 +134,7 @@ describe('what the service answers at a subject’s address', () => {
   });
 
   it('answers with the page at the one address that page has', async () => {
-    const answer = await answering(`/${SUBJECT}/${YEAR}/code`, `${YEAR}/code`, asAnyone(holding(row(SUBJECT, YEAR))));
+    const answer = await answering(`/${SUBJECT}/${YEAR}/code`, `${YEAR}/code`, asAnyone(aStore(row(SUBJECT, YEAR))));
 
     expect(answer.kind).toBe('page');
     expect(answer.kind === 'page' && answer.page).toBe('code');
@@ -160,14 +145,14 @@ describe('what the service answers at a subject’s address', () => {
     ['a username spelled another way', `/${SUBJECT.toUpperCase()}/${YEAR}/code`, `${YEAR}/code`],
     ['a path ending in a separator', `/${SUBJECT}/${YEAR}/code/`, `${YEAR}/code/`],
   ])('sends %s to the one address that page has', async (_case, path, rest) => {
-    expect(await answering(path, rest, asAnyone(holding(row(SUBJECT, YEAR))))).toEqual({
+    expect(await answering(path, rest, asAnyone(aStore(row(SUBJECT, YEAR))))).toEqual({
       kind: 'elsewhere',
       at: `/${SUBJECT}/${YEAR}/code`,
     });
   });
 
   it('sends a reader to the year the store answered with, rather than the year they asked for', async () => {
-    const store: ReportStore = { ...holding(row(SUBJECT, YEAR)), find: async () => row(SUBJECT, YEAR) };
+    const store: ReportStore = { ...aStore(row(SUBJECT, YEAR)), find: async () => row(SUBJECT, YEAR) };
 
     expect(await answering(`/${SUBJECT}/2019`, '2019', asAnyone(store))).toEqual({
       kind: 'elsewhere',
@@ -183,7 +168,7 @@ describe('what a cache may do with what the service answered', () => {
   };
 
   it('keeps no part of a subject’s own reading, and says the reading came with a cookie', async () => {
-    const store = holding(row(SUBJECT, YEAR, THE_VIEWER_ACCOUNT));
+    const store = aStore(row(SUBJECT, YEAR, THE_VIEWER_ACCOUNT));
     const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asTheSubject(store));
 
     expect(answer.kind === 'page' && answer.served.report.run_capabilities.privateWork).toBe(true);
@@ -192,7 +177,7 @@ describe('what a cache may do with what the service answered', () => {
   });
 
   it('lets a shared cache keep a stranger’s reading of the same address', async () => {
-    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(holding(row(SUBJECT, YEAR))));
+    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(aStore(row(SUBJECT, YEAR))));
 
     expect(answer.kind === 'page' && answer.served.report.run_capabilities.privateWork).toBe(false);
     expect(directives(answer)).toContain('public');
@@ -200,7 +185,7 @@ describe('what a cache may do with what the service answered', () => {
   });
 
   it('keeps a finished year forever, that year being over rather than merely gathered', async () => {
-    const store = holding(row(SUBJECT, A_FINISHED_YEAR));
+    const store = aStore(row(SUBJECT, A_FINISHED_YEAR));
     const answer = await answering(`/${SUBJECT}/${A_FINISHED_YEAR}`, A_FINISHED_YEAR, asAnyone(store));
 
     expect(directives(answer)).toContain('s-maxage=31536000');
@@ -208,20 +193,20 @@ describe('what a cache may do with what the service answered', () => {
   });
 
   it('keeps the year still being gathered only briefly, the next run being what it waits for', async () => {
-    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(holding(row(SUBJECT, YEAR))));
+    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(aStore(row(SUBJECT, YEAR))));
 
     expect(directives(answer)).toContain('s-maxage=3600');
   });
 
   it('keeps a miss no longer than the year that is still going', async () => {
-    const answer = await answering(`/${SUBJECT}/2019`, '2019', asAnyone(holding(row(SUBJECT, YEAR))));
+    const answer = await answering(`/${SUBJECT}/2019`, '2019', asAnyone(aStore(row(SUBJECT, YEAR))));
 
     expect(directives(answer)).toContain('s-maxage=3600');
     expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie');
   });
 
   it('carries no headers on a redirect, the address named coming from the store and not the reader', async () => {
-    const answer = await answering(`/${SUBJECT}`, undefined, asAnyone(holding(row(SUBJECT, YEAR))));
+    const answer = await answering(`/${SUBJECT}`, undefined, asAnyone(aStore(row(SUBJECT, YEAR))));
 
     expect(answer).toEqual({ kind: 'elsewhere', at: `/${SUBJECT}/${YEAR}` });
     expect('headers' in answer).toBe(false);

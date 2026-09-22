@@ -1,7 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
-import { GATHERED, type OwnSchema, ownSchema, storing } from '../testing/storeDouble';
+import { aStore } from '../testing/memoryStore';
+import { GATHERED, onOneSchema } from '../testing/storeDouble';
 import { reportFor } from './reports';
 import { databaseUrl, type ReportStore, type StoredReport, theStore } from './store';
 import { accountIn, type Viewing } from './viewing';
@@ -37,28 +38,10 @@ const held = (over: Partial<StoredReport> = {}): StoredReport => ({
   ...over,
 });
 
-let schema: OwnSchema;
-let store: ReportStore;
-
-/** Pointed elsewhere below, and put back after: a worker runs more than one suite. */
-const GIVEN = databaseUrl();
-
-beforeAll(async () => {
-  schema = await ownSchema();
-  // Set before the first call, because the store a route gets is opened once and kept.
-  process.env.REBASED_DATABASE_URL = schema.url;
-  store = await storing(
-    held(),
-    held({ subjectId: anotherCorpus.user_info.id, username: ANOTHER_SUBJECT, report: anotherCorpus }),
-  );
-});
-
-afterAll(async () => {
-  await store.close();
-  await theStore().close();
-  process.env.REBASED_DATABASE_URL = GIVEN;
-  await schema.drop();
-});
+const store: ReportStore = aStore(
+  held(),
+  held({ subjectId: anotherCorpus.user_info.id, username: ANOTHER_SUBJECT, report: anotherCorpus }),
+);
 
 describe('the report a URL asks for', () => {
   it('is narrowed, so the route is never holding the private records', async () => {
@@ -112,21 +95,24 @@ describe('the report a URL asks for', () => {
   });
 
   it('fails, naming which stored report it was, when the stored one does not parse', async () => {
-    const wrong = await storing(held({ report: { ...publishedCorpus, user_info: ['a-project-path'] } }));
+    const wrong = aStore(held({ report: { ...publishedCorpus, user_info: ['a-project-path'] } }));
 
-    try {
-      await expect(reportFor({ subject: SUBJECT, year: YEAR }, undefined, wrong)).rejects.toThrow(
-        `@${SUBJECT} ${YEAR}`,
-      );
-    } finally {
-      await wrong.close();
-    }
+    await expect(reportFor({ subject: SUBJECT, year: YEAR }, undefined, wrong)).rejects.toThrow(`@${SUBJECT} ${YEAR}`);
   });
 
-  // A route passes no store, so the default is the whole of what points the service at one.
+  // A route passes no store, so this default is the whole of what points the service at one.
   it('comes out of the connection named to the process where a route asks for none', async () => {
-    await theStore().save(held({ username: 'someone-else' }));
+    await onOneSchema(async (url) => {
+      const given = databaseUrl();
+      process.env.REBASED_DATABASE_URL = url;
 
-    expect(await reportFor({ subject: 'someone-else', year: YEAR }, undefined)).toBeDefined();
+      try {
+        await theStore().save(held({ username: 'someone-else' }));
+        expect(await reportFor({ subject: 'someone-else', year: YEAR }, undefined)).toBeDefined();
+      } finally {
+        await theStore().close();
+        process.env.REBASED_DATABASE_URL = given;
+      }
+    });
   });
 });
