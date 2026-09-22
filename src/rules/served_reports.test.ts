@@ -14,6 +14,9 @@ const STORE = `${SERVICE}/serving/store.ts`;
 /** The one other opener, which hands a suite a store of its own and must make it somewhere to be. */
 const A_STORE_DOUBLE = `${SERVICE}/testing/storeDouble.ts`;
 
+/** Where a store that stands in for that one lives, which is nowhere a route may read a report from. */
+const STANDING_IN = `${SERVICE}/testing/`;
+
 /** The chrome a report is rendered under, which is handed what it names rather than reading any of it. */
 const LAYOUT = 'src/web/layouts/Layout.astro';
 
@@ -166,6 +169,16 @@ describe('a report the service serves', () => {
 
     expect(openers.map(({ name }) => name)).toEqual([STORE, A_STORE_DOUBLE]);
     expect(reachedByRoutes()).not.toContain(A_STORE_DOUBLE);
+  });
+
+  // A store that opens no database is invisible to the rule above, so the directory is what rules it out.
+  it('is answered out of the store and never out of one standing in for it', () => {
+    const standingIn = reachedByRoutes().filter((name) => name.startsWith(STANDING_IN));
+
+    expect(
+      standingIn,
+      'a route reaching a store meant for a suite serves whatever that suite put in it: hand the route the one the service opens.',
+    ).toEqual([]);
   });
 
   it('is what a route reads out of the store, no route reaching the runs that wrote one', () => {

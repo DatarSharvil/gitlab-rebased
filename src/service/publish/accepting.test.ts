@@ -1,10 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { narrowed } from '~/cli/narrowing';
 import { publishedCorpus } from '~/cli/published_data_double';
-import type { ReportStore, Store } from '../serving/store';
+import type { Store } from '../serving/store';
 import { accountIn, type Viewing } from '../serving/viewing';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
-import { storing } from '../testing/storeDouble';
+import { aStore } from '../testing/memoryStore';
 import { type Answer, accepted } from './accepting';
 
 const YEAR = '2026';
@@ -29,25 +29,15 @@ const sent = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
 const sentWithout = (left: string): Record<string, unknown> =>
   Object.fromEntries(Object.entries(sent()).filter(([field]) => field !== left));
 
-const opened: Store[] = [];
-
-const aStore = async (): Promise<ReportStore> => {
-  const store = await storing();
-
-  opened.push(store);
-  return store;
-};
-
-afterEach(async () => {
-  for (const store of opened.splice(0)) await store.close();
-});
+/** Named for what a case does with it: a store of its own, holding nothing yet. */
+const holding = (): Store => aStore();
 
 /** What the sender was told: the address it is served at, or why it is not. */
 const said = ({ body }: Answer): string => ('refused' in body ? body.refused : body.url);
 
 describe('a report sent to the service', () => {
   it('is stored, and answers with the address it is served at', async () => {
-    const store = await aStore();
+    const store = holding();
 
     const answer = await accepted(sent(), sending(), store);
 
@@ -57,7 +47,7 @@ describe('a report sent to the service', () => {
   });
 
   it('is stored with what the service can vouch for about the run, rather than what it was told', async () => {
-    const store = await aStore();
+    const store = holding();
 
     await accepted(sent(), sending(), store, Date.parse('2027-03-04T05:06:07.000Z'));
 
@@ -69,7 +59,7 @@ describe('a report sent to the service', () => {
   });
 
   it('is stored as gathered by a token that was not the subject’s where it holds no private work', async () => {
-    const store = await aStore();
+    const store = holding();
 
     await accepted(sent({ report: narrowed(publishedCorpus) }), sending(), store);
 
@@ -78,7 +68,7 @@ describe('a report sent to the service', () => {
 
   // Keyed on the subject and the year, so sending it again is that row rather than a second one.
   it('replaces the year it is of, a finished year still being gatherable again', async () => {
-    const store = await aStore();
+    const store = holding();
 
     await accepted(sent(), sending(), store);
     await accepted(sent(), sending(), store);
@@ -89,7 +79,7 @@ describe('a report sent to the service', () => {
 
 describe('a report the service refuses', () => {
   it('is one sent by nobody the instance answered for, and nothing is stored', async () => {
-    const store = await aStore();
+    const store = holding();
 
     const answer = await accepted(sent(), undefined, store);
 
@@ -106,7 +96,7 @@ describe('a report the service refuses', () => {
     ['a year that is not one', sent({ year: 'last' }), 'year'],
     ['no instance, an account number being one instance’s own', sentWithout('instanceUrl'), 'instanceUrl'],
   ])('is one carrying %s, named by the field', async (_case, body, named) => {
-    const store = await aStore();
+    const store = holding();
 
     const answer = await accepted(body, sending(), store);
 
@@ -118,7 +108,7 @@ describe('a report the service refuses', () => {
   it('is one carrying a field this service has never heard of, named without its value', async () => {
     const secret = 'a-private-project-path';
 
-    const answer = await accepted(sent({ gatheredAt: secret }), sending(), await aStore());
+    const answer = await accepted(sent({ gatheredAt: secret }), sending(), holding());
 
     expect(answer.status).toBe(400);
     expect(said(answer)).toContain('gatheredAt');
@@ -126,7 +116,7 @@ describe('a report the service refuses', () => {
   });
 
   it('is one gathered from another instance than the service answers for', async () => {
-    const answer = await accepted(sent({ instanceUrl: 'https://gitlab.elsewhere.example' }), sending(), await aStore());
+    const answer = await accepted(sent({ instanceUrl: 'https://gitlab.elsewhere.example' }), sending(), holding());
 
     expect(answer.status).toBe(409);
     expect(said(answer)).toContain('instance');
@@ -135,14 +125,14 @@ describe('a report the service refuses', () => {
   it('is one the schemas catch against itself, which is a buggy sender and not a hostile one, named by field path', async () => {
     const wrong = { ...publishedCorpus, issues: { ...publishedCorpus.issues, publicIssues: [{}] } };
 
-    const answer = await accepted(sent({ report: wrong }), sending(), await aStore());
+    const answer = await accepted(sent({ report: wrong }), sending(), holding());
 
     expect(answer.status).toBe(422);
     expect(said(answer)).toContain('issues.json: publicIssues');
   });
 
   it('is one whose report is not one, named by every file it is short of', async () => {
-    const answer = await accepted(sent({ report: null }), sending(), await aStore());
+    const answer = await accepted(sent({ report: null }), sending(), holding());
 
     expect(answer.status).toBe(422);
     expect(said(answer)).toContain('user_info.json');
@@ -152,7 +142,7 @@ describe('a report the service refuses', () => {
   it('is one short of a file, the report being every file or none', async () => {
     const { epics, ...short } = publishedCorpus;
 
-    const answer = await accepted(sent({ report: short }), sending(), await aStore());
+    const answer = await accepted(sent({ report: short }), sending(), holding());
 
     expect(answer.status).toBe(422);
     expect(said(answer)).toContain('epics.json');
@@ -162,11 +152,7 @@ describe('a report the service refuses', () => {
   it('is one whose refusal quotes no value out of the report it rejected', async () => {
     const secret = 'a-private-project-path';
 
-    const answer = await accepted(
-      sent({ report: { ...publishedCorpus, user_info: [secret] } }),
-      sending(),
-      await aStore(),
-    );
+    const answer = await accepted(sent({ report: { ...publishedCorpus, user_info: [secret] } }), sending(), holding());
 
     expect(answer.status).toBe(422);
     expect(said(answer)).not.toContain(secret);
@@ -174,7 +160,7 @@ describe('a report the service refuses', () => {
 
   // The stable id and never the username in the payload: an account number cannot change hands.
   it('is one about an account the sender is not', async () => {
-    const store = await aStore();
+    const store = holding();
 
     const answer = await accepted(sent(), sending({ id: THE_ACCOUNT + 1 }), store);
 
@@ -184,7 +170,7 @@ describe('a report the service refuses', () => {
   });
 
   it('is one claiming an account name the sender does not hold', async () => {
-    const store = await aStore();
+    const store = holding();
 
     const answer = await accepted(sent(), sending({ username: `not-${THE_NAME}` }), store);
 
@@ -193,7 +179,7 @@ describe('a report the service refuses', () => {
   });
 
   it('is not one claiming that name in another case', async () => {
-    const answer = await accepted(sent(), sending({ username: THE_NAME.toUpperCase() }), await aStore());
+    const answer = await accepted(sent(), sending({ username: THE_NAME.toUpperCase() }), holding());
 
     expect(answer.status).toBe(200);
   });

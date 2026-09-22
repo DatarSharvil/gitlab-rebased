@@ -120,6 +120,14 @@ projection, which are designed to reach both buckets.
 the year, found by the username. It is out of the process and out of the container, so a reader and a writer are two
 connections to it rather than two openers of a file, and `REBASED_DATABASE_URL` is what names it.
 
+A route is typed against `ReportStore`, which is the four things a route does: find one, save one, name the years of
+one, close. Listing them, the runs and whether it can be reached are an operator's, on `Store`.
+
+What it folds and orders by is in `src/service/serving/holding.ts` rather than in the SQL, so the store in memory
+that a suite puts a report in cannot fold or order differently. `theStoreContract` runs the same cases against both;
+what is left in `store.test.ts` is what only Postgres answers — two connections to one database, and a write waiting
+on a reader.
+
 **Provenance** — what the run that wrote a report recorded about itself: the instance it read, when it read it, and
 whether the token was the subject's own. No published file carries any of it, so the store's row must.
 
