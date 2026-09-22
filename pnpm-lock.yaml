@@ -279,7 +279,7 @@ importers:
         specifier: ^18.0.1
         version: 18.0.1
       eslint:
-        specifier: ^10.10.0
+        specifier: ^10.11.0
         version: 10.11.0(jiti@2.7.0)(supports-color@7.2.0)
       eslint-config-prettier:
         specifier: ^10.1.8
