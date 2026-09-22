@@ -138,15 +138,15 @@ export const issueCommentsQuery = gql`
   }
 `;
 
-export interface BlockedByIssue {
+interface BlockedByIssue {
   id: string;
 }
 
-export interface IssueLabel {
+interface IssueLabel {
   title: string;
 }
 
-export interface IssueEpic {
+interface IssueEpic {
   id: string;
   title: string;
   confidential: boolean;

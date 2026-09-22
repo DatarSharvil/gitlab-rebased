@@ -1,6 +1,6 @@
 import { analyzeDocument } from 'graphql-request';
 import { CONNECTION_PAGE, type GitLabTransport, type TokenAuth } from '../client';
-import { MERGE_REQUEST_BATCH } from '../merge_request/merge_request_fetch';
+import { MERGE_REQUEST_BATCH } from '../run/batching';
 import { ApiRequestError, requestLabel } from '../run/request_failure';
 import { boundedTo, pageFrom, withinBound } from './connections';
 import { NOT_A_PERSONAL_ACCESS_TOKEN, NOT_AN_OAUTH_TOKEN, OAUTH_TOKEN_INFO } from './token_endpoints';

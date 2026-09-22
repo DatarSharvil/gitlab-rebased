@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { ETLProcessor } from '../run/etl_processor';
-import { type GitLabUserDetails, query } from './user_fetch';
+import { type GitLabUserDetails, userProfileQuery } from './user_fetch';
 
 export const userInfoSchema = z
   .object({
@@ -23,7 +23,7 @@ export class UserETLProcessor extends ETLProcessor<GitLabUserDetails, z.infer<ty
   readonly gathers = { set: 'user_info', schema: userInfoSchema } as const;
 
   protected async extract(): Promise<GitLabUserDetails> {
-    return this.client.fetchGql<GitLabUserDetails>(query, {
+    return this.client.fetchGql<GitLabUserDetails>(userProfileQuery, {
       username: this.config.username,
     });
   }

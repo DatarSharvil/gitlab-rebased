@@ -1,6 +1,7 @@
 import { gql } from 'graphql-request';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { CONNECTION_PAGE, type Connection } from '../client';
+import { MERGE_REQUEST_BATCH } from '../run/batching';
 import type { Bounded } from '../run/truncation';
 import type { MergeRequestVariant } from './merge_request_variants';
 
@@ -65,9 +66,6 @@ export const mergeRequestsQuery = (variant: MergeRequestVariant, capabilities: R
     }
   }
 `;
-
-/** Cut to query complexity, not page size: this batch scores 118 of gitlab.com's 250. Measured 2026-09-14. */
-export const MERGE_REQUEST_BATCH = 25;
 
 /** One fragment per connection: GitLab refuses a document that defines a fragment it does not use. */
 const COMMENTED_BY = gql`
@@ -270,7 +268,7 @@ export interface DiffStats {
   path: string;
 }
 
-export interface MRNote {
+interface MRNote {
   internal: boolean;
   author?: {
     username: string | null;
@@ -278,7 +276,7 @@ export interface MRNote {
   };
 }
 
-export interface MRCommit {
+interface MRCommit {
   author?: {
     username: string | null;
   };
@@ -337,7 +335,7 @@ export interface MergeRequest extends FetchedMergeRequest {
 }
 
 /** Optional because `@include(if: false)` leaves the field off, which is what tells narrowed from empty. */
-export interface MergeRequestActivity {
+interface MergeRequestActivity {
   iid: string;
   notes?: Connection<MRNote>;
   commits?: Connection<MRCommit>;
@@ -354,15 +352,15 @@ export interface MergeRequestActivityResponse {
 /* A merge request the token cannot read nulls the same two roots, and the walk refuses rather than
    answering short. */
 
-export interface MRCommentsResponse {
+interface MRCommentsResponse {
   project: { mergeRequest: { notes: Connection<MRNote> } | null } | null;
 }
 
-export interface MRCommitsResponse {
+interface MRCommitsResponse {
   project: { mergeRequest: { commits: Connection<MRCommit> } | null } | null;
 }
 
-export interface MRPipelinesResponse {
+interface MRPipelinesResponse {
   project: { mergeRequest: { pipelines: Connection<MRPipeline> } | null } | null;
 }
 

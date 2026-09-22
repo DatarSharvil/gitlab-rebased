@@ -22,7 +22,7 @@ export interface EpicIssueFields {
   projectId: string;
 }
 
-export interface EpicDetails {
+interface EpicDetails {
   id: string;
   iid: string;
   title: string;
@@ -65,7 +65,7 @@ const ISSUE_FIELDS = gql`
   }
 `;
 
-export const query = gql`
+export const epicHierarchyQuery = gql`
   fragment GroupFields on Group {
     visibility
     name

@@ -6,6 +6,7 @@ import type { z } from 'zod';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { GitLabApiClient } from '../client';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
+import { MERGE_REQUEST_BATCH } from '../run/batching';
 import type { ETLProcessorOptions } from '../run/etl_processor';
 import { errorChain } from '../run/logger';
 import { ApiRequestError, requestFailure } from '../run/request_failure';
@@ -27,7 +28,6 @@ import {
   type AdditionalMRInfo,
   additionalMRInfoQuery,
   MERGE_REQUEST_ACTIVITY,
-  MERGE_REQUEST_BATCH,
   type MergeRequest,
   mergeRequestActivityQuery,
   mergeRequestsQuery,

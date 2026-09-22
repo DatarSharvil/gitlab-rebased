@@ -15,38 +15,31 @@ import {
   type IssueRecord,
   type MergeRequestRecord,
 } from './bucketing';
+import { type LinkedIssue, linkedIssuesResponseSchema, linkedIssuesUrl, linkFromWorkItem } from './issue_links';
 import {
   type EpicHierarchyQuery,
   type EpicHierarchyResponse,
   type EpicIssueFields,
   type EpicIssuesResponse,
-  query as epicHierarchyQuery,
+  epicHierarchyQuery,
   epicIssuesQuery,
 } from './queries/epic_hierarchy';
 import {
   type IssueRelatedMergeRequests,
   type IssueToMRsQuery,
   type IssueToMRsResponse,
-  query as issueToMRsQuery,
+  issueToMRsQuery,
   type RelatedMergeRequest,
 } from './queries/issue_to_mrs';
-import {
-  type LinkedIssue,
-  type LinkedWorkItemsQuery,
-  type LinkedWorkItemsResponse,
-  linkedIssuesResponseSchema,
-  linkedIssuesUrl,
-  linkedWorkItemsQuery,
-  linkFromWorkItem,
-} from './queries/linked_issues';
+import { type LinkedWorkItemsQuery, type LinkedWorkItemsResponse, linkedWorkItemsQuery } from './queries/linked_issues';
 import {
   type ProjectIssueEpicProject,
   type ProjectIssueEpicQuery,
   type ProjectIssueEpicResponse,
-  query as projectIssueEpicQueryString,
+  projectIssueEpicQuery,
 } from './queries/project_issue_epic';
-import type { GitLabRelatedIssue, GitLabRelatedIssuesAPIResponse } from './queries/related_issues_fetch';
 import { groupRelatedIssuesByProject, issueNodeGid, linkedIssueIdsFromLinks } from './related_issue_grouping';
+import type { GitLabRelatedIssue, GitLabRelatedIssuesAPIResponse } from './related_issues';
 
 export const gitLabNetworkSchema = z
   .object({
@@ -323,7 +316,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     await Promise.all(
       batches.map(async ({ projectGID, projectFullPath, issueBatch }) => {
         const data = await this.client.fetchGql<ProjectIssueEpicResponse>(
-          projectIssueEpicQueryString(this.take('run_capabilities')),
+          projectIssueEpicQuery(this.take('run_capabilities')),
           {
             projectFullPath,
             iids: issueBatch.map((issue) => issue.iid.toString()),

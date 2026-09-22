@@ -8,7 +8,7 @@ export type ProjectIssueEpicQuery = {
   iids: string[];
 };
 
-export type IssueAndEpic = {
+type IssueAndEpic = {
   confidential: boolean;
   id: string;
   iid: string;
@@ -44,7 +44,7 @@ export interface ProjectIssueEpicResponse {
   project: ProjectIssueEpicProject | null;
 }
 
-export const query = (capabilities: RunCapabilities): string => gql`
+export const projectIssueEpicQuery = (capabilities: RunCapabilities): string => gql`
   query projectIssueEpic($projectFullPath: ID!, $iids: [String!]) {
     project(fullPath: $projectFullPath) {
       id

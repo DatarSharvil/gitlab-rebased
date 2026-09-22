@@ -53,7 +53,7 @@ interface IssueToMRsQuery {
 }
 
 /** `Issue.relatedMergeRequests` resolves once per document, aliases included, so a page of iids is refused (#161). */
-export const query = gql`
+export const issueToMRsQuery = gql`
   ${RELATED_MERGE_REQUEST}
 
   query IssueToMRs($fullPath: ID!, $iid: String!, $after: String) {

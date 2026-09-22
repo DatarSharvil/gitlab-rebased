@@ -10,7 +10,7 @@ interface GitLabUserDetails {
   };
 }
 
-const query = `
+const userProfileQuery = `
   query UserProfile($username: String!) {
     user(username: $username) {
       id
@@ -25,4 +25,4 @@ const query = `
 `;
 
 export type { GitLabUserDetails };
-export { query };
+export { userProfileQuery };
