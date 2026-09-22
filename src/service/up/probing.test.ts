@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { logger } from '~/cli/run/logger';
 import type { Store } from '../serving/store';
 import { aStore } from '../testing/memoryStore';
 import { upFor } from './probing';
@@ -7,6 +8,37 @@ import { upFor } from './probing';
 const unreachable = (): Store => ({ ...aStore(), reachable: () => Promise.reject(new Error('no store')) });
 
 describe('the health check a probe reads', () => {
+  const said: string[] = [];
+
+  beforeEach(() => {
+    said.length = 0;
+    vi.spyOn(logger, 'error').mockImplementation((line) => void said.push(line));
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('says why it refused, a 503 on its own telling whoever reads the logs nothing', async () => {
+    await upFor(unreachable);
+
+    expect(said.join(' ')).toContain('no store');
+  });
+
+  it('says nothing where the store answered, a probe passing being the uninteresting case', async () => {
+    await upFor(aStore);
+
+    expect(said).toEqual([]);
+  });
+
+  it('names the variable where none was set, which is the failure nobody can see from outside', async () => {
+    const named = (): Store => {
+      throw new Error('No REBASED_DATABASE_URL and no RUNWAY_PG_USER_POSTGRES_PASSWORD_REBASED: …');
+    };
+
+    await upFor(named);
+
+    expect(said.join(' ')).toContain('REBASED_DATABASE_URL');
+  });
+
   it('answers 200 where the store could be reached', async () => {
     expect((await upFor(aStore)).status).toBe(200);
   });
