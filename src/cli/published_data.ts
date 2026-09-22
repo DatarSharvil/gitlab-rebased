@@ -1,9 +1,16 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { z } from 'zod';
-import { PUBLISHED_FILES, PUBLISHED_SCHEMAS, type PublishedData, type PublishedFile } from './published_files';
+import {
+  PUBLISHED_FILES,
+  PUBLISHED_SCHEMAS,
+  type PublishedData,
+  type PublishedFile,
+  reportFrom,
+  setsMissingFrom,
+} from './published_files';
 
-export { PUBLISHED_FILES, PUBLISHED_SCHEMAS, type PublishedData, type PublishedFile };
+export { PUBLISHED_FILES, PUBLISHED_SCHEMAS, type PublishedData, type PublishedFile, reportFrom, setsMissingFrom };
 
 export interface PublishedDataFailure {
   file: string;

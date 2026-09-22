@@ -5,7 +5,8 @@ import { gather, type RunCost } from '~/cli/gather';
 import type { Logger } from '~/cli/run/logger';
 import { type Sink, toMemory } from '~/cli/run/sink';
 import { whyItStopped } from '../gather/gathering';
-import type { GatherRun, Provenance, Store } from '../serving/store';
+import { storedReport } from '../serving/provenance';
+import type { GatherRun, Store } from '../serving/store';
 
 const SAYS_NOTHING: Logger = {
   info: () => undefined,
@@ -57,22 +58,11 @@ export const gatherOnServer = async (
     const cost = await gather({ transport: through, config: of, sink, logger: SAYS_NOTHING, scope: asyncLocalScope() });
     // Throws on a run a record set short, which is a run that failed rather than a report to store.
     const report = collected.report();
-    const endedAt = new Date(now()).toISOString();
-    const provenance: Provenance = {
-      instanceUrl: of.instanceUrl,
-      gatheredAt: endedAt,
-      tokenOwner: report.run_capabilities.privateWork ? 'subject' : 'other',
-    };
+    const ended = new Date(now());
 
-    await into.save({
-      subjectId: report.user_info.id,
-      username: report.user_info.username,
-      year: run.year,
-      provenance,
-      report,
-    });
+    await into.save(storedReport(report, { instanceUrl: of.instanceUrl, year: run.year, at: ended }));
 
-    return { run: await keep({ ...run, endedAt }), cost };
+    return { run: await keep({ ...run, endedAt: ended.toISOString() }), cost };
   } catch (cause) {
     return { run: await keep({ ...run, endedAt: new Date(now()).toISOString(), failure: whyItStopped(cause) }) };
   }

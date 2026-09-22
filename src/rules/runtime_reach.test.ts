@@ -21,6 +21,12 @@ const GATE = 'scripts/verify.ts';
 /** A `fetch` client and a validator: neither reaches for a runtime, so both run wherever the core does. */
 const PORTABLE_PACKAGES = ['graphql-request', 'zod'];
 
+/** The service's islands, which a browser loads: the half of `src/service/` that is not node's. */
+const ISLANDS = 'src/service';
+
+/** What an island may bind, beyond the portable two: the framework that renders it, and nothing else. */
+const ISLAND_PACKAGES = [...PORTABLE_PACKAGES, 'vue'];
+
 /** Both spellings of every builtin: biome only warns on a bare `fs`, and `biome check` exits zero on a warning. */
 const BUILTINS = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
 
@@ -88,6 +94,27 @@ const coreFiles = (): Map<string, string> => {
 };
 
 const sharedFiles = (): Map<string, string> => new Map([...SOURCES].filter(([name]) => partOf(name) === SHARED));
+
+/** Every module a browser loads to render the service's islands, through however many it takes. */
+const islandFiles = (): Map<string, string> => {
+  const reached = new Map<string, string>();
+  const walk = (name: string): void => {
+    const source = SOURCES.get(name);
+
+    if (reached.has(name) || source === undefined) return;
+    reached.set(name, source);
+
+    for (const specifier of boundIn(source)) {
+      const target = moduleIn(name, specifier);
+      if (target !== undefined) walk(target);
+    }
+  };
+
+  for (const { name } of sourcesOf('browser')) {
+    if (name.startsWith(`${ISLANDS}/`) && name.endsWith('.vue')) walk(name);
+  }
+  return reached;
+};
 
 const ruledOn = (): Map<string, string> => new Map([...coreFiles(), ...sharedFiles()]);
 
@@ -167,6 +194,30 @@ describe('the gather core and the shared modules', () => {
     ['a path, which is no package', '~/shared/capabilities', undefined],
   ])('reads the package in %s', (_case, specifier, expected) => {
     expect(packageIn(specifier)).toBe(expected);
+  });
+});
+
+describe('the service islands a browser loads', () => {
+  it('bind no node builtin, an island being loaded where there is no node to bind one from', () => {
+    expect(islandFiles().size).toBeGreaterThan(40);
+    expect(
+      builtinsReached(islandFiles()),
+      'an island reaching a node builtin is a page a browser cannot load: take the value type-only, or move it.',
+    ).toEqual([]);
+  });
+
+  // `pg` would arrive here as a package rather than a builtin, so the list is what keeps the store out.
+  it('bind only packages a browser has, so the store and the command line stay out of reach', () => {
+    expect(
+      packagesReached(islandFiles()),
+      'an island may bind the framework that renders it and the two the gather core does: anything else names a runtime a browser is not.',
+    ).toEqual([...ISLAND_PACKAGES].sort());
+  });
+
+  it('reach neither the store nor a run of one, both of which are the server\u2019s alone', () => {
+    const serverOnly = [...islandFiles().keys()].filter((name) => /serving\/store|running\//.test(name));
+
+    expect(serverOnly).toEqual([]);
   });
 });
 

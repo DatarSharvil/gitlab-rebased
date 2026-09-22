@@ -10,7 +10,8 @@ variables, and run a pipeline: a Node CLI queries the GitLab API, Astro builds a
 A change that only works inside `gitlab-org` breaks every user.
 
 The two halves meet in `src/shared/`, and a module there reaches neither a DOM-only global nor a `node:` builtin; the
-common ground — `fetch`, `URL`, `navigator` — is fine. Held by `compile:cli` and `src/rules/runtime_reach.test.ts`.
+common ground — `fetch`, `URL`, `navigator` — is fine. The service holds both halves in one tree, so the same rule
+runs over everything its islands reach. Held by `compile:cli` and `src/rules/runtime_reach.test.ts`.
 
 ## Gather
 
@@ -22,7 +23,9 @@ a `GatherRequest`; `main.ts`, `command_line.ts`, `dot_env.ts` and `async_scope.t
 node's; a runtime without one gets `UNSCOPED`, which charges every request to `UNATTRIBUTED` rather than guessing.
 
 **Sink** — where a gather's output goes, chosen by whoever starts the run: `toDirectory` in `src/cli/run/sink.ts` is
-the command line's. A sink is handed a record set only after its schema has passed.
+the command line's. A sink is handed a record set only after its schema has passed. Folding the sets back into one
+report is `reportFrom` in `src/cli/published_files.ts`, which answers with nothing where a run is a set short; what
+to do about that is the caller's, and the three callers differ.
 
 **Gathered** — what the run has produced so far, in `src/cli/run/gathered.ts`. A processor takes an earlier one's
 output off there and never off a sink.
@@ -119,6 +122,12 @@ connections to it rather than two openers of a file, and `REBASED_DATABASE_URL` 
 
 **Provenance** — what the run that wrote a report recorded about itself: the instance it read, when it read it, and
 whether the token was the subject's own. No published file carries any of it, so the store's row must.
+
+Whose token it was is the report's own answer, off `run_capabilities.privateWork`; the other two are the writer's,
+which is why a sent report is stored under the instance its sender was verified against rather than the one it
+claims. `storedReport` in `src/service/serving/provenance.ts` derives one and assembles the row, and every writer
+goes through it — `storedReportWith` beside it is for the loader, which has a provenance recorded beside the files
+rather than one to derive.
 
 **Sent report** — a report that arrived over the wire: `POST /publish`, answered by `accepted` in
 `src/service/publish/accepting.ts`, in the shape both ends read off `src/shared/publishing.ts`. Authorised on
