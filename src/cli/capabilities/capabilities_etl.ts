@@ -1,4 +1,3 @@
-import type { z } from 'zod';
 import { CAPABILITY_LABELS, type RunCapabilities, runCapabilitiesSchema } from '~/shared/capabilities';
 import { ETLProcessor } from '../run/etl_processor';
 import { ApiRequestError } from '../run/request_failure';
@@ -76,13 +75,9 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
     return batchedIssueLinks(this.#evidence);
   }
 
-  protected getProcessorName(): string {
-    return 'run_capabilities';
-  }
+  readonly takes = [] as const;
 
-  protected getSchema(): z.ZodObject {
-    return runCapabilitiesSchema;
-  }
+  readonly gathers = { set: 'run_capabilities', schema: runCapabilitiesSchema } as const;
 
   protected async extract(): Promise<CapabilityEvidence> {
     const names = Object.keys(PROBES) as (keyof typeof PROBES)[];

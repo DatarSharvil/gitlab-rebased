@@ -23,23 +23,27 @@ export interface ETLDependencies {
   client: GitLabApiClient;
   logger: Logger;
   config: ETLConfig;
-  published: false;
   sink: CollectedSink;
-  /** Seeded by a suite whose processor reads a sibling's output, which is the only way into one. */
+  /** Seeded with what the run probes; a suite whose processor reads a sibling seeds that too. */
   gathered: Gathered;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
   /** A suite drives one processor, so there is no second scope for a charge to be confused with. */
   scope: CallScope;
+  /** What the run's own probe would have put on it, for a suite that reads one back off `takes`. */
   capabilities: RunCapabilities;
   /** The graph asks for a project's links at once wherever the run's token lets it, and here. */
-  batchedIssueLinks: boolean;
+  batchedIssueLinks: () => boolean;
 }
 
 const dependenciesOver = (transport: GitLabTransport | undefined, overrides: Partial<ETLConfig>): ETLDependencies => {
   const config = testConfig(overrides);
   const logger = silentLogger();
   const client = new GitLabApiClient(config.token, config.instanceUrl, logger, transport);
+  const gathered = new Gathered();
+
+  // Every processor but the probe takes this off the run, so a suite driving one alone starts with it there.
+  gathered.add('run_capabilities', EVERY_CAPABILITY);
 
   // Refused at the client, not the transport: a refusal the transport makes is one the client sends four more times.
   if (transport === undefined) {
@@ -51,15 +55,14 @@ const dependenciesOver = (transport: GitLabTransport | undefined, overrides: Par
     client,
     logger,
     config,
-    published: false,
     sink: toMemory(),
-    gathered: new Gathered(),
+    gathered,
     // The same client the processor is given: a processor reaches the API through these as well.
     projectInfoClient: new ProjectInfoClient(client, logger, config),
     groupInfoClient: new GroupInfoClient(client, logger, config),
     scope: UNSCOPED,
     capabilities: EVERY_CAPABILITY,
-    batchedIssueLinks: true,
+    batchedIssueLinks: () => true,
   };
 };
 

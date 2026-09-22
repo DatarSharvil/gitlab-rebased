@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
+import { withinTheYear } from '~/shared/years';
 import type { Bucketing } from '../publishability/buckets';
 import { EPIC } from '../publishability/privacy';
-import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
+import { ETLProcessor } from '../run/etl_processor';
 import { oncePerKey } from '../run/once_per_key';
 import type {
   Epic,
@@ -148,20 +148,9 @@ const EPICS: Bucketing<UniqueEpic, z.infer<typeof publicEpicSchema>, z.infer<typ
 };
 
 export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeof epicsSchema>> {
-  readonly #capabilities: RunCapabilities;
+  readonly takes = ['run_capabilities', 'groups'] as const;
 
-  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
-    super(options);
-    this.#capabilities = options.capabilities;
-  }
-
-  protected getProcessorName(): string {
-    return 'epics';
-  }
-
-  protected getSchema(): z.ZodObject {
-    return epicsSchema;
-  }
+  readonly gathers = { set: 'epics', schema: epicsSchema } as const;
 
   #allAuthoredEpics: Map<string, EpicWithType> = new Map();
   #allAssignedEpics: Map<string, EpicWithType> = new Map();
@@ -169,7 +158,8 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
   #epicDetails = oncePerKey<Epic | undefined>();
 
   protected async extract(): Promise<EpicWithType[]> {
-    const groups = this.gathered.take('groups');
+    const groups = this.take('groups');
+    const capabilities = this.take('run_capabilities');
 
     const fetchEpics = async (groupPath: string, epicType: 'Authored' | 'Assigned') => {
       const epics =
@@ -199,7 +189,7 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
       publicGroups.flatMap((group) => [
         fetchEpics(group.fullPath, 'Authored'),
         // Asking anyway would return an empty page indistinguishable from having none.
-        ...(this.#capabilities.assignedEpics ? [fetchEpics(group.fullPath, 'Assigned')] : []),
+        ...(capabilities.assignedEpics ? [fetchEpics(group.fullPath, 'Assigned')] : []),
       ]),
     );
 
@@ -222,18 +212,18 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
   }
 
   protected async transform(data: EpicWithType[]): Promise<z.infer<typeof epicsSchema>> {
-    const withinTheYear: UniqueEpic[] = [];
+    const ofTheYear: UniqueEpic[] = [];
 
     for (const epic of this.#uniqueEpicsWithTypes(data)) {
       // Bounded here, not in the query as issues are: a date argument either epic root rejects fails the run.
-      if (new Date(epic.createdAt).getUTCFullYear() !== this.config.year) {
+      if (!withinTheYear(epic.createdAt, this.config.year)) {
         this.logger.info(`Skipping epic ${epic.id} as it was created outside of the configured year`);
         continue;
       }
-      withinTheYear.push(epic);
+      ofTheYear.push(epic);
     }
 
-    const { publicBucket, privateBucket } = await this.buckets(withinTheYear, EPICS);
+    const { publicBucket, privateBucket } = await this.buckets(ofTheYear, EPICS);
 
     return {
       publicEpics: publicBucket,

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { RunCapabilities } from '~/shared/capabilities';
 import { networkGraphEpicSchema, networkGraphIssueSchema, networkGraphMRSchema } from '~/shared/networkGraphSchema';
 import type { GroupInfo } from '../groups/group_info';
 import type { publicMergeRequestSchema } from '../merge_request/merge_request_etl';
@@ -93,12 +92,11 @@ type IssueWithEpic = IssueRecord & {
 };
 
 export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer<typeof gitLabNetworkSchema>> {
-  readonly #capabilities: RunCapabilities;
-  readonly #batchedIssueLinks: boolean;
+  /** Not a published capability, so it cannot travel on the run: asked of the probe at extract time. */
+  readonly #batchedIssueLinks: () => boolean;
 
-  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities; batchedIssueLinks: boolean }) {
+  constructor(options: ETLProcessorOptions & { batchedIssueLinks: () => boolean }) {
     super(options);
-    this.#capabilities = options.capabilities;
     this.#batchedIssueLinks = options.batchedIssueLinks;
   }
 
@@ -106,13 +104,16 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   #issueMap: Map<string, IssueRecord> = new Map();
   #mergeRequestMap: Map<string, MergeRequestRecord> = new Map();
 
-  protected getProcessorName(): string {
-    return 'network_graph';
-  }
+  readonly takes = [
+    'run_capabilities',
+    'issues',
+    'epics',
+    ASSIGNED_MRS.file,
+    REVIEWED_MRS.file,
+    AUTHORED_MRS.file,
+  ] as const;
 
-  protected getSchema() {
-    return gitLabNetworkSchema;
-  }
+  readonly gathers = { set: 'network_graph', schema: gitLabNetworkSchema } as const;
 
   protected async extract(): Promise<GraphRecords> {
     const relatedIssues = await this.#getRelatedIssuesForMRs();
@@ -176,7 +177,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   /** `linkedWorkItems` refuses a second merge request per document (2026-09-14). */
   async #getRelatedIssuesForMRs(): Promise<RelatedIssuesInfo> {
     const [reviewedMRData, authoredMRData, assignedMRData] = [REVIEWED_MRS, AUTHORED_MRS, ASSIGNED_MRS].map(
-      (variant) => this.gathered.take(variant.file).publicMergeRequests,
+      (variant) => this.take(variant.file).publicMergeRequests,
     );
 
     type MRMapInfo = {
@@ -322,7 +323,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     await Promise.all(
       batches.map(async ({ projectGID, projectFullPath, issueBatch }) => {
         const data = await this.client.fetchGql<ProjectIssueEpicResponse>(
-          projectIssueEpicQueryString(this.#capabilities),
+          projectIssueEpicQueryString(this.take('run_capabilities')),
           {
             projectFullPath,
             iids: issueBatch.map((issue) => issue.iid.toString()),
@@ -559,7 +560,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const issues = Array.from(this.#issueMap.values());
     this.logger.info(`Fetching linked issues for ${issues.length} issues`);
 
-    const found = this.#batchedIssueLinks ? await this.#linksByProject(issues) : await this.#linksByIssue(issues);
+    const found = this.#batchedIssueLinks() ? await this.#linksByProject(issues) : await this.#linksByIssue(issues);
 
     let linksSeen = 0;
     let linksKept = 0;
@@ -635,8 +636,8 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   }
 
   #addAuthoredAndAssignedIssuesAndEpics() {
-    const issuesData = this.gathered.take('issues');
-    const epicsData = this.gathered.take('epics');
+    const issuesData = this.take('issues');
+    const epicsData = this.take('epics');
 
     for (const issue of issuesData.publicIssues) {
       if (this.#issueMap.has(issue.id)) {

@@ -8,17 +8,30 @@ import { type Bucketing, type Buckets, bucket, type Redaction } from '../publish
 import { classify, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
 import { stripMarkupOpeners } from '../publishability/strip_markup';
 import { describeUnreachable } from '../unreachable';
-import type { Gathered } from './gathered';
+import type { Gathered, GatheredRecords } from './gathered';
 import type { Logger } from './logger';
 import type { Sink } from './sink';
 import { describeTruncated } from './truncation';
+
+/** What a processor puts on the run: the one record set it adds, the schema that set is held to, and where it goes. */
+export interface Gathers {
+  readonly set: keyof GatheredRecords;
+  readonly schema: z.ZodObject;
+  /** `groups` is gathered for the epics processor and published to nothing. */
+  readonly published?: false;
+}
+
+/** All a run needs of a processor: what it declares, and the one call that runs it. */
+export interface Runnable {
+  readonly takes: readonly (keyof GatheredRecords)[];
+  readonly gathers: Gathers;
+  process(): Promise<unknown>;
+}
 
 export interface ETLProcessorOptions {
   client: GitLabApiClient;
   logger: Logger;
   config: ETLConfig;
-  /** `groups` is gathered for the epics processor and published to nothing. */
-  published?: boolean;
   sink: Sink;
   gathered: Gathered;
   projectInfoClient: ProjectInfoClient;
@@ -31,31 +44,39 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
   protected readonly client: GitLabApiClient;
   protected readonly logger: Logger;
   protected readonly config: ETLConfig;
-  protected readonly published: boolean;
   protected readonly sink: Sink;
-  protected readonly gathered: Gathered;
   protected readonly projectInfoClient: ProjectInfoClient;
   protected readonly groupInfoClient: GroupInfoClient;
+  readonly #gathered: Gathered;
   readonly #scope: CallScope;
   constructor(options: ETLProcessorOptions) {
     this.client = options.client;
     this.logger = options.logger;
     this.config = options.config;
-    this.published = options.published ?? true;
     this.sink = options.sink;
-    this.gathered = options.gathered;
+    this.#gathered = options.gathered;
     this.projectInfoClient = options.projectInfoClient;
     this.groupInfoClient = options.groupInfoClient;
     this.#scope = options.scope;
   }
 
+  /** What the run puts before this one. Declared, so the order is derived rather than kept in an array. */
+  abstract readonly takes: readonly (keyof GatheredRecords)[];
+
+  abstract readonly gathers: Gathers;
+
+  /** The one door to a sibling's output: a name outside `takes` is a type error rather than a reordered run. */
+  protected take<Taken extends this['takes'][number]>(name: Taken): GatheredRecords[Taken] {
+    return this.#gathered.take(name);
+  }
+
   /** Here rather than at the call site: `etl.ts` knows the logger prefix, not the name the sink and census use. */
   process(): Promise<TProcessedData> {
-    return this.#scope.run(this.getProcessorName(), () => this.#run());
+    return this.#scope.run(this.gathers.set, () => this.#run());
   }
 
   async #run(): Promise<TProcessedData> {
-    this.logger.info(`Starting ETL process for ${this.getProcessorName()}`);
+    this.logger.info(`Starting ETL process for ${this.gathers.set}`);
 
     try {
       const validatedData = this.validate(this.#strip(await this.transform(await this.extract())));
@@ -63,7 +84,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
       this.#reportLosses();
       return validatedData;
     } catch (error) {
-      throw new Error(`Failed to process ${this.getProcessorName()}`, { cause: error });
+      throw new Error(`Failed to process ${this.gathers.set}`, { cause: error });
     }
   }
 
@@ -123,32 +144,30 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     const { value, fields, count } = stripMarkupOpeners(data);
     if (count > 0) {
       const where = fields.join(', ');
-      this.logger.warning(`Removed a markup opener from ${count} ${this.getProcessorName()} value(s): ${where}`);
+      this.logger.warning(`Removed a markup opener from ${count} ${this.gathers.set} value(s): ${where}`);
     }
     return value;
   }
 
-  protected abstract getProcessorName(): string;
-  protected abstract getSchema(): z.ZodObject;
   protected abstract extract(): Promise<TRawData>;
   protected abstract transform(data: TRawData): Promise<TProcessedData>;
   protected validate(data: TProcessedData): TProcessedData {
-    this.logger.info(`Validating ${this.getProcessorName()} data`);
-    const result = this.getSchema().safeParse(data);
+    this.logger.info(`Validating ${this.gathers.set} data`);
+    const result = this.gathers.schema.safeParse(data);
     if (!result.success) {
-      throw new Error(`Validation failed for ${this.getProcessorName()} data`, { cause: result.error });
+      throw new Error(`Validation failed for ${this.gathers.set} data`, { cause: result.error });
     }
-    this.logger.success(`Validation passed for ${this.getProcessorName()} data`);
+    this.logger.success(`Validation passed for ${this.gathers.set} data`);
     return result.data as TProcessedData;
   }
 
   protected async load(data: TProcessedData): Promise<void> {
     // Recorded whatever the destination: a later processor takes a sibling's output off the run, never off the sink.
-    this.gathered.add(this.getProcessorName(), data);
+    this.#gathered.add(this.gathers.set, data);
 
-    if (this.published) {
-      await this.sink.write(this.getProcessorName(), data);
-      this.logger.success(`Saved ${this.getProcessorName()} data`);
+    if (this.gathers.published ?? true) {
+      await this.sink.write(this.gathers.set, data);
+      this.logger.success(`Saved ${this.gathers.set} data`);
     }
   }
 }

@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
+import { theYear } from '~/shared/years';
 import type { Connection } from '../client';
 import type { Bucketing } from '../publishability/buckets';
 import { MERGE_REQUEST, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { inBatches } from '../run/batching';
-import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
+import { ETLProcessor, type ETLProcessorOptions, type Gathers } from '../run/etl_processor';
 import type {
   ActivityLeg,
   AdditionalMRInfo,
@@ -110,18 +110,17 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },
   z.infer<typeof mergeRequestsSchema>
 > {
-  readonly #capabilities: RunCapabilities;
   readonly #variant: MergeRequestVariant;
 
-  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities; variant: MergeRequestVariant }) {
+  constructor(options: ETLProcessorOptions & { variant: MergeRequestVariant }) {
     super(options);
-    this.#capabilities = options.capabilities;
     this.#variant = options.variant;
+    this.gathers = { set: options.variant.file, schema: mergeRequestsSchema };
   }
 
-  protected getProcessorName(): string {
-    return this.#variant.file;
-  }
+  readonly takes = ['run_capabilities'] as const;
+
+  readonly gathers: Gathers;
 
   readonly #reached = new Map<string, Promise<Verdict>>();
 
@@ -132,10 +131,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     const reached = this.#reached.get(key) ?? super.verdict(kind, facts);
     this.#reached.set(key, reached);
     return reached;
-  }
-
-  protected getSchema(): z.ZodObject {
-    return mergeRequestsSchema;
   }
 
   #groupMRsByProject(mrs: MergeRequest[]): Map<string, string[]> {
@@ -156,9 +151,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   }
 
   protected async extract(): Promise<{ mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> }> {
-    const { year } = this.config;
-    const startDate = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0)).toISOString();
-    const endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999)).toISOString();
+    const { startDate, endDate } = theYear(this.config.year);
 
     const mergeRequests = await this.#fetchMergeRequests(startDate, endDate);
     this.logger.info(`Found ${mergeRequests.length} ${this.#variant.mrType} MRs`);
@@ -170,11 +163,12 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   }
 
   async #fetchMergeRequests(startDate: string, endDate: string): Promise<MergeRequest[]> {
+    const capabilities = this.take('run_capabilities');
     const seen = new Set<string>();
     const mergeRequests: MergeRequest[] = [];
 
     const walk = this.client.walkConnection<GitLabMRs, FetchedMergeRequest>(
-      mergeRequestsQuery(this.#variant, this.#capabilities),
+      mergeRequestsQuery(this.#variant, capabilities),
       { username: this.config.username, startDate, endDate },
       (response) => response.user[this.#variant.connection],
     );
@@ -184,7 +178,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
       if (!seen.has(mr.id)) {
         seen.add(mr.id);
         // `??` would turn a diff missing after we asked for it into charts drawn to zero.
-        const diffStats = this.#capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [];
+        const diffStats = capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [];
         mergeRequests.push({ ...mr, diffStats });
       }
     }

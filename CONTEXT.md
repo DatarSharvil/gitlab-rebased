@@ -25,7 +25,16 @@ node's; a runtime without one gets `UNSCOPED`, which charges every request to `U
 the command line's. A sink is handed a record set only after its schema has passed.
 
 **Gathered** — what the run has produced so far, in `src/cli/run/gathered.ts`. A processor takes an earlier one's
-output off there and never off a sink, held by `processor_filesystem.test.ts`.
+output off there and never off a sink.
+
+**Declaration** — what a processor says about its place in a run: the one record set it `gathers` with the schema that set
+is held to, and what it `takes` off earlier ones. `inRunOrder` in `src/cli/run/run_order.ts` derives the order from
+them, so no array index decides it and `take` refuses a name the processor did not declare. Held by
+`declarations.test.ts`.
+
+**Year window** — the UTC year a run is of, end inclusive to the millisecond: `theYear` in `src/shared/years.ts`.
+Two queries pass it as date arguments and the epics processor asks it of each record, epics having no root that
+accepts one.
 
 **Run capability** — something the report needs that a run did not get, recorded once per run in
 `src/shared/capabilities.ts` and shown where the figure would have been. Not absence of data: the statistic is

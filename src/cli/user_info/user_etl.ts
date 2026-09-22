@@ -18,13 +18,9 @@ export const userInfoSchema = z
   .strict();
 
 export class UserETLProcessor extends ETLProcessor<GitLabUserDetails, z.infer<typeof userInfoSchema>> {
-  protected getProcessorName(): string {
-    return 'user_info';
-  }
+  readonly takes = [] as const;
 
-  protected getSchema(): z.ZodObject {
-    return userInfoSchema;
-  }
+  readonly gathers = { set: 'user_info', schema: userInfoSchema } as const;
 
   protected async extract(): Promise<GitLabUserDetails> {
     return this.client.fetchGql<GitLabUserDetails>(query, {

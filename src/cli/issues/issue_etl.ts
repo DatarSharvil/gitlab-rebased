@@ -1,13 +1,13 @@
 import { z } from 'zod';
-import type { RunCapabilities } from '~/shared/capabilities';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
+import { theYear } from '~/shared/years';
 import type { ProjectInfo } from '../projects/project_info';
 import type { Bucketing } from '../publishability/buckets';
 import { loggableRef } from '../publishability/loggable_ref';
 import { ISSUE } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { batchedByProject, ISSUE_BATCH } from '../run/batching';
-import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
+import { ETLProcessor } from '../run/etl_processor';
 import { oncePerKey } from '../run/once_per_key';
 import {
   type GitLabIssues,
@@ -160,20 +160,9 @@ const ISSUES: Bucketing<UniqueIssue, z.infer<typeof publicIssueSchema>, z.infer<
 };
 
 export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typeof issuesSchema>> {
-  readonly #capabilities: RunCapabilities;
+  readonly takes = ['run_capabilities'] as const;
 
-  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
-    super(options);
-    this.#capabilities = options.capabilities;
-  }
-
-  protected getProcessorName(): string {
-    return 'issues';
-  }
-
-  protected getSchema(): z.ZodObject {
-    return issuesSchema;
-  }
+  readonly gathers = { set: 'issues', schema: issuesSchema } as const;
 
   #allAuthoredIssues: Map<string, IssueWithType> = new Map();
   #allAssignedIssues: Map<string, IssueWithType> = new Map();
@@ -192,11 +181,9 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   }
 
   async #fetchIssues(type: 'Authored' | 'Assigned') {
-    const query = (type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery)(this.#capabilities);
+    const query = (type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery)(this.take('run_capabilities'));
 
-    const { year } = this.config;
-    const startDate = new Date(Date.UTC(year, 0, 1, 0, 0, 0, 0)).toISOString();
-    const endDate = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999)).toISOString();
+    const { startDate, endDate } = theYear(this.config.year);
 
     const issues = this.client.walkConnection<GitLabIssues, Issue>(
       query,

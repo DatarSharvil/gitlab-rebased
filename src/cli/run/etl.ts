@@ -12,8 +12,10 @@ import { NetworkGraphETLProcessor } from '../network_graph/network_graph_etl';
 import { ProjectInfoClient } from '../projects/project_info_client';
 import { UserDetailsETLProcessor } from '../user_info/user_details_etl';
 import { UserETLProcessor } from '../user_info/user_etl';
+import type { ETLProcessorOptions, Runnable } from './etl_processor';
 import { Gathered } from './gathered';
 import type { Logger } from './logger';
+import { inRunOrder } from './run_order';
 import type { Sink } from './sink';
 
 export class GitLabETL {
@@ -52,46 +54,41 @@ export class GitLabETL {
       groupInfoClient,
     };
 
-    // First and on its own: the queries below are built from what it finds, and GraphQL rejects a whole query.
-    const capabilityProcessor = new CapabilityETLProcessor({
-      ...dependencies,
-      logger: this.logger.prefixed('[Capabilities]'),
-    });
-    const capabilities = await capabilityProcessor.process();
-
-    const processors = [
-      new UserETLProcessor({ ...dependencies, logger: this.logger.prefixed('[User Info]') }),
-      new GroupETLProcessor({
-        ...dependencies,
-        logger: this.logger.prefixed('[Groups]'),
-        // The epics processor takes this off the run, and nothing else reads it.
-        published: false,
-      }),
-      new EpicETLProcessor({ ...dependencies, logger: this.logger.prefixed('[Epics]'), capabilities }),
-      new IssueETLProcessor({ ...dependencies, logger: this.logger.prefixed('[Issues]'), capabilities }),
-      ...MERGE_REQUEST_VARIANTS.map(
-        (variant) =>
-          new MergeRequestETLProcessor({
-            ...dependencies,
-            logger: this.logger.prefixed(`[${variant.mrType} MRs]`),
-            capabilities,
-            variant,
-          }),
-      ),
-      new NetworkGraphETLProcessor({
-        ...dependencies,
-        logger: this.logger.prefixed('[Network Graph]'),
-        capabilities,
-        // Not a published capability: it decides which request the links arrive on, not whether they arrive.
-        batchedIssueLinks: capabilityProcessor.batchedIssueLinks,
-      }),
-      new UserDetailsETLProcessor({ ...dependencies, logger: this.logger.prefixed('[User Details]') }),
-    ];
-
-    for (const processor of processors) {
+    // One at a time: a processor's losses are drained off the shared client and reported as its own (#216).
+    for (const processor of inRunOrder(processorsFor(dependencies, this.logger))) {
       await processor.process();
     }
 
     this.logger.success('ETL pipeline completed successfully');
   }
 }
+
+/** Exported so a test can read what each one declares without driving a run. */
+export const processorsFor = (dependencies: Omit<ETLProcessorOptions, 'logger'>, logger: Logger): Runnable[] => {
+  const capabilityProcessor = new CapabilityETLProcessor({
+    ...dependencies,
+    logger: logger.prefixed('[Capabilities]'),
+  });
+
+  return [
+    capabilityProcessor,
+    new UserETLProcessor({ ...dependencies, logger: logger.prefixed('[User Info]') }),
+    new GroupETLProcessor({ ...dependencies, logger: logger.prefixed('[Groups]') }),
+    new EpicETLProcessor({ ...dependencies, logger: logger.prefixed('[Epics]') }),
+    new IssueETLProcessor({ ...dependencies, logger: logger.prefixed('[Issues]') }),
+    ...MERGE_REQUEST_VARIANTS.map(
+      (variant) =>
+        new MergeRequestETLProcessor({
+          ...dependencies,
+          logger: logger.prefixed(`[${variant.mrType} MRs]`),
+          variant,
+        }),
+    ),
+    new NetworkGraphETLProcessor({
+      ...dependencies,
+      logger: logger.prefixed('[Network Graph]'),
+      batchedIssueLinks: () => capabilityProcessor.batchedIssueLinks,
+    }),
+    new UserDetailsETLProcessor({ ...dependencies, logger: logger.prefixed('[User Details]') }),
+  ];
+};

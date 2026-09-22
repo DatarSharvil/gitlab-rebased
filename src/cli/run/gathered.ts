@@ -8,8 +8,8 @@ export type GatheredRecords = PublishedData & { groups: z.infer<typeof groupsSch
 export class Gathered {
   readonly #records = new Map<string, unknown>();
 
-  /** Untyped on the way in: the schema a processor validated against is the one that types the read. */
-  add(name: string, records: unknown): void {
+  /** Untyped in its records: the schema a processor validated against is the one that types the read. */
+  add(name: keyof GatheredRecords, records: unknown): void {
     this.#records.set(name, records);
   }
 

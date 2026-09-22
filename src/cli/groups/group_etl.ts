@@ -23,13 +23,9 @@ interface GroupData {
 }
 
 export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof groupsSchema>> {
-  protected getProcessorName(): string {
-    return 'groups';
-  }
+  readonly takes = [] as const;
 
-  protected getSchema(): z.ZodObject {
-    return groupsSchema;
-  }
+  readonly gathers = { set: 'groups', schema: groupsSchema, published: false } as const;
 
   #convertVisibility(visibility: 'public' | 'private' | 'internal'): 'public' | 'private' {
     return visibility === 'internal' ? 'private' : visibility;

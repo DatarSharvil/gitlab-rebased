@@ -31,13 +31,9 @@ class CountingProcessor extends ETLProcessor<string[], z.infer<typeof recordsSch
     super(dependencies);
   }
 
-  protected getProcessorName(): string {
-    return 'counted_records';
-  }
+  readonly takes = [] as const;
 
-  protected getSchema(): z.ZodObject {
-    return recordsSchema;
-  }
+  readonly gathers = { set: 'user_info', schema: recordsSchema } as const;
 
   protected async extract(): Promise<string[]> {
     const ids: string[] = [];
@@ -116,7 +112,7 @@ describe('a processor whose fetch fails part-way through', () => {
         .catch((thrown: unknown) => thrown),
     );
 
-    expect(errorChain(error).join('\n')).toMatch(/Failed to process counted_records/);
+    expect(errorChain(error).join('\n')).toMatch(/Failed to process user_info/);
     expect(errorChain(error).join('\n')).toMatch(/Request timed out/);
   });
 
@@ -133,7 +129,7 @@ describe('a processor whose fetch fails part-way through', () => {
   it('still writes the file when every request succeeds', async () => {
     await build({ failAfter: Number.POSITIVE_INFINITY }).process();
 
-    expect(await readdir(outputPath)).toEqual(['counted_records.json']);
+    expect(await readdir(outputPath)).toEqual(['user_info.json']);
   });
 });
 
@@ -166,7 +162,6 @@ describe('the processor a request is charged to', () => {
         client,
         logger,
         config,
-        published: false,
         sink: toMemory(),
         gathered: new Gathered(),
         projectInfoClient: new ProjectInfoClient(client, logger, config),
@@ -176,20 +171,16 @@ describe('the processor a request is charged to', () => {
       REQUESTS,
     ).process();
 
-    expect(census.byProcessor()).toEqual([{ processor: 'counted_records', requests: REQUESTS }]);
+    expect(census.byProcessor()).toEqual([{ processor: 'user_info', requests: REQUESTS }]);
   });
 });
 
 // Nothing downstream can say a bound was wrong: the records past the page were never in the answer.
 describe('a processor whose bounded connection came back over its bound', () => {
   class OneRequestProcessor extends ETLProcessor<unknown, Record<string, never>> {
-    protected getProcessorName(): string {
-      return 'one_request';
-    }
+    readonly takes = [] as const;
 
-    protected getSchema(): z.ZodObject {
-      return z.object({});
-    }
+    readonly gathers = { set: 'groups', schema: z.object({}), published: false } as const;
 
     protected extract(): Promise<unknown> {
       return this.client.fetchGql('query {}', {});
@@ -218,7 +209,6 @@ describe('a processor whose bounded connection came back over its bound', () => 
       client,
       logger,
       config,
-      published: false,
       sink: toMemory(),
       gathered: new Gathered(),
       projectInfoClient: new ProjectInfoClient(client, logger, config),
@@ -253,13 +243,9 @@ class LabelProcessor extends ETLProcessor<string[], z.infer<typeof labelsSchema>
     super(dependencies);
   }
 
-  protected getProcessorName(): string {
-    return 'labels';
-  }
+  readonly takes = [] as const;
 
-  protected getSchema(): z.ZodObject {
-    return labelsSchema;
-  }
+  readonly gathers = { set: 'epics', schema: labelsSchema } as const;
 
   protected async extract(): Promise<string[]> {
     return this.texts;
@@ -311,7 +297,7 @@ describe('a processor handed a value a third party chose', () => {
     await rm(outputPath, { recursive: true, force: true });
   });
 
-  const writtenFile = () => readFile(path.join(outputPath, 'labels.json'), 'utf-8');
+  const writtenFile = () => readFile(path.join(outputPath, 'epics.json'), 'utf-8');
 
   it('writes no opener to disk', async () => {
     await build([injection]).process();
@@ -356,7 +342,7 @@ describe('a processor handed a value a third party chose', () => {
   it('refuses a value the schema cannot describe, and writes nothing', async () => {
     const processor = build([new Date('2026-01-02T03:04:05Z') as unknown as string]);
 
-    await expect(processor.process()).rejects.toThrow(/Failed to process labels/);
+    await expect(processor.process()).rejects.toThrow(/Failed to process epics/);
     expect(await readdir(outputPath)).toEqual([]);
   });
 });
