@@ -13,6 +13,36 @@ const report = (over: Partial<StoredReport> = {}): StoredReport => ({
   ...over,
 });
 
+describe('the connection the store opens', () => {
+  const RUNWAY = 'RUNWAY_PG_USER_POSTGRES_PASSWORD_REBASED';
+
+  it('is the one a deployment named, whatever else it was given', () => {
+    const named = 'postgres://someone@elsewhere:5432/theirs';
+
+    expect(databaseUrl({ REBASED_DATABASE_URL: named, [RUNWAY]: 'ignored' })).toBe(named);
+  });
+
+  it('is built from the password Runway injects where no deployment named one', () => {
+    expect(databaseUrl({ [RUNWAY]: 'a-password' })).toBe(
+      'postgres://postgres:a-password@localhost:5000/rebased_production',
+    );
+  });
+
+  it('escapes a password, one holding a slash or an at sign being a different address unescaped', () => {
+    expect(databaseUrl({ [RUNWAY]: 'p@ss/w:rd+' })).toBe(
+      'postgres://postgres:p%40ss%2Fw%3Ard%2B@localhost:5000/rebased_production',
+    );
+  });
+
+  it.each([
+    ['nothing is set', {}],
+    ['both are empty', { REBASED_DATABASE_URL: '', [RUNWAY]: '' }],
+  ])('fails naming both variables where %s, rather than opening nothing', (_case, env) => {
+    expect(() => databaseUrl(env)).toThrow('REBASED_DATABASE_URL');
+    expect(() => databaseUrl(env)).toThrow(RUNWAY);
+  });
+});
+
 const opened: Store[] = [];
 
 const stored = async (...reports: StoredReport[]): Promise<Store> => {
