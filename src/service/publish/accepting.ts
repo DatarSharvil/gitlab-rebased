@@ -1,7 +1,8 @@
 import { checkPublishedData, describePublishedDataFailures, fromReport, problemPaths } from '~/cli/published_data';
 import { type Answered, sentReportSchema } from '~/shared/publishing';
 import { usernameKey } from '~/shared/usernames';
-import { type Provenance, type ReportStore, theStore } from '../serving/store';
+import { storedReport } from '../serving/provenance';
+import { type ReportStore, theStore } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
 
 /** What a sender is told, and the status it is told it under. */
@@ -55,14 +56,8 @@ export const accepted = async (
     return refusing(403, `That report is under an account name this credential does not hold. ${GATHER_IT_AGAIN}`);
   }
 
-  const provenance: Provenance = {
-    instanceUrl: sender.instanceUrl,
-    gatheredAt: new Date(now).toISOString(),
-    tokenOwner: parse.data.run_capabilities.privateWork ? 'subject' : 'other',
-  };
-
   // The parsed report rather than what arrived, so a field no schema knows about never reaches the row.
-  await store.save({ subjectId: id, username, year, provenance, report: parse.data });
+  await store.save(storedReport(parse.data, { instanceUrl: sender.instanceUrl, year, at: new Date(now) }));
 
   return { status: 200, body: { url: `/${username}/${year}` } };
 };

@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { PUBLISHED_FILES, type PublishedData } from '../published_data';
+import { type PublishedData, reportFrom, setsMissingFrom } from '../published_data';
 
 export interface Sink {
   /** Called once per record set, and only ever after its schema has passed. */
@@ -30,13 +30,10 @@ export const toMemory = (): CollectedSink => {
       return Promise.resolve();
     },
     report: () => {
-      const missing = PUBLISHED_FILES.filter((file) => !written.has(file));
-      if (missing.length > 0) {
-        throw new Error(`The run wrote no ${missing.join(', ')}`);
-      }
+      const report = reportFrom(written);
 
-      // Built from the list the site reads rather than from what arrived, so nothing else can ride along.
-      return Object.fromEntries(PUBLISHED_FILES.map((file) => [file, written.get(file)])) as PublishedData;
+      if (report === undefined) throw new Error(`The run wrote no ${setsMissingFrom(written).join(', ')}`);
+      return report;
     },
   };
 };

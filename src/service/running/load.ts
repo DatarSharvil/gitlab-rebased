@@ -1,23 +1,10 @@
 import { Command, InvalidArgumentError } from 'commander';
 import { DOT_ENV, type RecordedRun, readFromDotEnv } from '~/cli/dot_env';
 import { fromDirectory, PUBLISHED_DATA_DIR, readPublishedData } from '~/cli/published_data';
-import { errorChain, logger } from '~/cli/run/logger';
-import { openStore, type Store, TOKEN_OWNERS, type TokenOwner } from '../serving/store';
-
-/** One way out, so every failure here reads alike rather than some of them as a stack trace. */
-const fail = (error: unknown): never => {
-  for (const line of errorChain(error)) logger.error(line);
-  process.exit(1);
-};
-
-/** Named no connection, a store says so before it is opened, and that reads like the rest of these. */
-const opening = (url: string | undefined): Store => {
-  try {
-    return openStore(url);
-  } catch (why) {
-    return fail(why);
-  }
-};
+import { logger } from '~/cli/run/logger';
+import { storedReportWith } from '../serving/provenance';
+import { TOKEN_OWNERS, type TokenOwner } from '../serving/store';
+import { fail, opening } from './failing';
 
 /** A spelling nothing recognises reads as unsaid, and is reported beside whatever else is. */
 const ownerIn = (raw: string | undefined): TokenOwner | undefined =>
@@ -94,12 +81,11 @@ type Stated = { [Name in keyof typeof stated]: NonNullable<(typeof stated)[Name]
 const { year, ...provenance } = stated as Stated;
 
 const report = await readPublishedData(fromDirectory(options.directory)).catch(fail);
-const { id, username } = report.user_info;
 const store = opening(options.database);
 
 await store
-  .save({ subjectId: id, username, year, provenance, report })
+  .save(storedReportWith(report, year, provenance))
   .finally(() => store.close())
   .catch(fail);
 
-logger.success(`Stored the report for @${username} ${year}`);
+logger.success(`Stored the report for @${report.user_info.username} ${year}`);

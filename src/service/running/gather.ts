@@ -3,24 +3,10 @@ import { httpTransport } from '~/cli/client';
 import { parseYear } from '~/cli/command_line';
 import type { ETLConfig } from '~/cli/config';
 import { describeRun } from '~/cli/gather';
-import { errorChain, logger } from '~/cli/run/logger';
+import { logger } from '~/cli/run/logger';
 import { EVERY_SET } from '../gather/gathering';
-import { openStore, type Store } from '../serving/store';
+import { fail, opening } from './failing';
 import { gatherOnServer } from './gathering';
-
-const fail: (why: unknown) => never = (why) => {
-  for (const line of errorChain(why)) logger.error(line);
-  process.exit(1);
-};
-
-/** Named no connection, a store says so before it is opened, and that reads like the rest of these. */
-const opening = (url: string | undefined): Store => {
-  try {
-    return openStore(url);
-  } catch (why) {
-    return fail(why);
-  }
-};
 
 const program = new Command()
   .name('gather-report')
