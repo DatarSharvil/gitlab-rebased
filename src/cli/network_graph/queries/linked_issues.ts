@@ -1,23 +1,7 @@
 import { gql } from 'graphql-request';
-import { z } from 'zod';
 import { CONNECTION_PAGE } from '../../client';
 import { ISSUE_BATCH } from '../../run/batching';
 import type { Bounded } from '../../run/truncation';
-
-/** Not strict: `/links` returns the whole issue entity, which gains fields with GitLab releases. */
-export const linkedIssuesResponseSchema = z.array(
-  z.object({
-    id: z.number(),
-    issue_type: z.string(),
-    link_type: z.string(),
-  }),
-);
-
-export type LinkedIssue = z.infer<typeof linkedIssuesResponseSchema>[number];
-
-/** `Issue.linkedWorkItems` nulls every node for a granular token: `LinkedWorkItemType` authorizes none (2026-09-14). */
-export const linkedIssuesUrl = (instanceUrl: string, projectId: number, issueIid: string): string =>
-  `${instanceUrl}/api/v4/projects/${projectId}/issues/${issueIid}/links`;
 
 export type LinkedWorkItemsQuery = {
   projectFullPath: string;
@@ -29,7 +13,7 @@ export interface LinkedWorkItemNode {
   workItem: { id: string; workItemType: { name: string } } | null;
 }
 
-export interface IssueLinkedWorkItems {
+interface IssueLinkedWorkItems {
   id: string;
   linkedWorkItems: Bounded<LinkedWorkItemNode | null> | null;
 }
@@ -67,15 +51,3 @@ export const linkedWorkItemsQuery = gql`
     }
   }
 `;
-
-export const linkFromWorkItem = (node: LinkedWorkItemNode | null): LinkedIssue | undefined => {
-  // `work_items` is a view over `issues` and shares its key space, so only the tail carries over.
-  const id = Number(node?.workItem?.id.split('/').pop());
-  // A node the token may not read arrives as `null`: the graph draws no edge to an end it could not see.
-  if (!node?.workItem || !Number.isFinite(id)) {
-    return undefined;
-  }
-
-  // The filter keeps `issue` and nothing else, which `Issue` lower cases to and no other name does.
-  return { id, issue_type: node.workItem.workItemType.name.toLowerCase(), link_type: node.linkType };
-};

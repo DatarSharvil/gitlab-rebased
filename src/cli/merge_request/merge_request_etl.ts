@@ -5,7 +5,7 @@ import type { Connection } from '../client';
 import type { Bucketing } from '../publishability/buckets';
 import { MERGE_REQUEST, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import { inBatches } from '../run/batching';
+import { inBatches, MERGE_REQUEST_BATCH } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions, type Gathers } from '../run/etl_processor';
 import type {
   ActivityLeg,
@@ -21,7 +21,6 @@ import {
   additionalMRInfoQuery,
   LABEL_BATCH,
   MERGE_REQUEST_ACTIVITY,
-  MERGE_REQUEST_BATCH,
   mergeRequestActivityQuery,
   mergeRequestsQuery,
 } from './merge_request_fetch';

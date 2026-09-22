@@ -23,8 +23,8 @@ import { permissiveDependencies, testConfig } from '../testing/etl_harness';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { WORLD, type World } from '../testing/world';
 import { gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
-import { query as epicHierarchyQuery, epicIssuesQuery } from './queries/epic_hierarchy';
-import { type IssueToMRsResponse, query as issueToMRsQuery } from './queries/issue_to_mrs';
+import { epicHierarchyQuery, epicIssuesQuery } from './queries/epic_hierarchy';
+import { type IssueToMRsResponse, issueToMRsQuery } from './queries/issue_to_mrs';
 import { linkedWorkItemsQuery } from './queries/linked_issues';
 
 class TestableNetworkGraphETLProcessor extends NetworkGraphETLProcessor {

@@ -1,6 +1,6 @@
 import { handleProjectGid } from '../projects/project_info';
-import type { LinkedIssue } from './queries/linked_issues';
-import type { GitLabRelatedIssue } from './queries/related_issues_fetch';
+import type { LinkedIssue } from './issue_links';
+import type { GitLabRelatedIssue } from './related_issues';
 
 export const groupRelatedIssuesByProject = (
   issues: GitLabRelatedIssue[],

@@ -145,7 +145,7 @@ export interface EpicNotesResponse {
   } | null;
 }
 
-export interface EpicAncestor {
+interface EpicAncestor {
   id: string;
   webUrl: string;
   title: string;
