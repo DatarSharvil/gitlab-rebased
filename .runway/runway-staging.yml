@@ -8,6 +8,8 @@ metadata:
   product_category: acquisition
 spec:
   container_port: 4321
+  deployment:
+    strategy: expedited
   cloud_providers:
     gcp:
       cloudsql_instances:
