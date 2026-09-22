@@ -298,6 +298,11 @@ describe('the year an epic counts in', () => {
     });
   });
 
+  // The instance answers with a Time scalar, and a run that cannot read one of them still reports the rest.
+  it('leaves out an epic whose filing date it cannot read, rather than failing the run over it', async () => {
+    expect(await publishedIn(2026, ['not a date at all', '2026-06-01T12:00:00Z'])).toEqual(['2026-06-01T12:00:00Z']);
+  });
+
   it('admits work filed moments ago when the year asked for is the current one', async () => {
     const now = new Date();
 

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
+import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { GitLabApiClient } from '../client';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import type { ETLProcessorOptions } from '../run/etl_processor';
@@ -35,7 +35,7 @@ import {
 import { AUTHORED_MRS, MERGE_REQUEST_VARIANTS, type MergeRequestVariant } from './merge_request_variants';
 
 class TestableMergeRequestETLProcessor extends MergeRequestETLProcessor {
-  constructor(options: ETLProcessorOptions & { capabilities: RunCapabilities }) {
+  constructor(options: ETLProcessorOptions) {
     super({ ...options, variant: AUTHORED_MRS });
   }
 
@@ -665,7 +665,6 @@ describe('each merge request variant', () => {
     const published = await new MergeRequestETLProcessor({
       ...dependencies,
       client,
-      published: true,
       sink: toDirectory(outputPath),
       variant,
     }).process();

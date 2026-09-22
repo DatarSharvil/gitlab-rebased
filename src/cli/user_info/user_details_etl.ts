@@ -42,20 +42,16 @@ type UserDetailsData = {
 };
 
 export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.infer<typeof userDetailsOutputSchema>> {
-  protected getProcessorName(): string {
-    return 'user_details';
-  }
+  readonly takes = ['issues', 'epics', REVIEWED_MRS.file, AUTHORED_MRS.file] as const;
 
-  protected getSchema(): z.ZodObject {
-    return userDetailsOutputSchema;
-  }
+  readonly gathers = { set: 'user_details', schema: userDetailsOutputSchema } as const;
 
   #collectUniqueUsernames(): Set<string> {
     // The reader is seeded: every star list is taken against theirs, and the records below may not name them.
     const uniqueUsernames = new Set<string>([this.config.username]);
 
-    const issuesData = this.gathered.take('issues');
-    const epicsData = this.gathered.take('epics');
+    const issuesData = this.take('issues');
+    const epicsData = this.take('epics');
 
     const processMRs = (mrs: z.infer<typeof mergeRequestsSchema>) => {
       for (const mr of mrs.publicMergeRequests) {
@@ -72,8 +68,8 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
       }
     };
 
-    processMRs(this.gathered.take(REVIEWED_MRS.file));
-    processMRs(this.gathered.take(AUTHORED_MRS.file));
+    processMRs(this.take(REVIEWED_MRS.file));
+    processMRs(this.take(AUTHORED_MRS.file));
 
     for (const issue of issuesData.publicIssues) {
       if (issue.authorUsername) {
