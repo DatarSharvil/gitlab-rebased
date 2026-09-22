@@ -29,15 +29,26 @@ the environment already carries wins over the file, which is how the pipeline se
 reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add their `PUBLIC_GITLAB_*` keys to
 the same file and leave every other line alone.
 
-| Variable                  | What it names                                                                |
-| ------------------------- | ---------------------------------------------------------------------------- |
-| `REBASED_DATABASE_URL`    | The Postgres the store is. Required, for the service and every command below |
-| `REBASED_INSTANCE_URL`    | The instance a viewer signs in to, which the application is on               |
-| `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret           |
-| `REBASED_DB_PORT`         | Where compose publishes the store. Defaults to `5432`                        |
-| `REBASED_GATE_PASSWORD`   | Locks every route behind it, so a deployment is not open. Unset, no gate     |
-| `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather` and `pnpm cli:run`             |
-| `HOST`, `PORT`            | What the node adapter listens on. Default `localhost` and `4321`             |
+| Variable                  | What it names                                                                            |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| `REBASED_DATABASE_URL`    | The Postgres the store is. Required everywhere but a Runway deployment, which derives it |
+| `REBASED_INSTANCE_URL`    | The instance a viewer signs in to, which the application is on                           |
+| `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret                       |
+| `REBASED_DB_PORT`         | Where compose publishes the store. Defaults to `5432`                                    |
+| `REBASED_GATE_PASSWORD`   | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
+| `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather` and `pnpm cli:run`                         |
+| `HOST`, `PORT`            | What the node adapter listens on. Default `localhost` and `4321`                         |
+
+## The store a Runway deployment opens
+
+A Runway workload linked to a managed Postgres is handed
+`RUNWAY_PG_USER_POSTGRES_PASSWORD_REBASED` and a `cloud-sql-proxy` sidecar listening on
+`localhost:5000`, so it already holds everything a connection string is made of. Where
+`REBASED_DATABASE_URL` is unset the store builds one from them, and no password is written down
+anywhere: not in the repository, and not by hand into Vault, where a rotation would leave it stale.
+
+`REBASED_DATABASE_URL` still wins where it is set, which is how a checkout, compose and the pipeline
+all name a store of their own.
 
 ## Serving a report at a URL
 

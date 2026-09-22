@@ -68,12 +68,25 @@ export interface Store extends ReportStore {
 
 const REBASED_DATABASE_URL = 'REBASED_DATABASE_URL';
 
-/** A connection string names a host, a role and a database, and so has no default to fall back to. */
+const RUNWAY_PASSWORD = 'RUNWAY_PG_USER_POSTGRES_PASSWORD_REBASED';
+
+const RUNWAY_ROLE = 'postgres';
+const RUNWAY_PROXY = 'localhost:5000';
+const RUNWAY_DATABASE = 'rebased_production';
+
 export const databaseUrl = (env: Record<string, string | undefined> = process.env): string => {
   const given = env[REBASED_DATABASE_URL];
 
-  if (!given) throw new Error(`No ${REBASED_DATABASE_URL}: the store is a Postgres connection, and needs one named.`);
-  return given;
+  if (given) return given;
+
+  const password = env[RUNWAY_PASSWORD];
+
+  if (password) {
+    return `postgres://${RUNWAY_ROLE}:${encodeURIComponent(password)}@${RUNWAY_PROXY}/${RUNWAY_DATABASE}`;
+  }
+  throw new Error(
+    `No ${REBASED_DATABASE_URL} and no ${RUNWAY_PASSWORD}: the store is a Postgres connection, and a deployment either names one or is linked to a Runway managed instance that names it.`,
+  );
 };
 
 /** Two processes racing `CREATE TABLE IF NOT EXISTS` fail on a duplicate key in `pg_type`. The
