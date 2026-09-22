@@ -196,8 +196,8 @@ named for what it rules on, beside `tree.ts`, which is how they all read the tre
 
 In the web app and in the service, how many pages or routes reach a module decides where it sits: what one of them
 reads sits in that page's or route's own directory, what two read has nowhere to sit but a shared one. Astro routes
-every `.ts` under a `pages/` directory, so what one route reads sits in `src/service/report/` instead. Nothing holds
-this yet.
+every `.ts` under a `pages/` directory, so what one route reads sits in `src/service/report/` instead, and its test
+beside it. Held by `src/rules/routed_directories.test.ts`.
 
 The CLI is not held to a count — its directories are the record kinds a run gathers, each holding the processor that
 gathers one, and the run's own parts are named in the rule instead. Held by `src/rules/cli_directories.test.ts`. A
