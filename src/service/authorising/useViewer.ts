@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted, type Ref, ref } from 'vue';
-import { type Application, beginAuthorisation, failureIn, type Viewer } from './authorisation';
-import { browser, releaseAuthorisation, untilExpiry } from './browser';
+import { type Application, beginAuthorisation, failureIn, revokeAuthorisation, type Viewer } from './authorisation';
+import { authorisationIn, browser, releaseAuthorisation, untilExpiry } from './browser';
 import { endSession, sessionHeld } from './session';
 
 export interface SignedIn {
@@ -27,9 +27,15 @@ export const useViewer = (application: () => Application | undefined): SignedIn 
   };
 
   const signOut = async (): Promise<void> => {
+    const held = authorisationIn(browser().tab);
+    const registered = application();
+
     forget();
     releaseAuthorisation(browser().tab);
-    await endSession();
+    await Promise.all([
+      endSession(),
+      held === undefined || registered === undefined ? undefined : revokeAuthorisation(registered, held),
+    ]);
   };
 
   const untilItExpires = (expiresAt: number): void => {

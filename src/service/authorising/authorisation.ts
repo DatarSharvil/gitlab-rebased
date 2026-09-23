@@ -206,8 +206,6 @@ export const credentialPresented = (header: string | null): Credential | undefin
   return accessToken === undefined ? undefined : { accessToken };
 };
 
-export const sameCredential = (one: Credential, other: Credential): boolean => one.accessToken === other.accessToken;
-
 /** Who the instance says the credential belongs to, which is the only answer to that worth having. */
 export const whoHolds = async (
   application: Application,

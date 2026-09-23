@@ -124,7 +124,8 @@ describe('signing in', () => {
     expect(await store.held(referenceIn(answer) ?? '', NOW + A_DAY_SECONDS * SECONDS)).toBeUndefined();
   });
 
-  it('ends the session the browser already had, handing its token back, when it signs in again', async () => {
+  // Another tab is still gathering with the token that session held, and a revoked one fails it midway.
+  it('ends the session the browser already had when it signs in again, leaving its token to the tab holding it', async () => {
     const { store, cookie, answer: first } = await signedIn();
     const instance = anInstance();
     const again = await signIn(
@@ -134,20 +135,8 @@ describe('signing in', () => {
 
     expect(again.status).toBe(200);
     expect(await store.held(referenceIn(first) ?? '', NOW)).toBeUndefined();
-    expect(revokeAsked(instance)?.body).toContain('token=an-access-token');
-    expect((await store.held(referenceIn(again) ?? '', NOW))?.accessToken).toBe('another-token');
-  });
-
-  it('keeps the token it signs in with, where the instance issued the same one again', async () => {
-    const { store, cookie } = await signedIn();
-    const instance = anInstance();
-    const again = await signIn(
-      asking('POST', { cookie, presented: 'Bearer an-access-token', body: JSON.stringify({ expiresIn: LIFETIME_SECONDS }) }), // biome-ignore format: one request a line
-      { application: THE_INSTANCE, sessions: store, send: instance.send, now: NOW },
-    );
-
     expect(revokeAsked(instance)).toBeUndefined();
-    expect(await store.held(referenceIn(again) ?? '', NOW)).toBeDefined();
+    expect((await store.held(referenceIn(again) ?? '', NOW))?.accessToken).toBe('another-token');
   });
 
   it.each([
@@ -322,6 +311,15 @@ describe('a browser still carrying the cookie the credential used to travel in',
     const { answer } = await adoptedBy(arriving(legacy()));
 
     expect(cookiesOf(answer)).toContainEqual(expect.stringMatching(new RegExp(`^${LEGACY}=;.*Max-Age=0`)));
+  });
+
+  // A browser that drops a `Secure` cookie on plain HTTP keeps the old one, and is sent back here for good.
+  it('is cleared of it by a cookie any page could have been sent, a plain-HTTP one included', async () => {
+    const { answer } = await adoptedBy(arriving(legacy()));
+    const cleared = cookiesOf(answer).find((cookie) => cookie.startsWith(`${LEGACY}=`)) ?? '';
+
+    expect(cleared).toContain('Path=/');
+    expect(cleared).not.toContain('Secure');
   });
 
   it('holds what the old cookie claims no longer than a day, the browser having written it', async () => {
