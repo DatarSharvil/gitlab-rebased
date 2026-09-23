@@ -1,8 +1,6 @@
 import { Command } from 'commander';
 import { httpTransport } from '~/cli/client';
 import { parseYear } from '~/cli/command_line';
-import { describeRun } from '~/cli/gather';
-import { log } from '../logging/serviceLog';
 import { fail, opening } from './failing';
 import { type Asked, gatherAsAsked } from './gathering';
 
@@ -18,7 +16,6 @@ const program = new Command()
   .parse();
 
 const { database, ...asked } = program.opts<Asked & { database?: string }>();
-const { run, cost } = await gatherAsAsked(asked, () => opening(database), httpTransport).catch(fail);
+const { run } = await gatherAsAsked(asked, () => opening(database), httpTransport).catch(fail);
 
-log.at('INFO', 'Stored the report', { run_id: run.id, year: run.year });
-log.info(describeRun(cost).join('\n'));
+if (run.failure !== undefined) process.exitCode = 1;

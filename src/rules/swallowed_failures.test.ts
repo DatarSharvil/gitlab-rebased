@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { sourcesOf } from './tree';
+
+const THE_CATALOGUE = 'src/service/logging/events.ts';
+
+const DOUBLES = 'src/service/testing/';
+
+const IN_THE_TAB = "Runs in the viewer's tab, which shows them the failure and holds no service log";
+
+const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly why: string }> = {
+  'src/service/authorised/AuthorisingViewer.vue': { handlers: 1, why: IN_THE_TAB },
+  'src/service/authorising/authorisation.ts': {
+    handlers: 3,
+    why: "'/' for an address that is not one, a refusal named without GitLab's detail, a revocation nobody waits on",
+  },
+  'src/service/authorising/browser.ts': { handlers: 3, why: 'An unreadable cookie or tab entry is an absent one' },
+  'src/service/authorising/registration.ts': {
+    handlers: 1,
+    why: 'Sign-in is withheld, and `Service started` says why',
+  },
+  'src/service/authorising/useViewer.ts': { handlers: 2, why: IN_THE_TAB },
+  'src/service/gather/GatherCard.vue': { handlers: 2, why: IN_THE_TAB },
+  'src/service/gather/gathering.ts': { handlers: 1, why: `${IN_THE_TAB}; the run keeps why it stopped` },
+  'src/service/gather/sending.ts': { handlers: 1, why: `${IN_THE_TAB}; an unreadable answer is thrown just after` },
+  'src/service/gather/shelf.ts': { handlers: 1, why: `${IN_THE_TAB}; rejects the opening, under the name \`refuse\`` },
+  'src/service/pages/publish.ts': { handlers: 1, why: 'An unreadable body is sent on as none, and refused as that' },
+  'src/service/running/gathering.ts': {
+    handlers: 1,
+    why: 'The run keeps why it stopped, and `Gather ended` says it did',
+  },
+  'src/service/serving/store.ts': {
+    handlers: 2,
+    why: 'A host named in words where the address is unreadable; a rollback after a failure that is rethrown',
+  },
+  'src/service/serving/theirReports.ts': { handlers: 2, why: `${IN_THE_TAB}; nothing readable is no years held` },
+  'src/service/serving/viewing.ts': { handlers: 1, why: 'An address that is not one names no instance' },
+};
+
+const OPENINGS: readonly [RegExp, '{' | '(' | '='][] = [
+  [/\bcatch\s*(?:\([^)]*\))?\s*\{/g, '{'],
+  [/\.catch\s*\(/g, '('],
+  [/\.on\(\s*'error'\s*,/g, '('],
+  [/\.onerror\s*=/g, '='],
+];
+
+const CLOSING = { '{': '}', '(': ')' } as const;
+
+const ANSWERED = /\bthrow\b|\breject\s*\(|\blog\.write\s*\(|\.failed\s*\(|\bfail\b/;
+
+const balanced = (source: string, start: number, opened: '{' | '('): string => {
+  let depth = 0;
+
+  for (let end = start; end < source.length; end++) {
+    if (source[end] === opened) depth += 1;
+    if (source[end] === CLOSING[opened] && --depth === 0) return source.slice(start, end + 1);
+  }
+  return source.slice(start);
+};
+
+const handlersIn = (source: string): string[] =>
+  OPENINGS.flatMap(([opening, opened]) =>
+    [...source.matchAll(opening)].map(({ index, 0: matched }) => {
+      if (opened === '=') return source.slice(index + matched.length).split('\n')[0];
+      return balanced(source, index + matched.indexOf(opened), opened);
+    }),
+  );
+
+const COMMENT = /\/\/.*$|\/\*[\s\S]*?\*\//gm;
+
+const swallowing = (source: string): number =>
+  handlersIn(source).filter((body) => !ANSWERED.test(body.replace(COMMENT, ''))).length;
+
+describe('a failure the service handles', () => {
+  it('is rethrown or written as an event, or is one of the handlers that fail to an answer by design', () => {
+    const found = Object.fromEntries(
+      sourcesOf('service')
+        .filter(({ name }) => !name.startsWith(DOUBLES))
+        .map(({ name, source }) => [name, swallowing(source)] as const)
+        .filter(([, count]) => count > 0),
+    );
+    const tallied = Object.fromEntries(
+      Object.entries(FAILING_TO_AN_ANSWER).map(([name, { handlers }]) => [name, handlers]),
+    );
+
+    expect(
+      found,
+      `A handler here neither rethrows nor writes an event, so a failure an operator needs to see writes nothing. Rethrow it, or write the event it is from ${THE_CATALOGUE} where it is handled. Where it fails to an answer by design, count it in FAILING_TO_AN_ANSWER in this file, with why that answer is the whole of it.`,
+    ).toEqual(tallied);
+  });
+
+  it.each([
+    ['a catch that answers something else', 'try { a(); } catch { return undefined; }', 1],
+    ['a catch whose comment alone says throw', 'try { a(); } catch {\n  // No need to throw.\n  return b;\n}', 1],
+    ['a catch that rethrows', 'try { a(); } catch (cause) { throw new Error("b", { cause }); }', 0],
+    ['a catch that writes an event', "try { a(); } catch (cause) { log.write('Request failed', f(cause)); }", 0],
+    ['a catch that feeds a health', 'try { a(); } catch (cause) { health.failed(cause); return b; }', 0],
+    ['a promise that drops it', 'await a().catch(() => undefined);', 1],
+    ['a promise handed to the scripts’ way out', 'await a().catch(fail);', 0],
+    ['a promise that passes it on', 'a().catch((cause) => { n ??= 1; throw cause; })', 0],
+    ['an emitter that drops it', "pool.on('error', () => undefined);", 1],
+    ['a request that rejects with it', 'request.onerror = () => reject(failing(request.error));', 0],
+    ['a request that drops it', 'request.onerror = () => undefined;', 1],
+  ])('finds %s', (_case, source, expected) => {
+    expect(swallowing(source)).toBe(expected);
+  });
+});

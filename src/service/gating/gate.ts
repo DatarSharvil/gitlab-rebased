@@ -14,17 +14,26 @@ const A_FORTNIGHT = 60 * 60 * 24 * 14;
 
 export const SHORTEST_PASSWORD = 24;
 
-export const passwordHeld = (env: Record<string, string | undefined> = process.env): string | undefined => {
+export type GateSet = { readonly password: string } | { readonly refused: string } | undefined;
+
+export const gateSet = (env: Record<string, string | undefined> = process.env): GateSet => {
   const given = env[GATE_PASSWORD]?.trim();
 
   if (given === undefined || given === '') return undefined;
   if (given.length < SHORTEST_PASSWORD) {
-    throw new Error(
-      `${GATE_PASSWORD} is ${given.length} characters and nothing here throttles a guess at it, so fewer than ${SHORTEST_PASSWORD} is not a gate. Generate one: openssl rand -base64 24`,
-    );
+    return {
+      refused: `${GATE_PASSWORD} is ${given.length} characters and nothing here throttles a guess at it, so fewer than ${SHORTEST_PASSWORD} is not a gate. Generate one: openssl rand -base64 24`,
+    };
   }
 
-  return given;
+  return { password: given };
+};
+
+export const passwordHeld = (env: Record<string, string | undefined> = process.env): string | undefined => {
+  const set = gateSet(env);
+
+  if (set !== undefined && 'refused' in set) throw new Error(set.refused);
+  return set?.password;
 };
 
 const digestOf = async (password: string): Promise<string> => {

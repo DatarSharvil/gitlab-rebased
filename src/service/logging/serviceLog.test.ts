@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { serviceLog } from './serviceLog';
+import { failureOf, serviceLog } from './serviceLog';
 
 const AT = new Date('2026-09-23T12:34:56.789Z');
 
@@ -14,67 +14,73 @@ const capturing = () => {
 };
 
 describe('the service log', () => {
-  it('writes one line of JSON a call, with the severity Cloud Logging reads and the id it joins on', () => {
+  it('writes an event as one line of JSON, its fixed message, the severity Cloud Logging reads and the id it joins on', () => {
     const { log, lines, read } = capturing();
 
-    log.info('No sign-in offered');
-    log.warning('A store answered slowly');
-    log.error('No store at localhost:5432');
+    log.write('Service stopping', { signal: 'SIGTERM' });
+    log.write('Instance stopped answering', { reason: 'timeout' });
+    log.write('Store stopped answering', { error_type: 'Error', error_message: 'No store at localhost:5432' });
 
     expect(lines).toHaveLength(3);
     expect(read().map(({ severity }) => severity)).toEqual(['INFO', 'WARNING', 'ERROR']);
-    expect(read()[0]).toMatchObject({ time: '2026-09-23T12:34:56.789Z', message: 'No sign-in offered' });
-    expect(read()[0].correlation_id).toEqual(expect.any(String));
+    expect(read()[0]).toEqual({
+      time: '2026-09-23T12:34:56.789Z',
+      severity: 'INFO',
+      message: 'Service stopping',
+      signal: 'SIGTERM',
+      correlation_id: expect.any(String),
+    });
   });
 
-  it('keeps a message that spans lines to one line of output', () => {
+  it('writes an event whose severity follows how it ended at the severity it ended with', () => {
+    const { log, read } = capturing();
+    const cost = { run_id: 'a-run', sets: 3, requests: 40, elapsed_s: 1.5 };
+
+    log.write('Gather ended', { ...cost, outcome: 'stored' });
+    log.write('Gather ended', { ...cost, outcome: 'stopped', failed_in: 'issues' });
+
+    expect(read().map(({ severity }) => severity)).toEqual(['INFO', 'ERROR']);
+  });
+
+  it('keeps a field that spans lines to one line of output', () => {
     const { log, lines } = capturing();
 
-    log.error('first\nsecond');
+    log.write('The command stopped', { error_type: 'Error', error_message: 'first\nsecond' });
 
     expect(lines).toHaveLength(1);
-    expect(JSON.parse(lines[0]).message).toBe('first\nsecond');
+    expect(JSON.parse(lines[0]).error_message).toBe('first\nsecond');
   });
 
-  it('writes a failure as one line, its type and its whole cause chain beside the message', () => {
-    const { log, read } = capturing();
+  it('reads a failure as its type and its whole cause chain', () => {
     const cause = new TypeError('Failed to process issues', { cause: new Error('503 Request timed out') });
 
-    log.failed('The probe could not reach the store', cause);
-
-    expect(read()).toEqual([
-      expect.objectContaining({
-        severity: 'ERROR',
-        message: 'The probe could not reach the store',
-        error_type: 'TypeError',
-        error_message: 'Failed to process issues\n  caused by: 503 Request timed out',
-      }),
-    ]);
+    expect(failureOf(cause)).toEqual({
+      error_type: 'TypeError',
+      error_message: 'Failed to process issues\n  caused by: 503 Request timed out',
+    });
+    expect(failureOf('a string thrown')).toEqual({ error_type: 'string', error_message: 'a string thrown' });
   });
 
-  it('carries the fields it is handed, and lets none of them stand in for its own', () => {
-    const { log, read } = capturing();
+  it('reads a failure without the path or query of an address it names, either of which can spell a username', () => {
+    const cause = new Error('GitLab answered 404 at https://gitlab.example.com/dmeister93?to=%2Fsomebody-else');
 
-    log.at('INFO', 'Stored the report', { run_id: 'a-run', severity: 'DEBUG', correlation_id: 'forged' });
-
-    expect(read()[0]).toMatchObject({ run_id: 'a-run', severity: 'INFO' });
-    expect(read()[0].correlation_id).not.toBe('forged');
+    expect(failureOf(cause).error_message).toBe('GitLab answered 404 at https://gitlab.example.com');
   });
 
-  it("withholds a subject's identifiers and chatter, a server's log being read by its operator", () => {
-    const { log, lines } = capturing();
+  it('writes nothing it has not been handed an event from the catalogue for', () => {
+    const { log } = capturing();
 
-    log.safe('Fetching project info for closed-group/closed-project');
+    // @ts-expect-error: no such event in the catalogue.
+    log.write('Answering', {});
+    // @ts-expect-error: the event declares no such field.
+    log.write('Service stopping', { signal: 'SIGTERM', username: 'dmeister93' });
+    // @ts-expect-error: nor a field that would stand in for the line's own.
+    log.write('Service stopping', { signal: 'SIGTERM', severity: 'DEBUG' });
+    // @ts-expect-error: a field it declares, left out.
+    log.write('Report refused', {});
 
-    expect(log.ref('closed-group/closed-project')).toBe('<withheld>');
-    expect(lines).toEqual([]);
-  });
-
-  it('names the step a prefixed log is in', () => {
-    const { log, read } = capturing();
-
-    log.prefixed('[Issues]').info('Starting');
-
-    expect(read()[0].message).toBe('[Issues] Starting');
+    const handed = { signal: 'SIGTERM' as const, username: 'dmeister93' };
+    // @ts-expect-error: nor one carried in on an object built elsewhere.
+    log.write('Service stopping', handed);
   });
 });

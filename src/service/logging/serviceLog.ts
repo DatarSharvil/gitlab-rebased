@@ -1,54 +1,50 @@
-import { loggableRef } from '~/cli/publishability/loggable_ref';
-import { errorChain, type Logger } from '~/cli/run/logger';
+import { errorChain } from '~/cli/run/logger';
 import { correlationId } from './correlation';
+import { type EventName, type Events, type Failure, SEVERITIES, type Severity } from './events';
 
-/** Of the names Cloud Logging reads a JSON line's `severity` as, the ones anything here writes. */
-export type Severity = 'DEBUG' | 'INFO' | 'WARNING' | 'ERROR';
+/** TypeScript rejects an undeclared property on an object literal alone, not on one built elsewhere. */
+type Exact<Declared, Given> = Given & Record<Exclude<keyof Given, keyof Declared>, never>;
 
-export type Fields = Readonly<Record<string, string | number | undefined>>;
-
-export interface ServiceLog extends Logger {
-  at(severity: Severity, message: string, fields?: Fields): void;
-  failed(message: string, cause: unknown, fields?: Fields): void;
-  prefixed(prefix: string): ServiceLog;
+export interface ServiceLog {
+  write<Name extends EventName, Given extends Events[Name]>(event: Name, fields: Exact<Events[Name], Given>): void;
 }
 
 type Writing = (line: string) => void;
 
-const prefixedLog = (write: Writing, now: () => Date, prefix: string): ServiceLog => {
-  const at = (severity: Severity, message: string, fields: Fields = {}): void => {
-    write(
-      JSON.stringify({
-        ...fields,
-        time: now().toISOString(),
-        severity,
-        message: `${prefix}${message}`,
-        correlation_id: correlationId(),
-      }),
-    );
-  };
+const severityOf = <Name extends EventName>(event: Name, fields: Events[Name]): Severity => {
+  const severity: Severity | ((fields: Events[Name]) => Severity) = SEVERITIES[event];
 
-  return {
-    at,
-    info: (message) => at('INFO', message),
-    success: (message) => at('INFO', message),
-    warning: (message) => at('WARNING', message),
-    error: (message) => at('ERROR', message),
-    failed: (message, cause, fields = {}) =>
-      at('ERROR', message, {
-        ...fields,
-        error_type: cause instanceof Error ? cause.name : typeof cause,
-        error_message: errorChain(cause).join('\n'),
-      }),
-    safe: () => undefined,
-    ref: (value) => loggableRef(value, 'other'),
-    prefixed: (under) => prefixedLog(write, now, `${prefix}${under} `),
-  };
+  return typeof severity === 'function' ? severity(fields) : severity;
 };
+
+const COLOURED = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
+const ADDRESS = /\b(https?:\/\/[^\s/?#]+)[^\s]*/g;
+/** How `@astrojs/node` names the request a failure was met in: its path, which here spells a username. */
+const RENDERING = /\b(render(?:ing)?) \/\S*/g;
+
+export const scrubbed = (text: string): string =>
+  text.replace(COLOURED, '').replace(ADDRESS, '$1').replace(RENDERING, '$1 <withheld>');
+
+export const failureOf = (cause: unknown): Failure => ({
+  error_type: cause instanceof Error ? cause.name : typeof cause,
+  error_message: scrubbed(errorChain(cause).join('\n')),
+});
 
 export const serviceLog = (
   write: Writing = (line) => void process.stdout.write(`${line}\n`),
   now: () => Date = () => new Date(),
-): ServiceLog => prefixedLog(write, now, '');
+): ServiceLog => ({
+  write: (event, fields) => {
+    write(
+      JSON.stringify({
+        ...fields,
+        time: now().toISOString(),
+        severity: severityOf(event, fields),
+        message: event,
+        correlation_id: correlationId(),
+      }),
+    );
+  },
+});
 
 export const log = serviceLog();

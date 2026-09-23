@@ -1,11 +1,13 @@
 import { asyncLocalScope } from '~/cli/async_scope';
+import { type CallScope, RequestCensus } from '~/cli/census';
 import type { GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
 import { loggableRef } from '~/cli/publishability/loggable_ref';
 import type { Logger } from '~/cli/run/logger';
 import { type Sink, toMemory } from '~/cli/run/sink';
-import { EVERY_SET, whyItStopped } from '../gather/gathering';
+import { whyItStopped } from '../gather/gathering';
+import { log } from '../logging/serviceLog';
 import { storedReport } from '../serving/provenance';
 import type { GatherRun, Store } from '../serving/store';
 
@@ -25,6 +27,25 @@ export interface Ran {
   readonly cost?: RunCost;
 }
 
+/** Node's async context has left the processor a failure came from by the time the failure is caught. */
+const noticing = (scope: CallScope): { readonly scope: CallScope; readonly failedIn: () => string | undefined } => {
+  let failedIn: string | undefined;
+
+  return {
+    scope: {
+      run: (processor, work) =>
+        scope.run(processor, work).catch((cause: unknown) => {
+          failedIn ??= processor;
+          throw cause;
+        }),
+      current: () => scope.current(),
+    },
+    failedIn: () => failedIn,
+  };
+};
+
+const MS = 1000;
+
 export const gatherOnServer = async (
   of: Omit<ETLConfig, 'token'>,
   through: GitLabTransport,
@@ -32,12 +53,15 @@ export const gatherOnServer = async (
   now: () => number = Date.now,
 ): Promise<Ran> => {
   const collected = toMemory();
+  const started = now();
+  const { scope, failedIn } = noticing(asyncLocalScope());
+  const census = new RequestCensus(scope);
   let run: GatherRun = {
     id: crypto.randomUUID(),
     username: of.username,
     year: String(of.year),
     instanceUrl: of.instanceUrl,
-    startedAt: new Date(now()).toISOString(),
+    startedAt: new Date(started).toISOString(),
     sets: 0,
   };
 
@@ -45,6 +69,20 @@ export const gatherOnServer = async (
     run = next;
     await into.keep(next);
     return next;
+  };
+
+  const ended = async (at: number, over: Partial<GatherRun>): Promise<GatherRun> => {
+    const kept = await keep({ ...run, ...over, endedAt: new Date(at).toISOString() });
+
+    log.write('Gather ended', {
+      run_id: kept.id,
+      outcome: kept.failure === undefined ? 'stored' : 'stopped',
+      failed_in: failedIn(),
+      sets: kept.sets,
+      requests: census.total,
+      elapsed_s: (at - started) / MS,
+    });
+    return kept;
   };
 
   await keep(run);
@@ -57,16 +95,22 @@ export const gatherOnServer = async (
   };
 
   try {
-    const cost = await gather({ transport: through, config: of, sink, logger: SAYS_NOTHING, scope: asyncLocalScope() });
+    const cost = await gather({
+      transport: census.counting(through),
+      config: of,
+      sink,
+      logger: SAYS_NOTHING,
+      scope,
+    });
     // Throws on a run a record set short, which is a run that failed rather than a report to store.
     const report = collected.report();
-    const ended = new Date(now());
+    const at = now();
 
-    await into.save(storedReport(report, { instanceUrl: of.instanceUrl, year: run.year, at: ended }));
+    await into.save(storedReport(report, { instanceUrl: of.instanceUrl, year: run.year, at: new Date(at) }));
 
-    return { run: await keep({ ...run, endedAt: ended.toISOString() }), cost };
+    return { run: await ended(at, {}), cost };
   } catch (cause) {
-    return { run: await keep({ ...run, endedAt: new Date(now()).toISOString(), failure: whyItStopped(cause) }) };
+    return { run: await ended(now(), { failure: whyItStopped(cause) }) };
   }
 };
 
@@ -75,25 +119,17 @@ export interface Asked extends Omit<ETLConfig, 'token'> {
   readonly token?: string;
 }
 
-export interface Finished extends Ran {
-  readonly cost: RunCost;
-}
-
 export const gatherAsAsked = async (
   asked: Asked,
   opening: () => Store,
   connecting: (token: string, instanceUrl: string) => GitLabTransport,
-): Promise<Finished> => {
+): Promise<Ran> => {
   /** Everything the run is told, which is everything but the token: it stops at the transport. */
   const { token, ...of } = asked;
 
   if (!token) throw new Error('No token to read the instance with: set GITLAB_TOKEN or pass --token.');
 
   const into = opening();
-  const { run, cost } = await gatherOnServer(of, connecting(token, of.instanceUrl), into).finally(() => into.close());
 
-  if (cost === undefined) {
-    throw new Error(`Stopped after ${run.sets} of ${EVERY_SET} record sets. Run ${run.id} in the store says why.`);
-  }
-  return { run, cost };
+  return gatherOnServer(of, connecting(token, of.instanceUrl), into).finally(() => into.close());
 };

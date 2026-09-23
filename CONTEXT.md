@@ -169,10 +169,11 @@ on no route.
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else.
 
-**Service log** — what the service writes about itself, through `log` in `src/service/logging/serviceLog.ts`: one
-line of JSON a call, under the correlation id the request arrived with. Its reader is an operator and a run is
-somebody else's, so it withholds what a gather read, and names a request by its route's pattern, a path spelling a
-username. Held by `src/rules/service_logs.test.ts`.
+**Service log** — what the service writes about itself: an event from the catalogue in
+`src/service/logging/events.ts`, written through `log.write` as one line of JSON under the correlation id the request
+arrived with. An event is a state change, a decision the service made or a failure, with a fixed message and every
+variable in fields; a dependency's health is written when it changes. Its reader is an operator and a run is somebody
+else's, so no field names a subject. Held by `src/rules/service_logs.test.ts` and `swallowed_failures.test.ts`.
 
 **Answer** — what the service answers at a subject's address, from `answerFor` in
 `src/service/report/answering.ts`: another address to go to, the years it holds and no report, or a page of one. It

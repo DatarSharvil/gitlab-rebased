@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { PUBLISHED_FILES } from '~/cli/published_data';
@@ -12,6 +12,7 @@ import { type GatherRun, openStore, type Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { aStore } from '../testing/memoryStore';
 import { aShelf } from '../testing/shelfDouble';
+import { writtenLines } from '../testing/stdout';
 import { onOneSchema } from '../testing/storeDouble';
 import { gatherAsAsked, gatherOnServer } from './gathering';
 
@@ -79,6 +80,14 @@ const ran = async (
 
 const inABrowser = async (through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE)) =>
   gatherInBrowser(IN_A_BROWSER, through, aShelf(), () => undefined);
+
+let written: Record<string, unknown>[] = [];
+
+beforeEach(() => {
+  written = writtenLines();
+});
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('a gather run on the server', () => {
   it('stores the report it collected, at the account the instance answered for and the year it was told', async () => {
@@ -178,16 +187,58 @@ describe('a gather run on the server', () => {
   });
 });
 
+describe('what a server run writes when it ends', () => {
+  const ended = () => written.filter(({ message }) => message === 'Gather ended');
+
+  it('is one line for a run whose report it stored: the run, and what it cost as numbers', async () => {
+    const { run, cost } = await ran();
+
+    expect(ended()).toEqual([
+      {
+        time: expect.any(String),
+        severity: 'INFO',
+        message: 'Gather ended',
+        correlation_id: expect.any(String),
+        run_id: run.id,
+        outcome: 'stored',
+        sets: EVERY_SET,
+        requests: cost?.totalRequests,
+        elapsed_s: STEP_MS / 1000,
+      },
+    ]);
+  });
+
+  it('is one line for a run that stopped, naming the processor it stopped in and how far it got', async () => {
+    const { run } = await ran(OF, refusing());
+
+    expect(ended()).toEqual([
+      expect.objectContaining({
+        severity: 'ERROR',
+        run_id: run.id,
+        outcome: 'stopped',
+        failed_in: 'run_capabilities',
+        sets: 0,
+        requests: expect.any(Number),
+      }),
+    ]);
+    expect(ended()[0].requests).toBeGreaterThan(0);
+  });
+
+  it('names nobody whose work it read, the row its run id points at being where that is', async () => {
+    await ran();
+
+    expect(written).toHaveLength(1);
+    expect(JSON.stringify(written)).not.toContain(WORLD.username);
+    for (const { fullPath } of WORLD.projects) expect(JSON.stringify(written)).not.toContain(fullPath);
+  });
+});
+
 describe('what a server run says for itself while it runs', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     vi.spyOn(console, 'log').mockImplementation(() => undefined);
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  });
-
-  afterAll(() => {
-    vi.restoreAllMocks();
   });
 
   it('says nothing, the log it would say it in being read by nobody the run is about', async () => {
@@ -247,26 +298,23 @@ describe('a gather the command line asked for', () => {
     expect(counted.opened).toBe(0);
   });
 
-  it('refuses a run that stopped short, naming how far it got and the run the store holds it under', async () => {
+  it('answers a run that stopped short with the run, whose one line is already written, and closes the store', async () => {
     const { store, kept } = watching();
     const { counted, open } = opening(store);
-    const why = await gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => refusing()).catch(
-      ({ message }: Error) => message,
-    );
+    const { run, cost } = await gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => refusing());
 
-    expect(why).toBe(`Stopped after 0 of ${EVERY_SET} record sets. Run ${kept.at(-1)?.id} in the store says why.`);
+    expect(run).toEqual(kept.at(-1));
+    expect(run.failure).toBeDefined();
+    expect(cost).toBeUndefined();
+    expect(written.map(({ message }) => message)).toEqual(['Gather ended']);
     expect(counted.closed).toBe(1);
   });
 });
 
 describe('a server run and a browser run of one subject', () => {
-  beforeAll(() => {
+  beforeEach(() => {
     vi.spyOn(console, 'info').mockImplementation(() => undefined);
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  });
-
-  afterAll(() => {
-    vi.restoreAllMocks();
   });
 
   it('collect the same report, set for set and record for record', async () => {

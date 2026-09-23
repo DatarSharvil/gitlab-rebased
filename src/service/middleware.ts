@@ -1,11 +1,12 @@
 import type { APIContext, MiddlewareHandler, MiddlewareNext } from 'astro';
 import { passageFor } from './gating/gate';
 import { correlationIdFrom, inCorrelation } from './logging/correlation';
-import { log } from './logging/serviceLog';
+import type { Events } from './logging/events';
+import { failureOf, log, scrubbed } from './logging/serviceLog';
 
 const NOT_KEPT = { 'cache-control': 'no-store' };
 
-const MS = 1000;
+const SERVER_ERROR = 500;
 
 const gated = async ({ request, url }: APIContext, next: MiddlewareNext): Promise<Response> => {
   const passage = await passageFor(request, url);
@@ -19,6 +20,14 @@ const gated = async ({ request, url }: APIContext, next: MiddlewareNext): Promis
 /** Astro renders a failed request's error page through the middleware again, handing it the same `Request`. */
 const correlated = new WeakMap<Request, string>();
 
+const failure = ({ request, routePattern }: APIContext, cause: unknown): Events['Request failed'] => ({
+  route: routePattern,
+  method: request.method,
+  status: SERVER_ERROR,
+  ...failureOf(cause),
+  stack: cause instanceof Error && cause.stack !== undefined ? scrubbed(cause.stack) : undefined,
+});
+
 export const onRequest: MiddlewareHandler = (context, next) => {
   const { request } = context;
   const already = correlated.get(request);
@@ -30,31 +39,13 @@ export const onRequest: MiddlewareHandler = (context, next) => {
   correlated.set(request, id);
 
   return inCorrelation(id, async () => {
-    const started = performance.now();
-    const { method } = request;
-
-    const answered = (status: number) => ({
-      message: `${method} ${context.routePattern} ${status}`,
-      fields: {
-        method,
-        // LabKit's rule: scheme, host and path. A path here spells a username, so the route's pattern stands in.
-        url: `${context.url.origin}${context.routePattern}`,
-        status,
-        duration_s: Math.round(performance.now() - started) / MS,
-      },
-    });
-
     try {
-      const response = await gated(context, next);
-      const { message, fields } = answered(response.status);
-
-      log.at(response.status >= 500 ? 'ERROR' : 'INFO', message, fields);
-      return response;
+      return await gated(context, next);
     } catch (cause) {
-      const { message, fields } = answered(500);
-
-      log.failed(message, cause, fields);
-      throw cause;
+      log.write('Request failed', failure(context, cause));
+      // Astro logs a failure handed to it, and shows it in the dev overlay.
+      if (import.meta.env.DEV) throw cause;
+      return new Response(null, { status: SERVER_ERROR, headers: NOT_KEPT });
     }
   });
 };

@@ -20,6 +20,7 @@ test.describe.configure({ mode: 'serial' });
 /** A gather is hundreds of paced requests: run once, and asserted a claim at a time. */
 test.describe('a gather run on the server', () => {
   let said = '';
+  let ended: Record<string, unknown> | undefined;
 
   test.beforeAll(async () => {
     const { stdout } = await run(
@@ -32,15 +33,15 @@ test.describe('a gather run on the server', () => {
     );
 
     said = stdout;
+    ended = said
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>)
+      .find(({ message }) => message === 'Gather ended');
   });
 
   test('is served at the address the service answers with, as any other report is', async ({ request }) => {
-    const lines = said
-      .trim()
-      .split('\n')
-      .map((line) => JSON.parse(line) as Record<string, unknown>);
-
-    expect(lines).toContainEqual(expect.objectContaining({ message: 'Stored the report', year: YEAR }));
+    expect(ended).toMatchObject({ severity: 'INFO', outcome: 'stored' });
 
     const served = await request.get(`/${THE_SUBJECT.username}/${YEAR}`);
 
@@ -52,7 +53,7 @@ test.describe('a gather run on the server', () => {
     const store = openStore();
 
     try {
-      const ran = (await store.runs()).find(({ year }) => year === YEAR);
+      const ran = (await store.runs()).find(({ id }) => id === ended?.run_id);
 
       expect(ran).toMatchObject({
         username: THE_SUBJECT.username,
@@ -66,9 +67,14 @@ test.describe('a gather run on the server', () => {
     }
   });
 
-  test('says what it cost and nothing about whose work it read, nor whose year it was', () => {
-    expect(said).toContain('API requests over');
-    expect(said).toContain('network_graph');
+  test('says what it cost as fields, and nothing about whose work it read, nor whose year it was', () => {
+    expect(ended).toMatchObject({
+      sets: PUBLISHED_FILES.length,
+      requests: expect.any(Number),
+      elapsed_s: expect.any(Number),
+    });
+    expect(ended?.requests).toBeGreaterThan(0);
+    expect(ended).not.toHaveProperty('failed_in');
     expect(said).not.toContain(THE_SUBJECT.username);
     for (const { fullPath } of CALIBRATED_WORLD.projects) {
       expect(said, fullPath).not.toContain(fullPath);

@@ -38,4 +38,4 @@ const program = new Command()
 const { directory, database, ...said } = program.opts<Said & { directory: string; database?: string }>();
 const stored = await loadReport(said, fromDirectory(directory), () => opening(database)).catch(fail);
 
-log.at('INFO', 'Stored the report', { year: stored.year });
+log.write('Stored the report', { year: stored.year });

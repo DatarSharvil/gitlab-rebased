@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { narrowed } from '~/cli/narrowing';
 import { publishedCorpus } from '~/cli/published_data_double';
 import type { Store } from '../serving/store';
 import { accountIn, type Viewing } from '../serving/viewing';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
+import { writtenLines } from '../testing/stdout';
 import { type Answer, accepted } from './accepting';
 
 const YEAR = '2026';
@@ -34,6 +35,14 @@ const holding = (): Store => aStore();
 
 /** What the sender was told: the address it is served at, or why it is not. */
 const said = ({ body }: Answer): string => ('refused' in body ? body.refused : body.url);
+
+let written: Record<string, unknown>[] = [];
+
+beforeEach(() => {
+  written = writtenLines();
+});
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('a report sent to the service', () => {
   it('is stored, and answers with the address it is served at', async () => {
@@ -182,5 +191,33 @@ describe('a report the service refuses', () => {
     const answer = await accepted(sent(), sending({ username: THE_NAME.toUpperCase() }), holding());
 
     expect(answer.status).toBe(200);
+  });
+});
+
+describe('what a sent report writes down', () => {
+  const naming = new RegExp(`${THE_NAME}|${publishedCorpus.user_info.id}`);
+
+  it('is one line for a report it accepted: the year and whose token gathered it, and nobody named', async () => {
+    await accepted(sent(), sending(), holding());
+
+    expect(written).toEqual([
+      expect.objectContaining({ severity: 'INFO', message: 'Report accepted', year: YEAR, token_owner: 'subject' }),
+    ]);
+    expect(JSON.stringify(written)).not.toMatch(naming);
+  });
+
+  it.each([
+    ['no credential', sent(), undefined],
+    ['unreadable', sentWithout('year'), sending()],
+    ['another instance', sent({ instanceUrl: 'https://gitlab.elsewhere.example' }), sending()],
+    ['failed checks', sent({ report: { ...publishedCorpus, user_info: ['a-private-project-path'] } }), sending()],
+    ['another account', sent(), sending({ id: THE_ACCOUNT + 1 })],
+    ['another name', sent(), sending({ username: `not-${THE_NAME}` })],
+  ] as const)('is one line for a report refused as %s, naming only why', async (reason, body, sender) => {
+    await accepted(body, sender, holding());
+
+    expect(written).toEqual([expect.objectContaining({ severity: 'INFO', message: 'Report refused', reason })]);
+    expect(JSON.stringify(written)).not.toMatch(naming);
+    expect(JSON.stringify(written)).not.toContain('a-private-project-path');
   });
 });

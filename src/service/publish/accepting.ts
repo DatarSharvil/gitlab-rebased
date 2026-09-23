@@ -1,6 +1,8 @@
 import { checkPublishedData, describePublishedDataFailures, fromReport, problemPaths } from '~/cli/published_data';
 import { type Answered, sentReportSchema } from '~/shared/publishing';
 import { usernameKey } from '~/shared/usernames';
+import type { Refusal } from '../logging/events';
+import { log } from '../logging/serviceLog';
 import { storedReport } from '../serving/provenance';
 import { type ReportStore, theStore } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
@@ -11,7 +13,10 @@ export interface Answer {
   readonly body: Answered;
 }
 
-const refusing = (status: number, why: string): Answer => ({ status, body: { refused: why } });
+const refusing = (reason: Refusal, status: number, why: string): Answer => {
+  log.write('Report refused', { reason });
+  return { status, body: { refused: why } };
+};
 
 /** Named in a refusal, a store holding many reports and the file alone saying which this was. */
 const SENT = 'the report sent to this service';
@@ -27,37 +32,52 @@ export const accepted = async (
   now: number = Date.now(),
 ): Promise<Answer> => {
   if (sender === undefined) {
-    return refusing(401, 'Present the credential of the account this report is about.');
+    return refusing('no credential', 401, 'Present the credential of the account this report is about.');
   }
 
   const read = sentReportSchema.safeParse(sent);
   if (!read.success) {
-    return refusing(400, `${WHAT_ARRIVES}: ${problemPaths(read.error, sent).join(', ')}`);
+    return refusing('unreadable', 400, `${WHAT_ARRIVES}: ${problemPaths(read.error, sent).join(', ')}`);
   }
   const { instanceUrl, year, report } = read.data;
 
   if (!sameInstance(instanceUrl, sender.instanceUrl)) {
-    return refusing(409, 'That report was gathered from another instance than this service answers for.');
+    return refusing(
+      'another instance',
+      409,
+      'That report was gathered from another instance than this service answers for.',
+    );
   }
 
   const source = fromReport(report, SENT, GATHER_IT_AGAIN);
   const parse = await checkPublishedData(source);
 
   if (!parse.success) {
-    return refusing(422, describePublishedDataFailures(parse.failures, source));
+    return refusing('failed checks', 422, describePublishedDataFailures(parse.failures, source));
   }
   const { id, username } = parse.data.user_info;
 
   // The stable id and never the username in the payload: an account number cannot change hands.
   if (accountIn(id) !== sender.viewer.id) {
-    return refusing(403, 'Only the subject of a report may send it: this one is about another account.');
+    return refusing(
+      'another account',
+      403,
+      'Only the subject of a report may send it: this one is about another account.',
+    );
   }
   if (usernameKey(username) !== usernameKey(sender.viewer.username)) {
-    return refusing(403, `That report is under an account name this credential does not hold. ${GATHER_IT_AGAIN}`);
+    return refusing(
+      'another name',
+      403,
+      `That report is under an account name this credential does not hold. ${GATHER_IT_AGAIN}`,
+    );
   }
 
   // The parsed report rather than what arrived, so a field no schema knows about never reaches the row.
-  await store.save(storedReport(parse.data, { instanceUrl: sender.instanceUrl, year, at: new Date(now) }));
+  const stored = storedReport(parse.data, { instanceUrl: sender.instanceUrl, year, at: new Date(now) });
+
+  await store.save(stored);
+  log.write('Report accepted', { year, token_owner: stored.provenance.tokenOwner });
 
   return { status: 200, body: { url: `/${username}/${year}` } };
 };

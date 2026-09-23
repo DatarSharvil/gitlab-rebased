@@ -95,82 +95,89 @@ describe('what the middleware writes down about a request', () => {
   const answering = (
     path: string,
     answer: () => Response | Promise<Response>,
-    routePattern = '/[subject]/[...year]',
+    { routePattern = '/[subject]/[...year]', method = 'GET' } = {},
   ) => {
     const url = new URL(`https://rebased.example.com${path}`);
-    const request = new Request(url, { headers: { 'x-request-id': REQUEST_ID } });
+    const request = new Request(url, { method, headers: { 'x-request-id': REQUEST_ID } });
 
     return onRequest({ request, url, routePattern } as never, answer as never) as Promise<Response>;
   };
 
-  it('says what was asked, of which route, and how it was answered, under the id it arrived with', async () => {
-    await answering('/dmeister93/2025?utm_source=a-newsletter#impact', () => new Response(null, { status: 200 }));
+  const BOOM = new Error('No store at localhost:5432');
 
-    expect(written).toEqual([
-      expect.objectContaining({
-        severity: 'INFO',
-        correlation_id: REQUEST_ID,
-        method: 'GET',
-        url: 'https://rebased.example.com/[subject]/[...year]',
-        status: 200,
-        duration_s: expect.any(Number),
-      }),
-    ]);
+  beforeEach(() => vi.stubEnv('DEV', false));
+
+  it.each([
+    ['a page it answered', '/dmeister93/2025', 200],
+    ['a probe that passed', '/up', 200],
+    ['a redirect', '/dmeister93', 302],
+    ['a subject it holds nothing of', '/somebody-else/2025', 404],
+  ])('writes nothing for %s, which is the request going as designed', async (_case, path, status) => {
+    await answering(path, () => new Response(null, { status }));
+
+    expect(written).toEqual([]);
   });
 
-  it('names neither the subject nor a query string anywhere in the line', async () => {
-    await answering('/dmeister93/2025?to=%2Fsomebody-else', () => new Response(null, { status: 404 }));
-
-    expect(JSON.stringify(written)).not.toMatch(/dmeister93|somebody-else|\?/);
-  });
-
-  it('writes what a route says while answering under the same id as the answer', async () => {
-    await answering(
-      '/up',
-      () => {
-        log.info('Answering');
-        return new Response(null, { status: 200 });
-      },
-      '/up',
-    );
-
-    expect(written.map(({ correlation_id }) => correlation_id)).toEqual([REQUEST_ID, REQUEST_ID]);
-  });
-
-  it('writes a gated request down as the redirect it was answered with', async () => {
+  it.each([
+    ['sends to the unlock page', 'GET', 303],
+    ['refuses', 'POST', 401],
+  ])('writes nothing for a request the gate %s, which is the gate doing its job', async (_case, method, status) => {
     vi.stubEnv('REBASED_GATE_PASSWORD', PASSWORD);
 
-    await answering('/dmeister93/2025', () => WENT_THROUGH);
-
-    expect(written).toEqual([expect.objectContaining({ status: 303 })]);
+    expect((await answering('/publish', () => WENT_THROUGH, { method })).status).toBe(status);
+    expect(written).toEqual([]);
   });
 
-  it('writes a route that threw down as the 500 it becomes, with why, under its own id', async () => {
-    const failing = answering('/dmeister93/2025', () => Promise.reject(new Error('No store at localhost:5432')));
+  it('writes what a route writes while answering under the id the request arrived with', async () => {
+    await answering('/publish', () => {
+      log.write('Report refused', { reason: 'unreadable' });
+      return new Response(null, { status: 400 });
+    });
 
-    await expect(failing).rejects.toThrow('No store at localhost:5432');
+    expect(written).toEqual([expect.objectContaining({ message: 'Report refused', correlation_id: REQUEST_ID })]);
+  });
+
+  it('answers a route that threw with a 500, and writes it once, with its stack, under its own id', async () => {
+    const answered = await answering('/dmeister93/2025?to=%2Fsomebody-else', () => Promise.reject(BOOM));
+
+    expect(answered.status).toBe(500);
     expect(written).toEqual([
-      expect.objectContaining({
+      {
+        time: expect.any(String),
         severity: 'ERROR',
+        message: 'Request failed',
+        correlation_id: REQUEST_ID,
+        route: '/[subject]/[...year]',
+        method: 'GET',
         status: 500,
         error_type: 'Error',
         error_message: 'No store at localhost:5432',
-      }),
+        stack: expect.stringContaining('middleware.test.ts'),
+      },
     ]);
+    expect(JSON.stringify(written)).not.toMatch(/dmeister93|somebody-else|\?/);
   });
 
-  it('writes one line for a request whose error page Astro renders through the middleware again', async () => {
+  it('hands a route that threw back to Astro in development, whose overlay shows it, and still writes it once', async () => {
+    vi.stubEnv('DEV', true);
+
+    await expect(answering('/dmeister93/2025', () => Promise.reject(BOOM))).rejects.toThrow(BOOM);
+    expect(written).toEqual([expect.objectContaining({ message: 'Request failed', correlation_id: REQUEST_ID })]);
+  });
+
+  it('keeps the id of a request whose error page Astro renders through the middleware again', async () => {
+    vi.stubEnv('DEV', true);
     const url = new URL('https://rebased.example.com/dmeister93/2025');
     const request = new Request(url);
     const context = { request, url, routePattern: '/[subject]/[...year]' } as never;
 
-    await expect(onRequest(context, (() => Promise.reject(new Error('boom'))) as never)).rejects.toThrow();
+    await expect(onRequest(context, (() => Promise.reject(BOOM)) as never)).rejects.toThrow();
     await onRequest(context, (() => {
-      log.error('Rendering the error page');
+      log.write('Report refused', { reason: 'unreadable' });
       return new Response(null, { status: 500 });
     }) as never);
 
-    expect(written.map(({ message }) => message)).toEqual(['GET /[subject]/[...year] 500', 'Rendering the error page']);
+    expect(written.map(({ message }) => message)).toEqual(['Request failed', 'Report refused']);
     expect(new Set(written.map(({ correlation_id }) => correlation_id)).size).toBe(1);
   });
 });
