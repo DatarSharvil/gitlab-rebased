@@ -1,6 +1,5 @@
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
-import { loggableRef } from '../publishability/loggable_ref';
 import type { Logger } from '../run/logger';
 import { singleFlight } from '../run/single_flight';
 import { handleProjectGid, ProjectInfo } from './project_info';
@@ -63,7 +62,7 @@ export class ProjectInfoClient {
     ]);
 
     if (!fetchedProjectInfo.projects?.nodes?.length || !projectDetails) {
-      this.logger.error(`Project not found: ${loggableRef(projectId)}`);
+      this.logger.error(`Project not found: ${this.logger.ref(projectId)}`);
       return undefined;
     }
 
@@ -135,7 +134,7 @@ export class ProjectInfoClient {
     ]);
 
     if (!fetchedProjectInfo.project || !projectDetails) {
-      this.logger.error(`Project not found: ${loggableRef(fullPath)}`);
+      this.logger.error(`Project not found: ${this.logger.ref(fullPath)}`);
       return undefined;
     }
 
@@ -150,7 +149,7 @@ export class ProjectInfoClient {
     );
 
     if (projectDetails === undefined) {
-      this.logger.error(`Project could not be read: ${loggableRef(input)}`);
+      this.logger.error(`Project could not be read: ${this.logger.ref(input)}`);
       return undefined;
     }
     return {
@@ -190,7 +189,7 @@ export class ProjectInfoClient {
         : await this.getProjectInfoByProjectId(input);
 
     if (!projectInfo) {
-      this.logger.error(`Project not found: ${loggableRef(input)}`);
+      this.logger.error(`Project not found: ${this.logger.ref(input)}`);
       return {
         projectPublic: false,
         mrsPublic: false,

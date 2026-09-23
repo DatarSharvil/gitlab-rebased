@@ -1,7 +1,7 @@
 import { Command, InvalidArgumentError } from 'commander';
 import { DOT_ENV } from '~/cli/dot_env';
 import { fromDirectory, PUBLISHED_DATA_DIR } from '~/cli/published_data';
-import { logger } from '~/cli/run/logger';
+import { log } from '../logging/serviceLog';
 import { TOKEN_OWNERS } from '../serving/store';
 import { fail, opening } from './failing';
 import { instantIn, loadReport, ownerIn, type Said } from './loading';
@@ -38,4 +38,4 @@ const program = new Command()
 const { directory, database, ...said } = program.opts<Said & { directory: string; database?: string }>();
 const stored = await loadReport(said, fromDirectory(directory), () => opening(database)).catch(fail);
 
-logger.success(`Stored the report for @${stored.username} ${stored.year}`);
+log.at('INFO', 'Stored the report', { year: stored.year });

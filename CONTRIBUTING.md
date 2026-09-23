@@ -135,7 +135,7 @@ Concretely, when adding or changing a processor:
   Inheriting the parent's is not sufficient.
 - Fail closed. If visibility cannot be determined, treat the record as private.
 - Never log a private project path, group path, or issue title outside `logger.safe()`. Wrap an
-  identifier a failure has to name in `loggableRef()`. `src/rules/verdicts_and_logs.test.ts` scans
+  identifier a failure has to name in `logger.ref()`. `src/rules/verdicts_and_logs.test.ts` scans
   for both, and says in its own comments what it cannot see.
 
 On the reading end, a page takes `tmp/published/*.json` from `readPublishedData` in

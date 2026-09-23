@@ -1,18 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { logger } from '~/cli/run/logger';
 import type { Store } from '../serving/store';
 import { aStore } from '../testing/memoryStore';
+import { writtenLines } from '../testing/stdout';
 import { upFor } from './probing';
 
 /** A store that is not there, which is the only thing a probe exists to tell a reader about. */
 const unreachable = (): Store => ({ ...aStore(), reachable: () => Promise.reject(new Error('no store')) });
 
 describe('the health check a probe reads', () => {
-  const said: string[] = [];
+  let said: Record<string, unknown>[] = [];
 
   beforeEach(() => {
-    said.length = 0;
-    vi.spyOn(logger, 'error').mockImplementation((line) => void said.push(line));
+    said = writtenLines();
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -20,7 +19,7 @@ describe('the health check a probe reads', () => {
   it('says why it refused, a 503 on its own telling whoever reads the logs nothing', async () => {
     await upFor(unreachable);
 
-    expect(said.join(' ')).toContain('no store');
+    expect(JSON.stringify(said)).toContain('no store');
   });
 
   it('says nothing where the store answered, a probe passing being the uninteresting case', async () => {
@@ -36,7 +35,7 @@ describe('the health check a probe reads', () => {
 
     await upFor(named);
 
-    expect(said.join(' ')).toContain('REBASED_DATABASE_URL');
+    expect(JSON.stringify(said)).toContain('REBASED_DATABASE_URL');
   });
 
   it('answers 200 where the store could be reached', async () => {

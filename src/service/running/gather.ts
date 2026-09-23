@@ -2,7 +2,7 @@ import { Command } from 'commander';
 import { httpTransport } from '~/cli/client';
 import { parseYear } from '~/cli/command_line';
 import { describeRun } from '~/cli/gather';
-import { logger } from '~/cli/run/logger';
+import { log } from '../logging/serviceLog';
 import { fail, opening } from './failing';
 import { type Asked, gatherAsAsked } from './gathering';
 
@@ -20,5 +20,5 @@ const program = new Command()
 const { database, ...asked } = program.opts<Asked & { database?: string }>();
 const { run, cost } = await gatherAsAsked(asked, () => opening(database), httpTransport).catch(fail);
 
-logger.success(`Stored the report for @${run.username} ${run.year}`);
-for (const line of describeRun(cost)) logger.info(line);
+log.at('INFO', 'Stored the report', { run_id: run.id, year: run.year });
+log.info(describeRun(cost).join('\n'));

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { asyncLocalScope } from '../async_scope';
 import { gather, type RunCost } from '../gather';
 import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
-import { ConsoleLogger } from '../run/logger';
+import { ConsoleLogger, commandLineReader } from '../run/logger';
 import { toDirectory } from '../run/sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
 import { CALIBRATED_WORLD } from '../testing/world';
@@ -27,7 +27,7 @@ export interface ReferenceRun extends RunCost {
 // Gap: every shape of refusal is only ever met at two projects, so a failure needing both is met by no suite.
 export const referenceRun = async (): Promise<ReferenceRun> => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-reference-'));
-  const logger = new ConsoleLogger();
+  const logger = new ConsoleLogger(commandLineReader());
   const config = {
     instanceUrl: CALIBRATED_WORLD.instanceUrl,
     username: CALIBRATED_WORLD.username,

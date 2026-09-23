@@ -116,14 +116,13 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
       records,
       bucketing,
       (kind, facts) => this.verdict(kind, facts),
-      { publicOnly: this.config.publicOnly },
+      { publicOnly: this.config.publicOnly, ref: (value) => this.logger.ref(value) },
     );
     this.report(redactions);
 
     return { publicBucket, privateBucket };
   }
 
-  /** `logger.safe` withholds the line entirely under CI, which is where the job log is itself published. */
   protected report(redactions: Redaction[]): void {
     for (const { subject, reason } of redactions) {
       this.logger.safe(`Marking ${subject} as private: ${reason}`);

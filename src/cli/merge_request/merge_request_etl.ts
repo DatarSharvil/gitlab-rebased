@@ -281,7 +281,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     return {
       kind: MERGE_REQUEST,
       facts: verdictFacts,
-      subject: (mr) => `MR ${mr.project.fullPath}!${mr.iid}`,
+      subject: (mr, ref) => `MR ${ref(mr.project.fullPath)}!${mr.iid}`,
       publish: (mr) => {
         if (mr.project.visibility !== 'public') return null;
         const stats = getMergeRequestStatistics(mr);

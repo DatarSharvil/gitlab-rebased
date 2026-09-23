@@ -1,4 +1,4 @@
-import { errorChain, logger } from '~/cli/run/logger';
+import { log } from '../logging/serviceLog';
 import type { Application } from './authorisation';
 
 const INSTANCE_URL = 'REBASED_INSTANCE_URL';
@@ -31,10 +31,10 @@ const read = (): { readonly application?: Application } => {
     const application = applicationIn();
 
     // In the log and never in the page: a reader who cannot sign in is owed no variable name.
-    if (application === undefined) logger.info(`No sign-in offered: set ${INSTANCE_URL} and ${CLIENT_ID} for one.`);
+    if (application === undefined) log.info(`No sign-in offered: set ${INSTANCE_URL} and ${CLIENT_ID} for one.`);
     return { application };
   } catch (cause) {
-    for (const line of errorChain(cause)) logger.error(line);
+    log.failed('No sign-in offered', cause);
     return {};
   }
 };

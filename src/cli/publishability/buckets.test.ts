@@ -104,6 +104,17 @@ describe('bucket', () => {
     expect(redactions).toEqual([{ subject: 'Note 1', reason: 'raw visibility facts' }]);
   });
 
+  it('names what a subject reads off the record as the log it goes to may carry it, and withholds it unsaid', async () => {
+    const PATHS: typeof NOTES = { ...NOTES, subject: (note, ref) => `Note ${ref(note.body)}` };
+    const saying = (value: string | number | null | undefined) => String(value);
+
+    const unsaid = await bucket([aNote()], PATHS, everythingPrivate);
+    const said = await bucket([aNote()], PATHS, everythingPrivate, { ref: saying });
+
+    expect(unsaid.redactions.map(({ subject }) => subject)).toEqual(['Note <withheld>']);
+    expect(said.redactions.map(({ subject }) => subject)).toEqual(['Note A note body']);
+  });
+
   it('says nothing about records it published whole', async () => {
     const { redactions } = await bucket([aNote(), aNote({ id: '2' })], NOTES, everythingPublic);
 

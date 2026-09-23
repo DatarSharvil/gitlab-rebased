@@ -1,5 +1,41 @@
-import { describe, expect, it } from 'vitest';
-import { errorChain, MAX_CAUSE_DEPTH } from './logger';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ConsoleLogger, commandLineReader, errorChain, MAX_CAUSE_DEPTH } from './logger';
+
+describe('a console logger', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const printed = (): string[] => {
+    const lines: string[] = [];
+    vi.spyOn(console, 'log').mockImplementation((line: string) => void lines.push(line));
+
+    return lines;
+  };
+
+  it("says a subject's path and its chatter where the run's owner reads it", () => {
+    const lines = printed();
+    const owners = new ConsoleLogger('owner');
+
+    owners.safe('Fetching project info for closed-group/closed-project');
+
+    expect(owners.ref('closed-group/closed-project')).toBe('closed-group/closed-project');
+    expect(lines.join('\n')).toContain('closed-group/closed-project');
+  });
+
+  it('withholds both where the reader is not said, a prefixed step included', () => {
+    const lines = printed();
+    const unsaid = new ConsoleLogger().prefixed('[Issues]');
+
+    unsaid.safe('Fetching project info for closed-group/closed-project');
+
+    expect(unsaid.ref('closed-group/closed-project')).toBe('<withheld>');
+    expect(lines).toEqual([]);
+  });
+
+  it("reads a job log as anybody's, it being published, and a terminal as its owner's", () => {
+    expect(commandLineReader({ CI: 'true' })).toBe('other');
+    expect(commandLineReader({})).toBe('owner');
+  });
+});
 
 const nested = (depth: number): Error => {
   let error = new Error('the deepest cause');

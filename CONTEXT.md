@@ -169,6 +169,11 @@ on no route.
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else.
 
+**Service log** — what the service writes about itself, through `log` in `src/service/logging/serviceLog.ts`: one
+line of JSON a call, under the correlation id the request arrived with. Its reader is an operator and a run is
+somebody else's, so it withholds what a gather read, and names a request by its route's pattern, a path spelling a
+username. Held by `src/rules/service_logs.test.ts`.
+
 **Answer** — what the service answers at a subject's address, from `answerFor` in
 `src/service/report/answering.ts`: another address to go to, the years it holds and no report, or a page of one. It
 decides which, and a route applies it. Only a rendered answer carries headers; the address a redirect names comes
@@ -184,8 +189,9 @@ derives it again. A subject's own reading is never kept, held by `answering.test
 reading source. The only field that is not exposed is the field that was never written.
 
 **A CI job log is published too.** Job logs on a public project are readable by anyone who can read the project, and
-this tool is designed to be forked into one. Use `logger.safe` for progress chatter, withheld entirely under CI, and
-`loggableRef` for identifiers inside failure messages.
+this tool is designed to be forked into one. Use `logger.safe` for progress chatter and `logger.ref` for identifiers
+inside failure messages: both say it only where the run's owner reads the log, which is a person's own terminal, and
+withhold it from a job log and from the service's.
 
 ## Naming and placement
 

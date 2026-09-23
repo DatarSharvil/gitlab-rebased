@@ -1,3 +1,5 @@
+import type { Logger } from '../run/logger';
+import { loggableRef } from './loggable_ref';
 import type { Classifier, RecordFacts, RecordKind } from './privacy';
 
 export interface Redaction {
@@ -19,8 +21,8 @@ export interface Bucketed<Open, Redacted> extends Buckets<Open, Redacted> {
 export interface Bucketing<Raw, Open, Redacted> {
   kind: RecordKind;
   facts: (record: Raw) => RecordFacts;
-  /** What a log line calls this record. */
-  subject: (record: Raw) => string;
+  /** What a log line calls this record, an identifier in it named through `ref`. */
+  subject: (record: Raw, ref: Logger['ref']) => string;
   /** `null` where the record's raw facts contradict the bucket: a disagreement redacts, it does not fail the parse. */
   publish: (record: Raw) => Open | null;
   /** The same record with everything a private bucket may not carry left off. */
@@ -32,13 +34,16 @@ const RAW_FACTS = 'raw visibility facts';
 export interface BucketOptions {
   /** Withholds the private bucket rather than redacting into it: an empty one reads as "there is none". */
   publicOnly?: boolean;
+  ref?: Logger['ref'];
 }
+
+const WITHHELD: Logger['ref'] = (value) => loggableRef(value, 'other');
 
 export const bucket = async <Raw, Open, Redacted>(
   records: Raw[],
   bucketing: Bucketing<Raw, Open, Redacted>,
   classify: Classifier,
-  { publicOnly = false }: BucketOptions = {},
+  { publicOnly = false, ref = WITHHELD }: BucketOptions = {},
 ): Promise<Bucketed<Open, Redacted>> => {
   const publicBucket: Open[] = [];
   const privateBucket: Redacted[] = [];
@@ -51,7 +56,7 @@ export const bucket = async <Raw, Open, Redacted>(
     const open = isPrivate ? null : bucketing.publish(record);
 
     if (open === null) {
-      redactions.push({ subject: bucketing.subject(record), reason: isPrivate ? reason : RAW_FACTS });
+      redactions.push({ subject: bucketing.subject(record, ref), reason: isPrivate ? reason : RAW_FACTS });
       if (publicOnly) {
         continue;
       }

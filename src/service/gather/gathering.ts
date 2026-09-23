@@ -1,6 +1,7 @@
 import { UNSCOPED } from '~/cli/census';
 import { type GitLabTransport, httpTransport } from '~/cli/client';
 import { gather } from '~/cli/gather';
+import { loggableRef } from '~/cli/publishability/loggable_ref';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import type { Logger } from '~/cli/run/logger';
 import { ApiRequestError } from '~/cli/run/request_failure';
@@ -77,6 +78,7 @@ const narrating = (prefix = ''): Logger => {
     success: say,
     warning: say,
     safe: say,
+    ref: (value) => loggableRef(value, 'owner'),
     error: (message) => {
       console.error(`${prefix}${message}`);
     },

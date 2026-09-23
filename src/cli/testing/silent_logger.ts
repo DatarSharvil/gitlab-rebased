@@ -1,3 +1,4 @@
+import { loggableRef } from '../publishability/loggable_ref';
 import type { Logger } from '../run/logger';
 
 export interface SilentLogger extends Logger {
@@ -22,6 +23,7 @@ export const silentLogger = (): SilentLogger => {
       errors.push(message);
     },
     safe: () => {},
+    ref: (value) => loggableRef(value, 'other'),
     // Itself, so a prefixed step of a quiet run is not the one line a suite ends up printing.
     prefixed: () => silent,
   };

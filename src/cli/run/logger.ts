@@ -1,21 +1,33 @@
 import chalk from 'chalk';
 import { pastel } from 'gradient-string';
+import { type LogReader, loggableRef } from '../publishability/loggable_ref';
 
 export interface Logger {
   info(message: string): void;
   success(message: string): void;
   warning(message: string): void;
   error(message: string): void;
-  /** Progress chatter, withheld entirely wherever the log is itself published. */
+  /** Progress chatter, said only where the run's owner reads the log and withheld entirely elsewhere. */
   safe(message: string): void;
+  ref(value: string | number | null | undefined): string;
   prefixed(prefix: string): Logger;
 }
 
+export const commandLineReader = (env: Record<string, string | undefined> = process.env): LogReader =>
+  env.CI ? 'other' : 'owner';
+
 export class ConsoleLogger implements Logger {
-  constructor(private readonly prefix?: string) {}
+  constructor(
+    private readonly reader: LogReader = 'other',
+    private readonly prefix?: string,
+  ) {}
 
   prefixed(prefix: string): Logger {
-    return new ConsoleLogger(prefix);
+    return new ConsoleLogger(this.reader, prefix);
+  }
+
+  ref(value: string | number | null | undefined): string {
+    return loggableRef(value, this.reader);
   }
 
   private getTimestamp(): string {
@@ -43,7 +55,7 @@ export class ConsoleLogger implements Logger {
   }
 
   safe(message: string): void {
-    if (process.env.CI) {
+    if (this.reader !== 'owner') {
       return;
     }
     console.log(this.formatMessage(`${this.prefix ? `${this.prefix} ` : ''}${message}`));
@@ -54,7 +66,7 @@ export class ConsoleLogger implements Logger {
   }
 }
 
-export const logger = new ConsoleLogger();
+export const logger = new ConsoleLogger(commandLineReader());
 
 // A cycle guard, not a display limit: real chains run four deep, and it says so when it stops.
 export const MAX_CAUSE_DEPTH = 10;

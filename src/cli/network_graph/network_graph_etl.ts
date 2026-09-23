@@ -4,7 +4,6 @@ import type { GroupInfo } from '../groups/group_info';
 import type { publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { handleProjectGid } from '../projects/project_info';
-import { loggableRef } from '../publishability/loggable_ref';
 import { batchedByProject, ISSUE_BATCH, inBatches } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
 import { singleFlight } from '../run/single_flight';
@@ -134,6 +133,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   protected async transform(records: GraphRecords): Promise<z.infer<typeof gitLabNetworkSchema>> {
     const { graph, redactions } = await bucketGraph(records, (kind, facts) => this.verdict(kind, facts), {
       publicOnly: this.config.publicOnly,
+      ref: (value) => this.logger.ref(value),
     });
     this.report(redactions);
 
@@ -353,7 +353,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
       const epic = this.reachable(epicData.group?.epic);
       if (!epic) {
-        this.logger.info(`Skipping epic ${epicIid} in ${loggableRef(groupPath)}: the group answered with no epic`);
+        this.logger.info(`Skipping epic ${epicIid} in ${this.logger.ref(groupPath)}: the group answered with no epic`);
         return;
       }
 
@@ -504,7 +504,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         const project = this.reachable(response.project);
         if (!project) {
           this.logger.info(
-            `Skipping the merge requests of issue ${issueInfo.iid}: project ${loggableRef(issueInfo.fullPath)} answered with no project`,
+            `Skipping the merge requests of issue ${issueInfo.iid}: project ${this.logger.ref(issueInfo.fullPath)} answered with no project`,
           );
           return undefined;
         }
@@ -524,7 +524,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const issue = this.reachable(answered);
     if (!issue) {
       this.logger.info(
-        `Skipping issue ${issueInfo.iid} in ${loggableRef(issueInfo.fullPath)}: the project answered with no issue`,
+        `Skipping issue ${issueInfo.iid} in ${this.logger.ref(issueInfo.fullPath)}: the project answered with no issue`,
       );
       return undefined;
     }
@@ -588,7 +588,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           const project = this.reachable(response.project);
           if (!project) {
             this.logger.info(
-              `Skipping the links of ${batch.length} issues: project ${loggableRef(projectFullPath)} answered with no project`,
+              `Skipping the links of ${batch.length} issues: project ${this.logger.ref(projectFullPath)} answered with no project`,
             );
             return [];
           }

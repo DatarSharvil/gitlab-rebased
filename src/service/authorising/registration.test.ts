@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { logger } from '~/cli/run/logger';
+import { writtenLines } from '../testing/stdout';
 import { applicationIn, applicationOffered } from './registration';
 
 const REGISTERED = {
@@ -49,10 +49,10 @@ describe('the application the deployment registered', () => {
 });
 
 describe('the application a route offers', () => {
-  const said: string[] = [];
+  let said: Record<string, unknown>[] = [];
 
   beforeEach(() => {
-    vi.spyOn(logger, 'error').mockImplementation((line) => void said.push(line));
+    said = writtenLines();
     vi.stubEnv('REBASED_OAUTH_CLIENT_ID', REGISTERED.REBASED_OAUTH_CLIENT_ID);
     vi.stubEnv('REBASED_INSTANCE_URL', 'gitlab.example.com');
   });
@@ -64,7 +64,7 @@ describe('the application a route offers', () => {
 
   it('is none where a variable is set to something unusable, and the log is what says so', () => {
     expect(applicationOffered()).toBeUndefined();
-    expect(said.join('\n')).toContain('REBASED_INSTANCE_URL');
+    expect(JSON.stringify(said)).toContain('REBASED_INSTANCE_URL');
 
     // Said once and not once per request, a deployment that got it wrong answering every one.
     said.length = 0;
