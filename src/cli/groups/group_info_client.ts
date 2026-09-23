@@ -1,6 +1,5 @@
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
-import { loggableRef } from '../publishability/loggable_ref';
 import type { Logger } from '../run/logger';
 import { singleFlight } from '../run/single_flight';
 import { type GroupDetails, GroupInfo, groupDetailsSchema, handleGroupGid, toGroupInfoArgs } from './group_info';
@@ -41,7 +40,7 @@ export class GroupInfoClient {
     const groupDetails = await this.fetchGroupDetails(gid, 'gid');
 
     if (!groupDetails) {
-      this.logger.error(`Group not found: ${loggableRef(gid)}`);
+      this.logger.error(`Group not found: ${this.logger.ref(gid)}`);
       return undefined;
     }
 
@@ -70,7 +69,7 @@ export class GroupInfoClient {
     const groupDetails = await this.fetchGroupDetails(fullPath, 'fullPath');
 
     if (!groupDetails) {
-      this.logger.error(`Group not found: ${loggableRef(fullPath)}`);
+      this.logger.error(`Group not found: ${this.logger.ref(fullPath)}`);
       return undefined;
     }
 
@@ -98,7 +97,7 @@ export class GroupInfoClient {
       `${this.config.instanceUrl}/api/v4/groups/${urlEncoded}`,
     );
     if (response === undefined) {
-      this.logger.error(`Group could not be read: ${loggableRef(input)}`);
+      this.logger.error(`Group could not be read: ${this.logger.ref(input)}`);
       return undefined;
     }
 
@@ -108,7 +107,7 @@ export class GroupInfoClient {
       const fields = parsed.error.issues
         .map((issue) => issue.path.join('.') || `not an object, but ${jsonType(response)}`)
         .join(', ');
-      this.logger.error(`Group details did not match the expected shape for ${loggableRef(input)}: ${fields}`);
+      this.logger.error(`Group details did not match the expected shape for ${this.logger.ref(input)}: ${fields}`);
       return undefined;
     }
 
@@ -125,7 +124,7 @@ export class GroupInfoClient {
         : await this.getGroupInfoByGroupId(input);
 
     if (!groupInfo) {
-      this.logger.error(`Group not found: ${loggableRef(input)}`);
+      this.logger.error(`Group not found: ${this.logger.ref(input)}`);
       return { isVisible: false, reason: 'Group not found' };
     }
 

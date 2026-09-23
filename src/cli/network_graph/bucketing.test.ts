@@ -180,12 +180,22 @@ describe('bucketGraph', () => {
   });
 
   it('names what it redacted and the reason the verdict gave, for the caller to log', async () => {
-    const { redactions } = await bucketGraph(everyFamily(), everythingPrivate);
+    const { redactions } = await bucketGraph(everyFamily(), everythingPrivate, { ref: (value) => String(value) });
 
     expect(redactions).toEqual([
       { subject: 'Epic gid://gitlab/Epic/1', reason: 'private in this test' },
       { subject: 'Issue open-group/open-project/1', reason: 'private in this test' },
       { subject: 'MR open-group/open-project/gid://gitlab/MergeRequest/1', reason: 'private in this test' },
+    ]);
+  });
+
+  it('withholds the paths it names where the caller did not say the log may carry them', async () => {
+    const { redactions } = await bucketGraph(everyFamily(), everythingPrivate);
+
+    expect(redactions.map(({ subject }) => subject)).toEqual([
+      'Epic gid://gitlab/Epic/1',
+      'Issue <withheld>/1',
+      'MR <withheld>/gid://gitlab/MergeRequest/1',
     ]);
   });
 

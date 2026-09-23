@@ -1,4 +1,4 @@
-import { errorChain, logger } from '~/cli/run/logger';
+import { log } from '../logging/serviceLog';
 import type { Store } from '../serving/store';
 
 /** Answered for a store that is there and refused for one that is not, so a probe never passes blind. */
@@ -11,7 +11,7 @@ export const upFor = async (open: () => Store): Promise<Response> => {
 
     return new Response(null, { status: 200, headers: kept });
   } catch (cause) {
-    for (const line of errorChain(cause)) logger.error(line);
+    log.failed('The store could not be reached, so the probe was refused', cause);
 
     return new Response(null, { status: 503, headers: kept });
   }

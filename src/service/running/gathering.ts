@@ -2,6 +2,7 @@ import { asyncLocalScope } from '~/cli/async_scope';
 import type { GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
+import { loggableRef } from '~/cli/publishability/loggable_ref';
 import type { Logger } from '~/cli/run/logger';
 import { type Sink, toMemory } from '~/cli/run/sink';
 import { EVERY_SET, whyItStopped } from '../gather/gathering';
@@ -14,6 +15,7 @@ const SAYS_NOTHING: Logger = {
   warning: () => undefined,
   error: () => undefined,
   safe: () => undefined,
+  ref: (value) => loggableRef(value, 'other'),
   prefixed: () => SAYS_NOTHING,
 };
 

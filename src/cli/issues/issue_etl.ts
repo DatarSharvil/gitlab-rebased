@@ -3,7 +3,6 @@ import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { theYear } from '~/shared/years';
 import type { ProjectInfo } from '../projects/project_info';
 import type { Bucketing } from '../publishability/buckets';
-import { loggableRef } from '../publishability/loggable_ref';
 import { ISSUE } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { batchedByProject, ISSUE_BATCH } from '../run/batching';
@@ -122,7 +121,7 @@ const ISSUES: Bucketing<UniqueIssue, z.infer<typeof publicIssueSchema>, z.infer<
     projectPath: issue.project?.fullPath,
     groupRef: issue.project?.group?.fullPath,
   }),
-  subject: (issue) => `issue ${loggableRef(issue.project?.fullPath)} ${issue.id}`,
+  subject: (issue, ref) => `issue ${ref(issue.project?.fullPath)} ${issue.id}`,
   publish: (issue) => {
     const project = issue.project;
     const group = project?.group;
@@ -215,7 +214,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   async #fetchDetails(issue: Issue): Promise<Issue> {
     const project = await this.projectInfoClient.getProjectInfoByProjectId(issue.projectId);
     if (!project) {
-      this.logger.warning(`No project found for ID ${loggableRef(issue.projectId)}; redacting the issue`);
+      this.logger.warning(`No project found for ID ${this.logger.ref(issue.projectId)}; redacting the issue`);
     }
 
     return { ...issue, project: project && projectOf(project) };
@@ -234,7 +233,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     const answers = await Promise.all(
       batchedByProject(asked.values(), (issue) => issue.projectFullPath, ISSUE_BATCH).map(
         async ({ projectFullPath, batch }) => {
-          this.logger.info(`Fetching comments for ${batch.length} issues in ${loggableRef(projectFullPath)}`);
+          this.logger.info(`Fetching comments for ${batch.length} issues in ${this.logger.ref(projectFullPath)}`);
 
           const response = await this.client.fetchGql<IssueNotesResponse>(issueNotesQuery, {
             fullPath: projectFullPath,
@@ -244,7 +243,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
           const project = this.reachable(response.project);
           if (!project) {
             this.logger.info(
-              `Skipping the comments of ${batch.length} issues: project ${loggableRef(projectFullPath)} answered with no project`,
+              `Skipping the comments of ${batch.length} issues: project ${this.logger.ref(projectFullPath)} answered with no project`,
             );
             return [];
           }

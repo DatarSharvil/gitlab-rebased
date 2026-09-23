@@ -1,4 +1,3 @@
-import { loggableRef } from '../publishability/loggable_ref';
 import type { ProjectFeatureAccessLevel } from './project_info_fetch';
 
 export type Visibility = 'private' | 'internal' | 'public';
@@ -141,5 +140,5 @@ export const handleProjectGid = (id: string | number): [string, number] => {
     return [`gid://gitlab/Project/${parsed}`, parsed];
   }
 
-  throw new Error(`Invalid project id: ${loggableRef(id)}`);
+  throw new Error('Invalid project id: neither a number nor a project gid');
 };

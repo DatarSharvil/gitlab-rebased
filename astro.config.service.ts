@@ -16,6 +16,7 @@ export default defineConfig({
   publicDir: './src/web/assets/favicons',
   integrations: [vue({})],
   security: { checkOrigin: false },
+  logger: { entrypoint: './src/service/logging/astroLog.ts' },
   vite: {
     assetsInclude: ['**/*.svg'],
     plugins: [svgLoader(), tailwindcss()],

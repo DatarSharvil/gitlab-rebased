@@ -1,40 +1,22 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { loggableRef } from './loggable_ref';
 
-const originalCI = process.env.CI;
-
-afterEach(() => {
-  if (originalCI === undefined) {
-    delete process.env.CI;
-  } else {
-    process.env.CI = originalCI;
-  }
-});
-
 describe('loggableRef', () => {
-  it('withholds a project path under CI', () => {
-    process.env.CI = 'true';
-
-    expect(loggableRef('closed-group/closed-project')).toBe('<withheld>');
+  it("keeps the path in a log the run's owner reads", () => {
+    expect(loggableRef('closed-group/closed-project', 'owner')).toBe('closed-group/closed-project');
   });
 
-  it("keeps the path outside CI, where the log is the developer's own", () => {
-    delete process.env.CI;
-
-    expect(loggableRef('closed-group/closed-project')).toBe('closed-group/closed-project');
+  it('withholds it from a log anybody else reads', () => {
+    expect(loggableRef('closed-group/closed-project', 'other')).toBe('<withheld>');
   });
 
   it('withholds numeric and gid references too', () => {
-    process.env.CI = 'true';
-
-    expect(loggableRef(42)).toBe('<withheld>');
-    expect(loggableRef('gid://gitlab/Group/7')).toBe('<withheld>');
+    expect(loggableRef(42, 'other')).toBe('<withheld>');
+    expect(loggableRef('gid://gitlab/Group/7', 'other')).toBe('<withheld>');
   });
 
   it('names the absence rather than printing undefined', () => {
-    delete process.env.CI;
-
-    expect(loggableRef(undefined)).toBe('unknown');
-    expect(loggableRef(null)).toBe('unknown');
+    expect(loggableRef(undefined, 'owner')).toBe('unknown');
+    expect(loggableRef(null, 'owner')).toBe('unknown');
   });
 });

@@ -78,7 +78,7 @@ const ISSUE_NODES: Bucketing<
     projectPath: issue.projectFullPath,
     groupRef: issue.projectGroupFullPath,
   }),
-  subject: (issue) => `Issue ${issue.projectFullPath}/${issue.iid}`,
+  subject: (issue, ref) => `Issue ${ref(issue.projectFullPath)}/${issue.iid}`,
   publish: (issue) => {
     if (issue.confidential) return null;
     return {
@@ -117,7 +117,7 @@ const MR_NODES: Bucketing<
     projectPath: mr.projectFullPath,
     groupRef: mr.projectGroupFullPath,
   }),
-  subject: (mr) => `MR ${mr.projectFullPath}/${mr.id}`,
+  subject: (mr, ref) => `MR ${ref(mr.projectFullPath)}/${mr.id}`,
   publish: (mr) => {
     if (mr.projectVisibility !== 'public') return null;
     return {

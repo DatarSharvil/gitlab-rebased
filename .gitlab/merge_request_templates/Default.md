@@ -23,7 +23,7 @@ https://gitlab.com/gitlab-org/gitlab-rebased/-/blob/main/CODEOWNERS
 - [ ] Every linked object — epic, blocking issue, ancestor — carries its own verdict, not its parent's.
 - [ ] Private records contribute aggregates only: a count, a duration, a date. Nothing itemised, no title, path, URL or username.
 - [ ] No new prop carries private content into a `client:only` island. A field guarded in a template is still serialised into the HTML.
-- [ ] No project path, group path or issue title is interpolated outside `logger.safe`/`loggableRef`. A fork's job log is as public as the fork.
+- [ ] No project path, group path or issue title is interpolated outside `logger.safe`/`logger.ref`. A fork's job log is as public as the fork.
 
 ## Pipeline
 

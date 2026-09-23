@@ -35,7 +35,12 @@ test.describe('a gather run on the server', () => {
   });
 
   test('is served at the address the service answers with, as any other report is', async ({ request }) => {
-    expect(said).toContain(`Stored the report for @${THE_SUBJECT.username} ${YEAR}`);
+    const lines = said
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+
+    expect(lines).toContainEqual(expect.objectContaining({ message: 'Stored the report', year: YEAR }));
 
     const served = await request.get(`/${THE_SUBJECT.username}/${YEAR}`);
 
@@ -61,9 +66,10 @@ test.describe('a gather run on the server', () => {
     }
   });
 
-  test('says what it cost and nothing about whose work it read', () => {
+  test('says what it cost and nothing about whose work it read, nor whose year it was', () => {
     expect(said).toContain('API requests over');
     expect(said).toContain('network_graph');
+    expect(said).not.toContain(THE_SUBJECT.username);
     for (const { fullPath } of CALIBRATED_WORLD.projects) {
       expect(said, fullPath).not.toContain(fullPath);
     }
