@@ -48,13 +48,23 @@ const countFrom = (startedAt: number): void => {
 
 onUnmounted(() => clearInterval(counting));
 
+const heldHere = ref(false);
+
+const heldNow = () => {
+  const held = authorisationIn(browser().tab);
+
+  heldHere.value = viewer.value !== undefined && held !== undefined;
+  return held;
+};
+
 watch(viewer, async (signedIn) => {
+  heldNow();
   if (signedIn === undefined || run.value !== undefined) return;
   run.value = await shelf().taken(signedIn.id, year);
 });
 
 const start = async (): Promise<void> => {
-  const held = authorisationIn(browser().jar);
+  const held = heldNow();
   const who = viewer.value;
 
   if (props.application === undefined || who === undefined || held === undefined) return;
@@ -82,9 +92,13 @@ const served = ref<string>();
 const refusal = ref<string>();
 
 const publish = async (): Promise<void> => {
-  const held = authorisationIn(browser().jar);
+  const held = heldNow();
 
-  if (run.value === undefined || held === undefined) return;
+  if (run.value === undefined) return;
+  if (held === undefined) {
+    refusal.value = 'This tab no longer holds what you signed in with. Sign in again to publish from it.';
+    return;
+  }
 
   sending.value = true;
   refusal.value = undefined;
@@ -124,13 +138,21 @@ const publish = async (): Promise<void> => {
       </div>
 
       <button
-        v-if="viewer"
+        v-if="viewer && heldHere"
         type="button"
         class="mt-4 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
         :disabled="gathering"
         @click="start"
       >
         {{ gathering ? 'Gathering…' : `Gather my ${year}` }}
+      </button>
+      <button
+        v-else-if="viewer"
+        type="button"
+        class="mt-4 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"
+        @click="signIn"
+      >
+        Sign in again to gather in this tab
       </button>
     </template>
 

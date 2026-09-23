@@ -1,7 +1,9 @@
 import { usernameKey } from '~/shared/usernames';
+import type { Authorisation } from '../authorising/authorisation';
 import {
   addressedAt,
   anInstant,
+  aReference,
   askedAt,
   byAddress,
   byGatheredAt,
@@ -18,6 +20,11 @@ const asTheColumnHoldsIt = (report: unknown): unknown => JSON.parse(JSON.stringi
 export const aStore = (...reports: StoredReport[]): Store => {
   const held = new Map<string, StoredReport>();
   const kept = new Map<string, GatherRun>();
+  const sessions = new Map<string, Authorisation>();
+
+  const lapse = (now: number): void => {
+    for (const [lapsed, { expiresAt }] of sessions) if (expiresAt <= now) sessions.delete(lapsed);
+  };
 
   const put = ({ subjectId, username, year, provenance, report }: StoredReport): void => {
     const stored: StoredReport = {
@@ -59,6 +66,26 @@ export const aStore = (...reports: StoredReport[]): Store => {
       kept.set(run.id, { ...(before ?? { ...run, startedAt }), sets: run.sets, endedAt: run.endedAt, failure: run.failure }); // biome-ignore format: one row a line
     },
     runs: async () => [...kept.values()].sort(byStartedAt),
+    open: async (authorisation, now = Date.now()) => {
+      const reference = aReference();
+
+      lapse(now);
+      sessions.set(reference, { ...authorisation });
+      return reference;
+    },
+    held: async (reference, now = Date.now()) => {
+      lapse(now);
+      const found = sessions.get(reference);
+
+      return found !== undefined && now < found.expiresAt ? { ...found } : undefined;
+    },
+    end: async (reference, now = Date.now()) => {
+      lapse(now);
+      const found = sessions.get(reference);
+
+      sessions.delete(reference);
+      return found;
+    },
     reachable: async () => undefined,
     close: async () => undefined,
   };

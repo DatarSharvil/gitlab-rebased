@@ -1,9 +1,4 @@
-import type { Browser, Jar, Tab } from '../authorising/browser';
-
-export interface HeldJar extends Jar {
-  /** Every attribute every write set, in order: what a browser was told, not what it kept. */
-  written(): string[];
-}
+import type { Browser, Tab } from '../authorising/browser';
 
 export interface HeldTab extends Tab {
   /** Every key it is holding something under, so a suite asserts the claim and not a spelling. */
@@ -12,31 +7,9 @@ export interface HeldTab extends Tab {
 
 export interface HeldBrowser extends Browser {
   readonly tab: HeldTab;
-  readonly jar: HeldJar;
 }
 
-export const aJar = (): HeldJar => {
-  const held = new Map<string, string>();
-  const written: string[] = [];
-
-  return {
-    read: () => [...held].map(([name, value]) => `${name}=${value}`).join('; '),
-    write: (cookie) => {
-      const [pair, ...attributes] = cookie.split(';');
-      const [name, value = ''] = pair.split('=');
-
-      written.push(cookie);
-      if (attributes.some((attribute) => /^\s*max-age\s*=\s*0\s*$/i.test(attribute))) {
-        held.delete(name.trim());
-      } else {
-        held.set(name.trim(), value);
-      }
-    },
-    written: () => [...written],
-  };
-};
-
-const aTab = (): HeldTab => {
+export const aTab = (): HeldTab => {
   const held = new Map<string, string>();
 
   return {
@@ -47,5 +20,4 @@ const aTab = (): HeldTab => {
   };
 };
 
-/** Both of them, for a suite about something that reaches both. */
-export const aBrowser = (): HeldBrowser => ({ tab: aTab(), jar: aJar() });
+export const aBrowser = (): HeldBrowser => ({ tab: aTab() });

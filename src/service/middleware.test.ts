@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COOKIE_NAME, unlockedCookie } from './gating/gate';
 import { log } from './logging/serviceLog';
 import { onRequest } from './middleware';
+import { LEGACY } from './session/jar';
 import { writtenLines } from './testing/stdout';
 
 const PASSWORD = 'a-password-long-enough-to-be-a-gate';
@@ -86,6 +87,14 @@ describe('what the middleware does with a request', () => {
       expect(await ran('/dmeister93/2025')).toBe(WENT_THROUGH);
       expect(await ran('/publish', 'POST')).toBe(WENT_THROUGH);
     });
+  });
+
+  it('takes the cookie a browser carried from before sessions off it, and sends it back where it was going', async () => {
+    const answered = await ran('/dmeister93/2025', 'GET', `${LEGACY}=signed-in`);
+
+    expect(answered.status).toBe(307);
+    expect(answered.headers.get('location')).toBe('/dmeister93/2025');
+    expect(answered.headers.getSetCookie()).toEqual([expect.stringMatching(new RegExp(`^${LEGACY}=;.*Max-Age=0`))]);
   });
 });
 

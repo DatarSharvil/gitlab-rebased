@@ -2,9 +2,10 @@ import { expect, type Page, test } from '@playwright/test';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { CALIBRATED_WORLD } from '~/cli/testing/world';
-import { AUTHORISATION } from '~/service/authorising/browser';
 import { accountIn } from '~/service/serving/viewing';
-import { accountToken, instanceUrl } from './instance';
+import { SESSION } from '~/service/session/jar';
+import { instanceUrl } from './instance';
+import { aSession, heldInTheTab, signedIn } from './signed_in';
 
 const THE_SUBJECT = { account: accountIn(THE_SUBJECT_ID) ?? 0, username: CALIBRATED_WORLD.username };
 
@@ -20,14 +21,6 @@ const RUNS_OUT_MS = 1_000;
 
 /** Fifteen times the run the paced stub answers, and inside the timeout a test is given anyway. */
 const A_WHOLE_RUN_MS = 45_000;
-
-const held = (lifetimeMs: number): string =>
-  encodeURIComponent(
-    JSON.stringify({
-      accessToken: accountToken(THE_SUBJECT.account, THE_SUBJECT.username),
-      expiresAt: Date.now() + lifetimeMs,
-    }),
-  );
 
 const gatherButton = (page: Page) => page.getByRole('button', { name: `Gather my ${YEAR}` });
 
@@ -52,7 +45,7 @@ test.describe('a gather run in the browser', () => {
   test.beforeAll(async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL });
 
-    await context.addCookies([{ name: AUTHORISATION, value: held(A_FULL_LIFETIME_MS), url: baseURL ?? '' }]);
+    await signedIn(context, baseURL ?? '', THE_SUBJECT, A_FULL_LIFETIME_MS);
     page = await context.newPage();
     page.on('request', (request) => asked.push(request.url()));
 
@@ -131,16 +124,13 @@ test.describe('a gather run in the browser', () => {
 test('a gather whose authorisation runs out mid-flight', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL });
   const stopped = (page: Page) => page.getByText('Stopped after');
-  const signedIn = (lifetimeMs: number) =>
-    context.addCookies([{ name: AUTHORISATION, value: held(lifetimeMs), url: baseURL ?? '' }]);
-
-  await signedIn(A_FULL_LIFETIME_MS);
+  const { authorisation } = await signedIn(context, baseURL ?? '', THE_SUBJECT, A_FULL_LIFETIME_MS);
   const page = await context.newPage();
 
   await page.goto('/gather');
   await expect(gatherButton(page)).toBeEnabled();
 
-  await signedIn(RUNS_OUT_MS);
+  await heldInTheTab(page, { ...authorisation, expiresAt: Date.now() + RUNS_OUT_MS });
   await gatherButton(page).click();
 
   // Stopped rather than hung: the clock stops, and what it stopped at is not a whole run's time.
@@ -149,10 +139,23 @@ test('a gather whose authorisation runs out mid-flight', async ({ browser, baseU
   expect(await setsCounted(page)).toBeLessThan(PUBLISHED_FILES.length);
   await expect(setHeading(page, 'Issues')).toBeVisible();
 
-  await signedIn(A_FULL_LIFETIME_MS);
   await page.reload();
 
   await expect(stopped(page)).toBeVisible();
   await expect(setHeading(page, 'Issues')).toBeVisible();
   await page.close();
+});
+
+test('offers a sign-in rather than a gather in a tab that did not sign in', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL });
+  const { reference } = await aSession(THE_SUBJECT, A_FULL_LIFETIME_MS);
+
+  await context.addCookies([{ name: SESSION, value: reference, url: baseURL ?? '', httpOnly: true }]);
+  const page = await context.newPage();
+
+  await page.goto('/gather');
+  await expect(page.getByText(`@${THE_SUBJECT.username}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in again to gather in this tab' })).toBeVisible();
+  await expect(gatherButton(page)).toBeHidden();
+  await context.close();
 });

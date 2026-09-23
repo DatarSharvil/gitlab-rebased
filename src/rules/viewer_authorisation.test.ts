@@ -3,10 +3,10 @@ import { type SourceFile, sourcesOf } from './tree';
 
 const SERVICE = 'src/service';
 
-/** The one module that reaches either place a browser keeps something. */
+/** The one module that reaches the tab. */
 const BROWSER = `${SERVICE}/authorising/browser.ts`;
 
-/** The one module that asks an instance for an authorisation, and the only other holding a token. */
+/** The one module that asks an instance for an authorisation. */
 const AUTHORISATION = `${SERVICE}/authorising/authorisation.ts`;
 
 const GATHERING = `${SERVICE}/gather/gathering.ts`;
@@ -23,15 +23,19 @@ const ANSWERING = `${SERVICE}/report/answering.ts`;
 /** The other module a server alone runs: the connection it is told to open is one a server has. */
 const STORE = `${SERVICE}/serving/store.ts`;
 
+const JAR = `${SERVICE}/session/jar.ts`;
+
+const SIGNING = `${SERVICE}/session/signing.ts`;
+
 const SERVER_GATHER = `${SERVICE}/running/gather.ts`;
+
+/** Runs before every route, on the server alone. */
+const MIDDLEWARE = `${SERVICE}/middleware.ts`;
 
 /** Reached by Astro's logger entrypoint alone, which the server bundles and no page ships. */
 const LIFECYCLE = `${SERVICE}/logging/lifecycle.ts`;
 
 const GATE = `${SERVICE}/gating/gate.ts`;
-
-/** What finishes the dance, and so needs to know whose report to send them on to. */
-const CALLBACK = `${SERVICE}/authorised/AuthorisingViewer.vue`;
 
 const SHELF = `${SERVICE}/gather/shelf.ts`;
 
@@ -40,16 +44,18 @@ const VIEWING = `${SERVICE}/serving/viewing.ts`;
 
 const A_DOUBLE = `${SERVICE}/testing/authorisationDouble.ts`;
 
+const STORE_CONTRACT = `${SERVICE}/testing/storeContract.ts`;
+
 /** Somewhere a browser keeps something past the browser that put it there. */
 const OUTLIVES_THE_BROWSER = /\b(?:localStorage|indexedDB)\b/;
 
-/** The cookie the authorisation travels in, as a browser reaches it. */
+/** A cookie as a script on a page or a route's helper reaches it, rather than as a header. */
 const REACHES_A_COOKIE = /\bdocument\s*\.\s*cookie\b|\bAstro\s*\.\s*cookies?\b/;
 
-/** The same cookie as a server reaches it, which is the header the browser sent it in. */
+/** A cookie as a server reaches it, which is the header the browser sent it in. */
 const READS_A_SENT_COOKIE = /\bheaders\s*\.\s*get\s*\(\s*['"]cookie['"]/i;
 
-/** The tab's own, where a request in flight is kept and nothing is sent from. */
+/** The tab's own, where a request in flight and what the tab gathers with are kept. */
 const THE_TAB = /\bsessionStorage\b/;
 
 /** What an authorisation renewed with nobody present would need, on either side of the exchange. */
@@ -77,9 +83,14 @@ const isRoute = (name: string): boolean => name.startsWith(`${SERVICE}/pages/`);
 const A_PERSON = /\b(?:Viewer|username)\b/;
 const ASKS_THE_INSTANCE = /\bwhoHolds\s*\(/;
 
-/** Signing out, which is two things: the browser forgets it and the instance stops answering for it. */
+/** Signing out, which is three things: the tab forgets it, the service ends the session, and the
+ * instance stops answering for it. */
 const FORGETS_IT = /\breleaseAuthorisation\s*\(/;
+const ENDS_IT = /\bendSession\s*\(/;
+const ENDS_A_SESSION = /\bsessions\s*\.\s*end\s*\(/;
 const GIVES_IT_BACK = /\brevokeAuthorisation\s*\(/;
+
+const THE_VERIFIER = /\b(?:code_)?verifier\b/;
 
 const serviceSources = (): readonly SourceFile[] =>
   sourcesOf('browser').filter(({ name }) => name.startsWith(`${SERVICE}/`));
@@ -103,16 +114,22 @@ describe('the authorisation a viewer gives the service', () => {
     expect(naming(OUTLIVES_THE_BROWSER, [SHELF])).toEqual([]);
   });
 
-  it('is kept in one module, so there is one answer to what signed in means', () => {
+  it('travels in no cookie a script can reach, the one it is referred to by being written by the server', () => {
     expect(serviceSources().length).toBeGreaterThan(10);
-    expect(naming(REACHES_A_COOKIE)).toEqual([BROWSER]);
-    expect(naming(READS_A_SENT_COOKIE)).toEqual([GATE, VIEWING].sort());
+    expect(naming(REACHES_A_COOKIE)).toEqual([]);
+    expect(naming(READS_A_SENT_COOKIE)).toEqual([GATE, JAR].sort());
     expect(naming(THE_TAB)).toEqual([BROWSER]);
   });
 
   it('says what may be read and never whose it is, the browser having no standing to assert that', () => {
     expect(sourceOf(BROWSER)).not.toMatch(A_PERSON);
-    expect(naming(ASKS_THE_INSTANCE)).toEqual([CALLBACK, SIGNED_IN, VIEWING].sort());
+    expect(sourceOf(JAR)).not.toMatch(A_PERSON);
+    expect(naming(ASKS_THE_INSTANCE)).toEqual([VIEWING]);
+  });
+
+  it('is proved by a verifier that never leaves the tab that made it', () => {
+    expect(naming(THE_VERIFIER)).toEqual([AUTHORISATION]);
+    expect(sourceOf(AUTHORISATION)).not.toMatch(/\bSESSION_PATH\b|['"]\/session['"]/);
   });
 
   it('cannot be renewed, nothing here asking for offline access or keeping what would renew one', () => {
@@ -120,13 +137,17 @@ describe('the authorisation a viewer gives the service', () => {
   });
 
   it('is given back to the instance by whatever signs a viewer out, not merely forgotten', () => {
-    const forgetting = naming(FORGETS_IT, [BROWSER]).filter((name) => !GIVES_IT_BACK.test(sourceOf(name)));
+    const forgetting = naming(FORGETS_IT, [BROWSER]).filter((name) => !ENDS_IT.test(sourceOf(name)));
+    const ending = naming(ENDS_A_SESSION).filter((name) => !GIVES_IT_BACK.test(sourceOf(name)));
 
-    expect(forgetting).toEqual([]);
+    expect(forgetting, 'a tab forgetting it leaves the session open: end it through endSession too.').toEqual([]);
+    expect(ending, 'a session ended and not revoked is a token the instance still answers for.').toEqual([]);
+    expect(naming(ENDS_IT)).toEqual([SIGNED_IN]);
+    expect(naming(ENDS_A_SESSION)).toEqual([SIGNING]);
   });
 
   it('is held by the three modules that answer for it, and named in no template a page publishes', () => {
-    expect(naming(THE_TOKEN, [A_DOUBLE])).toEqual([AUTHORISATION, BROWSER, GATHERING].sort());
+    expect(naming(THE_TOKEN, [A_DOUBLE, STORE_CONTRACT])).toEqual([AUTHORISATION, GATHERING, STORE].sort());
   });
 
   it('is sent as a bearer token by the one module that builds a request to an instance', () => {
@@ -140,7 +161,7 @@ describe('the authorisation a viewer gives the service', () => {
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
     expect(naming(READS_THE_ENVIRONMENT)).toEqual([GATE, REGISTRATION, STORE, SERVER_GATHER].sort());
     expect(
-      naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING, LIFECYCLE]).filter((name) => !isRoute(name)),
+      naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING, LIFECYCLE, MIDDLEWARE]).filter((name) => !isRoute(name)),
       'an island taking the registration reads a server\u2019s environment in a browser: let a route hand it what it needs.',
     ).toEqual([]);
   });
@@ -150,8 +171,8 @@ describe('the authorisation a viewer gives the service', () => {
     ['a database of one', OUTLIVES_THE_BROWSER, 'const open = indexedDB.open("rebased");', true],
     ['not the cookie, which the browser drops when it expires', OUTLIVES_THE_BROWSER, 'document.cookie = held;', false],
     ['a cookie read or written in a browser', REACHES_A_COOKIE, 'document.cookie = held;', true],
-    ['one reached by a route', REACHES_A_COOKIE, "Astro.cookies.get('rebased_authorisation');", true],
-    ['not the name of one', REACHES_A_COOKIE, "export const AUTHORISATION = 'rebased_authorisation';", false],
+    ['one reached by a route', REACHES_A_COOKIE, "Astro.cookies.get('rebased_session');", true],
+    ['not the name of one', REACHES_A_COOKIE, "export const SESSION = 'rebased_session';", false],
     ['the header a request carried them in', READS_A_SENT_COOKIE, "headers.get('cookie') ?? undefined", true],
     ['one read off a request', READS_A_SENT_COOKIE, "Astro.request.headers.get('Cookie')", true],
     ['not another header', READS_A_SENT_COOKIE, "headers.get('authorization')", false],
@@ -171,8 +192,15 @@ describe('the authorisation a viewer gives the service', () => {
     ['not what they authorised', A_PERSON, 'const read = authorisationSchema.safeParse(cookieIn(jar));', false],
     ['the instance asked who it is', ASKS_THE_INSTANCE, 'viewer.value = await whoHolds(application, held);', true],
     ['not the module that answers it', ASKS_THE_INSTANCE, 'export const whoHolds = async (', false],
-    ['an authorisation forgotten', FORGETS_IT, 'releaseAuthorisation(browser().jar);', true],
+    ['an authorisation forgotten', FORGETS_IT, 'releaseAuthorisation(browser().tab);', true],
+    ['a session ended by a page', ENDS_IT, 'await endSession();', true],
+    ['not the module that asks for it', ENDS_IT, 'export const endSession = async (', false],
+    ['a session ended by the server', ENDS_A_SESSION, 'await sessions.end(reference);', true],
+    ['not a session opened', ENDS_A_SESSION, 'await sessions.open(authorisation, now);', false],
     ['one given back', GIVES_IT_BACK, 'await revokeAuthorisation(application, held);', true],
+    ['the verifier kept', THE_VERIFIER, 'const pending = { verifier: secret(), state: secret() };', true],
+    ['the verifier sent', THE_VERIFIER, 'code_verifier: pending.data.verifier,', true],
+    ['not a word containing it', THE_VERIFIER, 'const verifiers = [];', false],
     ['an environment read', READS_THE_ENVIRONMENT, 'env: Record<string, string | undefined> = process.env', true],
     ['not a variable named in prose', READS_THE_ENVIRONMENT, '// REBASED_INSTANCE_URL is not a process.', false],
     ['the registration taken by a route', TAKES_THE_REGISTRATION, "import { applicationOffered } from '../registration';", true], // biome-ignore format: one case a line

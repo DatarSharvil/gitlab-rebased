@@ -54,9 +54,12 @@ const digestOf = async (verifier: string): Promise<string> =>
     .replaceAll('/', '_')
     .replaceAll('=', '');
 
-/** Everything either half of the browser is holding, for the rules about what it must not be. */
+/** Everything the tab is holding, for the rules about what it must not be. */
 const everythingIn = (browser: HeldBrowser): string =>
-  [...browser.tab.holding().map((key) => browser.tab.getItem(key)), browser.jar.read()].join();
+  browser.tab
+    .holding()
+    .map((key) => browser.tab.getItem(key))
+    .join();
 
 const verifierIn = (browser: HeldBrowser): string => JSON.parse(browser.tab.getItem(PENDING) ?? '{}').verifier;
 
@@ -81,12 +84,11 @@ describe('the authorisation a browser asks for', () => {
     expect(request.searchParams.get('code_challenge')).toBe(await digestOf(verifierIn(browser)));
   });
 
-  it('keeps that verifier in the tab and out of the cookie, nothing needing it anywhere else', async () => {
+  it('keeps that verifier in the tab, nothing needing it anywhere else', async () => {
     const browser = aBrowser();
     await asking(browser);
 
     expect(browser.tab.holding()).toEqual([PENDING]);
-    expect(browser.jar.read()).toBe('');
   });
 
   it('asks for the one grant, and for no access while nobody is present', async () => {
@@ -159,7 +161,7 @@ describe('the authorisation a browser comes back with', () => {
     expect(authorisation.expiresAt).toBe(AUTHORISED_AT + lifetime * 1000);
   });
 
-  it('is left in the cookie, which is what signed in means', async () => {
+  it('is left in the tab that asked for it, which is what that tab gathers with', async () => {
     const browser = aBrowser();
     const request = await asking(browser);
 
@@ -171,7 +173,7 @@ describe('the authorisation a browser comes back with', () => {
       AUTHORISED_AT,
     );
 
-    expect(authorisationIn(browser.jar, AUTHORISED_AT)).toEqual(authorisation);
+    expect(authorisationIn(browser.tab, AUTHORISED_AT)).toEqual(authorisation);
   });
 
   it('carries what it may read with and not whose it is, that not being the browser’s to assert', async () => {
@@ -180,8 +182,8 @@ describe('the authorisation a browser comes back with', () => {
 
     await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send, AUTHORISED_AT);
 
-    expect(browser.jar.read()).not.toContain('rebased-reviewer');
-    expect(authorisationIn(browser.jar, AUTHORISED_AT)).toEqual({
+    expect(everythingIn(browser)).not.toContain('rebased-reviewer');
+    expect(authorisationIn(browser.tab, AUTHORISED_AT)).toEqual({
       accessToken: 'an-access-token',
       expiresAt: AUTHORISED_AT + LIFETIME_SECONDS * 1000,
     });
@@ -355,7 +357,7 @@ describe('the authorisation a browser comes back with', () => {
     await expect(
       completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance(answering).send, AUTHORISED_AT),
     ).rejects.toThrow();
-    expect(authorisationIn(browser.jar, AUTHORISED_AT)).toBeUndefined();
+    expect(authorisationIn(browser.tab, AUTHORISED_AT)).toBeUndefined();
   });
 });
 
@@ -421,7 +423,6 @@ describe('an authorisation given back', () => {
     expect(userAsked(instance)?.keepalive).toBe(false);
   });
 
-  // Signing out is the browser's decision. Whatever the instance says about it, the cookie goes.
   it.each([
     ['refuses', anInstance({ revoke: { status: 401 } })],
     ['cannot be reached at all', { send: () => Promise.reject(new Error('offline')) } as never],

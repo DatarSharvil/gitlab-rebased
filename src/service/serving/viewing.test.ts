@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Viewer } from '../authorising/authorisation';
-import { AUTHORISATION } from '../authorising/browser';
 import { type Health, type InstanceFailure, instanceHealth } from '../logging/health';
+import { SESSION } from '../session/jar';
 import { anInstance, LIFETIME_SECONDS, THE_INSTANCE, userAsked } from '../testing/authorisationDouble';
+import { aStore } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
 import type { Provenance } from './store';
 import { sameInstance, theirOwnPage, type Viewing, whoIsLooking, whoIsSending } from './viewing';
@@ -22,12 +23,15 @@ const GATHERED: Provenance = {
   tokenOwner: 'subject',
 };
 
-const sent = (over: { accessToken?: string; expiresAt?: number } = {}): Headers =>
-  new Headers({
-    cookie: `theme=dark; ${AUTHORISATION}=${encodeURIComponent(
-      JSON.stringify({ accessToken: 'an-access-token', expiresAt: NOW + LIFETIME_SECONDS * 1000, ...over }),
-    )}`,
-  });
+const sessions = aStore();
+
+const THE_SESSION = await sessions.open(
+  { accessToken: 'an-access-token', expiresAt: NOW + LIFETIME_SECONDS * 1000 },
+  NOW,
+);
+
+const sent = (reference: string = THE_SESSION): Headers =>
+  new Headers({ cookie: `theme=dark; ${SESSION}=${reference}` });
 
 const looking = (over: Partial<Viewer> = {}, instanceUrl: string = THE_INSTANCE.instanceUrl): Viewing => ({
   instanceUrl,
@@ -50,10 +54,10 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('who is looking at a page', () => {
-  it('is whoever the instance answers for the authorisation the request carried', async () => {
+  it('is whoever the instance answers for the session the request’s cookie refers to', async () => {
     const instance = anInstance();
 
-    const who = await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW);
+    const who = await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions);
 
     expect(userAsked(instance)?.headers.Authorization).toBe('Bearer an-access-token');
     expect(who?.viewer.id).toBe(THE_VIEWER_ID);
@@ -63,25 +67,30 @@ describe('who is looking at a page', () => {
   it.each([
     ['carried no cookie at all, which is every visit by a stranger', new Headers()],
     ['carried somebody else’s cookies and none of ours', new Headers({ cookie: 'theme=dark' })],
-    ['carried one nothing wrote', new Headers({ cookie: `${AUTHORISATION}=signed-in` })],
+    ['carried a reference nothing issued', sent('signed-in')],
+    ['carried the credential the cookie used to hold', sent(encodeURIComponent(JSON.stringify({ accessToken: 'an-access-token', expiresAt: NOW + 1 })))], // biome-ignore format: one case a line
   ])('is nobody where the request %s', async (_case, headers) => {
     const instance = anInstance();
 
-    expect(await whoIsLooking(THE_INSTANCE, headers, instance.send, NOW)).toBeUndefined();
+    expect(await whoIsLooking(THE_INSTANCE, headers, instance.send, NOW, instanceHealth(), sessions)).toBeUndefined();
     expect(instance.sent).toEqual([]);
   });
 
-  it('is nobody once the authorisation has expired, without asking the instance', async () => {
+  it('is nobody once the lifetime the instance issued has passed, without asking the instance', async () => {
     const instance = anInstance();
+    const own = aStore();
+    const lapsing = await own.open({ accessToken: 'an-access-token', expiresAt: NOW + 1 }, NOW);
 
-    expect(await whoIsLooking(THE_INSTANCE, sent({ expiresAt: NOW }), instance.send, NOW)).toBeUndefined();
+    expect(
+      await whoIsLooking(THE_INSTANCE, sent(lapsing), instance.send, NOW + 1, instanceHealth(), own),
+    ).toBeUndefined();
     expect(instance.sent).toEqual([]);
   });
 
   it('is nobody where the deployment registered no application, nothing being asked', async () => {
     const instance = anInstance();
 
-    expect(await whoIsLooking(undefined, sent(), instance.send, NOW)).toBeUndefined();
+    expect(await whoIsLooking(undefined, sent(), instance.send, NOW, instanceHealth(), sessions)).toBeUndefined();
     expect(instance.sent).toEqual([]);
   });
 
@@ -90,7 +99,7 @@ describe('who is looking at a page', () => {
     ['answers with nobody recognisable', anInstance({ user: { body: { name: 'A Reviewer' } } })],
     ['cannot be reached at all', { sent: [], send: () => Promise.reject(new Error('offline')) } as never],
   ])('is nobody, rather than a failure, where the instance %s', async (_case, instance) => {
-    expect(await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW)).toBeUndefined();
+    expect(await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions)).toBeUndefined();
   });
 
   it('asks with a deadline, so a page is not held open for as long as an instance cares to', async () => {
@@ -104,8 +113,9 @@ describe('who is looking at a page', () => {
 
     vi.useFakeTimers();
     try {
-      const asking = whoIsLooking(THE_INSTANCE, sent(), send, NOW);
+      const asking = whoIsLooking(THE_INSTANCE, sent(), send, NOW, instanceHealth(), sessions);
 
+      await vi.advanceTimersByTimeAsync(0);
       expect(waiting[0]?.aborted).toBe(false);
       await vi.advanceTimersByTimeAsync(A_MINUTE);
       expect(await asking).toBeUndefined();
@@ -123,7 +133,7 @@ describe('what looking up a viewer writes about the instance', () => {
     new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('gone'))));
 
   const lookingWith = (send: typeof fetch, health: Health<InstanceFailure>) =>
-    whoIsLooking(THE_INSTANCE, sent(), send, NOW, health);
+    whoIsLooking(THE_INSTANCE, sent(), send, NOW, health, sessions);
 
   it('writes it stopping once, however many lookups time out, and each page is still served to nobody', async () => {
     const health = instanceHealth();
@@ -296,7 +306,7 @@ describe('whether the page is the viewer’s own', () => {
   });
 
   it('was compared between a subject a report names and a viewer an instance answered for', async () => {
-    const who = await whoIsLooking(THE_INSTANCE, sent(), anInstance().send, NOW);
+    const who = await whoIsLooking(THE_INSTANCE, sent(), anInstance().send, NOW, instanceHealth(), sessions);
 
     expect(who?.viewer.id).toBe(THE_VIEWER_ID);
     expect(THEIR_SUBJECT_ID).toMatch(/^gid:\/\/gitlab\/User\/\d+$/);

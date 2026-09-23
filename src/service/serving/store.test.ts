@@ -82,6 +82,22 @@ describe('the store the service answers out of', () => {
     });
   });
 
+  it('keeps a session through a deploy, the instance that answers for it being a new process', async () => {
+    await onOneSchema(async (url) => {
+      const before = openStore(url);
+      const authorisation = { accessToken: 'a-token', expiresAt: Date.now() + 3_600_000 };
+      const reference = await before.open(authorisation);
+      await before.close();
+
+      const after = openStore(url);
+      try {
+        expect(await after.held(reference)).toEqual(authorisation);
+      } finally {
+        await after.close();
+      }
+    });
+  });
+
   // What WAL bought under SQLite, which Postgres gives for the lock a `SELECT` takes.
   it('takes a report while a request is reading, and would have waited on one that held the table', async () => {
     await onOneSchema(async (url) => {

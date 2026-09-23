@@ -32,3 +32,5 @@ export const byYearDescending = (one: string, other: string): number => other.lo
 
 /** Most recently started first. */
 export const byStartedAt = (one: GatherRun, other: GatherRun): number => other.startedAt.localeCompare(one.startedAt);
+
+export const aReference = (): string => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');

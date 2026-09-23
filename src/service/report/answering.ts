@@ -3,7 +3,7 @@ import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import type { Application } from '../authorising/authorisation';
 import { applicationOffered } from '../authorising/registration';
 import { CACHING_FOR_NO_REPORT, reportFor, type Served, yearsFor } from '../serving/reports';
-import type { ReportStore } from '../serving/store';
+import type { ReportStore, Sessions } from '../serving/store';
 import { whoIsLooking } from '../serving/viewing';
 
 /** Which report a path asks for, and which page of it. */
@@ -56,6 +56,7 @@ export type Answer =
 
 export interface Answering {
   readonly store?: ReportStore;
+  readonly sessions?: Sessions;
   readonly send?: typeof fetch;
   readonly offering?: () => Application | undefined;
   readonly now?: Date;
@@ -65,7 +66,7 @@ export const answerFor = async (
   request: Request,
   subject: string,
   rest: string | undefined,
-  { store, send, offering = applicationOffered, now = new Date() }: Answering = {},
+  { store, sessions, send, offering = applicationOffered, now = new Date() }: Answering = {},
 ): Promise<Answer> => {
   const asked = askedFor(rest);
   const years = await yearsFor(subject, store);
@@ -78,7 +79,9 @@ export const answerFor = async (
 
   const application = offering();
   const looking =
-    asked.year === undefined ? undefined : await whoIsLooking(application, request.headers, send, now.getTime());
+    asked.year === undefined
+      ? undefined
+      : await whoIsLooking(application, request.headers, send, now.getTime(), undefined, sessions);
   const served =
     asked.year === undefined ? undefined : await reportFor({ subject, year: asked.year }, looking, store, now);
 

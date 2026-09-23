@@ -1,8 +1,12 @@
 import type { APIContext, MiddlewareHandler, MiddlewareNext } from 'astro';
+import { applicationOffered } from './authorising/registration';
 import { passageFor } from './gating/gate';
 import { correlationIdFrom, inCorrelation } from './logging/correlation';
 import type { Events } from './logging/events';
 import { failureOf, log, scrubbed } from './logging/serviceLog';
+import { theStore } from './serving/store';
+import { carriesLegacy } from './session/jar';
+import { adopting } from './session/signing';
 
 const NOT_KEPT = { 'cache-control': 'no-store' };
 
@@ -11,7 +15,13 @@ const SERVER_ERROR = 500;
 const gated = async ({ request, url }: APIContext, next: MiddlewareNext): Promise<Response> => {
   const passage = await passageFor(request, url);
 
-  if (passage === 'through') return next();
+  if (passage === 'through') {
+    const adopted = carriesLegacy(request.headers)
+      ? await adopting(request, { application: applicationOffered(), sessions: theStore() })
+      : undefined;
+
+    return adopted ?? next();
+  }
   if (passage === 'unauthorised') return new Response(null, { status: 401, headers: NOT_KEPT });
 
   return new Response(null, { status: 303, headers: { ...NOT_KEPT, location: passage.unlockAt } });

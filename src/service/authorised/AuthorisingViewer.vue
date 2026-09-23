@@ -1,13 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import {
-  type Application,
-  completeAuthorisation,
-  failureIn,
-  LANDING_PATH,
-  whoHolds,
-} from '../authorising/authorisation';
+import { type Application, completeAuthorisation, failureIn, LANDING_PATH } from '../authorising/authorisation';
 import { browser } from '../authorising/browser';
+import { openSession } from '../authorising/session';
 import { theirLatestReport } from '../serving/theirReports';
 
 interface Props {
@@ -22,11 +17,9 @@ onMounted(async () => {
   try {
     const returned = new URL(location.href);
     const { returnTo, authorisation } = await completeAuthorisation(props.application, returned, browser());
+    const { viewer } = await openSession(authorisation);
 
-    const onward =
-      returnTo === LANDING_PATH
-        ? ((await theirLatestReport((await whoHolds(props.application, authorisation)).username)) ?? returnTo)
-        : returnTo;
+    const onward = returnTo === LANDING_PATH ? ((await theirLatestReport(viewer.username)) ?? returnTo) : returnTo;
 
     // Replaced rather than assigned: the code in this address is spent, and Back onto it fails.
     location.replace(onward);
