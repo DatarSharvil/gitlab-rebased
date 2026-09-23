@@ -21,7 +21,7 @@ const ran = async (path: string, method = 'GET', cookie?: string): Promise<Respo
 };
 
 const tokenFor = async (password: string): Promise<string> =>
-  (await unlockedCookie(password, true)).slice(`${COOKIE_NAME}=`.length).split(';')[0];
+  (await unlockedCookie(password)).slice(`${COOKIE_NAME}=`.length).split(';')[0];
 
 describe('what the middleware does with a request', () => {
   afterEach(() => vi.unstubAllEnvs());

@@ -21,7 +21,7 @@ if (Astro.request.method === 'POST') {
       status: 303,
       headers: {
         location: aPathHere(String(sent.get(RETURN_FIELD) ?? '/'), Astro.url.origin),
-        'set-cookie': await unlockedCookie(password, Astro.url.protocol === 'https:'),
+        'set-cookie': await unlockedCookie(password),
       },
     });
   }

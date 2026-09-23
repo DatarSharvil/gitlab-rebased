@@ -15,6 +15,7 @@ export default defineConfig({
   // Astro's default publicDir is `./public`, which here is the fork's build output.
   publicDir: './src/web/assets/favicons',
   integrations: [vue({})],
+  security: { checkOrigin: false },
   vite: {
     assetsInclude: ['**/*.svg'],
     plugins: [svgLoader(), tailwindcss()],
