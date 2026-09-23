@@ -50,14 +50,14 @@ describe('the password a deployment is gated behind', () => {
 
 describe('the cookie a reader is let back in with', () => {
   it('carries no password, so what a browser keeps cannot be read back into one', async () => {
-    const cookie = await unlockedCookie(PASSWORD, true);
+    const cookie = await unlockedCookie(PASSWORD);
 
     expect(cookie).not.toContain(PASSWORD);
     expect(tokenIn(cookie)).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it('is kept from scripts and from other sites, and expires', async () => {
-    const cookie = await unlockedCookie(PASSWORD, true);
+    const cookie = await unlockedCookie(PASSWORD);
 
     expect(cookie).toContain('HttpOnly');
     expect(cookie).toContain('SameSite=Lax');
@@ -65,19 +65,21 @@ describe('the cookie a reader is let back in with', () => {
     expect(cookie).toMatch(/Max-Age=\d+/);
   });
 
-  it('is sent over https alone where the request was, and over either where it was not', async () => {
-    expect(await unlockedCookie(PASSWORD, true)).toContain('Secure');
-    expect(await unlockedCookie(PASSWORD, false)).not.toContain('Secure');
+  it('is sent over https and nothing else, whatever scheme the request itself arrived on', async () => {
+    expect(
+      await unlockedCookie(PASSWORD),
+      'a deployment terminates TLS in front of this, so the request arrives over http and the scheme it carries says nothing about the browser’s. Asking it, or a header a proxy set, is a way to be talked out of Secure.',
+    ).toContain('Secure');
   });
 
   it('lets a reader who presents it back in', async () => {
-    const cookie = await unlockedCookie(PASSWORD, true);
+    const cookie = await unlockedCookie(PASSWORD);
 
     expect(await unlocked(asking(`${COOKIE_NAME}=${tokenIn(cookie)}`), PASSWORD)).toBe(true);
   });
 
   it('is read out from beside whatever else a browser sent', async () => {
-    const cookie = await unlockedCookie(PASSWORD, true);
+    const cookie = await unlockedCookie(PASSWORD);
     const sent = `theme=dark; ${COOKIE_NAME}=${tokenIn(cookie)}; other=1`;
 
     expect(await unlocked(asking(sent), PASSWORD)).toBe(true);
@@ -93,7 +95,7 @@ describe('the cookie a reader is let back in with', () => {
   });
 
   it('lets nobody in on a cookie minted for another password', async () => {
-    const cookie = await unlockedCookie('another-password-that-is-long-enough', true);
+    const cookie = await unlockedCookie('another-password-that-is-long-enough');
 
     expect(await unlocked(asking(`${COOKIE_NAME}=${tokenIn(cookie)}`), PASSWORD)).toBe(false);
   });

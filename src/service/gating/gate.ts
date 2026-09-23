@@ -65,14 +65,14 @@ export const unlocked = async (request: Request, password: string): Promise<bool
   return presented !== undefined && indistinguishable(presented, await digestOf(password));
 };
 
-export const unlockedCookie = async (password: string, secure: boolean): Promise<string> =>
+export const unlockedCookie = async (password: string): Promise<string> =>
   [
     `${COOKIE_NAME}=${await digestOf(password)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
     `Max-Age=${A_FORTNIGHT}`,
-    ...(secure ? ['Secure'] : []),
+    'Secure',
   ].join('; ');
 
 export type Passage = 'through' | 'unauthorised' | { readonly unlockAt: string };
