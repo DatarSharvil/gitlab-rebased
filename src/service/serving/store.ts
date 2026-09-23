@@ -1,7 +1,8 @@
 import { Pool } from 'pg';
 import { usernameKey } from '~/shared/usernames';
+import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
-import { anInstant } from './holding';
+import { anInstant, aReference } from './holding';
 
 /** Whose token a run held. A report gathered by anyone but the subject saw their public work alone. */
 export const TOKEN_OWNERS = ['subject', 'other'] as const;
@@ -55,8 +56,14 @@ export interface ReportStore {
   close(): Promise<void>;
 }
 
+export interface Sessions {
+  open(authorisation: Authorisation, now?: number): Promise<string>;
+  held(reference: string, now?: number): Promise<Authorisation | undefined>;
+  end(reference: string, now?: number): Promise<Authorisation | undefined>;
+}
+
 /** One connection string, and so one pool: the reports a route answers out of, and the runs that write them. */
-export interface Store extends ReportStore {
+export interface Store extends ReportStore, Sessions {
   /** Every report it holds, as the addresses they answer at. Read by an operator, by no route. */
   list(): Promise<ReportAddress[]>;
   /** A run as it stands: kept when it starts, again as each record set arrives, and once when it ends. */
@@ -117,6 +124,11 @@ const SCHEMA = `
     ended_at     text,
     failure      text
   );
+  CREATE TABLE IF NOT EXISTS sessions (
+    reference    text NOT NULL PRIMARY KEY,
+    access_token text NOT NULL,
+    expires_at   bigint NOT NULL
+  );
 `;
 
 const SAVE = `
@@ -152,6 +164,14 @@ const KEEP = `
     failure = excluded.failure
 `;
 
+const OPEN = 'INSERT INTO sessions (reference, access_token, expires_at) VALUES ($1, $2, $3)';
+
+const LAPSED = 'DELETE FROM sessions WHERE expires_at <= $1';
+
+const HELD = 'SELECT access_token, expires_at FROM sessions WHERE reference = $1 AND expires_at > $2';
+
+const END = 'DELETE FROM sessions WHERE reference = $1 RETURNING access_token, expires_at';
+
 const REACHABLE = 'SELECT 1';
 
 const RUNS = `
@@ -186,6 +206,11 @@ const runIn = (row: Row): GatherRun => ({
   sets: Number(row.sets),
   endedAt: row.ended_at === null ? undefined : String(row.ended_at),
   failure: row.failure === null ? undefined : String(row.failure),
+});
+
+const authorisationIn = (row: Row): Authorisation => ({
+  accessToken: String(row.access_token),
+  expiresAt: Number(row.expires_at),
 });
 
 /** Where it tried, and never the string it tried with: that one carries a password. */
@@ -277,6 +302,25 @@ export const openStore = (url: string = databaseUrl()): Store => {
       ]);
     },
     runs: async () => (await asked(RUNS)).map(runIn),
+    open: async ({ accessToken, expiresAt }, now = Date.now()) => {
+      const reference = aReference();
+
+      await asked(LAPSED, [now]);
+      await asked(OPEN, [reference, accessToken, expiresAt]);
+      return reference;
+    },
+    held: async (reference, now = Date.now()) => {
+      await asked(LAPSED, [now]);
+      const [row] = await asked(HELD, [reference, now]);
+
+      return row === undefined ? undefined : authorisationIn(row);
+    },
+    end: async (reference, now = Date.now()) => {
+      await asked(LAPSED, [now]);
+      const [row] = await asked(END, [reference]);
+
+      return row === undefined ? undefined : authorisationIn(row);
+    },
     // The schema transaction on the first ask, and nothing but a round trip on every one after it.
     reachable: async () => void (await asked(REACHABLE)),
     close: () => pool.end(),

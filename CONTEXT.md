@@ -125,7 +125,8 @@ the year, found by the username. It is out of the process and out of the contain
 connections to it rather than two openers of a file, and `REBASED_DATABASE_URL` is what names it.
 
 A route is typed against `ReportStore`, which is the four things a route does: find one, save one, name the years of
-one, close. Listing them, the runs and whether it can be reached are an operator's, on `Store`.
+one, close. Listing them, the runs and whether it can be reached are an operator's, on `Store`. The sessions a jar
+refers to are on `Sessions`, which `Store` is too.
 
 What it folds and orders by is in `src/service/serving/holding.ts` rather than in the SQL, so the store in memory
 that a suite puts a report in cannot fold or order differently. `theStoreContract` runs the same cases against both;
@@ -156,8 +157,12 @@ report is served whole; every other reading of it is narrowed.
 application the deployment registered, in `src/service/authorising/authorisation.ts`. No offline access is asked for
 and signing out hands the token back, held by `viewer_authorisation.test.ts`.
 
-**Jar** — the one cookie the authorisation travels in, in `src/service/authorising/browser.ts`. It carries what may be
-read and the lifetime the instance issued, never whose it is.
+**Jar** — the one cookie a signed-in browser carries, in `src/service/session/jar.ts`: an opaque reference to a
+session, written `HttpOnly` by the server. The authorisation is held in the store against it, until the lifetime the
+instance issued, and signing out ends it there and hands the token back. The reference says what may be read and never
+whose it is. The tab that signed in keeps the token itself, in `src/service/authorising/browser.ts`, to gather with. A
+browser still carrying the cookie that held the credential before sessions is moved onto one by `adopting` in the
+middleware, and the old cookie cleared.
 
 **Shelf** — where a browser puts a gather down, in `src/service/gather/shelf.ts`. Each record set is written as it
 arrives, and it keeps what a gather collected and never what it read them with.

@@ -1,19 +1,20 @@
 import { expect, test } from '@playwright/test';
-import { AUTHORISATION } from '~/service/authorising/browser';
 import { openStore } from '~/service/serving/store';
 import { accountIn } from '~/service/serving/viewing';
+import { LEGACY, SESSION } from '~/service/session/jar';
 import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
 import { privateRecordsPublishedBy } from './page_source';
+import { type Account, aSession, signedIn } from './signed_in';
 import { aSeededReport, storedAs } from './stored_reports';
 
 const THE_SUBJECT = { account: 8_100_001, username: 'rebased-own-figures' };
 const SOMEBODY_ELSE = { account: 8_100_002, username: 'rebased-someone-else' };
 
-/** Far enough off that no run of this is near it, and short of what a browser would refuse. */
-const EXPIRES_AT = Date.parse('2099-01-01T00:00:00.000Z');
+/** Far longer than any run of this. */
+const AN_HOUR_MS = 60 * 60 * 1000;
 
-const signedInAs = ({ account, username }: { account: number; username: string }): { cookie: string } => ({
-  cookie: `${AUTHORISATION}=${encodeURIComponent(JSON.stringify({ accessToken: accountToken(account, username), expiresAt: EXPIRES_AT }))}`,
+const signedInAs = async (who: Account): Promise<{ cookie: string }> => ({
+  cookie: (await aSession(who, AN_HOUR_MS)).cookie,
 });
 
 let year = '';
@@ -43,7 +44,7 @@ test.describe('a subject’s own figures', () => {
   for (const { of, viewer, subject, own } of cells) {
     test(`is ${of}`, async ({ request }) => {
       const response = await request.get(`/${subject.username}/${year}`, {
-        headers: viewer === undefined ? {} : signedInAs(viewer),
+        headers: viewer === undefined ? {} : await signedInAs(viewer),
       });
       const source = await response.text();
 
@@ -65,16 +66,16 @@ test.describe('a subject’s own figures', () => {
 
     if (held === undefined) throw new Error('the store holds no report gathered anywhere else');
     const response = await request.get(`/${held.username}/${held.year}`, {
-      headers: signedInAs({ account: accountIn(held.subjectId) ?? 0, username: held.username }),
+      headers: await signedInAs({ account: accountIn(held.subjectId) ?? 0, username: held.username }),
     });
 
     expect(held.provenance.instanceUrl).not.toBe(instanceUrl());
     expect(privateRecordsPublishedBy(await response.text())).toEqual([]);
   });
 
-  test('is not shown to a cookie that claims the subject rather than proving it', async ({ request }) => {
-    const forged = `${AUTHORISATION}=${encodeURIComponent(
-      JSON.stringify({ accessToken: 'not-a-token-any-account-holds', expiresAt: EXPIRES_AT, id: THE_SUBJECT.account }),
+  test('is not shown to a cookie that claims the subject rather than referring to a session', async ({ request }) => {
+    const forged = `${SESSION}=${encodeURIComponent(
+      JSON.stringify({ accessToken: accountToken(THE_SUBJECT.account, THE_SUBJECT.username), id: THE_SUBJECT.account }),
     )}`;
     const response = await request.get(`/${THE_SUBJECT.username}/${year}`, { headers: { cookie: forged } });
 
@@ -87,9 +88,7 @@ test.describe('a subject’s own figures', () => {
     request,
     baseURL,
   }) => {
-    const { cookie } = signedInAs(THE_SUBJECT);
-    const [name, value] = cookie.split('=');
-    await context.addCookies([{ name, value, url: baseURL ?? '' }]);
+    await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);
 
     await page.goto(`/${THE_SUBJECT.username}/${year}`);
     await expect(page.getByText('does not include private work')).toBeHidden();
@@ -103,8 +102,23 @@ test.describe('a subject’s own figures', () => {
       .toContain(accountToken(THE_SUBJECT.account, THE_SUBJECT.username));
   });
 
+  test('is still shown to a reader signed in before sessions, whose old cookie is swapped for one', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    const before = { accessToken: accountToken(THE_SUBJECT.account, THE_SUBJECT.username), expiresAt: Date.now() + AN_HOUR_MS }; // biome-ignore format: one value a line
+    await context.addCookies([{ name: LEGACY, value: encodeURIComponent(JSON.stringify(before)), url: baseURL ?? '' }]);
+
+    await page.goto(`/${THE_SUBJECT.username}/${year}`);
+
+    await expect(page.getByText('does not include private work')).toBeHidden();
+    expect(privateRecordsPublishedBy(await page.content()).length).toBeGreaterThan(0);
+    expect((await context.cookies()).map(({ name, httpOnly }) => [name, httpOnly])).toEqual([[SESSION, true]]);
+  });
+
   test('is served as a page a cache may not hand to the next reader', async ({ request }) => {
-    const theirs = await request.get(`/${THE_SUBJECT.username}/${year}`, { headers: signedInAs(THE_SUBJECT) });
+    const theirs = await request.get(`/${THE_SUBJECT.username}/${year}`, { headers: await signedInAs(THE_SUBJECT) });
     const anyone = await request.get(`/${THE_SUBJECT.username}/${year}`);
 
     expect(theirs.headers().vary).toBe('cookie');

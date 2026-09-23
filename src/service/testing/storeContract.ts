@@ -186,6 +186,74 @@ export const theStoreContract = (holding: Holding): void => {
     });
   });
 
+  describe('the sessions it holds', () => {
+    const NOW = 1_800_000_000_000;
+    const AN_HOUR = 3_600_000;
+    const lasting = (ms: number, token = 'a-token') => ({ accessToken: token, expiresAt: NOW + ms });
+
+    it('answers a reference with the authorisation it was opened with, until the lifetime issued', async () => {
+      const held = await holding();
+      const reference = await held.open(lasting(AN_HOUR), NOW);
+
+      expect(await held.held(reference, NOW)).toEqual(lasting(AN_HOUR));
+      expect(await held.held(reference, NOW + AN_HOUR - 1)).toEqual(lasting(AN_HOUR));
+      expect(await held.held(reference, NOW + AN_HOUR)).toBeUndefined();
+    });
+
+    it('refers to it by something that says nothing of the token, and differs every time', async () => {
+      const held = await holding();
+      const one = await held.open(lasting(AN_HOUR), NOW);
+      const other = await held.open(lasting(AN_HOUR), NOW);
+
+      expect(one).not.toContain('a-token');
+      expect(one).not.toBe(other);
+      expect(one.length).toBeGreaterThanOrEqual(43);
+    });
+
+    it('answers a reference it never issued with nothing', async () => {
+      const held = await holding();
+
+      await held.open(lasting(AN_HOUR), NOW);
+      expect(await held.held('anything-at-all', NOW)).toBeUndefined();
+      expect(await held.end('anything-at-all')).toBeUndefined();
+    });
+
+    it('ends one, handing back what it held so the instance can be given it back, and ends it once', async () => {
+      const held = await holding();
+      const reference = await held.open(lasting(AN_HOUR), NOW);
+      const kept = await held.open(lasting(AN_HOUR, 'another-token'), NOW);
+
+      expect(await held.end(reference)).toEqual(lasting(AN_HOUR));
+      expect(await held.held(reference, NOW)).toBeUndefined();
+      expect(await held.end(reference)).toBeUndefined();
+      expect(await held.held(kept, NOW)).toEqual(lasting(AN_HOUR, 'another-token'));
+    });
+
+    it('lets go of one whose lifetime has passed when another is opened, rather than keeping it', async () => {
+      const held = await holding();
+      const lapsed = await held.open(lasting(1), NOW);
+
+      await held.open(lasting(AN_HOUR), NOW + AN_HOUR);
+      expect(await held.end(lapsed)).toBeUndefined();
+    });
+
+    it('hands back nothing for one whose lifetime has passed, there being nothing left to give back', async () => {
+      const held = await holding();
+      const lapsed = await held.open(lasting(1), NOW);
+
+      expect(await held.end(lapsed, NOW + 1)).toBeUndefined();
+    });
+
+    it('lets go of one whose lifetime has passed when any is asked for', async () => {
+      const held = await holding();
+      const lapsed = await held.open(lasting(1), NOW);
+      const kept = await held.open(lasting(AN_HOUR), NOW);
+
+      await held.held(kept, NOW + 1);
+      expect(await held.end(lapsed)).toBeUndefined();
+    });
+  });
+
   describe('whether it can be reached', () => {
     it('answers for one that is there, which is the whole of what a probe asks', async () => {
       await expect((await holding()).reachable()).resolves.toBeUndefined();

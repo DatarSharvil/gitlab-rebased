@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
-import { AUTHORISATION } from '../authorising/browser';
 import type { Provenance, ReportStore, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
+import { SESSION } from '../session/jar';
 import { anInstance, LIFETIME_SECONDS, THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
 import { type Answering, answerFor, askedFor } from './answering';
@@ -45,9 +45,17 @@ const row = (username: string, year: string, account = THE_SUBJECT_ACCOUNT): Sto
 /** Nobody is signed in, and no instance is there to ask: the reading every stranger gets. */
 const asAnyone = (store: ReportStore): Answering => ({ store, offering: () => undefined, now: NOW });
 
+const SESSIONS = aStore();
+
+const THE_SESSION = await SESSIONS.open(
+  { accessToken: 'an-access-token', expiresAt: NOW.getTime() + LIFETIME_SECONDS * 1000 },
+  NOW.getTime(),
+);
+
 /** Signed in as the account the report is about, which is the one reading served whole. */
 const asTheSubject = (store: ReportStore): Answering => ({
   store,
+  sessions: SESSIONS,
   offering: () => THE_INSTANCE,
   send: anInstance().send,
   now: NOW,
@@ -55,11 +63,7 @@ const asTheSubject = (store: ReportStore): Answering => ({
 
 const asking = (path: string): Request =>
   new Request(`https://rebased.example.com${path}`, {
-    headers: {
-      cookie: `${AUTHORISATION}=${encodeURIComponent(
-        JSON.stringify({ accessToken: 'an-access-token', expiresAt: NOW.getTime() + LIFETIME_SECONDS * 1000 }),
-      )}`,
-    },
+    headers: { cookie: `${SESSION}=${THE_SESSION}` },
   });
 
 const answering = (path: string, rest: string | undefined, deps: Answering) => {

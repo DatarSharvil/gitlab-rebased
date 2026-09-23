@@ -5,9 +5,9 @@ import {
   type Viewer,
   whoHolds,
 } from '../authorising/authorisation';
-import { authorisationSent } from '../authorising/browser';
 import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
-import type { Provenance } from './store';
+import { referenceSent } from '../session/jar';
+import { type Provenance, type Sessions, theStore } from './store';
 
 /** A GitLab account number is an instance's own: user 42 on one is nobody in particular on another. */
 export interface Viewing {
@@ -19,7 +19,7 @@ export interface Viewing {
 const A_SUBJECT_ID = /^gid:\/\/gitlab\/User\/(\d+)$/;
 
 /** An instance can accept a connection and then say nothing, for as long as it cares to. */
-const ANSWER_WITHIN_MS = 3_000;
+export const ANSWER_WITHIN_MS = 3_000;
 
 /** The account a report's subject is, as the instance it was gathered from numbers accounts. */
 export const accountIn = (subjectId: string): number | undefined => {
@@ -47,7 +47,7 @@ export const sameInstance = (one: string, other: string): boolean => {
 
 const SERVER_ERROR = 500;
 
-const whoseItIs = async (
+export const whoseItIs = async (
   application: Application,
   credential: Credential,
   send: typeof fetch,
@@ -85,10 +85,15 @@ export const whoIsLooking = async (
   send: typeof fetch = fetch,
   now: number = Date.now(),
   health: Health<InstanceFailure> = theInstanceHealth,
+  sessions?: Sessions,
 ): Promise<Viewing | undefined> => {
-  const held = authorisationSent(headers.get('cookie') ?? undefined, now);
+  const reference = referenceSent(headers);
 
-  if (application === undefined || held === undefined) return undefined;
+  if (application === undefined || reference === undefined) return undefined;
+
+  const held = await (sessions ?? theStore()).held(reference, now);
+
+  if (held === undefined) return undefined;
 
   return whoseItIs(application, held, send, health);
 };

@@ -13,12 +13,16 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     handlers: 3,
     why: "'/' for an address that is not one, a refusal named without GitLab's detail, a revocation nobody waits on",
   },
-  'src/service/authorising/browser.ts': { handlers: 3, why: 'An unreadable cookie or tab entry is an absent one' },
+  'src/service/authorising/browser.ts': { handlers: 1, why: 'An unreadable tab entry is an absent one' },
   'src/service/authorising/registration.ts': {
     handlers: 1,
     why: 'Sign-in is withheld, and `Service started` says why',
   },
-  'src/service/authorising/useViewer.ts': { handlers: 2, why: IN_THE_TAB },
+  'src/service/authorising/session.ts': {
+    handlers: 3,
+    why: `${IN_THE_TAB}; an unreadable answer is thrown just after, and an unreachable service is not known`,
+  },
+  'src/service/authorising/useViewer.ts': { handlers: 1, why: IN_THE_TAB },
   'src/service/gather/GatherCard.vue': { handlers: 2, why: IN_THE_TAB },
   'src/service/gather/gathering.ts': { handlers: 1, why: `${IN_THE_TAB}; the run keeps why it stopped` },
   'src/service/gather/sending.ts': { handlers: 1, why: `${IN_THE_TAB}; an unreadable answer is thrown just after` },
@@ -34,6 +38,11 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   },
   'src/service/serving/theirReports.ts': { handlers: 2, why: `${IN_THE_TAB}; nothing readable is no years held` },
   'src/service/serving/viewing.ts': { handlers: 1, why: 'An address that is not one names no instance' },
+  'src/service/session/jar.ts': {
+    handlers: 2,
+    why: 'A cookie from before sessions that cannot be read is one to clear, which is all that is done with it',
+  },
+  'src/service/session/signing.ts': { handlers: 1, why: 'An unreadable body is read as none, and refused as that' },
 };
 
 const OPENINGS: readonly [RegExp, '{' | '(' | '='][] = [

@@ -18,6 +18,12 @@ export interface Authorisation extends Credential {
   readonly expiresAt: number;
 }
 
+/** Read back rather than trusted: anything running on a page can write where one is kept. */
+export const authorisationSchema = z.object({
+  accessToken: z.string().min(1),
+  expiresAt: z.number(),
+});
+
 /** Who an authorisation belongs to, as against the subject the page is about. */
 export interface Viewer {
   readonly id: number;
@@ -182,7 +188,7 @@ export const completeAuthorisation = async (
     expiresAt: now + token.expires_in * 1000,
   };
 
-  holdAuthorisation(browser.jar, authorisation, now);
+  holdAuthorisation(browser.tab, authorisation);
   return { authorisation, returnTo: aPathHere(pending.data.returnTo, returned.origin) };
 };
 
@@ -199,6 +205,8 @@ export const credentialPresented = (header: string | null): Credential | undefin
 
   return accessToken === undefined ? undefined : { accessToken };
 };
+
+export const sameCredential = (one: Credential, other: Credential): boolean => one.accessToken === other.accessToken;
 
 /** Who the instance says the credential belongs to, which is the only answer to that worth having. */
 export const whoHolds = async (

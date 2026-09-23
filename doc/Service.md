@@ -120,7 +120,8 @@ healthcheck and the pipeline's image smoke test all read.
 ## Gathering in the browser
 
 `/gather` runs the same gather the command line runs, in the tab, with what the signed-in person
-authorised. Four things follow from where it runs, and none of them is a defect:
+authorised. Only the tab that signed in holds that, so another tab offers to sign in again. Four
+things follow from where it runs, and none of them is a defect:
 
 - The first request of a run is a `400` in the console. A run reads what class of token it holds by
   asking `/api/v4/personal_access_tokens/self` first, and an OAuth token is not one — the refusal is
@@ -153,15 +154,17 @@ few in flight at once; the path this is really for is batch precompute, which is
 
 ## What the service writes down about a person
 
-Nothing below expires on its own, and nothing but a hand-written `DELETE` removes a row: the
-retention is agreed in #175 and enforced in #190.
+A session ends when its viewer signs out or its lifetime runs out. Nothing else below expires on
+its own, and nothing but a hand-written `DELETE` removes one of its rows: the retention is agreed
+in #175 and enforced in #190.
 
-| Where                    | What                                                                                                                                                                                | For how long                                                                    |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| The store, `reports`     | A subject's published files, their account id and username, the instance, when it was read, and whether the token was theirs                                                        | Until a later gather of the same year replaces it                               |
-| The store, `gathers`     | A server run: the username it was asked for, the year, the instance, when it started and ended, and why it stopped                                                                  | For good                                                                        |
-| The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets |
-| The viewer's own browser | The authorisation, in a cookie; a gather run in the tab, in IndexedDB                                                                                                               | The lifetime the instance issued; until the browser clears it                   |
+| Where                    | What                                                                                                                                                                                | For how long                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| The store, `reports`     | A subject's published files, their account id and username, the instance, when it was read, and whether the token was theirs                                                        | Until a later gather of the same year replaces it                                   |
+| The store, `gathers`     | A server run: the username it was asked for, the year, the instance, when it started and ended, and why it stopped                                                                  | For good                                                                            |
+| The store, `sessions`    | A signed-in viewer's token and when it expires, against a random reference. No username                                                                                             | Until the lifetime the instance issued, or until they sign out                      |
+| The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
+| The viewer's own browser | A reference to a session, in a cookie; the token, in the tab that signed in; a gather run in the tab, in IndexedDB                                                                  | The lifetime the instance issued; until the tab closes; until the browser clears it |
 
 A log line's `correlation_id` is the request's `X-Request-ID` where one arrived. `pnpm store:gather`
 names its run by id, and the `gathers` row says whose it was.

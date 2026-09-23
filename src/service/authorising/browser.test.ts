@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { LIFETIME_SECONDS } from '../testing/authorisationDouble';
-import { aJar, type HeldJar } from '../testing/browserDouble';
+import { aTab } from '../testing/browserDouble';
 import type { Authorisation } from './authorisation';
-import {
-  AUTHORISATION,
-  authorisationIn,
-  authorisationSent,
-  holdAuthorisation,
-  releaseAuthorisation,
-  untilExpiry,
-} from './browser';
+import { authorisationIn, holdAuthorisation, releaseAuthorisation, untilExpiry } from './browser';
 
 const AUTHORISED_AT = Date.parse('2027-01-02T03:04:05.000Z');
 
@@ -19,81 +12,25 @@ const held = (over: Partial<Authorisation> = {}): Authorisation => ({
   ...over,
 });
 
-const attributesOf = (jar: HeldJar): string =>
-  jar
-    .written()
-    .at(-1)
-    ?.split(';')
-    .slice(1)
-    .map((attribute) => attribute.trim())
-    .join('; ') ?? '';
-
-describe('the authorisation a browser holds', () => {
+describe('the authorisation a tab holds', () => {
   it('is what came back from the instance, read back whole', () => {
-    const jar = aJar();
-    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
+    const tab = aTab();
+    holdAuthorisation(tab, held());
 
-    expect(authorisationIn(jar, AUTHORISED_AT)).toEqual(held());
+    expect(authorisationIn(tab, AUTHORISED_AT)).toEqual(held());
   });
 
-  it('is none in a browser holding none, which is every first visit', () => {
-    expect(authorisationIn(aJar(), AUTHORISED_AT)).toBeUndefined();
+  it('is none in a tab holding none, which is every tab that did not sign in', () => {
+    expect(authorisationIn(aTab(), AUTHORISED_AT)).toBeUndefined();
   });
 
-  it('is none once signed out, and the browser is left holding nothing', () => {
-    const jar = aJar();
-    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
-    releaseAuthorisation(jar, false);
+  it('is none once signed out, and the tab is left holding nothing', () => {
+    const tab = aTab();
+    holdAuthorisation(tab, held());
+    releaseAuthorisation(tab);
 
-    expect(authorisationIn(jar, AUTHORISED_AT)).toBeUndefined();
-    expect(jar.read()).toBe('');
-  });
-
-  it('travels as one cookie, at a path every route is under', () => {
-    const jar = aJar();
-    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
-
-    expect(jar.read()).toContain(`${AUTHORISATION}=`);
-    expect(attributesOf(jar)).toContain('Path=/');
-  });
-
-  it('is not sent to another site, though it is sent on the navigation back from the instance', () => {
-    const jar = aJar();
-    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
-
-    expect(attributesOf(jar)).toContain('SameSite=Lax');
-  });
-
-  it('is dropped by the browser when the authorisation expires, not after', () => {
-    const jar = aJar();
-    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
-
-    expect(attributesOf(jar)).toContain(`Max-Age=${LIFETIME_SECONDS}`);
-  });
-
-  it('is written to expire at once where the authorisation already has, so nothing is left holding it', () => {
-    const jar = aJar();
-    holdAuthorisation(jar, held(), AUTHORISED_AT + LIFETIME_SECONDS * 1000 + 1, false);
-
-    expect(attributesOf(jar)).toContain('Max-Age=0');
-    expect(jar.read()).toBe('');
-  });
-
-  it('is not claimed to be anything a script cannot read, which it cannot be', () => {
-    const jar = aJar();
-    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
-
-    expect(attributesOf(jar)).not.toContain('HttpOnly');
-  });
-
-  it.each([
-    ['over HTTPS, where a browser will keep it', true, true],
-    ['not where the page is on plain HTTP, or the browser discards it', false, false],
-  ])('is claimed secure %s', (_case, secure, claimed) => {
-    const jar = aJar();
-    holdAuthorisation(jar, held(), AUTHORISED_AT, secure);
-
-    expect(attributesOf(jar).includes('Secure')).toBe(claimed);
+    expect(authorisationIn(tab, AUTHORISED_AT)).toBeUndefined();
+    expect(tab.holding()).toEqual([]);
   });
 
   it.each([
@@ -102,77 +39,31 @@ describe('the authorisation a browser holds', () => {
     ['an object with no token in it', '{"expiresAt":1}'],
     ['one whose token is empty', '{"accessToken":"","expiresAt":1}'],
     ['one whose expiry is not a number', '{"accessToken":"a-token","expiresAt":"later"}'],
-  ])('is none where the browser holds %s', (_case, forged) => {
-    const jar = aJar();
-    jar.write(`${AUTHORISATION}=${encodeURIComponent(forged)}`);
+  ])('is none where the tab holds %s, and the tab is left holding nothing', (_case, forged) => {
+    const tab = aTab();
+    holdAuthorisation(tab, held());
+    for (const key of tab.holding()) tab.setItem(key, forged);
 
-    expect(authorisationIn(jar, AUTHORISED_AT)).toBeUndefined();
+    expect(authorisationIn(tab, AUTHORISED_AT)).toBeUndefined();
+    expect(tab.holding()).toEqual([]);
   });
 
-  // A browser sends every cookie for the path at once, and nothing says this one is first.
-  it('is found among whatever else the browser is holding', () => {
-    const jar = aJar();
-    jar.write('theme=dark; Path=/');
-    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
-    jar.write('_gitlab_session=whatever; Path=/');
-
-    expect(authorisationIn(jar, AUTHORISED_AT)).toEqual(held());
-  });
-
-  it('is none once it has expired, whatever the browser still holds', () => {
-    const jar = aJar();
+  it('is none once it has expired, whatever the tab still holds', () => {
+    const tab = aTab();
     const authorisation = held();
-    holdAuthorisation(jar, authorisation, AUTHORISED_AT, false);
+    holdAuthorisation(tab, authorisation);
 
-    expect(authorisationIn(jar, authorisation.expiresAt - 1)).toEqual(authorisation);
-    expect(authorisationIn(jar, authorisation.expiresAt)).toBeUndefined();
+    expect(authorisationIn(tab, authorisation.expiresAt - 1)).toEqual(authorisation);
+    expect(authorisationIn(tab, authorisation.expiresAt)).toBeUndefined();
   });
 
-  it('is dropped from the browser by the read that found it expired', () => {
-    const jar = aJar();
+  it('is dropped from the tab by the read that found it expired', () => {
+    const tab = aTab();
     const authorisation = held();
-    holdAuthorisation(jar, authorisation, AUTHORISED_AT, false);
-    authorisationIn(jar, authorisation.expiresAt);
+    holdAuthorisation(tab, authorisation);
+    authorisationIn(tab, authorisation.expiresAt);
 
-    expect(jar.read()).toBe('');
-  });
-});
-
-describe('the authorisation a request arrives with', () => {
-  it('is the one the browser was holding, read out of the header it sent', () => {
-    const jar = aJar();
-    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
-
-    expect(authorisationSent(jar.read(), AUTHORISED_AT)).toEqual(held());
-  });
-
-  it.each([
-    ['nothing at all', undefined],
-    ['no cookies', ''],
-    ['none of this service’s', 'theme=dark; _gitlab_session=whatever'],
-  ])('is none where the request carried %s', (_case, header) => {
-    expect(authorisationSent(header, AUTHORISED_AT)).toBeUndefined();
-  });
-
-  it.each([
-    ['forged', 'signed-in'],
-    ['an object with no token in it', '{"expiresAt":1}'],
-  ])('is none where the request carried one %s', (_case, forged) => {
-    expect(authorisationSent(`${AUTHORISATION}=${encodeURIComponent(forged)}`, AUTHORISED_AT)).toBeUndefined();
-  });
-
-  it('is none once it has expired, the request being no earlier than its own clock', () => {
-    const jar = aJar();
-    holdAuthorisation(jar, held(), AUTHORISED_AT, false);
-
-    expect(authorisationSent(jar.read(), held().expiresAt)).toBeUndefined();
-  });
-
-  it('is read the same whether or not whatever handed it over decoded it first, a browser sending it encoded', () => {
-    const encoded = `${AUTHORISATION}=${encodeURIComponent(JSON.stringify(held()))}`;
-
-    expect(authorisationSent(encoded, AUTHORISED_AT)).toEqual(held());
-    expect(authorisationSent(decodeURIComponent(encoded), AUTHORISED_AT)).toEqual(held());
+    expect(tab.holding()).toEqual([]);
   });
 });
 

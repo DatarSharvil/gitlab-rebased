@@ -1,8 +1,9 @@
-import { expect, type Page, test } from '@playwright/test';
+import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import { GRANT, RETURN_PATH } from '~/service/authorising/authorisation';
-import { AUTHORISATION } from '~/service/authorising/browser';
 import { openStore } from '~/service/serving/store';
+import { SESSION } from '~/service/session/jar';
 import { LIFETIME_SECONDS } from '~/service/testing/authorisationDouble';
+import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
 
 const servedPage = async (): Promise<string> => {
   const store = openStore();
@@ -18,37 +19,34 @@ const servedPage = async (): Promise<string> => {
 };
 
 /** Nobody the store holds a report for, so the page cannot be read as naming its own subject. */
-const A_VIEWER = { id: 7, username: 'a-signed-in-viewer', name: 'A Signed In Viewer', avatar_url: null };
+const A_VIEWER = { id: 7, username: 'a-signed-in-viewer' };
+
+const THE_TOKEN = accountToken(A_VIEWER.id, A_VIEWER.username);
 
 const AUTHORIZE = /\/oauth\/authorize\?/;
 const TOKEN = /\/oauth\/token$/;
-const REVOKE = /\/oauth\/revoke$/;
-const USER = /\/api\/v4\/user$/;
-
-/** Read in the handler rather than kept: a Playwright request outlives its route by nothing. */
-interface Sent {
-  readonly url: string;
-  readonly body: string;
-}
 
 interface Stub {
   /** What the browser asked the authorisation endpoint for, for the test that is about the request. */
   asked: URL | undefined;
-  /** Every request made of the instance, so a rule can say one was or was not made. */
-  readonly sent: Sent[];
 }
 
 const CORS = { 'access-control-allow-origin': '*' };
 
-const anInstance = async (page: Page, over: { lifetime?: number; refuses?: string } = {}): Promise<Stub> => {
-  const stub: Stub = { asked: undefined, sent: [] };
+interface Answering {
+  readonly lifetime?: number;
+  readonly refuses?: string;
+  readonly as?: string;
+}
+
+const anInstance = async (page: Page, over: Answering = {}): Promise<Stub> => {
+  const stub: Stub = { asked: undefined };
 
   await page.route(AUTHORIZE, async (route) => {
     const asked = new URL(route.request().url());
     const back = new URL(asked.searchParams.get('redirect_uri') ?? '');
 
     stub.asked = asked;
-    stub.sent.push({ url: asked.href, body: '' });
     back.search = new URLSearchParams(
       over.refuses === undefined
         ? { code: 'an-authorisation-code', state: asked.searchParams.get('state') ?? '' }
@@ -57,33 +55,25 @@ const anInstance = async (page: Page, over: { lifetime?: number; refuses?: strin
     await route.fulfill({ status: 302, headers: { location: back.href } });
   });
 
-  await page.route(TOKEN, (route) => {
-    stub.sent.push({ url: route.request().url(), body: route.request().postData() ?? '' });
-    return route.fulfill({
+  await page.route(TOKEN, (route) =>
+    route.fulfill({
       headers: CORS,
       json: {
-        access_token: 'an-access-token',
+        access_token: over.as ?? THE_TOKEN,
         token_type: 'Bearer',
         expires_in: over.lifetime ?? LIFETIME_SECONDS,
         // GitLab answers with one whether or not anyone asked. Nothing here may keep it.
         refresh_token: 'a-refresh-token',
         scope: GRANT,
       },
-    });
-  });
-
-  await page.route(REVOKE, (route) => {
-    stub.sent.push({ url: route.request().url(), body: route.request().postData() ?? '' });
-    return route.fulfill({ headers: CORS, json: {} });
-  });
-
-  await page.route(USER, (route) => {
-    stub.sent.push({ url: route.request().url(), body: '' });
-    return route.fulfill({ headers: CORS, json: A_VIEWER });
-  });
+    }),
+  );
 
   return stub;
 };
+
+const revoked = async (request: APIRequestContext): Promise<string[]> =>
+  (await (await request.get(`${instanceUrl()}${REVOKED_PATH}`)).json()).revoked;
 
 const signInButton = (page: Page) => page.getByRole('button', { name: 'Sign in with GitLab' });
 const signOutButton = (page: Page) => page.getByRole('button', { name: 'Sign out' });
@@ -93,8 +83,6 @@ const signOutOfReport = async (page: Page): Promise<void> => {
   await viewerMenu(page).click();
   await signOutButton(page).click();
 };
-
-const sentTo = ({ sent }: Stub, endpoint: RegExp): Sent[] => sent.filter(({ url }) => endpoint.test(url));
 
 test.describe('signing in with GitLab', () => {
   test('is offered on the landing page, as a button and nothing describing it', async ({ page }) => {
@@ -167,9 +155,8 @@ test.describe('signing in with GitLab', () => {
   test('lands whoever signed in here on their own report, rather than back on this card', async ({ page }) => {
     const report = await servedPage();
     const [subject] = report.split('/').slice(1);
-    await anInstance(page);
     // The subject of a report the store holds, so there is something of theirs to be sent to.
-    await page.route(USER, (route) => route.fulfill({ headers: CORS, json: { ...A_VIEWER, username: subject } }));
+    await anInstance(page, { as: accountToken(A_VIEWER.id, subject) });
 
     await page.goto('/');
     await signInButton(page).click();
@@ -180,8 +167,7 @@ test.describe('signing in with GitLab', () => {
   test('offers the reports it holds for somebody already signed in', async ({ page }) => {
     const report = await servedPage();
     const [subject, year] = report.split('/').slice(1);
-    await anInstance(page);
-    await page.route(USER, (route) => route.fulfill({ headers: CORS, json: { ...A_VIEWER, username: subject } }));
+    await anInstance(page, { as: accountToken(A_VIEWER.id, subject) });
 
     await page.goto('/');
     await signInButton(page).click();
@@ -202,7 +188,10 @@ test.describe('signing in with GitLab', () => {
     await expect(page.getByText('no Rebased here', { exact: false })).toBeVisible();
   });
 
-  test('is a cookie and nothing a closed browser comes back to', async ({ page, context }) => {
+  test('is a reference in a cookie no script reads, and the token in the tab that signed in alone', async ({
+    page,
+    context,
+  }) => {
     await anInstance(page);
     await page.goto(await servedPage());
     await signInButton(page).click();
@@ -211,41 +200,63 @@ test.describe('signing in with GitLab', () => {
     const kept = await page.evaluate(() => ({
       local: JSON.stringify(Object.entries(localStorage)),
       session: JSON.stringify(Object.entries(sessionStorage)),
+      cookie: document.cookie,
     }));
 
-    expect(kept.local).not.toContain('an-access-token');
-    // The verifier was spent, so the tab is holding nothing either.
-    expect(kept.session).not.toContain('an-access-token');
-    expect(kept.local).not.toContain('refresh');
+    expect(kept.local).not.toContain(THE_TOKEN);
+    expect(kept.session).toContain(THE_TOKEN);
+    expect(`${kept.local}${kept.session}`).not.toContain('refresh');
+    expect(kept.cookie).toBe('');
 
     const cookies = await context.cookies();
-    const authorisation = cookies.find(({ name }) => name === AUTHORISATION);
+    const session = cookies.find(({ name }) => name === SESSION);
 
-    expect(cookies.map(({ name }) => name)).toEqual([AUTHORISATION]);
-    expect(authorisation?.value).not.toContain('refresh');
+    expect(cookies.map(({ name }) => name)).toEqual([SESSION]);
+    expect(session?.value).not.toContain(THE_TOKEN);
     // Whose it is is not the browser's to assert: #179 renders private figures off this answer.
-    expect(authorisation?.value).not.toContain(A_VIEWER.username);
-    // The cookie cannot outlive what is in it.
-    expect(authorisation?.expires).toBeGreaterThan(0);
-    expect(authorisation?.httpOnly).toBe(false);
-    expect(authorisation?.sameSite).toBe('Lax');
+    expect(session?.value).not.toContain(A_VIEWER.username);
+    expect(session?.expires).toBeGreaterThan(0);
+    expect(session?.httpOnly).toBe(true);
+    expect(session?.sameSite).toBe('Lax');
   });
 
   // A token merely forgotten is one the instance answers for until its lifetime runs out.
-  test('hands the authorisation back to the instance when signing out', async ({ page, context }) => {
-    const instance = await anInstance(page);
+  test('hands the authorisation back to the instance when signing out', async ({ page, context, request }) => {
+    const theirs = accountToken(A_VIEWER.id, 'a-viewer-signing-out');
+    await anInstance(page, { as: theirs });
 
     await page.goto(await servedPage());
     await signInButton(page).click();
-    await expect(viewerMenu(page)).toBeVisible();
-    expect(sentTo(instance, REVOKE)).toHaveLength(0);
+    await expect(page.getByRole('button', { name: 'Signed in as @a-viewer-signing-out' })).toBeVisible();
+    expect(await revoked(request)).not.toContain(theirs);
 
-    await signOutOfReport(page);
+    await page.getByRole('button', { name: 'Signed in as @a-viewer-signing-out' }).click();
+    await signOutButton(page).click();
     await expect(signInButton(page)).toBeVisible();
 
-    await expect.poll(() => sentTo(instance, REVOKE).length).toBe(1);
-    expect(sentTo(instance, REVOKE)[0].body).toContain('an-access-token');
+    await expect.poll(() => revoked(request)).toContain(theirs);
     expect(await context.cookies()).toEqual([]);
+    expect(await page.evaluate(() => JSON.stringify(Object.entries(sessionStorage)))).not.toContain(theirs);
+  });
+
+  test('is signed out of by another tab, the session being the service’s and not the tab’s', async ({
+    page,
+    context,
+  }) => {
+    await anInstance(page);
+    await page.goto(await servedPage());
+    await signInButton(page).click();
+    await expect(viewerMenu(page)).toBeVisible();
+
+    const other = await context.newPage();
+    await other.goto(await servedPage());
+    await viewerMenu(other).click();
+    await signOutButton(other).click();
+    await expect(signInButton(other)).toBeVisible();
+    await other.close();
+
+    await page.reload();
+    await expect(signInButton(page)).toBeVisible();
   });
 
   test('returns to its open form when the authorisation expires under the reader', async ({ page }) => {
