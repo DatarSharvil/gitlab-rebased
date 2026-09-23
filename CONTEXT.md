@@ -180,6 +180,11 @@ arrived with. An event is a state change, a decision the service made or a failu
 variable in fields; a dependency's health is written when it changes. Its reader is an operator and a run is somebody
 else's, so no field names a subject. Held by `src/rules/service_logs.test.ts` and `swallowed_failures.test.ts`.
 
+**Service metrics** — what the service counts, through `Meters` in `src/service/metrics/meters.ts`, served in
+Prometheus text format on a port of its own that Runway's collector scrapes. A label is a route template, a class or
+a processor, never a subject or a path: the series budget is shared with every Runway service.
+`src/rules/runway_manifests.test.ts` holds the manifests to the port and path it serves.
+
 **Answer** — what the service answers at a subject's address, from `answerFor` in
 `src/service/report/answering.ts`: another address to go to, the years it holds and no report, or a page of one. It
 decides which, and a route applies it. Only a rendered answer carries headers; the address a redirect names comes

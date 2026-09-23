@@ -24,6 +24,7 @@ beforeEach(() => {
   vi.stubEnv('REBASED_INSTANCE_URL', '');
   vi.stubEnv('REBASED_OAUTH_CLIENT_ID', '');
   vi.stubEnv('REBASED_GATE_PASSWORD', '');
+  vi.stubEnv('REBASED_METRICS_PORT', '0');
 });
 
 afterEach(() => {

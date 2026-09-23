@@ -1,5 +1,6 @@
 import { signInOffered } from '../authorising/registration';
 import { gateSet } from '../gating/gate';
+import { exposeMetrics } from '../metrics/exposing';
 import type { Events } from './events';
 import { log } from './serviceLog';
 
@@ -28,5 +29,6 @@ export const serviceStarted = (env?: Record<string, string | undefined>): void =
   for (const signal of SIGNALS) {
     if (!process.listeners(signal).includes(stopping)) process.on(signal, stopping);
   }
+  exposeMetrics(env);
   log.write('Service started', startedWith(env));
 };

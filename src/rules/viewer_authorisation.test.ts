@@ -36,6 +36,7 @@ const MIDDLEWARE = `${SERVICE}/middleware.ts`;
 const LIFECYCLE = `${SERVICE}/logging/lifecycle.ts`;
 
 const GATE = `${SERVICE}/gating/gate.ts`;
+const METRICS = `${SERVICE}/metrics/exposing.ts`;
 
 const SHELF = `${SERVICE}/gather/shelf.ts`;
 
@@ -159,7 +160,7 @@ describe('the authorisation a viewer gives the service', () => {
   });
 
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
-    expect(naming(READS_THE_ENVIRONMENT)).toEqual([GATE, REGISTRATION, STORE, SERVER_GATHER].sort());
+    expect(naming(READS_THE_ENVIRONMENT)).toEqual([GATE, METRICS, REGISTRATION, STORE, SERVER_GATHER].sort());
     expect(
       naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING, LIFECYCLE, MIDDLEWARE]).filter((name) => !isRoute(name)),
       'an island taking the registration reads a server\u2019s environment in a browser: let a route hand it what it needs.',

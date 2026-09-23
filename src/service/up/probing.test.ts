@@ -3,7 +3,7 @@ import { storeHealth } from '../logging/health';
 import type { Store } from '../serving/store';
 import { aStore } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
-import { upFor } from './probing';
+import { alive, upFor } from './probing';
 
 /** A store that is not there, which is the only thing a probe exists to tell a reader about. */
 const unreachable = (): Store => ({ ...aStore(), reachable: () => Promise.reject(new Error('no store')) });
@@ -89,5 +89,14 @@ describe('the health check a probe reads', () => {
     ['could not', unreachable],
   ])('is kept in no cache where the store %s, a kept answer telling a probe nothing', async (_case, open) => {
     expect((await upFor(open, storeHealth())).headers.get('cache-control')).toBe('no-store');
+  });
+});
+
+describe('the check a liveness probe reads', () => {
+  it('answers 200 while the process can answer at all, a store outage being no reason to restart it', () => {
+    const answer = alive();
+
+    expect(answer.status).toBe(200);
+    expect(answer.headers.get('cache-control')).toBe('no-store');
   });
 });

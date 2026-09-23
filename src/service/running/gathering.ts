@@ -1,6 +1,6 @@
 import { asyncLocalScope } from '~/cli/async_scope';
-import { type CallScope, RequestCensus } from '~/cli/census';
-import type { GitLabTransport } from '~/cli/client';
+import { type CallScope, RequestCensus, UNATTRIBUTED } from '~/cli/census';
+import { type GitLabTransport, isRetryable, type TokenAuth } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
 import { loggableRef } from '~/cli/publishability/loggable_ref';
@@ -8,6 +8,7 @@ import type { Logger } from '~/cli/run/logger';
 import { type Sink, toMemory } from '~/cli/run/sink';
 import { whyItStopped } from '../gather/gathering';
 import { log } from '../logging/serviceLog';
+import { type Meters, theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
 import type { GatherRun, Store } from '../serving/store';
 
@@ -28,7 +29,10 @@ export interface Ran {
 }
 
 /** Node's async context has left the processor a failure came from by the time the failure is caught. */
-const noticing = (scope: CallScope): { readonly scope: CallScope; readonly failedIn: () => string | undefined } => {
+const noticing = (
+  scope: CallScope,
+  meters: Meters,
+): { readonly scope: CallScope; readonly failedIn: () => string | undefined } => {
   let failedIn: string | undefined;
 
   return {
@@ -36,11 +40,33 @@ const noticing = (scope: CallScope): { readonly scope: CallScope; readonly faile
       run: (processor, work) =>
         scope.run(processor, work).catch((cause: unknown) => {
           failedIn ??= processor;
+          meters.failedIn(processor);
           throw cause;
         }),
       current: () => scope.current(),
     },
     failedIn: () => failedIn,
+  };
+};
+
+const countingRetries = (transport: GitLabTransport, scope: CallScope, meters: Meters): GitLabTransport => {
+  const retrying = new Set<string>();
+
+  const sending = async <T>(request: string, send: () => Promise<T>): Promise<T> => {
+    if (retrying.delete(request)) meters.resent(scope.current() ?? UNATTRIBUTED);
+    try {
+      return await send();
+    } catch (cause) {
+      if (isRetryable(cause)) retrying.add(request);
+      throw cause;
+    }
+  };
+
+  return {
+    gql: <T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> =>
+      sending(`${query}${JSON.stringify(variables)}`, () => transport.gql<T>(query, variables, signal)),
+    rest: <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> =>
+      sending(url, () => transport.rest<T>(url, signal, auth)),
   };
 };
 
@@ -51,10 +77,11 @@ export const gatherOnServer = async (
   through: GitLabTransport,
   into: Store,
   now: () => number = Date.now,
+  meters: Meters = theMeters,
 ): Promise<Ran> => {
   const collected = toMemory();
   const started = now();
-  const { scope, failedIn } = noticing(asyncLocalScope());
+  const { scope, failedIn } = noticing(asyncLocalScope(), meters);
   const census = new RequestCensus(scope);
   let run: GatherRun = {
     id: crypto.randomUUID(),
@@ -73,10 +100,14 @@ export const gatherOnServer = async (
 
   const ended = async (at: number, over: Partial<GatherRun>): Promise<GatherRun> => {
     const kept = await keep({ ...run, ...over, endedAt: new Date(at).toISOString() });
+    const outcome = kept.failure === undefined ? 'stored' : 'stopped';
+
+    meters.gathered(outcome);
+    for (const { processor, requests } of census.byProcessor()) meters.requested(processor, requests);
 
     log.write('Gather ended', {
       run_id: kept.id,
-      outcome: kept.failure === undefined ? 'stored' : 'stopped',
+      outcome,
       failed_in: failedIn(),
       sets: kept.sets,
       requests: census.total,
@@ -96,7 +127,7 @@ export const gatherOnServer = async (
 
   try {
     const cost = await gather({
-      transport: census.counting(through),
+      transport: census.counting(countingRetries(through, scope, meters)),
       config: of,
       sink,
       logger: SAYS_NOTHING,

@@ -4,6 +4,7 @@ import { passageFor } from './gating/gate';
 import { correlationIdFrom, inCorrelation } from './logging/correlation';
 import type { Events } from './logging/events';
 import { failureOf, log, scrubbed } from './logging/serviceLog';
+import { theMeters } from './metrics/meters';
 import { theStore } from './serving/store';
 import { carriesLegacy } from './session/jar';
 import { adopting } from './session/signing';
@@ -11,6 +12,8 @@ import { adopting } from './session/signing';
 const NOT_KEPT = { 'cache-control': 'no-store' };
 
 const SERVER_ERROR = 500;
+
+const MS = 1000;
 
 const gated = async ({ request, url }: APIContext, next: MiddlewareNext): Promise<Response> => {
   const passage = await passageFor(request, url);
@@ -38,6 +41,17 @@ const failure = ({ request, routePattern }: APIContext, cause: unknown): Events[
   stack: cause instanceof Error && cause.stack !== undefined ? scrubbed(cause.stack) : undefined,
 });
 
+const answered = async (context: APIContext, next: MiddlewareNext): Promise<Response> => {
+  try {
+    return await gated(context, next);
+  } catch (cause) {
+    log.write('Request failed', failure(context, cause));
+    // Astro logs a failure handed to it, and shows it in the dev overlay.
+    if (import.meta.env.DEV) throw cause;
+    return new Response(null, { status: SERVER_ERROR, headers: NOT_KEPT });
+  }
+};
+
 export const onRequest: MiddlewareHandler = (context, next) => {
   const { request } = context;
   const already = correlated.get(request);
@@ -49,13 +63,10 @@ export const onRequest: MiddlewareHandler = (context, next) => {
   correlated.set(request, id);
 
   return inCorrelation(id, async () => {
-    try {
-      return await gated(context, next);
-    } catch (cause) {
-      log.write('Request failed', failure(context, cause));
-      // Astro logs a failure handed to it, and shows it in the dev overlay.
-      if (import.meta.env.DEV) throw cause;
-      return new Response(null, { status: SERVER_ERROR, headers: NOT_KEPT });
-    }
+    const started = performance.now();
+    const answer = await answered(context, next);
+
+    theMeters.answered(context.routePattern, request.method, answer.status, (performance.now() - started) / MS);
+    return answer;
   });
 };

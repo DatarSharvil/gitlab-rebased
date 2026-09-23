@@ -38,6 +38,7 @@ the same file and leave every other line alone.
 | `REBASED_GATE_PASSWORD`   | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
 | `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather` and `pnpm cli:run`                         |
 | `HOST`, `PORT`            | What the node adapter listens on. Default `localhost` and `4321`                         |
+| `REBASED_METRICS_PORT`    | Where the metrics are served, on `HOST`. Defaults to `9090`                              |
 
 ## The store a Runway deployment opens
 
@@ -113,9 +114,30 @@ service answers nothing until it is given one. `openssl rand -base64 24`. The co
 password and never the password, and where a reader was headed is resolved against this origin, so
 an unlock cannot be aimed off the site.
 
-`/up` is outside the gate, a probe having nobody to enter a password. It opens the store and
-answers `200`, or `503` where it cannot reach one, which is what the Runway probes, the compose
-healthcheck and the pipeline's image smoke test all read.
+`/up` and `/live` are outside the gate, a probe having nobody to enter a password. `/up` opens the
+store and answers `200`, or `503` where it cannot reach one, which is what the Runway startup and
+readiness probes, the compose healthcheck and the pipeline's image smoke test all read. `/live`
+answers `200` without the store, for the liveness probe: a store outage takes the instance out of
+rotation rather than restarting it.
+
+## Metrics
+
+`GET /metrics` on `REBASED_METRICS_PORT`, in Prometheus text format. Both manifests have Runway's
+collector scrape it into Mimir, under the service's `type` label. The port serves nothing else, and
+no label names a subject or a path.
+
+| Metric                                    | Labels                                                         |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`)             |
+| `rebased_http_request_duration_seconds`   | `route`, `method`; up to the response's headers                |
+| `rebased_reports_sent_total`              | `outcome`: `accepted`, or the reason it was refused            |
+| `rebased_gathers_total`                   | `outcome`: `stored` or `stopped`                               |
+| `rebased_gather_requests_total`           | `processor`; every attempt, as the census charges it           |
+| `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it |
+| `rebased_gather_processor_failures_total` | `processor`                                                    |
+
+The `rebased_gather*` counts are a server run's. `pnpm store:gather` is a process of its own that
+nothing scrapes, so they reach Mimir once gathers run inside the service, which is #193.
 
 ## Gathering in the browser
 

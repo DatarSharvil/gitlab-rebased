@@ -8,9 +8,11 @@ import { WORLD } from '~/cli/testing/world';
 import { EVERY_SET, gatherInBrowser } from '../gather/gathering';
 import { reportIn } from '../gather/sending';
 import type { Whose } from '../gather/shelf';
+import { meters } from '../metrics/meters';
 import { type GatherRun, openStore, type Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { aStore } from '../testing/memoryStore';
+import { scraped } from '../testing/scraped';
 import { aShelf } from '../testing/shelfDouble';
 import { writtenLines } from '../testing/stdout';
 import { onOneSchema } from '../testing/storeDouble';
@@ -230,6 +232,59 @@ describe('what a server run writes when it ends', () => {
     expect(written).toHaveLength(1);
     expect(JSON.stringify(written)).not.toContain(WORLD.username);
     for (const { fullPath } of WORLD.projects) expect(JSON.stringify(written)).not.toContain(fullPath);
+  });
+});
+
+describe('what a server run counts', () => {
+  const counting = async (through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE)) => {
+    const counted = meters();
+    const { cost } = await gatherOnServer(OF, through, aStore(), stepping(), counted);
+
+    return { cost, read: (series: string) => scraped(counted, series) };
+  };
+
+  const failingOnce = (): GitLabTransport => {
+    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+    let failed = false;
+    const once = <T>(send: () => Promise<T>): Promise<T> => {
+      if (failed) return send();
+      failed = true;
+      return Promise.reject(new ApiRequestError('Statement timeout', { status: 503, retryAfterMs: 0 }));
+    };
+
+    return { gql: (q, v, s) => once(() => double.gql(q, v, s)), rest: (u, s, a) => once(() => double.rest(u, s, a)) };
+  };
+
+  it('counts a run whose report it stored as stored, and each processor’s requests as the census charged them', async () => {
+    const { cost, read } = await counting();
+    const graph = cost?.requests.find(({ processor }) => processor === 'network_graph')?.requests;
+
+    expect(await read('rebased_gathers_total{outcome="stored"}')).toBe(1);
+    expect(graph).toBeGreaterThan(0);
+    expect(await read('rebased_gather_requests_total{processor="network_graph"}')).toBe(graph);
+  });
+
+  it('counts a run that stopped as stopped, the processor it failed in, and what it spent before it did', async () => {
+    const { read } = await counting(refusing());
+
+    expect(await read('rebased_gathers_total{outcome="stopped"}')).toBe(1);
+    expect(await read('rebased_gather_processor_failures_total{processor="run_capabilities"}')).toBe(1);
+    expect(await read('rebased_gather_requests_total{processor="run_capabilities"}')).toBeGreaterThan(0);
+  });
+
+  it('counts a request sent again after the instance failed it as a retry of the processor that sent it', async () => {
+    const { read } = await counting(failingOnce());
+
+    expect(await read('rebased_gather_retries_total{processor="run_capabilities"}')).toBe(1);
+    expect(await read('rebased_gathers_total{outcome="stored"}')).toBe(1);
+  });
+
+  it('counts no retry where the instance refused what it will always refuse, the client asking once', async () => {
+    const counted = meters();
+
+    await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), aStore(), stepping(), counted);
+
+    expect(await counted.exposition()).not.toMatch(/^rebased_gather_retries_total\{/m);
   });
 });
 

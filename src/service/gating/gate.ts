@@ -6,6 +6,8 @@ export const UNLOCK_PATH = '/unlock';
 
 export const HEALTH_PATH = '/up';
 
+export const LIVENESS_PATH = '/live';
+
 export const RETURN_FIELD = 'to';
 
 export const PASSWORD_FIELD = 'password';
@@ -93,7 +95,7 @@ export const passageFor = async (
 ): Promise<Passage> => {
   const password = passwordHeld(env);
 
-  if (password === undefined || url.pathname === UNLOCK_PATH || url.pathname === HEALTH_PATH) return 'through';
+  if (password === undefined || [UNLOCK_PATH, HEALTH_PATH, LIVENESS_PATH].includes(url.pathname)) return 'through';
   if (await unlocked(request, password)) return 'through';
   if (request.method !== 'GET') return 'unauthorised';
 

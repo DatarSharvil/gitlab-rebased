@@ -63,6 +63,10 @@ export const responseStatus = (error: unknown): number | undefined => {
 /** The range, not a list: one statement timeout arrives as `503` or `500`. `501` is permanent, RFC 9110 §15.6.2. */
 const statusIsRetryable = (status: number): boolean => status === 429 || (status >= 500 && status !== 501);
 
+export const isRetryable = (error: unknown): boolean =>
+  // RFC 9110 §9.2.2 permits repeating a request that got no response, whatever its method.
+  !(error instanceof ApiRequestError) || error.status === undefined || statusIsRetryable(error.status);
+
 const tokenHeader = (token: string, auth: TokenAuth): Record<string, string> =>
   auth === 'bearer' ? { Authorization: `Bearer ${token}` } : { 'PRIVATE-TOKEN': token };
 
@@ -317,7 +321,7 @@ export class GitLabApiClient {
           break;
         }
 
-        if (!this.#isRetryable(error)) {
+        if (!isRetryable(error)) {
           this.#logger.error('Error is not retryable, skipping remaining attempts');
           break;
         }
@@ -333,14 +337,6 @@ export class GitLabApiClient {
 
   #isRateLimitError(error: unknown): boolean {
     return error instanceof ApiRequestError && error.status === 429;
-  }
-
-  #isRetryable(error: unknown): boolean {
-    // RFC 9110 §9.2.2 permits repeating a request that got no response, whatever its method.
-    if (!(error instanceof ApiRequestError) || error.status === undefined) {
-      return true;
-    }
-    return statusIsRetryable(error.status);
   }
 
   #retryDelay(error: unknown, attempt: number): number {
