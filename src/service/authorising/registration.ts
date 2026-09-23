@@ -1,4 +1,4 @@
-import { log } from '../logging/serviceLog';
+import { failureOf } from '../logging/serviceLog';
 import type { Application } from './authorisation';
 
 const INSTANCE_URL = 'REBASED_INSTANCE_URL';
@@ -26,23 +26,22 @@ export const applicationIn = (env: Record<string, string | undefined> = process.
   }
 };
 
-const read = (): { readonly application?: Application } => {
-  try {
-    const application = applicationIn();
+export type SignIn = { readonly application: Application } | { readonly whyNot: string };
 
-    // In the log and never in the page: a reader who cannot sign in is owed no variable name.
-    if (application === undefined) log.info(`No sign-in offered: set ${INSTANCE_URL} and ${CLIENT_ID} for one.`);
-    return { application };
+export const signInOffered = (env: Record<string, string | undefined> = process.env): SignIn => {
+  try {
+    const application = applicationIn(env);
+
+    return application === undefined ? { whyNot: `Set ${INSTANCE_URL} and ${CLIENT_ID} for one.` } : { application };
   } catch (cause) {
-    log.failed('No sign-in offered', cause);
-    return {};
+    return { whyNot: failureOf(cause).error_message };
   }
 };
 
-let offered: { readonly application?: Application } | undefined;
+let offered: SignIn | undefined;
 
 /** What a route may offer, which is nothing where the variables name nothing it can use. */
 export const applicationOffered = (): Application | undefined => {
-  offered ??= read();
-  return offered.application;
+  offered ??= signInOffered();
+  return 'application' in offered ? offered.application : undefined;
 };

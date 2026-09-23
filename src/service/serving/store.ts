@@ -1,5 +1,6 @@
 import { Pool } from 'pg';
 import { usernameKey } from '~/shared/usernames';
+import { theStoreHealth } from '../logging/health';
 import { anInstant } from './holding';
 
 /** Whose token a run held. A report gathered by anyone but the subject saw their public work alone. */
@@ -225,7 +226,7 @@ const schemaIn = async (pool: Pool): Promise<void> => {
 export const openStore = (url: string = databaseUrl()): Store => {
   const pool = new Pool({ connectionString: url });
   // A Postgres restart drops every idle client, and an EventEmitter with no 'error' listener throws.
-  pool.on('error', () => undefined);
+  pool.on('error', (cause) => theStoreHealth.failed(cause));
 
   let ready: Promise<void> | undefined;
 

@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Viewer } from '../authorising/authorisation';
 import { AUTHORISATION } from '../authorising/browser';
+import { type Health, type InstanceFailure, instanceHealth } from '../logging/health';
 import { anInstance, LIFETIME_SECONDS, THE_INSTANCE, userAsked } from '../testing/authorisationDouble';
+import { writtenLines } from '../testing/stdout';
 import type { Provenance } from './store';
 import { sameInstance, theirOwnPage, type Viewing, whoIsLooking, whoIsSending } from './viewing';
 
@@ -38,6 +40,14 @@ const looking = (over: Partial<Viewer> = {}, instanceUrl: string = THE_INSTANCE.
     ...over,
   },
 });
+
+let said: Record<string, unknown>[] = [];
+
+beforeEach(() => {
+  said = writtenLines();
+});
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('who is looking at a page', () => {
   it('is whoever the instance answers for the authorisation the request carried', async () => {
@@ -103,6 +113,59 @@ describe('who is looking at a page', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('what looking up a viewer writes about the instance', () => {
+  afterEach(() => vi.useRealTimers());
+
+  const unanswered: typeof fetch = async (_input, init) =>
+    new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('gone'))));
+
+  const lookingWith = (send: typeof fetch, health: Health<InstanceFailure>) =>
+    whoIsLooking(THE_INSTANCE, sent(), send, NOW, health);
+
+  it('writes it stopping once, however many lookups time out, and each page is still served to nobody', async () => {
+    const health = instanceHealth();
+
+    vi.useFakeTimers();
+    for (let lookup = 0; lookup < 10; lookup++) {
+      const asking = lookingWith(unanswered, health);
+
+      await vi.advanceTimersByTimeAsync(A_MINUTE);
+      expect(await asking).toBeUndefined();
+    }
+
+    expect(said).toEqual([
+      expect.objectContaining({ severity: 'WARNING', message: 'Instance stopped answering', reason: 'timeout' }),
+    ]);
+  });
+
+  it('writes it answering again once, with how long it was out, and serves the viewer it answered for', async () => {
+    let at = NOW;
+    const health = instanceHealth(() => at);
+    const offline = () => Promise.reject(new TypeError('fetch failed'));
+
+    await lookingWith(offline, health);
+    at += 12_000;
+    await lookingWith(offline, health);
+
+    expect((await lookingWith(anInstance().send, health))?.viewer.id).toBe(THE_VIEWER_ID);
+    await lookingWith(anInstance().send, health);
+
+    expect(said.map(({ message }) => message)).toEqual(['Instance stopped answering', 'Instance answering again']);
+    expect(said[0]).toMatchObject({ reason: 'network' });
+    expect(said[1]).toMatchObject({ severity: 'INFO', seconds_out: 12 });
+  });
+
+  it('writes an instance failing to answer as a status, and one refusing a credential as nothing', async () => {
+    const health = instanceHealth();
+
+    await lookingWith(anInstance({ user: { status: 401 } }).send, health);
+    expect(said).toEqual([]);
+
+    await lookingWith(anInstance({ user: { status: 503 } }).send, health);
+    expect(said).toEqual([expect.objectContaining({ reason: 'status' })]);
   });
 });
 

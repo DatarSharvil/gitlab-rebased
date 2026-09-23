@@ -1,0 +1,68 @@
+import type { TokenOwner } from '../serving/store';
+
+/** Of the names Cloud Logging reads a JSON line's `severity` as, the ones anything here writes. */
+export type Severity = 'INFO' | 'WARNING' | 'ERROR';
+
+export interface Failure {
+  readonly error_type: string;
+  readonly error_message: string;
+}
+
+export type Refusal =
+  | 'no credential'
+  | 'unreadable'
+  | 'another instance'
+  | 'failed checks'
+  | 'another account'
+  | 'another name';
+
+export interface Events {
+  'Service started': {
+    readonly sign_in: 'offered' | 'withheld';
+    readonly sign_in_why_not?: string;
+    readonly gate: 'on' | 'off' | 'refused';
+    readonly gate_why_not?: string;
+  };
+  'Service stopping': { readonly signal: NodeJS.Signals };
+  'Store stopped answering': Failure;
+  'Store answering again': { readonly seconds_out: number };
+  'Instance stopped answering': { readonly reason: 'timeout' | 'status' | 'network' };
+  'Instance answering again': { readonly seconds_out: number };
+  'Report accepted': { readonly year: string; readonly token_owner: TokenOwner };
+  'Report refused': { readonly reason: Refusal };
+  'Request failed': Failure & {
+    readonly route: string;
+    readonly method: string;
+    readonly status: number;
+    readonly stack?: string;
+  };
+  'Gather ended': {
+    readonly run_id: string;
+    readonly outcome: 'stored' | 'stopped';
+    readonly failed_in?: string;
+    readonly sets: number;
+    readonly requests: number;
+    readonly elapsed_s: number;
+  };
+  'Stored the report': { readonly year: string };
+  'The command stopped': Failure;
+  'Astro reported': { readonly astro_level: 'warn' | 'error'; readonly astro_said: string };
+}
+
+export type EventName = keyof Events;
+
+export const SEVERITIES: { readonly [Name in EventName]: Severity | ((fields: Events[Name]) => Severity) } = {
+  'Service started': 'INFO',
+  'Service stopping': 'INFO',
+  'Store stopped answering': 'ERROR',
+  'Store answering again': 'INFO',
+  'Instance stopped answering': 'WARNING',
+  'Instance answering again': 'INFO',
+  'Report accepted': 'INFO',
+  'Report refused': 'INFO',
+  'Request failed': 'ERROR',
+  'Gather ended': ({ outcome }) => (outcome === 'stored' ? 'INFO' : 'ERROR'),
+  'Stored the report': 'INFO',
+  'The command stopped': 'ERROR',
+  'Astro reported': ({ astro_level }) => (astro_level === 'warn' ? 'WARNING' : 'ERROR'),
+};

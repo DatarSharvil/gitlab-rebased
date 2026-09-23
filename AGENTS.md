@@ -11,6 +11,7 @@ named, not the file.
 | `src/cli/publishability/`               | Same, plus `src/rules/bucket_reads.test.ts`'s failure text if it fails   |
 | `src/web/`                              | `CONTEXT.md` § Pages; `doc/WebApp.md` § Directory Structure              |
 | `src/service/`                          | `CONTEXT.md` § Serving; `doc/Service.md` § Environment Variables         |
+| A log line in `src/service/`            | `CONTEXT.md` § Serving, the **Service log** entry                        |
 | `src/shared/`                           | `CONTEXT.md` § What the tool is                                          |
 | `src/rules/`                            | `CONTEXT.md` § Naming and placement; `src/rules/tree.ts`                 |
 | `Dockerfile`, `astro.config.service.ts` | `doc/Service.md` § Running from a container                              |

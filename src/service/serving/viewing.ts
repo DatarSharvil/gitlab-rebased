@@ -6,6 +6,7 @@ import {
   whoHolds,
 } from '../authorising/authorisation';
 import { authorisationSent } from '../authorising/browser';
+import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
 import type { Provenance } from './store';
 
 /** A GitLab account number is an instance's own: user 42 on one is nobody in particular on another. */
@@ -44,21 +45,33 @@ export const sameInstance = (one: string, other: string): boolean => {
   return named !== undefined && named === anAddress(other);
 };
 
+const SERVER_ERROR = 500;
+
 const whoseItIs = async (
   application: Application,
   credential: Credential,
   send: typeof fetch,
+  health: Health<InstanceFailure>,
 ): Promise<Viewing | undefined> => {
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(), ANSWER_WITHIN_MS);
+  let answered: number | undefined;
 
   try {
-    const viewer = await whoHolds(application, credential, (input, init) =>
-      send(input, { ...init, signal: deadline.signal }),
-    );
+    const viewer = await whoHolds(application, credential, async (input, init) => {
+      const response = await send(input, { ...init, signal: deadline.signal });
 
+      answered = response.status;
+      return response;
+    });
+
+    health.answered();
     return { instanceUrl: application.instanceUrl, viewer };
   } catch {
+    if (deadline.signal.aborted) health.failed('timeout');
+    else if (answered === undefined) health.failed('network');
+    else if (answered >= SERVER_ERROR) health.failed('status');
+    else health.answered();
     return undefined;
   } finally {
     clearTimeout(timer);
@@ -71,24 +84,26 @@ export const whoIsLooking = async (
   headers: Headers,
   send: typeof fetch = fetch,
   now: number = Date.now(),
+  health: Health<InstanceFailure> = theInstanceHealth,
 ): Promise<Viewing | undefined> => {
   const held = authorisationSent(headers.get('cookie') ?? undefined, now);
 
   if (application === undefined || held === undefined) return undefined;
 
-  return whoseItIs(application, held, send);
+  return whoseItIs(application, held, send, health);
 };
 
 export const whoIsSending = async (
   application: Application | undefined,
   headers: Headers,
   send: typeof fetch = fetch,
+  health: Health<InstanceFailure> = theInstanceHealth,
 ): Promise<Viewing | undefined> => {
   const presented = credentialPresented(headers.get('authorization'));
 
   if (application === undefined || presented === undefined) return undefined;
 
-  return whoseItIs(application, presented, send);
+  return whoseItIs(application, presented, send, health);
 };
 
 export const theirOwnPage = (

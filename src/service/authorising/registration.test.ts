@@ -62,13 +62,7 @@ describe('the application a route offers', () => {
     vi.restoreAllMocks();
   });
 
-  it('is none where a variable is set to something unusable, and the log is what says so', () => {
-    expect(applicationOffered()).toBeUndefined();
-    expect(JSON.stringify(said)).toContain('REBASED_INSTANCE_URL');
-
-    // Said once and not once per request, a deployment that got it wrong answering every one.
-    said.length = 0;
-
+  it('is none where a variable is set to something unusable, and writes nothing, `Service started` having said why', () => {
     expect(applicationOffered()).toBeUndefined();
     expect(said).toEqual([]);
   });
