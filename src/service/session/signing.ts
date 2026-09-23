@@ -2,10 +2,8 @@ import { z } from 'zod';
 import {
   type Application,
   authorisationSchema,
-  type Credential,
   credentialPresented,
   revokeAuthorisation,
-  sameCredential,
 } from '../authorising/authorisation';
 import type { Seated } from '../authorising/session';
 import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
@@ -41,18 +39,6 @@ const withinDeadline =
   (input, init) =>
     send(input, { ...init, signal: AbortSignal.timeout(ANSWER_WITHIN_MS) });
 
-const ending = async (
-  reference: string | undefined,
-  { application, sessions, send = fetch, now = Date.now() }: Signing,
-  keeping?: Credential,
-): Promise<void> => {
-  const ended = reference === undefined ? undefined : await sessions.end(reference, now);
-
-  if (ended === undefined || application === undefined) return;
-  if (keeping !== undefined && sameCredential(ended, keeping)) return;
-  await revokeAuthorisation(application, ended, withinDeadline(send));
-};
-
 export const signIn = async (request: Request, signing: Signing): Promise<Response> => {
   const { application, sessions, send = fetch, now = Date.now(), health = theInstanceHealth } = signing;
 
@@ -67,7 +53,9 @@ export const signIn = async (request: Request, signing: Signing): Promise<Respon
   const looking = await whoseItIs(application, presented, send, health);
   if (looking === undefined) return refused(401, 'The instance does not answer for that credential.');
 
-  await ending(referenceSent(request.headers), signing, presented);
+  const replaced = referenceSent(request.headers);
+
+  if (replaced !== undefined) await sessions.end(replaced, now);
 
   const expiresIn = Math.min(read.data.expiresIn, A_DAY_SECONDS);
   // Postgres refuses a fraction for a bigint column.
@@ -98,8 +86,16 @@ export const whoIsSignedIn = async (
   return Response.json(seated, { headers: NO_STORE });
 };
 
-export const signOut = async (request: Request, signing: Signing): Promise<Response> => {
-  await ending(referenceSent(request.headers), signing);
+export const signOut = async (
+  request: Request,
+  { application, sessions, send = fetch, now = Date.now() }: Signing,
+): Promise<Response> => {
+  const reference = referenceSent(request.headers);
+  const ended = reference === undefined ? undefined : await sessions.end(reference, now);
+
+  if (ended !== undefined && application !== undefined) {
+    await revokeAuthorisation(application, ended, withinDeadline(send));
+  }
 
   return new Response(null, { status: 204, headers: { ...NO_STORE, 'set-cookie': endedCookie() } });
 };

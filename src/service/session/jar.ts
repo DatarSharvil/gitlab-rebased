@@ -12,7 +12,7 @@ export const endedCookie = (): string => `${SESSION}=; ${attributes(0)}`;
 /** Written by a page before sessions, with the credential itself in it. */
 export const LEGACY = 'rebased_authorisation';
 
-export const legacyEndedCookie = (): string => `${LEGACY}=; ${attributes(0)}`;
+export const legacyEndedCookie = (): string => `${LEGACY}=; Path=/; SameSite=Lax; Max-Age=0`;
 
 /** A browser sends every cookie for the path at once, and nothing says which one is first. */
 const valueSent = (headers: Headers, name: string): string | undefined => {
