@@ -1,4 +1,5 @@
 import { Counter, Histogram, Registry } from '@prometheus-io/client';
+import { isSitePath, type SitePath } from '~/web/components/sitePages';
 import type { Events, Refusal } from '../logging/events';
 
 export type Sent = 'accepted' | Refusal;
@@ -8,7 +9,7 @@ export type GatherOutcome = Events['Gather ended']['outcome'];
 /** The series budget is shared by every Runway service, so no label names a subject or a path. */
 export interface Meters {
   readonly contentType: string;
-  answered(route: string, method: string, status: number, seconds: number, page?: string): void;
+  answered(route: string, method: string, status: number, seconds: number, page?: SitePath): void;
   sent(outcome: Sent): void;
   gathered(outcome: GatherOutcome): void;
   requested(processor: string, requests: number): void;
@@ -23,7 +24,10 @@ const methodOf = (method: string): string => (METHODS.has(method) ? method : 'ot
 
 const classOf = (status: number): string => `${Math.floor(status / 100)}xx`;
 
-const pageOf = (page: string | undefined): string => (page === '' ? 'story' : (page ?? ''));
+const pageOf = (page: string | undefined): string => {
+  if (page === undefined || !isSitePath(page)) return '';
+  return page === '' ? 'story' : page;
+};
 
 export const meters = (registry: Registry = new Registry()): Meters => {
   const registers = [registry];

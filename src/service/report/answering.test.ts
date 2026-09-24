@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
+import type { SitePath } from '~/web/components/sitePages';
 import type { Provenance, ReportStore, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { SESSION } from '../session/jar';
@@ -8,7 +9,7 @@ import { anInstance, LIFETIME_SECONDS, THE_INSTANCE } from '../testing/authorisa
 import { aStore } from '../testing/memoryStore';
 import { type Answering, answerFor, askedFor } from './answering';
 
-const PAGES = ['', 'overview', 'stats', 'social', 'code', 'impact'];
+const PAGES: readonly SitePath[] = ['', 'overview', 'stats', 'social', 'code', 'impact'];
 
 const SUBJECT = publishedCorpus.user_info.username;
 const YEAR = String(CORPUS_YEAR);

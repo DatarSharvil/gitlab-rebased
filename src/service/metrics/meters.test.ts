@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { SitePath } from '~/web/components/sitePages';
 import { meters } from './meters';
 
 const SUBJECT_YEAR = '/[subject]/[...year]';
@@ -40,7 +41,7 @@ describe('what the service counts, as a scrape reads it', () => {
     );
   });
 
-  it.each([
+  it.each<[string, SitePath]>([
     ['story', ''],
     ['stats', 'stats'],
     ['impact', 'impact'],
@@ -56,6 +57,23 @@ describe('what the service counts, as a scrape reads it', () => {
     );
     expect(read).toContain(
       `rebased_http_request_duration_seconds_count{route="/[subject]/[...year]",method="GET",page="${label}"} 1`,
+    );
+  });
+
+  it('counts a page the site has not got under none, however it arrived', async () => {
+    const counted = meters();
+
+    // @ts-expect-error: a page is one of the site's, never a subject or a path.
+    counted.answered(SUBJECT_YEAR, 'GET', 404, 0.05, 'dmeister93');
+
+    const read = await counted.exposition();
+
+    expect(read).not.toContain('dmeister93');
+    expect(read).toContain(
+      'rebased_http_requests_total{route="/[subject]/[...year]",method="GET",status="4xx",page=""} 1',
+    );
+    expect(read).toContain(
+      'rebased_http_request_duration_seconds_count{route="/[subject]/[...year]",method="GET",page=""} 1',
     );
   });
 

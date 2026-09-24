@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SitePath } from '~/web/components/sitePages';
 import { COOKIE_NAME, unlockedCookie } from './gating/gate';
 import { log } from './logging/serviceLog';
 import { theMeters } from './metrics/meters';
@@ -221,7 +222,7 @@ describe('what the middleware counts about a request', () => {
 
   beforeEach(() => vi.stubEnv('DEV', false));
 
-  it.each([
+  it.each<[string, SitePath]>([
     ['story', ''],
     ['stats', 'stats'],
   ])('counts a report page the route rendered under page="%s"', async (label, page) => {

@@ -1,5 +1,5 @@
 declare namespace App {
   interface Locals {
-    page?: string;
+    page?: import('../web/components/sitePages').SitePath;
   }
 }

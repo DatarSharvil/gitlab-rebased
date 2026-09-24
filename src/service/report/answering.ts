@@ -1,5 +1,5 @@
 import { isYear } from '~/shared/years';
-import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
+import { pageHref, SITE_PAGES, type SitePath } from '~/web/components/sitePages';
 import type { Application } from '../authorising/authorisation';
 import { applicationOffered } from '../authorising/registration';
 import { CACHING_FOR_NO_REPORT, reportFor, type Served, yearsFor } from '../serving/reports';
@@ -11,15 +11,16 @@ export interface Asked {
   /** Absent where what follows the subject is not a year, or is not a page of one. */
   readonly year?: string;
   /** The page's own path, which is empty for the story and for an address about neither. */
-  readonly page: string;
+  readonly page: SitePath;
 }
 
-const PAGE_PATHS: readonly string[] = SITE_PAGES.map(({ path }) => path);
+const PAGE_PATHS: readonly SitePath[] = SITE_PAGES.map(({ path }) => path);
 
-export const askedFor = (rest: string | undefined, pages: readonly string[] = PAGE_PATHS): Asked => {
-  const [year, page = '', ...beyond] = (rest ?? '').replace(/\/$/, '').split('/');
+export const askedFor = (rest: string | undefined, pages: readonly SitePath[] = PAGE_PATHS): Asked => {
+  const [year, asked = '', ...beyond] = (rest ?? '').replace(/\/$/, '').split('/');
+  const page = pages.find((each) => each === asked);
 
-  if (beyond.length > 0 || !isYear(year) || !pages.includes(page)) return { page: '' };
+  if (beyond.length > 0 || !isYear(year) || page === undefined) return { page: '' };
   return { year, page };
 };
 
@@ -45,7 +46,7 @@ export type Answer =
   | {
       readonly kind: 'page';
       /** Which page of the report, as `SITE_PAGES` spells it. */
-      readonly page: string;
+      readonly page: SitePath;
       /** The address this report's pages hang off: the account's own spelling, and the year held. */
       readonly base: string;
       readonly served: Served;

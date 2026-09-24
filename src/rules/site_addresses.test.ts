@@ -11,7 +11,7 @@ const AGAINST_THE_DOCUMENT = /(\bfrom\s*|\bimport\s*\(?\s*|@[a-z-]+\s+(?:url\(\s
 /** A page of the site written into an address by hand rather than asked of `pageHref`. */
 const AN_ADDRESS = /\b(?:href|src)=\{?(?:["'`])([^"'`{}]*)/g;
 
-const PAGES_OF_THE_SITE = new Set(SITE_PAGES.map(({ path }) => path).filter((path) => path !== ''));
+const PAGES_OF_THE_SITE = new Set<string>(SITE_PAGES.map(({ path }) => path).filter((path) => path !== ''));
 
 const documentRelative = (source: string): string[] =>
   [...source.matchAll(AGAINST_THE_DOCUMENT)].flatMap(([, resolvedByTheBuild, address]) =>
