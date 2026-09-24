@@ -17,8 +17,12 @@ describe('what the service counts, as a scrape reads it', () => {
 
     const read = await counted.exposition();
 
-    expect(read).toContain('rebased_http_requests_total{route="/[subject]/[...year]",method="GET",status="2xx"} 2');
-    expect(read).toContain('rebased_http_requests_total{route="/[subject]/[...year]",method="GET",status="4xx"} 1');
+    expect(read).toContain(
+      'rebased_http_requests_total{route="/[subject]/[...year]",method="GET",status="2xx",page=""} 2',
+    );
+    expect(read).toContain(
+      'rebased_http_requests_total{route="/[subject]/[...year]",method="GET",status="4xx",page=""} 1',
+    );
   });
 
   it('holds how long a request took by route template and method, for a latency quantile', async () => {
@@ -29,9 +33,30 @@ describe('what the service counts, as a scrape reads it', () => {
 
     const read = await counted.exposition();
 
-    expect(read).toContain('rebased_http_request_duration_seconds_count{route="/publish",method="POST"} 2');
-    expect(read).toContain('rebased_http_request_duration_seconds_sum{route="/publish",method="POST"} 3.2');
-    expect(read).toContain('rebased_http_request_duration_seconds_bucket{le="0.25",route="/publish",method="POST"} 1');
+    expect(read).toContain('rebased_http_request_duration_seconds_count{route="/publish",method="POST",page=""} 2');
+    expect(read).toContain('rebased_http_request_duration_seconds_sum{route="/publish",method="POST",page=""} 3.2');
+    expect(read).toContain(
+      'rebased_http_request_duration_seconds_bucket{le="0.25",route="/publish",method="POST",page=""} 1',
+    );
+  });
+
+  it.each([
+    ['story', ''],
+    ['stats', 'stats'],
+    ['impact', 'impact'],
+  ])('counts and times a report page rendered under page="%s"', async (label, page) => {
+    const counted = meters();
+
+    counted.answered(SUBJECT_YEAR, 'GET', 200, 0.05, page);
+
+    const read = await counted.exposition();
+
+    expect(read).toContain(
+      `rebased_http_requests_total{route="/[subject]/[...year]",method="GET",status="2xx",page="${label}"} 1`,
+    );
+    expect(read).toContain(
+      `rebased_http_request_duration_seconds_count{route="/[subject]/[...year]",method="GET",page="${label}"} 1`,
+    );
   });
 
   it('puts a method no route answers under one label, a client choosing it and the series budget being shared', async () => {
@@ -41,7 +66,7 @@ describe('what the service counts, as a scrape reads it', () => {
     counted.answered('/404', 'BREW', 404, 0.001);
 
     expect(await counted.exposition()).toContain(
-      'rebased_http_requests_total{route="/404",method="other",status="4xx"} 2',
+      'rebased_http_requests_total{route="/404",method="other",status="4xx",page=""} 2',
     );
   });
 

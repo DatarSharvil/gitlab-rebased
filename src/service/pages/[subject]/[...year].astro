@@ -33,6 +33,8 @@ for (const [name, value] of answer.headers) {
 
 if (answer.kind === 'nothing') {
   Astro.response.status = 404;
+} else {
+  Astro.locals.page = answer.page;
 }
 
 /** The empty path is the story's, which is the page an address carrying no page of its own asks for. */

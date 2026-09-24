@@ -20,7 +20,7 @@ const asking = (path: string, method = 'GET', cookie?: string) => {
 
 const ran = async (path: string, method = 'GET', cookie?: string): Promise<Response> => {
   const { url, request } = asking(path, method, cookie);
-  const answered = await onRequest({ request, url } as never, (() => WENT_THROUGH) as never);
+  const answered = await onRequest({ request, url, locals: {} } as never, (() => WENT_THROUGH) as never);
 
   return answered as Response;
 };
@@ -114,7 +114,7 @@ describe('what the middleware writes down about a request', () => {
     const url = new URL(`https://rebased.example.com${path}`);
     const request = new Request(url, { method, headers: { 'x-request-id': REQUEST_ID } });
 
-    return onRequest({ request, url, routePattern } as never, answer as never) as Promise<Response>;
+    return onRequest({ request, url, routePattern, locals: {} } as never, answer as never) as Promise<Response>;
   };
 
   const BOOM = new Error('No store at localhost:5432');
@@ -183,7 +183,7 @@ describe('what the middleware writes down about a request', () => {
     vi.stubEnv('DEV', true);
     const url = new URL('https://rebased.example.com/dmeister93/2025');
     const request = new Request(url);
-    const context = { request, url, routePattern: '/[subject]/[...year]' } as never;
+    const context = { request, url, routePattern: '/[subject]/[...year]', locals: {} } as never;
 
     await expect(onRequest(context, (() => Promise.reject(BOOM)) as never)).rejects.toThrow();
     await onRequest(context, (() => {
@@ -199,19 +199,54 @@ describe('what the middleware writes down about a request', () => {
 describe('what the middleware counts about a request', () => {
   const ROUTE = '/[subject]/[...year]';
 
-  const counted = (status: string, route = ROUTE, method = 'GET') =>
-    scraped(theMeters, `rebased_http_requests_total{route="${route}",method="${method}",status="${status}"}`);
+  const counted = (status: string, route = ROUTE, page = '') =>
+    scraped(theMeters, `rebased_http_requests_total{route="${route}",method="GET",status="${status}",page="${page}"}`);
 
-  const timed = (route = ROUTE) =>
-    scraped(theMeters, `rebased_http_request_duration_seconds_count{route="${route}",method="GET"}`);
+  const timed = (route = ROUTE, page = '') =>
+    scraped(theMeters, `rebased_http_request_duration_seconds_count{route="${route}",method="GET",page="${page}"}`);
 
-  const answering = (path: string, answer: () => Response | Promise<Response>, routePattern = ROUTE) => {
+  const answering = (
+    path: string,
+    answer: (locals: App.Locals) => Response | Promise<Response>,
+    routePattern = ROUTE,
+  ) => {
     const url = new URL(`https://rebased.example.com${path}`);
+    const locals: App.Locals = {};
 
-    return onRequest({ request: new Request(url), url, routePattern } as never, answer as never) as Promise<Response>;
+    return onRequest(
+      { request: new Request(url), url, routePattern, locals } as never,
+      (() => answer(locals)) as never,
+    ) as Promise<Response>;
   };
 
   beforeEach(() => vi.stubEnv('DEV', false));
+
+  it.each([
+    ['story', ''],
+    ['stats', 'stats'],
+  ])('counts a report page the route rendered under page="%s"', async (label, page) => {
+    const [before, timedBefore] = [await counted('2xx', ROUTE, label), await timed(ROUTE, label)];
+
+    await answering(`/dmeister93/2025/${page}`, (locals) => {
+      locals.page = page;
+      return new Response(null, { status: 200 });
+    });
+
+    expect(await counted('2xx', ROUTE, label)).toBe(before + 1);
+    expect(await timed(ROUTE, label)).toBe(timedBefore + 1);
+  });
+
+  it.each([
+    ['a redirect', '/dmeister93', ROUTE, 302],
+    ['a subject it holds nothing of', '/somebody-else/2025/anything', ROUTE, 404],
+    ['another route', '/publish', '/publish', 200],
+  ])('counts %s, which rendered no report page, under an empty page', async (_case, path, route, status) => {
+    const before = await counted(`${String(status)[0]}xx`, route);
+
+    await answering(path, () => new Response(null, { status }), route);
+
+    expect(await counted(`${String(status)[0]}xx`, route)).toBe(before + 1);
+  });
 
   it('counts a request under the template of the route that answered it and its status class', async () => {
     const [before, timedBefore] = [await counted('4xx'), await timed()];
@@ -242,7 +277,7 @@ describe('what the middleware counts about a request', () => {
 
   it('counts once a request whose error page Astro renders through the middleware again', async () => {
     const url = new URL('https://rebased.example.com/nowhere');
-    const context = { request: new Request(url), url, routePattern: '/404' } as never;
+    const context = { request: new Request(url), url, routePattern: '/404', locals: {} } as never;
     const before = await counted('4xx', '/404');
 
     await onRequest(context, (() => new Response(null, { status: 404 })) as never);

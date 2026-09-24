@@ -128,13 +128,16 @@ no label names a subject or a path.
 
 | Metric                                    | Labels                                                         |
 | ----------------------------------------- | -------------------------------------------------------------- |
-| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`)             |
-| `rebased_http_request_duration_seconds`   | `route`, `method`; up to the response's headers                |
+| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`), `page`     |
+| `rebased_http_request_duration_seconds`   | `route`, `method`, `page`; up to the response's headers        |
 | `rebased_reports_sent_total`              | `outcome`: `accepted`, or the reason it was refused            |
 | `rebased_gathers_total`                   | `outcome`: `stored` or `stopped`                               |
 | `rebased_gather_requests_total`           | `processor`; every attempt, as the census charges it           |
 | `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it |
 | `rebased_gather_processor_failures_total` | `processor`                                                    |
+
+`page` is the report page `/[subject]/[...year]` rendered: `story`, `overview`, `stats`, `social`, `code`
+or `impact`. A redirect, a 404 and every other route count with it empty.
 
 The `rebased_gather*` counts are a server run's. `pnpm store:gather` is a process of its own that
 nothing scrapes, so they reach Mimir once gathers run inside the service, which is #193.

@@ -53,7 +53,7 @@ const answered = async (context: APIContext, next: MiddlewareNext): Promise<Resp
 };
 
 export const onRequest: MiddlewareHandler = (context, next) => {
-  const { request } = context;
+  const { request, locals } = context;
   const already = correlated.get(request);
 
   if (already !== undefined) return inCorrelation(already, () => gated(context, next));
@@ -66,7 +66,9 @@ export const onRequest: MiddlewareHandler = (context, next) => {
     const started = performance.now();
     const answer = await answered(context, next);
 
-    theMeters.answered(context.routePattern, request.method, answer.status, (performance.now() - started) / MS);
+    const seconds = (performance.now() - started) / MS;
+
+    theMeters.answered(context.routePattern, request.method, answer.status, seconds, locals.page);
     return answer;
   });
 };

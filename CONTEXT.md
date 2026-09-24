@@ -181,8 +181,8 @@ variable in fields; a dependency's health is written when it changes. Its reader
 else's, so no field names a subject. Held by `src/rules/service_logs.test.ts` and `swallowed_failures.test.ts`.
 
 **Service metrics** — what the service counts, through `Meters` in `src/service/metrics/meters.ts`, served in
-Prometheus text format on a port of its own that Runway's collector scrapes. A label is a route template, a class or
-a processor, never a subject or a path: the series budget is shared with every Runway service.
+Prometheus text format on a port of its own that Runway's collector scrapes. A label is a route template, a class, a
+processor or a page of a report, never a subject or a path: the series budget is shared with every Runway service.
 `src/rules/runway_manifests.test.ts` holds the manifests to the port and path it serves.
 
 **Answer** — what the service answers at a subject's address, from `answerFor` in

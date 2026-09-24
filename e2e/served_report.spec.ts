@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { readPublishedData } from '~/cli/published_data';
+import { metricsPort } from '~/service/metrics/exposing';
 import { openStore, type ReportAddress } from '~/service/serving/store';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import { privateRecordsIn, serialisedProps } from './page_source';
@@ -292,6 +293,39 @@ test.describe('a report served at a URL', () => {
       expect(await response.text()).toContain(`<title>No GitLab Rebased for @${username}`);
     });
   }
+
+  test('is counted under the page it rendered, and under none a path merely names', async ({ request }) => {
+    const at = await servedPage();
+    const scrape = async () => (await request.get(`http://localhost:${metricsPort()}/metrics`)).text();
+    const count = (exposition: string, metric: string, page: string): number => {
+      const series = `${metric}{route="/[subject]/[...year]",method="GET"${metric.endsWith('_total') ? ',status="2xx"' : ''},page="${page}"}`;
+
+      return Number(
+        exposition
+          .split('\n')
+          .find((line) => line.startsWith(`${series} `))
+          ?.slice(series.length + 1) ?? 0,
+      );
+    };
+    const REQUESTS = 'rebased_http_requests_total';
+    const TIMED = 'rebased_http_request_duration_seconds_count';
+    const before = await scrape();
+
+    expect((await request.get(`${at}/stats`)).status()).toBe(200);
+    expect((await request.get(at)).status()).toBe(200);
+    expect((await request.get(`${at}/anything`)).status()).toBe(404);
+
+    const after = await scrape();
+    const named = new Set(['', ...SITE_PAGES.map(({ path }) => path || 'story')]);
+
+    for (const metric of [REQUESTS, TIMED]) {
+      expect(count(after, metric, 'stats'), metric).toBeGreaterThan(count(before, metric, 'stats'));
+      expect(count(after, metric, 'story'), metric).toBeGreaterThan(count(before, metric, 'story'));
+    }
+    expect([...after.matchAll(/page="([^"]*)"/g)].map(([, page]) => page).filter((page) => !named.has(page))).toEqual(
+      [],
+    );
+  });
 
   test('is served as a finished year a shared cache may keep and a reader revalidates', async ({ request }) => {
     const { username, years } = SOMEBODY_WITH_TWO_YEARS;
