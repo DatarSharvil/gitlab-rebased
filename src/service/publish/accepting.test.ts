@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { narrowed } from '~/cli/narrowing';
 import { publishedCorpus } from '~/cli/published_data_double';
+import { theMeters } from '../metrics/meters';
 import type { Store } from '../serving/store';
 import { accountIn, type Viewing } from '../serving/viewing';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
+import { scraped } from '../testing/scraped';
 import { writtenLines } from '../testing/stdout';
 import { type Answer, accepted } from './accepting';
 
@@ -219,5 +221,30 @@ describe('what a sent report writes down', () => {
     expect(written).toEqual([expect.objectContaining({ severity: 'INFO', message: 'Report refused', reason })]);
     expect(JSON.stringify(written)).not.toMatch(naming);
     expect(JSON.stringify(written)).not.toContain('a-private-project-path');
+  });
+});
+
+describe('what a sent report is counted as', () => {
+  const counted = (outcome: string) => scraped(theMeters, `rebased_reports_sent_total{outcome="${outcome}"}`);
+
+  it('is accepted, where it was stored', async () => {
+    const before = await counted('accepted');
+
+    await accepted(sent(), sending(), holding());
+
+    expect(await counted('accepted')).toBe(before + 1);
+  });
+
+  it.each([
+    ['no credential', sent(), undefined],
+    ['failed checks', sent({ report: { ...publishedCorpus, user_info: ['a-private-project-path'] } }), sending()],
+    ['another account', sent(), sending({ id: THE_ACCOUNT + 1 })],
+  ] as const)('is the reason it was refused, where it was refused as %s', async (reason, body, sender) => {
+    const [before, acceptedBefore] = [await counted(reason), await counted('accepted')];
+
+    await accepted(body, sender, holding());
+
+    expect(await counted(reason)).toBe(before + 1);
+    expect(await counted('accepted')).toBe(acceptedBefore);
   });
 });

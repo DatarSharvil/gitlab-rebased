@@ -17,14 +17,20 @@ spec:
   startup_probe:
     path: /up
     failure_threshold: 30
-  liveness_probe:
+  readiness_probe:
     path: /up
+  liveness_probe:
+    path: /live
     initial_delay_seconds: 30
   resources:
     limits:
       cpu: '1'
       memory: 1G
     startup_cpu_boost: true
+  observability:
+    scrape_targets:
+      - localhost:9090
+    metrics_path: /metrics
   scalability:
     min_instances: 1
     max_instances: 1

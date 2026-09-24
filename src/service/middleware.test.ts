@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COOKIE_NAME, unlockedCookie } from './gating/gate';
 import { log } from './logging/serviceLog';
+import { theMeters } from './metrics/meters';
 import { onRequest } from './middleware';
 import { LEGACY } from './session/jar';
+import { scraped } from './testing/scraped';
 import { writtenLines } from './testing/stdout';
 
 const PASSWORD = 'a-password-long-enough-to-be-a-gate';
@@ -53,9 +55,12 @@ describe('what the middleware does with a request', () => {
       expect(await ran('/unlock')).toBe(WENT_THROUGH);
     });
 
-    it('lets the health check through, a probe having nobody to enter a password', async () => {
-      expect(await ran('/up')).toBe(WENT_THROUGH);
-    });
+    it.each(['/up', '/live'])(
+      'lets the probe at %s through, a probe having nobody to enter a password',
+      async (path) => {
+        expect(await ran(path)).toBe(WENT_THROUGH);
+      },
+    );
 
     it('lets a reader who has unlocked through', async () => {
       expect(await ran('/', 'GET', `${COOKIE_NAME}=${await tokenFor(PASSWORD)}`)).toBe(WENT_THROUGH);
@@ -188,5 +193,61 @@ describe('what the middleware writes down about a request', () => {
 
     expect(written.map(({ message }) => message)).toEqual(['Request failed', 'Report refused']);
     expect(new Set(written.map(({ correlation_id }) => correlation_id)).size).toBe(1);
+  });
+});
+
+describe('what the middleware counts about a request', () => {
+  const ROUTE = '/[subject]/[...year]';
+
+  const counted = (status: string, route = ROUTE, method = 'GET') =>
+    scraped(theMeters, `rebased_http_requests_total{route="${route}",method="${method}",status="${status}"}`);
+
+  const timed = (route = ROUTE) =>
+    scraped(theMeters, `rebased_http_request_duration_seconds_count{route="${route}",method="GET"}`);
+
+  const answering = (path: string, answer: () => Response | Promise<Response>, routePattern = ROUTE) => {
+    const url = new URL(`https://rebased.example.com${path}`);
+
+    return onRequest({ request: new Request(url), url, routePattern } as never, answer as never) as Promise<Response>;
+  };
+
+  beforeEach(() => vi.stubEnv('DEV', false));
+
+  it('counts a request under the template of the route that answered it and its status class', async () => {
+    const [before, timedBefore] = [await counted('4xx'), await timed()];
+
+    await answering('/somebody-else/2025', () => new Response(null, { status: 404 }));
+
+    expect(await counted('4xx')).toBe(before + 1);
+    expect(await timed()).toBe(timedBefore + 1);
+    expect(await theMeters.exposition()).not.toContain('somebody-else');
+  });
+
+  it('counts a route that threw as the 500 it was answered with', async () => {
+    const before = await counted('5xx');
+
+    await answering('/dmeister93/2025', () => Promise.reject(new Error('No store')));
+
+    expect(await counted('5xx')).toBe(before + 1);
+  });
+
+  it('counts a request the gate refused, under the route it was refused at', async () => {
+    vi.stubEnv('REBASED_GATE_PASSWORD', PASSWORD);
+    const before = await counted('3xx');
+
+    await answering('/dmeister93/2025', () => WENT_THROUGH);
+
+    expect(await counted('3xx')).toBe(before + 1);
+  });
+
+  it('counts once a request whose error page Astro renders through the middleware again', async () => {
+    const url = new URL('https://rebased.example.com/nowhere');
+    const context = { request: new Request(url), url, routePattern: '/404' } as never;
+    const before = await counted('4xx', '/404');
+
+    await onRequest(context, (() => new Response(null, { status: 404 })) as never);
+    await onRequest(context, (() => new Response(null, { status: 404 })) as never);
+
+    expect(await counted('4xx', '/404')).toBe(before + 1);
   });
 });

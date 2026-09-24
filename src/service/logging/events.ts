@@ -24,6 +24,7 @@ export interface Events {
     readonly gate_why_not?: string;
   };
   'Service stopping': { readonly signal: NodeJS.Signals };
+  'Metrics not exposed': Failure & { readonly port: number };
   'Store stopped answering': Failure;
   'Store answering again': { readonly seconds_out: number };
   'Instance stopped answering': { readonly reason: 'timeout' | 'status' | 'network' };
@@ -54,6 +55,7 @@ export type EventName = keyof Events;
 export const SEVERITIES: { readonly [Name in EventName]: Severity | ((fields: Events[Name]) => Severity) } = {
   'Service started': 'INFO',
   'Service stopping': 'INFO',
+  'Metrics not exposed': 'ERROR',
   'Store stopped answering': 'ERROR',
   'Store answering again': 'INFO',
   'Instance stopped answering': 'WARNING',

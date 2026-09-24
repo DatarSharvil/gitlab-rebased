@@ -3,6 +3,7 @@ import { type Answered, sentReportSchema } from '~/shared/publishing';
 import { usernameKey } from '~/shared/usernames';
 import type { Refusal } from '../logging/events';
 import { log } from '../logging/serviceLog';
+import { theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
 import { type ReportStore, theStore } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
@@ -15,6 +16,7 @@ export interface Answer {
 
 const refusing = (reason: Refusal, status: number, why: string): Answer => {
   log.write('Report refused', { reason });
+  theMeters.sent(reason);
   return { status, body: { refused: why } };
 };
 
@@ -78,6 +80,7 @@ export const accepted = async (
 
   await store.save(stored);
   log.write('Report accepted', { year, token_owner: stored.provenance.tokenOwner });
+  theMeters.sent('accepted');
 
   return { status: 200, body: { url: `/${username}/${year}` } };
 };
