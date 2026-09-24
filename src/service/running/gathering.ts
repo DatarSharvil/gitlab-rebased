@@ -11,7 +11,7 @@ import { log } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
 import type { GatherRun, Store } from '../serving/store';
-import { type Api, type GatherTrace, type Spans, theSpans } from '../tracing/spans';
+import { type Api, type GatherTrace, theSpans } from '../tracing/spans';
 
 const SAYS_NOTHING: Logger = {
   info: () => undefined,
@@ -53,24 +53,24 @@ const noticing = (
   };
 };
 
-const resending = (
+const instrumented = (
   transport: GitLabTransport,
   scope: CallScope,
   meters: Meters,
   traced: GatherTrace,
 ): GitLabTransport => {
-  const failed = new Map<string, number>();
+  const timesFailed = new Map<string, number>();
 
   const sending = async <T>(api: Api, request: string, send: () => Promise<T>): Promise<T> => {
     const processor = scope.current() ?? UNATTRIBUTED;
-    const resends = failed.get(request) ?? 0;
+    const resends = timesFailed.get(request) ?? 0;
 
-    failed.delete(request);
+    timesFailed.delete(request);
     if (resends > 0) meters.resent(processor);
     try {
       return await traced.sending(api, processor, resends, send);
     } catch (cause) {
-      if (isRetryable(cause)) failed.set(request, resends + 1);
+      if (isRetryable(cause)) timesFailed.set(request, resends + 1);
       throw cause;
     }
   };
@@ -91,13 +91,9 @@ export const gatherOnServer = async (
   into: Store,
   now: () => number = Date.now,
   meters: Meters = theMeters,
-  spans: Spans = theSpans,
 ): Promise<Ran> => {
   const collected = toMemory();
   const started = now();
-  const traced = spans.gather();
-  const { scope, failedIn } = noticing(asyncLocalScope(), meters, traced);
-  const census = new RequestCensus(scope);
   let run: GatherRun = {
     id: crypto.randomUUID(),
     username: of.username,
@@ -114,11 +110,12 @@ export const gatherOnServer = async (
   };
 
   const ended = async (at: number, over: Partial<GatherRun>): Promise<GatherRun> => {
+    const outcome = over.failure === undefined ? 'stored' : 'stopped';
+
+    traced.ended(outcome);
     const kept = await keep({ ...run, ...over, endedAt: new Date(at).toISOString() });
-    const outcome = kept.failure === undefined ? 'stored' : 'stopped';
 
     meters.gathered(outcome);
-    traced.ended(outcome);
     for (const { processor, requests } of census.byProcessor()) meters.requested(processor, requests);
 
     log.write('Gather ended', {
@@ -134,6 +131,9 @@ export const gatherOnServer = async (
 
   await keep(run);
 
+  const traced = theSpans.gather();
+  const { scope, failedIn } = noticing(asyncLocalScope(), meters, traced);
+  const census = new RequestCensus(scope);
   const sink: Sink = {
     write: async (name, records) => {
       await collected.write(name, records);
@@ -143,7 +143,7 @@ export const gatherOnServer = async (
 
   try {
     const cost = await gather({
-      transport: census.counting(resending(through, scope, meters, traced)),
+      transport: census.counting(instrumented(through, scope, meters, traced)),
       config: of,
       sink,
       logger: SAYS_NOTHING,

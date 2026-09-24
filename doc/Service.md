@@ -151,9 +151,10 @@ traces to `OTEL_EXPORTER_OTLP_ENDPOINT`, the token as a bearer. Both Runway envi
 - A server gather is a trace: the run and its outcome, a span per processor, and a span per request
   it sent the instance, with the status it failed with and how often it had been sent before.
 
-That, the timings and `service.name` and `deployment.environment.name` are all that is sent. No
-username, id, path, query string, URL, project path, SQL or failure message, and nothing about the
-process or host: `pnpm store:gather`'s arguments name its subject. The stock HTTP and `pg`
+A span also carries its name, kind and timings, and the resource `service.name`,
+`deployment.environment.name` and the SDK's `telemetry.sdk.*`. Nothing else: no username, id, path,
+query string, URL, project path, SQL or failure message, and nothing about the process or host, as
+`pnpm store:gather`'s arguments name its subject. The stock HTTP and `pg`
 instrumentations record paths and statements, so neither is loaded.
 
 Every Developer of `gitlab-org` reads all of it. It is stored in AWS `us-east-1` with no way to

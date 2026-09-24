@@ -1,6 +1,7 @@
 import { ROOT_CONTEXT, type Span, SpanKind, SpanStatusCode, type Tracer, trace } from '@opentelemetry/api';
 import { ApiRequestError } from '~/cli/run/request_failure';
-import { type GatherOutcome, METHODS } from '../metrics/meters';
+import type { Events } from '../logging/events';
+import { METHODS } from '../metrics/meters';
 
 const SERVER_ERROR = 500;
 
@@ -9,7 +10,7 @@ export type Api = 'GraphQL' | 'REST';
 export interface GatherTrace {
   inProcessor<T>(processor: string, work: () => Promise<T>): Promise<T>;
   sending<T>(api: Api, processor: string, resends: number, send: () => Promise<T>): Promise<T>;
-  ended(outcome: GatherOutcome): void;
+  ended(outcome: Events['Gather ended']['outcome']): void;
 }
 
 /** Every attribute a span carries is set here: GitLab Observability shows each to every Developer of `gitlab-org`. */

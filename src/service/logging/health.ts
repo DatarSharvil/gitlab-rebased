@@ -58,3 +58,5 @@ export const tracesHealth = (now: () => number = Date.now): Health<unknown> =>
 export const theStoreHealth = storeHealth();
 
 export const theInstanceHealth = instanceHealth();
+
+export const theTracesHealth = tracesHealth();

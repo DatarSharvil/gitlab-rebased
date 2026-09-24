@@ -3,7 +3,7 @@ import { ExportResultCode } from '@opentelemetry/core';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto';
 import { defaultResource, detectResources, envDetector, resourceFromAttributes } from '@opentelemetry/resources';
 import { BatchSpanProcessor, type SpanExporter, TracerProvider } from '@opentelemetry/sdk-trace';
-import { type Health, tracesHealth } from '../logging/health';
+import { type Health, theTracesHealth, tracesHealth } from '../logging/health';
 
 const watched = (exporter: SpanExporter, health: Health<unknown>): SpanExporter => ({
   export: (batch, done) =>
@@ -18,7 +18,7 @@ const watched = (exporter: SpanExporter, health: Health<unknown>): SpanExporter 
 const tracesAt = (endpoint: string | undefined): string | undefined =>
   endpoint ? `${endpoint.replace(/\/$/, '')}/v1/traces` : undefined;
 
-/** No process or host detector: `process.command_args` of `pnpm store:gather` carries the subject's username. */
+/** OpenTelemetry's process detector sends `process.command_args`, and `pnpm store:gather`'s name its subject. */
 const resource = () =>
   defaultResource()
     .merge(resourceFromAttributes({ 'service.name': 'rebased' }))
@@ -35,6 +35,8 @@ export const tracingFor = (
   const exporter = new OTLPTraceExporter({
     url: tracesAt(env.OTEL_EXPORTER_OTLP_ENDPOINT),
     headers: { Authorization: `Bearer ${token}` },
+    // Cloud Run sends SIGKILL 10 seconds after SIGTERM, and the exporter's default is to wait that long.
+    timeoutMillis: 5000,
   });
 
   return new TracerProvider({
@@ -43,17 +45,15 @@ export const tracingFor = (
   });
 };
 
-const health = tracesHealth();
-
 let started: TracerProvider | undefined;
 
 export const startTracing = (env: Record<string, string | undefined> = process.env): void => {
   if (started !== undefined) return;
-  started = tracingFor(env, health);
+  started = tracingFor(env, theTracesHealth);
   if (started !== undefined) trace.setGlobalTracerProvider(started);
 };
 
-/** A batch waits on a timer, so a process about to end hands over what it holds first. */
+/** OpenTelemetry's batch processor exports on a timer, which a process that is ending does not wait for. */
 export const endTracing = async (): Promise<void> => {
-  await started?.shutdown().catch((cause: unknown) => health.failed(cause));
+  await started?.shutdown().catch((cause: unknown) => theTracesHealth.failed(cause));
 };

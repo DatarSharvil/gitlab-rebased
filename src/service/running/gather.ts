@@ -19,7 +19,10 @@ const program = new Command()
 const { database, ...asked } = program.opts<Asked & { database?: string }>();
 
 startTracing();
-const { run } = await gatherAsAsked(asked, () => opening(database), httpTransport).catch(fail);
+const { run } = await gatherAsAsked(asked, () => opening(database), httpTransport).catch(async (why: unknown) => {
+  await endTracing();
+  return fail(why);
+});
 
 await endTracing();
 

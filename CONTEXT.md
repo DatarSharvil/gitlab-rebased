@@ -187,8 +187,9 @@ a processor, never a subject or a path: the series budget is shared with every R
 
 **Service traces** — what the service sends GitLab Observability, through `Spans` in
 `src/service/tracing/spans.ts`: a span per request, and a trace per server run. Every attribute is set there, and none
-names a subject or a path, because everyone in `gitlab-org` reads them. Sent only where `REBASED_OBSERVABILITY_TOKEN`
-is set, by `src/service/tracing/exporting.ts`.
+names a subject or a path, because everyone in `gitlab-org` reads them: held by the tracing cases in
+`src/service/middleware.test.ts` and `src/service/running/gathering.test.ts`. Sent only where
+`REBASED_OBSERVABILITY_TOKEN` is set, by `src/service/tracing/exporting.ts`.
 
 **Answer** — what the service answers at a subject's address, from `answerFor` in
 `src/service/report/answering.ts`: another address to go to, the years it holds and no report, or a page of one. It

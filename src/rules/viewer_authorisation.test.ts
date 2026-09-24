@@ -38,7 +38,6 @@ const LIFECYCLE = `${SERVICE}/logging/lifecycle.ts`;
 const GATE = `${SERVICE}/gating/gate.ts`;
 const METRICS = `${SERVICE}/metrics/exposing.ts`;
 
-/** Sends an ingest token of the deployment's to GitLab Observability, which is no instance a viewer signs in to. */
 const TRACING = `${SERVICE}/tracing/exporting.ts`;
 
 const SHELF = `${SERVICE}/gather/shelf.ts`;
