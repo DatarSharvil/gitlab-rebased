@@ -237,15 +237,15 @@ describe('what the middleware counts about a request', () => {
   });
 
   it.each([
-    ['a redirect', '/dmeister93', ROUTE, 302],
-    ['a subject it holds nothing of', '/somebody-else/2025/anything', ROUTE, 404],
-    ['another route', '/publish', '/publish', 200],
-  ])('counts %s, which rendered no report page, under an empty page', async (_case, path, route, status) => {
-    const before = await counted(`${String(status)[0]}xx`, route);
+    ['a redirect', '/dmeister93', ROUTE, 302, '3xx'],
+    ['a subject it holds nothing of', '/somebody-else/2025/anything', ROUTE, 404, '4xx'],
+    ['another route', '/publish', '/publish', 200, '2xx'],
+  ])('counts %s, which rendered no report page, under an empty page', async (_case, path, route, status, kind) => {
+    const before = await counted(kind, route);
 
     await answering(path, () => new Response(null, { status }), route);
 
-    expect(await counted(`${String(status)[0]}xx`, route)).toBe(before + 1);
+    expect(await counted(kind, route)).toBe(before + 1);
   });
 
   it('counts a request under the template of the route that answered it and its status class', async () => {

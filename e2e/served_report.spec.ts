@@ -297,18 +297,17 @@ test.describe('a report served at a URL', () => {
   test('is counted under the page it rendered, and under none a path merely names', async ({ request }) => {
     const at = await servedPage();
     const scrape = async () => (await request.get(`http://localhost:${metricsPort()}/metrics`)).text();
-    const count = (exposition: string, metric: string, page: string): number => {
-      const series = `${metric}{route="/[subject]/[...year]",method="GET"${metric.endsWith('_total') ? ',status="2xx"' : ''},page="${page}"}`;
-
-      return Number(
+    const ROUTE = 'route="/[subject]/[...year]",method="GET"';
+    const requests = (status: string, page: string) =>
+      `rebased_http_requests_total{${ROUTE},status="${status}",page="${page}"}`;
+    const timed = (page: string) => `rebased_http_request_duration_seconds_count{${ROUTE},page="${page}"}`;
+    const count = (exposition: string, series: string): number =>
+      Number(
         exposition
           .split('\n')
           .find((line) => line.startsWith(`${series} `))
           ?.slice(series.length + 1) ?? 0,
       );
-    };
-    const REQUESTS = 'rebased_http_requests_total';
-    const TIMED = 'rebased_http_request_duration_seconds_count';
     const before = await scrape();
 
     expect((await request.get(`${at}/stats`)).status()).toBe(200);
@@ -316,15 +315,20 @@ test.describe('a report served at a URL', () => {
     expect((await request.get(`${at}/anything`)).status()).toBe(404);
 
     const after = await scrape();
-    const named = new Set(['', ...SITE_PAGES.map(({ path }) => path || 'story')]);
+    const pageLabels = new Set(['', ...SITE_PAGES.map(({ path }) => path || 'story')]);
 
-    for (const metric of [REQUESTS, TIMED]) {
-      expect(count(after, metric, 'stats'), metric).toBeGreaterThan(count(before, metric, 'stats'));
-      expect(count(after, metric, 'story'), metric).toBeGreaterThan(count(before, metric, 'story'));
+    for (const series of [
+      requests('2xx', 'stats'),
+      requests('2xx', 'story'),
+      requests('4xx', ''),
+      timed('stats'),
+      timed('story'),
+    ]) {
+      expect(count(after, series), series).toBeGreaterThan(count(before, series));
     }
-    expect([...after.matchAll(/page="([^"]*)"/g)].map(([, page]) => page).filter((page) => !named.has(page))).toEqual(
-      [],
-    );
+    expect(
+      [...after.matchAll(/page="([^"]*)"/g)].map(([, page]) => page).filter((page) => !pageLabels.has(page)),
+    ).toEqual([]);
   });
 
   test('is served as a finished year a shared cache may keep and a reader revalidates', async ({ request }) => {

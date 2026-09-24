@@ -8,7 +8,6 @@ export type GatherOutcome = Events['Gather ended']['outcome'];
 /** The series budget is shared by every Runway service, so no label names a subject or a path. */
 export interface Meters {
   readonly contentType: string;
-  /** `page` is the report page rendered, as `SITE_PAGES` spells it; a request that rendered none has none. */
   answered(route: string, method: string, status: number, seconds: number, page?: string): void;
   sent(outcome: Sent): void;
   gathered(outcome: GatherOutcome): void;
