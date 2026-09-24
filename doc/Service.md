@@ -139,6 +139,11 @@ no label names a subject or a path.
 The `rebased_gather*` counts are a server run's. `pnpm store:gather` is a process of its own that
 nothing scrapes, so they reach Mimir once gathers run inside the service, which is #193.
 
+[`doc/grafana/rebased.dashboard.json`](grafana/rebased.dashboard.json) is a dashboard of them for
+dashboards.gitlab.net, which only team members can open. To import it: Dashboards → New → Import, paste
+the file, choose the **Playground** folder and `Mimir - Runway` as the datasource. Keep its `protected`
+tag, because Playground deletes a dashboard without it a week after its last edit.
+
 ## Gathering in the browser
 
 `/gather` runs the same gather the command line runs, in the tab, with what the signed-in person
