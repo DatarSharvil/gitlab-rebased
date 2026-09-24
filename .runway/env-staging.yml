@@ -1,2 +1,4 @@
 ---
 REBASED_INSTANCE_URL: 'https://gitlab.com'
+OTEL_EXPORTER_OTLP_ENDPOINT: 'https://9970.otel.gitlab-o11y.com:14318'
+OTEL_RESOURCE_ATTRIBUTES: 'deployment.environment.name=staging'

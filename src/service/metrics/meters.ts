@@ -17,7 +17,7 @@ export interface Meters {
   exposition(): Promise<string>;
 }
 
-const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
+export const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']);
 
 const methodOf = (method: string): string => (METHODS.has(method) ? method : 'other');
 

@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { httpTransport } from '~/cli/client';
 import { parseYear } from '~/cli/command_line';
+import { endTracing, startTracing } from '../tracing/exporting';
 import { fail, opening } from './failing';
 import { type Asked, gatherAsAsked } from './gathering';
 
@@ -16,6 +17,10 @@ const program = new Command()
   .parse();
 
 const { database, ...asked } = program.opts<Asked & { database?: string }>();
+
+startTracing();
 const { run } = await gatherAsAsked(asked, () => opening(database), httpTransport).catch(fail);
+
+await endTracing();
 
 if (run.failure !== undefined) process.exitCode = 1;

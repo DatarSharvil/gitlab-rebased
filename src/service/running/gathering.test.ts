@@ -1,3 +1,5 @@
+import { SpanStatusCode } from '@opentelemetry/api';
+import type { ReadableSpan } from '@opentelemetry/sdk-trace';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
@@ -12,6 +14,7 @@ import { meters } from '../metrics/meters';
 import { type GatherRun, openStore, type Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { aStore } from '../testing/memoryStore';
+import { readable, recordedSpans } from '../testing/recordedSpans';
 import { scraped } from '../testing/scraped';
 import { aShelf } from '../testing/shelfDouble';
 import { writtenLines } from '../testing/stdout';
@@ -52,6 +55,18 @@ const refusing = (): GitLabTransport => ({
   gql: () => Promise.reject(REFUSED),
   rest: () => Promise.reject(REFUSED),
 });
+
+const failingOnce = (): GitLabTransport => {
+  const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+  let failed = false;
+  const once = <T>(send: () => Promise<T>): Promise<T> => {
+    if (failed) return send();
+    failed = true;
+    return Promise.reject(new ApiRequestError('Statement timeout', { status: 503, retryAfterMs: 0 }));
+  };
+
+  return { gql: (q, v, s) => once(() => double.gql(q, v, s)), rest: (u, s, a) => once(() => double.rest(u, s, a)) };
+};
 
 /** The store, and every state of the run it was handed: the upsert keeps one row, a watcher sees each. */
 const watching = (): { store: Store; kept: GatherRun[] } => {
@@ -243,18 +258,6 @@ describe('what a server run counts', () => {
     return { cost, read: (series: string) => scraped(counted, series) };
   };
 
-  const failingOnce = (): GitLabTransport => {
-    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
-    let failed = false;
-    const once = <T>(send: () => Promise<T>): Promise<T> => {
-      if (failed) return send();
-      failed = true;
-      return Promise.reject(new ApiRequestError('Statement timeout', { status: 503, retryAfterMs: 0 }));
-    };
-
-    return { gql: (q, v, s) => once(() => double.gql(q, v, s)), rest: (u, s, a) => once(() => double.rest(u, s, a)) };
-  };
-
   it('counts a run whose report it stored as stored, and each processor’s requests as the census charged them', async () => {
     const { cost, read } = await counting();
     const graph = cost?.requests.find(({ processor }) => processor === 'network_graph')?.requests;
@@ -285,6 +288,90 @@ describe('what a server run counts', () => {
     await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), aStore(), stepping(), counted);
 
     expect(await counted.exposition()).not.toMatch(/^rebased_gather_retries_total\{/m);
+  });
+});
+
+describe('what a server run traces', () => {
+  let spans: () => ReadableSpan[] = () => [];
+
+  beforeEach(() => {
+    spans = recordedSpans();
+  });
+
+  const processorOf = (span: ReadableSpan) => span.attributes['rebased.processor'];
+
+  const traced = () => {
+    const all = spans();
+    const [run, ...more] = all.filter(({ parentSpanContext }) => parentSpanContext === undefined);
+    const under = (parent: ReadableSpan) =>
+      all.filter(({ parentSpanContext }) => parentSpanContext?.spanId === parent.spanContext().spanId);
+
+    return { all, run, roots: more.length + 1, under };
+  };
+
+  it('is one trace: the run, a span per processor under it, and each request under the processor that sent it', async () => {
+    const { cost } = await ran();
+    const { all, run, roots, under } = traced();
+    const processors = under(run);
+    const graph = processors.find((span) => processorOf(span) === 'network_graph');
+
+    expect(roots).toBe(1);
+    expect(run.name).toBe('gather');
+    expect(run.attributes).toEqual({ 'rebased.gather.outcome': 'stored' });
+    expect(new Set(all.map((span) => span.spanContext().traceId)).size).toBe(1);
+    expect(processors.map(processorOf)).toEqual(expect.arrayContaining(['run_capabilities', 'network_graph']));
+    expect(graph && under(graph).length).toBe(
+      cost?.requests.find(({ processor }) => processor === 'network_graph')?.requests,
+    );
+    for (const processor of processors) {
+      expect(under(processor).every((request) => processorOf(request) === processorOf(processor))).toBe(true);
+    }
+  });
+
+  it('marks a run that stopped as failed, and the processor and the request it stopped at, with the status the instance answered', async () => {
+    await ran(OF, refusing());
+    const { run, under } = traced();
+    const [processor] = under(run).filter(({ status }) => status.code === SpanStatusCode.ERROR);
+
+    expect(run.attributes).toEqual({ 'rebased.gather.outcome': 'stopped' });
+    expect(run.status).toEqual({ code: SpanStatusCode.ERROR });
+    expect(processorOf(processor)).toBe('run_capabilities');
+    expect(under(processor).map(({ attributes, status }) => ({ attributes, status }))).toContainEqual({
+      attributes: { 'rebased.processor': 'run_capabilities', 'http.response.status_code': 403 },
+      status: { code: SpanStatusCode.ERROR },
+    });
+  });
+
+  it('counts on a request sent again how many times it was sent before', async () => {
+    await ran(OF, failingOnce());
+    const [failed, resent] = spans().filter(({ attributes }) => attributes['http.response.status_code'] === 503 || attributes['http.request.resend_count'] !== undefined); // biome-ignore format: one predicate
+
+    expect(failed.attributes).toEqual({ 'rebased.processor': 'run_capabilities', 'http.response.status_code': 503 });
+    expect(resent.attributes).toEqual({ 'rebased.processor': 'run_capabilities', 'http.request.resend_count': 1 });
+    expect(resent.status).toEqual({ code: SpanStatusCode.UNSET });
+  });
+
+  it.each([
+    ['one that stored its report', () => ran()],
+    ['one that stopped', () => ran(OF, refusing())],
+  ])('names nobody whose work it read, in %s', async (_case, running) => {
+    await running();
+    const read = JSON.stringify(spans().map(readable));
+
+    const ANSWERABLE = [
+      'rebased.gather.outcome',
+      'rebased.processor',
+      'http.response.status_code',
+      'http.request.resend_count',
+    ];
+    const keys = spans().flatMap(({ attributes }) => Object.keys(attributes));
+
+    expect(keys).toContain('rebased.processor');
+    expect(keys.filter((key) => !ANSWERABLE.includes(key))).toEqual([]);
+    expect(spans().flatMap(({ events }) => events)).toEqual([]);
+    expect(read).not.toContain(WORLD.username);
+    expect(read).not.toContain(REFUSED.message);
+    for (const { fullPath } of WORLD.projects) expect(read).not.toContain(fullPath);
   });
 });
 

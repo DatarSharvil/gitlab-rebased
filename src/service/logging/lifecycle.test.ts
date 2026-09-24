@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { createServer } from 'node:net';
+import { createServer as createHttpServer, type IncomingHttpHeaders } from 'node:http';
+import { type AddressInfo, createServer } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from '~/rules/tree';
 
@@ -11,6 +12,15 @@ const startedWith = (env: Record<string, string>): string => `
 `;
 
 const STARTED = startedWith({ REBASED_METRICS_PORT: '0' });
+
+/** The span ends in the tick the service says it started in, and a signal is only handled on a later one. */
+const answeringOnce = (env: Record<string, string>): string => `
+  const { theSpans } = await import('./src/service/tracing/spans.ts');
+  const { serviceStarted } = await import('./src/service/logging/lifecycle.ts');
+  serviceStarted(${JSON.stringify(env)});
+  void theSpans.answering('/', 'GET', async () => new Response(null));
+  setInterval(() => undefined, 1000);
+`;
 
 const starting = (source: string): ChildProcess =>
   spawn(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', source], {
@@ -24,9 +34,9 @@ interface Ended {
   readonly lines: Record<string, unknown>[];
 }
 
-const stopped = (signal: NodeJS.Signals): Promise<Ended> =>
+const stopped = (signal: NodeJS.Signals, source = STARTED): Promise<Ended> =>
   new Promise((resolve, reject) => {
-    const child = starting(STARTED);
+    const child = starting(source);
     let said = '';
     let told = false;
 
@@ -67,6 +77,32 @@ const aFreePort = async (): Promise<number> => {
 
   return port;
 };
+
+describe('a service told to stop while it holds spans', () => {
+  it('hands them to the endpoint before it ends, a batch otherwise waiting on a timer the process will not see', async () => {
+    const received: IncomingHttpHeaders[] = [];
+    const endpoint = createHttpServer((request, response) => {
+      received.push(request.headers);
+      request.resume().on('end', () => response.writeHead(200).end());
+    }).listen(0, '127.0.0.1');
+
+    try {
+      await once(endpoint, 'listening');
+      const at = `http://127.0.0.1:${(endpoint.address() as AddressInfo).port}`;
+      const env = {
+        REBASED_METRICS_PORT: '0',
+        OTEL_EXPORTER_OTLP_ENDPOINT: at,
+        REBASED_OBSERVABILITY_TOKEN: 'a-token',
+      };
+      const { signal } = await stopped('SIGTERM', answeringOnce(env));
+
+      expect(signal).toBe('SIGTERM');
+      expect(received.map(({ authorization }) => authorization)).toEqual(['Bearer a-token']);
+    } finally {
+      endpoint.close();
+    }
+  }, 20_000);
+});
 
 describe('a service that has started', () => {
   it('answers a scrape on the port the deployment named', async () => {

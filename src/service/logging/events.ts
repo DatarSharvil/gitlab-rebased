@@ -25,6 +25,8 @@ export interface Events {
   };
   'Service stopping': { readonly signal: NodeJS.Signals };
   'Metrics not exposed': Failure & { readonly port: number };
+  'Traces not exported': Failure;
+  'Traces exported again': { readonly seconds_out: number };
   'Store stopped answering': Failure;
   'Store answering again': { readonly seconds_out: number };
   'Instance stopped answering': { readonly reason: 'timeout' | 'status' | 'network' };
@@ -56,6 +58,8 @@ export const SEVERITIES: { readonly [Name in EventName]: Severity | ((fields: Ev
   'Service started': 'INFO',
   'Service stopping': 'INFO',
   'Metrics not exposed': 'ERROR',
+  'Traces not exported': 'WARNING',
+  'Traces exported again': 'INFO',
   'Store stopped answering': 'ERROR',
   'Store answering again': 'INFO',
   'Instance stopped answering': 'WARNING',

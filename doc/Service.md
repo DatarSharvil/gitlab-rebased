@@ -29,16 +29,18 @@ the environment already carries wins over the file, which is how the pipeline se
 reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add their `PUBLIC_GITLAB_*` keys to
 the same file and leave every other line alone.
 
-| Variable                  | What it names                                                                            |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| `REBASED_DATABASE_URL`    | The Postgres the store is. Required everywhere but a Runway deployment, which derives it |
-| `REBASED_INSTANCE_URL`    | The instance a viewer signs in to, which the application is on                           |
-| `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret                       |
-| `REBASED_DB_PORT`         | Where compose publishes the store. Defaults to `5432`                                    |
-| `REBASED_GATE_PASSWORD`   | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
-| `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather` and `pnpm cli:run`                         |
-| `HOST`, `PORT`            | What the node adapter listens on. Default `localhost` and `4321`                         |
-| `REBASED_METRICS_PORT`    | Where the metrics are served, on `HOST`. Defaults to `9090`                              |
+| Variable                      | What it names                                                                            |
+| ----------------------------- | ---------------------------------------------------------------------------------------- |
+| `REBASED_DATABASE_URL`        | The Postgres the store is. Required everywhere but a Runway deployment, which derives it |
+| `REBASED_INSTANCE_URL`        | The instance a viewer signs in to, which the application is on                           |
+| `REBASED_OAUTH_CLIENT_ID`     | That application's id, which is public — a browser holds no secret                       |
+| `REBASED_DB_PORT`             | Where compose publishes the store. Defaults to `5432`                                    |
+| `REBASED_GATE_PASSWORD`       | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
+| `GITLAB_TOKEN`                | The operator's token, for `pnpm store:gather` and `pnpm cli:run`                         |
+| `HOST`, `PORT`                | What the node adapter listens on. Default `localhost` and `4321`                         |
+| `REBASED_METRICS_PORT`        | Where the metrics are served, on `HOST`. Defaults to `9090`                              |
+| `REBASED_OBSERVABILITY_TOKEN` | The ingest token traces are sent with. Unset, none are sent                              |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Where they are sent, over OTLP `http/protobuf`                                           |
 
 ## The store a Runway deployment opens
 
@@ -139,6 +141,27 @@ no label names a subject or a path.
 The `rebased_gather*` counts are a server run's. `pnpm store:gather` is a process of its own that
 nothing scrapes, so they reach Mimir once gathers run inside the service, which is #193.
 
+## Traces
+
+Where `REBASED_OBSERVABILITY_TOKEN` is set, the service and `pnpm store:gather` send OpenTelemetry
+traces to `OTEL_EXPORTER_OTLP_ENDPOINT`, the token as a bearer. Both Runway environments name
+`gitlab-org`'s GitLab Observability endpoint, and Vault holds each one's token.
+
+- A request is a span, named by route template and method, with its status.
+- A server gather is a trace: the run and its outcome, a span per processor, and a span per request
+  it sent the instance, with the status it failed with and how often it had been sent before.
+
+That, the timings and `service.name` and `deployment.environment.name` are all that is sent. No
+username, id, path, query string, URL, project path, SQL or failure message, and nothing about the
+process or host: `pnpm store:gather`'s arguments name its subject. The stock HTTP and `pg`
+instrumentations record paths and statements, so neither is loaded.
+
+Every Developer of `gitlab-org` reads all of it. It is stored in AWS `us-east-1` with no way to
+delete it. An export the endpoint refuses is logged once, as `Traces not exported`.
+
+Both manifests set `request_based_billing: false`, because a CPU throttled between requests runs no
+batch timer: spans from a quiet period would wait for the next request.
+
 ## Gathering in the browser
 
 `/gather` runs the same gather the command line runs, in the tab, with what the signed-in person
@@ -186,6 +209,7 @@ in #175 and enforced in #190.
 | The store, `gathers`     | A server run: the username it was asked for, the year, the instance, when it started and ended, and why it stopped                                                                  | For good                                                                            |
 | The store, `sessions`    | A signed-in viewer's token and when it expires, against a random reference. No username                                                                                             | Until the lifetime the instance issued, or until they sign out                      |
 | The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
+| GitLab Observability     | Traces: route patterns, processors, statuses, retry counts and timings. No username, path, query string or identifier                                                               | As long as GitLab Observability keeps it, which nothing here sets or can shorten    |
 | The viewer's own browser | A reference to a session, in a cookie; the token, in the tab that signed in; a gather run in the tab, in IndexedDB                                                                  | The lifetime the instance issued; until the tab closes; until the browser clears it |
 
 A log line's `correlation_id` is the request's `X-Request-ID` where one arrived. `pnpm store:gather`

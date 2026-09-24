@@ -1,9 +1,12 @@
+import { SpanKind, SpanStatusCode } from '@opentelemetry/api';
+import type { ReadableSpan } from '@opentelemetry/sdk-trace';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { COOKIE_NAME, unlockedCookie } from './gating/gate';
 import { log } from './logging/serviceLog';
 import { theMeters } from './metrics/meters';
 import { onRequest } from './middleware';
 import { LEGACY } from './session/jar';
+import { readable, recordedSpans } from './testing/recordedSpans';
 import { scraped } from './testing/scraped';
 import { writtenLines } from './testing/stdout';
 
@@ -249,5 +252,74 @@ describe('what the middleware counts about a request', () => {
     await onRequest(context, (() => new Response(null, { status: 404 })) as never);
 
     expect(await counted('4xx', '/404')).toBe(before + 1);
+  });
+});
+
+describe('what the middleware traces about a request', () => {
+  const ROUTE = '/[subject]/[...year]';
+
+  let spans: () => ReadableSpan[] = () => [];
+
+  const answering = (
+    path: string,
+    answer: () => Response | Promise<Response>,
+    method = 'GET',
+    routePattern = ROUTE,
+  ) => {
+    const url = new URL(`https://rebased.example.com${path}`);
+    const request = new Request(url, { method, headers: { 'x-request-id': 'a-request' } });
+
+    return onRequest({ request, url, routePattern } as never, answer as never) as Promise<Response>;
+  };
+
+  beforeEach(() => {
+    vi.stubEnv('DEV', false);
+    spans = recordedSpans();
+  });
+
+  it('is one span, named by the route template and method, with the status it was answered with', async () => {
+    await answering('/somebody-else/2025?to=%2Felsewhere', () => new Response(null, { status: 404 }));
+
+    expect(spans().map(readable)).toEqual([
+      {
+        name: `GET ${ROUTE}`,
+        attributes: { 'http.route': ROUTE, 'http.request.method': 'GET', 'http.response.status_code': 404 },
+        status: { code: SpanStatusCode.UNSET },
+        events: [],
+        links: [],
+      },
+    ]);
+    expect(spans()[0].kind).toBe(SpanKind.SERVER);
+  });
+
+  it('marks a route that threw as failed, and carries neither its message nor the address', async () => {
+    await answering('/dmeister93/2025?q=secret', () => Promise.reject(new Error('No store for dmeister93')));
+
+    expect(spans().map(readable)).toEqual([
+      expect.objectContaining({
+        attributes: expect.objectContaining({ 'http.response.status_code': 500 }),
+        status: { code: SpanStatusCode.ERROR },
+        events: [],
+      }),
+    ]);
+    expect(JSON.stringify(spans().map(readable))).not.toMatch(/dmeister93|secret|\?/);
+  });
+
+  it('names a method no route answers as other, a client choosing it', async () => {
+    await answering('/nowhere', () => new Response(null, { status: 404 }), 'BREW', '/404');
+
+    expect(spans().map(({ name, attributes }) => [name, attributes['http.request.method']])).toEqual([
+      ['HTTP /404', '_OTHER'],
+    ]);
+  });
+
+  it('is one span for a request whose error page Astro renders through the middleware again', async () => {
+    const url = new URL('https://rebased.example.com/nowhere');
+    const context = { request: new Request(url), url, routePattern: '/404' } as never;
+
+    await onRequest(context, (() => new Response(null, { status: 404 })) as never);
+    await onRequest(context, (() => new Response(null, { status: 404 })) as never);
+
+    expect(spans()).toHaveLength(1);
   });
 });

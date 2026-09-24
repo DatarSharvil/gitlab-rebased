@@ -1,6 +1,7 @@
 import { signInOffered } from '../authorising/registration';
 import { gateSet } from '../gating/gate';
 import { exposeMetrics } from '../metrics/exposing';
+import { endTracing, startTracing } from '../tracing/exporting';
 import type { Events } from './events';
 import { log } from './serviceLog';
 
@@ -10,7 +11,7 @@ const stopping = (signal: NodeJS.Signals): void => {
   for (const each of SIGNALS) process.off(each, stopping);
   log.write('Service stopping', { signal });
   // Raised again with nothing listening, Node ends the process as it would have with no handler.
-  process.kill(process.pid, signal);
+  void endTracing().then(() => process.kill(process.pid, signal));
 };
 
 const startedWith = (env?: Record<string, string | undefined>): Events['Service started'] => {
@@ -30,5 +31,6 @@ export const serviceStarted = (env?: Record<string, string | undefined>): void =
     if (!process.listeners(signal).includes(stopping)) process.on(signal, stopping);
   }
   exposeMetrics(env);
+  startTracing(env);
   log.write('Service started', startedWith(env));
 };

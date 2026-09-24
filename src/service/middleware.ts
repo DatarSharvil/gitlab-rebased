@@ -8,6 +8,7 @@ import { theMeters } from './metrics/meters';
 import { theStore } from './serving/store';
 import { carriesLegacy } from './session/jar';
 import { adopting } from './session/signing';
+import { theSpans } from './tracing/spans';
 
 const NOT_KEPT = { 'cache-control': 'no-store' };
 
@@ -64,7 +65,7 @@ export const onRequest: MiddlewareHandler = (context, next) => {
 
   return inCorrelation(id, async () => {
     const started = performance.now();
-    const answer = await answered(context, next);
+    const answer = await theSpans.answering(context.routePattern, request.method, () => answered(context, next));
 
     theMeters.answered(context.routePattern, request.method, answer.status, (performance.now() - started) / MS);
     return answer;

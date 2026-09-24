@@ -47,6 +47,13 @@ export const instanceHealth = (now: () => number = Date.now): Health<InstanceFai
     now,
   );
 
+export const tracesHealth = (now: () => number = Date.now): Health<unknown> =>
+  dependencyHealth(
+    (cause) => log.write('Traces not exported', failureOf(cause)),
+    (seconds_out) => log.write('Traces exported again', { seconds_out }),
+    now,
+  );
+
 /** Runway runs the service as one instance, so the process can hold each dependency's health. */
 export const theStoreHealth = storeHealth();
 

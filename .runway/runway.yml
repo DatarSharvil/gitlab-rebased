@@ -20,6 +20,7 @@ spec:
   liveness_probe:
     path: /live
     initial_delay_seconds: 30
+  request_based_billing: false
   resources:
     limits:
       cpu: '1'

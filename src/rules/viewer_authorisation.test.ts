@@ -38,6 +38,9 @@ const LIFECYCLE = `${SERVICE}/logging/lifecycle.ts`;
 const GATE = `${SERVICE}/gating/gate.ts`;
 const METRICS = `${SERVICE}/metrics/exposing.ts`;
 
+/** Sends an ingest token of the deployment's to GitLab Observability, which is no instance a viewer signs in to. */
+const TRACING = `${SERVICE}/tracing/exporting.ts`;
+
 const SHELF = `${SERVICE}/gather/shelf.ts`;
 
 /** The server's side of the same question: who is looking, before there is a page to look at. */
@@ -152,7 +155,10 @@ describe('the authorisation a viewer gives the service', () => {
   });
 
   it('is sent as a bearer token by the one module that builds a request to an instance', () => {
-    expect(naming(BEARER, [A_DOUBLE])).toEqual([AUTHORISATION]);
+    expect(
+      naming(BEARER, [A_DOUBLE, TRACING]),
+      `a viewer's token reaches an instance through ${AUTHORISATION} alone: build the request there. A module sending a token of the deployment's, never a viewer's, is exempted here by name.`,
+    ).toEqual([AUTHORISATION]);
   });
 
   it('is for one grant, named once, and spelled out in no template', () => {
@@ -160,7 +166,10 @@ describe('the authorisation a viewer gives the service', () => {
   });
 
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
-    expect(naming(READS_THE_ENVIRONMENT)).toEqual([GATE, METRICS, REGISTRATION, STORE, SERVER_GATHER].sort());
+    expect(
+      naming(READS_THE_ENVIRONMENT),
+      'an environment read in a module an island reaches is a server secret in a browser bundle: name a module here only once no island imports it.',
+    ).toEqual([GATE, METRICS, REGISTRATION, STORE, SERVER_GATHER, TRACING].sort());
     expect(
       naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING, LIFECYCLE, MIDDLEWARE]).filter((name) => !isRoute(name)),
       'an island taking the registration reads a server\u2019s environment in a browser: let a route hand it what it needs.',

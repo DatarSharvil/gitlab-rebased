@@ -38,6 +38,13 @@ describe.each(MANIFESTS)('the Runway manifest %s', (name) => {
     expect(fieldOf(observability, 'metrics_path'), told).toBe(METRICS_PATH);
   });
 
+  it('keeps the CPU between requests, so a batch of spans and a scrape run once the response is sent', () => {
+    expect(
+      fieldOf(manifest, 'request_based_billing'),
+      `${name} must set spec.request_based_billing: false. Cloud Run throttles the CPU of a request-billed instance between requests, so the span exporter's batch timer and the collector's scrape stall until the next request arrives, and traces from a quiet period arrive late or not at all.`,
+    ).toBe('false');
+  });
+
   it('asks readiness whether the store answers, and liveness only whether the process does', () => {
     const told = `${name}: readiness_probe reads ${HEALTH_PATH}, liveness_probe reads ${LIVENESS_PATH}, so a store outage takes the instance out of rotation rather than restarting it`;
 

@@ -11,6 +11,7 @@ import { log } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
 import type { GatherRun, Store } from '../serving/store';
+import { type Api, type GatherTrace, type Spans, theSpans } from '../tracing/spans';
 
 const SAYS_NOTHING: Logger = {
   info: () => undefined,
@@ -32,41 +33,53 @@ export interface Ran {
 const noticing = (
   scope: CallScope,
   meters: Meters,
+  traced: GatherTrace,
 ): { readonly scope: CallScope; readonly failedIn: () => string | undefined } => {
   let failedIn: string | undefined;
 
   return {
     scope: {
       run: (processor, work) =>
-        scope.run(processor, work).catch((cause: unknown) => {
-          failedIn ??= processor;
-          meters.failedIn(processor);
-          throw cause;
-        }),
+        traced
+          .inProcessor(processor, () => scope.run(processor, work))
+          .catch((cause: unknown) => {
+            failedIn ??= processor;
+            meters.failedIn(processor);
+            throw cause;
+          }),
       current: () => scope.current(),
     },
     failedIn: () => failedIn,
   };
 };
 
-const countingRetries = (transport: GitLabTransport, scope: CallScope, meters: Meters): GitLabTransport => {
-  const retrying = new Set<string>();
+const resending = (
+  transport: GitLabTransport,
+  scope: CallScope,
+  meters: Meters,
+  traced: GatherTrace,
+): GitLabTransport => {
+  const failed = new Map<string, number>();
 
-  const sending = async <T>(request: string, send: () => Promise<T>): Promise<T> => {
-    if (retrying.delete(request)) meters.resent(scope.current() ?? UNATTRIBUTED);
+  const sending = async <T>(api: Api, request: string, send: () => Promise<T>): Promise<T> => {
+    const processor = scope.current() ?? UNATTRIBUTED;
+    const resends = failed.get(request) ?? 0;
+
+    failed.delete(request);
+    if (resends > 0) meters.resent(processor);
     try {
-      return await send();
+      return await traced.sending(api, processor, resends, send);
     } catch (cause) {
-      if (isRetryable(cause)) retrying.add(request);
+      if (isRetryable(cause)) failed.set(request, resends + 1);
       throw cause;
     }
   };
 
   return {
     gql: <T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> =>
-      sending(`${query}${JSON.stringify(variables)}`, () => transport.gql<T>(query, variables, signal)),
+      sending('GraphQL', `${query}${JSON.stringify(variables)}`, () => transport.gql<T>(query, variables, signal)),
     rest: <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> =>
-      sending(url, () => transport.rest<T>(url, signal, auth)),
+      sending('REST', url, () => transport.rest<T>(url, signal, auth)),
   };
 };
 
@@ -78,10 +91,12 @@ export const gatherOnServer = async (
   into: Store,
   now: () => number = Date.now,
   meters: Meters = theMeters,
+  spans: Spans = theSpans,
 ): Promise<Ran> => {
   const collected = toMemory();
   const started = now();
-  const { scope, failedIn } = noticing(asyncLocalScope(), meters);
+  const traced = spans.gather();
+  const { scope, failedIn } = noticing(asyncLocalScope(), meters, traced);
   const census = new RequestCensus(scope);
   let run: GatherRun = {
     id: crypto.randomUUID(),
@@ -103,6 +118,7 @@ export const gatherOnServer = async (
     const outcome = kept.failure === undefined ? 'stored' : 'stopped';
 
     meters.gathered(outcome);
+    traced.ended(outcome);
     for (const { processor, requests } of census.byProcessor()) meters.requested(processor, requests);
 
     log.write('Gather ended', {
@@ -127,7 +143,7 @@ export const gatherOnServer = async (
 
   try {
     const cost = await gather({
-      transport: census.counting(countingRetries(through, scope, meters)),
+      transport: census.counting(resending(through, scope, meters, traced)),
       config: of,
       sink,
       logger: SAYS_NOTHING,
