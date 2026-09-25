@@ -45,7 +45,7 @@
     "@prometheus-io/client": "^0.16.1",
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.3",
-    "astro": "^7.3.3",
+    "astro": "^7.3.4",
     "astro-relative-links": "0.4.2",
     "chalk": "^6.0.0",
     "commander": "^15.0.0",
