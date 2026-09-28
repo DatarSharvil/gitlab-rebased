@@ -46,10 +46,6 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   },
   'src/service/serving/theirReports.ts': { handlers: 2, why: `${IN_THE_TAB}; nothing readable is no years held` },
   'src/service/serving/viewing.ts': { handlers: 1, why: 'An address that is not one names no instance' },
-  'src/service/session/jar.ts': {
-    handlers: 2,
-    why: 'A cookie from before sessions that cannot be read is one to clear, which is all that is done with it',
-  },
 };
 
 const OPENINGS: readonly [RegExp, '{' | '(' | '='][] = [

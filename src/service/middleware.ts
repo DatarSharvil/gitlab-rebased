@@ -1,13 +1,10 @@
 import type { APIContext, MiddlewareHandler, MiddlewareNext } from 'astro';
-import { applicationOffered } from './authorising/registration';
+import { aPathHere } from './authorising/authorisation';
 import { passageFor } from './gating/gate';
 import { correlationIdFrom, inCorrelation } from './logging/correlation';
 import type { Events } from './logging/events';
 import { failureOf, log, scrubbed } from './logging/serviceLog';
 import { theMeters } from './metrics/meters';
-import { theStore } from './serving/store';
-import { carriesLegacy } from './session/jar';
-import { adopting } from './session/signing';
 import { fromThisOrigin } from './writing/admitting';
 
 const NOT_KEPT = { 'cache-control': 'no-store' };
@@ -49,17 +46,14 @@ const gated = async ({ request, url }: APIContext, next: MiddlewareNext): Promis
   const passage = await passageFor(request, url);
 
   if (passage === 'through') {
-    if (!fromThisOrigin(request)) return new Response(null, { status: 403, headers: NOT_KEPT });
-
-    const adopted = carriesLegacy(request.headers)
-      ? await adopting(request, { application: applicationOffered(), sessions: theStore() })
-      : undefined;
-
-    return adopted ?? next();
+    return fromThisOrigin(request) ? next() : new Response(null, { status: 403, headers: NOT_KEPT });
   }
   if (passage === 'unauthorised') return new Response(null, { status: 401, headers: NOT_KEPT });
 
-  return new Response(null, { status: 303, headers: { ...NOT_KEPT, location: passage.unlockAt } });
+  return new Response(null, {
+    status: 303,
+    headers: { ...NOT_KEPT, location: aPathHere(passage.unlockAt, url.origin) },
+  });
 };
 
 /** Astro renders a failed request's error page through the middleware again, handing it the same `Request`. */

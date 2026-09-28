@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { type Application, completeAuthorisation, failureIn, LANDING_PATH } from '../authorising/authorisation';
+import {
+  type Application,
+  aPathHere,
+  completeAuthorisation,
+  failureIn,
+  LANDING_PATH,
+} from '../authorising/authorisation';
 import { browser } from '../authorising/browser';
 import { openSession } from '../authorising/session';
 import { theirLatestReport } from '../serving/theirReports';
@@ -22,7 +28,7 @@ onMounted(async () => {
     const onward = returnTo === LANDING_PATH ? ((await theirLatestReport(viewer.username)) ?? returnTo) : returnTo;
 
     // Replaced rather than assigned: the code in this address is spent, and Back onto it fails.
-    location.replace(onward);
+    location.replace(aPathHere(onward, location.origin));
   } catch (cause) {
     failure.value = failureIn(cause);
   }

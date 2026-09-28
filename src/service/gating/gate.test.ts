@@ -120,4 +120,13 @@ describe('where a reader is sent back to', () => {
   ])('is the front page where %s was asked for, so an unlock cannot be aimed off this site', (_case, given) => {
     expect(back(given)).toBe('/');
   });
+
+  it.each([
+    ['a dot segment', '/.//example.com'],
+    ['a parent segment', '/a/..//example.com'],
+    ['a dot segment and a backslash', '/.\\\\example.com'],
+    ['this origin, spelled out', `${ORIGIN}//example.com`],
+  ])('confines a return path that normalises to another origin, behind %s', (_case, given) => {
+    expect(back(given)).toBe('/');
+  });
 });

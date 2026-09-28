@@ -3,7 +3,6 @@ import { COOKIE_NAME, unlockedCookie } from './gating/gate';
 import { log } from './logging/serviceLog';
 import { theMeters } from './metrics/meters';
 import { onRequest } from './middleware';
-import { LEGACY } from './session/jar';
 import { scraped } from './testing/scraped';
 import { writtenLines } from './testing/stdout';
 
@@ -160,14 +159,6 @@ describe('what the middleware does with a request', () => {
         WENT_THROUGH,
       );
     });
-  });
-
-  it('takes the cookie a browser carried from before sessions off it, and sends it back where it was going', async () => {
-    const answered = await ran('/dmeister93/2025', 'GET', `${LEGACY}=signed-in`);
-
-    expect(answered.status).toBe(307);
-    expect(answered.headers.get('location')).toBe('/dmeister93/2025');
-    expect(answered.headers.getSetCookie()).toEqual([expect.stringMatching(new RegExp(`^${LEGACY}=;.*Max-Age=0`))]);
   });
 });
 

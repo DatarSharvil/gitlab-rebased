@@ -43,8 +43,7 @@ export const reportFor = async (
   const stored = await store.find(asked.subject, asked.year);
   if (stored === undefined) return undefined;
 
-  const at = `the stored report for @${stored.username} ${stored.year}`;
-  const report = await readPublishedData(fromReport(stored.report, at));
+  const report = await readPublishedData(fromReport(stored.report, `a stored report of ${stored.year}`));
   const theirOwn = theirOwnPage(looking, report.user_info, stored.provenance);
 
   return {

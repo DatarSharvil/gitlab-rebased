@@ -1,6 +1,6 @@
 import { isYear } from '~/shared/years';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
-import type { Application } from '../authorising/authorisation';
+import { type Application, aPathHere } from '../authorising/authorisation';
 import { applicationOffered } from '../authorising/registration';
 import { CACHING_FOR_NO_REPORT, reportFor, type Served, yearsFor } from '../serving/reports';
 import type { ReportStore, Sessions } from '../serving/store';
@@ -69,12 +69,14 @@ export const answerFor = async (
   { store, sessions, send, offering = applicationOffered, now = new Date() }: Answering = {},
 ): Promise<Answer> => {
   const asked = askedFor(rest);
+  const { origin, pathname } = new URL(request.url);
+  const elsewhere = (at: string): Answer => ({ kind: 'elsewhere', at: aPathHere(at, origin) });
   const years = await yearsFor(subject, store);
   const [newest] = years;
 
   /** Where a link carrying only the person goes: the newest year held of them, rather than a page of none. */
   if (rest === undefined && newest !== undefined) {
-    return { kind: 'elsewhere', at: `/${encodeURIComponent(subject)}/${newest}` };
+    return elsewhere(`/${encodeURIComponent(subject)}/${newest}`);
   }
 
   const application = offering();
@@ -94,8 +96,8 @@ export const answerFor = async (
   const base = `/${served.report.user_info.username}/${served.year}`;
   const itsAddress = pageHref(base, asked.page);
 
-  if (itsAddress !== new URL(request.url).pathname) {
-    return { kind: 'elsewhere', at: itsAddress };
+  if (itsAddress !== pathname) {
+    return elsewhere(itsAddress);
   }
 
   return {

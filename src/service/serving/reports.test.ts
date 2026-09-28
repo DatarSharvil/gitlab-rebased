@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
+import { failureOf } from '../logging/serviceLog';
 import { aStore } from '../testing/memoryStore';
 import { GATHERED, onOneSchema } from '../testing/storeDouble';
 import { reportFor } from './reports';
@@ -101,10 +102,15 @@ describe('the report a URL asks for', () => {
     expect(publishedCorpus.issues.privateIssues.length).toBeGreaterThan(0);
   });
 
-  it('fails, naming which stored report it was, when the stored one does not parse', async () => {
+  it('logs a stored report that fails its schemas without naming its subject', async () => {
     const wrong = aStore(held({ report: { ...publishedCorpus, user_info: ['a-project-path'] } }));
+    const failed: unknown = await reportFor({ subject: SUBJECT, year: YEAR }, undefined, wrong).catch((cause) => cause);
+    const logged = JSON.stringify(failureOf(failed));
 
-    await expect(reportFor({ subject: SUBJECT, year: YEAR }, undefined, wrong)).rejects.toThrow(`@${SUBJECT} ${YEAR}`);
+    expect(logged).toContain(`user_info.json`);
+    expect(logged).toContain(YEAR);
+    expect(logged).not.toContain(SUBJECT);
+    expect(logged).not.toContain(String(THE_SUBJECT_ACCOUNT));
   });
 
   // A route passes no store, so this default is the whole of what points the service at one.

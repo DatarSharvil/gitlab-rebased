@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openStore } from '~/service/serving/store';
 import { accountIn } from '~/service/serving/viewing';
-import { LEGACY, SESSION } from '~/service/session/jar';
+import { SESSION } from '~/service/session/jar';
 import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
 import { privateRecordsPublishedBy } from './page_source';
 import { type Account, aSession, signedIn } from './signed_in';
@@ -100,21 +100,6 @@ test.describe('a subject’s own figures', () => {
     await expect
       .poll(async () => (await (await request.get(`${instanceUrl()}${REVOKED_PATH}`)).json()).revoked)
       .toContain(accountToken(THE_SUBJECT.account, THE_SUBJECT.username));
-  });
-
-  test('is still shown to a reader signed in before sessions, whose old cookie is swapped for one', async ({
-    page,
-    context,
-    baseURL,
-  }) => {
-    const before = { accessToken: accountToken(THE_SUBJECT.account, THE_SUBJECT.username), expiresAt: Date.now() + AN_HOUR_MS }; // biome-ignore format: one value a line
-    await context.addCookies([{ name: LEGACY, value: encodeURIComponent(JSON.stringify(before)), url: baseURL ?? '' }]);
-
-    await page.goto(`/${THE_SUBJECT.username}/${year}`);
-
-    await expect(page.getByText('does not include private work')).toBeHidden();
-    expect(privateRecordsPublishedBy(await page.content()).length).toBeGreaterThan(0);
-    expect((await context.cookies()).map(({ name, httpOnly }) => [name, httpOnly])).toEqual([[SESSION, true]]);
   });
 
   test('is served as a page a cache may not hand to the next reader', async ({ request }) => {

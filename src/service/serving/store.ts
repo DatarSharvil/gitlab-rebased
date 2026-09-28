@@ -187,6 +187,15 @@ const addressIn = (row: Row): ReportAddress => ({
   year: String(row.year),
 });
 
+/** V8 quotes the text it failed on in a `SyntaxError`. */
+const parsedReport = (row: Row): unknown => {
+  try {
+    return JSON.parse(String(row.report));
+  } catch {
+    throw new Error('A stored report is not JSON');
+  }
+};
+
 const reportIn = (row: Row): StoredReport => ({
   ...addressIn(row),
   provenance: {
@@ -194,7 +203,7 @@ const reportIn = (row: Row): StoredReport => ({
     gatheredAt: String(row.gathered_at),
     tokenOwner: row.token_owner as TokenOwner,
   },
-  report: JSON.parse(String(row.report)),
+  report: parsedReport(row),
 });
 
 const runIn = (row: Row): GatherRun => ({

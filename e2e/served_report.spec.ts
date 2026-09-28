@@ -1,6 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { type APIResponse, expect, test } from '@playwright/test';
+import { PASSWORD_FIELD, RETURN_FIELD } from '~/service/gating/gate';
 import { openStore, type ReportAddress } from '~/service/serving/store';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
+import { GATE_PASSWORD, gatedUrl } from './gated';
 import { privateRecordsIn, serialisedProps } from './page_source';
 import { paintedIslands, subject, year } from './served_pages';
 import { aSeededReport, storedAs } from './stored_reports';
@@ -345,4 +347,34 @@ test.describe('a report served at a URL', () => {
     await expect(opening).toBeVisible();
     await expect(opening).toBeInViewport();
   });
+});
+
+test('answers every redirect with a path on this origin', async ({ request, baseURL }) => {
+  const username = await subject();
+  const served = new URL(baseURL ?? '').origin;
+  const gated = new URL(gatedUrl()).origin;
+  const unlocking = (to: string) =>
+    request.post(`${gated}/unlock`, {
+      form: { [PASSWORD_FIELD]: GATE_PASSWORD, [RETURN_FIELD]: to },
+      headers: { origin: gated },
+      maxRedirects: 0,
+    });
+  const asked: [string, string, () => Promise<APIResponse>][] = [
+    [served, 'a person alone', () => request.get(`/${SOMEBODY_WITH_TWO_YEARS.username}`, { maxRedirects: 0 })],
+    [served, 'another spelling', () => request.get(`/${username.toUpperCase()}/${year()}`, { maxRedirects: 0 })],
+    [served, 'a trailing separator', () => request.get(`/${username}/${year()}/code/`, { maxRedirects: 0 })],
+    [gated, 'a locked page', () => request.get(`${gated}/${username}/${year()}`, { maxRedirects: 0 })],
+    [gated, 'a locked path of two slashes', () => request.get(`${gated}//example.com`, { maxRedirects: 0 })],
+    [gated, 'an unlock sent back to a dot segment', () => unlocking('/.//example.com')],
+    [gated, 'an unlock sent back to a backslash', () => unlocking('/\\example.com')],
+  ];
+
+  for (const [here, of, answer] of asked) {
+    const response = await answer();
+    const location = response.headers().location ?? '';
+
+    expect([302, 303], of).toContain(response.status());
+    expect(location, of).toMatch(/^\/(?![/\\])/);
+    expect(new URL(location, here).origin, of).toBe(here);
+  }
 });

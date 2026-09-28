@@ -1,14 +1,9 @@
-import {
-  type Application,
-  authorisationSchema,
-  credentialPresented,
-  revokeAuthorisation,
-} from '../authorising/authorisation';
+import { type Application, credentialPresented, revokeAuthorisation } from '../authorising/authorisation';
 import type { Seated } from '../authorising/session';
 import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
 import type { Sessions } from '../serving/store';
 import { ANSWER_WITHIN_MS, whoseItIs } from '../serving/viewing';
-import { endedCookie, legacyEndedCookie, legacySent, referenceSent, sessionCookie } from './jar';
+import { endedCookie, referenceSent, sessionCookie } from './jar';
 
 export interface Signing {
   readonly application: Application | undefined;
@@ -98,30 +93,4 @@ export const signOut = async (
   }
 
   return new Response(null, { status: 204, headers: { ...NO_STORE, 'set-cookie': endedCookie() } });
-};
-
-const A_NAVIGATION = new Set(['GET', 'HEAD']);
-
-export const adopting = async (request: Request, signing: Signing): Promise<Response | undefined> => {
-  const { application, sessions, send = fetch, now = Date.now(), health = theInstanceHealth } = signing;
-  const legacy = legacySent(request.headers);
-
-  if (legacy === undefined || !A_NAVIGATION.has(request.method)) return undefined;
-
-  const { pathname, search } = new URL(request.url);
-  const answer = new Response(null, { status: 307, headers: { ...NO_STORE, location: `${pathname}${search}` } });
-  const read = authorisationSchema.safeParse(legacy);
-
-  answer.headers.append('set-cookie', legacyEndedCookie());
-  if (application === undefined || referenceSent(request.headers) !== undefined || !read.success) return answer;
-  if (read.data.expiresAt <= now) return answer;
-  const looking = await whoseItIs(application, read.data, send, health);
-
-  if (looking === undefined || lasting(looking) <= 0) return answer;
-
-  const expiresAt = Math.min(read.data.expiresAt, now + lasting(looking) * SECONDS);
-  const reference = await sessions.open({ ...read.data, expiresAt }, now);
-
-  answer.headers.append('set-cookie', sessionCookie(reference, Math.ceil(secondsLeft(expiresAt, now))));
-  return answer;
 };

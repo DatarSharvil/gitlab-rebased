@@ -11,8 +11,8 @@ import {
   userAsked,
 } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
-import { LEGACY, SESSION } from './jar';
-import { adopting, signIn, signOut, whoIsSignedIn } from './signing';
+import { SESSION } from './jar';
+import { signIn, signOut, whoIsSignedIn } from './signing';
 
 const NOW = Date.parse('2027-01-02T03:04:05.000Z');
 const SECONDS = 1000;
@@ -282,97 +282,5 @@ describe('signing out', () => {
     expect(ended.status).toBe(204);
     expect(instance.sent).toEqual([]);
     expect(attributesOf(ended)).toContain('Max-Age=0');
-  });
-});
-
-describe('a browser still carrying the cookie the credential used to travel in', () => {
-  const legacy = (over: { accessToken?: string; expiresAt?: number } = {}): string =>
-    `theme=dark; ${LEGACY}=${encodeURIComponent(JSON.stringify({ accessToken: 'an-access-token', expiresAt: NOW + LIFETIME_SECONDS * SECONDS, ...over }))}`; // biome-ignore format: one cookie a line
-
-  const arriving = (cookie: string, method = 'GET'): Request =>
-    new Request('https://rebased.example.com/rebased-reviewer/2026?page=1', { method, headers: { cookie } });
-
-  const adoptedBy = async (request: Request, store = aStore(), instance = anInstance()) => ({
-    store,
-    instance,
-    answer: await adopting(request, { application: THE_INSTANCE, sessions: store, send: instance.send, now: NOW }),
-  });
-
-  const cookiesOf = (answer: Response | undefined): string[] => answer?.headers.getSetCookie() ?? [];
-
-  it('stays signed in across the deploy: its token is held in a session, and it is sent back where it was', async () => {
-    const { store, answer } = await adoptedBy(arriving(legacy()));
-    const reference = cookiesOf(answer)
-      .find((cookie) => cookie.startsWith(`${SESSION}=`))
-      ?.split(';')[0]
-      .slice(SESSION.length + 1);
-
-    expect(answer?.status).toBe(307);
-    expect(answer?.headers.get('location')).toBe('/rebased-reviewer/2026?page=1');
-    expect(await store.held(reference ?? '', NOW)).toEqual({
-      accessToken: 'an-access-token',
-      expiresAt: NOW + LIFETIME_SECONDS * SECONDS,
-    });
-    expect(cookiesOf(answer).find((cookie) => cookie.startsWith(`${SESSION}=`))).toContain('HttpOnly');
-  });
-
-  it('is left without the old cookie, which any script on the page could read', async () => {
-    const { answer } = await adoptedBy(arriving(legacy()));
-
-    expect(cookiesOf(answer)).toContainEqual(expect.stringMatching(new RegExp(`^${LEGACY}=;.*Max-Age=0`)));
-  });
-
-  // A browser that drops a `Secure` cookie on plain HTTP keeps the old one, and is sent back here for good.
-  it('is cleared of it by a cookie any page could have been sent, a plain-HTTP one included', async () => {
-    const { answer } = await adoptedBy(arriving(legacy()));
-    const cleared = cookiesOf(answer).find((cookie) => cookie.startsWith(`${LEGACY}=`)) ?? '';
-
-    expect(cleared).toContain('Path=/');
-    expect(cleared).not.toContain('Secure');
-  });
-
-  it('holds what the old cookie claims no longer than a day, the browser having written it', async () => {
-    const { store, answer } = await adoptedBy(arriving(legacy({ expiresAt: NOW + 1e12 })), aStore(), lasting(null));
-    const session = cookiesOf(answer).find((cookie) => cookie.startsWith(`${SESSION}=`)) ?? '';
-
-    expect(session).toContain(`Max-Age=${A_DAY_SECONDS}`);
-    expect(await store.held(session.split(';')[0].slice(SESSION.length + 1), NOW + A_DAY_SECONDS * SECONDS)).toBeUndefined(); // biome-ignore format: one expectation a line
-  });
-
-  it('holds what the old cookie claims no longer than the instance says its token has left', async () => {
-    const { answer } = await adoptedBy(arriving(legacy()), aStore(), lasting(SHORTEST_LIFETIME_SECONDS));
-    const session = cookiesOf(answer).find((cookie) => cookie.startsWith(`${SESSION}=`)) ?? '';
-
-    expect(session).toContain(`Max-Age=${SHORTEST_LIFETIME_SECONDS}`);
-  });
-
-  it.each([
-    ['a token the instance does not answer for', legacy(), anInstance({ user: { status: 401 } })],
-    ['a token another application was issued', legacy(), anInstance(ANOTHER_APPLICATIONS)],
-    ['a token the instance says has no time left', legacy(), lasting(0)],
-    ['one already expired', legacy({ expiresAt: NOW }), anInstance()],
-    ['one nothing wrote', `${LEGACY}=signed-in`, anInstance()],
-  ])('is only cleared of %s, and signed in as nobody', async (_case, cookie, instance) => {
-    const { answer } = await adoptedBy(arriving(cookie), aStore(), instance);
-
-    expect(answer?.status).toBe(307);
-    expect(cookiesOf(answer)).toEqual([expect.stringMatching(new RegExp(`^${LEGACY}=;`))]);
-  });
-
-  it('is only cleared of it where it holds a session already', async () => {
-    const { answer, instance } = await adoptedBy(arriving(`${SESSION}=a-reference; ${legacy()}`));
-
-    expect(cookiesOf(answer)).toEqual([expect.stringMatching(new RegExp(`^${LEGACY}=;`))]);
-    expect(instance.sent).toEqual([]);
-  });
-
-  it.each([
-    ['carrying none of it', arriving('theme=dark')],
-    ['sending something other than a navigation', arriving(legacy(), 'POST')],
-  ])('is let through untouched where the request is %s', async (_case, request) => {
-    const { answer, instance } = await adoptedBy(request);
-
-    expect(answer).toBeUndefined();
-    expect(instance.sent).toEqual([]);
   });
 });

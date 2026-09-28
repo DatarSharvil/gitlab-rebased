@@ -1,5 +1,6 @@
 import { Client } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
+import { failureOf } from '../logging/serviceLog';
 import { theStoreContract } from '../testing/storeContract';
 import { GATHERED, onOneSchema, storing } from '../testing/storeDouble';
 import { databaseUrl, type GatherRun, openStore, type Store, type StoredReport, theStore } from './store';
@@ -78,6 +79,28 @@ describe('the store the service answers out of', () => {
         expect((await reading.find('alice', '2026'))?.report).toEqual(report().report);
       } finally {
         await reading.close();
+      }
+    });
+  });
+
+  it('logs an unreadable stored row without quoting it', async () => {
+    await onOneSchema(async (url) => {
+      const store = openStore(url);
+      const writing = new Client({ connectionString: url });
+
+      await store.save(report());
+      await writing.connect();
+      try {
+        await writing.query(`UPDATE reports SET report = '{"bio": what alice wrote}' WHERE username = 'alice'`);
+        const failed: unknown = await store.find('alice', '2026').catch((cause) => cause);
+        const logged = JSON.stringify(failureOf(failed));
+
+        expect(failed).toBeInstanceOf(Error);
+        expect(logged).not.toContain('what alice');
+        expect(logged).not.toContain('bio');
+      } finally {
+        await writing.end();
+        await store.close();
       }
     });
   });

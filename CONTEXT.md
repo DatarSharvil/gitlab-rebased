@@ -170,8 +170,7 @@ subject's own personal access token with `read_api`. An instance that does not a
 session, written `HttpOnly` by the server. The authorisation is held in the store against it, for as long as token
 info says the token has left and at most a day, and signing out ends it there and hands the token back. The reference
 says what may be read and never whose it is. The tab that signed in keeps the token itself, in
-`src/service/authorising/browser.ts`, to gather with. A browser still carrying the cookie that held the credential
-before sessions is moved onto one by `adopting` in the middleware, and the old cookie cleared.
+`src/service/authorising/browser.ts`, to gather with.
 
 **Shelf** — where a browser puts a gather down, in `src/service/gather/shelf.ts`. Each record set is written as it
 arrives, and it keeps what a gather collected and never what it read them with.
