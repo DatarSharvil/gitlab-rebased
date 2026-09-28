@@ -361,6 +361,8 @@ describe('the authorisation a browser comes back with', () => {
   });
 });
 
+const AN_ACCOUNT = { id: 42, username: 'rebased-reviewer', name: 'A Reviewer', created_at: '2019-03-04T05:06:07.000Z' };
+
 const AUTHORISED = { accessToken: 'an-access-token', expiresAt: AUTHORISED_AT + LIFETIME_SECONDS * 1000 };
 
 describe('who an authorisation belongs to', () => {
@@ -377,11 +379,12 @@ describe('who an authorisation belongs to', () => {
       name: 'A Reviewer',
       avatarUrl: 'https://gitlab.example.com/uploads/-/system/user/avatar/42/avatar.png',
       webUrl: 'https://gitlab.example.com/rebased-reviewer',
+      joinedAt: '2019-03-04T05:06:07.000Z',
     });
   });
 
   it('carries no avatar or profile where the account has neither, rather than an empty address', async () => {
-    const instance = anInstance({ user: { body: { id: 42, username: 'rebased-reviewer', name: 'A Reviewer' } } });
+    const instance = anInstance({ user: { body: { ...AN_ACCOUNT, avatar_url: null, web_url: undefined } } });
     const viewer = await whoHolds(THE_INSTANCE, AUTHORISED, instance.send);
 
     expect(viewer.avatarUrl).toBeNull();
@@ -392,6 +395,7 @@ describe('who an authorisation belongs to', () => {
     ['refuses to say', { user: { status: 403 } }],
     ['answers with no username', { user: { body: { id: 42, name: 'A Reviewer' } } }],
     ['answers with no id', { user: { body: { username: 'rebased-reviewer', name: 'A Reviewer' } } }],
+    ['answers with no date the account was created', { user: { body: { ...AN_ACCOUNT, created_at: undefined } } }],
   ])('is nobody, loudly, where the instance %s', async (_case, answering) => {
     await expect(whoHolds(THE_INSTANCE, AUTHORISED, anInstance(answering).send)).rejects.toThrow();
   });

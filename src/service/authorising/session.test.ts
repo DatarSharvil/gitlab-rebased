@@ -4,7 +4,14 @@ import { endSession, openSession, SESSION_PATH, sessionHeld } from './session';
 const NOW = Date.parse('2027-01-02T03:04:05.000Z');
 
 const SEATED = {
-  viewer: { id: 42, username: 'rebased-reviewer', name: 'A Reviewer', avatarUrl: null, webUrl: null },
+  viewer: {
+    id: 42,
+    username: 'rebased-reviewer',
+    name: 'A Reviewer',
+    avatarUrl: null,
+    webUrl: null,
+    joinedAt: '2019-03-04T05:06:07.000Z',
+  },
   expiresIn: 7200,
 };
 

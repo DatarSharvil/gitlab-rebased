@@ -1,16 +1,17 @@
 import { z } from 'zod';
+import { A_FIELD, count, listOf, text } from '~/shared/bounds';
 import type { Issue } from './issue_fetch';
 
 export const issueAggregateStatisticsSchema = z.object({
-  commentCount: z.number(),
+  commentCount: count,
 });
 
 export const issueItemisedStatisticsSchema = z.object({
-  commentCounts: z.array(
+  commentCounts: listOf(
     z
       .object({
-        author: z.string(),
-        numberOfComments: z.number(),
+        author: text(A_FIELD),
+        numberOfComments: count,
       })
       .strict(),
   ),

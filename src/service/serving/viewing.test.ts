@@ -41,6 +41,7 @@ const looking = (over: Partial<Viewer> = {}, instanceUrl: string = THE_INSTANCE.
     name: 'A Reviewer',
     avatarUrl: null,
     webUrl: null,
+    joinedAt: '2019-03-04T05:06:07.000Z',
     ...over,
   },
 });
@@ -299,6 +300,7 @@ describe('whether the page is the viewer’s own', () => {
     ['a group of that number', 'gid://gitlab/Group/42'],
     ['a global id of another kind', 'gid://gitlab/User/42/something'],
     ['the number alone', '42'],
+    ['that number spelled with a leading zero', 'gid://gitlab/User/042'],
     ['a username where an id was expected', 'rebased-reviewer'],
     ['nothing at all', ''],
   ])('is not so where the report names its subject by %s', (_case, id) => {

@@ -11,6 +11,7 @@ import { log } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
 import type { GatherRun, Store } from '../serving/store';
+import { accountIn } from '../serving/viewing';
 
 export const SAYS_NOTHING: Logger = {
   info: () => undefined,
@@ -135,9 +136,11 @@ export const gatherOnServer = async (
     });
     // Throws on a run a record set short, which is a run that failed rather than a report to store.
     const report = collected.report();
+    const account = accountIn(report.user_info.id);
     const at = now();
 
-    await into.save(storedReport(report, { instanceUrl: of.instanceUrl, year: run.year, at: new Date(at) }));
+    if (account === undefined) throw new Error('The instance named the subject by no account number');
+    await into.save(storedReport(report, { instanceUrl: of.instanceUrl, account, year: run.year, at: new Date(at) }));
 
     return { run: await ended(at, {}), cost };
   } catch (cause) {

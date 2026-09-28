@@ -18,7 +18,7 @@ import { itemised } from '~/web/projections/population';
 import type { Application } from '../authorising/authorisation';
 import { credentialPresented } from '../authorising/authorisation';
 import { SAYS_NOTHING } from '../running/gathering';
-import type { Viewing } from '../serving/viewing';
+import { subjectIdOf, type Viewing } from '../serving/viewing';
 
 const PUBLISH_CHECK = 'REBASED_PUBLISH_CHECK';
 
@@ -127,7 +127,7 @@ const checking = async (
 
   const userInfo = userInfoSchema.parse(
     stripMarkupOpeners({
-      id: `gid://gitlab/User/${who.id}`,
+      id: subjectIdOf(who.id),
       username: who.username,
       name: who.name,
       avatarUrl: instanceAvatarUrl(who.avatar_url ?? null, instanceUrl),

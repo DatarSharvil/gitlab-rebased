@@ -1,3 +1,4 @@
+import type { Impossibility } from '../publish/impossible';
 import type { TokenOwner } from '../serving/store';
 
 /** Of the names Cloud Logging reads a JSON line's `severity` as, the ones anything here writes. */
@@ -15,6 +16,7 @@ export type Refusal =
   | 'failed checks'
   | 'another account'
   | 'another name'
+  | Impossibility
   | 'instance disagrees'
   | 'instance unanswered';
 

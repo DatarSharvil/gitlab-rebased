@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { A_FIELD, count, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { theYear } from '~/shared/years';
 import type { Connection } from '../client';
@@ -34,44 +35,44 @@ import type { MergeRequestVariant } from './merge_request_variants';
 // `satisfies` runs no excess-property check through a spread.
 export const publicMergeRequestSchema = z
   .object({
-    mrId: z.string(),
-    projectId: z.string(),
+    mrId: text(A_FIELD),
+    projectId: text(A_FIELD),
     private: z.literal(false),
     // The raw fact behind the verdict, so a classifier that answers wrongly fails this parse.
     projectVisibility: z.literal('public'),
-    createdAt: z.string(),
-    mergedAt: z.string().nullable().optional(),
+    createdAt: text(A_FIELD),
+    mergedAt: text(A_FIELD).nullable().optional(),
     ...mergeRequestAggregateStatisticsSchema.shape,
     ...mergeRequestItemisedStatisticsSchema.shape,
-    milestone: z.string().optional().nullable(),
-    iid: z.string(),
+    milestone: text(UNBOUNDED_TEXT).optional().nullable(),
+    iid: text(A_FIELD),
     mrType: z.union([z.literal('Reviewed'), z.literal('Authored'), z.literal('Assigned')]),
-    projectGroupFullPath: z.string().optional().nullable(),
-    title: z.string(),
+    projectGroupFullPath: text(A_FIELD).optional().nullable(),
+    title: text(A_FIELD),
     webUrl: httpUrlSchema,
-    projectName: z.string(),
-    projectFullPath: z.string(),
+    projectName: text(A_FIELD),
+    projectFullPath: text(A_FIELD),
     // Not `.strict()`: emitted by value off the response, so the check would rest on the server rather than on us.
-    diffStats: z.array(
+    diffStats: listOf(
       z.object({
-        additions: z.number(),
-        deletions: z.number(),
-        path: z.string(),
+        additions: count,
+        deletions: count,
+        path: text(UNBOUNDED_TEXT),
       }),
     ),
-    authorUsername: z.string(),
-    reviewerUsernames: z.array(z.string()),
-    labels: z.array(z.string()).optional().nullable(),
+    authorUsername: text(A_FIELD),
+    reviewerUsernames: listOf(text(A_FIELD)),
+    labels: listOf(text(UNBOUNDED_TEXT)).optional().nullable(),
   })
   .strict();
 
 export const privateMergeRequestSchema = z
   .object({
-    mrId: z.string(),
-    projectId: z.string(),
+    mrId: text(A_FIELD),
+    projectId: text(A_FIELD),
     private: z.literal(true),
-    createdAt: z.string(),
-    mergedAt: z.string().nullable().optional(),
+    createdAt: text(A_FIELD),
+    mergedAt: text(A_FIELD).nullable().optional(),
     ...mergeRequestAggregateStatisticsSchema.shape,
     milestone: z.literal(PRIVATE_MILESTONE).nullable(),
   })
@@ -79,8 +80,8 @@ export const privateMergeRequestSchema = z
 
 export const mergeRequestsSchema = z
   .object({
-    publicMergeRequests: z.array(publicMergeRequestSchema),
-    privateMergeRequests: z.array(privateMergeRequestSchema),
+    publicMergeRequests: listOf(publicMergeRequestSchema),
+    privateMergeRequests: listOf(privateMergeRequestSchema),
   })
   .strict();
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { PUBLISHED_FILES, reportFrom, setsMissingFrom } from './published_files';
+import { z } from 'zod';
+import { A_LIST, UNBOUNDED_TEXT } from '~/shared/bounds';
+import { PUBLISHED_FILES, PUBLISHED_SCHEMAS, reportFrom, setsMissingFrom } from './published_files';
 
 const everySet = (): [string, unknown][] => PUBLISHED_FILES.map((file) => [file, { of: file }]);
 
@@ -44,5 +46,37 @@ describe('the record sets a run still owes', () => {
 
   it('names them all for a run that wrote nothing', () => {
     expect(setsMissingFrom([])).toEqual(PUBLISHED_FILES);
+  });
+});
+
+const leavesOf = (schema: z.ZodType, at: string): [string, z.ZodString | z.ZodArray][] => {
+  if (schema instanceof z.ZodString) return [[at, schema]];
+  if (schema instanceof z.ZodArray) return [[at, schema], ...leavesOf(schema.element as z.ZodType, `${at}[]`)];
+  if (schema instanceof z.ZodObject) {
+    return Object.entries(schema.shape as Record<string, z.ZodType>).flatMap(([key, field]) =>
+      leavesOf(field, `${at}.${key}`),
+    );
+  }
+  if (schema instanceof z.ZodNullable || schema instanceof z.ZodOptional) {
+    return leavesOf(schema.unwrap() as z.ZodType, at);
+  }
+  if (schema instanceof z.ZodPipe) return leavesOf(schema.in as z.ZodType, at);
+  if (schema instanceof z.ZodUnion) return schema.options.flatMap((option) => leavesOf(option as z.ZodType, at));
+  return [];
+};
+
+const unbounded = ([, leaf]: [string, z.ZodString | z.ZodArray]): boolean =>
+  leaf instanceof z.ZodString
+    ? leaf.safeParse('x'.repeat(UNBOUNDED_TEXT + 1)).success
+    : !leaf
+        .safeParse(Array.from({ length: A_LIST + 1 }))
+        .error?.issues.some(({ code, path }) => code === 'too_big' && path.length === 0);
+
+describe('the schemas a report is published against', () => {
+  it('bound every string and every list they read, so no page renders more than GitLab could have produced', () => {
+    const leaves = Object.entries(PUBLISHED_SCHEMAS).flatMap(([file, schema]) => leavesOf(schema, file));
+
+    expect(leaves.length).toBeGreaterThan(100);
+    expect(leaves.filter(unbounded).map(([at]) => at)).toEqual([]);
   });
 });

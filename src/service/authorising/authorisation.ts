@@ -31,6 +31,7 @@ export interface Viewer {
   readonly name: string;
   readonly avatarUrl: string | null;
   readonly webUrl: string | null;
+  readonly joinedAt: string;
 }
 
 /** GitLab offers nothing narrower than this for a report of somebody's own work. */
@@ -74,6 +75,7 @@ const userSchema = z.object({
   name: z.string(),
   avatar_url: z.string().nullish(),
   web_url: z.string().nullish(),
+  created_at: z.string(),
 });
 
 /** GitLab answers a public client left confidential — the registration default — with `invalid_client`. */
@@ -225,6 +227,7 @@ export const whoHolds = async (
     name: who.name,
     avatarUrl: who.avatar_url ?? null,
     webUrl: who.web_url ?? null,
+    joinedAt: who.created_at,
   };
 };
 

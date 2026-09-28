@@ -1,50 +1,51 @@
 import { z } from 'zod';
+import { A_FIELD, count, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
 import { extensionOf } from '~/shared/fileExtension';
 import { spanSeconds } from '~/shared/recordSpan';
 import type { MergeRequest } from './merge_request_fetch';
 
 export const mergeRequestAggregateStatisticsSchema = z.object({
   mergeDurationSeconds: z.number().nullable(),
-  totalLinesAdded: z.number(),
-  totalLinesDeleted: z.number(),
-  commitCount: z.number(),
-  pipelineCount: z.number(),
+  totalLinesAdded: count,
+  totalLinesDeleted: count,
+  commitCount: count,
+  pipelineCount: count,
   pipelineDuration: z.number(),
-  jobCount: z.number(),
-  failedJobCount: z.number(),
+  jobCount: count,
+  failedJobCount: count,
   /** `PipelineStatusEnum` as GitLab spells it, so the page displays a value nothing here reworded. */
-  pipelineStatusCounts: z.array(
+  pipelineStatusCounts: listOf(
     z
       .object({
-        status: z.string(),
-        count: z.number(),
+        status: text(A_FIELD),
+        count: count,
       })
       .strict(),
   ),
 });
 
 export const mergeRequestItemisedStatisticsSchema = z.object({
-  fileTypeCounts: z.array(
+  fileTypeCounts: listOf(
     z
       .object({
-        extension: z.string(),
-        count: z.number(),
+        extension: text(UNBOUNDED_TEXT),
+        count: count,
       })
       .strict(),
   ),
-  commentCounts: z.array(
+  commentCounts: listOf(
     z
       .object({
-        author: z.string(),
-        numberOfComments: z.number(),
+        author: text(A_FIELD),
+        numberOfComments: count,
       })
       .strict(),
   ),
-  commitCounts: z.array(
+  commitCounts: listOf(
     z
       .object({
-        author: z.string(),
-        numberOfCommits: z.number(),
+        author: text(A_FIELD),
+        numberOfCommits: count,
       })
       .strict(),
   ),

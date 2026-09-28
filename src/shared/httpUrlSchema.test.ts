@@ -33,6 +33,10 @@ describe('httpUrlSchema', () => {
     }
   });
 
+  it('rejects an address longer than any GitLab links a record at', () => {
+    expect(httpUrlSchema.safeParse(`https://gitlab.example.com/${'x'.repeat(2048)}`).success).toBe(false);
+  });
+
   it('rejects a non-string rather than coercing it', () => {
     expect(httpUrlSchema.safeParse(null).success).toBe(false);
     expect(httpUrlSchema.safeParse(undefined).success).toBe(false);
