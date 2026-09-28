@@ -146,9 +146,12 @@ rather than one to derive.
 `src/service/publish/accepting.ts`, in the shape both ends read off `src/shared/publishing.ts`. Authorised on
 `user_info.id`, and refused unless the account name it claims is its sender's. Stored under the account the instance
 answered for. Whatever the flag, `whyImpossible` refuses a year before the account was created or after this one, a
-record outside that year, and a record not at the instance's address for it. With `REBASED_PUBLISH_CHECK=on` it
-is also refused unless `classify`, reading what the instance returns for each project a public record is in, finds
-the record public, and its profiles are stored as the instance answers for them.
+record outside that year, and a record not at the instance's address for it. With `REBASED_PUBLISH_CHECK=on`,
+`checkedAgainst` asks the instance with the sender's token about every record in a public bucket and every public
+node of the graph, and refuses the report where one is not returned, is returned confidential, sits where `classify`
+finds it private, or has another author, assignees, reviewers or participants than the instance names. Its profiles
+are stored as the instance answers for them. That is all it vouches for: counts, diff stats, graph edges, run
+capabilities and the private buckets stay the subject's own account of their own work.
 
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
 `src/service/authorising/authorisation.ts`. Never read off the browser: it is what the instance answers through

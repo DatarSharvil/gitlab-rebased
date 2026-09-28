@@ -1,6 +1,6 @@
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { buildFixtures } from './fixtures/builders';
-import { buildWorld } from './fixtures/world';
+import { buildWorld, DEMO_SEED, DEMO_USERNAME } from './fixtures/world';
 import type { PublishedData } from './published_data';
 
 /** A figure computed over a year has to be asked about this one. */
@@ -12,9 +12,9 @@ export const CORPUS_INSTANCE = 'https://gitlab.com';
 export const publishedCorpus: PublishedData = buildFixtures(
   buildWorld({
     year: CORPUS_YEAR,
-    username: 'rebased-demo',
+    username: DEMO_USERNAME,
     instanceUrl: CORPUS_INSTANCE,
     capabilities: EVERY_CAPABILITY,
-    seed: 20261201,
+    seed: DEMO_SEED,
   }),
 );

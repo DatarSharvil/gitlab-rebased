@@ -8,10 +8,7 @@ import { saveToDotEnv } from '../dot_env';
 import { PUBLISHED_DATA_DIR, PUBLISHED_SCHEMAS } from '../published_data';
 import { logger } from '../run/logger';
 import { buildFixtures, type FixtureBundle } from './builders';
-import { buildWorld } from './world';
-
-const DEFAULT_SEED = 20261201;
-const DEFAULT_USERNAME = 'rebased-demo';
+import { buildWorld, DEMO_SEED, DEMO_USERNAME } from './world';
 
 // The annotation is the drift check: the generator has to build what the site is parsed against.
 const SCHEMAS: { [Name in keyof FixtureBundle]: z.ZodType<FixtureBundle[Name]> } = PUBLISHED_SCHEMAS;
@@ -19,7 +16,7 @@ const SCHEMAS: { [Name in keyof FixtureBundle]: z.ZodType<FixtureBundle[Name]> }
 const program = new Command()
   .name('generate-fixtures')
   .description('Generate a schema-validated fixture dataset so the site can typecheck and build without a token')
-  .option('-u, --username <username>', 'Username the fixture user is generated for', DEFAULT_USERNAME)
+  .option('-u, --username <username>', 'Username the fixture user is generated for', DEMO_USERNAME)
   .option('-i, --instanceUrl <instance>', 'GitLab instance the fixture URLs point at', 'https://gitlab.com')
   .option(
     '-y, --year <year>',
@@ -27,11 +24,7 @@ const program = new Command()
     (value) => parseYear(value),
     new Date().getFullYear(),
   )
-  .option(
-    '-s, --seed <seed>',
-    'Seed for the generator, so a given seed always produces the same data',
-    `${DEFAULT_SEED}`,
-  )
+  .option('-s, --seed <seed>', 'Seed for the generator, so a given seed always produces the same data', `${DEMO_SEED}`)
   .option(
     '-w, --without <capabilities>',
     `Capabilities the fixture instance cannot answer for, comma separated (${CAPABILITY_NAMES.join(', ')})`,

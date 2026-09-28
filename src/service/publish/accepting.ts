@@ -92,6 +92,7 @@ export const accepted = async (
   if (impossible !== undefined) return refusing(impossible, 422, IMPOSSIBLE[impossible]);
 
   let vouched = parse.data;
+  let requests = 0;
 
   if (publishesChecked(env)) {
     let checked: Checked;
@@ -105,6 +106,7 @@ export const accepted = async (
       return refusing(checked.refused, 422, `That report is not as the instance returns it. ${GATHER_IT_AGAIN}`);
     }
     vouched = checked.report;
+    requests = checked.requests;
   }
 
   // The parsed report rather than what arrived, so a field no schema knows about never reaches the row.
@@ -116,7 +118,7 @@ export const accepted = async (
   });
 
   await store.save(stored);
-  log.write('Report accepted', { year, token_owner: stored.provenance.tokenOwner });
+  log.write('Report accepted', { year, token_owner: stored.provenance.tokenOwner, requests });
   theMeters.sent('accepted');
 
   return { status: 200, body: { url: `/${username}/${year}` } };

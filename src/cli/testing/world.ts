@@ -30,7 +30,7 @@ interface WorldPipeline {
   readonly failedJobsCount: number;
 }
 
-type MergeRequestVariant = 'Authored' | 'Reviewed' | 'Assigned';
+type MergeRequestVariant = 'Authored' | 'Reviewed' | 'Assigned' | 'Related';
 
 export interface WorldMergeRequest {
   readonly gid: string;
@@ -84,6 +84,7 @@ export interface WorldEpic {
   readonly group: WorldGroup;
   readonly title: string;
   readonly createdAt: string;
+  readonly confidential?: boolean;
   readonly author: string;
   readonly participants: readonly string[];
   readonly noteAuthors: readonly string[];
