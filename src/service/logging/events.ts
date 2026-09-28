@@ -18,7 +18,9 @@ export type Refusal =
   | 'another name'
   | Impossibility
   | 'instance disagrees'
-  | 'instance unanswered';
+  | 'instance unanswered'
+  | 'rationed'
+  | 'cooling down';
 
 export interface Events {
   'Service started': {

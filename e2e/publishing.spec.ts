@@ -3,13 +3,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { expect, test } from '@playwright/test';
 import { DEMO_USERNAME } from '~/cli/fixtures/world';
 import { PUBLISHED_FILES, type PublishedFile } from '~/cli/published_files';
 import { CALIBRATED_WORLD, type WorldProject } from '~/cli/testing/world';
 import { ROOT } from '~/rules/tree';
 import { openStore } from '~/service/serving/store';
 import { PUBLISH_PATH } from '~/shared/publishing';
+import { expect, test } from './forwarded';
 import { accountToken, type Issued, instanceUrl } from './instance';
 
 const run = promisify(execFile);
@@ -30,6 +30,12 @@ const THE_PERSONAL_TOKEN_HOLDER = { account: 8_100_009, username: 'rebased-perso
 const THE_OTHER_APPLICATIONS_USER = { account: 8_100_010, username: 'rebased-another-application' };
 
 const THE_INVENTOR = { account: 8_100_011, username: 'rebased-invented-record' };
+
+const THE_IMPOSTOR = { account: 8_100_012, username: 'rebased-impostor' };
+
+const THE_MISSHAPEN = { account: 8_100_013, username: 'rebased-misshapen-report' };
+
+const THE_STRANGER = { account: 8_100_014, username: 'rebased-another-instance' };
 
 const A_PRIVATE_PROJECT = ((): WorldProject => {
   const found = CALIBRATED_WORLD.projects.find(({ visibility }) => visibility === 'private');
@@ -172,7 +178,7 @@ test.describe('a report sent over the wire', () => {
     const { report, year } = await aReport(SOMEBODY_ELSE);
 
     const answer = await request.post(PUBLISH_PATH, {
-      headers: presenting(THE_SENDER),
+      headers: presenting(THE_IMPOSTOR),
       data: { instanceUrl: instanceUrl(), year, report },
     });
 
@@ -182,10 +188,10 @@ test.describe('a report sent over the wire', () => {
 
   test('is refused where it does not match the schemas, named by field and never by value', async ({ request }) => {
     const secret = 'a-private-project-path';
-    const { report, year } = await aReport(THE_SENDER);
+    const { report, year } = await aReport(THE_MISSHAPEN);
 
     const answer = await request.post(PUBLISH_PATH, {
-      headers: presenting(THE_SENDER),
+      headers: presenting(THE_MISSHAPEN),
       data: { instanceUrl: instanceUrl(), year, report: { ...report, user_info: [secret] } },
     });
     const { refused } = await answer.json();
@@ -251,8 +257,8 @@ test.describe('a report sent over the wire', () => {
         data: { instanceUrl: instanceUrl(), year, report: { ...report, user_info: { ...user_info, id } } },
       });
 
-    expect((await sending(`gid://gitlab/User/${THE_RESPELLER.account}`)).status()).toBe(200);
     await sending(`gid://gitlab/User/0${THE_RESPELLER.account}`);
+    expect((await sending(`gid://gitlab/User/${THE_RESPELLER.account}`)).status()).toBe(200);
 
     const store = openStore();
 
@@ -268,10 +274,10 @@ test.describe('a report sent over the wire', () => {
   });
 
   test('is refused where it was gathered from another instance than the service answers for', async ({ request }) => {
-    const { report, year } = await aReport(THE_SENDER);
+    const { report, year } = await aReport(THE_STRANGER);
 
     const answer = await request.post(PUBLISH_PATH, {
-      headers: presenting(THE_SENDER),
+      headers: presenting(THE_STRANGER),
       data: { instanceUrl: 'https://gitlab.elsewhere.example', year, report },
     });
 

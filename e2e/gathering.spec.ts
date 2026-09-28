@@ -1,9 +1,10 @@
-import { expect, type Page, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { CALIBRATED_WORLD } from '~/cli/testing/world';
 import { accountIn } from '~/service/serving/viewing';
 import { SESSION } from '~/service/session/jar';
+import { expect, test } from './forwarded';
 import { instanceUrl } from './instance';
 import { aSession, heldInTheTab, signedIn } from './signed_in';
 

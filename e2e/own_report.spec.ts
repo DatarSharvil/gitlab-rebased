@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
 import { openStore } from '~/service/serving/store';
 import { accountIn } from '~/service/serving/viewing';
 import { SESSION } from '~/service/session/jar';
+import { expect, test } from './forwarded';
 import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
 import { privateRecordsPublishedBy } from './page_source';
 import { type Account, aSession, signedIn } from './signed_in';

@@ -5,13 +5,16 @@ import { SESSION } from '../session/jar';
 import {
   ANOTHER_APPLICATIONS,
   anInstance,
+  type Instance,
   LIFETIME_SECONDS,
   personalToken,
   THE_INSTANCE,
+  TOKEN_INFO,
   userAsked,
 } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
+import { aRationing, RATIONED } from './rationing';
 import type { Provenance } from './store';
 import { sameInstance, theirOwnPage, type Viewing, whoIsLooking, whoIsSending } from './viewing';
 
@@ -65,7 +68,7 @@ describe('who is looking at a page', () => {
   it('is whoever the instance answers for the session the request’s cookie refers to', async () => {
     const instance = anInstance();
 
-    const who = await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions);
+    const who = await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions, aRationing());
 
     expect(userAsked(instance)?.headers.Authorization).toBe('Bearer an-access-token');
     expect(who?.viewer.id).toBe(THE_VIEWER_ID);
@@ -80,7 +83,9 @@ describe('who is looking at a page', () => {
   ])('is nobody where the request %s', async (_case, headers) => {
     const instance = anInstance();
 
-    expect(await whoIsLooking(THE_INSTANCE, headers, instance.send, NOW, instanceHealth(), sessions)).toBeUndefined();
+    expect(
+      await whoIsLooking(THE_INSTANCE, headers, instance.send, NOW, instanceHealth(), sessions, aRationing()),
+    ).toBeUndefined();
     expect(instance.sent).toEqual([]);
   });
 
@@ -90,7 +95,7 @@ describe('who is looking at a page', () => {
     const lapsing = await own.open({ accessToken: 'an-access-token', expiresAt: NOW + 1 }, NOW);
 
     expect(
-      await whoIsLooking(THE_INSTANCE, sent(lapsing), instance.send, NOW + 1, instanceHealth(), own),
+      await whoIsLooking(THE_INSTANCE, sent(lapsing), instance.send, NOW + 1, instanceHealth(), own, aRationing()),
     ).toBeUndefined();
     expect(instance.sent).toEqual([]);
   });
@@ -98,7 +103,9 @@ describe('who is looking at a page', () => {
   it('is nobody where the deployment registered no application, nothing being asked', async () => {
     const instance = anInstance();
 
-    expect(await whoIsLooking(undefined, sent(), instance.send, NOW, instanceHealth(), sessions)).toBeUndefined();
+    expect(
+      await whoIsLooking(undefined, sent(), instance.send, NOW, instanceHealth(), sessions, aRationing()),
+    ).toBeUndefined();
     expect(instance.sent).toEqual([]);
   });
 
@@ -107,7 +114,9 @@ describe('who is looking at a page', () => {
     ['answers with nobody recognisable', anInstance({ user: { body: { name: 'A Reviewer' } } })],
     ['cannot be reached at all', { sent: [], send: () => Promise.reject(new Error('offline')) } as never],
   ])('is nobody, rather than a failure, where the instance %s', async (_case, instance) => {
-    expect(await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions)).toBeUndefined();
+    expect(
+      await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions, aRationing()),
+    ).toBeUndefined();
   });
 
   it.each([
@@ -116,7 +125,9 @@ describe('who is looking at a page', () => {
   ])('is nobody where the session holds a token %s', async (_case, answering) => {
     const instance = anInstance(answering);
 
-    expect(await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions)).toBeUndefined();
+    expect(
+      await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions, aRationing()),
+    ).toBeUndefined();
   });
 
   it('asks with a deadline, so a page is not held open for as long as an instance cares to', async () => {
@@ -130,7 +141,7 @@ describe('who is looking at a page', () => {
 
     vi.useFakeTimers();
     try {
-      const asking = whoIsLooking(THE_INSTANCE, sent(), send, NOW, instanceHealth(), sessions);
+      const asking = whoIsLooking(THE_INSTANCE, sent(), send, NOW, instanceHealth(), sessions, aRationing());
 
       await vi.advanceTimersByTimeAsync(0);
       expect(waiting[0]?.aborted).toBe(false);
@@ -150,7 +161,7 @@ describe('what looking up a viewer writes about the instance', () => {
     new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('gone'))));
 
   const lookingWith = (send: typeof fetch, health: Health<InstanceFailure>) =>
-    whoIsLooking(THE_INSTANCE, sent(), send, NOW, health, sessions);
+    whoIsLooking(THE_INSTANCE, sent(), send, NOW, health, sessions, aRationing());
 
   it('writes it stopping once, however many lookups time out, and each page is still served to nobody', async () => {
     const health = instanceHealth();
@@ -198,15 +209,17 @@ describe('what looking up a viewer writes about the instance', () => {
 
 const presented = (header: string): Headers => new Headers({ authorization: header });
 
+const askedAfresh = (application: typeof THE_INSTANCE | undefined, headers: Headers, send: typeof fetch) =>
+  whoIsSending(application, headers, send, instanceHealth(), aRationing());
+
 describe('who is sending a report', () => {
   it('is whoever the instance answers for the credential the request presented', async () => {
     const instance = anInstance();
 
-    const who = await whoIsSending(THE_INSTANCE, presented('Bearer an-access-token'), instance.send);
+    const who = await askedAfresh(THE_INSTANCE, presented('Bearer an-access-token'), instance.send);
 
     expect(userAsked(instance)?.headers.Authorization).toBe('Bearer an-access-token');
-    expect(who?.viewer.id).toBe(THE_VIEWER_ID);
-    expect(who?.instanceUrl).toBe(THE_INSTANCE.instanceUrl);
+    expect(who).toMatchObject({ viewer: { id: THE_VIEWER_ID }, instanceUrl: THE_INSTANCE.instanceUrl });
   });
 
   it.each([
@@ -218,14 +231,14 @@ describe('who is sending a report', () => {
   ])('is nobody where the request %s, nothing being asked', async (_case, headers) => {
     const instance = anInstance();
 
-    expect(await whoIsSending(THE_INSTANCE, headers, instance.send)).toBeUndefined();
+    expect(await askedAfresh(THE_INSTANCE, headers, instance.send)).toBeUndefined();
     expect(instance.sent).toEqual([]);
   });
 
   it('is nobody where the deployment registered no application, there being none to ask', async () => {
     const instance = anInstance();
 
-    expect(await whoIsSending(undefined, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
+    expect(await askedAfresh(undefined, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
     expect(instance.sent).toEqual([]);
   });
 
@@ -235,21 +248,21 @@ describe('who is sending a report', () => {
     ['cannot be reached at all', { sent: [], send: () => Promise.reject(new Error('offline')) } as never],
     ['cannot say what the token is', anInstance({ tokenInfo: { status: 503 } })],
   ])('is nobody, rather than a failure, where the instance %s', async (_case, instance) => {
-    expect(await whoIsSending(THE_INSTANCE, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
+    expect(await askedAfresh(THE_INSTANCE, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
   });
 
   it('refuses a publish with an OAuth token another application was issued', async () => {
     const instance = anInstance(ANOTHER_APPLICATIONS);
 
-    expect(await whoIsSending(THE_INSTANCE, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
+    expect(await askedAfresh(THE_INSTANCE, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
   });
 
   it('accepts a publish with the subject’s personal access token, which is what the CLI sends', async () => {
     const instance = anInstance(personalToken());
 
-    const who = await whoIsSending(THE_INSTANCE, presented('Bearer a-personal-access-token'), instance.send);
+    const who = await askedAfresh(THE_INSTANCE, presented('Bearer a-personal-access-token'), instance.send);
 
-    expect(who?.viewer.id).toBe(THE_VIEWER_ID);
+    expect(who).toMatchObject({ viewer: { id: THE_VIEWER_ID } });
   });
 
   it('asks with a deadline, so a sender cannot hold a request open for as long as it cares to', async () => {
@@ -263,7 +276,7 @@ describe('who is sending a report', () => {
 
     vi.useFakeTimers();
     try {
-      const asking = whoIsSending(THE_INSTANCE, presented('Bearer an-access-token'), send);
+      const asking = askedAfresh(THE_INSTANCE, presented('Bearer an-access-token'), send);
 
       expect(waiting[0]?.aborted).toBe(false);
       await vi.advanceTimersByTimeAsync(A_MINUTE);
@@ -272,6 +285,192 @@ describe('who is sending a report', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+const A_PROXY = '10.0.0.1';
+
+/** Runway appends the address it saw and then its own, after whatever the client sent. */
+const forwarded = (token: string, client: string, claimed?: string): Headers =>
+  new Headers({
+    authorization: `Bearer ${token}`,
+    'x-forwarded-for': [claimed, client, A_PROXY].filter(Boolean).join(', '),
+  });
+
+const tokensAsked = ({ sent }: Instance): string[] =>
+  sent.filter(({ url }) => url.endsWith('/oauth/token/info')).map(({ headers }) => headers.Authorization);
+
+const settled = () => new Promise((resolve) => setImmediate(resolve));
+
+describe('what a session’s token costs at the instance', () => {
+  it('asks the instance once about a session’s token looked up twice at once', async () => {
+    const instance = anInstance();
+    const rationing = aRationing(() => NOW);
+    const lookingUp = () =>
+      whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions, rationing);
+
+    const both = await Promise.all([lookingUp(), lookingUp()]);
+
+    expect(both.map((who) => who?.viewer.id)).toEqual([THE_VIEWER_ID, THE_VIEWER_ID]);
+    expect(tokensAsked(instance)).toHaveLength(1);
+  });
+
+  it('asks the instance about one verified token at most once a minute, and about at most four at once', async () => {
+    let at = NOW;
+    const rationing = aRationing(() => at);
+    const own = aStore();
+    const references = await Promise.all(
+      Array.from({ length: 6 }, (_, n) =>
+        own.open({ accessToken: `held-${n}`, expiresAt: NOW + LIFETIME_SECONDS * 1000 }, NOW),
+      ),
+    );
+    const instance = anInstance();
+    const answering: { readonly url: string; readonly answer: () => void }[] = [];
+    const held: typeof fetch = (input, init) =>
+      new Promise((resolve) =>
+        answering.push({ url: String(input), answer: () => resolve(instance.send(input, init)) }),
+      );
+    const answerAll = () => {
+      for (const { answer } of answering.splice(0)) answer();
+    };
+    const lookingAt = (reference: string) =>
+      whoIsLooking(THE_INSTANCE, sent(reference), held, NOW, instanceHealth(), own, rationing);
+
+    const everyone = Promise.all(references.map(lookingAt));
+    await settled();
+    const atOnce = answering.filter(({ url }) => url.endsWith('/oauth/token/info')).length;
+    answerAll();
+    await settled();
+    answerAll();
+
+    expect(atOnce).toBe(4);
+    expect((await everyone).every((who) => who?.viewer.id === THE_VIEWER_ID)).toBe(true);
+    expect(tokensAsked(instance)).toHaveLength(6);
+
+    const again = lookingAt(references[0]);
+    await settled();
+    answerAll();
+
+    expect((await again)?.viewer.id).toBe(THE_VIEWER_ID);
+    expect(tokensAsked(instance)).toHaveLength(6);
+
+    at += A_MINUTE;
+    const aMinuteOn = lookingAt(references[0]);
+    await settled();
+    answerAll();
+    await aMinuteOn;
+
+    expect(tokensAsked(instance)).toHaveLength(7);
+  });
+});
+
+describe('what a presented token costs at the instance', () => {
+  it('asks the instance again about a token it vouched for once the instance said the token has expired', async () => {
+    let at = NOW;
+    const rationing = aRationing(() => at);
+    const instance = anInstance({ tokenInfo: { body: { ...TOKEN_INFO, expires_in: 10 } } });
+    const sending = () =>
+      whoIsSending(THE_INSTANCE, forwarded('expiring', '203.0.113.1'), instance.send, instanceHealth(), rationing);
+
+    await sending();
+    at += 10_000;
+    await sending();
+
+    expect(tokensAsked(instance)).toHaveLength(2);
+  });
+
+  it('asks the instance once about a token presented twice at once', async () => {
+    const rationing = aRationing(() => NOW);
+    const instance = anInstance();
+    const sending = () =>
+      whoIsSending(THE_INSTANCE, forwarded('twice', '203.0.113.1'), instance.send, instanceHealth(), rationing);
+
+    const both = await Promise.all([sending(), sending()]);
+
+    expect(both.every((who) => typeof who === 'object')).toBe(true);
+    expect(tokensAsked(instance)).toHaveLength(1);
+  });
+
+  it('asks the instance about at most ten unverified tokens a minute from one client, and two hundred across all', async () => {
+    let at = NOW;
+    const rationing = aRationing(() => at);
+    const instance = anInstance();
+    const sending = (token: string, client: string, claimed?: string) =>
+      whoIsSending(THE_INSTANCE, forwarded(token, client, claimed), instance.send, instanceHealth(), rationing);
+    const clients = Array.from({ length: 20 }, (_, n) => `203.0.113.${n + 1}`);
+
+    const fromOne = await Promise.all(
+      Array.from({ length: 11 }, (_, n) => sending(`token-${n}`, clients[0], `198.51.100.${n}`)),
+    );
+    const fromTheRest = await Promise.all(
+      clients.slice(1).flatMap((client) => Array.from({ length: 10 }, (_, n) => sending(`${client}-${n}`, client))),
+    );
+    const beyondAll = await sending('one-more', '192.0.2.1');
+
+    expect(fromOne.slice(0, 10).every((who) => typeof who === 'object')).toBe(true);
+    expect(fromOne[10]).toBe(RATIONED);
+    expect(fromTheRest.every((who) => typeof who === 'object')).toBe(true);
+    expect(beyondAll).toBe(RATIONED);
+    expect(tokensAsked(instance)).toHaveLength(200);
+
+    at += A_MINUTE;
+
+    expect(typeof (await sending('a-minute-on', clients[0]))).toBe('object');
+  });
+
+  it('asks the instance about a refused token once a minute, whichever client presents it', async () => {
+    let at = NOW;
+    const rationing = aRationing(() => at);
+    const instance = anInstance(ANOTHER_APPLICATIONS);
+    const sending = (client: string) =>
+      whoIsSending(THE_INSTANCE, forwarded('refused', client), instance.send, instanceHealth(), rationing);
+
+    const answers = [await sending('203.0.113.1'), await sending('203.0.113.2')];
+
+    expect(answers).toEqual([undefined, undefined]);
+    expect(tokensAsked(instance)).toHaveLength(1);
+
+    at += A_MINUTE;
+    await sending('203.0.113.1');
+
+    expect(tokensAsked(instance)).toHaveLength(2);
+  });
+
+  it('asks the instance about a token it vouched for once a minute, and counts down the whole seconds it has left', async () => {
+    let at = NOW;
+    const rationing = aRationing(() => at);
+    const instance = anInstance();
+    const sending = () =>
+      whoIsSending(THE_INSTANCE, forwarded('vouched', '203.0.113.1'), instance.send, instanceHealth(), rationing);
+
+    await sending();
+    at += 20_500;
+    const later = await sending();
+
+    expect(tokensAsked(instance)).toHaveLength(1);
+    expect(later).toMatchObject({ secondsLeft: LIFETIME_SECONDS - 21 });
+  });
+
+  it('asks again about a token the instance did not answer for, that being no refusal', async () => {
+    const rationing = aRationing(() => NOW);
+    const instance = anInstance({ tokenInfo: { status: 503 } });
+
+    await whoIsSending(
+      THE_INSTANCE,
+      forwarded('unanswered', '203.0.113.1'),
+      instance.send,
+      instanceHealth(),
+      rationing,
+    );
+    await whoIsSending(
+      THE_INSTANCE,
+      forwarded('unanswered', '203.0.113.1'),
+      instance.send,
+      instanceHealth(),
+      rationing,
+    );
+
+    expect(tokensAsked(instance)).toHaveLength(2);
   });
 });
 
@@ -339,7 +538,15 @@ describe('whether the page is the viewer’s own', () => {
   });
 
   it('was compared between a subject a report names and a viewer an instance answered for', async () => {
-    const who = await whoIsLooking(THE_INSTANCE, sent(), anInstance().send, NOW, instanceHealth(), sessions);
+    const who = await whoIsLooking(
+      THE_INSTANCE,
+      sent(),
+      anInstance().send,
+      NOW,
+      instanceHealth(),
+      sessions,
+      aRationing(),
+    );
 
     expect(who?.viewer.id).toBe(THE_VIEWER_ID);
     expect(THEIR_SUBJECT_ID).toMatch(/^gid:\/\/gitlab\/User\/\d+$/);

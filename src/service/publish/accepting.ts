@@ -6,6 +6,7 @@ import type { Refusal } from '../logging/events';
 import { log } from '../logging/serviceLog';
 import { theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
+import { ASKED_TOO_OFTEN, RATIONED, type Rationed, type Rationing, theRationing } from '../serving/rationing';
 import { type ReportStore, theStore } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
 import { type Checked, checkedAgainst, NO_INSTANCE, publishesChecked } from './checking';
@@ -36,18 +37,46 @@ const IMPOSSIBLE: Record<Impossibility, string> = {
 
 const WHAT_ARRIVES = 'A report is sent as an instanceUrl, a year and a report';
 
+const SENT_TOO_LATELY =
+  'A report from this account is still being checked, or was accepted within the last ten minutes. Send it again later.';
+
 export const accepted = async (
   read: () => Promise<unknown>,
-  sender: Viewing | undefined,
+  sender: Viewing | undefined | Rationed,
   store: ReportStore = theStore(),
   now: number = Date.now(),
   instance: GitLabTransport = NO_INSTANCE,
   env?: Record<string, string | undefined>,
+  rationing: Rationing = theRationing,
 ): Promise<Answer> => {
+  if (sender === RATIONED) return refusing('rationed', 429, ASKED_TOO_OFTEN);
   if (sender === undefined) {
     return refusing('no credential', 401, 'Present the credential of the account this report is about.');
   }
 
+  const publishing = rationing.publishing(`${sender.instanceUrl} ${sender.viewer.id}`);
+
+  if (publishing === RATIONED) return refusing('cooling down', 429, SENT_TOO_LATELY);
+
+  let answer: Answer | undefined;
+
+  try {
+    answer = await judged(read, sender, store, now, instance, env);
+    return answer;
+  } finally {
+    if (answer?.status === 200) publishing.accepted();
+    else publishing.refused();
+  }
+};
+
+const judged = async (
+  read: () => Promise<unknown>,
+  sender: Viewing,
+  store: ReportStore,
+  now: number,
+  instance: GitLabTransport,
+  env: Record<string, string | undefined> | undefined,
+): Promise<Answer> => {
   const sent = await read();
   const envelope = sentReportSchema.safeParse(sent);
   if (!envelope.success) {

@@ -18,15 +18,19 @@ import {
   type WorldProject,
 } from '~/cli/testing/world';
 import { theMeters } from '../metrics/meters';
+import { aRationing, RATIONED, type Rationing } from '../serving/rationing';
 import type { Store } from '../serving/store';
 import { accountIn, type Viewing } from '../serving/viewing';
 import { aStore } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { writtenLines } from '../testing/stdout';
-import { type Answer, accepted } from './accepting';
+import { type Answer, accepted as accepting } from './accepting';
 import { CHECK_WITHIN_MS, NO_INSTANCE } from './checking';
 
 const YEAR = '2026';
+
+const accepted: typeof accepting = (sent, sender, store, now, instance, env, rationing = aRationing()) =>
+  accepting(sent, sender, store, now, instance, env, rationing);
 
 /** The subject of the corpus, as the instance it was gathered from would answer for that account. */
 const THE_ACCOUNT = accountIn(publishedCorpus.user_info.id) ?? 0;
@@ -614,7 +618,8 @@ const checked = (
     through = theInstance(),
     store = holding(),
     env = CHECKED,
-  }: { through?: GitLabTransport; store?: Store; env?: Record<string, string> } = {},
+    rationing = aRationing(),
+  }: { through?: GitLabTransport; store?: Store; env?: Record<string, string>; rationing?: Rationing } = {},
 ): Promise<Answer> =>
   accepted(
     arriving({ instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report }),
@@ -623,6 +628,7 @@ const checked = (
     Date.now(),
     through,
     env,
+    rationing,
   );
 
 const publishedIn = async (store: Store): Promise<PublishedData | undefined> =>
@@ -1080,6 +1086,64 @@ describe('a report checked against the instance', () => {
   });
 });
 
+const TEN_MINUTES = 10 * 60_000;
+
+describe('how often a viewer may publish', () => {
+  it('refuses a second publish within the cooldown', async () => {
+    let at = Date.now();
+    const rationing = aRationing(() => at);
+    const store = holding();
+    const { asked, through } = watching();
+
+    const first = await checked(gathered, { store, rationing });
+    at += TEN_MINUTES - 1;
+    const second = await checked(gathered, { through, store, rationing });
+    at += 1;
+    const third = await checked(gathered, { store, rationing });
+
+    expect([first.status, second.status, third.status]).toEqual([200, 429, 200]);
+    expect(asked).toEqual([]);
+  });
+
+  it('refuses a publish sent while the viewer’s last one is still being checked', async () => {
+    const rationing = aRationing();
+
+    const both = await Promise.all([checked(gathered, { rationing }), checked(gathered, { rationing })]);
+
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 429]);
+  });
+
+  it('starts no cooldown for a publish it refused', async () => {
+    const rationing = aRationing();
+    const tampered = { ...gathered, issues: { ...gathered.issues, publicIssues: movedTo(gathered.issues.publicIssues, A_PRIVATE_PROJECT) } }; // biome-ignore format: one case a line
+
+    expect((await checked(tampered, { rationing })).status).toBe(422);
+    expect((await checked(gathered, { rationing })).status).toBe(200);
+  });
+
+  const naming = new RegExp(`${THE_NAME}|${THE_ACCOUNT}`);
+
+  it('answers a sender the instance was not asked about with 429, and a body naming nobody', async () => {
+    const store = holding();
+
+    const answer = await accepted(sent(), RATIONED, store);
+
+    expect(answer.status).toBe(429);
+    expect(JSON.stringify(answer.body)).not.toMatch(naming);
+    expect(await store.list()).toEqual([]);
+  });
+
+  it('answers a second publish within the cooldown with a body naming nobody', async () => {
+    const rationing = aRationing();
+
+    await accepted(sent(), sending(), holding(), undefined, undefined, undefined, rationing);
+    const answer = await accepted(sent(), sending(), holding(), undefined, undefined, undefined, rationing);
+
+    expect(answer.status).toBe(429);
+    expect(JSON.stringify(answer.body)).not.toMatch(naming);
+  });
+});
+
 describe('what a sent report writes down', () => {
   const naming = new RegExp(`${THE_NAME}|${publishedCorpus.user_info.id}`);
 
@@ -1106,6 +1170,7 @@ describe('what a sent report writes down', () => {
       sending(),
     ],
     ['another address', sent({ report: readdressed('issues', 'publicIssues', () => ELSEWHERE) }), sending()],
+    ['rationed', sent(), RATIONED],
   ] as const)('is one line for a report refused as %s, naming only why', async (reason, body, sender) => {
     await accepted(body, sender, holding());
 
