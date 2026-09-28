@@ -8,6 +8,7 @@ import { theMeters } from './metrics/meters';
 import { theStore } from './serving/store';
 import { carriesLegacy } from './session/jar';
 import { adopting } from './session/signing';
+import { fromThisOrigin } from './writing/admitting';
 
 const NOT_KEPT = { 'cache-control': 'no-store' };
 
@@ -19,6 +20,8 @@ const gated = async ({ request, url }: APIContext, next: MiddlewareNext): Promis
   const passage = await passageFor(request, url);
 
   if (passage === 'through') {
+    if (!fromThisOrigin(request)) return new Response(null, { status: 403, headers: NOT_KEPT });
+
     const adopted = carriesLegacy(request.headers)
       ? await adopting(request, { application: applicationOffered(), sessions: theStore() })
       : undefined;

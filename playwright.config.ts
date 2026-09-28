@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import { config } from 'dotenv';
+import { GATE_PASSWORD, GATED_PORT } from './e2e/gated';
 import { INSTANCE_PORT, instanceUrl, THE_APPLICATION } from './e2e/instance';
 import { databaseUrl } from './src/service/serving/store';
 
@@ -27,7 +28,7 @@ export default defineConfig({
     { name: 'published', testMatch: /page_smoke\.spec\.ts/, use: { baseURL: `http://localhost:${publishedPort}` } },
     {
       name: 'service',
-      testMatch: /(?:served_report|signing_in|own_report|gathering|publishing|server_gather)\.spec\.ts/,
+      testMatch: /(?:served_report|signing_in|own_report|gathering|publishing|server_gather|write_routes)\.spec\.ts/,
       use: { baseURL: `http://localhost:${servicePort}` },
     },
   ],
@@ -57,6 +58,12 @@ export default defineConfig({
         REBASED_OAUTH_CLIENT_ID: THE_APPLICATION,
         REBASED_PUBLISH_CHECK: 'on',
       },
+      reuseExistingServer: false,
+    },
+    {
+      command: 'pnpm service:start',
+      port: GATED_PORT,
+      env: { PORT: String(GATED_PORT), REBASED_DATABASE_URL: databaseUrl(), REBASED_GATE_PASSWORD: GATE_PASSWORD },
       reuseExistingServer: false,
     },
   ],

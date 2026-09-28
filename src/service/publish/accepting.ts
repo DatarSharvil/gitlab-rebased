@@ -37,7 +37,7 @@ const IMPOSSIBLE: Record<Impossibility, string> = {
 const WHAT_ARRIVES = 'A report is sent as an instanceUrl, a year and a report';
 
 export const accepted = async (
-  sent: unknown,
+  read: () => Promise<unknown>,
   sender: Viewing | undefined,
   store: ReportStore = theStore(),
   now: number = Date.now(),
@@ -48,11 +48,12 @@ export const accepted = async (
     return refusing('no credential', 401, 'Present the credential of the account this report is about.');
   }
 
-  const read = sentReportSchema.safeParse(sent);
-  if (!read.success) {
-    return refusing('unreadable', 400, `${WHAT_ARRIVES}: ${problemPaths(read.error, sent).join(', ')}`);
+  const sent = await read();
+  const envelope = sentReportSchema.safeParse(sent);
+  if (!envelope.success) {
+    return refusing('unreadable', 400, `${WHAT_ARRIVES}: ${problemPaths(envelope.error, sent).join(', ')}`);
   }
-  const { instanceUrl, year, report } = read.data;
+  const { instanceUrl, year, report } = envelope.data;
 
   if (!sameInstance(instanceUrl, sender.instanceUrl)) {
     return refusing(

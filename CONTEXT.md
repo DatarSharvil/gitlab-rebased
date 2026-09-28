@@ -183,6 +183,11 @@ the store as it goes, a run being minutes; why it stopped is kept with it and se
 **Gate** — a password shared across a deployment, in front of every route: `src/service/gating/gate.ts`, set by
 `REBASED_GATE_PASSWORD`. It is not part of who may publish or read.
 
+**Origin check** — what the middleware asks, after the gate, of any request but a GET or HEAD that carries a cookie:
+an `Origin` whose host is the request's `Host`, or a 403. `fromThisOrigin` in `src/service/writing/admitting.ts`.
+Never `X-Forwarded-Host`, which carries whatever a client sent. Astro's own `checkOrigin` stays off; held by
+`form_submissions.test.ts`.
+
 **Service log** — what the service writes about itself: an event from the catalogue in
 `src/service/logging/events.ts`, written through `log.write` as one line of JSON under the correlation id the request
 arrived with. An event is a state change, a decision the service made or a failure, with a fixed message and every

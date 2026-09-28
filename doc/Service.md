@@ -80,11 +80,12 @@ pnpm report:publish -s https://rebased.example.org   # tmp/published/, with GITL
 ```
 
 It sends what the CLI last wrote, having put it through the published schemas first so a report the
-service would refuse fails locally with the same message. `--year` and `--instanceUrl` say what the
-`.env` beside the report does not; nothing else about the run travels, because the service records
-the rest itself. **Sent report** in [`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival
-cannot tell you. `GITLAB_TOKEN` is the subject's own personal access token with `read_api`, the one
-kind the service takes besides a token issued to its own application.
+service would refuse fails locally with the same message. The service refuses one over 8 MB.
+`--year` and `--instanceUrl` say what the `.env` beside the report does not; nothing else about the
+run travels, because the service records the rest itself. **Sent report** in
+[`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival cannot tell you. `GITLAB_TOKEN` is
+the subject's own personal access token with `read_api`, the one kind the service takes besides a
+token issued to its own application.
 
 The other sender is a browser: see **Gathering in the browser** below.
 

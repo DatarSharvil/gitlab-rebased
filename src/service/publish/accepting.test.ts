@@ -38,16 +38,25 @@ const sending = (over: Partial<Viewing['viewer']> = {}): Viewing => ({
   },
 });
 
-const sent = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+type Read = () => Promise<unknown>;
+
+const arriving =
+  (body: unknown): Read =>
+  () =>
+    Promise.resolve(body);
+
+const aBody = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
   instanceUrl: CORPUS_INSTANCE,
   year: YEAR,
   report: publishedCorpus,
   ...over,
 });
 
+const sent = (over: Record<string, unknown> = {}): Read => arriving(aBody(over));
+
 /** A body with a field left out rather than spelled as nothing, which is what JSON puts on a wire. */
-const sentWithout = (left: string): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(sent()).filter(([field]) => field !== left));
+const sentWithout = (left: string): Read =>
+  arriving(Object.fromEntries(Object.entries(aBody()).filter(([field]) => field !== left)));
 
 const amended = (file: string, bucket: string, over: Record<string, unknown>): unknown => {
   const sets = publishedCorpus as unknown as Record<string, Record<string, Record<string, unknown>[]>>;
@@ -138,9 +147,24 @@ describe('a report the service refuses', () => {
     expect(await store.list()).toEqual([]);
   });
 
+  it('reads no body before the sender is verified', async () => {
+    const read = vi.fn(sent());
+
+    await accepted(read, undefined, holding());
+
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('reads the body once the sender is', async () => {
+    const read = vi.fn(sent());
+
+    expect((await accepted(read, sending(), holding())).status).toBe(200);
+    expect(read).toHaveBeenCalledOnce();
+  });
+
   it.each([
-    ['nothing at all', undefined, 'not an object'],
-    ['something that is not a request body', 'a report, honest', 'not an object'],
+    ['nothing at all', arriving(undefined), 'not an object'],
+    ['something that is not a request body', arriving('a report, honest'), 'not an object'],
     ['no report at all', sentWithout('report'), 'report'],
     ['no year, which no published file carries', sentWithout('year'), 'year'],
     ['a year that is not one', sent({ year: 'last' }), 'year'],
@@ -556,7 +580,7 @@ const checked = (
   }: { through?: GitLabTransport; store?: Store; env?: Record<string, string> } = {},
 ): Promise<Answer> =>
   accepted(
-    { instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report },
+    arriving({ instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report }),
     itsSubject(),
     store,
     Date.now(),
