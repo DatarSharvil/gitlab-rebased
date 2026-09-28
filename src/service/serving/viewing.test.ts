@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Viewer } from '../authorising/authorisation';
 import { type Health, type InstanceFailure, instanceHealth } from '../logging/health';
 import { SESSION } from '../session/jar';
-import { anInstance, LIFETIME_SECONDS, THE_INSTANCE, userAsked } from '../testing/authorisationDouble';
+import {
+  ANOTHER_APPLICATIONS,
+  anInstance,
+  LIFETIME_SECONDS,
+  personalToken,
+  THE_INSTANCE,
+  userAsked,
+} from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
 import type { Provenance } from './store';
@@ -100,6 +107,15 @@ describe('who is looking at a page', () => {
     ['answers with nobody recognisable', anInstance({ user: { body: { name: 'A Reviewer' } } })],
     ['cannot be reached at all', { sent: [], send: () => Promise.reject(new Error('offline')) } as never],
   ])('is nobody, rather than a failure, where the instance %s', async (_case, instance) => {
+    expect(await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions)).toBeUndefined();
+  });
+
+  it.each([
+    ['another application was issued', ANOTHER_APPLICATIONS],
+    ['that is the account’s own personal access token', personalToken()],
+  ])('is nobody where the session holds a token %s', async (_case, answering) => {
+    const instance = anInstance(answering);
+
     expect(await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions)).toBeUndefined();
   });
 
@@ -217,8 +233,23 @@ describe('who is sending a report', () => {
     ['refuses to say whose it is', anInstance({ user: { status: 401 } })],
     ['answers with nobody recognisable', anInstance({ user: { body: { name: 'A Reviewer' } } })],
     ['cannot be reached at all', { sent: [], send: () => Promise.reject(new Error('offline')) } as never],
+    ['cannot say what the token is', anInstance({ tokenInfo: { status: 503 } })],
   ])('is nobody, rather than a failure, where the instance %s', async (_case, instance) => {
     expect(await whoIsSending(THE_INSTANCE, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
+  });
+
+  it('refuses a publish with an OAuth token another application was issued', async () => {
+    const instance = anInstance(ANOTHER_APPLICATIONS);
+
+    expect(await whoIsSending(THE_INSTANCE, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
+  });
+
+  it('accepts a publish with the subject’s personal access token, which is what the CLI sends', async () => {
+    const instance = anInstance(personalToken());
+
+    const who = await whoIsSending(THE_INSTANCE, presented('Bearer a-personal-access-token'), instance.send);
+
+    expect(who?.viewer.id).toBe(THE_VIEWER_ID);
   });
 
   it('asks with a deadline, so a sender cannot hold a request open for as long as it cares to', async () => {

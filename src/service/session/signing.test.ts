@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ANOTHER_APPLICATIONS,
   anInstance,
   LIFETIME_SECONDS,
+  personalToken,
   revokeAsked,
   SHORTEST_LIFETIME_SECONDS,
   THE_INSTANCE,
+  TOKEN_INFO,
   userAsked,
 } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
@@ -27,8 +30,7 @@ const asking = (method: string, over: { cookie?: string; body?: string; presente
     body: over.body,
   });
 
-const opening = (body: unknown = { expiresIn: LIFETIME_SECONDS }): Request =>
-  asking('POST', { presented: 'Bearer an-access-token', body: JSON.stringify(body) });
+const opening = (): Request => asking('POST', { presented: 'Bearer an-access-token' });
 
 const referenceIn = (answer: Response): string | undefined =>
   new RegExp(`^${SESSION}=([^;]*)`).exec(answer.headers.get('set-cookie') ?? '')?.[1];
@@ -44,6 +46,9 @@ const signedIn = async (store = aStore(), instance = anInstance()) => {
 
   return { store, instance, answer, cookie: `theme=dark; ${SESSION}=${referenceIn(answer)}` };
 };
+
+const lasting = (expiresIn: number | null) =>
+  anInstance({ tokenInfo: { body: { ...TOKEN_INFO, expires_in: expiresIn } } });
 
 describe('signing in', () => {
   it('holds the authorisation here, and hands the browser a reference to it and nothing else', async () => {
@@ -83,40 +88,29 @@ describe('signing in', () => {
     );
   });
 
-  it('ends with the lifetime the instance issued, an administrator having cut it short', async () => {
+  it('keeps a session no longer than the instance says its token has left, whatever lifetime the tab sends', async () => {
     const store = aStore();
-    const answer = await signIn(opening({ expiresIn: SHORTEST_LIFETIME_SECONDS }), {
-      application: THE_INSTANCE,
-      sessions: store,
-      send: anInstance().send,
-      now: NOW,
-    });
+    const answer = await signIn(
+      asking('POST', { presented: 'Bearer an-access-token', body: JSON.stringify({ expiresIn: LIFETIME_SECONDS }) }),
+      { application: THE_INSTANCE, sessions: store, send: lasting(SHORTEST_LIFETIME_SECONDS).send, now: NOW },
+    );
     const reference = referenceIn(answer) ?? '';
 
     expect(attributesOf(answer)).toContain(`Max-Age=${SHORTEST_LIFETIME_SECONDS}`);
+    expect(await answer.json()).toMatchObject({ expiresIn: SHORTEST_LIFETIME_SECONDS });
+    expect(await store.held(reference, NOW + SHORTEST_LIFETIME_SECONDS * SECONDS - 1)).toBeDefined();
     expect(await store.held(reference, NOW + SHORTEST_LIFETIME_SECONDS * SECONDS)).toBeUndefined();
   });
 
-  it('keeps a cookie for what is left of a lifetime under a second, rather than one gone on arrival', async () => {
+  it.each([
+    ['a lifetime longer than one', 1e9],
+    ['no lifetime at all', null],
+  ])('holds one no longer than a day, where the instance says its token has %s', async (_case, expiresIn) => {
     const store = aStore();
-    const answer = await signIn(opening({ expiresIn: 0.6 }), {
+    const answer = await signIn(opening(), {
       application: THE_INSTANCE,
       sessions: store,
-      send: anInstance().send,
-      now: NOW,
-    });
-
-    expect(attributesOf(answer)).toContain('Max-Age=1');
-    expect(await store.held(referenceIn(answer) ?? '', NOW + 599)).toBeDefined();
-    expect(await store.held(referenceIn(answer) ?? '', NOW + 600)).toBeUndefined();
-  });
-
-  it('holds one no longer than a day, whatever lifetime the tab says it was issued', async () => {
-    const store = aStore();
-    const answer = await signIn(opening({ expiresIn: 1e17 }), {
-      application: THE_INSTANCE,
-      sessions: store,
-      send: anInstance().send,
+      send: lasting(expiresIn).send,
       now: NOW,
     });
 
@@ -124,14 +118,32 @@ describe('signing in', () => {
     expect(await store.held(referenceIn(answer) ?? '', NOW + A_DAY_SECONDS * SECONDS)).toBeUndefined();
   });
 
+  it.each([
+    ['another application was issued', ANOTHER_APPLICATIONS],
+    ['that is the account’s own personal access token', personalToken()],
+    ['the instance says has no time left', { tokenInfo: { body: { ...TOKEN_INFO, expires_in: 0 } } }],
+  ])('opens a session only for a token this application was issued, and not for one %s', async (_case, answering) => {
+    const answer = await signIn(opening(), {
+      application: THE_INSTANCE,
+      sessions: aStore(),
+      send: anInstance(answering).send,
+      now: NOW,
+    });
+
+    expect(answer.status).toBe(401);
+    expect(answer.headers.get('set-cookie')).toBeNull();
+  });
+
   // Another tab is still gathering with the token that session held, and a revoked one fails it midway.
   it('ends the session the browser already had when it signs in again, leaving its token to the tab holding it', async () => {
     const { store, cookie, answer: first } = await signedIn();
     const instance = anInstance();
-    const again = await signIn(
-      asking('POST', { cookie, presented: 'Bearer another-token', body: JSON.stringify({ expiresIn: LIFETIME_SECONDS }) }), // biome-ignore format: one request a line
-      { application: THE_INSTANCE, sessions: store, send: instance.send, now: NOW },
-    );
+    const again = await signIn(asking('POST', { cookie, presented: 'Bearer another-token' }), {
+      application: THE_INSTANCE,
+      sessions: store,
+      send: instance.send,
+      now: NOW,
+    });
 
     expect(again.status).toBe(200);
     expect(await store.held(referenceIn(first) ?? '', NOW)).toBeUndefined();
@@ -141,11 +153,8 @@ describe('signing in', () => {
 
   it.each([
     // A header a form on another site cannot set, so no other site can sign a browser in as somebody.
-    ['no credential presented', 401, asking('POST', { body: JSON.stringify({ expiresIn: LIFETIME_SECONDS }) })],
-    ['a credential in the body rather than presented', 401, asking('POST', { body: JSON.stringify({ accessToken: 'an-access-token', expiresIn: LIFETIME_SECONDS }) })], // biome-ignore format: one case a line
-    ['no lifetime', 400, opening({})],
-    ['a body that is not JSON', 400, asking('POST', { presented: 'Bearer an-access-token', body: 'expiresIn=7200' })],
-    ['a lifetime already over', 400, opening({ expiresIn: 0 })],
+    ['no credential presented', 401, asking('POST')],
+    ['a credential in the body rather than presented', 401, asking('POST', { body: JSON.stringify({ accessToken: 'an-access-token' }) })], // biome-ignore format: one case a line
   ])('refuses %s, holding nothing and asking nobody', async (_case, status, request) => {
     const instance = anInstance();
     const answer = await signIn(request, { application: THE_INSTANCE, sessions: aStore(), send: instance.send, now: NOW }); // biome-ignore format: one call a line
@@ -323,15 +332,24 @@ describe('a browser still carrying the cookie the credential used to travel in',
   });
 
   it('holds what the old cookie claims no longer than a day, the browser having written it', async () => {
-    const { store, answer } = await adoptedBy(arriving(legacy({ expiresAt: NOW + 1e12 })));
+    const { store, answer } = await adoptedBy(arriving(legacy({ expiresAt: NOW + 1e12 })), aStore(), lasting(null));
     const session = cookiesOf(answer).find((cookie) => cookie.startsWith(`${SESSION}=`)) ?? '';
 
     expect(session).toContain(`Max-Age=${A_DAY_SECONDS}`);
     expect(await store.held(session.split(';')[0].slice(SESSION.length + 1), NOW + A_DAY_SECONDS * SECONDS)).toBeUndefined(); // biome-ignore format: one expectation a line
   });
 
+  it('holds what the old cookie claims no longer than the instance says its token has left', async () => {
+    const { answer } = await adoptedBy(arriving(legacy()), aStore(), lasting(SHORTEST_LIFETIME_SECONDS));
+    const session = cookiesOf(answer).find((cookie) => cookie.startsWith(`${SESSION}=`)) ?? '';
+
+    expect(session).toContain(`Max-Age=${SHORTEST_LIFETIME_SECONDS}`);
+  });
+
   it.each([
     ['a token the instance does not answer for', legacy(), anInstance({ user: { status: 401 } })],
+    ['a token another application was issued', legacy(), anInstance(ANOTHER_APPLICATIONS)],
+    ['a token the instance says has no time left', legacy(), lasting(0)],
     ['one already expired', legacy({ expiresAt: NOW }), anInstance()],
     ['one nothing wrote', `${LEGACY}=signed-in`, anInstance()],
   ])('is only cleared of %s, and signed in as nobody', async (_case, cookie, instance) => {

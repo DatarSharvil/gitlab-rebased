@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import { config } from 'dotenv';
-import { INSTANCE_PORT, instanceUrl } from './e2e/instance';
+import { INSTANCE_PORT, instanceUrl, THE_APPLICATION } from './e2e/instance';
 import { databaseUrl } from './src/service/serving/store';
 
 config({ quiet: true });
@@ -54,7 +54,7 @@ export default defineConfig({
         PORT: String(servicePort),
         REBASED_DATABASE_URL: databaseUrl(),
         REBASED_INSTANCE_URL: instanceUrl(),
-        REBASED_OAUTH_CLIENT_ID: 'a-smoke-run',
+        REBASED_OAUTH_CLIENT_ID: THE_APPLICATION,
         REBASED_PUBLISH_CHECK: 'on',
       },
       reuseExistingServer: false,

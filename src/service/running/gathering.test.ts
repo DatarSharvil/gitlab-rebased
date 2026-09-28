@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GitLabTransport } from '~/cli/client';
+import type { GitLabTransport, TokenAuth } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { PUBLISHED_FILES } from '~/cli/published_data';
 import { ApiRequestError } from '~/cli/run/request_failure';
@@ -314,6 +314,28 @@ describe('what a server run says for itself while it runs', () => {
 describe('a gather the command line asked for', () => {
   const A_TOKEN = 'a-token';
 
+  const WHOSE_IT_IS = '/api/v4/user';
+
+  const heldBy = (username: string): GitLabTransport => {
+    const world = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+
+    return {
+      gql: (query, variables, signal) => world.gql(query, variables, signal),
+      rest: async <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> =>
+        new URL(url).pathname === WHOSE_IT_IS
+          ? ({ ...(await world.rest<object>(url, signal, auth)), username } as T)
+          : world.rest<T>(url, signal, auth),
+    };
+  };
+
+  const answeringOnlyWhoseItIs = (): GitLabTransport => ({
+    ...refusing(),
+    rest: <T>(url: string) =>
+      new URL(url).pathname === WHOSE_IT_IS
+        ? Promise.resolve({ username: WORLD.username } as T)
+        : Promise.reject(REFUSED),
+  });
+
   /** One store, handed over as the script hands one over, with a count of the times it was asked for. */
   const opening = (store: Store = aStore()) => {
     const counted = { opened: 0, closed: 0 };
@@ -353,10 +375,37 @@ describe('a gather the command line asked for', () => {
     expect(counted.opened).toBe(0);
   });
 
+  it('refuses a server run with a token that is not the subject’s, and opens no store to refuse it in', async () => {
+    const { counted, open } = opening();
+
+    await expect(gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => heldBy('somebody-else'))).rejects.toThrow(
+      `This token belongs to somebody-else, but the report is for ${WORLD.username}`,
+    );
+    expect(counted.opened).toBe(0);
+  });
+
+  it('takes a token that is not the subject’s for a run of their public work alone', async () => {
+    const { store } = watching();
+    const { open } = opening(store);
+
+    await gatherAsAsked({ ...OF, publicOnly: true, token: A_TOKEN }, open, () => heldBy('somebody-else'));
+
+    expect((await store.find(WORLD.username, YEAR))?.provenance.tokenOwner).toBe('other');
+  });
+
+  it('refuses a server run where the instance will not say whose the token is', async () => {
+    const { counted, open } = opening();
+
+    await expect(gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => refusing())).rejects.toThrow(
+      'Could not authenticate',
+    );
+    expect(counted.opened).toBe(0);
+  });
+
   it('answers a run that stopped short with the run, whose one line is already written, and closes the store', async () => {
     const { store, kept } = watching();
     const { counted, open } = opening(store);
-    const { run, cost } = await gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => refusing());
+    const { run, cost } = await gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => answeringOnlyWhoseItIs());
 
     expect(run).toEqual(kept.at(-1));
     expect(run.failure).toBeDefined();

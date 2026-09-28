@@ -1,11 +1,12 @@
 import { asyncLocalScope } from '~/cli/async_scope';
 import { type CallScope, RequestCensus, UNATTRIBUTED } from '~/cli/census';
-import { type GitLabTransport, isRetryable, type TokenAuth } from '~/cli/client';
+import { GitLabApiClient, type GitLabTransport, isRetryable, type TokenAuth } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
 import { loggableRef } from '~/cli/publishability/loggable_ref';
 import type { Logger } from '~/cli/run/logger';
 import { type Sink, toMemory } from '~/cli/run/sink';
+import { verifyToken } from '~/cli/token';
 import { whyItStopped } from '../gather/gathering';
 import { log } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
@@ -163,7 +164,11 @@ export const gatherAsAsked = async (
 
   if (!token) throw new Error('No token to read the instance with: set GITLAB_TOKEN or pass --token.');
 
+  const through = connecting(token, of.instanceUrl);
+
+  await verifyToken(new GitLabApiClient('', of.instanceUrl, SAYS_NOTHING, through), of, SAYS_NOTHING);
+
   const into = opening();
 
-  return gatherOnServer(of, connecting(token, of.instanceUrl), into).finally(() => into.close());
+  return gatherOnServer(of, through, into).finally(() => into.close());
 };

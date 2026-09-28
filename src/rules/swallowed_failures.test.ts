@@ -46,7 +46,6 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     handlers: 2,
     why: 'A cookie from before sessions that cannot be read is one to clear, which is all that is done with it',
   },
-  'src/service/session/signing.ts': { handlers: 1, why: 'An unreadable body is read as none, and refused as that' },
 };
 
 const OPENINGS: readonly [RegExp, '{' | '(' | '='][] = [
