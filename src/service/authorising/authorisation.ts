@@ -101,12 +101,13 @@ const secret = (): string => base64url(crypto.getRandomValues(new Uint8Array(SEC
 const challengeFor = async (verifier: string): Promise<string> =>
   base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
 
-/** A browser reads `/\elsewhere` as `//elsewhere`, and both as an origin, so this resolves rather than matches. */
+/** A browser reads `/\elsewhere`, and a path that normalises to `//elsewhere`, as another origin. */
 export const aPathHere = (returnTo: string, origin: string): string => {
   try {
     const resolved = new URL(returnTo, origin);
+    const here = resolved.origin === origin && !resolved.pathname.startsWith('//');
 
-    return resolved.origin === origin ? `${resolved.pathname}${resolved.search}` : '/';
+    return here ? `${resolved.pathname}${resolved.search}` : '/';
   } catch {
     return '/';
   }
