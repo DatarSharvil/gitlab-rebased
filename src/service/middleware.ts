@@ -16,6 +16,35 @@ const SERVER_ERROR = 500;
 
 const MS = 1000;
 
+const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'strict-transport-security': 'max-age=31536000',
+  'cross-origin-opener-policy': 'same-origin',
+};
+
+const POLICY = 'content-security-policy';
+
+const NO_FRAMING = "frame-ancestors 'none'";
+
+const stamp = (headers: Headers): void => {
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+  if (!headers.has(POLICY)) headers.set(POLICY, NO_FRAMING);
+};
+
+const secured = (answer: Response): Response => {
+  try {
+    stamp(answer.headers);
+    return answer;
+  } catch {
+    // `Response.redirect()` and `fetch()` hand back headers the Fetch standard makes immutable.
+    const copy = new Response(answer.body, answer);
+
+    stamp(copy.headers);
+    return copy;
+  }
+};
+
 const gated = async ({ request, url }: APIContext, next: MiddlewareNext): Promise<Response> => {
   const passage = await passageFor(request, url);
 
@@ -59,7 +88,7 @@ export const onRequest: MiddlewareHandler = (context, next) => {
   const { request } = context;
   const already = correlated.get(request);
 
-  if (already !== undefined) return inCorrelation(already, () => gated(context, next));
+  if (already !== undefined) return inCorrelation(already, async () => secured(await gated(context, next)));
 
   const id = correlationIdFrom(request.headers);
 
@@ -67,7 +96,7 @@ export const onRequest: MiddlewareHandler = (context, next) => {
 
   return inCorrelation(id, async () => {
     const started = performance.now();
-    const answer = await answered(context, next);
+    const answer = secured(await answered(context, next));
 
     theMeters.answered(context.routePattern, request.method, answer.status, (performance.now() - started) / MS);
     return answer;

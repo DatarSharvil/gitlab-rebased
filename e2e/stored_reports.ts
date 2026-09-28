@@ -1,4 +1,5 @@
 import { openStore, type Provenance, type StoredReport } from '~/service/serving/store';
+import { subject, year } from './served_pages';
 
 export interface ReAddressed {
   /** The account it becomes about. An account number is the instance's own numbering of one. */
@@ -21,6 +22,21 @@ export const aSeededReport = async (): Promise<StoredReport> => {
     const held = await store.find(first.username, first.year);
 
     if (held === undefined) throw new Error(`the store lost @${first.username} ${first.year} between two reads`);
+    return held;
+  } finally {
+    await store.close();
+  }
+};
+
+/** The one the seed loaded last, which is the report the checkout's published files are. */
+export const theLastLoaded = async (): Promise<StoredReport> => {
+  const store = openStore();
+
+  try {
+    const [username, of] = [await subject(), year()];
+    const held = await store.find(username, of);
+
+    if (held === undefined) throw new Error(`the store holds no @${username} ${of} — run \`pnpm store:seed\` first`);
     return held;
   } finally {
     await store.close();

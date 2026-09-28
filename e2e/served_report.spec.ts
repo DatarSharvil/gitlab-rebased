@@ -1,15 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { readPublishedData } from '~/cli/published_data';
 import { openStore, type ReportAddress } from '~/service/serving/store';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import { privateRecordsIn, serialisedProps } from './page_source';
+import { paintedIslands, subject, year } from './served_pages';
 import { aSeededReport, storedAs } from './stored_reports';
-
-/** The subject of the report last loaded, which is the one the assertions below are written about. */
-const subject = async (): Promise<string> => (await readPublishedData()).user_info.username;
 
 /** Every report the store holds, which is every one the service has to be able to answer for. */
 const held = async (): Promise<ReportAddress[]> => {
@@ -20,14 +14,6 @@ const held = async (): Promise<ReportAddress[]> => {
   } finally {
     await store.close();
   }
-};
-
-const year = (): string => {
-  const path = join(dirname(fileURLToPath(import.meta.url)), '..', '.env');
-  const found = /^PUBLIC_GITLAB_YEAR=(.*)$/m.exec(readFileSync(path, 'utf8'))?.[1]?.trim();
-
-  if (!found) throw new Error(`${path} has no PUBLIC_GITLAB_YEAR — run \`pnpm fixtures:generate\` first`);
-  return found;
 };
 
 /** The one report the service can answer for, addressed the way a shared link addresses it. */
@@ -58,16 +44,6 @@ const meta = (source: string, attribute: string, name: string): string | undefin
 
 const navbar = (source: string): string =>
   source.slice(source.indexOf('<nav id="main-navbar"'), source.indexOf('<main'));
-
-// Runs in the browser, so it stands alone — it cannot call anything defined out here.
-function paintedIslands(): number {
-  return [...document.querySelectorAll('astro-island')].filter((island) =>
-    [...island.children].some((child) => {
-      const box = child.getBoundingClientRect();
-      return box.width > 0 && box.height > 0;
-    }),
-  ).length;
-}
 
 test.describe('a report served at a URL', () => {
   test('names its subject in the first response, before a crawler has run anything', async ({ request }) => {

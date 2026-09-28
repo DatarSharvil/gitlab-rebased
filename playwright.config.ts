@@ -28,7 +28,8 @@ export default defineConfig({
     { name: 'published', testMatch: /page_smoke\.spec\.ts/, use: { baseURL: `http://localhost:${publishedPort}` } },
     {
       name: 'service',
-      testMatch: /(?:served_report|signing_in|own_report|gathering|publishing|server_gather|write_routes)\.spec\.ts/,
+      testMatch:
+        /(?:served_report|signing_in|own_report|gathering|publishing|server_gather|write_routes|security)\.spec\.ts/,
       use: { baseURL: `http://localhost:${servicePort}` },
     },
   ],
