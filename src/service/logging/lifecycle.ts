@@ -1,6 +1,7 @@
 import { signInOffered } from '../authorising/registration';
 import { gateSet } from '../gating/gate';
 import { exposeMetrics } from '../metrics/exposing';
+import { publishesChecked } from '../publish/checking';
 import type { Events } from './events';
 import { log } from './serviceLog';
 
@@ -22,6 +23,7 @@ const startedWith = (env?: Record<string, string | undefined>): Events['Service 
     sign_in_why_not: 'whyNot' in signIn ? signIn.whyNot : undefined,
     gate: gate === undefined ? 'off' : 'refused' in gate ? 'refused' : 'on',
     gate_why_not: gate !== undefined && 'refused' in gate ? gate.refused : undefined,
+    publish_check: publishesChecked(env) ? 'on' : 'off',
   };
 };
 

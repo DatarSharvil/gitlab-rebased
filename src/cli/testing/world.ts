@@ -1,3 +1,4 @@
+import type { ProjectFeatureAccessLevel } from '../projects/project_info_fetch';
 import { dealt, drawnFrom, type Measured, pick, sequence, shuffled, weighted } from './measured';
 
 type Visibility = 'public' | 'private';
@@ -7,6 +8,8 @@ export interface WorldGroup {
   readonly gid: string;
   readonly fullPath: string;
   readonly visibility: Visibility;
+  readonly ipRestrictionRanges?: string;
+  readonly shareWithGroupLock?: boolean;
 }
 
 export interface WorldProject {
@@ -16,6 +19,7 @@ export interface WorldProject {
   readonly name: string;
   readonly visibility: Visibility;
   readonly group: WorldGroup;
+  readonly features?: Partial<Record<'issues' | 'merge_requests' | 'repository', ProjectFeatureAccessLevel>>;
 }
 
 interface WorldPipeline {
