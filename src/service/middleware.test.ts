@@ -171,6 +171,64 @@ describe('what the middleware does with a request', () => {
   });
 });
 
+describe('what the middleware answers every request with', () => {
+  const SECURITY_HEADERS = [
+    'x-content-type-options',
+    'referrer-policy',
+    'strict-transport-security',
+    'cross-origin-opener-policy',
+    'content-security-policy',
+  ];
+
+  const carried = (answered: Response) => SECURITY_HEADERS.filter((name) => answered.headers.has(name));
+
+  const answering = (path: string, answer: () => Response | Promise<Response>) => {
+    const url = new URL(`https://rebased.example.com${path}`);
+
+    return onRequest({ request: new Request(url), url } as never, answer as never) as Promise<Response>;
+  };
+
+  beforeEach(() => vi.stubEnv('DEV', false));
+
+  it.each([
+    ['sends to the unlock page', 'GET', 303],
+    ['refuses', 'POST', 401],
+  ])('carries the security headers on a request the gate %s', async (_case, method, status) => {
+    vi.stubEnv('REBASED_GATE_PASSWORD', PASSWORD);
+    const answered = await ran('/publish', method);
+
+    expect(answered.status).toBe(status);
+    expect(carried(answered)).toEqual(SECURITY_HEADERS);
+  });
+
+  it('carries them on the 500 a route that threw is answered with', async () => {
+    const answered = await answering('/dmeister93/2025', () => Promise.reject(new Error('No store')));
+
+    expect(answered.status).toBe(500);
+    expect(carried(answered)).toEqual(SECURITY_HEADERS);
+  });
+
+  it('carries them on a redirect, whose headers a Response made by Response.redirect cannot change', async () => {
+    const answered = await answering('/dmeister93', () =>
+      Response.redirect('https://rebased.example.com/dmeister93/2025', 302),
+    );
+
+    expect(answered.status).toBe(302);
+    expect(answered.headers.get('location')).toBe('https://rebased.example.com/dmeister93/2025');
+    expect(carried(answered)).toEqual(SECURITY_HEADERS);
+  });
+
+  it('keeps the policy a page was rendered with, and forbids framing where there is none', async () => {
+    const PAGE_POLICY = "default-src 'self'; frame-ancestors 'none'";
+    const page = new Response('a page', { headers: { 'content-security-policy': PAGE_POLICY } });
+
+    const endpoint = await answering('/up', () => new Response(null, { status: 200 }));
+
+    expect((await answering('/dmeister93/2025', () => page)).headers.get('content-security-policy')).toBe(PAGE_POLICY);
+    expect(endpoint.headers.get('content-security-policy')).toBe("frame-ancestors 'none'");
+  });
+});
+
 describe('what the middleware writes down about a request', () => {
   const REQUEST_ID = '01JAZ7Q2X9KX3N8M4V5T6R7S8P';
 

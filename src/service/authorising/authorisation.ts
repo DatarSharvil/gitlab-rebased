@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import { type Browser, heldIn, holdAuthorisation } from './browser';
 
 /** The application a browser authorises against: registered on one instance, and public. */
@@ -281,7 +282,7 @@ const account = async (application: Application, credential: Credential, send: t
     id: who.id,
     username: who.username,
     name: who.name,
-    avatarUrl: who.avatar_url ?? null,
+    avatarUrl: instanceAvatarUrl(who.avatar_url ?? null, application.instanceUrl),
     webUrl: who.web_url ?? null,
     joinedAt: who.created_at,
   };

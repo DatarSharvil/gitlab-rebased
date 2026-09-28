@@ -22,6 +22,9 @@ docker compose up -d postgres
 pnpm service:dev
 ```
 
+Astro sends the Content-Security-Policy from a build alone, so a page that breaks it breaks under
+`pnpm service:build && pnpm service:start` and not under `pnpm service:dev`.
+
 ## Environment Variables
 
 Every command here reads `.env` into its environment. A name

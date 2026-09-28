@@ -7,6 +7,7 @@ import Layout from '~/web/layouts/Layout.astro';
 import OverviewView from '~/web/overview/OverviewView.astro';
 import SocialView from '~/web/social/SocialView.astro';
 import StatsView from '~/web/stats/StatsView.astro';
+import { allowTheInstance } from '../../authorising/instancePolicy';
 import { answerFor } from '../../report/answering';
 import NoReport from '../../report/NoReport.astro';
 import ServedControls from '../../report/ServedControls.astro';
@@ -33,6 +34,10 @@ for (const [name, value] of answer.headers) {
 
 if (answer.kind === 'nothing') {
   Astro.response.status = 404;
+}
+
+if (answer.kind === 'page') {
+  allowTheInstance(Astro.csp, answer.application?.instanceUrl, answer.served.provenance.instanceUrl);
 }
 
 /** The empty path is the story's, which is the page an address carrying no page of its own asks for. */

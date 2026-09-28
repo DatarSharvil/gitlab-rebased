@@ -397,6 +397,16 @@ describe('who an authorisation belongs to', () => {
   });
 
   it.each([
+    ['at another origin', 'https://secure.gravatar.com/avatar/0123abcd?s=80&d=identicon', null],
+    ['scheme-relative, at another origin', '//secure.gravatar.com/avatar/0123abcd', null],
+    ['at a path on the instance', '/uploads/-/system/user/avatar/42/avatar.png', 'https://gitlab.example.com/uploads/-/system/user/avatar/42/avatar.png'], // biome-ignore format: one case a line
+  ])('shows the viewer’s avatar only from the instance: one %s', async (_case, avatar_url, shown) => {
+    const instance = anInstance({ user: { body: { ...AN_ACCOUNT, avatar_url } } });
+
+    expect((await whoHolds(THE_INSTANCE, AUTHORISED, instance.send)).viewer.avatarUrl).toBe(shown);
+  });
+
+  it.each([
     ['refuses to say', { user: { status: 403 } }],
     ['answers with no username', { user: { body: { id: 42, name: 'A Reviewer' } } }],
     ['answers with no id', { user: { body: { username: 'rebased-reviewer', name: 'A Reviewer' } } }],

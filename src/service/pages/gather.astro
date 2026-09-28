@@ -1,10 +1,13 @@
 ---
 import '~/web/styles/theme.css';
 import ThemeClass from '~/web/components/ThemeClass.astro';
+import { allowTheInstance } from '../authorising/instancePolicy';
 import { applicationOffered } from '../authorising/registration';
 import GatherCard from '../gather/GatherCard.vue';
 
 const application = applicationOffered();
+
+allowTheInstance(Astro.csp, application?.instanceUrl);
 ---
 
 <!doctype html>
