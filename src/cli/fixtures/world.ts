@@ -71,6 +71,10 @@ const MILESTONES = ['17.6', '17.7', '17.8', '17.9', '18.0'];
 
 const COLLABORATOR_COUNT = 24;
 
+/** The world `pnpm fixtures:generate` builds unless told otherwise, and so the report the smoke run's store holds. */
+export const DEMO_USERNAME = 'rebased-demo';
+export const DEMO_SEED = 20261201;
+
 export const buildWorld = ({ year, username, instanceUrl, capabilities, seed }: WorldOptions): FixtureWorld => {
   faker.seed(seed);
 

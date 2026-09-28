@@ -286,7 +286,7 @@ export const gitlabDouble = (
     state: 'opened',
     title: epic.title,
     webUrl: `${world.instanceUrl}/groups/${epic.group.fullPath}/-/epics/${epic.iid}`,
-    confidential: false,
+    confidential: epic.confidential ?? false,
     participants: withinBound(epic.participants.map((username) => ({ username }))),
     labels: withinBound([]),
     ancestors: withinBound([]),
@@ -309,7 +309,7 @@ export const gitlabDouble = (
     id: epic.gid,
     iid: epic.iid,
     title: epic.title,
-    confidential: false,
+    confidential: epic.confidential ?? false,
     webUrl: `${world.instanceUrl}/groups/${epic.group.fullPath}/-/epics/${epic.iid}`,
     state: 'opened',
     author: { username: epic.author },
@@ -645,6 +645,69 @@ export const gitlabDouble = (
                 confidential: issue.confidential,
                 relatedMergeRequests: pageFrom(relatedMergeRequestNodes(issue), after),
               },
+            },
+          };
+        }
+        case 'PublishCheckIssues': {
+          if (withheld || !project) {
+            return { project: null };
+          }
+          const asked = new Set((variables.iids as string[] | undefined) ?? []);
+          return {
+            project: {
+              id: project.gid,
+              issues: withinBound(
+                [...(held.issuesIn.get(project.fullPath)?.values() ?? [])]
+                  .filter((issue) => asked.has(issue.iid))
+                  .map((issue) => ({
+                    iid: issue.iid,
+                    confidential: issue.confidential,
+                    author: { username: issue.author },
+                    assignees: withinBound(issue.assignees.map((username) => ({ username }))),
+                  })),
+              ),
+            },
+          };
+        }
+        case 'PublishCheckMergeRequests': {
+          if (withheld || !project) {
+            return { project: null };
+          }
+          const asked = new Set((variables.iids as string[] | undefined) ?? []);
+          return {
+            project: {
+              id: project.gid,
+              mergeRequests: withinBound(
+                [...(held.mergeRequestsIn.get(project.fullPath)?.values() ?? [])]
+                  .filter((candidate) => asked.has(candidate.iid))
+                  .map((candidate) => ({
+                    iid: candidate.iid,
+                    author: { username: candidate.author },
+                    reviewers: withinBound(candidate.reviewers.map((username) => ({ username }))),
+                  })),
+              ),
+            },
+          };
+        }
+        case 'PublishCheckEpics': {
+          const group = path === undefined ? undefined : held.groupsByPath.get(path);
+          if (withheld || !group) {
+            return { group: null };
+          }
+          const asked = new Set((variables.iids as string[] | undefined) ?? []);
+          return {
+            group: {
+              id: group.gid,
+              epics: withinBound(
+                [...(held.epicsIn.get(group.fullPath)?.values() ?? [])]
+                  .filter((candidate) => asked.has(candidate.iid))
+                  .map((candidate) => ({
+                    iid: candidate.iid,
+                    confidential: candidate.confidential ?? false,
+                    author: { username: candidate.author },
+                    participants: withinBound(candidate.participants.map((username) => ({ username }))),
+                  })),
+              ),
             },
           };
         }

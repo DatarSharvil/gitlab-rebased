@@ -9,7 +9,14 @@ import { ApiRequestError } from '~/cli/run/request_failure';
 import { toMemory } from '~/cli/run/sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { silentLogger } from '~/cli/testing/silent_logger';
-import { WORLD, type World, type WorldGroup, type WorldProject } from '~/cli/testing/world';
+import {
+  WORLD,
+  type World,
+  type WorldEpic,
+  type WorldGroup,
+  type WorldIssue,
+  type WorldProject,
+} from '~/cli/testing/world';
 import { theMeters } from '../metrics/meters';
 import type { Store } from '../serving/store';
 import { accountIn, type Viewing } from '../serving/viewing';
@@ -480,10 +487,40 @@ const SHARE_LOCKED_WORK = inAGroup(
 
 const A_COLLEAGUE = 'a-colleague';
 
+const A_PRIVATE_GROUP: WorldGroup = {
+  id: 11,
+  gid: 'gid://gitlab/Group/11',
+  fullPath: 'a-private-group',
+  visibility: 'private',
+};
+
+const A_CONFIDENTIAL_ISSUE: WorldIssue = {
+  ...WORLD.openIssue,
+  gid: 'gid://gitlab/Issue/800',
+  iid: '8',
+  variant: 'Related',
+  confidential: true,
+};
+const AN_ISSUE_IN_A_PRIVATE_PROJECT: WorldIssue = {
+  ...WORLD.openIssue,
+  gid: 'gid://gitlab/Issue/900',
+  variant: 'Related',
+  project: A_PRIVATE_PROJECT,
+};
+const A_CONFIDENTIAL_EPIC: WorldEpic = { ...WORLD.epic, gid: 'gid://gitlab/Epic/1000', iid: '10', confidential: true };
+const AN_EPIC_IN_A_PRIVATE_GROUP: WorldEpic = {
+  ...WORLD.epic,
+  gid: 'gid://gitlab/Epic/1100',
+  iid: '11',
+  group: A_PRIVATE_GROUP,
+};
+
 const THE_WORLD: World = {
   ...WORLD,
-  groups: [...WORLD.groups, ADDRESS_RESTRICTED_WORK.group, SHARE_LOCKED_WORK.group],
+  groups: [...WORLD.groups, ADDRESS_RESTRICTED_WORK.group, SHARE_LOCKED_WORK.group, A_PRIVATE_GROUP],
   projects: [...WORLD.projects, A_PRIVATE_PROJECT, MEMBERS_ONLY_WORK, ADDRESS_RESTRICTED_WORK, SHARE_LOCKED_WORK],
+  issues: [...WORLD.issues, A_CONFIDENTIAL_ISSUE, AN_ISSUE_IN_A_PRIVATE_PROJECT],
+  epics: [...WORLD.epics, A_CONFIDENTIAL_EPIC, AN_EPIC_IN_A_PRIVATE_GROUP],
   mergeRequests: [
     ...WORLD.mergeRequests,
     {
@@ -573,6 +610,25 @@ const movedTo = <Held extends { projectId: string }>(records: Held[], project: W
   return records.map((record, at) => (at === 0 ? { ...record, projectId: project.gid } : record));
 };
 
+const NOWHERE = '4040';
+
+const renumbered = <Held extends object>(records: readonly Held[], iid: string): Held[] => {
+  const at = records.findIndex((record) => 'webUrl' in record);
+
+  if (at === -1) throw new Error('The world gathers no such record to move');
+  return records.map((record, index) =>
+    index === at && 'webUrl' in record
+      ? { ...record, webUrl: String(record.webUrl).replace(/\d+$/, iid), ...('iid' in record && { iid }) }
+      : record,
+  );
+};
+
+const withFirst = <Held extends object>(records: readonly Held[], over: Partial<Held>): Held[] => {
+  if (records.length === 0) throw new Error('The world gathers no such record to change');
+
+  return records.map((record, at) => (at === 0 ? { ...record, ...over } : record));
+};
+
 describe('a report checked against the instance', () => {
   it('is stored as gathered, where the instance returns everything it calls public as public', async () => {
     const store = holding();
@@ -648,6 +704,75 @@ describe('a report checked against the instance', () => {
       }),
     ],
     [
+      'an issue in a private project, under the id of a public one',
+      (report: PublishedData) => ({
+        ...report,
+        issues: {
+          ...report.issues,
+          publicIssues: report.issues.publicIssues.map((issue, at) =>
+            at === 0
+              ? {
+                  ...issue,
+                  projectFullPath: A_PRIVATE_PROJECT.fullPath,
+                  webUrl: issue.webUrl.replace(issue.projectFullPath, A_PRIVATE_PROJECT.fullPath),
+                }
+              : issue,
+          ),
+        },
+      }),
+    ],
+    [
+      'a confidential issue',
+      (report: PublishedData) => ({
+        ...report,
+        issues: { ...report.issues, publicIssues: renumbered(report.issues.publicIssues, A_CONFIDENTIAL_ISSUE.iid) },
+      }),
+    ],
+    [
+      'a confidential issue of the graph',
+      (report: PublishedData) => ({
+        ...report,
+        network_graph: {
+          ...report.network_graph,
+          issues: renumbered(report.network_graph.issues, A_CONFIDENTIAL_ISSUE.iid),
+        },
+      }),
+    ],
+    [
+      'a confidential epic',
+      (report: PublishedData) => ({
+        ...report,
+        epics: { ...report.epics, publicEpics: renumbered(report.epics.publicEpics, A_CONFIDENTIAL_EPIC.iid) },
+      }),
+    ],
+    [
+      'a confidential epic of the graph',
+      (report: PublishedData) => ({
+        ...report,
+        network_graph: {
+          ...report.network_graph,
+          epics: renumbered(report.network_graph.epics, A_CONFIDENTIAL_EPIC.iid),
+        },
+      }),
+    ],
+    [
+      'an epic of the graph in a private group',
+      (report: PublishedData) => ({
+        ...report,
+        network_graph: {
+          ...report.network_graph,
+          epics: renumbered(report.network_graph.epics, AN_EPIC_IN_A_PRIVATE_GROUP.iid).map((node) =>
+            node.isPrivate
+              ? node
+              : {
+                  ...node,
+                  webUrl: node.webUrl.replace(`/${WORLD.openGroup.fullPath}/`, `/${A_PRIVATE_GROUP.fullPath}/`),
+                },
+          ),
+        },
+      }),
+    ],
+    [
       'a project that is not one',
       (report: PublishedData) => ({
         ...report,
@@ -668,6 +793,139 @@ describe('a report checked against the instance', () => {
     expect(await store.list()).toEqual([]);
   });
 
+  it.each([
+    [
+      'an issue',
+      (report: PublishedData) => ({
+        ...report,
+        issues: { ...report.issues, publicIssues: renumbered(report.issues.publicIssues, NOWHERE) },
+      }),
+    ],
+    [
+      'a merge request',
+      (report: PublishedData) => ({
+        ...report,
+        authored_merge_requests: {
+          ...report.authored_merge_requests,
+          publicMergeRequests: renumbered(report.authored_merge_requests.publicMergeRequests, NOWHERE),
+        },
+      }),
+    ],
+    [
+      'an epic',
+      (report: PublishedData) => ({
+        ...report,
+        epics: { ...report.epics, publicEpics: renumbered(report.epics.publicEpics, NOWHERE) },
+      }),
+    ],
+    [
+      'an issue of the graph',
+      (report: PublishedData) => ({
+        ...report,
+        network_graph: { ...report.network_graph, issues: renumbered(report.network_graph.issues, NOWHERE) },
+      }),
+    ],
+    [
+      'a merge request of the graph',
+      (report: PublishedData) => ({
+        ...report,
+        network_graph: {
+          ...report.network_graph,
+          mergeRequests: renumbered(report.network_graph.mergeRequests, NOWHERE),
+        },
+      }),
+    ],
+    [
+      'an epic of the graph',
+      (report: PublishedData) => ({
+        ...report,
+        network_graph: { ...report.network_graph, epics: renumbered(report.network_graph.epics, NOWHERE) },
+      }),
+    ],
+  ])('refuses a report with a record the instance does not return: %s', async (_case, tampered) => {
+    const store = holding();
+
+    const answer = await checked(tampered(gathered), { store });
+
+    expect(answer.status).toBe(422);
+    expect(said(answer)).toContain('Gather');
+    expect(said(answer)).not.toContain(NOWHERE);
+    expect(await store.list()).toEqual([]);
+  });
+
+  it.each([
+    [
+      'an issue’s author',
+      (report: PublishedData) => ({
+        ...report,
+        issues: {
+          ...report.issues,
+          publicIssues: withFirst(report.issues.publicIssues, { authorUsername: A_COLLEAGUE }),
+        },
+      }),
+    ],
+    [
+      'an issue’s assignees',
+      (report: PublishedData) => ({
+        ...report,
+        issues: {
+          ...report.issues,
+          publicIssues: withFirst(report.issues.publicIssues, { assigneeUsernames: [A_COLLEAGUE] }),
+        },
+      }),
+    ],
+    [
+      'a merge request’s author',
+      (report: PublishedData) => ({
+        ...report,
+        authored_merge_requests: {
+          ...report.authored_merge_requests,
+          publicMergeRequests: withFirst(report.authored_merge_requests.publicMergeRequests, {
+            authorUsername: A_COLLEAGUE,
+          }),
+        },
+      }),
+    ],
+    [
+      'a merge request’s reviewers',
+      (report: PublishedData) => ({
+        ...report,
+        reviewed_merge_requests: {
+          ...report.reviewed_merge_requests,
+          publicMergeRequests: withFirst(report.reviewed_merge_requests.publicMergeRequests, {
+            reviewerUsernames: [WORLD.username, A_COLLEAGUE],
+          }),
+        },
+      }),
+    ],
+    [
+      'an epic’s author',
+      (report: PublishedData) => ({
+        ...report,
+        epics: { ...report.epics, publicEpics: withFirst(report.epics.publicEpics, { authorUsername: A_COLLEAGUE }) },
+      }),
+    ],
+    [
+      'an epic’s participants',
+      (report: PublishedData) => ({
+        ...report,
+        epics: {
+          ...report.epics,
+          publicEpics: withFirst(report.epics.publicEpics, { participantUsernames: [A_COLLEAGUE] }),
+        },
+      }),
+    ],
+  ])('refuses a report naming people on a record differently from the instance: %s', async (_case, tampered) => {
+    const store = holding();
+
+    const answer = await checked(tampered(gathered), { store });
+
+    expect(answer.status).toBe(422);
+    expect(said(answer)).toContain('Gather');
+    expect(said(answer)).not.toContain(A_COLLEAGUE);
+    expect(await store.list()).toEqual([]);
+  });
+
   it('checks every publish when the flag is set', async () => {
     const { asked, through } = watching();
     const store = holding();
@@ -679,6 +937,20 @@ describe('a report checked against the instance', () => {
     expect(once).toBeGreaterThan(0);
     expect(asked).toHaveLength(once * 2);
   });
+
+  it.each([
+    ['set', CHECKED],
+    ['unset', {}],
+  ])(
+    'writes how many calls to the instance a publish made beside its acceptance, where the flag is %s',
+    async (_case, env) => {
+      const { asked, through } = watching();
+
+      await checked(gathered, { through, env });
+
+      expect(written).toEqual([expect.objectContaining({ message: 'Report accepted', requests: asked.length })]);
+    },
+  );
 
   it.each([
     ['unset', {}],

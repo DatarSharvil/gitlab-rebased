@@ -34,7 +34,7 @@ export interface Events {
   'Store answering again': { readonly seconds_out: number };
   'Instance stopped answering': { readonly reason: 'timeout' | 'status' | 'network' };
   'Instance answering again': { readonly seconds_out: number };
-  'Report accepted': { readonly year: string; readonly token_owner: TokenOwner };
+  'Report accepted': { readonly year: string; readonly token_owner: TokenOwner; readonly requests: number };
   'Report refused': { readonly reason: Refusal };
   'Request failed': Failure & {
     readonly route: string;

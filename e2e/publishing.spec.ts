@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
+import { DEMO_USERNAME } from '~/cli/fixtures/world';
 import { PUBLISHED_FILES, type PublishedFile } from '~/cli/published_files';
 import { CALIBRATED_WORLD, type WorldProject } from '~/cli/testing/world';
 import { ROOT } from '~/rules/tree';
@@ -28,6 +29,8 @@ const THE_PERSONAL_TOKEN_HOLDER = { account: 8_100_009, username: 'rebased-perso
 
 const THE_OTHER_APPLICATIONS_USER = { account: 8_100_010, username: 'rebased-another-application' };
 
+const THE_INVENTOR = { account: 8_100_011, username: 'rebased-invented-record' };
+
 const A_PRIVATE_PROJECT = ((): WorldProject => {
   const found = CALIBRATED_WORLD.projects.find(({ visibility }) => visibility === 'private');
 
@@ -51,12 +54,13 @@ const aReport = async ({ account, username }: { account: number; username: strin
   const store = openStore();
 
   try {
-    const [first] = await store.list();
+    const demo = (await store.list()).find(({ username }) => username === DEMO_USERNAME);
 
-    if (first === undefined) throw new Error('the store holds no report — run `pnpm store:seed` first');
-    const held = await store.find(first.username, first.year);
+    if (demo === undefined)
+      throw new Error(`the store holds no report of @${DEMO_USERNAME} — run \`pnpm store:seed\` first`);
+    const held = await store.find(demo.username, demo.year);
 
-    if (held === undefined) throw new Error(`the store lost @${first.username} ${first.year} between two reads`);
+    if (held === undefined) throw new Error(`the store lost @${demo.username} ${demo.year} between two reads`);
     // The seed's records link the instance it was generated for.
     const report = JSON.parse(
       JSON.stringify(held.report).replaceAll(`${held.provenance.instanceUrl}/`, `${instanceUrl()}/`),
@@ -189,6 +193,28 @@ test.describe('a report sent over the wire', () => {
     expect(answer.status()).toBe(422);
     expect(refused).toContain('user_info.json');
     expect(refused).not.toContain(secret);
+  });
+
+  test('refuses a report with a record the instance does not return', async ({ request }) => {
+    const { report, year } = await aReport(THE_INVENTOR);
+    const { issues } = report as { issues: { publicIssues: Record<string, string>[] } };
+    const [first, ...rest] = issues.publicIssues;
+    const invented = { ...first, iid: '4040', webUrl: first.webUrl.replace(/\d+$/, '4040') };
+
+    const answer = await request.post(PUBLISH_PATH, {
+      headers: presenting(THE_INVENTOR),
+      data: {
+        instanceUrl: instanceUrl(),
+        year,
+        report: { ...report, issues: { ...issues, publicIssues: [invented, ...rest] } },
+      },
+    });
+    const { refused } = await answer.json();
+
+    expect(answer.status()).toBe(422);
+    expect(refused).toContain('Gather');
+    expect(refused).not.toContain('4040');
+    expect((await request.get(`/${THE_INVENTOR.username}/${year}`)).status()).toBe(404);
   });
 
   test('refuses a report with a record the instance does not return as public', async ({ request }) => {

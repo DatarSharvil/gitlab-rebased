@@ -18,7 +18,8 @@ import { itemised } from '~/web/projections/population';
 import type { Application } from '../authorising/authorisation';
 import { credentialPresented } from '../authorising/authorisation';
 import { SAYS_NOTHING } from '../running/gathering';
-import { subjectIdOf, type Viewing } from '../serving/viewing';
+import { anAddress, subjectIdOf, type Viewing } from '../serving/viewing';
+import { recordsReturned } from './records';
 
 const PUBLISH_CHECK = 'REBASED_PUBLISH_CHECK';
 
@@ -52,6 +53,24 @@ const until = (instance: GitLabTransport, deadline: AbortSignal): GitLabTranspor
       : instance.rest(url, AbortSignal.any([signal, deadline]), auth),
 });
 
+const counted = (instance: GitLabTransport): { readonly through: GitLabTransport; readonly requests: () => number } => {
+  let requests = 0;
+
+  return {
+    through: {
+      gql: (query, variables, signal) => {
+        requests += 1;
+        return instance.gql(query, variables, signal);
+      },
+      rest: (url, signal, auth) => {
+        requests += 1;
+        return instance.rest(url, signal, auth);
+      },
+    },
+    requests: () => requests,
+  };
+};
+
 const A_PROJECT = /^gid:\/\/gitlab\/Project\/\d+$/;
 
 const claimsIn = (report: PublishedData): (readonly [string, RecordKind])[] => [
@@ -77,14 +96,14 @@ const subjectSchema = z.object({
 
 const DISAGREES = { refused: 'instance disagrees' } as const;
 
-export type Checked = { readonly report: PublishedData } | typeof DISAGREES;
+export type Checked = { readonly report: PublishedData; readonly requests: number } | typeof DISAGREES;
 
 const checking = async (
   instance: GitLabTransport,
   sender: Viewing,
   report: PublishedData,
   year: number,
-): Promise<Checked> => {
+): Promise<{ readonly report: PublishedData } | typeof DISAGREES> => {
   const { instanceUrl } = sender;
   const config: ETLConfig = { token: '', instanceUrl, username: sender.viewer.username, year, publicOnly: false };
   const client = new GitLabApiClient('', instanceUrl, SAYS_NOTHING, instance);
@@ -103,6 +122,7 @@ const checking = async (
 
     if ((await classify(kind, facts, projects, groups)).isPrivate) return DISAGREES;
   }
+  if (!(await recordsReturned(report, anAddress(instanceUrl) ?? '', { client, projects, groups }))) return DISAGREES;
 
   const who = subjectSchema.parse(await client.fetchRest(`${instanceUrl}/api/v4/user`, 'bearer'));
 
@@ -152,8 +172,12 @@ export const checkedAgainst = async (
     deadline.signal.addEventListener('abort', () => reject(PAST_THE_DEADLINE), { once: true });
   });
 
+  const asking = counted(until(instance, deadline.signal));
+
   try {
-    return await Promise.race([checking(until(instance, deadline.signal), sender, report, year), late]);
+    const checked = await Promise.race([checking(asking.through, sender, report, year), late]);
+
+    return 'refused' in checked ? checked : { ...checked, requests: asking.requests() };
   } finally {
     clearTimeout(timer);
   }

@@ -1,10 +1,17 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import type { TokenAuth } from '~/cli/client';
-import { buildWorld } from '~/cli/fixtures/world';
-import { CORPUS_YEAR } from '~/cli/published_data_double';
+import { buildFixtures } from '~/cli/fixtures/builders';
+import { buildWorld, DEMO_SEED, DEMO_USERNAME } from '~/cli/fixtures/world';
+import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
-import { CALIBRATED_WORLD, type WorldProject } from '~/cli/testing/world';
+import {
+  CALIBRATED_WORLD,
+  type WorldEpic,
+  type WorldIssue,
+  type WorldMergeRequest,
+  type WorldProject,
+} from '~/cli/testing/world';
 import { GRANT } from '~/service/authorising/authorisation';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { INSTANCE_PORT, instanceUrl, REVOKED_PATH, THE_APPLICATION, type Token, tokenIn } from './instance';
@@ -21,19 +28,101 @@ const CORS = {
 
 const GRAPHQL = '/api/graphql';
 
-const SEEDED_PROJECTS: WorldProject[] = buildWorld({
-  year: CORPUS_YEAR,
-  username: 'rebased-demo',
+/** The world `pnpm store:seed` generates last, with the year it takes by default. */
+const SEEDED_WORLD = buildWorld({
+  year: new Date().getFullYear(),
+  username: DEMO_USERNAME,
   instanceUrl: instanceUrl(PORT),
   capabilities: EVERY_CAPABILITY,
-  seed: 0,
-}).projects.map(({ gid, numericId, name, fullPath, group }) => ({
+  seed: DEMO_SEED,
+});
+
+// Straight after the world: both draw off the one generator the seed reset.
+const SEEDED = buildFixtures(SEEDED_WORLD);
+
+const SEEDED_PROJECTS: WorldProject[] = SEEDED_WORLD.projects.map(({ gid, numericId, name, fullPath, group }) => ({
   id: numericId,
   gid,
   name,
   fullPath,
   visibility: 'public',
   group: { id: group.numericId, gid: group.gid, fullPath: group.fullPath, visibility: 'public' },
+}));
+
+const projectBy = new Map(SEEDED_PROJECTS.map((project) => [project.gid, project]));
+const groupBy = new Map(SEEDED_PROJECTS.map(({ group }) => [group.fullPath, group]));
+
+const seeded = <Held>(found: Held | undefined, what: string): Held => {
+  if (found === undefined) throw new Error(`The seeded report names ${what}, which the seeded world does not hold`);
+  return found;
+};
+
+const numberIn = (webUrl: string): string => webUrl.slice(webUrl.lastIndexOf('/') + 1);
+
+const SEEDED_ISSUES: WorldIssue[] = SEEDED.issues.publicIssues.map((issue) => ({
+  gid: issue.id,
+  iid: issue.iid,
+  variant: 'Related',
+  project: seeded(projectBy.get(issue.projectId), 'a project'),
+  title: issue.title,
+  createdAt: issue.createdAt,
+  closedAt: issue.closedAt,
+  state: issue.closedAt === null ? 'opened' : 'closed',
+  confidential: false,
+  author: issue.authorUsername,
+  assignees: issue.assigneeUsernames,
+  weight: null,
+  labels: [],
+  milestone: null,
+  noteAuthors: [],
+  epic: undefined,
+  links: [],
+  relatedMergeRequests: [],
+}));
+
+const aMergeRequest = (
+  { gid, webUrl, projectId }: { gid: string; webUrl: string; projectId: string },
+  author: string,
+  reviewers: readonly string[],
+): WorldMergeRequest => ({
+  gid,
+  iid: numberIn(webUrl),
+  variant: 'Related',
+  project: seeded(projectBy.get(projectId), 'a project'),
+  title: '',
+  createdAt: '',
+  mergedAt: '',
+  author,
+  reviewers,
+  diffStats: [],
+  labels: [],
+  milestone: null,
+  noteAuthors: [],
+  commitAuthors: [],
+  pipelines: [],
+  relatedIssues: [],
+});
+
+const inBuckets = MERGE_REQUEST_VARIANTS.flatMap(({ file }) => SEEDED[file].publicMergeRequests);
+
+const SEEDED_MERGE_REQUESTS: WorldMergeRequest[] = [
+  ...inBuckets.map((mr) => aMergeRequest({ gid: mr.mrId, ...mr }, mr.authorUsername, mr.reviewerUsernames)),
+  ...SEEDED.network_graph.mergeRequests.flatMap((node) =>
+    node.isPrivate || inBuckets.some(({ mrId }) => mrId === node.id)
+      ? []
+      : [aMergeRequest({ gid: node.id, webUrl: node.webUrl, projectId: node.projectGid }, '', [])],
+  ),
+];
+
+const SEEDED_EPICS: WorldEpic[] = SEEDED.epics.publicEpics.map((epic) => ({
+  gid: epic.id,
+  iid: numberIn(epic.webUrl),
+  group: seeded(groupBy.get(epic.groupFullPath), 'a group'),
+  title: epic.title,
+  createdAt: epic.createdAt,
+  author: epic.authorUsername,
+  participants: epic.participantUsernames,
+  noteAuthors: [],
 }));
 
 const world = gitlabDouble(
@@ -43,6 +132,9 @@ const world = gitlabDouble(
     instanceUrl: instanceUrl(PORT),
     groups: [...CALIBRATED_WORLD.groups, ...new Map(SEEDED_PROJECTS.map(({ group }) => [group.gid, group])).values()],
     projects: [...CALIBRATED_WORLD.projects, ...SEEDED_PROJECTS],
+    issues: [...SEEDED_ISSUES, ...CALIBRATED_WORLD.issues],
+    mergeRequests: [...SEEDED_MERGE_REQUESTS, ...CALIBRATED_WORLD.mergeRequests],
+    epics: [...SEEDED_EPICS, ...CALIBRATED_WORLD.epics],
   },
 );
 
