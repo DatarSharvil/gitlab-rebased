@@ -159,21 +159,23 @@ report is served whole; every other reading of it is narrowed.
 
 **Authorisation** — what a viewer grants: an authorisation code with PKCE, scope `read_api`, against the one
 application the deployment registered, in `src/service/authorising/authorisation.ts`. No offline access is asked for
-and signing out hands the token back, held by `viewer_authorisation.test.ts`.
+and signing out hands the token back, held by `viewer_authorisation.test.ts`. `whoHolds` acts on a token only where
+`/oauth/token/info` names that application as its issuer and `read_api` in its scope; `POST /publish` also takes the
+subject's own personal access token with `read_api`. An instance that does not answer is a refusal.
 
 **Jar** — the one cookie a signed-in browser carries, in `src/service/session/jar.ts`: an opaque reference to a
-session, written `HttpOnly` by the server. The authorisation is held in the store against it, until the lifetime the
-instance issued, and signing out ends it there and hands the token back. The reference says what may be read and never
-whose it is. The tab that signed in keeps the token itself, in `src/service/authorising/browser.ts`, to gather with. A
-browser still carrying the cookie that held the credential before sessions is moved onto one by `adopting` in the
-middleware, and the old cookie cleared.
+session, written `HttpOnly` by the server. The authorisation is held in the store against it, for as long as token
+info says the token has left and at most a day, and signing out ends it there and hands the token back. The reference
+says what may be read and never whose it is. The tab that signed in keeps the token itself, in
+`src/service/authorising/browser.ts`, to gather with. A browser still carrying the cookie that held the credential
+before sessions is moved onto one by `adopting` in the middleware, and the old cookie cleared.
 
 **Shelf** — where a browser puts a gather down, in `src/service/gather/shelf.ts`. Each record set is written as it
 arrives, and it keeps what a gather collected and never what it read them with.
 
 **Server run** — a gather the service ran itself, in `gatherOnServer` in `src/service/running/gathering.ts`, started
-by `pnpm store:gather`. Kept in the store as it goes, a run being minutes; why it stopped is kept with it and served
-on no route.
+by `pnpm store:gather`, and refused unless its token is the subject's or it reads their public work alone. Kept in
+the store as it goes, a run being minutes; why it stopped is kept with it and served on no route.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else.

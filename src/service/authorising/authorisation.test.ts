@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ANOTHER_APPLICATIONS,
   anInstance,
   LIFETIME_SECONDS,
+  personalToken,
   revokeAsked,
   SHORTEST_LIFETIME_SECONDS,
+  selfAsked,
   THE_INSTANCE,
+  TOKEN_INFO,
   tokenAsked,
+  tokenInfoAsked,
   userAsked,
 } from '../testing/authorisationDouble';
 import { aBrowser, type HeldBrowser } from '../testing/browserDouble';
@@ -369,7 +374,7 @@ describe('who an authorisation belongs to', () => {
   it('is whoever the instance answers for it, asked as a bearer token', async () => {
     const instance = anInstance();
 
-    const viewer = await whoHolds(THE_INSTANCE, AUTHORISED, instance.send);
+    const { viewer } = await whoHolds(THE_INSTANCE, AUTHORISED, instance.send);
 
     expect(userAsked(instance)?.url).toBe(`${THE_INSTANCE.instanceUrl}/api/v4/user`);
     expect(userAsked(instance)?.headers.Authorization).toBe('Bearer an-access-token');
@@ -385,7 +390,7 @@ describe('who an authorisation belongs to', () => {
 
   it('carries no avatar or profile where the account has neither, rather than an empty address', async () => {
     const instance = anInstance({ user: { body: { ...AN_ACCOUNT, avatar_url: null, web_url: undefined } } });
-    const viewer = await whoHolds(THE_INSTANCE, AUTHORISED, instance.send);
+    const { viewer } = await whoHolds(THE_INSTANCE, AUTHORISED, instance.send);
 
     expect(viewer.avatarUrl).toBeNull();
     expect(viewer.webUrl).toBeNull();
@@ -398,6 +403,87 @@ describe('who an authorisation belongs to', () => {
     ['answers with no date the account was created', { user: { body: { ...AN_ACCOUNT, created_at: undefined } } }],
   ])('is nobody, loudly, where the instance %s', async (_case, answering) => {
     await expect(whoHolds(THE_INSTANCE, AUTHORISED, anInstance(answering).send)).rejects.toThrow();
+  });
+});
+
+const TAKING_PERSONAL = { personalAccessTokens: true };
+
+describe('a token the service acts on', () => {
+  it('is one the instance says it issued to this application, asked of Doorkeeper as a bearer token', async () => {
+    const instance = anInstance();
+
+    const { viewer } = await whoHolds(THE_INSTANCE, AUTHORISED, instance.send);
+
+    expect(tokenInfoAsked(instance)?.url).toBe(`${THE_INSTANCE.instanceUrl}/oauth/token/info`);
+    expect(tokenInfoAsked(instance)?.headers.Authorization).toBe('Bearer an-access-token');
+    expect(viewer.id).toBe(42);
+  });
+
+  it.each([
+    ['another application was issued', ANOTHER_APPLICATIONS],
+    ['no application was issued', { tokenInfo: { body: { ...TOKEN_INFO, application: { uid: null } } } }],
+  ])('refuses an OAuth token %s', async (_case, answering) => {
+    await expect(whoHolds(THE_INSTANCE, AUTHORISED, anInstance(answering).send, TAKING_PERSONAL)).rejects.toThrow(
+      /application/,
+    );
+  });
+
+  it.each([
+    ['an OAuth token issued here', { tokenInfo: { body: { ...TOKEN_INFO, scope: ['read_user'] } } }],
+    ['a personal access token', personalToken({ scopes: ['read_user', 'read_repository'] })],
+  ])('refuses a token without `read_api`, where it is %s', async (_case, answering) => {
+    await expect(whoHolds(THE_INSTANCE, AUTHORISED, anInstance(answering).send, TAKING_PERSONAL)).rejects.toThrow(
+      GRANT,
+    );
+  });
+
+  it('takes the account’s own personal access token where the caller takes one, having asked what it is', async () => {
+    const instance = anInstance(personalToken());
+
+    const { viewer } = await whoHolds(THE_INSTANCE, AUTHORISED, instance.send, TAKING_PERSONAL);
+
+    expect(selfAsked(instance)?.url).toBe(`${THE_INSTANCE.instanceUrl}/api/v4/personal_access_tokens/self`);
+    expect(viewer.id).toBe(42);
+  });
+
+  it('refuses a personal access token where the caller takes only tokens issued here, without asking after it', async () => {
+    const instance = anInstance(personalToken());
+
+    await expect(whoHolds(THE_INSTANCE, AUTHORISED, instance.send)).rejects.toThrow(/personal access token/);
+    expect(selfAsked(instance)).toBeUndefined();
+  });
+
+  it('refuses a personal access token the instance says is another account’s than the one it answers for', async () => {
+    const instance = anInstance(personalToken({ user_id: 7 }));
+
+    await expect(whoHolds(THE_INSTANCE, AUTHORISED, instance.send, TAKING_PERSONAL)).rejects.toThrow();
+  });
+
+  it.each([
+    ['answers token info with a failure of its own', { tokenInfo: { status: 503 } }],
+    ['answers token info with nothing it describes a token by', { tokenInfo: { body: { resource_owner_id: 42 } } }],
+  ])('refuses, rather than asking what else it might be, where the instance %s', async (_case, { tokenInfo }) => {
+    const instance = anInstance({ ...personalToken(), tokenInfo });
+
+    await expect(whoHolds(THE_INSTANCE, AUTHORISED, instance.send, TAKING_PERSONAL)).rejects.toThrow();
+    expect(selfAsked(instance)).toBeUndefined();
+  });
+
+  it.each([
+    ['refuses to describe it as a personal access token either', undefined],
+    ['cannot say what personal access token it is', { status: 503 }],
+  ])('refuses a token Doorkeeper refused, where the instance %s', async (_case, self) => {
+    const instance = anInstance({ tokenInfo: personalToken().tokenInfo, self });
+
+    await expect(whoHolds(THE_INSTANCE, AUTHORISED, instance.send, TAKING_PERSONAL)).rejects.toThrow();
+  });
+
+  it('has as long left as the instance says it has, which is what a session lasts', async () => {
+    const instance = anInstance({ tokenInfo: { body: { ...TOKEN_INFO, expires_in: SHORTEST_LIFETIME_SECONDS } } });
+
+    const { secondsLeft } = await whoHolds(THE_INSTANCE, AUTHORISED, instance.send);
+
+    expect(secondsLeft).toBe(SHORTEST_LIFETIME_SECONDS);
   });
 });
 

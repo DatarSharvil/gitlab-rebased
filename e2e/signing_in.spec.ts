@@ -1,9 +1,10 @@
 import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
 import { GRANT, RETURN_PATH } from '~/service/authorising/authorisation';
+import { SESSION_PATH } from '~/service/authorising/session';
 import { openStore } from '~/service/serving/store';
 import { SESSION } from '~/service/session/jar';
 import { LIFETIME_SECONDS } from '~/service/testing/authorisationDouble';
-import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
+import { accountToken, type Issued, instanceUrl, REVOKED_PATH } from './instance';
 
 const servedPage = async (): Promise<string> => {
   const store = openStore();
@@ -291,7 +292,7 @@ test.describe('signing in with GitLab', () => {
   });
 
   test('returns to its open form when the authorisation expires under the reader', async ({ page }) => {
-    await anInstance(page, { lifetime: 1 });
+    await anInstance(page, { lifetime: 1, as: accountToken(A_VIEWER.id, A_VIEWER.username, { secondsLeft: 1 }) });
     await page.goto(await servedPage());
     await signInButton(page).click();
     await expect(viewerMenu(page)).toBeVisible();
@@ -330,6 +331,25 @@ test.describe('signing in with GitLab', () => {
         expect(colour, `${where} on a machine asking for dark`).toBe('rgb(37, 35, 42)');
       }
     });
+  });
+
+  test('opens a session only for a token this application was issued', async ({ request }) => {
+    const opening = (issued: Issued) =>
+      request.post(SESSION_PATH, {
+        headers: { authorization: `Bearer ${accountToken(A_VIEWER.id, A_VIEWER.username, { issued })}` },
+      });
+
+    for (const issued of ['elsewhere', 'personal'] as const) {
+      const refused = await opening(issued);
+
+      expect(refused.status(), issued).toBe(401);
+      expect(refused.headers()['set-cookie'], issued).toBeUndefined();
+    }
+
+    const opened = await opening('here');
+
+    expect(opened.status()).toBe(200);
+    expect(opened.headers()['set-cookie']).toContain(`${SESSION}=`);
   });
 
   test('finishes no authorisation this tab did not ask for', async ({ page }) => {

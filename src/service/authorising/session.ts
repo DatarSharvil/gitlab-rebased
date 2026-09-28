@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Authorisation, presenting, type Viewer } from './authorisation';
+import { type Credential, presenting, type Viewer } from './authorisation';
 
 export const SESSION_PATH = '/session';
 
@@ -23,8 +23,6 @@ const seatedSchema = z.object({
   expiresIn: z.number(),
 });
 
-const SECONDS = 1000;
-
 const seated = async (answer: Response): Promise<Seated> => {
   const read = seatedSchema.safeParse(await answer.json().catch(() => undefined));
 
@@ -32,18 +30,8 @@ const seated = async (answer: Response): Promise<Seated> => {
   return read.data;
 };
 
-export const openSession = async (
-  authorisation: Authorisation,
-  send: typeof fetch = fetch,
-  now: number = Date.now(),
-): Promise<Seated> =>
-  seated(
-    await send(SESSION_PATH, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', ...presenting(authorisation) },
-      body: JSON.stringify({ expiresIn: (authorisation.expiresAt - now) / SECONDS }),
-    }),
-  );
+export const openSession = async (authorisation: Credential, send: typeof fetch = fetch): Promise<Seated> =>
+  seated(await send(SESSION_PATH, { method: 'POST', headers: presenting(authorisation) }));
 
 export const sessionHeld = async (send: typeof fetch = fetch): Promise<Held> => {
   try {

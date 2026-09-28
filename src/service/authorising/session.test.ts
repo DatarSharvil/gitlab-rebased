@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { endSession, openSession, SESSION_PATH, sessionHeld } from './session';
 
-const NOW = Date.parse('2027-01-02T03:04:05.000Z');
-
 const SEATED = {
   viewer: {
     id: 42,
@@ -33,25 +31,23 @@ const theService = (answer: () => Response): { asked: Asked[]; send: typeof fetc
 };
 
 describe('a session opened with the service', () => {
-  it('presents the credential as a bearer, with the lifetime left of it rather than the instant', async () => {
+  it('presents the credential as a bearer and nothing else, how long it lasts being the instance’s to say', async () => {
     const service = theService(() => Response.json(SEATED));
 
-    const seated = await openSession({ accessToken: 'an-access-token', expiresAt: NOW + 300_500 }, service.send, NOW);
+    const seated = await openSession({ accessToken: 'an-access-token' }, service.send);
     const [{ url, init }] = service.asked;
 
     expect(url).toBe(SESSION_PATH);
     expect(init.method).toBe('POST');
-    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer an-access-token');
-    expect(JSON.parse(String(init.body))).toEqual({ expiresIn: 300.5 });
+    expect(init.headers).toEqual({ Authorization: 'Bearer an-access-token' });
+    expect(init.body).toBeUndefined();
     expect(seated).toEqual(SEATED);
   });
 
   it('fails where the service refused it, rather than signing in as nobody', async () => {
     const service = theService(() => Response.json({ refused: 'no' }, { status: 401 }));
 
-    await expect(openSession({ accessToken: 'a-token', expiresAt: NOW + 1000 }, service.send, NOW)).rejects.toThrow(
-      '401',
-    );
+    await expect(openSession({ accessToken: 'a-token' }, service.send)).rejects.toThrow('401');
   });
 });
 

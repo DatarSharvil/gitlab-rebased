@@ -83,7 +83,8 @@ It sends what the CLI last wrote, having put it through the published schemas fi
 service would refuse fails locally with the same message. `--year` and `--instanceUrl` say what the
 `.env` beside the report does not; nothing else about the run travels, because the service records
 the rest itself. **Sent report** in [`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival
-cannot tell you.
+cannot tell you. `GITLAB_TOKEN` is the subject's own personal access token with `read_api`, the one
+kind the service takes besides a token issued to its own application.
 
 The other sender is a browser: see **Gathering in the browser** below.
 
@@ -174,8 +175,8 @@ GITLAB_TOKEN=… pnpm store:gather -u <username> -i https://gitlab.com -y <year>
 ```
 
 It writes the report straight into the store the routes answer out of, and the run itself down
-beside it. `--publicOnly` reads the subject's public work alone, with a token that need not be
-theirs, and the row says which kind it held.
+beside it. A token that is not the subject's is refused, unless `--publicOnly` reads their public
+work alone, and the row says which kind it held.
 
 Nobody is waiting on one of these. Throttles are per user and per address, so a deployment can have
 few in flight at once; the path this is really for is batch precompute, which is #193.

@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import {
   type Application,
   authorisationSchema,
@@ -21,8 +20,6 @@ export interface Signing {
 
 const A_DAY_SECONDS = 86_400;
 
-const openingSchema = z.object({ expiresIn: z.number().positive() });
-
 const SECONDS = 1000;
 
 const NO_STORE = { 'cache-control': 'no-store' };
@@ -33,6 +30,9 @@ const refused = (status: number, refusal: string): Response =>
 const answered = (status: number): Response => new Response(null, { status, headers: NO_STORE });
 
 const secondsLeft = (expiresAt: number, now: number): number => (expiresAt - now) / SECONDS;
+
+const lasting = (looking: { readonly secondsLeft: number | null }): number =>
+  Math.min(looking.secondsLeft ?? A_DAY_SECONDS, A_DAY_SECONDS);
 
 const withinDeadline =
   (send: typeof fetch): typeof fetch =>
@@ -47,24 +47,24 @@ export const signIn = async (request: Request, signing: Signing): Promise<Respon
   const presented = credentialPresented(request.headers.get('authorization'));
   if (presented === undefined) return refused(401, 'Present the credential the instance issued.');
 
-  const read = openingSchema.safeParse(await request.json().catch(() => undefined));
-  if (!read.success) return refused(400, 'A session is opened with the expiresIn its credential was issued with.');
-
   const looking = await whoseItIs(application, presented, send, health);
-  if (looking === undefined) return refused(401, 'The instance does not answer for that credential.');
+
+  if (looking === undefined || lasting(looking) <= 0) {
+    return refused(401, 'The instance does not answer for that credential as one it issued to this application.');
+  }
+
+  const expiresIn = lasting(looking);
 
   const replaced = referenceSent(request.headers);
 
   if (replaced !== undefined) await sessions.end(replaced, now);
 
-  const expiresIn = Math.min(read.data.expiresIn, A_DAY_SECONDS);
-  // Postgres refuses a fraction for a bigint column.
-  const expiresAt = Math.floor(now + expiresIn * SECONDS);
+  const expiresAt = now + expiresIn * SECONDS;
   const reference = await sessions.open({ ...presented, expiresAt }, now);
-  const seated: Seated = { viewer: looking.viewer, expiresIn: secondsLeft(expiresAt, now) };
+  const seated: Seated = { viewer: looking.viewer, expiresIn };
 
   return Response.json(seated, {
-    headers: { ...NO_STORE, 'set-cookie': sessionCookie(reference, Math.ceil(expiresIn)) },
+    headers: { ...NO_STORE, 'set-cookie': sessionCookie(reference, expiresIn) },
   });
 };
 
@@ -115,9 +115,11 @@ export const adopting = async (request: Request, signing: Signing): Promise<Resp
   answer.headers.append('set-cookie', legacyEndedCookie());
   if (application === undefined || referenceSent(request.headers) !== undefined || !read.success) return answer;
   if (read.data.expiresAt <= now) return answer;
-  if ((await whoseItIs(application, read.data, send, health)) === undefined) return answer;
+  const looking = await whoseItIs(application, read.data, send, health);
 
-  const expiresAt = Math.min(read.data.expiresAt, now + A_DAY_SECONDS * SECONDS);
+  if (looking === undefined || lasting(looking) <= 0) return answer;
+
+  const expiresAt = Math.min(read.data.expiresAt, now + lasting(looking) * SECONDS);
   const reference = await sessions.open({ ...read.data, expiresAt }, now);
 
   answer.headers.append('set-cookie', sessionCookie(reference, Math.ceil(secondsLeft(expiresAt, now))));

@@ -49,7 +49,9 @@ export const LANDING_PATH = '/';
 const AUTHORIZE = '/oauth/authorize';
 const TOKEN = '/oauth/token';
 const REVOKE = '/oauth/revoke';
+const TOKEN_INFO = '/oauth/token/info';
 const USER = '/api/v4/user';
+const PERSONAL_TOKEN = '/api/v4/personal_access_tokens/self';
 
 /** 32 bytes as base64url is 43 characters, the upper end of what RFC 7636 allows a verifier. */
 const SECRET_BYTES = 32;
@@ -208,12 +210,66 @@ export const credentialPresented = (header: string | null): Credential | undefin
   return accessToken === undefined ? undefined : { accessToken };
 };
 
-/** Who the instance says the credential belongs to, which is the only answer to that worth having. */
-export const whoHolds = async (
+export interface Taking {
+  readonly personalAccessTokens: boolean;
+}
+
+export const ISSUED_HERE: Taking = { personalAccessTokens: false };
+
+export interface Vouched {
+  readonly viewer: Viewer;
+  /** What the instance says the token has left, or `null` where it says it never expires. */
+  readonly secondsLeft: number | null;
+}
+
+type Described =
+  | { readonly kind: 'application'; readonly scopes: readonly string[]; readonly secondsLeft: number | null }
+  | { readonly kind: 'personal'; readonly scopes: readonly string[]; readonly owner: number };
+
+/** Doorkeeper declines a token it did not issue, and GitLab one that is not a personal access token. */
+const DECLINED = new Set([400, 401, 403]);
+
+/** Doorkeeper names a token's application as `{ uid: null }` where it has none. */
+const tokenInfoSchema = z.object({
+  scope: z.array(z.string()),
+  expires_in: z.number().int().nullable(),
+  application: z.object({ uid: z.string().nullable() }),
+});
+
+const personalTokenSchema = z.object({
+  scopes: z.array(z.string()),
+  user_id: z.number().int().positive(),
+});
+
+const described = async (
   application: Application,
   credential: Credential,
-  send: typeof fetch = fetch,
-): Promise<Viewer> => {
+  send: typeof fetch,
+  taking: Taking,
+): Promise<Described> => {
+  const headers = presenting(credential);
+  const info = await send(`${application.instanceUrl}${TOKEN_INFO}`, { headers });
+
+  if (!DECLINED.has(info.status)) {
+    const read = tokenInfoSchema.parse(await answered(info, 'what the token is'));
+
+    if (read.application.uid !== application.clientId) {
+      throw new Error('That token was issued to another application than this one');
+    }
+    return { kind: 'application', scopes: read.scope, secondsLeft: read.expires_in };
+  }
+  if (!taking.personalAccessTokens) {
+    throw new Error('That token was issued to no application, and a personal access token is not taken here');
+  }
+
+  const self = personalTokenSchema.parse(
+    await answered(await send(`${application.instanceUrl}${PERSONAL_TOKEN}`, { headers }), 'what the token is'),
+  );
+
+  return { kind: 'personal', scopes: self.scopes, owner: self.user_id };
+};
+
+const account = async (application: Application, credential: Credential, send: typeof fetch): Promise<Viewer> => {
   const who = userSchema.parse(
     await answered(
       await send(`${application.instanceUrl}${USER}`, { headers: presenting(credential) }),
@@ -229,6 +285,25 @@ export const whoHolds = async (
     webUrl: who.web_url ?? null,
     joinedAt: who.created_at,
   };
+};
+
+export const whoHolds = async (
+  application: Application,
+  credential: Credential,
+  send: typeof fetch = fetch,
+  taking: Taking = ISSUED_HERE,
+): Promise<Vouched> => {
+  const [token, viewer] = await Promise.all([
+    described(application, credential, send, taking),
+    account(application, credential, send),
+  ]);
+
+  if (token.kind === 'personal' && token.owner !== viewer.id) {
+    throw new Error('That personal access token is not the account’s it signs in as');
+  }
+  if (!token.scopes.includes(GRANT)) throw new Error(`That token was not granted ${GRANT}`);
+
+  return { viewer, secondsLeft: token.kind === 'application' ? token.secondsLeft : null };
 };
 
 /** `keepalive`, because a browser drops an ordinary request in flight when it navigates. */

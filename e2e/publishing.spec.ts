@@ -9,7 +9,7 @@ import { CALIBRATED_WORLD, type WorldProject } from '~/cli/testing/world';
 import { ROOT } from '~/rules/tree';
 import { openStore } from '~/service/serving/store';
 import { PUBLISH_PATH } from '~/shared/publishing';
-import { accountToken, instanceUrl } from './instance';
+import { accountToken, type Issued, instanceUrl } from './instance';
 
 const run = promisify(execFile);
 
@@ -24,6 +24,10 @@ const THE_TAMPERER = { account: 8_100_007, username: 'rebased-tampered-report' }
 
 const THE_RESPELLER = { account: 8_100_008, username: 'rebased-respelled-id' };
 
+const THE_PERSONAL_TOKEN_HOLDER = { account: 8_100_009, username: 'rebased-personal-token' };
+
+const THE_OTHER_APPLICATIONS_USER = { account: 8_100_010, username: 'rebased-another-application' };
+
 const A_PRIVATE_PROJECT = ((): WorldProject => {
   const found = CALIBRATED_WORLD.projects.find(({ visibility }) => visibility === 'private');
 
@@ -31,8 +35,11 @@ const A_PRIVATE_PROJECT = ((): WorldProject => {
   return found;
 })();
 
-const presenting = ({ account, username }: { account: number; username: string }): Record<string, string> => ({
-  authorization: `Bearer ${accountToken(account, username)}`,
+const presenting = (
+  { account, username }: { account: number; username: string },
+  issued: Issued = 'here',
+): Record<string, string> => ({
+  authorization: `Bearer ${accountToken(account, username, { issued })}`,
 });
 
 interface Held {
@@ -85,7 +92,10 @@ test.describe('a report sent over the wire', () => {
         ['exec', 'tsx', 'src/cli/publish.ts', '-s', baseURL ?? '', '-d', directory, '-y', year, '-i', instanceUrl()],
         {
           cwd: ROOT,
-          env: { ...process.env, GITLAB_TOKEN: accountToken(THE_COMMAND_LINE.account, THE_COMMAND_LINE.username) },
+          env: {
+            ...process.env,
+            GITLAB_TOKEN: accountToken(THE_COMMAND_LINE.account, THE_COMMAND_LINE.username, { issued: 'personal' }),
+          },
         },
       );
 
@@ -115,6 +125,30 @@ test.describe('a report sent over the wire', () => {
 
     expect(served.status()).toBe(200);
     expect(await served.text()).toContain(`<title>GitLab Rebased ${year} - @${THE_SENDER.username}`);
+  });
+
+  test('accepts a publish with the subject’s personal access token', async ({ request }) => {
+    const { report, year } = await aReport(THE_PERSONAL_TOKEN_HOLDER);
+
+    const answer = await request.post(PUBLISH_PATH, {
+      headers: presenting(THE_PERSONAL_TOKEN_HOLDER, 'personal'),
+      data: { instanceUrl: instanceUrl(), year, report },
+    });
+
+    expect(answer.status()).toBe(200);
+    expect((await request.get(`/${THE_PERSONAL_TOKEN_HOLDER.username}/${year}`)).status()).toBe(200);
+  });
+
+  test('refuses a publish with an OAuth token another application was issued', async ({ request }) => {
+    const { report, year } = await aReport(THE_OTHER_APPLICATIONS_USER);
+
+    const answer = await request.post(PUBLISH_PATH, {
+      headers: presenting(THE_OTHER_APPLICATIONS_USER, 'elsewhere'),
+      data: { instanceUrl: instanceUrl(), year, report },
+    });
+
+    expect(answer.status()).toBe(401);
+    expect((await request.get(`/${THE_OTHER_APPLICATIONS_USER.username}/${year}`)).status()).toBe(404);
   });
 
   test('is refused where the request presents no credential, the instance having nobody to name', async ({

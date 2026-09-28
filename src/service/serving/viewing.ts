@@ -2,7 +2,10 @@ import {
   type Application,
   type Credential,
   credentialPresented,
+  ISSUED_HERE,
+  type Taking,
   type Viewer,
+  type Vouched,
   whoHolds,
 } from '../authorising/authorisation';
 import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
@@ -50,30 +53,42 @@ export const sameInstance = (one: string, other: string): boolean => {
 
 const SERVER_ERROR = 500;
 
+const PUBLISHING: Taking = { personalAccessTokens: true };
+
 export const whoseItIs = async (
   application: Application,
   credential: Credential,
   send: typeof fetch,
   health: Health<InstanceFailure>,
-): Promise<Viewing | undefined> => {
+  taking: Taking = ISSUED_HERE,
+): Promise<(Viewing & Pick<Vouched, 'secondsLeft'>) | undefined> => {
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(), ANSWER_WITHIN_MS);
-  let answered: number | undefined;
+  let unreached = false;
+  let failing = false;
 
   try {
-    const viewer = await whoHolds(application, credential, async (input, init) => {
-      const response = await send(input, { ...init, signal: deadline.signal });
+    const { viewer, secondsLeft } = await whoHolds(
+      application,
+      credential,
+      async (input, init) => {
+        const response = await send(input, { ...init, signal: deadline.signal }).catch((cause: unknown) => {
+          unreached = true;
+          throw cause;
+        });
 
-      answered = response.status;
-      return response;
-    });
+        failing ||= response.status >= SERVER_ERROR;
+        return response;
+      },
+      taking,
+    );
 
     health.answered();
-    return { instanceUrl: application.instanceUrl, viewer };
+    return { instanceUrl: application.instanceUrl, viewer, secondsLeft };
   } catch {
     if (deadline.signal.aborted) health.failed('timeout');
-    else if (answered === undefined) health.failed('network');
-    else if (answered >= SERVER_ERROR) health.failed('status');
+    else if (unreached) health.failed('network');
+    else if (failing) health.failed('status');
     else health.answered();
     return undefined;
   } finally {
@@ -111,7 +126,7 @@ export const whoIsSending = async (
 
   if (application === undefined || presented === undefined) return undefined;
 
-  return whoseItIs(application, presented, send, health);
+  return whoseItIs(application, presented, send, health, PUBLISHING);
 };
 
 export const theirOwnPage = (
