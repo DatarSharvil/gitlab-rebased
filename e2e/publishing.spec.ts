@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import { PUBLISHED_FILES, type PublishedFile } from '~/cli/published_files';
+import { CALIBRATED_WORLD, type WorldProject } from '~/cli/testing/world';
 import { ROOT } from '~/rules/tree';
 import { openStore } from '~/service/serving/store';
 import { PUBLISH_PATH } from '~/shared/publishing';
@@ -18,6 +19,15 @@ const SOMEBODY_ELSE = { account: 8_100_005, username: 'rebased-not-the-sender' }
 
 /** The sender the issue names, which is a command rather than a request a spec can write. */
 const THE_COMMAND_LINE = { account: 8_100_006, username: 'rebased-from-the-cli' };
+
+const THE_TAMPERER = { account: 8_100_007, username: 'rebased-tampered-report' };
+
+const A_PRIVATE_PROJECT = ((): WorldProject => {
+  const found = CALIBRATED_WORLD.projects.find(({ visibility }) => visibility === 'private');
+
+  if (found === undefined) throw new Error('The instance stub holds no private project to send a record into');
+  return found;
+})();
 
 const presenting = ({ account, username }: { account: number; username: string }): Record<string, string> => ({
   authorization: `Bearer ${accountToken(account, username)}`,
@@ -140,6 +150,30 @@ test.describe('a report sent over the wire', () => {
     expect(answer.status()).toBe(422);
     expect(refused).toContain('user_info.json');
     expect(refused).not.toContain(secret);
+  });
+
+  test('refuses a report with a record the instance does not return as public', async ({ request }) => {
+    const { report, year } = await aReport(THE_TAMPERER);
+    const { issues } = report as { issues: { publicIssues: Record<string, unknown>[] } };
+    const [first, ...rest] = issues.publicIssues;
+
+    const answer = await request.post(PUBLISH_PATH, {
+      headers: presenting(THE_TAMPERER),
+      data: {
+        instanceUrl: instanceUrl(),
+        year,
+        report: {
+          ...report,
+          issues: { ...issues, publicIssues: [{ ...first, projectId: A_PRIVATE_PROJECT.gid }, ...rest] },
+        },
+      },
+    });
+    const { refused } = await answer.json();
+
+    expect(answer.status()).toBe(422);
+    expect(refused).toContain('Gather');
+    expect(refused).not.toContain(A_PRIVATE_PROJECT.gid);
+    expect((await request.get(`/${THE_TAMPERER.username}/${year}`)).status()).toBe(404);
   });
 
   test('is refused where it was gathered from another instance than the service answers for', async ({ request }) => {

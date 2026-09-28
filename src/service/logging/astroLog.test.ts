@@ -25,6 +25,7 @@ beforeEach(() => {
   vi.stubEnv('REBASED_OAUTH_CLIENT_ID', '');
   vi.stubEnv('REBASED_GATE_PASSWORD', '');
   vi.stubEnv('REBASED_METRICS_PORT', '0');
+  vi.stubEnv('REBASED_PUBLISH_CHECK', '');
 });
 
 afterEach(() => {
@@ -111,6 +112,7 @@ describe('the line saying the server is listening', () => {
       sign_in: 'withheld',
       sign_in_why_not: 'Set REBASED_INSTANCE_URL and REBASED_OAUTH_CLIENT_ID for one.',
       gate: 'off',
+      publish_check: 'off',
       correlation_id: expect.any(String),
     });
   });
@@ -129,6 +131,16 @@ describe('the line saying the server is listening', () => {
 
     expect(said('info', LISTENING)).toMatchObject({ sign_in: 'offered', gate: 'on' });
     expect(written[0]).not.toHaveProperty('sign_in_why_not');
+  });
+
+  it.each([
+    ['on', 'on'],
+    ['off', ''],
+    ['off', 'yes'],
+  ])('logs at start whether publishes are checked: %s where REBASED_PUBLISH_CHECK is "%s"', (checked, set) => {
+    vi.stubEnv('REBASED_PUBLISH_CHECK', set);
+
+    expect(said('info', LISTENING)).toMatchObject({ publish_check: checked });
   });
 
   it('says why neither is what was meant, where a variable holds something unusable', () => {

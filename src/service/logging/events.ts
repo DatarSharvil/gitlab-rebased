@@ -14,7 +14,9 @@ export type Refusal =
   | 'another instance'
   | 'failed checks'
   | 'another account'
-  | 'another name';
+  | 'another name'
+  | 'instance disagrees'
+  | 'instance unanswered';
 
 export interface Events {
   'Service started': {
@@ -22,6 +24,7 @@ export interface Events {
     readonly sign_in_why_not?: string;
     readonly gate: 'on' | 'off' | 'refused';
     readonly gate_why_not?: string;
+    readonly publish_check: 'on' | 'off';
   };
   'Service stopping': { readonly signal: NodeJS.Signals };
   'Metrics not exposed': Failure & { readonly port: number };

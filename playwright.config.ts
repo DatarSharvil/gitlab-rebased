@@ -55,6 +55,7 @@ export default defineConfig({
         REBASED_DATABASE_URL: databaseUrl(),
         REBASED_INSTANCE_URL: instanceUrl(),
         REBASED_OAUTH_CLIENT_ID: 'a-smoke-run',
+        REBASED_PUBLISH_CHECK: 'on',
       },
       reuseExistingServer: false,
     },

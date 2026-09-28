@@ -11,6 +11,8 @@ const AUTHORISATION = `${SERVICE}/authorising/authorisation.ts`;
 
 const GATHERING = `${SERVICE}/gather/gathering.ts`;
 
+const PUBLISH_CHECK = `${SERVICE}/publish/checking.ts`;
+
 /** Being signed in, for whatever renders it: the one thing that signs a viewer in or out. */
 const SIGNED_IN = `${SERVICE}/authorising/useViewer.ts`;
 
@@ -147,8 +149,10 @@ describe('the authorisation a viewer gives the service', () => {
     expect(naming(ENDS_A_SESSION)).toEqual([SIGNING]);
   });
 
-  it('is held by the three modules that answer for it, and named in no template a page publishes', () => {
-    expect(naming(THE_TOKEN, [A_DOUBLE, STORE_CONTRACT])).toEqual([AUTHORISATION, GATHERING, STORE].sort());
+  it('is held by the four modules that answer for it, and named in no template a page publishes', () => {
+    expect(naming(THE_TOKEN, [A_DOUBLE, STORE_CONTRACT])).toEqual(
+      [AUTHORISATION, GATHERING, PUBLISH_CHECK, STORE].sort(),
+    );
   });
 
   it('is sent as a bearer token by the one module that builds a request to an instance', () => {
@@ -160,7 +164,9 @@ describe('the authorisation a viewer gives the service', () => {
   });
 
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
-    expect(naming(READS_THE_ENVIRONMENT)).toEqual([GATE, METRICS, REGISTRATION, STORE, SERVER_GATHER].sort());
+    expect(naming(READS_THE_ENVIRONMENT)).toEqual(
+      [GATE, METRICS, PUBLISH_CHECK, REGISTRATION, STORE, SERVER_GATHER].sort(),
+    );
     expect(
       naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING, LIFECYCLE, MIDDLEWARE]).filter((name) => !isRoute(name)),
       'an island taking the registration reads a server\u2019s environment in a browser: let a route hand it what it needs.',

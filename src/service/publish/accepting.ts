@@ -1,3 +1,4 @@
+import type { GitLabTransport } from '~/cli/client';
 import { checkPublishedData, describePublishedDataFailures, fromReport, problemPaths } from '~/cli/published_data';
 import { type Answered, sentReportSchema } from '~/shared/publishing';
 import { usernameKey } from '~/shared/usernames';
@@ -7,6 +8,7 @@ import { theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
 import { type ReportStore, theStore } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
+import { type Checked, checkedAgainst, NO_INSTANCE, publishesChecked } from './checking';
 
 /** What a sender is told, and the status it is told it under. */
 export interface Answer {
@@ -32,6 +34,8 @@ export const accepted = async (
   sender: Viewing | undefined,
   store: ReportStore = theStore(),
   now: number = Date.now(),
+  instance: GitLabTransport = NO_INSTANCE,
+  env?: Record<string, string | undefined>,
 ): Promise<Answer> => {
   if (sender === undefined) {
     return refusing('no credential', 401, 'Present the credential of the account this report is about.');
@@ -75,8 +79,24 @@ export const accepted = async (
     );
   }
 
+  let vouched = parse.data;
+
+  if (publishesChecked(env)) {
+    let checked: Checked;
+
+    try {
+      checked = await checkedAgainst(instance, sender, parse.data, Number(year));
+    } catch {
+      return refusing('instance unanswered', 502, 'The instance did not answer for that report. Send it again later.');
+    }
+    if ('refused' in checked) {
+      return refusing(checked.refused, 422, `That report is not as the instance returns it. ${GATHER_IT_AGAIN}`);
+    }
+    vouched = checked.report;
+  }
+
   // The parsed report rather than what arrived, so a field no schema knows about never reaches the row.
-  const stored = storedReport(parse.data, { instanceUrl: sender.instanceUrl, year, at: new Date(now) });
+  const stored = storedReport(vouched, { instanceUrl: sender.instanceUrl, year, at: new Date(now) });
 
   await store.save(stored);
   log.write('Report accepted', { year, token_owner: stored.provenance.tokenOwner });

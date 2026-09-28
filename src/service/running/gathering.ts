@@ -12,7 +12,7 @@ import { type Meters, theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
 import type { GatherRun, Store } from '../serving/store';
 
-const SAYS_NOTHING: Logger = {
+export const SAYS_NOTHING: Logger = {
   info: () => undefined,
   success: () => undefined,
   warning: () => undefined,

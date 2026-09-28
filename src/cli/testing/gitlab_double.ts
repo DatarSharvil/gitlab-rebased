@@ -183,6 +183,16 @@ export const gitlabDouble = (
 
   const held = indexed(world);
 
+  const subjectProfile = () => ({
+    id: THE_SUBJECT_ID,
+    username: world.username,
+    name: 'A Test User',
+    avatarUrl: `${world.instanceUrl}/uploads/avatar.png`,
+    webUrl: `${world.instanceUrl}/${world.username}`,
+    createdAt: `${world.year - 3}-01-01T00:00:00Z`,
+    bio: '',
+  });
+
   /* A double answering with a field nothing asked for is one a processor could read. */
   const groupRef = (group: WorldGroup) => ({
     id: group.gid,
@@ -221,8 +231,8 @@ export const gitlabDouble = (
     full_path: group.fullPath,
     visibility: group.visibility,
     parent_id: null,
-    share_with_group_lock: false,
-    ip_restriction_ranges: null,
+    share_with_group_lock: group.shareWithGroupLock ?? false,
+    ip_restriction_ranges: group.ipRestrictionRanges ?? null,
   });
 
   const projectDetails = (project: WorldProject) => ({
@@ -231,9 +241,9 @@ export const gitlabDouble = (
     path_with_namespace: project.fullPath,
     visibility: project.visibility,
     avatar_url: null,
-    issues_access_level: 'enabled',
-    repository_access_level: 'enabled',
-    merge_requests_access_level: 'enabled',
+    issues_access_level: project.features?.issues ?? 'enabled',
+    repository_access_level: project.features?.repository ?? 'enabled',
+    merge_requests_access_level: project.features?.merge_requests ?? 'enabled',
   });
 
   const mergeRequestNode = (mergeRequest: WorldMergeRequest) => ({
@@ -368,17 +378,7 @@ export const gitlabDouble = (
     const answer = (): unknown => {
       switch (name) {
         case 'UserProfile':
-          return {
-            user: {
-              id: THE_SUBJECT_ID,
-              username: world.username,
-              name: 'A Test User',
-              avatarUrl: `${world.instanceUrl}/uploads/avatar.png`,
-              webUrl: `${world.instanceUrl}/${world.username}`,
-              createdAt: `${world.year - 3}-01-01T00:00:00Z`,
-              bio: '',
-            },
-          };
+          return { user: subjectProfile() };
         // Every field probe resolves, so the run asks for everything an EE instance carries.
         case 'ProbeIssueWeight':
         case 'ProbeIssueEpic':
@@ -693,7 +693,15 @@ export const gitlabDouble = (
     }
 
     if (pathname.endsWith('/user')) {
-      return Promise.resolve({ username: world.username } as T);
+      const { id, avatarUrl, webUrl, createdAt, ...named } = subjectProfile();
+
+      return Promise.resolve({
+        ...named,
+        id: Number(gidTail(id)),
+        avatar_url: avatarUrl,
+        web_url: webUrl,
+        created_at: createdAt,
+      } as T);
     }
     if (pathname.endsWith('/personal_access_tokens/self')) {
       // Legacy unless the caller says otherwise, so nothing is withheld for the token's class.

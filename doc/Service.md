@@ -36,6 +36,7 @@ the same file and leave every other line alone.
 | `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret                       |
 | `REBASED_DB_PORT`         | Where compose publishes the store. Defaults to `5432`                                    |
 | `REBASED_GATE_PASSWORD`   | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
+| `REBASED_PUBLISH_CHECK`   | `on` asks the instance about each sent report, with its sender's token. Else, no call    |
 | `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather` and `pnpm cli:run`                         |
 | `HOST`, `PORT`            | What the node adapter listens on. Default `localhost` and `4321`                         |
 | `REBASED_METRICS_PORT`    | Where the metrics are served, on `HOST`. Defaults to `9090`                              |

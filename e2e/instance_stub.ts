@@ -1,8 +1,11 @@
 import { createServer, type IncomingMessage } from 'node:http';
 import type { TokenAuth } from '~/cli/client';
+import { buildWorld } from '~/cli/fixtures/world';
+import { CORPUS_YEAR } from '~/cli/published_data_double';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
-import { CALIBRATED_WORLD } from '~/cli/testing/world';
+import { CALIBRATED_WORLD, type WorldProject } from '~/cli/testing/world';
+import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { AN_ACCOUNT, INSTANCE_PORT, instanceUrl, REVOKED_PATH } from './instance';
 
 const PORT = Number(process.env.PORT ?? INSTANCE_PORT);
@@ -17,7 +20,29 @@ const CORS = {
 
 const GRAPHQL = '/api/graphql';
 
-const world = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, oauthToken: true }, CALIBRATED_WORLD);
+const SEEDED_PROJECTS: WorldProject[] = buildWorld({
+  year: CORPUS_YEAR,
+  username: 'rebased-demo',
+  instanceUrl: instanceUrl(PORT),
+  capabilities: EVERY_CAPABILITY,
+  seed: 0,
+}).projects.map(({ gid, numericId, name, fullPath, group }) => ({
+  id: numericId,
+  gid,
+  name,
+  fullPath,
+  visibility: 'public',
+  group: { id: group.numericId, gid: group.gid, fullPath: group.fullPath, visibility: 'public' },
+}));
+
+const world = gitlabDouble(
+  { ...NOTHING_FOREIGN_IS_READABLE, oauthToken: true },
+  {
+    ...CALIBRATED_WORLD,
+    groups: [...CALIBRATED_WORLD.groups, ...new Map(SEEDED_PROJECTS.map(({ group }) => [group.gid, group])).values()],
+    projects: [...CALIBRATED_WORLD.projects, ...SEEDED_PROJECTS],
+  },
+);
 
 /** Every token handed back, so a spec can ask whether one reached here rather than only left. */
 const revoked: string[] = [];
@@ -109,7 +134,15 @@ const server = createServer((request, response) => {
   }
 
   if (pathname === '/api/v4/user') {
-    answer(200, { id: Number(held[1]), username: held[2], name: 'A Signed In Viewer', avatar_url: null });
+    answer(200, {
+      id: Number(held[1]),
+      username: held[2],
+      name: 'A Signed In Viewer',
+      avatar_url: null,
+      web_url: `${instanceUrl(PORT)}/${held[2]}`,
+      created_at: '2020-01-01T00:00:00Z',
+      bio: '',
+    });
     return;
   }
 

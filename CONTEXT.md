@@ -144,7 +144,9 @@ rather than one to derive.
 
 **Sent report** — a report that arrived over the wire: `POST /publish`, answered by `accepted` in
 `src/service/publish/accepting.ts`, in the shape both ends read off `src/shared/publishing.ts`. Authorised on
-`user_info.id`, and refused unless the account name it claims is its sender's.
+`user_info.id`, and refused unless the account name it claims is its sender's. With `REBASED_PUBLISH_CHECK=on` it
+is also refused unless `classify`, reading what the instance returns for each project a public record is in, finds
+the record public, and its profiles are stored as the instance answers for them.
 
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
 `src/service/authorising/authorisation.ts`. Never read off the browser: it is what the instance answers through
@@ -173,6 +175,9 @@ on no route.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else.
+
+**Gate** — a password shared across a deployment, in front of every route: `src/service/gating/gate.ts`, set by
+`REBASED_GATE_PASSWORD`. It is not part of who may publish or read.
 
 **Service log** — what the service writes about itself: an event from the catalogue in
 `src/service/logging/events.ts`, written through `log.write` as one line of JSON under the correlation id the request
