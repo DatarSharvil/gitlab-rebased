@@ -82,7 +82,7 @@
     "dotenv": "^18.0.3",
     "eslint": "^10.11.0",
     "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-vue": "^10.11.0",
+    "eslint-plugin-vue": "^10.11.1",
     "prettier": "^3.9.8",
     "prettier-plugin-astro": "^0.14.1",
     "tailwindcss": "^4.3.3",
