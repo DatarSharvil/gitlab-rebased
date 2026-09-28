@@ -1,9 +1,10 @@
-import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
+import type { APIRequestContext, Page } from '@playwright/test';
 import { GRANT, RETURN_PATH } from '~/service/authorising/authorisation';
 import { SESSION_PATH } from '~/service/authorising/session';
 import { openStore } from '~/service/serving/store';
 import { SESSION } from '~/service/session/jar';
 import { LIFETIME_SECONDS } from '~/service/testing/authorisationDouble';
+import { expect, test } from './forwarded';
 import { accountToken, type Issued, instanceUrl, REVOKED_PATH } from './instance';
 
 const servedPage = async (): Promise<string> => {
@@ -292,7 +293,10 @@ test.describe('signing in with GitLab', () => {
   });
 
   test('returns to its open form when the authorisation expires under the reader', async ({ page }) => {
-    await anInstance(page, { lifetime: 1, as: accountToken(A_VIEWER.id, A_VIEWER.username, { secondsLeft: 1 }) });
+    // A CI runner can take longer than a second to load the page the sign-in lands on.
+    const lifetime = 3;
+
+    await anInstance(page, { lifetime, as: accountToken(A_VIEWER.id, A_VIEWER.username, { secondsLeft: lifetime }) });
     await page.goto(await servedPage());
     await signInButton(page).click();
     await expect(viewerMenu(page)).toBeVisible();

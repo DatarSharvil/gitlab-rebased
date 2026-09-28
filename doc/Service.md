@@ -90,6 +90,11 @@ run travels, because the service records the rest itself. **Sent report** in
 the subject's own personal access token with `read_api`, the one kind the service takes besides a
 token issued to its own application.
 
+One report is accepted per account every ten minutes, and another in that time is answered 429. A
+token a request presents is asked about at most ten times a minute per client and two hundred
+across all. The client is the second address from the right in `X-Forwarded-For`, where Runway's
+proxy writes it: behind a proxy that does not, a client names its own.
+
 The other sender is a browser: see **Gathering in the browser** below.
 
 ## Signing in

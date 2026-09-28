@@ -172,6 +172,12 @@ info says the token has left and at most a day, and signing out ends it there an
 says what may be read and never whose it is. The tab that signed in keeps the token itself, in
 `src/service/authorising/browser.ts`, to gather with.
 
+**Rationing** — what the service lets itself ask the instance, in `src/service/serving/rationing.ts`,
+held in memory because the service runs one instance. An answer about a token is reused for a minute
+or until the token expires, and a session's token waits its turn behind four others. A token a request
+presents spends a budget per client and one across all, and a refusal is remembered for a minute. A
+publish or a sign-in over budget, or a second publish within the cooldown, is answered 429.
+
 **Shelf** — where a browser puts a gather down, in `src/service/gather/shelf.ts`. Each record set is written as it
 arrives, and it keeps what a gather collected and never what it read them with.
 

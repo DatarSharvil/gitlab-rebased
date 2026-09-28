@@ -1,8 +1,9 @@
-import { type Application, credentialPresented, revokeAuthorisation } from '../authorising/authorisation';
+import { type Application, credentialPresented, ISSUED_HERE, revokeAuthorisation } from '../authorising/authorisation';
 import type { Seated } from '../authorising/session';
 import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
+import { ASKED_TOO_OFTEN, RATIONED, type Rationing, theRationing } from '../serving/rationing';
 import type { Sessions } from '../serving/store';
-import { ANSWER_WITHIN_MS, whoseItIs } from '../serving/viewing';
+import { ANSWER_WITHIN_MS, whoPresentsIt, whoseSessionItIs } from '../serving/viewing';
 import { endedCookie, referenceSent, sessionCookie } from './jar';
 
 export interface Signing {
@@ -11,6 +12,7 @@ export interface Signing {
   readonly send?: typeof fetch;
   readonly now?: number;
   readonly health?: Health<InstanceFailure>;
+  readonly rationing?: Rationing;
 }
 
 const A_DAY_SECONDS = 86_400;
@@ -35,15 +37,23 @@ const withinDeadline =
     send(input, { ...init, signal: AbortSignal.timeout(ANSWER_WITHIN_MS) });
 
 export const signIn = async (request: Request, signing: Signing): Promise<Response> => {
-  const { application, sessions, send = fetch, now = Date.now(), health = theInstanceHealth } = signing;
+  const {
+    application,
+    sessions,
+    send = fetch,
+    now = Date.now(),
+    health = theInstanceHealth,
+    rationing = theRationing,
+  } = signing;
 
   if (application === undefined) return refused(404, 'This GitLab Rebased offers no sign-in.');
 
   const presented = credentialPresented(request.headers.get('authorization'));
   if (presented === undefined) return refused(401, 'Present the credential the instance issued.');
 
-  const looking = await whoseItIs(application, presented, send, health);
+  const looking = await whoPresentsIt(application, presented, request.headers, send, health, ISSUED_HERE, rationing);
 
+  if (looking === RATIONED) return refused(429, ASKED_TOO_OFTEN);
   if (looking === undefined || lasting(looking) <= 0) {
     return refused(401, 'The instance does not answer for that credential as one it issued to this application.');
   }
@@ -65,14 +75,21 @@ export const signIn = async (request: Request, signing: Signing): Promise<Respon
 
 export const whoIsSignedIn = async (
   request: Request,
-  { application, sessions, send = fetch, now = Date.now(), health = theInstanceHealth }: Signing,
+  {
+    application,
+    sessions,
+    send = fetch,
+    now = Date.now(),
+    health = theInstanceHealth,
+    rationing = theRationing,
+  }: Signing,
 ): Promise<Response> => {
   const reference = referenceSent(request.headers);
   const held = reference === undefined ? undefined : await sessions.held(reference, now);
 
   if (application === undefined || held === undefined) return answered(204);
 
-  const looking = await whoseItIs(application, held, send, health);
+  const looking = await whoseSessionItIs(application, held, send, health, rationing);
 
   if (looking === undefined) return answered(503);
 

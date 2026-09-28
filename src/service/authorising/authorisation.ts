@@ -218,6 +218,9 @@ export interface Taking {
 
 export const ISSUED_HERE: Taking = { personalAccessTokens: false };
 
+export const rememberedBy = ({ accessToken }: Credential, taking: Taking): string =>
+  `${taking.personalAccessTokens} ${accessToken}`;
+
 export interface Vouched {
   readonly viewer: Viewer;
   /** What the instance says the token has left, or `null` where it says it never expires. */

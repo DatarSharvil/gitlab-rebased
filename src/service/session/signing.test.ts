@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { aRationing } from '../serving/rationing';
 import {
   ANOTHER_APPLICATIONS,
   anInstance,
@@ -42,7 +43,13 @@ const attributesOf = (answer: Response): string[] =>
     .map((attribute) => attribute.trim());
 
 const signedIn = async (store = aStore(), instance = anInstance()) => {
-  const answer = await signIn(opening(), { application: THE_INSTANCE, sessions: store, send: instance.send, now: NOW });
+  const answer = await signIn(opening(), {
+    application: THE_INSTANCE,
+    sessions: store,
+    send: instance.send,
+    now: NOW,
+    rationing: aRationing(),
+  });
 
   return { store, instance, answer, cookie: `theme=dark; ${SESSION}=${referenceIn(answer)}` };
 };
@@ -92,7 +99,13 @@ describe('signing in', () => {
     const store = aStore();
     const answer = await signIn(
       asking('POST', { presented: 'Bearer an-access-token', body: JSON.stringify({ expiresIn: LIFETIME_SECONDS }) }),
-      { application: THE_INSTANCE, sessions: store, send: lasting(SHORTEST_LIFETIME_SECONDS).send, now: NOW },
+      {
+        application: THE_INSTANCE,
+        sessions: store,
+        send: lasting(SHORTEST_LIFETIME_SECONDS).send,
+        now: NOW,
+        rationing: aRationing(),
+      },
     );
     const reference = referenceIn(answer) ?? '';
 
@@ -112,6 +125,7 @@ describe('signing in', () => {
       sessions: store,
       send: lasting(expiresIn).send,
       now: NOW,
+      rationing: aRationing(),
     });
 
     expect(attributesOf(answer)).toContain(`Max-Age=${A_DAY_SECONDS}`);
@@ -128,6 +142,7 @@ describe('signing in', () => {
       sessions: aStore(),
       send: anInstance(answering).send,
       now: NOW,
+      rationing: aRationing(),
     });
 
     expect(answer.status).toBe(401);
@@ -143,6 +158,7 @@ describe('signing in', () => {
       sessions: store,
       send: instance.send,
       now: NOW,
+      rationing: aRationing(),
     });
 
     expect(again.status).toBe(200);
@@ -157,7 +173,7 @@ describe('signing in', () => {
     ['a credential in the body rather than presented', 401, asking('POST', { body: JSON.stringify({ accessToken: 'an-access-token' }) })], // biome-ignore format: one case a line
   ])('refuses %s, holding nothing and asking nobody', async (_case, status, request) => {
     const instance = anInstance();
-    const answer = await signIn(request, { application: THE_INSTANCE, sessions: aStore(), send: instance.send, now: NOW }); // biome-ignore format: one call a line
+    const answer = await signIn(request, { application: THE_INSTANCE, sessions: aStore(), send: instance.send, now: NOW, rationing: aRationing() }); // biome-ignore format: one call a line
 
     expect(answer.status).toBe(status);
     expect(answer.headers.get('set-cookie')).toBeNull();
@@ -166,14 +182,30 @@ describe('signing in', () => {
 
   it('refuses a token the instance does not answer for, holding nothing', async () => {
     const instance = anInstance({ user: { status: 401 } });
-    const answer = await signIn(opening(), { application: THE_INSTANCE, sessions: aStore(), send: instance.send, now: NOW }); // biome-ignore format: one call a line
+    const answer = await signIn(opening(), { application: THE_INSTANCE, sessions: aStore(), send: instance.send, now: NOW, rationing: aRationing() }); // biome-ignore format: one call a line
 
     expect(answer.status).toBe(401);
     expect(answer.headers.get('set-cookie')).toBeNull();
   });
 
+  it('refuses a sign-in with 429, naming nobody, once its client has presented ten tokens this minute', async () => {
+    const signing = { application: THE_INSTANCE, sessions: aStore(), send: anInstance().send, now: NOW, rationing: aRationing(() => NOW) }; // biome-ignore format: one call a line
+    const from = (token: string) =>
+      new Request(THE_SERVICE, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'x-forwarded-for': '203.0.113.1, 10.0.0.1' },
+      });
+
+    for (let token = 0; token < 10; token++) await signIn(from(`token-${token}`), signing);
+    const answer = await signIn(from('one-more'), signing);
+
+    expect(answer.status).toBe(429);
+    expect(answer.headers.get('set-cookie')).toBeNull();
+    expect(await answer.text()).not.toMatch(/rebased-reviewer|42/);
+  });
+
   it('is not offered where the deployment registered no application', async () => {
-    const answer = await signIn(opening(), { application: undefined, sessions: aStore(), send: anInstance().send, now: NOW }); // biome-ignore format: one call a line
+    const answer = await signIn(opening(), { application: undefined, sessions: aStore(), send: anInstance().send, now: NOW, rationing: aRationing() }); // biome-ignore format: one call a line
 
     expect(answer.status).toBe(404);
   });
@@ -187,6 +219,7 @@ describe('who is signed in', () => {
       sessions: store,
       send: anInstance().send,
       now: NOW,
+      rationing: aRationing(),
     });
 
     expect(answer.status).toBe(200);
@@ -204,6 +237,7 @@ describe('who is signed in', () => {
       sessions: store,
       send: () => Promise.reject(new Error('offline')),
       now: NOW,
+      rationing: aRationing(),
     });
 
     expect(answer.status).toBe(503);
@@ -220,6 +254,7 @@ describe('who is signed in', () => {
       sessions: aStore(),
       send: instance.send,
       now: NOW,
+      rationing: aRationing(),
     });
 
     expect(answer.status).toBe(204);
@@ -233,6 +268,7 @@ describe('who is signed in', () => {
       sessions: store,
       send: anInstance().send,
       now: NOW + LIFETIME_SECONDS * SECONDS,
+      rationing: aRationing(),
     });
 
     expect(answer.status).toBe(204);
@@ -248,6 +284,7 @@ describe('signing out', () => {
       sessions: store,
       send: instance.send,
       now: NOW,
+      rationing: aRationing(),
     });
 
     expect(ended.status).toBe(204);
@@ -264,6 +301,7 @@ describe('signing out', () => {
       sessions: store,
       send: () => Promise.reject(new Error('offline')),
       now: NOW,
+      rationing: aRationing(),
     });
 
     expect(ended.status).toBe(204);
@@ -277,6 +315,7 @@ describe('signing out', () => {
       sessions: aStore(),
       send: instance.send,
       now: NOW,
+      rationing: aRationing(),
     });
 
     expect(ended.status).toBe(204);
