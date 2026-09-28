@@ -120,9 +120,9 @@ else, who did not.
 projection, which are designed to reach both buckets.
 
 **Store** — where the reports are: one Postgres database, one row each, reached over one connection by
-`src/service/serving/store.ts`, and beside them the server runs that wrote some. A row is keyed on `user_info.id` and
-the year, found by the username. It is out of the process and out of the container, so a reader and a writer are two
-connections to it rather than two openers of a file, and `REBASED_DATABASE_URL` is what names it.
+`src/service/serving/store.ts`, and beside them the server runs that wrote some. A row is keyed on the subject's
+account and the year, found by the username. It is out of the process and out of the container, so a reader and a
+writer are two connections to it rather than two openers of a file, and `REBASED_DATABASE_URL` is what names it.
 
 A route is typed against `ReportStore`, which is the four things a route does: find one, save one, name the years of
 one, close. Listing them, the runs and whether it can be reached are an operator's, on `Store`. The sessions a jar
@@ -144,7 +144,9 @@ rather than one to derive.
 
 **Sent report** — a report that arrived over the wire: `POST /publish`, answered by `accepted` in
 `src/service/publish/accepting.ts`, in the shape both ends read off `src/shared/publishing.ts`. Authorised on
-`user_info.id`, and refused unless the account name it claims is its sender's. With `REBASED_PUBLISH_CHECK=on` it
+`user_info.id`, and refused unless the account name it claims is its sender's. Stored under the account the instance
+answered for. Whatever the flag, `whyImpossible` refuses a year before the account was created or after this one, a
+record outside that year, and a record not at the instance's address for it. With `REBASED_PUBLISH_CHECK=on` it
 is also refused unless `classify`, reading what the instance returns for each project a public record is in, finds
 the record public, and its profiles are stored as the instance answers for them.
 

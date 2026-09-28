@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { A_FIELD, count, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { withinTheYear } from '~/shared/years';
 import type { Bucketing } from '../publishability/buckets';
@@ -17,15 +18,15 @@ import type {
 import { epicAssignedWorkItemsQuery, epicAuthoredQuery, epicDetailsQuery, epicNotesQuery } from './epics_fetch';
 
 const epicAggregateStatisticsSchema = z.object({
-  commentCount: z.number(),
+  commentCount: count,
 });
 
 const epicItemisedStatisticsSchema = z.object({
-  commentCounts: z.array(
+  commentCounts: listOf(
     z
       .object({
-        author: z.string(),
-        numberOfComments: z.number(),
+        author: text(A_FIELD),
+        numberOfComments: count,
       })
       .strict(),
   ),
@@ -34,50 +35,50 @@ const epicItemisedStatisticsSchema = z.object({
 // `satisfies` runs no excess-property check through a spread.
 export const publicEpicSchema = z
   .object({
-    epicTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
-    id: z.string(),
-    groupId: z.string(),
+    epicTypes: listOf(z.union([z.literal('Authored'), z.literal('Assigned')])),
+    id: text(A_FIELD),
+    groupId: text(A_FIELD),
     private: z.literal(false),
-    createdAt: z.string(),
-    closedAt: z.string().nullable(),
-    state: z.string(),
+    createdAt: text(A_FIELD),
+    closedAt: text(A_FIELD).nullable(),
+    state: text(A_FIELD),
     ...epicAggregateStatisticsSchema.shape,
     ...epicItemisedStatisticsSchema.shape,
     // Not rendered: `network_graph_etl` and `user_details_etl` take them off the run, one to decide a node's privacy.
     confidential: z.literal(false),
-    ancestors: z.array(
+    ancestors: listOf(
       z
         .object({
-          id: z.string(),
+          id: text(A_FIELD),
         })
         .strict(),
     ),
-    participantUsernames: z.array(z.string()),
-    title: z.string(),
+    participantUsernames: listOf(text(A_FIELD)),
+    title: text(A_FIELD),
     webUrl: httpUrlSchema,
-    groupFullPath: z.string(),
-    authorUsername: z.string(),
-    labels: z.array(z.string()),
+    groupFullPath: text(A_FIELD),
+    authorUsername: text(A_FIELD),
+    labels: listOf(text(UNBOUNDED_TEXT)),
   })
   .strict();
 
 export const privateEpicSchema = z
   .object({
-    epicTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
-    id: z.string(),
-    groupId: z.string(),
+    epicTypes: listOf(z.union([z.literal('Authored'), z.literal('Assigned')])),
+    id: text(A_FIELD),
+    groupId: text(A_FIELD),
     private: z.literal(true),
-    createdAt: z.string(),
-    closedAt: z.string().nullable(),
-    state: z.string(),
+    createdAt: text(A_FIELD),
+    closedAt: text(A_FIELD).nullable(),
+    state: text(A_FIELD),
     ...epicAggregateStatisticsSchema.shape,
   })
   .strict();
 
 export const epicsSchema = z
   .object({
-    publicEpics: z.array(publicEpicSchema),
-    privateEpics: z.array(privateEpicSchema),
+    publicEpics: listOf(publicEpicSchema),
+    privateEpics: listOf(privateEpicSchema),
   })
   .strict();
 

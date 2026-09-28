@@ -18,6 +18,7 @@ const seatedSchema = z.object({
     name: z.string(),
     avatarUrl: z.string().nullable(),
     webUrl: z.string().nullable(),
+    joinedAt: z.string(),
   }),
   expiresIn: z.number(),
 });

@@ -9,6 +9,7 @@ import { storedReport } from '../serving/provenance';
 import { type ReportStore, theStore } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
 import { type Checked, checkedAgainst, NO_INSTANCE, publishesChecked } from './checking';
+import { type Impossibility, whyImpossible } from './impossible';
 
 /** What a sender is told, and the status it is told it under. */
 export interface Answer {
@@ -26,6 +27,12 @@ const refusing = (reason: Refusal, status: number, why: string): Answer => {
 const SENT = 'the report sent to this service';
 
 const GATHER_IT_AGAIN = 'Gather the report again on the revision this service runs, and send that.';
+
+const IMPOSSIBLE: Record<Impossibility, string> = {
+  'impossible year': 'That report is of a year this account could not have worked in.',
+  'outside its year': `That report holds a record from outside the year it is of. ${GATHER_IT_AGAIN}`,
+  'another address': `That report links a record somewhere other than the instance's address for it. ${GATHER_IT_AGAIN}`,
+};
 
 const WHAT_ARRIVES = 'A report is sent as an instanceUrl, a year and a report';
 
@@ -79,6 +86,10 @@ export const accepted = async (
     );
   }
 
+  const impossible = whyImpossible(parse.data, Number(year), sender, now);
+
+  if (impossible !== undefined) return refusing(impossible, 422, IMPOSSIBLE[impossible]);
+
   let vouched = parse.data;
 
   if (publishesChecked(env)) {
@@ -96,7 +107,12 @@ export const accepted = async (
   }
 
   // The parsed report rather than what arrived, so a field no schema knows about never reaches the row.
-  const stored = storedReport(vouched, { instanceUrl: sender.instanceUrl, year, at: new Date(now) });
+  const stored = storedReport(vouched, {
+    instanceUrl: sender.instanceUrl,
+    account: sender.viewer.id,
+    year,
+    at: new Date(now),
+  });
 
   await store.save(stored);
   log.write('Report accepted', { year, token_owner: stored.provenance.tokenOwner });

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { A_FIELD, A_JOB_TITLE, AN_ADDRESS, AN_ORGANIZATION, count, listOf, text } from '~/shared/bounds';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
 import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
@@ -8,24 +9,24 @@ import { type StarredProject, type UserDetailsResponse, userDetailsQuery } from 
 
 const starredProjectSchema = z
   .object({
-    name: z.string(),
-    fullPath: z.string(),
+    name: text(A_FIELD),
+    fullPath: text(A_FIELD),
   })
   .strict();
 
 export const userDetailsOutputSchema = z
   .object({
-    users: z.array(
+    users: listOf(
       z
         .object({
-          username: z.string(),
-          bio: z.string().nullable(),
-          avatarUrl: z.string().nullable(),
-          createdAt: z.string(),
-          groupCount: z.number().nullable(),
-          jobTitle: z.string().nullable(),
-          organization: z.string().nullable(),
-          starredProjects: z.array(starredProjectSchema),
+          username: text(A_FIELD),
+          bio: text(A_FIELD).nullable(),
+          avatarUrl: text(AN_ADDRESS).nullable(),
+          createdAt: text(A_FIELD),
+          groupCount: count.nullable(),
+          jobTitle: text(A_JOB_TITLE).nullable(),
+          organization: text(AN_ORGANIZATION).nullable(),
+          starredProjects: listOf(starredProjectSchema),
         })
         .strict(),
     ),

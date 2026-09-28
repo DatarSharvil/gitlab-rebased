@@ -39,6 +39,7 @@ const world = gitlabDouble(
   { ...NOTHING_FOREIGN_IS_READABLE, oauthToken: true },
   {
     ...CALIBRATED_WORLD,
+    instanceUrl: instanceUrl(PORT),
     groups: [...CALIBRATED_WORLD.groups, ...new Map(SEEDED_PROJECTS.map(({ group }) => [group.gid, group])).values()],
     projects: [...CALIBRATED_WORLD.projects, ...SEEDED_PROJECTS],
   },

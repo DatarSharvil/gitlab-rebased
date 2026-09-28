@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { A_FIELD, AN_ADDRESS, text } from '~/shared/bounds';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { ETLProcessor } from '../run/etl_processor';
@@ -7,13 +8,13 @@ import { type GitLabUserDetails, userProfileQuery } from './user_fetch';
 export const userInfoSchema = z
   .object({
     // A username can be released and re-registered, so it is the id that says which person this is.
-    id: z.string(),
-    username: z.string(),
-    name: z.string(),
-    avatarUrl: z.string().nullable(),
+    id: text(A_FIELD),
+    username: text(A_FIELD),
+    name: text(A_FIELD),
+    avatarUrl: text(AN_ADDRESS).nullable(),
     webUrl: httpUrlSchema,
-    joinedAt: z.string(),
-    bio: z.string(),
+    joinedAt: text(A_FIELD),
+    bio: text(A_FIELD),
   })
   .strict();
 

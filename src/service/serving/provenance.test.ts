@@ -3,10 +3,16 @@ import type { PublishedData } from '~/cli/published_data';
 import { publishedCorpus } from '~/cli/published_data_double';
 import { provenanceOf, storedReport, storedReportWith, tokenOwnerOf } from './provenance';
 import type { Provenance } from './store';
+import { accountIn } from './viewing';
 
 const AT = new Date('2027-01-02T03:04:05.678Z');
 
-const VOUCHED = { instanceUrl: 'https://gitlab.example.com', year: '2026', at: AT };
+const VOUCHED = {
+  instanceUrl: 'https://gitlab.example.com',
+  account: accountIn(publishedCorpus.user_info.id) ?? 0,
+  year: '2026',
+  at: AT,
+};
 
 const reading = (privateWork: boolean): PublishedData => ({
   ...publishedCorpus,
@@ -47,10 +53,10 @@ describe('what a writer records about a run', () => {
 });
 
 describe('the row a report is stored as', () => {
-  it('is about whoever the report is about, by the id that cannot change hands', () => {
-    const row = storedReport(reading(true), VOUCHED);
+  it('is about the account the writer vouches for, by the id that cannot change hands', () => {
+    const row = storedReport(reading(true), { ...VOUCHED, account: 42 });
 
-    expect(row.subjectId).toBe(publishedCorpus.user_info.id);
+    expect(row.subjectId).toBe('gid://gitlab/User/42');
     expect(row.username).toBe(publishedCorpus.user_info.username);
   });
 

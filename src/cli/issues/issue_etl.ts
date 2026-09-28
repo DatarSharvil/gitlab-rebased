@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { A_FIELD, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { theYear } from '~/shared/years';
 import type { ProjectInfo } from '../projects/project_info';
@@ -28,55 +29,55 @@ import { getIssueStatistics, issueAggregateStatisticsSchema, issueItemisedStatis
 // `satisfies` runs no excess-property check through a spread.
 export const publicIssueSchema = z
   .object({
-    issueTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
-    projectId: z.string(),
+    issueTypes: listOf(z.union([z.literal('Authored'), z.literal('Assigned')])),
+    projectId: text(A_FIELD),
     private: z.literal(false),
-    createdAt: z.string(),
-    closedAt: z.string().nullable(),
+    createdAt: text(A_FIELD),
+    closedAt: text(A_FIELD).nullable(),
     weight: z.number().nullable(),
-    state: z.string(),
+    state: text(A_FIELD),
     hasBlockingIssues: z.boolean(),
     hasEpic: z.boolean(),
     ...issueAggregateStatisticsSchema.shape,
     ...issueItemisedStatisticsSchema.shape,
-    milestone: z.string().nullable(),
+    milestone: text(UNBOUNDED_TEXT).nullable(),
     // Not rendered: `network_graph_etl` and `user_details_etl` take them off the run, two to decide a node's privacy.
     confidential: z.literal(false),
-    iid: z.string(),
-    projectGroupFullPath: z.string().optional().nullable(),
-    epicId: z.string().optional().nullable(),
-    assigneeUsernames: z.array(z.string()),
-    id: z.string(),
-    title: z.string(),
+    iid: text(A_FIELD),
+    projectGroupFullPath: text(A_FIELD).optional().nullable(),
+    epicId: text(A_FIELD).optional().nullable(),
+    assigneeUsernames: listOf(text(A_FIELD)),
+    id: text(A_FIELD),
+    title: text(A_FIELD),
     webUrl: httpUrlSchema,
-    projectName: z.string(),
-    projectFullPath: z.string(),
-    authorUsername: z.string(),
-    labels: z.array(z.string()),
+    projectName: text(A_FIELD),
+    projectFullPath: text(A_FIELD),
+    authorUsername: text(A_FIELD),
+    labels: listOf(text(UNBOUNDED_TEXT)),
   })
   .strict();
 
 export const privateIssueSchema = z
   .object({
-    issueTypes: z.array(z.union([z.literal('Authored'), z.literal('Assigned')])),
-    projectId: z.string(),
+    issueTypes: listOf(z.union([z.literal('Authored'), z.literal('Assigned')])),
+    projectId: text(A_FIELD),
     private: z.literal(true),
-    createdAt: z.string(),
-    closedAt: z.string().nullable(),
+    createdAt: text(A_FIELD),
+    closedAt: text(A_FIELD).nullable(),
     weight: z.number().nullable(),
-    state: z.string(),
+    state: text(A_FIELD),
     hasBlockingIssues: z.boolean(),
     hasEpic: z.boolean(),
     ...issueAggregateStatisticsSchema.shape,
-    issueId: z.string(),
+    issueId: text(A_FIELD),
     milestone: z.literal(PRIVATE_MILESTONE).nullable(),
   })
   .strict();
 
 export const issuesSchema = z
   .object({
-    publicIssues: z.array(publicIssueSchema),
-    privateIssues: z.array(privateIssueSchema),
+    publicIssues: listOf(publicIssueSchema),
+    privateIssues: listOf(privateIssueSchema),
   })
   .strict();
 

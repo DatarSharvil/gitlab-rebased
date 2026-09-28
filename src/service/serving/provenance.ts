@@ -1,10 +1,12 @@
 import type { PublishedData } from '~/cli/published_data';
 import type { Provenance, StoredReport, TokenOwner } from './store';
+import { subjectIdOf } from './viewing';
 
-/** What the writer can vouch for about a run, which is the half of a provenance no report carries. */
+/** What the writer can vouch for about a run, which no report it is handed carries. */
 export interface Vouched {
   /** The instance the writer knows the run read, rather than the one a payload claims. */
   readonly instanceUrl: string;
+  readonly account: number;
   readonly year: string;
   /** When the report was gathered, as the writer is in a position to say. */
   readonly at: Date;
@@ -20,9 +22,9 @@ export const provenanceOf = (report: PublishedData, vouched: Vouched): Provenanc
   tokenOwner: tokenOwnerOf(report),
 });
 
-/** The row a report is stored as: who it is about comes off the report, the rest off whoever wrote it. */
+/** The row a report is stored as: its name comes off the report, the rest off whoever wrote it. */
 export const storedReport = (report: PublishedData, vouched: Vouched): StoredReport => ({
-  subjectId: report.user_info.id,
+  subjectId: subjectIdOf(vouched.account),
   username: report.user_info.username,
   year: vouched.year,
   provenance: provenanceOf(report, vouched),

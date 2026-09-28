@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { listOf } from '~/shared/bounds';
 import { networkGraphEpicSchema, networkGraphIssueSchema, networkGraphMRSchema } from '~/shared/networkGraphSchema';
 import type { GroupInfo } from '../groups/group_info';
 import type { publicMergeRequestSchema } from '../merge_request/merge_request_etl';
@@ -42,9 +43,9 @@ import type { GitLabRelatedIssue, GitLabRelatedIssuesAPIResponse } from './relat
 
 export const gitLabNetworkSchema = z
   .object({
-    epics: z.array(networkGraphEpicSchema),
-    issues: z.array(networkGraphIssueSchema),
-    mergeRequests: z.array(networkGraphMRSchema),
+    epics: listOf(networkGraphEpicSchema),
+    issues: listOf(networkGraphIssueSchema),
+    mergeRequests: listOf(networkGraphMRSchema),
   })
   .strict();
 

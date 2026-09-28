@@ -22,6 +22,8 @@ const THE_COMMAND_LINE = { account: 8_100_006, username: 'rebased-from-the-cli' 
 
 const THE_TAMPERER = { account: 8_100_007, username: 'rebased-tampered-report' };
 
+const THE_RESPELLER = { account: 8_100_008, username: 'rebased-respelled-id' };
+
 const A_PRIVATE_PROJECT = ((): WorldProject => {
   const found = CALIBRATED_WORLD.projects.find(({ visibility }) => visibility === 'private');
 
@@ -48,7 +50,10 @@ const aReport = async ({ account, username }: { account: number; username: strin
     const held = await store.find(first.username, first.year);
 
     if (held === undefined) throw new Error(`the store lost @${first.username} ${first.year} between two reads`);
-    const report = held.report as { user_info: Record<string, unknown> };
+    // The seed's records link the instance it was generated for.
+    const report = JSON.parse(
+      JSON.stringify(held.report).replaceAll(`${held.provenance.instanceUrl}/`, `${instanceUrl()}/`),
+    ) as { user_info: Record<string, unknown> };
 
     return {
       report: { ...report, user_info: { ...report.user_info, id: `gid://gitlab/User/${account}`, username } },
@@ -174,6 +179,32 @@ test.describe('a report sent over the wire', () => {
     expect(refused).toContain('Gather');
     expect(refused).not.toContain(A_PRIVATE_PROJECT.gid);
     expect((await request.get(`/${THE_TAMPERER.username}/${year}`)).status()).toBe(404);
+  });
+
+  test('keys a report on the account the instance answered for, not the id it was sent', async ({ request }) => {
+    const { report, year } = await aReport(THE_RESPELLER);
+    const { user_info } = report as { user_info: Record<string, unknown> };
+
+    const sending = (id: string) =>
+      request.post(PUBLISH_PATH, {
+        headers: presenting(THE_RESPELLER),
+        data: { instanceUrl: instanceUrl(), year, report: { ...report, user_info: { ...user_info, id } } },
+      });
+
+    expect((await sending(`gid://gitlab/User/${THE_RESPELLER.account}`)).status()).toBe(200);
+    await sending(`gid://gitlab/User/0${THE_RESPELLER.account}`);
+
+    const store = openStore();
+
+    try {
+      const rows = (await store.list()).filter(({ username }) => username === THE_RESPELLER.username);
+
+      expect(rows).toEqual([
+        { subjectId: `gid://gitlab/User/${THE_RESPELLER.account}`, username: THE_RESPELLER.username, year },
+      ]);
+    } finally {
+      await store.close();
+    }
   });
 
   test('is refused where it was gathered from another instance than the service answers for', async ({ request }) => {

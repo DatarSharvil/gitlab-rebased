@@ -4,7 +4,7 @@ import type { GitLabTransport } from '~/cli/client';
 import { gather } from '~/cli/gather';
 import { narrowed } from '~/cli/narrowing';
 import type { PublishedData } from '~/cli/published_data';
-import { publishedCorpus } from '~/cli/published_data_double';
+import { CORPUS_INSTANCE, publishedCorpus } from '~/cli/published_data_double';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { toMemory } from '~/cli/run/sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
@@ -13,7 +13,6 @@ import { WORLD, type World, type WorldGroup, type WorldProject } from '~/cli/tes
 import { theMeters } from '../metrics/meters';
 import type { Store } from '../serving/store';
 import { accountIn, type Viewing } from '../serving/viewing';
-import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { writtenLines } from '../testing/stdout';
@@ -27,12 +26,20 @@ const THE_ACCOUNT = accountIn(publishedCorpus.user_info.id) ?? 0;
 const THE_NAME = publishedCorpus.user_info.username;
 
 const sending = (over: Partial<Viewing['viewer']> = {}): Viewing => ({
-  instanceUrl: THE_INSTANCE.instanceUrl,
-  viewer: { id: THE_ACCOUNT, username: THE_NAME, name: 'The Subject', avatarUrl: null, webUrl: null, ...over },
+  instanceUrl: CORPUS_INSTANCE,
+  viewer: {
+    id: THE_ACCOUNT,
+    username: THE_NAME,
+    name: 'The Subject',
+    avatarUrl: null,
+    webUrl: null,
+    joinedAt: publishedCorpus.user_info.joinedAt,
+    ...over,
+  },
 });
 
 const sent = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
-  instanceUrl: THE_INSTANCE.instanceUrl,
+  instanceUrl: CORPUS_INSTANCE,
   year: YEAR,
   report: publishedCorpus,
   ...over,
@@ -41,6 +48,28 @@ const sent = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
 /** A body with a field left out rather than spelled as nothing, which is what JSON puts on a wire. */
 const sentWithout = (left: string): Record<string, unknown> =>
   Object.fromEntries(Object.entries(sent()).filter(([field]) => field !== left));
+
+const amended = (file: string, bucket: string, over: Record<string, unknown>): unknown => {
+  const sets = publishedCorpus as unknown as Record<string, Record<string, Record<string, unknown>[]>>;
+  const [record, ...rest] = sets[file][bucket];
+
+  if (record === undefined) throw new Error(`The corpus holds no ${bucket} in ${file} to move`);
+  return { ...sets, [file]: { ...sets[file], [bucket]: [{ ...record, ...over }, ...rest] } };
+};
+
+type Linked = Record<string, string>;
+
+const ELSEWHERE = 'https://gitlab.elsewhere.example';
+
+const readdressed = (file: string, bucket: string, to: (record: Linked) => string): unknown => {
+  const sets = publishedCorpus as unknown as Record<string, Record<string, Linked[]>>;
+  const record = sets[file][bucket].find(({ webUrl }) => webUrl !== undefined);
+
+  if (record === undefined) throw new Error(`The corpus holds no ${bucket} in ${file} with an address`);
+  const records = sets[file][bucket].map((each) => (each === record ? { ...each, webUrl: to(each) } : each));
+
+  return { ...sets, [file]: { ...sets[file], [bucket]: records } };
+};
 
 /** Named for what a case does with it: a store of its own, holding nothing yet. */
 const holding = (): Store => aStore();
@@ -73,7 +102,7 @@ describe('a report sent to the service', () => {
     await accepted(sent(), sending(), store, Date.parse('2027-03-04T05:06:07.000Z'));
 
     expect((await store.find(THE_NAME, YEAR))?.provenance).toEqual({
-      instanceUrl: THE_INSTANCE.instanceUrl,
+      instanceUrl: CORPUS_INSTANCE,
       gatheredAt: '2027-03-04T05:06:07.000Z',
       tokenOwner: 'subject',
     });
@@ -160,6 +189,58 @@ describe('a report the service refuses', () => {
     expect(said(answer)).toContain('network_graph.json');
   });
 
+  const aLongList = <Item>(item: Item): Item[] => Array.from({ length: 1851 }, () => item);
+
+  it.each([
+    ['a title', amended('issues', 'publicIssues', { title: 'x'.repeat(256) }), 'issues.json: publicIssues.[].title'],
+    [
+      'a bio',
+      { ...publishedCorpus, user_info: { ...publishedCorpus.user_info, bio: 'x'.repeat(256) } },
+      'user_info.json: bio',
+    ],
+    [
+      'a list of labels',
+      amended('epics', 'publicEpics', { labels: aLongList('a-label') }),
+      'epics.json: publicEpics.[].labels',
+    ],
+    [
+      'a list of records',
+      {
+        ...publishedCorpus,
+        issues: { ...publishedCorpus.issues, privateIssues: aLongList(publishedCorpus.issues.privateIssues[0]) },
+      },
+      'issues.json: privateIssues',
+    ],
+  ])(
+    'refuses a report with a string or a list longer than GitLab could have produced: %s',
+    async (_case, report, named) => {
+      const answer = await accepted(sent({ report }), sending(), holding());
+
+      expect(answer.status).toBe(422);
+      expect(said(answer)).toContain(named);
+    },
+  );
+
+  it.each([
+    ['below nothing', -1],
+    ['in part', 1.5],
+  ])('refuses a report counting %s', async (_case, commentCount) => {
+    const answer = await accepted(
+      sent({ report: amended('issues', 'publicIssues', { commentCount }) }),
+      sending(),
+      holding(),
+    );
+
+    expect(answer.status).toBe(422);
+    expect(said(answer)).toContain('issues.json: publicIssues.[].commentCount');
+  });
+
+  it('is not one with a title as long as GitLab allows, counted in characters rather than UTF-16 units', async () => {
+    const report = amended('issues', 'publicIssues', { title: '🦊'.repeat(255) });
+
+    expect((await accepted(sent({ report }), sending(), holding())).status).toBe(200);
+  });
+
   it('is one short of a file, the report being every file or none', async () => {
     const { epics, ...short } = publishedCorpus;
 
@@ -197,6 +278,145 @@ describe('a report the service refuses', () => {
 
     expect(answer.status).toBe(403);
     expect(await store.list()).toEqual([]);
+  });
+
+  it('keys a report on the account the instance answered for, not the id it was sent', async () => {
+    const store = holding();
+    const padded = { ...publishedCorpus.user_info, id: `gid://gitlab/User/0${THE_ACCOUNT}` };
+
+    await accepted(sent(), sending(), store);
+    await accepted(sent({ report: { ...publishedCorpus, user_info: padded } }), sending(), store);
+
+    expect(await store.list()).toEqual([
+      { subjectId: `gid://gitlab/User/${THE_ACCOUNT}`, username: THE_NAME, year: YEAR },
+    ]);
+  });
+
+  it.each([
+    ['still to come', { year: '2027' }, {}],
+    ['before the instance says the account was created', {}, { joinedAt: '2027-01-01T00:00:00Z' }],
+    ['before an account whose creation the instance gave no date for', {}, { joinedAt: 'a while back' }],
+  ])('refuses a year the subject could not have worked in: %s', async (_case, envelope, viewer) => {
+    const store = holding();
+
+    const answer = await accepted(sent(envelope), sending(viewer), store, Date.parse('2026-12-31T23:59:59Z'));
+
+    expect(answer.status).toBe(422);
+    expect(said(answer)).toContain('year');
+    expect(await store.list()).toEqual([]);
+  });
+
+  it('is not one of the year the account was created in, however late in it', async () => {
+    const answer = await accepted(sent(), sending({ joinedAt: '2026-12-31T23:59:59Z' }), holding());
+
+    expect(answer.status).toBe(200);
+  });
+
+  it('is not one of the current year, from its first instant in UTC', async () => {
+    const answer = await accepted(sent(), sending(), holding(), Date.parse('2026-01-01T00:00:00Z'));
+
+    expect(answer.status).toBe(200);
+  });
+
+  it.each([
+    [
+      'a public issue created the year before',
+      amended('issues', 'publicIssues', { createdAt: '2025-12-31T23:59:59Z' }),
+    ],
+    [
+      'a private issue created the year after',
+      amended('issues', 'privateIssues', { createdAt: '2027-01-01T00:00:00Z' }),
+    ],
+    ['a public epic created the year before', amended('epics', 'publicEpics', { createdAt: '2025-06-01T00:00:00Z' })],
+    ['a private epic created the year after', amended('epics', 'privateEpics', { createdAt: '2027-06-01T00:00:00Z' })],
+    [
+      'a merge request merged the year after',
+      amended('authored_merge_requests', 'publicMergeRequests', { mergedAt: '2027-01-01T00:00:00Z' }),
+    ],
+    [
+      'a private merge request merged the year before',
+      amended('reviewed_merge_requests', 'privateMergeRequests', { mergedAt: '2025-12-31T23:59:59Z' }),
+    ],
+    ['a merge request never merged', amended('assigned_merge_requests', 'publicMergeRequests', { mergedAt: null })],
+  ])('refuses a record outside its year: %s', async (_case, report) => {
+    const store = holding();
+
+    const answer = await accepted(sent({ report }), sending(), store);
+
+    expect(answer.status).toBe(422);
+    expect(said(answer)).toContain('year');
+    expect(await store.list()).toEqual([]);
+  });
+
+  it('is not one holding a merge request opened the year before and merged in its own', async () => {
+    const report = amended('authored_merge_requests', 'publicMergeRequests', { createdAt: '2025-01-01T00:00:00Z' });
+
+    expect((await accepted(sent({ report }), sending(), holding())).status).toBe(200);
+  });
+
+  it.each([
+    [
+      'an issue at another instance',
+      'issues',
+      'publicIssues',
+      ({ webUrl }: Linked) => webUrl.replace(CORPUS_INSTANCE, ELSEWHERE),
+    ],
+    [
+      'an issue in another project',
+      'issues',
+      'publicIssues',
+      ({ iid }: Linked) => `${CORPUS_INSTANCE}/someone/else/-/issues/${iid}`,
+    ],
+    ['an issue under another number', 'issues', 'publicIssues', ({ webUrl }: Linked) => `${webUrl}0`],
+    [
+      'a merge request at an issue’s address',
+      'authored_merge_requests',
+      'publicMergeRequests',
+      ({ webUrl }: Linked) => webUrl.replace('merge_requests', 'issues'),
+    ],
+    ['a merge request at no address at all', 'reviewed_merge_requests', 'publicMergeRequests', () => ''],
+    [
+      'an epic in another group',
+      'epics',
+      'publicEpics',
+      ({ webUrl, groupFullPath }: Linked) => webUrl.replace(`/${groupFullPath}/`, '/someone-elses/'),
+    ],
+    [
+      'a node of the graph at another instance',
+      'network_graph',
+      'mergeRequests',
+      ({ webUrl }: Linked) => webUrl.replace(CORPUS_INSTANCE, ELSEWHERE),
+    ],
+    [
+      'an issue of the graph in another project',
+      'network_graph',
+      'issues',
+      ({ webUrl, projectFullPath }: Linked) => webUrl.replace(`/${projectFullPath}/`, '/someone/else/'),
+    ],
+    [
+      'an epic of the graph climbing out of its group',
+      'network_graph',
+      'epics',
+      ({ webUrl }: Linked) => webUrl.replace('/groups/', '/groups/../../elsewhere/'),
+    ],
+  ])('refuses a record whose address is not the instance’s for it: %s', async (_case, file, bucket, at) => {
+    const store = holding();
+
+    const answer = await accepted(sent({ report: readdressed(file, bucket, at) }), sending(), store);
+
+    expect(answer.status).toBe(422);
+    expect(said(answer)).toContain('address');
+    expect(said(answer)).not.toContain(ELSEWHERE);
+    expect(await store.list()).toEqual([]);
+  });
+
+  it.each([
+    ['an issue', 'issues', 'publicIssues', ({ webUrl }: Linked) => webUrl.replace('/-/issues/', '/-/work_items/')],
+    ['an epic', 'epics', 'publicEpics', ({ webUrl }: Linked) => webUrl.replace('/-/epics/', '/-/work_items/')],
+  ])('is not one holding %s at its work item address', async (_case, file, bucket, at) => {
+    const answer = await accepted(sent({ report: readdressed(file, bucket, at) }), sending(), holding());
+
+    expect(answer.status).toBe(200);
   });
 
   it('is not one claiming that name in another case', async () => {
@@ -323,6 +543,7 @@ const itsSubject = (): Viewing => ({
     name: 'A Test User',
     avatarUrl: null,
     webUrl: null,
+    joinedAt: gathered.user_info.joinedAt,
   },
 });
 
@@ -582,6 +803,13 @@ describe('what a sent report writes down', () => {
     ['failed checks', sent({ report: { ...publishedCorpus, user_info: ['a-private-project-path'] } }), sending()],
     ['another account', sent(), sending({ id: THE_ACCOUNT + 1 })],
     ['another name', sent(), sending({ username: `not-${THE_NAME}` })],
+    ['impossible year', sent(), sending({ joinedAt: '2027-01-01T00:00:00Z' })],
+    [
+      'outside its year',
+      sent({ report: amended('issues', 'publicIssues', { createdAt: '2025-01-01T00:00:00Z' }) }),
+      sending(),
+    ],
+    ['another address', sent({ report: readdressed('issues', 'publicIssues', () => ELSEWHERE) }), sending()],
   ] as const)('is one line for a report refused as %s, naming only why', async (reason, body, sender) => {
     await accepted(body, sender, holding());
 
