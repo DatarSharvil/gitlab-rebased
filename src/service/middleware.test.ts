@@ -94,6 +94,74 @@ describe('what the middleware does with a request', () => {
     });
   });
 
+  describe('with a write that carries a cookie', () => {
+    const HOST = 'rebased.example.com';
+
+    const ANOTHER_SITE = 'https://attacker.example';
+
+    const sent = async (
+      method: string,
+      headers: Record<string, string>,
+      { at = `https://${HOST}/publish`, cookie = 'theme=dark' as string | null } = {},
+    ) => {
+      const url = new URL(at);
+      const request = new Request(url, {
+        method,
+        headers: { host: HOST, ...(cookie !== null && { cookie }), ...headers },
+      });
+
+      return (await onRequest({ request, url } as never, (() => WENT_THROUGH) as never)) as Response;
+    };
+
+    it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+      'refuses a state-changing request carrying a cookie from another origin: %s',
+      async (method) => {
+        const answered = await sent(method, { origin: ANOTHER_SITE });
+
+        expect(answered.status).toBe(403);
+        expect(answered.headers.get('cache-control')).toBe('no-store');
+      },
+    );
+
+    it('refuses one carrying a cookie and no Origin', async () => {
+      expect((await sent('POST', {})).status).toBe(403);
+    });
+
+    it.each([
+      ['another port', `https://${HOST}:8443`],
+      ['a host it merely ends in', `https://${HOST}.attacker.example`],
+      ['the opaque origin a sandboxed frame sends', 'null'],
+    ])('refuses one from %s', async (_case, origin) => {
+      expect((await sent('POST', { origin })).status).toBe(403);
+    });
+
+    it('reads the public host off Host, a forwarded host being whatever the client sent', async () => {
+      const answered = await sent('POST', { origin: ANOTHER_SITE, 'x-forwarded-host': 'attacker.example' });
+
+      expect(answered.status).toBe(403);
+    });
+
+    it('lets one from this origin through', async () => {
+      expect(await sent('POST', { origin: `https://${HOST}` })).toBe(WENT_THROUGH);
+    });
+
+    it('accepts the gate’s form posted through a TLS-terminating proxy', async () => {
+      vi.stubEnv('REBASED_GATE_PASSWORD', PASSWORD);
+
+      expect(await sent('POST', { origin: `https://${HOST}` }, { at: `http://${HOST}/unlock` })).toBe(WENT_THROUGH);
+    });
+
+    it('lets a write that carries no cookie through from anywhere, having nobody to act as', async () => {
+      expect(await sent('POST', { origin: ANOTHER_SITE }, { cookie: null })).toBe(WENT_THROUGH);
+    });
+
+    it.each(['GET', 'HEAD'])('lets a %s carrying a cookie through from anywhere, a link being one', async (method) => {
+      expect(await sent(method, { origin: ANOTHER_SITE }, { at: `https://${HOST}/dmeister93/2025` })).toBe(
+        WENT_THROUGH,
+      );
+    });
+  });
+
   it('takes the cookie a browser carried from before sessions off it, and sends it back where it was going', async () => {
     const answered = await ran('/dmeister93/2025', 'GET', `${LEGACY}=signed-in`);
 
