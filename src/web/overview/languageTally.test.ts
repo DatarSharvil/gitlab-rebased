@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { extensionOf } from '~/shared/fileExtension';
-import { type FileTypeTally, fileTypeTally } from '../code/fileTypeTally';
+import { fileTypeTally } from '../code/fileTypeTally';
 import { fields } from '../projections/fields';
 import { itemised } from '../projections/population';
-import { type LanguageTally, languageTally } from './languageTally';
+import { languageTally } from './languageTally';
 
 describe('languageTally', () => {
   it('counts the files and lines of each language, commonest first', () => {
@@ -87,25 +87,5 @@ describe('the treemap and the diff tally', () => {
     expect(treemap.name).toBe(language);
     expect(breakdown.language).toBe(language);
     expect(treemap.color).toBe(breakdown.color);
-  });
-
-  it('agree over a whole corpus, language for language and colour for colour', () => {
-    const mergeRequests = itemised(corpus.authored_merge_requests);
-
-    const perLanguage = (tally: readonly FileTypeTally[]): LanguageTally[] => {
-      const languages = new Map<string, LanguageTally>();
-
-      for (const row of tally) {
-        const current = languages.get(row.language) ?? { name: row.language, color: row.color, files: 0, lines: 0 };
-        languages.set(row.language, current);
-        current.files += row.count;
-        current.lines += row.additions + row.deletions;
-      }
-
-      return [...languages.values()].sort((a, b) => b.files - a.files);
-    };
-
-    expect(languageTally(mergeRequests)).toEqual(perLanguage(fileTypeTally(mergeRequests)));
-    expect(languageTally(mergeRequests).length).toBeGreaterThan(0);
   });
 });

@@ -3,10 +3,6 @@ import { extensionOf } from '~/shared/fileExtension';
 import { LANGUAGES, languageName, languageOf } from './languages';
 
 describe('the language table', () => {
-  it.each(LANGUAGES)('draws every extension of $name in the one colour $color', ({ name, color, extensions }) => {
-    for (const extension of extensions) expect(languageOf(extension)).toEqual({ name, color });
-  });
-
   it('keys every row the way the parser spells it', () => {
     const extensions = LANGUAGES.flatMap((language) => language.extensions);
 

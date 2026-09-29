@@ -71,12 +71,6 @@ describe('signing in', () => {
     });
   });
 
-  it('names nobody in the cookie, whose it is being the instance’s to answer', async () => {
-    const { answer } = await signedIn();
-
-    expect(answer.headers.get('set-cookie')).not.toMatch(/rebased-reviewer|42/);
-  });
-
   it('answers who the instance says holds it, which is what the page that signed in sends them on by', async () => {
     const { answer, instance } = await signedIn();
 

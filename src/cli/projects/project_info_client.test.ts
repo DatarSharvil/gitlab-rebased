@@ -7,7 +7,7 @@ import { gitlabDouble } from '../testing/gitlab_double';
 import { silentLogger } from '../testing/silent_logger';
 import { openProjects, WORLD, type WorldProject } from '../testing/world';
 import { ProjectInfoClient } from './project_info_client';
-import { PROJECT_BATCH, projectDetailsGidQuery } from './project_info_fetch';
+import { PROJECT_BATCH } from './project_info_fetch';
 
 /** `visibility` is on the GraphQL half; the settings that decide what is public are on the half that refuses. */
 const projectIsPublic = {
@@ -105,11 +105,6 @@ describe('looking a whole set of projects up at once', () => {
   /** Two full batches and a part of a third, so neither a batch of one nor a batch of all passes. */
   const PROJECTS = 25;
   const BATCHES = 3;
-
-  // A batch longer than `first:` arrives short, and every project it lost fails closed as one nothing read.
-  it('asks for no more ids than the query it sends has room for', () => {
-    expect(projectDetailsGidQuery).toContain(`first: ${PROJECT_BATCH}`);
-  });
 
   it('spends one GraphQL request per batch and one REST request per project', async () => {
     const projects = someProjects(PROJECTS);

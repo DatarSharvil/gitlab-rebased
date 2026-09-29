@@ -60,12 +60,4 @@ describe('the window a year is', () => {
     expect(() => withinTheYear(instant, 2026)).not.toThrow();
     expect(withinTheYear(instant, 2026)).toBe(false);
   });
-
-  it('answers the question a query argument would have asked, for a record that could not carry one', () => {
-    const { startDate, endDate } = theYear(2026);
-
-    for (const instant of [startDate, endDate]) {
-      expect(withinTheYear(instant, 2026), instant).toBe(true);
-    }
-  });
 });

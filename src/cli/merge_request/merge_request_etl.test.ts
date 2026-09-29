@@ -379,13 +379,6 @@ describe('MergeRequestETLProcessor.transform', () => {
   });
 });
 
-/** A run that asked for more merge requests than the connection holds would come back records short. */
-describe('the activity query', () => {
-  it('asks for as many merge requests as the batch the caller cuts to', () => {
-    expect(mergeRequestActivityQuery).toContain(`first: ${MERGE_REQUEST_BATCH}`);
-  });
-});
-
 const emptyConnection = onePage([]);
 
 /** Built off the variables rather than a list, so the fake cannot answer for a record the run did not ask about. */

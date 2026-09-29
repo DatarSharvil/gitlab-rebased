@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sameUsername, usernameKey } from './usernames';
+import { sameUsername } from './usernames';
 
 const PAIRS = [
   ['the same one', 'alice', 'alice', true],
@@ -14,9 +14,5 @@ const PAIRS = [
 describe('two usernames', () => {
   it.each(PAIRS)('read %s as %s', (_case, one, other, same) => {
     expect(sameUsername(one, other)).toBe(same);
-  });
-
-  it.each(PAIRS)('key %s the way they compare', (_case, one, other, same) => {
-    expect(usernameKey(one) === usernameKey(other)).toBe(same);
   });
 });

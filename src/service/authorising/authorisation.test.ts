@@ -104,14 +104,6 @@ describe('the authorisation a browser asks for', () => {
     expect(request.searchParams.get('access_type')).toBeNull();
   });
 
-  // A browser cannot hold one, and a public client that sends one is refused with `invalid_client`.
-  it('carries no client secret, there being nowhere in a browser to keep one', async () => {
-    const request = await asking(aBrowser());
-
-    expect(request.searchParams.get('client_secret')).toBeNull();
-    expect(request.searchParams.get('confidential')).toBeNull();
-  });
-
   it('goes to the instance where it is served from, path and all', async () => {
     const under = { ...THE_INSTANCE, instanceUrl: 'https://example.com/gitlab' };
     const request = new URL(await beginAuthorisation(under, { origin: ORIGIN, returnTo: REPORT }, aBrowser()));

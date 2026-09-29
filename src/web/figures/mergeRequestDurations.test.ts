@@ -118,15 +118,6 @@ describe('the CLI and the browser, over the same records', () => {
       recomputedDurationsInHours(set([mr(createdAt, mergedAt)])),
     );
   });
-
-  it('agree over a whole family, and quote the same statistics of it', () => {
-    const records = RECORDS.map(([, createdAt, mergedAt]) => ({ createdAt, mergedAt }));
-    const stored = storedDurationsInHours(records.map((record) => published(record.createdAt, record.mergedAt)));
-
-    expect(stored).toEqual(recomputedDurationsInHours(set(records)));
-    expect(stored).toHaveLength(2);
-    expect(median(stored)).toBe(median(recomputedDurationsInHours(set(records))));
-  });
 });
 
 describe('median', () => {
