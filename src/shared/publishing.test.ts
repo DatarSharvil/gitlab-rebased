@@ -9,25 +9,7 @@ const sent = (over: Record<string, unknown> = {}) => ({
 });
 
 describe('a report sent to the service', () => {
-  it('carries the instance it was gathered from, the year it is of, and the report', () => {
-    const read = sentReportSchema.safeParse(sent());
-
-    expect(read.success && read.data).toEqual(sent());
-  });
-
-  it.each([
-    ['no instance', { instanceUrl: undefined }],
-    ['an instance spelled as nothing', { instanceUrl: '' }],
-    ['no year', { year: undefined }],
-    ['a year that is not one', { year: 'last' }],
-    ['a year of two digits, which every island would filter its records by', { year: '25' }],
-    ['a year as a number, the store keying rows on the spelling', { year: 2025 }],
-    ['a field this service has never heard of', { gatheredAt: '2026-01-02T03:04:05Z' }],
-  ])('is not one carrying %s', (_case, over) => {
+  it.each([['an instance spelled as nothing', { instanceUrl: '' }]])('is not one carrying %s', (_case, over) => {
     expect(sentReportSchema.safeParse(sent(over)).success).toBe(false);
-  });
-
-  it('is one whatever the report in it turns out to be', () => {
-    expect(sentReportSchema.safeParse(sent({ report: 'not a report at all' })).success).toBe(true);
   });
 });

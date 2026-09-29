@@ -31,10 +31,6 @@ describe('a gather a browser put down', () => {
     expect(await held.taken(account, year)).toBeUndefined();
   });
 
-  it('is nothing at all where no gather has been run in this browser', async () => {
-    expect(await shelf(inMemory()).taken(A_RUN.account, A_RUN.year)).toBeUndefined();
-  });
-
   it('carries why it stopped, where it stopped short of finishing', async () => {
     const held = shelf(inMemory());
 

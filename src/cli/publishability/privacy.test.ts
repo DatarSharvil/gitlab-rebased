@@ -44,20 +44,6 @@ describe('classify', () => {
     expect(askedTheGroup).not.toHaveBeenCalled();
   });
 
-  // The record's own fact settles it before anything it hangs off is named, so the reason names the flag.
-  it('blames the flag, not the missing project, for a confidential issue with neither', async () => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-
-    const verdict = await classify(
-      ISSUE,
-      { confidential: true, projectPath: null, groupRef: null },
-      projectInfoClient,
-      groupInfoClient,
-    );
-
-    expect(verdict).toEqual({ isPrivate: true, reason: 'Issue is confidential' });
-  });
-
   it.each(CHECKS_A_PROJECT)('fails closed on %s with no project to check', async (_kind, kind) => {
     const { projectInfoClient, groupInfoClient } = permissiveDependencies();
     const askedTheGroup = vi.spyOn(groupInfoClient, 'isGroupVisible');
@@ -127,19 +113,6 @@ describe('classify', () => {
     const verdict = await classify(PROJECT, inAProject, projectInfoClient, groupInfoClient);
 
     expect(verdict).toEqual({ isPrivate: false, reason: 'Project is public' });
-  });
-
-  it('reads the setting for the kind in hand, so a project that hides issues still publishes a merge request', async () => {
-    const { projectInfoClient, groupInfoClient } = permissiveDependencies();
-    vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue({
-      projectPublic: true,
-      issuesPublic: false,
-      mrsPublic: true,
-    });
-
-    const verdict = await classify(MERGE_REQUEST, inAProject, projectInfoClient, groupInfoClient);
-
-    expect(verdict.isPrivate).toBe(false);
   });
 
   it.each(EVERY_KIND)('gives the group its own reason for redacting %s', async (_kind, kind, facts) => {

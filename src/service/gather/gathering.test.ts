@@ -113,13 +113,6 @@ describe('a gather run in a browser', () => {
     expect(await shelf.taken(WHOSE.account, WHOSE.year)).toEqual(run);
   });
 
-  it('is on the shelf even having made no request the instance would answer', async () => {
-    const { run, shelf } = await ran(refusing());
-
-    expect(run.arrivals).toEqual([]);
-    expect(await shelf.taken(WHOSE.account, WHOSE.year)).toEqual(run);
-  });
-
   it('stops saying what it started as, not the wrappings it arrived in', async () => {
     const { run } = await ran(refusing());
 

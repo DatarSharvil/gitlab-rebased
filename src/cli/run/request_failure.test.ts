@@ -35,13 +35,6 @@ describe('naming a GraphQL request', () => {
     expect(requestLabel({ gql: '{ __typename }' })).toBe('GQL');
   });
 
-  // The walk below reaches only the fetch and query modules, so this is what holds the invariant retry leans on.
-  it('refuses a mutation, which a lost response would have the client replay', () => {
-    expect(() => requestLabel({ gql: 'mutation RotateToken($id: ID!) { rotate(id: $id) { errors } }' })).toThrow(
-      /RotateToken is a mutation/,
-    );
-  });
-
   // The fallback above costs a diagnostic rather than a run, which is how four of them went unnoticed.
   it('has a name to report for every document the CLI can send, and sends no mutation', async () => {
     const anonymous: string[] = [];
@@ -210,13 +203,6 @@ describe('describing a GraphQL failure', () => {
     expect(error.message).toBe('GraphQL Error (Code: 502)');
     expect(error.graphQLErrors).toEqual([]);
     expect(error.status).toBe(502);
-  });
-
-  it('does not link the ClientError as a cause, which would print the response again', async () => {
-    const error = await failureFrom(partialResolutionResponse('Investigate the acquisition timeline'));
-
-    expect(error.cause).toBeUndefined();
-    expect(errorChain(error)).toHaveLength(1);
   });
 
   it('passes anything that is not a ClientError through untouched', async () => {

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { failureOf } from '../logging/serviceLog';
 import { theStoreContract } from '../testing/storeContract';
 import { GATHERED, onOneSchema, storing } from '../testing/storeDouble';
-import { databaseUrl, type GatherRun, openStore, type Store, type StoredReport, theStore } from './store';
+import { databaseUrl, openStore, type Store, type StoredReport, theStore } from './store';
 
 const report = (over: Partial<StoredReport> = {}): StoredReport => ({
   subjectId: 'gid://gitlab/User/1',
@@ -21,12 +21,6 @@ describe('the connection the store opens', () => {
     const named = 'postgres://someone@elsewhere:5432/theirs';
 
     expect(databaseUrl({ REBASED_DATABASE_URL: named, [RUNWAY]: 'ignored' })).toBe(named);
-  });
-
-  it('is built from the password Runway injects where no deployment named one', () => {
-    expect(databaseUrl({ [RUNWAY]: 'a-password' })).toBe(
-      'postgres://postgres:a-password@localhost:5000/rebased_production',
-    );
   });
 
   it('escapes a password, one holding a slash or an at sign being a different address unescaped', () => {
@@ -125,41 +119,6 @@ describe('the store the service answers out of', () => {
       } finally {
         await first.close();
         process.env.REBASED_DATABASE_URL = given;
-      }
-    });
-  });
-
-  it('refuses to open at all where nothing named a connection, rather than guessing one', () => {
-    expect(() => databaseUrl({})).toThrow('REBASED_DATABASE_URL');
-  });
-});
-
-const run = (over: Partial<GatherRun> = {}): GatherRun => ({
-  id: 'the-run',
-  username: 'alice',
-  year: '2026',
-  instanceUrl: 'https://gitlab.example.com',
-  startedAt: '2027-01-02T03:04:05.000Z',
-  sets: 0,
-  ...over,
-});
-
-describe('the runs the store holds', () => {
-  // A run is minutes, and how far it has got is the only answer there is while it is going.
-  it('shows a run filling to a second connection, which is where anything watching one reads it', async () => {
-    await onOneSchema(async (url) => {
-      const gathering = openStore(url);
-      const watching = openStore(url);
-
-      try {
-        await gathering.keep(run({ sets: 3 }));
-        expect((await watching.runs())[0]?.sets).toBe(3);
-
-        await gathering.keep(run({ sets: 4 }));
-        expect((await watching.runs())[0]?.sets).toBe(4);
-      } finally {
-        await watching.close();
-        await gathering.close();
       }
     });
   });

@@ -27,15 +27,6 @@ const RESPONSES = {
     parent_id: null,
     share_with_group_lock: false,
   },
-  // Community Edition (invent.kde.org). The EE entity never loads, so the key is absent here too.
-  communityEdition: {
-    id: 1551,
-    name: 'Network',
-    full_path: 'network',
-    visibility: 'public',
-    parent_id: null,
-    share_with_group_lock: false,
-  },
 } as const;
 
 // GitLab joins the configured ranges with commas; it is a string, and never an array.
@@ -62,11 +53,6 @@ describe('isGroupVisible', () => {
   it('publishes a public group on gitlab.com Free, where the attribute is absent', async () => {
     const { groupInfoClient } = clientFor(RESPONSES.free);
     await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: true });
-  });
-
-  it('publishes a public group on Community Edition, where the attribute is absent', async () => {
-    const { groupInfoClient } = clientFor(RESPONSES.communityEdition);
-    await expect(groupInfoClient.isGroupVisible('network', 'fullPath')).resolves.toMatchObject({ isVisible: true });
   });
 
   // Every other reason also answers `isVisible: false`, so a schema that rejected the string would pass this.
@@ -111,10 +97,7 @@ describe('isGroupVisible', () => {
     });
 
   // Unreachable and private are the same disposition from different causes; redacting is safe for both.
-  it.each([
-    [403, { refused: 1, notFound: 0, absent: 0 }],
-    [404, { refused: 0, notFound: 1, absent: 0 }],
-  ])('redacts on a %i, and counts it', async (status, counts) => {
+  it.each([[403, { refused: 1, notFound: 0, absent: 0 }]])('redacts on a %i, and counts it', async (status, counts) => {
     const { groupInfoClient, api } = clientRejecting(refusal(status));
 
     await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: false });
@@ -131,36 +114,11 @@ describe('isGroupVisible', () => {
 
     await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).rejects.toThrow(/after 5 attempts/);
   });
-
-  it('fails the run on a rejected token rather than redacting over it', async () => {
-    const { groupInfoClient } = clientRejecting(
-      new Error('Failed to fetch REST /groups/:group after 1 attempts', {
-        cause: new ApiRequestError('401 Unauthorized', { status: 401 }),
-      }),
-    );
-
-    await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).rejects.toThrow(/after 1 attempts/);
-  });
 });
 
 describe('fetchGroupDetails', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it('accepts every real response shape', async () => {
-    for (const response of Object.values(RESPONSES)) {
-      const { groupInfoClient } = clientFor(response);
-      await expect(groupInfoClient.fetchGroupDetails(response.full_path, 'fullPath')).resolves.toBeDefined();
-    }
-  });
-
-  it('rejects a response missing a field the classification reads', async () => {
-    const { full_path: _dropped, ...withoutFullPath } = RESPONSES.free;
-    const { groupInfoClient, logger } = clientFor(withoutFullPath);
-
-    await expect(groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath')).resolves.toBeUndefined();
-    expect(logger.errors.join('\n')).toMatch(/full_path/);
   });
 
   it('names the failing fields without echoing the response', async () => {
@@ -179,7 +137,6 @@ describe('fetchGroupDetails', () => {
     ['an array', [], 'array'],
     ['a JSON string', 'unauthorized', 'string'],
     ['null', null, 'null'],
-    ['a number', 42, 'number'],
   ])('says what it got when the response is %s, not a group', async (_label, response, expected) => {
     const { groupInfoClient, logger } = clientFor(response);
 

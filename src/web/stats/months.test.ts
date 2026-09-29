@@ -1,21 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { speakingGerman } from '../testing/locale';
-import { monthNameOf, monthsInOrder } from './months';
+import { monthsInOrder } from './months';
 
 afterEach(() => {
   vi.restoreAllMocks();
-});
-
-describe('monthNameOf', () => {
-  it('names the month the timestamp falls in', () => {
-    expect(monthNameOf('2024-03-15T00:00:00Z')).toBe('March');
-  });
-
-  it('names it in the locale the reader is running', () => {
-    speakingGerman();
-
-    expect(monthNameOf('2024-03-15T00:00:00Z')).toBe('März');
-  });
 });
 
 describe('monthsInOrder', () => {

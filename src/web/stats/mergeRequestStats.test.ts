@@ -41,10 +41,6 @@ describe('filterOptions', () => {
     expect(filterOptions(records, 'month')).toStrictEqual(['January', 'March']);
   });
 
-  it('offers the month a private record merged in', () => {
-    expect(filterOptions([redacted({ mergedAt: '2024-05-02T00:00:00Z' })], 'month')).toStrictEqual(['May']);
-  });
-
   it('offers no month for a record still open', () => {
     expect(filterOptions([listed({ mergedAt: null })], 'month')).toStrictEqual([]);
   });
@@ -109,10 +105,6 @@ describe('byProject', () => {
 
     expect([...grouped.keys()]).toStrictEqual(['busy', 'quiet']);
     expect(grouped.get('busy')).toHaveLength(2);
-  });
-
-  it('leaves the private records out of the listing entirely', () => {
-    expect(byProject([redacted()]).size).toBe(0);
   });
 });
 

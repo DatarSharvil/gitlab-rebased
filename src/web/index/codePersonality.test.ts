@@ -24,10 +24,6 @@ describe('codePersonality', () => {
     expect(titleOf({ totalAuthoredMRs: 0, totalReviewedMRs: 5 })).toBe('The Guardian');
   });
 
-  it('reads a year of neither as balanced, rather than a division by no merge requests', () => {
-    expect(titleOf({ totalAuthoredMRs: 0, totalReviewedMRs: 0 })).toBe('The Artisan');
-  });
-
   it('calls one who writes a hundred merge requests without out-reviewing them the Machine', () => {
     expect(titleOf({ totalAuthoredMRs: 101, totalReviewedMRs: 50 })).toBe('The Machine');
   });

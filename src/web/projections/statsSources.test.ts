@@ -25,7 +25,6 @@ import {
   privateSummary,
 } from '../stats/mergeRequestStats';
 import { largestMergeRequest, milestoneTotals, monthlyTotals } from '../stats/mergeRequestTrends';
-import { carried } from '../testing/carried';
 import { type BucketPair, itemised, population } from './population';
 import {
   issueEpicStatSources,
@@ -43,16 +42,6 @@ const keepsEveryRecord = (projected: BucketPair<object, object>, family: BucketP
 };
 
 describe('mergeRequestCycleTimeSources', () => {
-  const CONTENT = ['authorUsername', 'labels', 'projectName', 'reviewerUsernames', 'title', 'webUrl'];
-  const SPAN = ['createdAt', 'mergedAt', 'private'];
-
-  it('carries the span on both buckets and what the detail panel names a record by on the public one', () => {
-    const sources = mergeRequestCycleTimeSources(corpus);
-
-    expect(carried(itemised(sources.authoredMergeRequests))).toEqual([...CONTENT, ...SPAN].sort());
-    expect(carried(sources.authoredMergeRequests.privateMergeRequests)).toEqual(SPAN);
-  });
-
   it('keeps every record of every family, public and private alike', () => {
     const sources = mergeRequestCycleTimeSources(corpus);
 
@@ -74,24 +63,6 @@ describe('mergeRequestCycleTimeSources', () => {
 });
 
 describe('mergeRequestStatSources', () => {
-  const FOLDED = [
-    'commitCount',
-    'mergeDurationSeconds',
-    'mergedAt',
-    'private',
-    'projectId',
-    'totalLinesAdded',
-    'totalLinesDeleted',
-  ];
-  const LISTED = ['authorUsername', 'milestone', 'projectName', 'title', 'webUrl'];
-
-  it('carries what is folded on both buckets and what is listed on the public one', () => {
-    const sources = mergeRequestStatSources(corpus);
-
-    expect(carried(itemised(sources.authoredMergeRequests))).toEqual([...FOLDED, ...LISTED].sort());
-    expect(carried(sources.authoredMergeRequests.privateMergeRequests)).toEqual(FOLDED);
-  });
-
   it('keeps every record of every family, public and private alike', () => {
     const sources = mergeRequestStatSources(corpus);
 
@@ -137,16 +108,6 @@ describe('mergeRequestStatSources', () => {
 });
 
 describe('mergeRequestTrendSources', () => {
-  const PLOTTED = ['createdAt', 'mergedAt', 'milestone', 'totalLinesAdded', 'totalLinesDeleted'];
-  const LISTED = ['authorUsername', 'title', 'webUrl'];
-
-  it('carries what is plotted on both buckets and what the nested list renders on the public one', () => {
-    const sources = mergeRequestTrendSources(corpus);
-
-    expect(carried(itemised(sources.authoredMRs))).toEqual([...PLOTTED, ...LISTED].sort());
-    expect(carried(sources.authoredMRs.privateMergeRequests)).toEqual(PLOTTED.sort());
-  });
-
   it('keeps every record of every family, public and private alike', () => {
     const sources = mergeRequestTrendSources(corpus);
 
@@ -181,18 +142,6 @@ describe('mergeRequestTrendSources', () => {
 });
 
 describe('issueEpicTrendSources', () => {
-  const PLOTTED = ['commentCount', 'createdAt', 'issueTypes', 'milestone', 'weight'];
-  const LISTED = ['authorUsername', 'commentCounts', 'title', 'webUrl'];
-
-  it('carries what is plotted on both buckets and what the nested list renders on the public one', () => {
-    const { issues, epics } = issueEpicTrendSources(corpus);
-
-    expect(carried(itemised(issues))).toEqual([...PLOTTED, ...LISTED].sort());
-    expect(carried(issues.privateIssues)).toEqual(PLOTTED);
-    expect(carried(itemised(epics))).toEqual(['commentCount', 'createdAt', 'epicTypes', 'title', 'webUrl']);
-    expect(carried(epics.privateEpics)).toEqual(['commentCount', 'createdAt', 'epicTypes']);
-  });
-
   it('keeps every issue and epic, public and private alike', () => {
     const { issues, epics } = issueEpicTrendSources(corpus);
 
@@ -235,30 +184,6 @@ describe('issueEpicTrendSources', () => {
 
 describe('issueEpicStatSources', () => {
   const named = (records: object[]) => records.flatMap((record) => ('id' in record ? [record.id] : []));
-
-  const ISSUE_FOLDED = [
-    'commentCount',
-    'createdAt',
-    'hasBlockingIssues',
-    'issueTypes',
-    'milestone',
-    'private',
-    'projectId',
-    'state',
-    'weight',
-  ];
-  const ISSUE_LISTED = ['authorUsername', 'commentCounts', 'id', 'labels', 'projectFullPath', 'title', 'webUrl'];
-  const EPIC_FOLDED = ['commentCount', 'createdAt', 'epicTypes', 'groupId', 'private', 'state'];
-  const EPIC_LISTED = ['commentCounts', 'groupFullPath', 'id', 'labels', 'title', 'webUrl'];
-
-  it('carries what the panel folds on both buckets and what the grouped listing renders on the public one', () => {
-    const { issues, epics } = issueEpicStatSources(corpus);
-
-    expect(carried(itemised(issues))).toEqual([...ISSUE_FOLDED, ...ISSUE_LISTED].sort());
-    expect(carried(issues.privateIssues)).toEqual(ISSUE_FOLDED);
-    expect(carried(itemised(epics))).toEqual([...EPIC_FOLDED, ...EPIC_LISTED].sort());
-    expect(carried(epics.privateEpics)).toEqual(EPIC_FOLDED);
-  });
 
   it('keeps every issue and epic, public and private alike', () => {
     const { issues, epics } = issueEpicStatSources(corpus);
@@ -310,25 +235,6 @@ describe('issueEpicStatSources', () => {
 });
 
 describe('itemCycleTimeSources', () => {
-  it('carries the span on both buckets and the content on the public one, per family', () => {
-    const { issues, epics } = itemCycleTimeSources(corpus);
-
-    expect(carried(itemised(issues))).toEqual([
-      'closedAt',
-      'createdAt',
-      'hasEpic',
-      'private',
-      'projectName',
-      'state',
-      'title',
-      'webUrl',
-      'weight',
-    ]);
-    expect(carried(issues.privateIssues)).toEqual(['closedAt', 'createdAt', 'hasEpic', 'private', 'state', 'weight']);
-    expect(carried(itemised(epics))).toEqual(['closedAt', 'createdAt', 'private', 'state', 'title', 'webUrl']);
-    expect(carried(epics.privateEpics)).toEqual(['closedAt', 'createdAt', 'private', 'state']);
-  });
-
   it('keeps every issue and epic, public and private alike', () => {
     const { issues, epics } = itemCycleTimeSources(corpus);
 

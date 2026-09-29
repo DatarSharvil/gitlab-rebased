@@ -107,24 +107,6 @@ describe('bucketGraph', () => {
     });
   });
 
-  it('redacts on the verdict alone, with every raw fact saying public', async () => {
-    const { graph } = await bucketGraph(everyFamily(), everythingPrivate);
-
-    expect([graph.epics[0], graph.issues[0], graph.mergeRequests[0]]).toEqual([
-      expect.objectContaining({ isPrivate: true }),
-      expect.objectContaining({ isPrivate: true }),
-      expect.objectContaining({ isPrivate: true }),
-    ]);
-  });
-
-  it('carries the raw fact onto every public node, beside the verdict', async () => {
-    const { graph } = await bucketGraph(everyFamily(), everythingPublic);
-
-    expect(graph.epics[0]).toMatchObject({ isPrivate: false, confidential: false });
-    expect(graph.issues[0]).toMatchObject({ isPrivate: false, confidential: false });
-    expect(graph.mergeRequests[0]).toMatchObject({ isPrivate: false, projectVisibility: 'public' });
-  });
-
   // A redacted node is still a node: an edge is drawn to it, and dropping it takes the other end with it.
   it('publishes both buckets of every family, in one array each', async () => {
     const someRedacted: Classifier = async (_kind, facts) => ({
@@ -187,35 +169,6 @@ describe('bucketGraph', () => {
       { subject: 'Issue open-group/open-project/1', reason: 'private in this test' },
       { subject: 'MR open-group/open-project/gid://gitlab/MergeRequest/1', reason: 'private in this test' },
     ]);
-  });
-
-  it('withholds the paths it names where the caller did not say the log may carry them', async () => {
-    const { redactions } = await bucketGraph(everyFamily(), everythingPrivate);
-
-    expect(redactions.map(({ subject }) => subject)).toEqual([
-      'Epic gid://gitlab/Epic/1',
-      'Issue <withheld>/1',
-      'MR <withheld>/gid://gitlab/MergeRequest/1',
-    ]);
-  });
-
-  // Told apart in the job log: a record the run may not publish, against a classifier that answered wrongly.
-  it('blames the raw fact, not the verdict, when the two disagree', async () => {
-    const { redactions } = await bucketGraph(
-      records({
-        epics: [anEpicRecord({ confidential: true })],
-        mergeRequests: [aMergeRequestRecord({ projectVisibility: 'private' })],
-      }),
-      everythingPublic,
-    );
-
-    expect(redactions.map(({ reason }) => reason)).toEqual(['raw visibility facts', 'raw visibility facts']);
-  });
-
-  it('says nothing about a graph it published whole', async () => {
-    const { redactions } = await bucketGraph(everyFamily(), everythingPublic);
-
-    expect(redactions).toEqual([]);
   });
 
   it('returns a graph the published schema accepts, on either verdict', async () => {

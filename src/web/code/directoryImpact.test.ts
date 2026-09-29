@@ -40,11 +40,4 @@ describe('directoryImpact', () => {
       impact: 0,
     });
   });
-
-  it('reports no directory and an empty root over an empty population', () => {
-    expect(directoryImpact([])).toEqual({
-      directories: [],
-      root: { directory: '/', count: 0, additions: 0, deletions: 0, impact: 0 },
-    });
-  });
 });

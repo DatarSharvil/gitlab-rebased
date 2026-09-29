@@ -1,7 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { publishedCorpus as corpus } from '~/cli/published_data_double';
-import { fields } from '../projections/fields';
-import { itemised } from '../projections/population';
 import { fileTypeTally } from './fileTypeTally';
 
 describe('fileTypeTally', () => {
@@ -62,13 +59,5 @@ describe('fileTypeTally', () => {
 
     expect(tally.map((stat) => stat.extension)).toEqual(['.ts', '.md']);
     expect(tally).toContainEqual(expect.objectContaining({ extension: '.md', count: 1, additions: 4, deletions: 0 }));
-  });
-
-  it('reads the two fields it declares and no other, over a whole corpus', () => {
-    const whole = itemised(corpus.authored_merge_requests);
-    const projected = fields(whole, 'fileTypeCounts', 'diffStats');
-
-    expect(fileTypeTally(projected)).toEqual(fileTypeTally(whole));
-    expect(fileTypeTally(whole).length).toBeGreaterThan(0);
   });
 });

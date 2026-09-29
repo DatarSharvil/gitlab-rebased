@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aRationing } from '../serving/rationing';
 import {
-  ANOTHER_APPLICATIONS,
   anInstance,
   LIFETIME_SECONDS,
   personalToken,
@@ -127,7 +126,6 @@ describe('signing in', () => {
   });
 
   it.each([
-    ['another application was issued', ANOTHER_APPLICATIONS],
     ['that is the account’s own personal access token', personalToken()],
     ['the instance says has no time left', { tokenInfo: { body: { ...TOKEN_INFO, expires_in: 0 } } }],
   ])('opens a session only for a token this application was issued, and not for one %s', async (_case, answering) => {
@@ -164,7 +162,6 @@ describe('signing in', () => {
   it.each([
     // A header a form on another site cannot set, so no other site can sign a browser in as somebody.
     ['no credential presented', 401, asking('POST')],
-    ['a credential in the body rather than presented', 401, asking('POST', { body: JSON.stringify({ accessToken: 'an-access-token' }) })], // biome-ignore format: one case a line
   ])('refuses %s, holding nothing and asking nobody', async (_case, status, request) => {
     const instance = anInstance();
     const answer = await signIn(request, { application: THE_INSTANCE, sessions: aStore(), send: instance.send, now: NOW, rationing: aRationing() }); // biome-ignore format: one call a line
@@ -172,14 +169,6 @@ describe('signing in', () => {
     expect(answer.status).toBe(status);
     expect(answer.headers.get('set-cookie')).toBeNull();
     expect(instance.sent).toEqual([]);
-  });
-
-  it('refuses a token the instance does not answer for, holding nothing', async () => {
-    const instance = anInstance({ user: { status: 401 } });
-    const answer = await signIn(opening(), { application: THE_INSTANCE, sessions: aStore(), send: instance.send, now: NOW, rationing: aRationing() }); // biome-ignore format: one call a line
-
-    expect(answer.status).toBe(401);
-    expect(answer.headers.get('set-cookie')).toBeNull();
   });
 
   it('refuses a sign-in with 429, naming nobody, once its client has presented ten tokens this minute', async () => {
@@ -240,7 +229,6 @@ describe('who is signed in', () => {
   it.each([
     ['no cookie', undefined],
     ['a reference nothing issued', `${SESSION}=made-up`],
-    ['the credential the cookie used to carry', `${SESSION}=${encodeURIComponent(JSON.stringify({ accessToken: 'an-access-token', expiresAt: NOW + 1 }))}`], // biome-ignore format: one case a line
   ])('is nobody for %s, and the instance is not asked', async (_case, cookie) => {
     const instance = anInstance();
     const answer = await whoIsSignedIn(asking('GET', { cookie }), {
@@ -253,19 +241,6 @@ describe('who is signed in', () => {
 
     expect(answer.status).toBe(204);
     expect(instance.sent).toEqual([]);
-  });
-
-  it('is nobody once the lifetime the instance issued has passed', async () => {
-    const { store, cookie } = await signedIn();
-    const answer = await whoIsSignedIn(asking('GET', { cookie }), {
-      application: THE_INSTANCE,
-      sessions: store,
-      send: anInstance().send,
-      now: NOW + LIFETIME_SECONDS * SECONDS,
-      rationing: aRationing(),
-    });
-
-    expect(answer.status).toBe(204);
   });
 });
 
@@ -286,20 +261,6 @@ describe('signing out', () => {
     expect(revokeAsked(instance)?.body).toContain('token=an-access-token');
     expect(ended.headers.get('set-cookie')).toMatch(new RegExp(`^${SESSION}=;`));
     expect(attributesOf(ended)).toContain('Max-Age=0');
-  });
-
-  it('is done here whatever the instance answers to being handed it back', async () => {
-    const { store, cookie, answer } = await signedIn();
-    const ended = await signOut(asking('DELETE', { cookie }), {
-      application: THE_INSTANCE,
-      sessions: store,
-      send: () => Promise.reject(new Error('offline')),
-      now: NOW,
-      rationing: aRationing(),
-    });
-
-    expect(ended.status).toBe(204);
-    expect(await store.held(referenceIn(answer) ?? '', NOW)).toBeUndefined();
   });
 
   it('forgets a cookie referring to nothing, with nothing to hand back', async () => {

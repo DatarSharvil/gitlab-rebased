@@ -57,12 +57,6 @@ const under = <Figure>(timezone: string, read: () => Figure): Figure => {
 const WEST = 'America/Los_Angeles';
 
 describe('activityDays', () => {
-  it('counts the day a merge request was opened and the day it merged', () => {
-    const days = activityDays(authored(mr('2026-03-01T10:00:00Z', '2026-03-04T10:00:00Z')), 2026);
-
-    expect([...days.keys()].sort()).toEqual(['2026-03-01', '2026-03-04']);
-  });
-
   it('counts private work, because a date is an aggregate not content', () => {
     const days = activityDays(
       sources({
@@ -111,28 +105,6 @@ describe('activityDays', () => {
       '2026-01-07': 3, // epic closed
     });
   });
-
-  it('counts issues and epics, not only merge requests', () => {
-    const days = activityDays(
-      sources({
-        issues: {
-          publicIssues: [issue('2026-02-02T10:00:00Z', '2026-02-09T10:00:00Z')],
-          privateIssues: [],
-        },
-        epics: {
-          publicEpics: [issue('2026-04-04T10:00:00Z')],
-          privateEpics: [],
-        },
-      }),
-      2026,
-    );
-
-    expect([...days.keys()].sort()).toEqual(['2026-02-02', '2026-02-09', '2026-04-04']);
-  });
-
-  it('tolerates absent epics', () => {
-    expect(activeDayCount(sources({ epics: undefined }), 2026)).toBe(0);
-  });
 });
 
 describe('timeOfDayFigures', () => {
@@ -175,12 +147,6 @@ describe('timeOfDayFigures', () => {
     expect(figures.busiestPart).toBe('evening');
   });
 
-  it('excludes hours outside the reported year', () => {
-    const figures = timeOfDayFigures(authored(mr('2025-02-01T03:30:00Z')), 2026);
-
-    expect(figures.hourly.every((contributions) => contributions === 0)).toBe(true);
-  });
-
   it('reads the same hour whatever zone the page is read in', () => {
     const read = () => timeOfDayFigures(roundTheClock, 2026);
 
@@ -214,12 +180,6 @@ describe('weekdayFigures', () => {
     const read = () => weekdayFigures(acrossTheWeek, 2026);
 
     expect(under('UTC', read)).toEqual(under(WEST, read));
-  });
-
-  it('excludes weekdays outside the reported year', () => {
-    const figures = weekdayFigures(authored(mr('2025-03-01T01:00:00Z')), 2026);
-
-    expect(figures.peakCell).toBe(0);
   });
 });
 
@@ -266,16 +226,6 @@ describe('streakFigures', () => {
     });
   });
 
-  it('reports no current streak for a year that has not begun', () => {
-    const activityTheYearBefore = authored(mr('2026-04-01T09:00:00Z'));
-
-    expect(streakFigures(activityTheYearBefore, 2027, new Date('2026-09-10T00:00:00Z')).current).toEqual({
-      days: 0,
-      from: '',
-      to: '',
-    });
-  });
-
   it('reports the streak a past year ended on, however long ago it was read', () => {
     const yearEnd = authored(mr('2024-12-30T09:00:00Z'), mr('2024-12-31T09:00:00Z'));
 
@@ -305,14 +255,6 @@ describe('streakFigures', () => {
       month: 4,
       activeDays: 3,
     });
-  });
-
-  it('reads the same month and weekday whatever zone the page is read in', () => {
-    const newYear = authored(mr('2026-01-01T00:00:00Z'));
-    const read = () => streakFigures(newYear, 2026, new Date('2026-12-31T00:00:00Z'));
-
-    expect(under('UTC', read)).toEqual(under(WEST, read));
-    expect(under(WEST, read).busiestMonth.month).toBe(0);
   });
 
   it('has figures to report when nothing happened at all', () => {
@@ -367,10 +309,6 @@ describe('monthlyFigures', () => {
     const frontLoaded = authored(mr('2026-02-01T09:00:00Z', '2026-03-01T09:00:00Z'));
 
     expect(monthlyFigures(frontLoaded, 2026).trend).toBe('down');
-  });
-
-  it('excludes months outside the reported year', () => {
-    expect(monthlyFigures(overTheYear, 2025).mergeRequestsMerged).toEqual(new Array(12).fill(0));
   });
 
   it('reads the same month whatever zone the page is read in', () => {

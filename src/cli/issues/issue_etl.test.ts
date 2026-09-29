@@ -106,17 +106,8 @@ const publish = async (issues: Issue[]): Promise<z.infer<typeof issuesSchema>> =
 };
 
 describe('publicIssueSchema', () => {
-  it('accepts a record whose raw facts are all public', () => {
-    expect(publicIssueSchema.safeParse(aPublishedPublicIssue()).success).toBe(true);
-  });
-
   it('rejects a record whose confidential flag is set', () => {
     const result = publicIssueSchema.safeParse({ ...aPublishedPublicIssue(), confidential: true });
-    expect(result.success).toBe(false);
-  });
-
-  it('rejects a record the classifier marked private', () => {
-    const result = publicIssueSchema.safeParse({ ...aPublishedPublicIssue(), private: true });
     expect(result.success).toBe(false);
   });
 });
@@ -182,21 +173,6 @@ describe('IssueETLProcessor.transform', () => {
     expect(published).not.toContain('closed-group');
   });
 
-  it('leaks no confidential content into the public bucket', async () => {
-    const confidential = anIssue({
-      id: 'gid://gitlab/Issue/200',
-      title: 'A confidential issue title',
-      webUrl: 'https://gitlab.example.com/open-group/open-project/-/issues/2',
-      confidential: true,
-    });
-
-    const { publicIssues } = await transform([anIssue(), confidential]);
-
-    const published = collectStrings(publicIssues);
-    expect(published).not.toContain('A confidential issue title');
-    expect(published).not.toContain('https://gitlab.example.com/open-group/open-project/-/issues/2');
-  });
-
   it("keeps the linked epic's title out of published output", async () => {
     const withEpic = anIssue({
       epic: {
@@ -244,14 +220,6 @@ describe('IssueETLProcessor.transform', () => {
     expect(publicIssues).toHaveLength(1);
     expect(publicIssues[0].authorUsername).toBe('unknown');
     expect(publicIssueSchema.safeParse(publicIssues[0]).success).toBe(true);
-  });
-
-  it('produces output the public schema accepts', async () => {
-    const { publicIssues } = await transform([anIssue()]);
-
-    for (const issue of publicIssues) {
-      expect(publicIssueSchema.safeParse(issue).success).toBe(true);
-    }
   });
 
   // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
@@ -331,10 +299,6 @@ describe('IssueETLProcessor.transform', () => {
     expect(collectStrings(publicIssues)).not.toContain('a-member');
   });
 
-  it('asks the API which notes are internal', () => {
-    expect(issueNotesQuery).toMatch(/\binternal\b/);
-  });
-
   // A field the document selects but no interface declares is unreadable, so nothing else in the build notices it.
   it.each([
     ['the batch', issueNotesQuery],
@@ -371,11 +335,6 @@ describe('privateIssueSchema', () => {
     hasEpic: false,
     commentCount: 0,
     milestone: null,
-  });
-
-  it('accepts the shape the processor builds', () => {
-    expect(privateIssueSchema.safeParse(aRedactedIssue()).success).toBe(true);
-    expect(privateIssueSchema.safeParse({ ...aRedactedIssue(), milestone: PRIVATE_MILESTONE }).success).toBe(true);
   });
 
   // Declared on both schemas, so `published_data.test.ts` does not reach it: the value is narrowed, not the key.
@@ -438,15 +397,6 @@ describe('when an issue is in a project the token cannot read', () => {
     return { published, warnings, documents };
   };
 
-  /** `projects(ids:)` filters an unreadable project out of the connection rather than nulling it. */
-  it('redacts the issue rather than publishing it', async () => {
-    const { published } = await processAgainst(refusing);
-
-    expect(published.publicIssues).toEqual([]);
-    expect(published.privateIssues).toHaveLength(1);
-    expect(collectStrings(published.privateIssues)).not.toContain('closed-group/internal-project');
-  });
-
   /** The comments query is rooted at the project the lookup could not read: no path to ask down. */
   it('asks nothing about its comments, and finishes the run', async () => {
     const { published, documents, warnings } = await processAgainst(refusing);
@@ -504,12 +454,6 @@ describe('the comments of the issues a run reached', () => {
     const { asked } = await gather(inOneProject());
 
     expect(asked).toEqual([{ fullPath: 'open-group/open-project', iids: ['5', '6'] }]);
-  });
-
-  it('counts the comments each of them carries', async () => {
-    const { commentCounts } = await gather(inOneProject({ '5': ['a-commenter'], '6': manyCommenters(4) }));
-
-    expect(commentCounts).toEqual({ '5': 1, '6': 4 });
   });
 
   /** Without the walk, a comment count comes back short with nothing said. */

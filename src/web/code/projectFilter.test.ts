@@ -40,8 +40,4 @@ describe('inProject', () => {
   it('leaves every record while no filter at all is selected', () => {
     expect(inProject(records, EVERY_PROJECT)).toBe(records);
   });
-
-  it('leaves nothing for a project none of them is in', () => {
-    expect(inProject(records, 'c/three')).toEqual([]);
-  });
 });

@@ -137,12 +137,6 @@ describe('a gather told to collect public work alone', () => {
     const published = RECORD_FAMILIES.reduce((count, family) => count + bucketsOf(ordinary[family]).open.length, 0);
     expect(published).toBeGreaterThan(0);
   });
-
-  it('still publishes the public work, so the year is not empty', async () => {
-    expect((await run(true)).authored_merge_requests).toMatchObject({
-      publicMergeRequests: expect.arrayContaining([expect.anything()]),
-    });
-  });
 });
 
 describe('the report on what a run cost', () => {

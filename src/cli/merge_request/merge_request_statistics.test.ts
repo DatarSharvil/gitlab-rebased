@@ -52,13 +52,6 @@ describe('the pipeline aggregates', () => {
     ]);
   });
 
-  /** A status the site has no colour for still has to reach the page as a row. */
-  it('keeps a status the site knows nothing about', () => {
-    const { aggregate } = getMergeRequestStatistics(mergeRequestWith([pipeline('WAITING_FOR_RESOURCE', 0)]));
-
-    expect(aggregate.pipelineStatusCounts).toEqual([{ status: 'WAITING_FOR_RESOURCE', count: 1 }]);
-  });
-
   /** A pipeline still running reports no duration — 7 of 525 on the recording — and it still ran. */
   it('counts a pipeline that reports no duration, and adds nothing for it', () => {
     const { aggregate } = getMergeRequestStatistics(

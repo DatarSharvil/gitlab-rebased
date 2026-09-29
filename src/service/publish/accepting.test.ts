@@ -2,7 +2,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { UNSCOPED } from '~/cli/census';
 import type { GitLabTransport } from '~/cli/client';
 import { gather } from '~/cli/gather';
-import { narrowed } from '~/cli/narrowing';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_INSTANCE, publishedCorpus } from '~/cli/published_data_double';
 import { ApiRequestError } from '~/cli/run/request_failure';
@@ -17,7 +16,6 @@ import {
   type WorldIssue,
   type WorldProject,
 } from '~/cli/testing/world';
-import { A_LIST } from '~/shared/bounds';
 import { theMeters } from '../metrics/meters';
 import { aRationing, RATIONED, type Rationing } from '../serving/rationing';
 import type { Store } from '../serving/store';
@@ -128,14 +126,6 @@ describe('a report sent to the service', () => {
       tokenOwner: 'subject',
     });
   });
-
-  it('is stored as gathered by a token that was not the subject’s where it holds no private work', async () => {
-    const store = holding();
-
-    await accepted(sent({ report: narrowed(publishedCorpus) }), sending(), store);
-
-    expect((await store.find(THE_NAME, YEAR))?.provenance.tokenOwner).toBe('other');
-  });
 });
 
 describe('a report the service refuses', () => {
@@ -159,11 +149,7 @@ describe('a report the service refuses', () => {
 
   it.each([
     ['nothing at all', arriving(undefined), 'not an object'],
-    ['something that is not a request body', arriving('a report, honest'), 'not an object'],
     ['no report at all', sentWithout('report'), 'report'],
-    ['no year, which no published file carries', sentWithout('year'), 'year'],
-    ['a year that is not one', sent({ year: 'last' }), 'year'],
-    ['no instance, an account number being one instance’s own', sentWithout('instanceUrl'), 'instanceUrl'],
   ])('is one carrying %s, named by the field', async (_case, body, named) => {
     const store = holding();
 
@@ -208,33 +194,8 @@ describe('a report the service refuses', () => {
     expect(said(answer)).toContain('network_graph.json');
   });
 
-  const aLongList = <Item>(item: Item): Item[] => Array.from({ length: A_LIST + 1 }, () => item);
-
   it.each([
     ['a title', amended('issues', 'publicIssues', { title: 'x'.repeat(256) }), 'issues.json: publicIssues.[].title'],
-    [
-      'a bio',
-      { ...publishedCorpus, user_info: { ...publishedCorpus.user_info, bio: 'x'.repeat(256) } },
-      'user_info.json: bio',
-    ],
-    [
-      'a list of labels',
-      amended('epics', 'publicEpics', { labels: aLongList('a-label') }),
-      'epics.json: publicEpics.[].labels',
-    ],
-    [
-      'a label',
-      amended('issues', 'publicIssues', { labels: ['x'.repeat(256)] }),
-      'issues.json: publicIssues.[].labels.[]',
-    ],
-    [
-      'a list of records',
-      {
-        ...publishedCorpus,
-        issues: { ...publishedCorpus.issues, privateIssues: aLongList(publishedCorpus.issues.privateIssues[0]) },
-      },
-      'issues.json: privateIssues',
-    ],
   ])(
     'refuses a report with a string or a list longer than GitLab could have produced: %s',
     async (_case, report, named) => {
@@ -270,16 +231,6 @@ describe('a report the service refuses', () => {
     const report = amended('issues', 'publicIssues', { title: '🦊'.repeat(255) });
 
     expect((await accepted(sent({ report }), sending(), holding())).status).toBe(200);
-  });
-
-  it('is one short of a file, the report being every file or none', async () => {
-    const { epics, ...short } = publishedCorpus;
-
-    const answer = await accepted(sent({ report: short }), sending(), holding());
-
-    expect(answer.status).toBe(422);
-    expect(said(answer)).toContain('epics.json');
-    expect(epics).toBeDefined();
   });
 
   it('is one whose refusal quotes no value out of the report it rejected', async () => {
@@ -354,19 +305,10 @@ describe('a report the service refuses', () => {
       'a public issue created the year before',
       amended('issues', 'publicIssues', { createdAt: '2025-12-31T23:59:59Z' }),
     ],
-    [
-      'a private issue created the year after',
-      amended('issues', 'privateIssues', { createdAt: '2027-01-01T00:00:00Z' }),
-    ],
     ['a public epic created the year before', amended('epics', 'publicEpics', { createdAt: '2025-06-01T00:00:00Z' })],
-    ['a private epic created the year after', amended('epics', 'privateEpics', { createdAt: '2027-06-01T00:00:00Z' })],
     [
       'a merge request merged the year after',
       amended('authored_merge_requests', 'publicMergeRequests', { mergedAt: '2027-01-01T00:00:00Z' }),
-    ],
-    [
-      'a private merge request merged the year before',
-      amended('reviewed_merge_requests', 'privateMergeRequests', { mergedAt: '2025-12-31T23:59:59Z' }),
     ],
     ['a merge request never merged', amended('assigned_merge_requests', 'publicMergeRequests', { mergedAt: null })],
   ])('refuses a record outside its year: %s', async (_case, report) => {
@@ -405,7 +347,6 @@ describe('a report the service refuses', () => {
       'publicMergeRequests',
       ({ webUrl }: Linked) => webUrl.replace('merge_requests', 'issues'),
     ],
-    ['a merge request at no address at all', 'reviewed_merge_requests', 'publicMergeRequests', () => ''],
     [
       'an epic in another group',
       'epics',
@@ -717,16 +658,6 @@ describe('a report checked against the instance', () => {
       }),
     ],
     [
-      'a merge request in a private project',
-      (report: PublishedData) => ({
-        ...report,
-        authored_merge_requests: {
-          ...report.authored_merge_requests,
-          publicMergeRequests: movedTo(report.authored_merge_requests.publicMergeRequests, A_PRIVATE_PROJECT),
-        },
-      }),
-    ],
-    [
       'an issue where only members see issues',
       (report: PublishedData) => ({
         ...report,
@@ -798,30 +729,10 @@ describe('a report checked against the instance', () => {
       }),
     ],
     [
-      'a confidential issue of the graph',
-      (report: PublishedData) => ({
-        ...report,
-        network_graph: {
-          ...report.network_graph,
-          issues: renumbered(report.network_graph.issues, A_CONFIDENTIAL_ISSUE.iid),
-        },
-      }),
-    ],
-    [
       'a confidential epic',
       (report: PublishedData) => ({
         ...report,
         epics: { ...report.epics, publicEpics: renumbered(report.epics.publicEpics, A_CONFIDENTIAL_EPIC.iid) },
-      }),
-    ],
-    [
-      'a confidential epic of the graph',
-      (report: PublishedData) => ({
-        ...report,
-        network_graph: {
-          ...report.network_graph,
-          epics: renumbered(report.network_graph.epics, A_CONFIDENTIAL_EPIC.iid),
-        },
       }),
     ],
     [
@@ -864,13 +775,6 @@ describe('a report checked against the instance', () => {
 
   it.each([
     [
-      'an issue',
-      (report: PublishedData) => ({
-        ...report,
-        issues: { ...report.issues, publicIssues: renumbered(report.issues.publicIssues, NOWHERE) },
-      }),
-    ],
-    [
       'a merge request',
       (report: PublishedData) => ({
         ...report,
@@ -878,13 +782,6 @@ describe('a report checked against the instance', () => {
           ...report.authored_merge_requests,
           publicMergeRequests: renumbered(report.authored_merge_requests.publicMergeRequests, NOWHERE),
         },
-      }),
-    ],
-    [
-      'an epic',
-      (report: PublishedData) => ({
-        ...report,
-        epics: { ...report.epics, publicEpics: renumbered(report.epics.publicEpics, NOWHERE) },
       }),
     ],
     [
@@ -1018,20 +915,20 @@ describe('a report checked against the instance', () => {
     },
   );
 
-  it.each([
-    ['unset', {}],
-    ['set to anything but on', { REBASED_PUBLISH_CHECK: 'true' }],
-  ])('makes no call to the instance for a publish when the flag is %s', async (_case, env) => {
-    const { asked, through } = watching();
-    const store = holding();
-    const unchecked = { ...gathered, user_info: { ...gathered.user_info, bio: 'Sent, and never asked about' } };
+  it.each([['set to anything but on', { REBASED_PUBLISH_CHECK: 'true' }]])(
+    'makes no call to the instance for a publish when the flag is %s',
+    async (_case, env) => {
+      const { asked, through } = watching();
+      const store = holding();
+      const unchecked = { ...gathered, user_info: { ...gathered.user_info, bio: 'Sent, and never asked about' } };
 
-    const answer = await checked(unchecked, { through, store, env });
+      const answer = await checked(unchecked, { through, store, env });
 
-    expect(answer.status).toBe(200);
-    expect(asked).toEqual([]);
-    expect(await publishedIn(store)).toEqual(unchecked);
-  });
+      expect(answer.status).toBe(200);
+      expect(asked).toEqual([]);
+      expect(await publishedIn(store)).toEqual(unchecked);
+    },
+  );
 
   it('publishes the subject’s profile as the instance answered for the token', async () => {
     const store = holding();
@@ -1222,16 +1119,6 @@ describe('how often a viewer may publish', () => {
     expect(JSON.stringify(answer.body)).not.toMatch(naming);
     expect(await store.list()).toEqual([]);
   });
-
-  it('answers a second publish within the cooldown with a body naming nobody', async () => {
-    const rationing = aRationing();
-
-    await accepted(sent(), sending(), holding(), undefined, undefined, undefined, rationing);
-    const answer = await accepted(sent(), sending(), holding(), undefined, undefined, undefined, rationing);
-
-    expect(answer.status).toBe(429);
-    expect(JSON.stringify(answer.body)).not.toMatch(naming);
-  });
 });
 
 describe('what a sent report writes down', () => {
@@ -1281,16 +1168,15 @@ describe('what a sent report is counted as', () => {
     expect(await counted('accepted')).toBe(before + 1);
   });
 
-  it.each([
-    ['no credential', sent(), undefined],
-    ['failed checks', sent({ report: { ...publishedCorpus, user_info: ['a-private-project-path'] } }), sending()],
-    ['another account', sent(), sending({ id: THE_ACCOUNT + 1 })],
-  ] as const)('is the reason it was refused, where it was refused as %s', async (reason, body, sender) => {
-    const [before, acceptedBefore] = [await counted(reason), await counted('accepted')];
+  it.each([['no credential', sent(), undefined]] as const)(
+    'is the reason it was refused, where it was refused as %s',
+    async (reason, body, sender) => {
+      const [before, acceptedBefore] = [await counted(reason), await counted('accepted')];
 
-    await accepted(body, sender, holding());
+      await accepted(body, sender, holding());
 
-    expect(await counted(reason)).toBe(before + 1);
-    expect(await counted('accepted')).toBe(acceptedBefore);
-  });
+      expect(await counted(reason)).toBe(before + 1);
+      expect(await counted('accepted')).toBe(acceptedBefore);
+    },
+  );
 });

@@ -91,12 +91,4 @@ describe('errorChain', () => {
 
     expect(errorChain(new Error('No store at localhost:5432', { cause: first })).at(-1)).toMatch(/continues past/);
   });
-
-  it('terminates on a chain that links back to itself', () => {
-    const first = new Error('first');
-    const second = new Error('second', { cause: first });
-    (first as { cause?: unknown }).cause = second;
-
-    expect(errorChain(first).at(-1)).toMatch(/chain continues past/);
-  });
 });

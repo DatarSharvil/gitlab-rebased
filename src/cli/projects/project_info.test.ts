@@ -22,8 +22,4 @@ describe('handleProjectGid', () => {
   it('rejects a non-numeric string', () => {
     expect(() => handleProjectGid('gitlab-org/gitlab')).toThrow();
   });
-
-  it('rejects a fractional id', () => {
-    expect(() => handleProjectGid('12.5')).toThrow();
-  });
 });

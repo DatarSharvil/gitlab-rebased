@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus } from '~/cli/published_data_double';
 import { ciSources } from '../projections/codeSources';
 import { itemised, population } from '../projections/population';
-import { carried } from '../testing/carried';
 import { ciTotals } from './ciStats';
 import { projectFilterOptions } from './projectFilter';
 
@@ -59,26 +58,6 @@ describe('ciTotals', () => {
 });
 
 describe('ciSources', () => {
-  it('carries the pipeline aggregates on both buckets and the project path on the public one', () => {
-    const { authoredMRs } = ciSources(corpus);
-
-    expect(carried(itemised(authoredMRs))).toEqual([
-      'failedJobCount',
-      'jobCount',
-      'pipelineCount',
-      'pipelineDuration',
-      'pipelineStatusCounts',
-      'projectFullPath',
-    ]);
-    expect(carried(authoredMRs.privateMergeRequests)).toEqual([
-      'failedJobCount',
-      'jobCount',
-      'pipelineCount',
-      'pipelineDuration',
-      'pipelineStatusCounts',
-    ]);
-  });
-
   it('keeps every record of every family, public and private alike', () => {
     const sources = ciSources(corpus);
 

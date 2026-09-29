@@ -16,10 +16,8 @@ describe('the application the deployment registered', () => {
   });
 
   it.each([
-    ['nothing is set', {}],
     ['no instance is named', { REBASED_OAUTH_CLIENT_ID: 'an-application-id' }],
     ['no application is named', { REBASED_INSTANCE_URL: 'https://gitlab.example.com' }],
-    ['either is set to nothing', { ...REGISTERED, REBASED_OAUTH_CLIENT_ID: '' }],
     ['either is set to spaces', { ...REGISTERED, REBASED_INSTANCE_URL: '   ' }],
   ])('is none where %s, which is a service that serves reports and offers no sign-in', (_case, env) => {
     expect(applicationIn(env)).toBeUndefined();

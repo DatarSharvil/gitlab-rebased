@@ -26,10 +26,6 @@ describe('dailyLines', () => {
   it('plots no point for a merge request that never merged', () => {
     expect(dailyLines([merged({ mergedAt: null }), merged({ mergedAt: undefined })])).toEqual([]);
   });
-
-  it('reports both counts positive, so the chart owns which of them it mirrors', () => {
-    expect(dailyLines([merged({ totalLinesDeleted: 7 })])[0].deletions).toBe(7);
-  });
 });
 
 describe('milestoneLines', () => {

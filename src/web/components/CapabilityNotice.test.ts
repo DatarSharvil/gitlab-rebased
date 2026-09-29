@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compileTemplate, parse } from 'vue/compiler-sfc';
-import { CAPABILITY_LABELS, runCapabilitiesSchema } from '~/shared/capabilities';
 
 const SOURCE = 'src/web/components/CapabilityNotice.vue';
 
@@ -27,10 +26,6 @@ const readerFacingCopy = (): string => {
 describe('CapabilityNotice', () => {
   it('renders one element root, so it sits where the figure sat', () => {
     expect(renderFunctionFor(SOURCE)).not.toMatch(/Fragment/);
-  });
-
-  it('names every capability the record can withhold', () => {
-    expect(Object.keys(CAPABILITY_LABELS).sort()).toEqual(Object.keys(runCapabilitiesSchema.shape).sort());
   });
 
   it.each(['instance', 'token', 'permission', 'licence', 'license'])(

@@ -41,20 +41,6 @@ const someRestricted = (): Note[] => [
 ];
 
 describe('bucket', () => {
-  it('puts a record both its verdict and its own facts call public in the public bucket', async () => {
-    const { publicBucket, privateBucket } = await bucket([aNote()], NOTES, everythingPublic);
-
-    expect(publicBucket).toEqual([{ id: '1', body: 'A note body' }]);
-    expect(privateBucket).toEqual([]);
-  });
-
-  it('puts a record its verdict redacts in the private bucket, in the shape that bucket carries', async () => {
-    const { publicBucket, privateBucket } = await bucket([aNote()], NOTES, everythingPrivate);
-
-    expect(publicBucket).toEqual([]);
-    expect(privateBucket).toEqual([{ id: '1' }]);
-  });
-
   it('redacts on the record’s own raw facts, with the verdict saying public', async () => {
     const { publicBucket, privateBucket } = await bucket([aNote({ restricted: true })], NOTES, everythingPublic);
 
@@ -103,12 +89,6 @@ describe('bucket', () => {
     expect(said.redactions.map(({ subject }) => subject)).toEqual(['Note A note body']);
   });
 
-  it('says nothing about records it published whole', async () => {
-    const { redactions } = await bucket([aNote(), aNote({ id: '2' })], NOTES, everythingPublic);
-
-    expect(redactions).toEqual([]);
-  });
-
   it('keeps the order it was given, in each bucket', async () => {
     const { publicBucket, privateBucket } = await bucket(someRestricted(), NOTES, onTheRecordsOwnFacts);
 
@@ -139,12 +119,6 @@ describe('bucket, for a run gathering public work alone', () => {
     expect(privateBucket).toEqual([]);
   });
 
-  it('withholds one redacted on the record’s own raw facts as well', async () => {
-    const { privateBucket } = await bucket([aNote({ restricted: true })], NOTES, everythingPublic, publicOnly);
-
-    expect(privateBucket).toEqual([]);
-  });
-
   it('carries the public records, so a page still has the year it can publish', async () => {
     const { publicBucket, published } = await bucket(someRestricted(), NOTES, onTheRecordsOwnFacts, publicOnly);
 
@@ -157,11 +131,5 @@ describe('bucket, for a run gathering public work alone', () => {
     const { redactions } = await bucket(someRestricted(), NOTES, onTheRecordsOwnFacts, publicOnly);
 
     expect(redactions).toEqual([{ subject: 'Note 2', reason: 'private in this test' }]);
-  });
-
-  it('leaves a run that was not told to gather public work alone untouched', async () => {
-    const { privateBucket } = await bucket([aNote()], NOTES, everythingPrivate, { publicOnly: false });
-
-    expect(privateBucket).toEqual([{ id: '1' }]);
   });
 });

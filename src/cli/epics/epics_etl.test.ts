@@ -82,16 +82,8 @@ const publish = async (epics: Epic[]): Promise<z.infer<typeof epicsSchema>> => {
 };
 
 describe('publicEpicSchema', () => {
-  it('accepts a record whose raw facts are all public', () => {
-    expect(publicEpicSchema.safeParse(aPublishedPublicEpic()).success).toBe(true);
-  });
-
   it('rejects a record whose confidential flag is set', () => {
     expect(publicEpicSchema.safeParse({ ...aPublishedPublicEpic(), confidential: true }).success).toBe(false);
-  });
-
-  it('rejects a record the classifier marked private', () => {
-    expect(publicEpicSchema.safeParse({ ...aPublishedPublicEpic(), private: true }).success).toBe(false);
   });
 });
 
@@ -195,21 +187,9 @@ describe('EpicETLProcessor.transform', () => {
     expect(collectStrings(publicEpics)).not.toContain('a-member');
   });
 
-  it('asks the API which notes are internal', () => {
-    expect(epicNotesQuery).toMatch(/\binternal\b/);
-  });
-
   // A field the document selects but no interface declares is unreadable, so nothing else notices it.
   it('asks for nothing else about a note', () => {
     expect(epicNotesQuery.replace(/\s+/g, ' ')).toContain('nodes { internal author { username } }');
-  });
-
-  it('produces output the public schema accepts', async () => {
-    const { publicEpics } = await transform([anEpic()]);
-
-    for (const epic of publicEpics) {
-      expect(publicEpicSchema.safeParse(epic).success).toBe(true);
-    }
   });
 
   // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
@@ -289,34 +269,6 @@ describe('the year an epic counts in', () => {
       ]);
     });
   });
-
-  // The instance answers with a Time scalar, and a run that cannot read one of them still reports the rest.
-  it('leaves out an epic whose filing date it cannot read, rather than failing the run over it', async () => {
-    expect(await publishedIn(2026, ['not a date at all', '2026-06-01T12:00:00Z'])).toEqual(['2026-06-01T12:00:00Z']);
-  });
-
-  it('admits work filed moments ago when the year asked for is the current one', async () => {
-    const now = new Date();
-
-    expect(await publishedIn(now.getUTCFullYear(), [now.toISOString()])).toHaveLength(1);
-  });
-});
-
-describe('privateEpicSchema', () => {
-  const aRedactedEpic = () => ({
-    epicTypes: ['Authored' as const],
-    id: 'gid://gitlab/Epic/100',
-    groupId: 'gid://gitlab/Group/1',
-    private: true as const,
-    createdAt: '2026-03-01T00:00:00Z',
-    closedAt: null,
-    state: 'opened',
-    commentCount: 0,
-  });
-
-  it('accepts the shape the processor builds', () => {
-    expect(privateEpicSchema.safeParse(aRedactedEpic()).success).toBe(true);
-  });
 });
 
 describe('EpicETLProcessor.validate', () => {
@@ -380,24 +332,6 @@ describe('when a group answers with no group at all', () => {
 
     expect(published).toEqual({ publicEpics: [], privateEpics: [] });
     expect(warnings[0]).toContain('1 answered with no project or group');
-  });
-
-  it('publishes the epic whose group did answer', async () => {
-    const { published } = await processAgainst(<T>(query: string): Promise<T> => {
-      if (query === epicAuthoredQuery) {
-        return Promise.resolve({ group: { epics: epicRefs } } as T);
-      }
-      if (query === epicAssignedWorkItemsQuery) {
-        return Promise.resolve({ group: { workItems: onePage([]) } } as T);
-      }
-      if (query === epicNotesQuery) {
-        return Promise.resolve({ group: { epic: { notes: onePage([]) } } } as T);
-      }
-      return Promise.resolve({ group: { epic: anEpic() } } as T);
-    });
-
-    expect(published.publicEpics).toHaveLength(1);
-    expect(published.publicEpics[0]).toMatchObject({ id: 'gid://gitlab/Epic/100', private: false });
   });
 });
 

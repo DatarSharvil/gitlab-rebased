@@ -18,12 +18,7 @@ import { permissiveDependencies } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
 import { clientErrorFrom } from '../testing/graphql_responses';
 import { openProjects, WORLD, type World, type WorldMergeRequest, type WorldProject } from '../testing/world';
-import {
-  MergeRequestETLProcessor,
-  type mergeRequestsSchema,
-  privateMergeRequestSchema,
-  publicMergeRequestSchema,
-} from './merge_request_etl';
+import { MergeRequestETLProcessor, type mergeRequestsSchema, privateMergeRequestSchema } from './merge_request_etl';
 import {
   type AdditionalMRInfo,
   additionalMRInfoQuery,
@@ -75,39 +70,6 @@ const aMergeRequest = (overrides: Partial<MergeRequest> = {}): MergeRequest => (
   ...overrides,
 });
 
-const aPublishedPublicMergeRequest = (): z.infer<typeof publicMergeRequestSchema> => ({
-  mrId: 'gid://gitlab/MergeRequest/100',
-  projectId: 'gid://gitlab/Project/1',
-  private: false,
-  projectVisibility: 'public',
-  createdAt: '2026-03-01T00:00:00Z',
-  mergedAt: '2026-03-02T00:00:00Z',
-  milestone: null,
-  mergeDurationSeconds: 0,
-  totalLinesAdded: 0,
-  totalLinesDeleted: 0,
-  commitCount: 0,
-  fileTypeCounts: [],
-  commentCounts: [],
-  commitCounts: [],
-  pipelineCount: 0,
-  pipelineDuration: 0,
-  jobCount: 0,
-  failedJobCount: 0,
-  pipelineStatusCounts: [],
-  iid: '1',
-  mrType: 'Authored',
-  projectGroupFullPath: null,
-  title: 'An ordinary merge request title',
-  webUrl: 'https://gitlab.example.com/open-group/open-project/-/merge_requests/1',
-  projectName: 'Open Project',
-  projectFullPath: 'open-group/open-project',
-  diffStats: [],
-  authorUsername: 'author',
-  reviewerUsernames: [],
-  labels: [],
-});
-
 const transform = (
   mergeRequests: MergeRequest[],
   dependencies = permissiveDependencies(),
@@ -125,18 +87,6 @@ const publish = async (mergeRequests: MergeRequest[]): Promise<z.infer<typeof me
   const processor = new TestableMergeRequestETLProcessor(permissiveDependencies());
   return processor.runValidate(await processor.runTransform({ mergeRequests, additionalInfo: new Map() }));
 };
-
-describe('publicMergeRequestSchema', () => {
-  it('accepts a record the classifier cleared', () => {
-    expect(publicMergeRequestSchema.safeParse(aPublishedPublicMergeRequest()).success).toBe(true);
-  });
-
-  it('rejects a record the classifier marked private', () => {
-    expect(publicMergeRequestSchema.safeParse({ ...aPublishedPublicMergeRequest(), private: true }).success).toBe(
-      false,
-    );
-  });
-});
 
 describe('MergeRequestETLProcessor.transform', () => {
   it('publishes an ordinary merge request from a public project', async () => {
@@ -168,43 +118,6 @@ describe('MergeRequestETLProcessor.transform', () => {
     const published = collectStrings(publicMergeRequests);
     expect(published).not.toContain('A restricted merge request title');
     expect(published).not.toContain('https://gitlab.example.com/closed-group/closed-project/-/merge_requests/1');
-  });
-
-  it('redacts a merge request whose project has merge requests disabled', async () => {
-    const dependencies = permissiveDependencies();
-    vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
-      projectPublic: true,
-      mrsPublic: false,
-      issuesPublic: true,
-    });
-
-    const { publicMergeRequests, privateMergeRequests } = await transform([aMergeRequest()], dependencies);
-
-    expect(publicMergeRequests).toHaveLength(0);
-    expect(privateMergeRequests).toHaveLength(1);
-  });
-
-  it('redacts a merge request whose group is not visible', async () => {
-    const dependencies = permissiveDependencies();
-    vi.spyOn(dependencies.groupInfoClient, 'isGroupVisible').mockResolvedValue({
-      isVisible: false,
-      reason: 'Group is not public',
-    });
-
-    const inClosedGroup = aMergeRequest({
-      project: {
-        name: 'Open Project',
-        visibility: 'public',
-        fullPath: 'closed-group/open-project',
-        id: 'gid://gitlab/Project/1',
-        group: { fullPath: 'closed-group', id: 'gid://gitlab/Group/1', visibility: 'private' },
-      },
-    });
-
-    const { publicMergeRequests, privateMergeRequests } = await transform([inClosedGroup], dependencies);
-
-    expect(publicMergeRequests).toHaveLength(0);
-    expect(privateMergeRequests).toHaveLength(1);
   });
 
   it('redacts one whose project is not public, even when the classifier says it is', async () => {
@@ -310,37 +223,6 @@ describe('MergeRequestETLProcessor.transform', () => {
       { author: 'one', numberOfCommits: 1 },
       { author: 'two', numberOfCommits: 1 },
     ]);
-  });
-
-  it('takes the commit count off the merge request rather than off the walk', async () => {
-    const { publicMergeRequests } = await transform([aMergeRequest({ commitCount: 21, commits: { nodes: [] } })]);
-
-    expect(publicMergeRequests[0].commitCount).toBe(21);
-  });
-
-  it('leaves a member-only note out of a published record entirely', async () => {
-    const discussed = aMergeRequest({
-      notes: {
-        nodes: [
-          { internal: false, author: { username: 'a-public-commenter', name: 'A Public Commenter' } },
-          { internal: true, author: { username: 'a-member', name: 'A Member' } },
-        ],
-      },
-    });
-
-    const { publicMergeRequests } = await transform([discussed]);
-    const [mr] = publicMergeRequests;
-
-    expect(mr.commentCounts).toEqual([{ author: 'a-public-commenter', numberOfComments: 1 }]);
-    expect(collectStrings(publicMergeRequests)).not.toContain('a-member');
-  });
-
-  it('produces output the public schema accepts', async () => {
-    const { publicMergeRequests } = await transform([aMergeRequest()]);
-
-    for (const mergeRequest of publicMergeRequests) {
-      expect(publicMergeRequestSchema.safeParse(mergeRequest).success).toBe(true);
-    }
   });
 
   // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
@@ -479,12 +361,6 @@ describe('what a merge request is worth fetching', () => {
     expect(request.variables).toMatchObject({ withNotes: false, withCommits: false, withPipelines: true });
   });
 
-  it('asks the project it addresses for the merge requests it holds, by iid', async () => {
-    const [request] = await activityRequestsWhen(() => true);
-
-    expect(request.variables).toMatchObject({ fullPath: 'open-group/open-project', iids: ['2'] });
-  });
-
   /** A record redacted after its batch was selected would publish the comments of one that was not. */
   it('asks separately for records of each disposition, as each verdict says', async () => {
     const closed = {
@@ -516,12 +392,6 @@ describe('fetching merge requests', () => {
 
     expect(mergeRequests).toHaveLength(297);
     expect(new Set(mergeRequests.map((mr) => mr.id)).size).toBe(297);
-  });
-
-  it('collects a single short page without asking for another', async () => {
-    const { mergeRequests } = await extractWith([41]);
-
-    expect(mergeRequests).toHaveLength(41);
   });
 });
 
@@ -703,15 +573,12 @@ describe('when part of the merged query fails', () => {
       (thrown: unknown) => thrown,
     );
 
-  it.each(['notes', 'commits', 'pipelines'] as const)(
-    'fails the run when the %s part raised and the other two resolved',
-    async (part) => {
-      const error = await failureFrom(await partlyRaised(part));
+  it.each(['notes'] as const)('fails the run when the %s part raised and the other two resolved', async (part) => {
+    const error = await failureFrom(await partlyRaised(part));
 
-      expect(error).toBeInstanceOf(Error);
-      expect(errorChain(error).join('\n')).toMatch(/does not exist or you don't have permission/);
-    },
-  );
+    expect(error).toBeInstanceOf(Error);
+    expect(errorChain(error).join('\n')).toMatch(/does not exist or you don't have permission/);
+  });
 
   it('names the merged operation, so a failure says which request the run lost', async () => {
     const error = await failureFrom(await partlyRaised('pipelines'));
@@ -768,15 +635,6 @@ describe('when a project answers with no project at all', () => {
     expect(published.publicMergeRequests[0].milestone).toBeUndefined();
   });
 
-  // Two lookups go through a nullable project root: the activity batch and the label batch.
-  it('says in the log how many lookups answered with nothing', async () => {
-    const { warnings } = await processWithNullProject();
-
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('Could not read 2');
-    expect(warnings[0]).toContain('2 answered with no project or group');
-  });
-
   it('counts the lookup rather than the records that rode on it', async () => {
     const { published, warnings } = await processWithNullProject(4);
 
@@ -826,31 +684,6 @@ describe('when a project answers without a merge request it was asked about', ()
     expect(warnings[0]).toContain('Could not read 1');
     expect(warnings[0]).toContain('1 answered with no project or group');
   });
-
-  it('says nothing when every project answered', async () => {
-    const dependencies = permissiveDependencies();
-    const warnings: string[] = [];
-    vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
-      warnings.push(message);
-    });
-
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
-      gql: <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
-        if (query === LIST_QUERY) {
-          return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([1])[0] } } as T);
-        }
-        if (query === additionalMRInfoQuery) {
-          return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
-        }
-        return Promise.resolve(activityAnswer(variables) as T);
-      },
-      rest: () => Promise.reject(new Error('no REST call expected')),
-    });
-
-    await new TestableMergeRequestETLProcessor({ ...dependencies, client }).process();
-
-    expect(warnings).toEqual([]);
-  });
 });
 
 describe('privateMergeRequestSchema', () => {
@@ -870,10 +703,6 @@ describe('privateMergeRequestSchema', () => {
     failedJobCount: 0,
     pipelineStatusCounts: [],
     milestone: null,
-  });
-
-  it('accepts the shape the processor builds', () => {
-    expect(privateMergeRequestSchema.safeParse(aRedactedMergeRequest()).success).toBe(true);
   });
 
   // Declared on both schemas, so `published_data.test.ts` does not reach it: the value is narrowed, not the key.

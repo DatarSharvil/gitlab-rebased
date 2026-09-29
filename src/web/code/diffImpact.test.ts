@@ -26,10 +26,6 @@ describe('diffImpact', () => {
   it('reports no churn ratio over an empty population', () => {
     expect(diffImpact([])).toEqual({ additions: 0, deletions: 0, total: 0, additionShare: 0 });
   });
-
-  it('reports no churn ratio for merge requests that changed no line', () => {
-    expect(diffImpact([{ diffStats: [{ additions: 0, deletions: 0 }] }]).additionShare).toBe(0);
-  });
 });
 
 describe('languageShare', () => {

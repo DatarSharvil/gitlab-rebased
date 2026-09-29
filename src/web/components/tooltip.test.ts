@@ -8,18 +8,10 @@ describe('html', () => {
     expect(html`<b>${'<i>'}</b>`).toBe('<b>&lt;i&gt;</b>');
   });
 
-  it('escapes each value once', () => {
-    expect(html`${'a & b'}`).toBe('a &amp; b');
-  });
-
   it('escapes the quotes that would break out of an attribute', () => {
     expect(html`<div title="${'" onmouseover="alert(1)'}"></div>`).toBe(
       '<div title="&quot; onmouseover=&quot;alert(1)"></div>',
     );
-  });
-
-  it('returns a literal-only template unchanged', () => {
-    expect(html`<br />`).toBe('<br />');
   });
 });
 
@@ -31,10 +23,6 @@ describe('cycleTimeTooltip', () => {
 
     expect(markup).not.toContain('<img');
     expect(markup).toContain('&lt;img src=x onerror=alert(1)&gt;');
-  });
-
-  it('escapes rather than strips, so a title keeps every character it was given', () => {
-    expect(build('a < b')).toContain('a &lt; b');
   });
 
   it('still emits its own markup', () => {

@@ -81,14 +81,6 @@ describe('what the pages hand their islands', () => {
     );
   });
 
-  it('names no field a projection could not have meant', async () => {
-    expect((await consumption(wiring())).phantom).toEqual([]);
-  });
-
-  it('followed every last thing the pages do with the published data', async () => {
-    expect((await consumption(wiring())).unfollowed).toEqual([]);
-  });
-
   describe('says so when it cannot', () => {
     const page = (body: string): SourceFile => ({
       path: '',

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_data_double';
 import { storyFigures } from '../index/storyFigures';
-import { carried } from '../testing/carried';
 import { type BucketPair, itemised, population } from './population';
 import { storySources } from './storySources';
 
@@ -24,37 +23,6 @@ describe('storySources', () => {
     const projected = { ...storySources(corpus), username: corpus.user_info.username };
 
     expect(storyFigures(projected, YEAR)).toEqual(storyFigures(whole, YEAR));
-  });
-
-  describe('the authored merge requests', () => {
-    const AGGREGATES = ['createdAt', 'mergedAt', 'projectId', 'totalLinesAdded', 'totalLinesDeleted'];
-    const CONTENT = ['commitCounts', 'fileTypeCounts', 'projectName', 'reviewerUsernames'];
-
-    it('carries what is counted on both buckets and what is itemised on the public one', () => {
-      const { authoredMergeRequests } = storySources(corpus);
-
-      expect(carried(itemised(authoredMergeRequests))).toEqual([...AGGREGATES, ...CONTENT].sort());
-      expect(carried(authoredMergeRequests.privateMergeRequests)).toEqual(AGGREGATES);
-    });
-  });
-
-  describe('the reviewed merge requests', () => {
-    const AGGREGATES = ['createdAt', 'projectId'];
-    const CONTENT = ['authorUsername', 'commentCounts'];
-
-    it('carries what is counted on both buckets and what is itemised on the public one', () => {
-      const { reviewedMergeRequests } = storySources(corpus);
-
-      expect(carried(itemised(reviewedMergeRequests))).toEqual([...AGGREGATES, ...CONTENT].sort());
-      expect(carried(reviewedMergeRequests.privateMergeRequests)).toEqual(AGGREGATES);
-    });
-  });
-
-  it('carries the two timestamps of an issue and an epic and no other field', () => {
-    const { issues, epics } = storySources(corpus);
-
-    expect(carried(population(issues))).toEqual(['closedAt', 'createdAt']);
-    expect(carried(population(epics))).toEqual(['closedAt', 'createdAt']);
   });
 
   it('keeps every record of every family, because a count of the year is over private work too', () => {

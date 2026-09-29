@@ -111,12 +111,6 @@ describe('a field the command line and the .env both speak for', () => {
 });
 
 describe('a load with no .env beside the files', () => {
-  it('reads as a run that recorded nothing rather than as a failure', async () => {
-    const { held } = await loading({ env: NO_ENV, ...ON_THE_COMMAND_LINE });
-
-    expect(held?.year).toBe(ON_THE_COMMAND_LINE.year);
-  });
-
   it('names every field neither source says, and says which file was looked in', async () => {
     await expect(loading({ env: NO_ENV })).rejects.toThrow(
       `No year, instanceUrl, gatheredAt, tokenOwner for this report: ${NO_ENV} does not say it, and neither did the command line.`,

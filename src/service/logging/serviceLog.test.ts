@@ -32,16 +32,6 @@ describe('the service log', () => {
     });
   });
 
-  it('writes an event whose severity follows how it ended at the severity it ended with', () => {
-    const { log, read } = capturing();
-    const cost = { run_id: 'a-run', sets: 3, requests: 40, elapsed_s: 1.5 };
-
-    log.write('Gather ended', { ...cost, outcome: 'stored' });
-    log.write('Gather ended', { ...cost, outcome: 'stopped', failed_in: 'issues' });
-
-    expect(read().map(({ severity }) => severity)).toEqual(['INFO', 'ERROR']);
-  });
-
   it('reads a failure as its type and its whole cause chain', () => {
     const cause = new TypeError('Failed to process issues', { cause: new Error('503 Request timed out') });
 

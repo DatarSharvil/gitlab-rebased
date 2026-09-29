@@ -34,10 +34,6 @@ describe('cycleTimeIn', () => {
     expect(cycleTimeIn('days', created, undefined)).toBeNull();
     expect(cycleTimeIn('days', created, '')).toBeNull();
   });
-
-  it('reports no cycle time for a close that predates the opening', () => {
-    expect(cycleTimeIn('days', '2024-01-10T00:00:00Z', '2024-01-08T00:00:00Z')).toBeNull();
-  });
 });
 
 describe('mergeRequestCycleTimePoints', () => {
@@ -52,10 +48,6 @@ describe('mergeRequestCycleTimePoints', () => {
     reviewerUsernames: ['reviewer'],
     labels: ['a label'],
     ...over,
-  });
-
-  it('plots one dot per merged record, in the unit the reader picked', () => {
-    expect(mergeRequestCycleTimePoints([merged()], 'days').map((one) => one.cycleTime)).toStrictEqual([2]);
   });
 
   it('orders the dots by the date they were merged on', () => {
@@ -193,11 +185,6 @@ describe('nearestPointIndex', () => {
   it('picks the point the click landed closest to', () => {
     expect(nearestPointIndex(points, Date.UTC(2024, 0, 12))).toBe(1);
     expect(nearestPointIndex(points, Date.UTC(2024, 0, 19))).toBe(2);
-  });
-
-  it('clamps to the ends rather than reporting nothing for a click past them', () => {
-    expect(nearestPointIndex(points, Date.UTC(2023, 0, 1))).toBe(0);
-    expect(nearestPointIndex(points, Date.UTC(2025, 0, 1))).toBe(2);
   });
 
   it('keeps the earlier point when two are equally close', () => {

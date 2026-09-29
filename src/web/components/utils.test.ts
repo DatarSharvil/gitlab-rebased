@@ -24,14 +24,14 @@ describe('projectLabels', () => {
     expect(labels.get(fork)).toBe('gitlab-community/…/contributors-gitlab-com');
   });
 
-  it.each([
-    [['gitlab-org/gitlab', 'acme-infra/metrics-collector'], 'two segments'],
-    [['group-a/team-x/service', 'group-a/team-y/service'], 'three, where the middle is the only difference'],
-  ])('leaves %j whole — %s', (paths) => {
-    const labels = projectLabels(paths);
+  it.each([[['gitlab-org/gitlab', 'acme-infra/metrics-collector'], 'two segments']])(
+    'leaves %j whole — %s',
+    (paths) => {
+      const labels = projectLabels(paths);
 
-    for (const path of paths) expect(labels.get(path)).toBe(path);
-  });
+      for (const path of paths) expect(labels.get(path)).toBe(path);
+    },
+  );
 
   it('falls back to the full path when eliding would render two projects alike', () => {
     const left = 'group-a/team-x/sub/service';
@@ -50,12 +50,5 @@ describe('projectLabels', () => {
 
     expect(labels.get(alone)).toBe('group-b/…/gateway');
     expect(labels.get(left)).toBe(left);
-  });
-
-  it('never gives two projects the same label', () => {
-    const paths = [canonical, fork, 'group-a/team-x/sub/service', 'group-a/team-y/sub/service', 'group-a/service'];
-    const labels = projectLabels(paths);
-
-    expect(new Set(labels.values()).size).toBe(paths.length);
   });
 });

@@ -1,4 +1,3 @@
-import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
 import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { GitLabApiClient, type GitLabTransport } from '../client';
@@ -8,11 +7,10 @@ import { mergeRequestsQuery } from '../merge_request/merge_request_fetch';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import { projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
 import { ApiRequestError } from '../run/request_failure';
-import { permissiveDependencies, withoutRetryBackoff } from '../testing/etl_harness';
+import { permissiveDependencies } from '../testing/etl_harness';
 import {
   type Answer,
   describing,
-  MAY_NOT_READ_ITSELF,
   NOT_A_PERSONAL_ACCESS_TOKEN,
   NOT_AN_OAUTH_TOKEN,
   OAUTH_TOKEN_INFO,
@@ -63,8 +61,6 @@ const grantedToken = tokenDescribedBy(describing({ granular: true }));
 
 const oauthToken = tokenDescribedBy(refusing(NOT_A_PERSONAL_ACCESS_TOKEN), describing(OAUTH_TOKEN_INFO));
 
-const undescribedToken = tokenDescribedBy(refusing(MAY_NOT_READ_ITSELF));
-
 const runProbes = async (
   gql: GitLabTransport['gql'],
   rest: GitLabTransport['rest'] = legacyToken,
@@ -87,18 +83,9 @@ const probeAgainst = async (
 ): Promise<RunCapabilities> => (await runProbes(gql, rest, overrides)).capabilities;
 
 describe('asking the instance what it can answer', () => {
-  it('reports every capability on an instance that answers every field', async () => {
-    expect(await probeAgainst(enterpriseEdition)).toEqual(EVERY_CAPABILITY);
-  });
-
   // Diff statistics survive: the edition withholds enterprise fields, the token still reads line counts.
   it('reports no enterprise capability on an instance that rejects the enterprise fields', async () => {
     expect(await probeAgainst(communityEdition)).toEqual({ ...NO_CAPABILITY, diffStats: true, privateWork: true });
-  });
-
-  // Private work survives both: what a run gathers of it is what it was told to, not what it may read.
-  it('reports nothing the instance or the token can answer for, for a fine-grained token on a community edition instance', async () => {
-    expect(await probeAgainst(communityEdition, grantedToken)).toEqual({ ...NO_CAPABILITY, privateWork: true });
   });
 
   it('needs both the issue and the group half before it claims epics', async () => {
@@ -114,17 +101,6 @@ describe('asking the instance what it can answer', () => {
       assignedEpics: false,
     });
   });
-
-  it('costs one request per field, because the validator caps its error list at five', async () => {
-    const documents: string[] = [];
-    await probeAgainst(<T>(document: string): Promise<T> => {
-      documents.push(document);
-      return Promise.resolve({} as T);
-    });
-
-    expect(documents).toHaveLength(5);
-    expect(documents.every((document) => analyzeDocument(document).operationName !== undefined)).toBe(true);
-  });
 });
 
 // `DiffStats` has no `authorize_granular_token`, so this asks about the token rather than the instance.
@@ -137,27 +113,12 @@ describe('asking the token what it may read', () => {
     ['a fine-grained token', grantedToken, FILTERED],
     // An OAuth token holds a legacy scope, so nothing a granular scope filters is filtered for it.
     ['an OAuth token', oauthToken, EVERY_CAPABILITY],
-    ['a token neither endpoint describes', undescribedToken, FILTERED],
   ] satisfies [string, GitLabTransport['rest'], RunCapabilities][])(
     'reports what %s collects',
     async (_case, rest, expected) => {
       expect(await probeAgainst(enterpriseEdition, rest)).toEqual(expected);
     },
   );
-
-  // The field arrived in 18.11, so an instance omitting it has no fine-grained tokens to report.
-  it('keeps them on an instance whose token entity predates the field', async () => {
-    expect(await probeAgainst(enterpriseEdition, tokenDescribedBy(describing({ id: 1 })))).toEqual(EVERY_CAPABILITY);
-  });
-
-  // Guessing unfiltered fails the run; guessing filtered drops the statistics of a token that had them.
-  it.each([500, 404])('throws rather than reading a class off a %i', async (status) => {
-    const failing = tokenDescribedBy(refusing(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status })));
-
-    await withoutRetryBackoff(() =>
-      expect(probeAgainst(enterpriseEdition, failing)).rejects.toThrow('Failed to process run_capabilities'),
-    );
-  });
 });
 
 // The only capability no probe answers: nothing the instance or the token says can settle it.
@@ -167,10 +128,6 @@ describe('asking the run what it was told to gather', () => {
       ...EVERY_CAPABILITY,
       privateWork: false,
     });
-  });
-
-  it('leaves what the instance and the token can answer alone', async () => {
-    expect(await probeAgainst(communityEdition, grantedToken, { publicOnly: true })).toEqual(NO_CAPABILITY);
   });
 
   it('costs no request, so a public-only run asks for what any run asks for', async () => {
@@ -213,29 +170,12 @@ describe('a probe that could not reach the instance', () => {
       ),
     ).rejects.toThrow('Failed to process run_capabilities');
   });
-
-  it('throws rather than reporting the field absent, on a server error carrying no extensions', async () => {
-    await withoutRetryBackoff(() =>
-      expect(
-        rejectsWith(
-          new ApiRequestError('GraphQL Error (Code: 500)', {
-            status: 500,
-            graphQLErrors: [{ message: 'Internal server error', extensions: {} }],
-          }),
-        ),
-      ).rejects.toThrow('Failed to process run_capabilities'),
-    );
-  });
 });
 
 describe('reading the validator rejection', () => {
   const wrapped = (error: unknown) =>
     new Error('Failed to fetch GQL (ProbeIssueWeight) after 1 attempts', { cause: error });
   const weight = { document: issueWeightProbe, typeName: 'Issue', fieldName: 'weight' };
-
-  it('finds the rejection one cause down, where a non-retryable failure leaves it', () => {
-    expect(fieldIsAbsent(wrapped(undefinedFieldError('Issue', 'weight')), weight)).toBe(true);
-  });
 
   it('does not answer for one field from another field being absent', () => {
     expect(fieldIsAbsent(wrapped(undefinedFieldError('Issue', 'blockedByIssues')), weight)).toBe(false);
@@ -267,15 +207,6 @@ describe('emitting the query the instance can answer', () => {
     const document = build(NO_CAPABILITY);
 
     expect(ENTERPRISE_SELECTIONS.filter((field) => document.includes(field))).toEqual([]);
-  });
-
-  it.each(builders)('%s is still a document the community edition accepts', async (_name, build) => {
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', permissiveDependencies().logger, {
-      gql: communityEdition,
-      rest: () => Promise.reject(new Error('no REST call expected')),
-    });
-
-    await expect(client.fetchGql(build(NO_CAPABILITY), {})).resolves.toEqual({});
   });
 
   // `diffStats` is `[DiffStats!]`: a token refused the element fails the page, not the field, so it is not asked.

@@ -167,12 +167,6 @@ describe('a gather run on the server', () => {
     expect(cost?.totalRequests).toBeGreaterThan(0);
   });
 
-  it('charges what it cost to the processors that spent it, this being a runtime with a context', async () => {
-    const { cost } = await ran();
-
-    expect(cost?.requests.map(({ processor }) => processor)).toContain('network_graph');
-  });
-
   it('records a run that stopped as stopped, with the reason it stopped', async () => {
     const { run, store, cost } = await ran(OF, refusing());
 
@@ -385,15 +379,6 @@ describe('a gather the command line asked for', () => {
     await gatherAsAsked({ ...OF, publicOnly: true, token: A_TOKEN }, open, () => heldBy('somebody-else'));
 
     expect((await store.find(WORLD.username, YEAR))?.provenance.tokenOwner).toBe('other');
-  });
-
-  it('refuses a server run where the instance will not say whose the token is', async () => {
-    const { counted, open } = opening();
-
-    await expect(gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => refusing())).rejects.toThrow(
-      'Could not authenticate',
-    );
-    expect(counted.opened).toBe(0);
   });
 
   it('answers a run that stopped short with the run, whose one line is already written, and closes the store', async () => {

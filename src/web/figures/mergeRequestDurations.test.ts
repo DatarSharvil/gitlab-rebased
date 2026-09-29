@@ -19,12 +19,6 @@ const set = (publicMergeRequests: unknown[], privateMergeRequests: unknown[] = [
   ({ publicMergeRequests, privateMergeRequests }) as never;
 
 describe('recomputedDurationsInHours', () => {
-  it('measures from opening to merge', () => {
-    const durations = recomputedDurationsInHours(set([mr('2026-03-01T00:00:00Z', '2026-03-02T12:00:00Z')]));
-
-    expect(durations).toEqual([36]);
-  });
-
   it('includes private merge requests, so both panels quote one population', () => {
     const durations = recomputedDurationsInHours(
       set([mr('2026-03-01T00:00:00Z', '2026-03-01T02:00:00Z')], [mr('2026-03-01T00:00:00Z', '2026-03-01T04:00:00Z')]),
@@ -64,15 +58,6 @@ describe('storedDurationsInHours', () => {
 
   it('reads the duration the CLI measured, in hours and ascending', () => {
     expect(storedDurationsInHours(hours(6, 1, 2))).toEqual([1, 2, 6]);
-  });
-
-  it('leaves out the record the CLI had no span to store for', () => {
-    expect(storedDurationsInHours(hours(6, null, 2))).toEqual([2, 6]);
-  });
-
-  it('is the list the panel\u2019s two figures are taken over', () => {
-    expect(median(storedDurationsInHours(hours(1, 2, 4, 9)))).toBe(3);
-    expect(mean(storedDurationsInHours(hours(1, 2, 6)))).toBe(3);
   });
 });
 

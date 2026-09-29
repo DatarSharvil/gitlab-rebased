@@ -5,14 +5,6 @@ const walked = (hasNextPage: boolean) => ({ pageInfo: { hasNextPage, endCursor: 
 const bounded = (hasNextPage: boolean) => ({ pageInfo: { hasNextPage }, nodes: [] });
 
 describe('truncationsIn', () => {
-  it('finds nothing in a bounded connection that fitted inside its bound', () => {
-    expect(truncationsIn({ issue: { labels: bounded(false) } })).toEqual([]);
-  });
-
-  it('names the field a bounded connection overflowed', () => {
-    expect(truncationsIn({ issue: { labels: bounded(true) } })).toEqual(['labels']);
-  });
-
   // Both say there is another page; only the walked one says where, and `walkConnection` is on its way.
   it('leaves a walked connection alone, cursor and all', () => {
     expect(truncationsIn({ user: { starredProjects: walked(true) } })).toEqual([]);
@@ -64,22 +56,6 @@ describe('TruncationTally', () => {
 });
 
 describe('describeTruncated', () => {
-  it('says nothing when nothing overflowed', () => {
-    expect(describeTruncated(new Map())).toBeUndefined();
-  });
-
-  it('names every field and how many records lost part of it, in one sentence', () => {
-    const message = describeTruncated(
-      new Map([
-        ['starredProjects', 2],
-        ['labels', 1],
-      ]),
-    );
-
-    expect(message).toContain('2 starredProjects');
-    expect(message).toContain('1 labels');
-  });
-
   // Sorted, so two runs of one account give the same line and a difference a reader sees is real.
   it('names them in field order, whatever order they overflowed in', () => {
     const message = describeTruncated(

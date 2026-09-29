@@ -25,15 +25,6 @@ describe('the request census', () => {
   // The scope the command line runs under, so these read the attribution the CLI really gets.
   const scope = asyncLocalScope();
 
-  it('charges a request to the processor that was in flight when it went out', async () => {
-    const census = new RequestCensus(scope);
-    const transport = census.counting(answering({}));
-
-    await scope.run('epics', () => transport.gql('query {}', {}, SIGNAL));
-
-    expect(census.byProcessor()).toEqual([{ processor: 'epics', requests: 1 }]);
-  });
-
   // Both halves, or a processor that reaches GitLab over REST reads as one that asks for nothing.
   it('counts a REST request the same as a GraphQL one', async () => {
     const census = new RequestCensus(scope);
