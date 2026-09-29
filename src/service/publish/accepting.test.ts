@@ -17,6 +17,7 @@ import {
   type WorldIssue,
   type WorldProject,
 } from '~/cli/testing/world';
+import { A_LIST } from '~/shared/bounds';
 import { theMeters } from '../metrics/meters';
 import { aRationing, RATIONED, type Rationing } from '../serving/rationing';
 import type { Store } from '../serving/store';
@@ -224,7 +225,7 @@ describe('a report the service refuses', () => {
     expect(said(answer)).toContain('network_graph.json');
   });
 
-  const aLongList = <Item>(item: Item): Item[] => Array.from({ length: 1851 }, () => item);
+  const aLongList = <Item>(item: Item): Item[] => Array.from({ length: A_LIST + 1 }, () => item);
 
   it.each([
     ['a title', amended('issues', 'publicIssues', { title: 'x'.repeat(256) }), 'issues.json: publicIssues.[].title'],
@@ -273,6 +274,13 @@ describe('a report the service refuses', () => {
 
     expect(answer.status).toBe(422);
     expect(said(answer)).toContain('issues.json: publicIssues.[].commentCount');
+  });
+
+  it('is not one holding thousands of records, which a real year reaches and the reference run does not', async () => {
+    const busy = Array.from({ length: 5000 }, () => publishedCorpus.issues.privateIssues[0]);
+    const report = { ...publishedCorpus, issues: { ...publishedCorpus.issues, privateIssues: busy } };
+
+    expect((await accepted(sent({ report }), sending(), holding())).status).toBe(200);
   });
 
   it('is not one with a title as long as GitLab allows, counted in characters rather than UTF-16 units', async () => {
@@ -674,6 +682,49 @@ describe('a report checked against the instance', () => {
     expect(await publishedIn(store)).toEqual(gathered);
   });
 
+  it('refuses a record the sender can read in a private project, claimed public under its own address', async () => {
+    const store = holding();
+    const [first, ...rest] = gathered.issues.publicIssues;
+    const from = first.projectFullPath;
+    const inPrivate = {
+      ...first,
+      iid: AN_ISSUE_IN_A_PRIVATE_PROJECT.iid,
+      projectId: A_PRIVATE_PROJECT.gid,
+      projectFullPath: A_PRIVATE_PROJECT.fullPath,
+      projectName: A_PRIVATE_PROJECT.name,
+      webUrl: first.webUrl.replace(`/${from}/`, `/${A_PRIVATE_PROJECT.fullPath}/`),
+    };
+    const report = { ...gathered, issues: { ...gathered.issues, publicIssues: [inPrivate, ...rest] } };
+
+    const answer = await checked(report, { store });
+
+    expect(answer.status).toBe(422);
+    expect(await store.list()).toEqual([]);
+  });
+
+  it('is stored as gathered, where two epics in one group each name several participants', async () => {
+    const store = holding();
+    const another: WorldEpic = { ...WORLD.epic, gid: 'gid://gitlab/Epic/1200', iid: '12', participants: [A_COLLEAGUE] };
+    const world: World = {
+      ...THE_WORLD,
+      epics: [
+        ...THE_WORLD.epics.map((epic) =>
+          epic.gid === WORLD.epic.gid ? { ...epic, participants: [WORLD.username, A_COLLEAGUE] } : epic,
+        ),
+        another,
+      ],
+    };
+    const through = gitlabDouble(NOTHING_FOREIGN_IS_READABLE, world);
+    const sink = toMemory();
+    const config = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year, publicOnly: false };
+
+    await gather({ transport: through, config, sink, logger: silentLogger(), scope: UNSCOPED });
+    const report = sink.report();
+
+    expect(report.epics.publicEpics.map(({ participantUsernames }) => participantUsernames.length)).toEqual([2, 1]);
+    expect((await checked(report, { through, store })).status).toBe(200);
+  });
+
   it.each([
     [
       'an issue in a private project',
@@ -1057,6 +1108,60 @@ describe('a report checked against the instance', () => {
 
       return () => answer;
     };
+
+    const inGroups = (count: number): World => {
+      const work = Array.from({ length: count }, (_, at) =>
+        inAGroup(
+          { id: 100 + at, gid: `gid://gitlab/Group/${100 + at}`, fullPath: `group-${at}`, visibility: 'public' },
+          200 + at,
+        ),
+      );
+
+      return {
+        ...THE_WORLD,
+        groups: [...THE_WORLD.groups, ...work.map(({ group }) => group)],
+        projects: [...THE_WORLD.projects, ...work],
+        issues: [
+          ...THE_WORLD.issues,
+          ...work.map((project, at) => ({ ...WORLD.openIssue, gid: `gid://gitlab/Issue/${300 + at}`, project })),
+        ],
+      };
+    };
+
+    const A_ROUND_MS = 1000;
+
+    const roundsFor = async (world: World): Promise<number> => {
+      const sink = toMemory();
+      const config = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year, publicOnly: false };
+      const instance = gitlabDouble(NOTHING_FOREIGN_IS_READABLE, world);
+
+      vi.useRealTimers();
+      await gather({ transport: instance, config, sink, logger: silentLogger(), scope: UNSCOPED });
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const late = <T>(asked: () => Promise<T>): Promise<T> =>
+        new Promise((resolve, reject) => setTimeout(() => asked().then(resolve, reject), A_ROUND_MS));
+      let answer: Answer | undefined;
+      let rounds = 0;
+
+      void checked(sink.report(), {
+        through: {
+          gql: (query, variables, signal) => late(() => instance.gql(query, variables, signal)),
+          rest: (url, signal, auth) => late(() => instance.rest(url, signal, auth)),
+        },
+      }).then((given) => {
+        answer = given;
+      });
+      while (answer === undefined && rounds * A_ROUND_MS < CHECK_WITHIN_MS) {
+        await vi.advanceTimersByTimeAsync(A_ROUND_MS);
+        rounds += 1;
+      }
+      expect(answer?.status).toBe(200);
+      return rounds;
+    };
+
+    it('checks a report naming forty groups within the deadline, from an instance a second slow on every answer', async () => {
+      expect(await roundsFor(inGroups(40))).toBeLessThan(CHECK_WITHIN_MS / A_ROUND_MS);
+    });
 
     it('answers the sender within the deadline, whatever the instance does', async () => {
       const answer = answeredBy({ gql: () => new Promise(() => undefined), rest: () => new Promise(() => undefined) });

@@ -79,6 +79,14 @@ describe('isGroupVisible', () => {
     expect(logger.errors).toEqual([]);
   });
 
+  it('asks for a group without its projects, which GitLab otherwise lists in full', async () => {
+    const { groupInfoClient, fetchRest } = clientFor(RESPONSES.premium);
+
+    await groupInfoClient.isGroupVisible('gitlab-org', 'fullPath');
+
+    expect(fetchRest.mock.calls.map(([url]) => new URL(url).searchParams.get('with_projects'))).toEqual(['false']);
+  });
+
   it('redacts a non-public group', async () => {
     const { groupInfoClient } = clientFor({ ...RESPONSES.free, visibility: 'private' });
     await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: false });
@@ -213,7 +221,9 @@ describe('parent group visibility', () => {
     const logger = silentLogger();
     const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
     vi.spyOn(api, 'fetchRest').mockImplementation(async (url: string) =>
-      url.endsWith('/9970') ? RESTRICTED : { ...RESPONSES.free, full_path: 'ClearURLs/sub', id: 1, parent_id: 9970 },
+      new URL(url).pathname.endsWith('/9970')
+        ? RESTRICTED
+        : { ...RESPONSES.free, full_path: 'ClearURLs/sub', id: 1, parent_id: 9970 },
     );
 
     const groupInfoClient = new GroupInfoClient(api, logger, config);
@@ -227,7 +237,7 @@ describe('parent group visibility', () => {
     const logger = silentLogger();
     const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
     vi.spyOn(api, 'fetchRest').mockImplementation(async (url: string) =>
-      url.endsWith('/8943985')
+      new URL(url).pathname.endsWith('/8943985')
         ? RESPONSES.free
         : { ...RESPONSES.free, full_path: 'ClearURLs/sub', id: 1, parent_id: 8943985 },
     );

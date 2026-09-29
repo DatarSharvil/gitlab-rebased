@@ -78,7 +78,7 @@ pnpm report:publish -s https://rebased.example.org   # tmp/published/, with GITL
 ```
 
 It sends what the CLI last wrote, having put it through the published schemas first so a report the
-service would refuse fails locally with the same message. The service refuses one over 8 MB.
+service would refuse fails locally with the same message. The service refuses one over 32 MiB.
 `--year` and `--instanceUrl` say what the `.env` beside the report does not; the service records the
 rest of the provenance itself. **Sent report** in
 [`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival cannot tell you. `GITLAB_TOKEN` is

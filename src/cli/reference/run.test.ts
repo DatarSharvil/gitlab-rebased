@@ -2,7 +2,6 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { A_LIST } from '~/shared/bounds';
 import { UNATTRIBUTED } from '../census';
 import {
   capturedRequests,
@@ -12,12 +11,6 @@ import {
   requestChanges,
   requestsOf,
 } from './run';
-
-const longestListIn = (value: unknown): number => {
-  if (Array.isArray(value)) return Math.max(value.length, ...value.map(longestListIn));
-  if (value !== null && typeof value === 'object') return Math.max(0, ...Object.values(value).map(longestListIn));
-  return 0;
-};
 
 describe('the reference run', () => {
   let first: ReferenceRun;
@@ -45,15 +38,6 @@ describe('the reference run', () => {
   it('charges every request it makes to a processor, leaving none unaccounted for', () => {
     expect(first.requests.map(({ processor }) => processor)).not.toContain(UNATTRIBUTED);
     expect(first.totalRequests).toBeGreaterThan(0);
-  });
-
-  it('sets the bound every published list is held to, at ten times the longest it publishes', () => {
-    const longest = Math.max(...[...first.published.values()].map((file) => longestListIn(JSON.parse(file))));
-
-    expect(
-      A_LIST,
-      `The longest list the reference run publishes is ${longest} long. Set A_LIST in src/shared/bounds.ts to ten times that.`,
-    ).toBe(longest * 10);
   });
 
   // Requests only, never wall time: the same gather on a slower machine makes exactly these requests.

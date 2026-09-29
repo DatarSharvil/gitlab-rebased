@@ -15,7 +15,7 @@ export const UNBOUNDED_TEXT = 4096;
 /** GitLab bounds a route at `A_FIELD`, and an instance's own address not at all. */
 export const AN_ADDRESS = 2048;
 
-export const A_LIST = 1850;
+export const A_LIST = 50_000;
 
 /** GitLab counts characters where a string's length counts UTF-16 units, two to an emoji. */
 export const text = (limit: number) =>

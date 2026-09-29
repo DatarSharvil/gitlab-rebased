@@ -88,6 +88,7 @@ export interface WorldEpic {
   readonly author: string;
   readonly participants: readonly string[];
   readonly noteAuthors: readonly string[];
+  readonly parent?: WorldEpic;
 }
 
 interface WorldCollaborator {

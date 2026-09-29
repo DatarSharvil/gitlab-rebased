@@ -277,6 +277,9 @@ export const gitlabDouble = (
     labels: withinBound(issue.labels.map((title) => ({ title }))),
   });
 
+  // GitLab answers `ancestors` from the root down: `EpicAncestorsResolver#find_epics` reverses them.
+  const ancestorsOf = (epic: WorldEpic): WorldEpic[] => (epic.parent ? [...ancestorsOf(epic.parent), epic.parent] : []);
+
   const epicRecord = (epic: WorldEpic) => ({
     id: epic.gid,
     iid: epic.iid,
@@ -289,7 +292,13 @@ export const gitlabDouble = (
     confidential: epic.confidential ?? false,
     participants: withinBound(epic.participants.map((username) => ({ username }))),
     labels: withinBound([]),
-    ancestors: withinBound([]),
+    ancestors: withinBound(
+      ancestorsOf(epic).map((ancestor) => ({
+        id: ancestor.gid,
+        webUrl: `${world.instanceUrl}/groups/${ancestor.group.fullPath}/-/epics/${ancestor.iid}`,
+        title: ancestor.title,
+      })),
+    ),
     group: groupRef(epic.group),
   });
 
@@ -305,7 +314,7 @@ export const gitlabDouble = (
         projectId: String(issue.project.id),
       }));
 
-  const epicHierarchyNode = (epic: WorldEpic) => ({
+  const epicDetails = (epic: WorldEpic) => ({
     id: epic.gid,
     iid: epic.iid,
     title: epic.title,
@@ -316,7 +325,11 @@ export const gitlabDouble = (
     group: groupRef(epic.group),
     // The hierarchy query carries no cursor, so always the first page; the walk goes on through EpicIssues.
     issues: pageFrom(epicIssueNodes(epic), undefined),
-    ancestors: withinBound([]),
+  });
+
+  const epicHierarchyNode = (epic: WorldEpic) => ({
+    ...epicDetails(epic),
+    ancestors: withinBound(ancestorsOf(epic).map(epicDetails)),
   });
 
   const noteNodes = (authors: readonly string[]) =>
@@ -694,19 +707,25 @@ export const gitlabDouble = (
           if (withheld || !group) {
             return { group: null };
           }
-          const asked = new Set((variables.iids as string[] | undefined) ?? []);
+          const alone = (iid: unknown) => {
+            const found = held.epicsIn.get(group.fullPath)?.get(String(iid));
+            return found === undefined
+              ? null
+              : {
+                  iid: found.iid,
+                  confidential: found.confidential ?? false,
+                  author: { username: found.author },
+                  participants: withinBound(found.participants.map((username) => ({ username }))),
+                };
+          };
           return {
             group: {
               id: group.gid,
-              epics: withinBound(
-                [...(held.epicsIn.get(group.fullPath)?.values() ?? [])]
-                  .filter((candidate) => asked.has(candidate.iid))
-                  .map((candidate) => ({
-                    iid: candidate.iid,
-                    confidential: candidate.confidential ?? false,
-                    author: { username: candidate.author },
-                    participants: withinBound(candidate.participants.map((username) => ({ username }))),
-                  })),
+              ...Object.fromEntries(
+                [...document.matchAll(/(\w+): epic\(iid: \$(\w+)\)/g)].map(([, alias, asked]) => [
+                  alias,
+                  alone(variables[asked]),
+                ]),
               ),
             },
           };

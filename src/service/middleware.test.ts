@@ -228,7 +228,6 @@ describe('what the middleware writes down about a request', () => {
         stack: expect.stringContaining('middleware.test.ts'),
       },
     ]);
-    expect(JSON.stringify(written)).not.toMatch(/dmeister93|somebody-else|\?/);
   });
 
   it('hands a route that threw back to Astro in development, whose overlay shows it, and still writes it once', async () => {

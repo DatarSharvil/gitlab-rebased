@@ -2,6 +2,7 @@ import { request as httpRequest } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { SESSION_PATH } from '~/service/authorising/session';
 import { COOKIE_NAME, PASSWORD_FIELD, RETURN_FIELD } from '~/service/gating/gate';
+import { PUBLISH_LIMIT_BYTES } from '~/service/writing/admitting';
 import { PUBLISH_PATH } from '~/shared/publishing';
 import { GATE_PASSWORD, gatedUrl } from './gated';
 import { accountToken } from './instance';
@@ -135,7 +136,7 @@ test.describe('a report sent to the service', () => {
 
   test('answers a body over the limit with 413, without reading it', async ({ baseURL }) => {
     const status = await answeredTo(`${baseURL}${PUBLISH_PATH}`, {
-      headers: { ...JSON_TYPE, ...presenting, 'content-length': 8 * MB + 1 },
+      headers: { ...JSON_TYPE, ...presenting, 'content-length': PUBLISH_LIMIT_BYTES + 1 },
       body: '{',
       finished: false,
     });

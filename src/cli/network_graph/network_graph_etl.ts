@@ -358,7 +358,8 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         return;
       }
 
-      const allEpics = [epic, ...epic.ancestors.nodes];
+      // GitLab lists `ancestors` from the root down, so nearest first is them reversed.
+      const allEpics = [epic, ...[...epic.ancestors.nodes].reverse()];
       for (const epicNode of allEpics) {
         if (processedEpics.has(`${epicNode.group.fullPath}/${epicNode.iid}`)) {
           continue;
@@ -371,7 +372,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           webUrl: epicNode.webUrl,
           groupId: epicNode.group.id,
           confidential: epicNode.confidential,
-          // `ancestors` is ordered nearest first, so the parent is the next entry.
           parentId: allEpics[allEpics.indexOf(epicNode) + 1]?.id,
           epicType: ['NA'],
         });
@@ -675,7 +675,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           id: epic.id,
           title: epic.title,
           webUrl: epic.webUrl,
-          parentId: epic.ancestors?.[0]?.id,
+          parentId: epic.ancestors?.at(-1)?.id,
           groupId: epic.groupId,
           epicType: epic.epicTypes || ['NA'],
           confidential: epic.confidential,
