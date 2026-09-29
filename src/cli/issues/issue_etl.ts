@@ -53,7 +53,7 @@ export const publicIssueSchema = z
     projectName: text(A_FIELD),
     projectFullPath: text(A_FIELD),
     authorUsername: text(A_FIELD),
-    labels: listOf(text(UNBOUNDED_TEXT)),
+    labels: listOf(text(A_FIELD)),
   })
   .strict();
 

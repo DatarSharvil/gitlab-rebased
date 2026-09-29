@@ -62,7 +62,7 @@ export const publicMergeRequestSchema = z
     ),
     authorUsername: text(A_FIELD),
     reviewerUsernames: listOf(text(A_FIELD)),
-    labels: listOf(text(UNBOUNDED_TEXT)).optional().nullable(),
+    labels: listOf(text(A_FIELD)).optional().nullable(),
   })
   .strict();
 

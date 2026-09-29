@@ -239,6 +239,11 @@ describe('a report the service refuses', () => {
       'epics.json: publicEpics.[].labels',
     ],
     [
+      'a label',
+      amended('issues', 'publicIssues', { labels: ['x'.repeat(256)] }),
+      'issues.json: publicIssues.[].labels.[]',
+    ],
+    [
       'a list of records',
       {
         ...publishedCorpus,

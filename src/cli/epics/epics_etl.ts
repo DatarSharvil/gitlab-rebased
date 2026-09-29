@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { A_FIELD, count, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
+import { A_FIELD, count, listOf, text } from '~/shared/bounds';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { withinTheYear } from '~/shared/years';
 import type { Bucketing } from '../publishability/buckets';
@@ -58,7 +58,7 @@ export const publicEpicSchema = z
     webUrl: httpUrlSchema,
     groupFullPath: text(A_FIELD),
     authorUsername: text(A_FIELD),
-    labels: listOf(text(UNBOUNDED_TEXT)),
+    labels: listOf(text(A_FIELD)),
   })
   .strict();
 

@@ -1,5 +1,6 @@
 import { expect, type Page, type Request, test } from '@playwright/test';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
+import { gatedUrl } from './gated';
 import { instanceUrl } from './instance';
 import { paintedIslands, subject, year } from './served_pages';
 import { signedIn } from './signed_in';
@@ -30,7 +31,12 @@ const EVERY_ROUTE: readonly Asked[] = [
   { of: 'a method a route does not answer', method: 'GET', path: () => '/publish', status: 404 },
   { of: 'the readiness probe', method: 'GET', path: () => '/up', status: 200 },
   { of: 'the liveness probe', method: 'GET', path: () => '/live', status: 200 },
+  { of: 'a file served as it is on disk', method: 'GET', path: () => '/favicon.ico', status: 200 },
+  { of: 'a read the gate sends to its page', method: 'GET', path: () => `${gatedUrl()}/`, status: 303 },
+  { of: 'a write the gate refuses', method: 'POST', path: () => `${gatedUrl()}/publish`, status: 401 },
 ];
+
+const A_BUILT_SCRIPT = /\/_astro\/[\w.-]+\.js/;
 
 const SECURITY_HEADERS: Record<string, RegExp> = {
   'x-content-type-options': /^nosniff$/,
@@ -145,8 +151,11 @@ test.describe('the images a page loads', () => {
 test.describe('what every response carries', () => {
   test('answers every response, endpoints and errors included, with the security headers', async ({ request }) => {
     const at = await subject();
+    const script = (await (await request.get('/')).text()).match(A_BUILT_SCRIPT)?.[0];
+    const built: Asked = { of: 'a script the build wrote', method: 'GET', path: () => script ?? '', status: 200 };
 
-    for (const { of, method, path, headers, status } of EVERY_ROUTE) {
+    expect(script, 'a script the landing page loads').toBeDefined();
+    for (const { of, method, path, headers, status } of [...EVERY_ROUTE, built]) {
       const response = await request.fetch(path(at), { method, headers, maxRedirects: 0 });
 
       expect.soft(response.status(), of).toBe(status);
