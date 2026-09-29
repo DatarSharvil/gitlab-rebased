@@ -113,16 +113,23 @@ const checking = async (
 
   if (claims.some(([projectId]) => !A_PROJECT.test(projectId))) return DISAGREES;
 
-  await projects.prefetchProjectsByProjectId(claims.map(([projectId]) => projectId));
-  for (const [projectId, kind] of new Map(claims.map((claim) => [`${claim[0]} ${claim[1].noun}`, claim])).values()) {
+  const returnedAsPublic = async ([projectId, kind]: readonly [string, RecordKind]): Promise<boolean> => {
     const found = await projects.getProjectInfoByProjectId(projectId);
 
-    if (found === undefined) return DISAGREES;
+    if (found === undefined) return false;
     const facts = { confidential: false, projectPath: found.fullPath, groupRef: found.group?.fullPath };
 
-    if ((await classify(kind, facts, projects, groups)).isPrivate) return DISAGREES;
-  }
-  if (!(await recordsReturned(report, anAddress(instanceUrl) ?? '', { client, projects, groups }))) return DISAGREES;
+    return !(await classify(kind, facts, projects, groups)).isPrivate;
+  };
+
+  await projects.prefetchProjectsByProjectId(claims.map(([projectId]) => projectId));
+  const distinct = new Map(claims.map((claim) => [`${claim[0]} ${claim[1].noun}`, claim])).values();
+  const [classified, returned] = await Promise.all([
+    Promise.all([...distinct].map(returnedAsPublic)),
+    recordsReturned(report, anAddress(instanceUrl) ?? '', { client, projects, groups }),
+  ]);
+
+  if (!classified.every(Boolean) || !returned) return DISAGREES;
 
   const who = subjectSchema.parse(await client.fetchRest(`${instanceUrl}/api/v4/user`, 'bearer'));
 

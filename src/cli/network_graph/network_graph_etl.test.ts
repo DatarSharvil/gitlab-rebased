@@ -21,7 +21,7 @@ import { collectStrings } from '../testing/collect_strings';
 import { PAGE_SIZE } from '../testing/connections';
 import { permissiveDependencies, testConfig } from '../testing/etl_harness';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
-import { WORLD, type World } from '../testing/world';
+import { WORLD, type World, type WorldEpic } from '../testing/world';
 import { gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
 import { epicHierarchyQuery, epicIssuesQuery } from './queries/epic_hierarchy';
 import { type IssueToMRsResponse, issueToMRsQuery } from './queries/issue_to_mrs';
@@ -457,7 +457,59 @@ describe('the merge requests an issue is drawn an edge to', () => {
   });
 });
 
+/** Three levels in one group, the leaf holding the open issue and the root the subject's own epic. */
+const inAHierarchy = (world: World) => {
+  const root = world.epic;
+  const middle: WorldEpic = { ...root, gid: 'gid://gitlab/Epic/901', iid: '91', author: 'someone-else', parent: root };
+  const leaf: WorldEpic = { ...root, gid: 'gid://gitlab/Epic/902', iid: '92', author: 'someone-else', parent: middle };
+  const hierarchy: World = {
+    ...world,
+    epics: [...world.epics, middle, leaf],
+    issues: world.issues.map((issue) => (issue.gid === world.openIssue.gid ? { ...issue, epic: leaf } : issue)),
+  };
+
+  return { hierarchy, root, middle, leaf };
+};
+
+const parentsIn = (graph: { epics: readonly { id: string; parentId?: string }[] }) =>
+  Object.fromEntries(graph.epics.map(({ id, parentId }) => [id, parentId]));
+
 describe('the epic hierarchy the graph walks out to', () => {
+  it('draws each epic under its own parent, GitLab listing ancestors from the root down', async () => {
+    const { hierarchy, root, middle, leaf } = inAHierarchy(WORLD);
+
+    const { graph } = await runOver(hierarchy);
+
+    expect(parentsIn(graph)).toMatchObject({ [leaf.gid]: middle.gid, [middle.gid]: root.gid, [root.gid]: undefined });
+  });
+
+  it('draws the same parents whichever epic under the root the walk reached first', async () => {
+    const { hierarchy, root, middle, leaf } = inAHierarchy(WORLD);
+    const both: World = {
+      ...hierarchy,
+      issues: hierarchy.issues.map((issue) =>
+        issue.gid === WORLD.foreignIssue.gid ? { ...issue, epic: middle } : issue,
+      ),
+    };
+
+    const { graph } = await runOver(both);
+
+    expect(parentsIn(graph)).toMatchObject({ [leaf.gid]: middle.gid, [middle.gid]: root.gid, [root.gid]: undefined });
+  });
+
+  it('draws an epic the subject authored under its own parent, not its root', async () => {
+    const { hierarchy, middle, leaf } = inAHierarchy(WORLD);
+    const authored: World = {
+      ...hierarchy,
+      epics: hierarchy.epics.map((epic) => (epic.gid === leaf.gid ? { ...epic, author: WORLD.username } : epic)),
+      issues: WORLD.issues,
+    };
+
+    const { graph } = await runOver(authored);
+
+    expect(parentsIn(graph)[leaf.gid]).toBe(middle.gid);
+  });
+
   it('is asked for once, however many issues under it the graph walks', async () => {
     const { documents } = await runOver(underOneEpic(WORLD));
 

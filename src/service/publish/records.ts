@@ -9,7 +9,7 @@ import { batchedByProject } from '~/cli/run/batching';
 import type { Issue, MergeRequest } from '~/shared/networkGraphSchema';
 import { itemised } from '~/web/projections/population';
 
-// Each scores under GitLab's authenticated complexity limit of 250 at a full page: 65, 83 and 32. Measured 2026-09-28.
+// Each scores under GitLab's authenticated complexity limit of 250 at a full batch: 65, 83 and 125, on 2026-09-29.
 const issuesQuery = gql`
   query PublishCheckIssues($fullPath: ID!, $iids: [String!]!) {
     project(fullPath: $fullPath) {
@@ -53,28 +53,36 @@ const mergeRequestsQuery = gql`
   }
 `;
 
-// A subgroup numbers its epics apart from its parent, so an iid names one epic only in the group holding it.
-const epicsQuery = gql`
-  query PublishCheckEpics($fullPath: ID!, $iids: [ID!]) {
-    group(fullPath: $fullPath) {
-      id
-      epics(iids: $iids, first: ${CONNECTION_PAGE}, includeDescendantGroups: false) {
+const EPICS_AT_ONCE = 10;
+
+const AN_ASKED_EPIC = /^epic\d+$/;
+
+// GitLab names fewer participants under `group.epics` than under `group.epic`, which is what the gather asks.
+const epicsQuery = (count: number): string => {
+  const asked = Array.from({ length: count }, (_, at) => at);
+
+  return gql`
+    query PublishCheckEpics($fullPath: ID!, ${asked.map((at) => `$iid${at}: ID!`).join(', ')}) {
+      group(fullPath: $fullPath) {
+        id
+        ${asked.map((at) => `epic${at}: epic(iid: $iid${at}) { ...PublishCheckEpic }`).join('\n')}
+      }
+    }
+
+    fragment PublishCheckEpic on Epic {
+      iid
+      confidential
+      author {
+        username
+      }
+      participants(first: ${CONNECTION_PAGE}) {
         nodes {
-          iid
-          confidential
-          author {
-            username
-          }
-          participants(first: ${CONNECTION_PAGE}) {
-            nodes {
-              username
-            }
-          }
+          username
         }
       }
     }
-  }
-`;
+  `;
+};
 
 interface Named {
   readonly username: string;
@@ -95,8 +103,14 @@ interface Returned {
   readonly people: People;
 }
 
-interface Kind<Data> {
+interface Asked {
   readonly query: string;
+  readonly variables: Record<string, unknown>;
+}
+
+interface Kind<Data> {
+  readonly atOnce: number;
+  readonly ask: (fullPath: string, iids: readonly string[]) => Asked;
   readonly read: (data: Data) => { readonly id: string; readonly records: readonly Returned[] } | null;
 }
 
@@ -112,8 +126,13 @@ interface IssueNode {
   readonly assignees: Nodes<Named>;
 }
 
+const inOneList =
+  (query: string) =>
+  (fullPath: string, iids: readonly string[]): Asked => ({ query, variables: { fullPath, iids } });
+
 const ISSUES: Kind<{ project: { id: string; issues: Nodes<IssueNode> } | null }> = {
-  query: issuesQuery,
+  atOnce: CONNECTION_PAGE,
+  ask: inOneList(issuesQuery),
   read: ({ project }) =>
     project && {
       id: project.id,
@@ -132,7 +151,8 @@ interface MergeRequestNode {
 }
 
 const MERGE_REQUESTS: Kind<{ project: { id: string; mergeRequests: Nodes<MergeRequestNode> } | null }> = {
-  query: mergeRequestsQuery,
+  atOnce: CONNECTION_PAGE,
+  ask: inOneList(mergeRequestsQuery),
   read: ({ project }) =>
     project && {
       id: project.id,
@@ -151,16 +171,22 @@ interface EpicNode {
   readonly participants: Nodes<Named>;
 }
 
-const EPICS: Kind<{ group: { id: string; epics: Nodes<EpicNode> } | null }> = {
-  query: epicsQuery,
+const EPICS: Kind<{ group: ({ id: string } & Record<`epic${number}`, EpicNode | null>) | null }> = {
+  atOnce: EPICS_AT_ONCE,
+  ask: (fullPath, iids) => ({
+    query: epicsQuery(iids.length),
+    variables: { fullPath, ...Object.fromEntries(iids.map((iid, at) => [`iid${at}`, iid])) },
+  }),
   read: ({ group }) =>
     group && {
       id: group.id,
-      records: group.epics.nodes.map(({ iid, confidential, author, participants }) => ({
-        iid,
-        confidential,
-        people: peopleOf(author, participants.nodes),
-      })),
+      records: Object.entries(group)
+        .filter((field): field is [string, EpicNode] => AN_ASKED_EPIC.test(field[0]) && field[1] !== null)
+        .map(([, { iid, confidential, author, participants }]) => ({
+          iid,
+          confidential,
+          people: peopleOf(author, participants.nodes),
+        })),
     },
 };
 
@@ -237,10 +263,12 @@ const askedAbout = async <Data>(
   const returned = new Map<string, Returned>();
 
   await Promise.all(
-    batchedByProject(distinct.values(), ({ path }) => path, CONNECTION_PAGE).map(async ({ projectFullPath, batch }) => {
-      const answer = kind.read(
-        await client.fetchGql<Data>(kind.query, { fullPath: projectFullPath, iids: batch.map(({ iid }) => iid) }),
+    batchedByProject(distinct.values(), ({ path }) => path, kind.atOnce).map(async ({ projectFullPath, batch }) => {
+      const { query, variables } = kind.ask(
+        projectFullPath,
+        batch.map(({ iid }) => iid),
       );
+      const answer = kind.read(await client.fetchGql<Data>(query, variables));
 
       if (answer === null) return;
       ids.set(projectFullPath, answer.id);
@@ -278,8 +306,9 @@ export const recordsReturned = async (
   if (!issues.every(issuesFound.holds) || !mergeRequests.every(mergeRequestsFound.holds)) return false;
   if (!epics.every(epicsFound.holds)) return false;
 
-  for (const groupRef of epicsFound.answeringIds) {
-    if ((await classify(EPIC, { confidential: false, groupRef }, projects, groups)).isPrivate) return false;
-  }
-  return true;
+  const verdicts = await Promise.all(
+    epicsFound.answeringIds.map((groupRef) => classify(EPIC, { confidential: false, groupRef }, projects, groups)),
+  );
+
+  return verdicts.every(({ isPrivate }) => !isPrivate);
 };

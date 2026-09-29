@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { A_LIST, UNBOUNDED_TEXT } from '~/shared/bounds';
+import { A_FIELD, A_LIST, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
+import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { PUBLISHED_FILES, PUBLISHED_SCHEMAS, reportFrom, setsMissingFrom } from './published_files';
 
 const everySet = (): [string, unknown][] => PUBLISHED_FILES.map((file) => [file, { of: file }]);
@@ -65,12 +66,15 @@ const leavesOf = (schema: z.ZodType, at: string): [string, z.ZodString | z.ZodAr
   return [];
 };
 
+/** `maxItems` through zod's public JSON Schema export, and no bound at all wherever it names none. */
+const longestAllowed = (list: z.ZodArray): number => {
+  const { maxItems } = z.toJSONSchema(list, { io: 'input', unrepresentable: 'any' });
+
+  return typeof maxItems === 'number' ? maxItems : Number.POSITIVE_INFINITY;
+};
+
 const unbounded = ([, leaf]: [string, z.ZodString | z.ZodArray]): boolean =>
-  leaf instanceof z.ZodString
-    ? leaf.safeParse('x'.repeat(UNBOUNDED_TEXT + 1)).success
-    : !leaf
-        .safeParse(Array.from({ length: A_LIST + 1 }))
-        .error?.issues.some(({ code, path }) => code === 'too_big' && path.length === 0);
+  leaf instanceof z.ZodString ? leaf.safeParse('x'.repeat(UNBOUNDED_TEXT + 1)).success : longestAllowed(leaf) > A_LIST;
 
 describe('the schemas a report is published against', () => {
   it('bound every string and every list they read, so no page renders more than GitLab could have produced', () => {
@@ -78,5 +82,17 @@ describe('the schemas a report is published against', () => {
 
     expect(leaves.length).toBeGreaterThan(100);
     expect(leaves.filter(unbounded).map(([at]) => at)).toEqual([]);
+  });
+
+  it.each([
+    ['a list with no bound', true, z.array(z.string())],
+    ['a list bounded past the one a report is held to', true, z.array(z.string()).max(A_LIST + 1)],
+    ['a list bounded by listOf', false, listOf(z.string())],
+    ['a list bounded tighter than that', false, z.array(z.string()).max(10)],
+    ['a list of links, whose items are transformed', false, listOf(httpUrlSchema)],
+    ['a string with no bound', true, z.string()],
+    ['a string bounded by text', false, text(A_FIELD)],
+  ])('reads %s as unbounded: %s', (_case, expected, leaf) => {
+    expect(unbounded(['a leaf', leaf])).toBe(expected);
   });
 });

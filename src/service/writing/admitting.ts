@@ -4,7 +4,8 @@ const KB = 1024;
 
 const MB = 1024 * KB;
 
-export const PUBLISH_LIMIT_BYTES = 8 * MB;
+/** Cloud Run refuses an HTTP/1 request over 32 MiB before it reaches the service. */
+export const PUBLISH_LIMIT_BYTES = 32 * MB;
 
 interface AdmittedBody {
   readonly type: string;

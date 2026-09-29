@@ -4,6 +4,9 @@ import type { Logger } from '../run/logger';
 import { singleFlight } from '../run/single_flight';
 import { type GroupDetails, GroupInfo, groupDetailsSchema, handleGroupGid, toGroupInfoArgs } from './group_info';
 
+/** GitLab lists every project in a group unless told not to: 716 KB and 7.6 s for gitlab-org on 2026-09-29. */
+const WITHOUT_ITS_PROJECTS = '?with_projects=false';
+
 /** The type, never the value: this reaches a public job log. */
 const jsonType = (value: unknown): string => {
   if (value === null) {
@@ -94,7 +97,7 @@ export class GroupInfoClient {
     const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleGroupGid(input)[1];
     // Only a refusal answers `undefined`; a `catch` here would redact a record on a transient 500.
     const response = await this.client.fetchRestIfReachable<unknown>(
-      `${this.config.instanceUrl}/api/v4/groups/${urlEncoded}`,
+      `${this.config.instanceUrl}/api/v4/groups/${urlEncoded}${WITHOUT_ITS_PROJECTS}`,
     );
     if (response === undefined) {
       this.logger.error(`Group could not be read: ${this.logger.ref(input)}`);
