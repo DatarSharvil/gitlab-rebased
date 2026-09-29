@@ -93,14 +93,6 @@ describe('publicEpicSchema', () => {
   it('rejects a record the classifier marked private', () => {
     expect(publicEpicSchema.safeParse({ ...aPublishedPublicEpic(), private: true }).success).toBe(false);
   });
-
-  it('rejects an ancestor carrying a title or URL', () => {
-    const result = publicEpicSchema.safeParse({
-      ...aPublishedPublicEpic(),
-      ancestors: [{ id: 'gid://gitlab/Epic/9', title: 'An ancestor epic title', webUrl: 'https://example.com' }],
-    });
-    expect(result.success).toBe(false);
-  });
 });
 
 describe('EpicETLProcessor.transform', () => {

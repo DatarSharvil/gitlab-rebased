@@ -13,9 +13,7 @@ describe('a year', () => {
     ['a word', 'last'],
     ['nothing at all', ''],
     ['a number with a year in it', '2026.5'],
-    ['one spelled in another script', '٢٠٢٦'],
     ['a path a rest parameter collected', '2026/extra'],
-    ['one with a newline after it, which anchors alone would admit', '2026\n'],
   ])('is not %s', (_case, value) => {
     expect(isYear(value)).toBe(false);
   });

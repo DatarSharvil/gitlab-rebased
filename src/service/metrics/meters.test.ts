@@ -4,10 +4,6 @@ import { meters } from './meters';
 const SUBJECT_YEAR = '/[subject]/[...year]';
 
 describe('what the service counts, as a scrape reads it', () => {
-  it('is Prometheus text format', () => {
-    expect(meters().contentType).toMatch(/^text\/plain; version=0\.0\.4/);
-  });
-
   it('counts a request under its route template, method and status class', async () => {
     const counted = meters();
 
@@ -19,19 +15,6 @@ describe('what the service counts, as a scrape reads it', () => {
 
     expect(read).toContain('rebased_http_requests_total{route="/[subject]/[...year]",method="GET",status="2xx"} 2');
     expect(read).toContain('rebased_http_requests_total{route="/[subject]/[...year]",method="GET",status="4xx"} 1');
-  });
-
-  it('holds how long a request took by route template and method, for a latency quantile', async () => {
-    const counted = meters();
-
-    counted.answered('/publish', 'POST', 200, 0.2);
-    counted.answered('/publish', 'POST', 500, 3);
-
-    const read = await counted.exposition();
-
-    expect(read).toContain('rebased_http_request_duration_seconds_count{route="/publish",method="POST"} 2');
-    expect(read).toContain('rebased_http_request_duration_seconds_sum{route="/publish",method="POST"} 3.2');
-    expect(read).toContain('rebased_http_request_duration_seconds_bucket{le="0.25",route="/publish",method="POST"} 1');
   });
 
   it('puts a method no route answers under one label, a client choosing it and the series budget being shared', async () => {

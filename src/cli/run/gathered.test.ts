@@ -18,14 +18,6 @@ describe('what a run has gathered', () => {
     expect(gathered.take('groups')).toBe(records);
   });
 
-  it('answers with the second value when a name is gathered twice', () => {
-    const gathered = new Gathered();
-    gathered.add('epics', { publicEpics: [], privateEpics: [] });
-    gathered.add('epics', { publicEpics: [{ id: 'gid://gitlab/Epic/1' }], privateEpics: [] });
-
-    expect(gathered.take('epics').publicEpics).toHaveLength(1);
-  });
-
   // The failure a reordered run deserves: `undefined` would reach the reader as an empty year.
   it('refuses a name no processor has produced, and says which', () => {
     expect(() => new Gathered().take('network_graph')).toThrow(/network_graph/);

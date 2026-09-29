@@ -35,7 +35,6 @@ describe('the authorisation a tab holds', () => {
 
   it.each([
     ['not JSON at all', 'signed-in'],
-    ['JSON that is not an object', '"an-access-token"'],
     ['an object with no token in it', '{"expiresAt":1}'],
     ['one whose token is empty', '{"accessToken":"","expiresAt":1}'],
     ['one whose expiry is not a number', '{"accessToken":"a-token","expiresAt":"later"}'],

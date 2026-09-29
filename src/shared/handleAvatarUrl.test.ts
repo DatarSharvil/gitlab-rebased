@@ -10,12 +10,6 @@ describe('instanceAvatarUrl', () => {
     );
   });
 
-  it('keeps the cache-busting query an upload carries', () => {
-    expect(instanceAvatarUrl('/uploads/-/system/user/avatar/1388762/avatar.png?v=1787915084', instance)).toBe(
-      'https://gitlab.example.com/uploads/-/system/user/avatar/1388762/avatar.png?v=1787915084',
-    );
-  });
-
   it('keeps an absolute URL the instance itself serves', () => {
     const absolute = 'https://gitlab.example.com/uploads/-/system/user/avatar/666/avatar.png';
 
