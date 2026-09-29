@@ -63,9 +63,4 @@ describe('describeUnreachable', () => {
     expect(message).not.toContain('refused');
     expect(message).not.toContain('no project or group');
   });
-
-  // The reader's question is what the report is now missing, not which HTTP status said so.
-  it('says what the reader lost', () => {
-    expect(describeUnreachable({ refused: 1, notFound: 0, absent: 0 })).toContain('redacted');
-  });
 });

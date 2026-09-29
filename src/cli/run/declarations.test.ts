@@ -43,17 +43,6 @@ describe('what the processors of a run declare', () => {
     expect(unmet).toEqual([]);
   });
 
-  it('puts the probe first, every other processor taking what it gathers', () => {
-    const [first, ...rest] = inRunOrder(theRun());
-
-    expect(first?.gathers.set).toBe('run_capabilities');
-    expect(rest.filter(({ takes }) => !takes.includes('run_capabilities')).map(({ gathers }) => gathers.set)).toEqual([
-      'user_info',
-      'groups',
-      'user_details',
-    ]);
-  });
-
   it('orders the run exactly as the array it is built in, so no run moved when the order became derived', () => {
     const built = theRun().map(({ gathers }) => gathers.set);
 

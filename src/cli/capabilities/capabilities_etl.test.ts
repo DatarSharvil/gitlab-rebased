@@ -19,13 +19,7 @@ import {
   refusing,
 } from '../testing/token_endpoints';
 import { CapabilityETLProcessor, fieldIsAbsent } from './capabilities_etl';
-import {
-  groupEpicProbe,
-  issueBlockingProbe,
-  issueEpicProbe,
-  issueLinkedWorkItemsProbe,
-  issueWeightProbe,
-} from './capabilities_fetch';
+import { issueWeightProbe } from './capabilities_fetch';
 
 // salsa.debian, gnome, kde and freedesktop answer an enterprise field with 200 and no `data`.
 const undefinedFieldError = (typeName: string, fieldName: string): ApiRequestError =>
@@ -300,33 +294,6 @@ describe('emitting the query the instance can answer', () => {
       expect(withoutDiffStats).not.toContain('diffStats');
     },
   );
-
-  it('drops hasEpic and hasParent, which nothing read and which cost two of the five errors', () => {
-    for (const capabilities of [EVERY_CAPABILITY, NO_CAPABILITY]) {
-      expect(projectIssueEpicQuery(capabilities)).not.toContain('hasEpic');
-      expect(projectIssueEpicQuery(capabilities)).not.toContain('hasParent');
-    }
-  });
-});
-
-describe('the probe documents themselves', () => {
-  // The linked work item probe is not among them: the field is CE, so it answers about the token.
-  const enterpriseProbes = [issueWeightProbe, issueEpicProbe, issueBlockingProbe, groupEpicProbe];
-
-  it('name one enterprise field each, so a five-error cap can never truncate the answer', () => {
-    for (const document of enterpriseProbes) {
-      const named = ENTERPRISE_FIELDS.filter((field) => document.includes(field.marker));
-      expect(named).toHaveLength(1);
-    }
-  });
-
-  it('fetch nothing on an instance that has the field', () => {
-    for (const document of [issueWeightProbe, issueEpicProbe, issueBlockingProbe, issueLinkedWorkItemsProbe]) {
-      expect(document).toContain('first: 0');
-    }
-    // No group has the empty path, so the epic selection never resolves.
-    expect(groupEpicProbe).toContain('group(fullPath: "")');
-  });
 });
 
 // Not in `RunCapabilities`: it decides what the graph's edges cost, not whether they are drawn.

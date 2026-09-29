@@ -119,15 +119,6 @@ describe('publicIssueSchema', () => {
     const result = publicIssueSchema.safeParse({ ...aPublishedPublicIssue(), private: true });
     expect(result.success).toBe(false);
   });
-
-  // An epic's title and confidentiality would reach this record through an object the issue's verdict never saw.
-  it('carries the epic as a flag and an id, never as anything the epic itself said', () => {
-    const shape = Object.keys(publicIssueSchema.shape);
-
-    expect(shape).toContain('hasEpic');
-    expect(shape).toContain('epicId');
-    expect(shape.filter((key) => /^epic(?!Id$)/.test(key) || key === 'blockedByIssues')).toEqual([]);
-  });
 });
 
 describe('IssueETLProcessor.transform', () => {

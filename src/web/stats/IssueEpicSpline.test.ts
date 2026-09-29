@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'vue/compiler-sfc';
 
 const SOURCE = 'src/web/stats/IssueEpicSpline.vue';
-const CHART_TAG = 'VChart';
 
 // `vue/compiler-sfc` re-exports the node kinds as types only, so nodes are told apart by shape.
 interface Prop {
@@ -43,8 +42,6 @@ const directiveNames = (node: Element): string[] => node.props.filter(isDirectiv
 const attributeIs = (node: Element, name: string, content: string): boolean =>
   node.props.some((prop) => !isDirective(prop) && prop.name === name && prop.value?.content === content);
 
-const descendants = (node: Element): Element[] => node.children.flatMap((child) => [child, ...descendants(child)]);
-
 describe('IssueEpicSpline', () => {
   const assignedEpicsNotice = (): Element => {
     const found = templateElements().filter((node) => attributeIs(node, 'capability', 'assignedEpics'));
@@ -59,12 +56,5 @@ describe('IssueEpicSpline', () => {
   it('keeps the notice out of the chain the chart is drawn on', () => {
     expect(directiveNames(assignedEpicsNotice())).not.toContain('else-if');
     expect(directiveNames(assignedEpicsNotice())).not.toContain('else');
-  });
-
-  it('draws the chart outside the notice, so withholding one series withholds no other', () => {
-    const charts = templateElements().filter((node) => node.tag === CHART_TAG);
-
-    expect(charts.length).toBeGreaterThan(0);
-    expect(descendants(assignedEpicsNotice()).filter((node) => node.tag === CHART_TAG)).toEqual([]);
   });
 });

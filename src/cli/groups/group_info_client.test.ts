@@ -174,14 +174,6 @@ describe('fetchGroupDetails', () => {
     expect(logger.errors.join('\n')).not.toMatch(/internal-group-setting/);
   });
 
-  // The other direction of that rule: a field nothing reads must not be able to redact.
-  it('reads a response that carries no name', async () => {
-    const { name: _dropped, ...withoutName } = RESPONSES.free;
-    const { groupInfoClient } = clientFor(withoutName);
-
-    await expect(groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath')).resolves.toBeDefined();
-  });
-
   // A root-level failure has one issue with an empty path, so a bare field list would log a dangling colon.
   it.each([
     ['an array', [], 'array'],

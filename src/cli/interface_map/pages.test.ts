@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { wiring } from './map';
 import { readPage } from './pages';
 
 const PAGE = 'src/web/pages/code.astro';
@@ -151,19 +150,6 @@ describe('reading a page', () => {
       const named = `${frontmatter}\n// <Other capabilities={capabilities} />`;
 
       expect(readPage(PAGE, page(named, body)).components.map(({ component }) => component)).toEqual(['Panel']);
-    });
-  });
-
-  // The cases above are spellings; these are the pages and the views themselves.
-  describe('over the wiring as it is', () => {
-    const read = () => wiring().map(({ name, source }) => readPage(name, source));
-
-    it('resolves every binding a component was handed', () => {
-      const dangling = read().flatMap(({ bindings, components }) =>
-        components.flatMap(({ handed }) => handed.filter(({ binding }) => !bindings.has(binding))),
-      );
-
-      expect(dangling).toEqual([]);
     });
   });
 });

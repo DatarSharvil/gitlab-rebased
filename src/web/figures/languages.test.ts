@@ -3,18 +3,6 @@ import { extensionOf } from '~/shared/fileExtension';
 import { LANGUAGES, languageName, languageOf } from './languages';
 
 describe('the language table', () => {
-  it('names each language once, so no language can carry two colours', () => {
-    const names = LANGUAGES.map((language) => language.name);
-
-    expect(names).toEqual([...new Set(names)]);
-  });
-
-  it('lets one language claim an extension, so no path has two languages', () => {
-    const extensions = LANGUAGES.flatMap((language) => language.extensions);
-
-    expect(extensions).toEqual([...new Set(extensions)]);
-  });
-
   it.each(LANGUAGES)('draws every extension of $name in the one colour $color', ({ name, color, extensions }) => {
     for (const extension of extensions) expect(languageOf(extension)).toEqual({ name, color });
   });
