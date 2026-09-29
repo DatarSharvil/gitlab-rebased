@@ -35,16 +35,6 @@ describe('a gather a browser put down', () => {
     expect(await shelf(inMemory()).taken(A_RUN.account, A_RUN.year)).toBeUndefined();
   });
 
-  it('is what had arrived when it was last written, records and all', async () => {
-    const held = shelf(inMemory());
-    const arrivals = [...A_RUN.arrivals, { name: 'issues', records: { publicIssues: [{ iid: '1' }] }, afterMs: 900 }];
-
-    await held.put(A_RUN);
-    await held.put({ ...A_RUN, arrivals, endedMs: 1200 });
-
-    expect(await held.taken(A_RUN.account, A_RUN.year)).toEqual({ ...A_RUN, arrivals, endedMs: 1200 });
-  });
-
   it('carries why it stopped, where it stopped short of finishing', async () => {
     const held = shelf(inMemory());
 

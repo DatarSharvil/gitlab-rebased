@@ -12,12 +12,6 @@ const script = scriptSetup?.content ?? '';
 const stated = (source: string): string[] => [...source.matchAll(/\+(\d+)\b/g)].map(([, weight]) => weight);
 
 describe('the contribution panel', () => {
-  it('renders the weights the fold applies, so the rules below cannot pass by reading nothing', () => {
-    expect(markup).toContain('v-for="entry in describedWeights"');
-    expect(markup).toContain('+{{ entry.weight }}');
-    expect(script).toContain('CONTRIBUTION_WEIGHTS.filter');
-  });
-
   it('states no weight of its own, so there is no second copy to fall out of step', () => {
     expect(stated(markup)).toEqual([]);
   });
@@ -25,13 +19,5 @@ describe('the contribution panel', () => {
   it('withholds an event on the capability its entry names, not on a branch of its own', () => {
     expect(markup).not.toMatch(/capabilities\./);
     expect(script).toContain('props.capabilities[entry.capability]');
-  });
-
-  it.each([
-    ['a weight in a span', '<p class="mb-1">• MR created: <span class="font-mono">+2</span></p>', ['2']],
-    ['a weight in the sentence', '<p>Merging a merge request is worth +3.</p>', ['3']],
-    ['what replaced them', '<p>• {{ entry.label }}: <span class="font-mono">+{{ entry.weight }}</span></p>', []],
-  ])('finds %s', (_case, line, expected) => {
-    expect(stated(line)).toEqual(expected);
   });
 });

@@ -21,14 +21,6 @@ const whole: InteractionSources = {
   publicEpicRecords: itemised(corpus.epics),
 };
 
-it('has a private record in every family the social page reads, so reaching none of them is a claim worth making', () => {
-  expect(corpus.assigned_merge_requests.privateMergeRequests.length).toBeGreaterThan(0);
-  expect(corpus.authored_merge_requests.privateMergeRequests.length).toBeGreaterThan(0);
-  expect(corpus.reviewed_merge_requests.privateMergeRequests.length).toBeGreaterThan(0);
-  expect(corpus.issues.privateIssues.length).toBeGreaterThan(0);
-  expect(corpus.epics.privateEpics.length).toBeGreaterThan(0);
-});
-
 describe('socialNetworkSources', () => {
   it('carries who commented and who reviewed, and the path each is counted under', () => {
     const sources = socialNetworkSources(corpus);

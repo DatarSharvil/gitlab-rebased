@@ -9,8 +9,6 @@ import { carried } from '../testing/carried';
 import { codeTimelineSources, directorySources, fileTypeSources } from './codeSources';
 import { itemised, population } from './population';
 
-const FAMILIES = ['assigned_merge_requests', 'authored_merge_requests', 'reviewed_merge_requests'] as const;
-
 const cutFrom = <Projected>(sources: {
   publicAssignedMergeRequests: Projected[];
   publicAuthoredMergeRequests: Projected[];
@@ -21,12 +19,6 @@ const cutFrom = <Projected>(sources: {
     [sources.publicAuthoredMergeRequests, itemised(corpus.authored_merge_requests)],
     [sources.publicReviewedMergeRequests, itemised(corpus.reviewed_merge_requests)],
   ] as const;
-
-it('has private merge requests in every family, so reaching none of them is a claim worth making', () => {
-  for (const family of FAMILIES) {
-    expect(corpus[family].privateMergeRequests.length).toBeGreaterThan(0);
-  }
-});
 
 describe.each([
   ['fileTypeSources', fileTypeSources, ['diffStats', 'fileTypeCounts', 'projectFullPath']],

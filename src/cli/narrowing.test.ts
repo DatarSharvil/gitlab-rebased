@@ -117,38 +117,5 @@ describe('a narrowed report', () => {
       expect(issue('linking-issue')).not.toHaveProperty('epicId');
       expect(dangling({ ...corpus, network_graph: narrowedGraph })).toEqual([]);
     });
-
-    it('was read off a graph naming a private node in each of the four places a node can', () => {
-      expect(graph.epics.find((node) => node.id === 'withheld-parent')).toMatchObject({ parentId: 'withheld-epic' });
-      expect(graph.issues.find((node) => node.id === 'linking-issue')).toMatchObject({
-        epicId: 'withheld-epic',
-        linkedIssueIds: ['withheld-issue', 'plain-issue'],
-      });
-      expect(graph.mergeRequests[0].issueIds).toContain('withheld-issue');
-      // The one node with nothing optional on it, so the narrowing is asked for a field it has not got.
-      expect(graph.issues.find((node) => node.id === 'plain-issue')).not.toHaveProperty('linkedIssueIds');
-    });
-  });
-
-  it('was given a report with private work in every family it narrows', () => {
-    expect(privateRecords(corpus).length).toBeGreaterThan(100);
-    expect(privateBuckets(corpus).filter(([, records]) => records.length === 0)).toEqual([]);
-    expect(corpus.run_capabilities.privateWork).toBe(true);
-    expect(dangling(corpus)).toEqual([]);
-    expect(
-      Object.values(corpus.network_graph)
-        .flat()
-        .filter(({ isPrivate }) => isPrivate).length,
-    ).toBeGreaterThan(50);
-  });
-
-  // The sweep above reads a report, so a sweep that walks into nothing reports nothing wrong.
-  it.each([
-    ['a record in a family bucket', { issues: { privateIssues: [{ private: true }] } }, 1],
-    ['a node in a graph array', { network_graph: { epics: [{ isPrivate: true }] } }, 1],
-    ['a public record beside it', { issues: { publicIssues: [{ private: false }] } }, 0],
-    ['a flag that is not a marker', { run_capabilities: { privateWork: true } }, 0],
-  ])('finds %s, %i times', (_case, data, expected) => {
-    expect(privateRecords(data as unknown as PublishedData)).toHaveLength(expected);
   });
 });

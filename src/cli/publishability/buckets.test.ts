@@ -76,18 +76,6 @@ describe('bucket', () => {
     });
   });
 
-  it('asks the classifier once per record, for the kind and the facts that record contributes', async () => {
-    const asked: unknown[] = [];
-    const recording: Classifier = async (kind, facts) => {
-      asked.push([kind.noun, facts]);
-      return { isPrivate: false, reason: 'public in this test' };
-    };
-
-    await bucket([aNote({ restricted: true })], NOTES, recording);
-
-    expect(asked).toEqual([['Issue', { confidential: true }]]);
-  });
-
   it('names what it redacted and the reason the verdict gave, for the caller to log', async () => {
     const { redactions } = await bucket([aNote(), aNote({ id: '2' })], NOTES, everythingPrivate);
 

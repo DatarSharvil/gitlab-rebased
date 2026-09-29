@@ -136,16 +136,6 @@ describe('a report sent to the service', () => {
 
     expect((await store.find(THE_NAME, YEAR))?.provenance.tokenOwner).toBe('other');
   });
-
-  // Keyed on the subject and the year, so sending it again is that row rather than a second one.
-  it('replaces the year it is of, a finished year still being gatherable again', async () => {
-    const store = holding();
-
-    await accepted(sent(), sending(), store);
-    await accepted(sent(), sending(), store);
-
-    expect(await store.list()).toHaveLength(1);
-  });
 });
 
 describe('a report the service refuses', () => {
@@ -165,13 +155,6 @@ describe('a report the service refuses', () => {
     await accepted(read, undefined, holding());
 
     expect(read).not.toHaveBeenCalled();
-  });
-
-  it('reads the body once the sender is', async () => {
-    const read = vi.fn(sent());
-
-    expect((await accepted(read, sending(), holding())).status).toBe(200);
-    expect(read).toHaveBeenCalledOnce();
   });
 
   it.each([

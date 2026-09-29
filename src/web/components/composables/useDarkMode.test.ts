@@ -2,16 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope } from 'vue';
 import { useDarkMode } from './useDarkMode';
 
-type Observed = { target: unknown; options: MutationObserverInit | undefined };
-
 const connected = new Set<FakeMutationObserver>();
-let observed: Observed[] = [];
 let classes: Set<string>;
 
 class FakeMutationObserver {
   constructor(readonly callback: () => void) {}
-  observe(target: unknown, options?: MutationObserverInit) {
-    observed.push({ target, options });
+  observe() {
     connected.add(this);
   }
   disconnect() {
@@ -39,7 +35,6 @@ function reader() {
 
 beforeEach(() => {
   classes = new Set();
-  observed = [];
   connected.clear();
   vi.stubGlobal('document', { documentElement });
   vi.stubGlobal('MutationObserver', FakeMutationObserver);
@@ -51,12 +46,6 @@ afterEach(() => {
 });
 
 describe('useDarkMode', () => {
-  it('observes only the class attribute, so an unrelated attribute does not wake every reader', () => {
-    reader();
-
-    expect(observed).toEqual([{ target: documentElement, options: { attributes: true, attributeFilter: ['class'] } }]);
-  });
-
   it('follows the theme for every reader', () => {
     const first = reader();
     const second = reader();

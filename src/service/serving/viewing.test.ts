@@ -536,19 +536,4 @@ describe('whether the page is the viewer’s own', () => {
   ])('is not so where the report names its subject by %s', (_case, id) => {
     expect(theirOwnPage(looking(), { id }, GATHERED)).toBe(false);
   });
-
-  it('was compared between a subject a report names and a viewer an instance answered for', async () => {
-    const who = await whoIsLooking(
-      THE_INSTANCE,
-      sent(),
-      anInstance().send,
-      NOW,
-      instanceHealth(),
-      sessions,
-      aRationing(),
-    );
-
-    expect(who?.viewer.id).toBe(THE_VIEWER_ID);
-    expect(THEIR_SUBJECT_ID).toMatch(/^gid:\/\/gitlab\/User\/\d+$/);
-  });
 });

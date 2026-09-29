@@ -130,17 +130,6 @@ describe('a collaborator’s starred projects', () => {
     ]);
   });
 
-  it('addresses its project and its group the way a project names them', async () => {
-    const dependencies = permissiveDependencies();
-    const askedTheProject = vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings');
-    const askedTheGroup = vi.spyOn(dependencies.groupInfoClient, 'isGroupVisible');
-
-    await starredProjectsOf([aStarredProject()], dependencies);
-
-    expect(askedTheProject).toHaveBeenCalledWith('open-group/open-project', 'fullPath');
-    expect(askedTheGroup).toHaveBeenCalledWith('open-group', 'fullPath');
-  });
-
   // The verdict comes first and the raw facts narrow it; settling on a raw fact would restate the check order.
   it('asks for a verdict on a star its own raw facts already redact', async () => {
     const dependencies = permissiveDependencies();

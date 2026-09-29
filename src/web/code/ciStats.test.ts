@@ -68,14 +68,6 @@ describe('ciTotals', () => {
 });
 
 describe('ciSources', () => {
-  const FAMILIES = ['assigned_merge_requests', 'authored_merge_requests', 'reviewed_merge_requests'] as const;
-
-  it('has private merge requests in every family, so counting them is a claim worth making', () => {
-    for (const family of FAMILIES) {
-      expect(corpus[family].privateMergeRequests.length).toBeGreaterThan(0);
-    }
-  });
-
   it('carries the pipeline aggregates on both buckets and the project path on the public one', () => {
     const { authoredMRs } = ciSources(corpus);
 

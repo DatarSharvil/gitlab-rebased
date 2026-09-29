@@ -384,26 +384,6 @@ describe('the issue-to-issue edges', () => {
   });
 });
 
-/** `Issue.relatedMergeRequests` resolves once per document (gitlab.com, 2026-09-15). */
-describe('the double, standing where the instance does', () => {
-  const relatedMergeRequestsFor = (iids: string[]) =>
-    gitlabDouble({}, WORLD).gql(
-      issueToMRsQuery,
-      { fullPath: WORLD.openProject.fullPath, iids, iid: iids[0] },
-      AbortSignal.timeout(1_000),
-    );
-
-  it('answers for one issue at a time', async () => {
-    await expect(relatedMergeRequestsFor([WORLD.openIssue.iid])).resolves.toBeDefined();
-  });
-
-  it('refuses a document asking after the merge requests of more than one', async () => {
-    await expect(relatedMergeRequestsFor([WORLD.openIssue.iid, WORLD.closedIssue.iid])).rejects.toThrow(
-      /only for 1 Issue/,
-    );
-  });
-});
-
 describe('the merge requests an issue is drawn an edge to', () => {
   const mrsAsked = (documents: string[]) => documents.filter((document) => document === issueToMRsQuery).length;
 

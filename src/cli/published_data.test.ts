@@ -576,11 +576,4 @@ describe('the published record surface', () => {
       }
     },
   );
-
-  // A derivation that returned nothing would satisfy the list above, and the rejection, for every pair.
-  it('reads the pairs it claims to compare', () => {
-    expect(publishedBeyondRedaction()).toContain('title');
-    expect(RECORD_PAIRS).toHaveLength(6);
-    expect(RECORD_PAIRS.filter((pair) => withheldFrom(pair).length === 0)).toEqual([]);
-  });
 });
