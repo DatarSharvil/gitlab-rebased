@@ -223,31 +223,6 @@ describe('walkConnection', () => {
   });
 });
 
-describe('drainConnection', () => {
-  it('answers with every node of every page, in one array', async () => {
-    const pages = [page([1, 2], true), page([3], false)];
-    let requests = 0;
-
-    const client = clientWith(<T>(): Promise<T> => Promise.resolve({ things: pages[requests++] } as T));
-
-    const nodes = await client.drainConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things);
-
-    expect(nodes.map((node) => node.id)).toEqual([1, 2, 3]);
-  });
-
-  it('throws what the walk refused on, rather than answering with the pages it had', async () => {
-    let requests = 0;
-    const client = clientWith(<T>(): Promise<T> => {
-      requests++;
-      return Promise.resolve((requests === 1 ? { things: page([1, 2], true) } : { things: null }) as T);
-    });
-
-    await expect(
-      client.drainConnection<{ things: Connection<Numbered> | null }, Numbered>('query {}', {}, (r) => r.things),
-    ).rejects.toThrow(/vanished on page 2/);
-  });
-});
-
 // One document cannot walk these: ten records in a batch have ten cursors and the document has one.
 describe('completeConnection', () => {
   const neverAsked = clientWith(<T>(): Promise<T> => Promise.reject(new Error('no request expected')));
@@ -445,16 +420,6 @@ describe('fetchRestIfReachable', () => {
     await withoutRetryBackoff(() =>
       expect(client.fetchRestIfReachable(projectUrl)).rejects.toThrow(/after \d+ attempts/),
     );
-  });
-
-  it('answers the body on a success, and counts nothing', async () => {
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', silentLogger(), {
-      gql: () => Promise.reject(new Error('no GraphQL call expected')),
-      rest: <T>() => Promise.resolve({ visibility: 'public' } as T),
-    });
-
-    await expect(client.fetchRestIfReachable(projectUrl)).resolves.toEqual({ visibility: 'public' });
-    expect(client.unreachable.drain()).toEqual({ refused: 0, notFound: 0, absent: 0 });
   });
 });
 

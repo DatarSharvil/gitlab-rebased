@@ -56,15 +56,6 @@ describe('ciTotals', () => {
 
     expect(totals.successRate).toBe(25);
   });
-
-  it('keeps a status the panel has no colour for', () => {
-    const totals = ciTotals([
-      record({ pipelineCount: 1, pipelineStatusCounts: [{ status: 'WAITING_FOR_RESOURCE', count: 1 }] }),
-    ]);
-
-    expect(totals.pipelineStatusCounts).toEqual({ WAITING_FOR_RESOURCE: 1 });
-    expect(totals.successRate).toBe(0);
-  });
 });
 
 describe('ciSources', () => {

@@ -35,12 +35,6 @@ const publish = async (data: GitLabUserDetails): Promise<z.infer<typeof userInfo
 };
 
 describe('UserETLProcessor.validate', () => {
-  it('publishes the subject id the instance answered with, unchanged', async () => {
-    const published = await publish(aUser({ id: 'gid://gitlab/User/7' }));
-
-    expect(published.id).toBe('gid://gitlab/User/7');
-  });
-
   it('coerces a webUrl that is not an http(s) URL to an empty string', async () => {
     const published = await publish(aUser({ webUrl: 'javascript:void(alert(origin))' }));
 

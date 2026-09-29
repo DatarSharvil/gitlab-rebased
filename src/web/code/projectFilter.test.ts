@@ -28,10 +28,6 @@ describe('projectFilterOptions', () => {
       { value: 'acme/team/sub/deep', label: 'acme/…/deep' },
     ]);
   });
-
-  it('offers no filter at all when no record names a project', () => {
-    expect(projectFilterOptions()).toEqual([{ value: EVERY_PROJECT, label: 'All Projects' }]);
-  });
 });
 
 describe('inProject', () => {

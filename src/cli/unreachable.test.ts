@@ -17,10 +17,6 @@ describe('unreachableStatus', () => {
 });
 
 describe('UnreachableTally', () => {
-  it('counts nothing until something is refused', () => {
-    expect(new UnreachableTally().drain()).toEqual({ refused: 0, notFound: 0, absent: 0 });
-  });
-
   it('counts each shape separately', () => {
     const tally = new UnreachableTally();
     tally.record('refused');

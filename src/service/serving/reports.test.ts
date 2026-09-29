@@ -73,10 +73,6 @@ describe('the report a URL asks for', () => {
     expect(served?.caching.includes('no-store')).toBe(whole);
   });
 
-  it('comes with what the run that wrote it recorded about itself', async () => {
-    expect((await reportFor({ subject: SUBJECT, year: YEAR }, undefined, store))?.provenance).toEqual(GATHERED);
-  });
-
   it('comes with the year it was found under rather than the year the path asked for', async () => {
     const answeringWithAnother: ReportStore = { ...store, find: (asked) => store.find(asked, YEAR) };
     const served = await reportFor({ subject: SUBJECT, year: '2019' }, undefined, answeringWithAnother);

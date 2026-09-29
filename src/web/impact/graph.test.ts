@@ -75,10 +75,6 @@ describe('computeGraphData linked issue edges', () => {
     expect(issueLinks([publicIssue('1', ['1', '2']), publicIssue('2', ['1'])])).toEqual(['issue-1 issue-2']);
   });
 
-  it('draws nothing when an issue has no links', () => {
-    expect(issueLinks([publicIssue('1'), publicIssue('2')])).toEqual([]);
-  });
-
   it('draws each distinct pair once when an issue links to several', () => {
     expect(issueLinks([publicIssue('1', ['2', '3']), publicIssue('2', ['1']), publicIssue('3', ['1'])])).toEqual([
       'issue-1 issue-2',

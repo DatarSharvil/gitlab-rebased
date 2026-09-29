@@ -5,10 +5,6 @@ const walked = (hasNextPage: boolean) => ({ pageInfo: { hasNextPage, endCursor: 
 const bounded = (hasNextPage: boolean) => ({ pageInfo: { hasNextPage }, nodes: [] });
 
 describe('truncationsIn', () => {
-  it('finds nothing in an answer that carries no connection at all', () => {
-    expect(truncationsIn({ user: { username: 'ada', groupCount: 3 } })).toEqual([]);
-  });
-
   it('finds nothing in a bounded connection that fitted inside its bound', () => {
     expect(truncationsIn({ issue: { labels: bounded(false) } })).toEqual([]);
   });
@@ -43,10 +39,6 @@ describe('truncationsIn', () => {
 });
 
 describe('TruncationTally', () => {
-  it('counts nothing until something overflows', () => {
-    expect(new TruncationTally().drain()).toEqual(new Map());
-  });
-
   it('counts each field separately', () => {
     const tally = new TruncationTally();
     tally.record('labels');

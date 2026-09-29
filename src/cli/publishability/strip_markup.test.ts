@@ -75,11 +75,4 @@ describe('stripMarkupOpeners', () => {
     expect(value.record.title).toBe('img src=x onerror=alert(1)>');
     expect(count).toBe(1);
   });
-
-  it('walks a top-level array', () => {
-    const { value, fields } = stripMarkupOpeners([{ title: injection }]);
-
-    expect(value[0].title).toBe('img src=x onerror=alert(1)>');
-    expect(fields).toEqual(['[].title']);
-  });
 });

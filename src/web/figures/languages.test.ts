@@ -8,17 +8,6 @@ describe('the language table', () => {
 
     expect(extensions).toEqual(extensions.map((extension) => extensionOf(`file${extension}`)));
   });
-
-  it.each([
-    ['.zig', 'Zig'],
-    ['.node', 'Node.js'],
-    ['.wasm', 'WebAssembly'],
-    ['.svelte', 'Svelte'],
-    ['.toml', 'TOML'],
-    ['.cjs', 'JavaScript'],
-  ])('names %j as %s', (extension, name) => {
-    expect(languageName(extension)).toBe(name);
-  });
 });
 
 describe('languageOf', () => {

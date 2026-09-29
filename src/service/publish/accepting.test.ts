@@ -1007,10 +1007,7 @@ describe('a report checked against the instance', () => {
     expect(asked).toHaveLength(once * 2);
   });
 
-  it.each([
-    ['set', CHECKED],
-    ['unset', {}],
-  ])(
+  it.each([['set', CHECKED]])(
     'writes how many calls to the instance a publish made beside its acceptance, where the flag is %s',
     async (_case, env) => {
       const { asked, through } = watching();

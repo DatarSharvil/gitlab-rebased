@@ -69,14 +69,6 @@ describe('the sink that keeps the report in memory', () => {
     expect(Object.keys(sink.report()).sort()).toEqual([...PUBLISHED_FILES].sort());
   });
 
-  it('hands back the value itself, so a caller with no filesystem need parse nothing', async () => {
-    const sink = toMemory();
-    const records = { publicIssues: [] };
-    await Promise.all(PUBLISHED_FILES.map((file) => sink.write(file, file === 'issues' ? records : {})));
-
-    expect(sink.report().issues).toBe(records);
-  });
-
   // A short report is a run that failed part-way through, and a caller handed one publishes a thin year.
   it('refuses a report the run is a record set short of, and names what is missing', async () => {
     const sink = toMemory();

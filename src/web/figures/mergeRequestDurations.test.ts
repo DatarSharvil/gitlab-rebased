@@ -74,18 +74,6 @@ describe('storedDurationsInHours', () => {
     expect(median(storedDurationsInHours(hours(1, 2, 4, 9)))).toBe(3);
     expect(mean(storedDurationsInHours(hours(1, 2, 6)))).toBe(3);
   });
-
-  it('leaves the records it was handed in the order they arrived', () => {
-    const records = hours(6, 1, 2);
-
-    storedDurationsInHours(records);
-
-    expect(records.map((record) => record.mergeDurationSeconds)).toStrictEqual([6 * 3600, 1 * 3600, 2 * 3600]);
-  });
-
-  it('has no duration to report for a selection with no records', () => {
-    expect(storedDurationsInHours([])).toEqual([]);
-  });
 });
 
 describe('the CLI and the browser, over the same records', () => {

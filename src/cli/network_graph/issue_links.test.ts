@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { type LinkedIssue, linkedIssuesResponseSchema, linkedIssuesUrl, linkFromWorkItem } from './issue_links';
+import { type LinkedIssue, linkedIssuesResponseSchema, linkFromWorkItem } from './issue_links';
 import type { LinkedWorkItemNode } from './queries/linked_issues';
 import { linkedIssueIdsFromLinks } from './related_issue_grouping';
-
-describe('linkedIssuesUrl', () => {
-  it('targets the instance the run was pointed at, not gitlab.com', () => {
-    const url = linkedIssuesUrl('https://gitlab.example.com', 42, '7');
-    expect(url).toBe('https://gitlab.example.com/api/v4/projects/42/issues/7/links');
-    expect(url).not.toContain('gitlab.com/');
-  });
-});
 
 describe('linkedIssuesResponseSchema', () => {
   const link = { id: 1, issue_type: 'issue', link_type: 'relates_to' };

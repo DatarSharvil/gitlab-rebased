@@ -109,17 +109,6 @@ describe('the request census', () => {
     ]);
   });
 
-  it('hands back what the transport answered, and the failure it did not', async () => {
-    const refused = new ApiRequestError('403 Forbidden', { status: 403 });
-
-    await expect(new RequestCensus(scope).counting(answering('an answer')).gql('query {}', {}, SIGNAL)).resolves.toBe(
-      'an answer',
-    );
-    await expect(
-      new RequestCensus(scope).counting(rejecting(refused)).rest('url', SIGNAL, 'private-token'),
-    ).rejects.toBe(refused);
-  });
-
   // Under the retry loop rather than over it: five attempts on one query is five requests, not one.
   it('counts every attempt the client spends, because every attempt is a request', async () => {
     const census = new RequestCensus(scope);

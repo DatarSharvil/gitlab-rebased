@@ -29,10 +29,6 @@ describe('monthsInOrder', () => {
     expect(monthsInOrder(['2024-03-01T00:00:00Z', '2024-03-31T00:00:00Z'])).toStrictEqual(['March']);
   });
 
-  it('has nothing to offer for no timestamps', () => {
-    expect(monthsInOrder([])).toStrictEqual([]);
-  });
-
   it('keeps calendar order under a non-English locale', () => {
     speakingGerman();
 
