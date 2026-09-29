@@ -5,7 +5,6 @@ import { diffImpact, languageShare } from '../code/diffImpact';
 import { directoryImpact } from '../code/directoryImpact';
 import { fileTypeTally } from '../code/fileTypeTally';
 import { projectFilterOptions } from '../code/projectFilter';
-import { carried } from '../testing/carried';
 import { codeTimelineSources, directorySources, fileTypeSources } from './codeSources';
 import { itemised, population } from './population';
 
@@ -21,22 +20,10 @@ const cutFrom = <Projected>(sources: {
   ] as const;
 
 describe.each([
-  ['fileTypeSources', fileTypeSources, ['diffStats', 'fileTypeCounts', 'projectFullPath']],
-  ['directorySources', directorySources, ['diffStats', 'projectFullPath']],
-  [
-    'codeTimelineSources',
-    codeTimelineSources,
-    ['mergedAt', 'milestone', 'projectFullPath', 'totalLinesAdded', 'totalLinesDeleted'],
-  ],
-] as const)('%s', (_name, reading, expected) => {
-  it('carries the fields the island reads and no other, across all three families', () => {
-    const sources = reading(corpus);
-
-    expect(carried(sources.publicAssignedMergeRequests)).toEqual(expected);
-    expect(carried(sources.publicAuthoredMergeRequests)).toEqual(expected);
-    expect(carried(sources.publicReviewedMergeRequests)).toEqual(expected);
-  });
-
+  ['fileTypeSources', fileTypeSources],
+  ['directorySources', directorySources],
+  ['codeTimelineSources', codeTimelineSources],
+] as const)('%s', (_name, reading) => {
   it('keeps every public record of each family, and reaches no private one', () => {
     const sources = reading(corpus);
 

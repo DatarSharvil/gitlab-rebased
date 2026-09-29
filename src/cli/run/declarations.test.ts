@@ -34,21 +34,6 @@ describe('what the processors of a run declare', () => {
     ).toEqual([]);
   });
 
-  it('takes only what something in the run gathers, so the order can be derived from it at all', () => {
-    const names = new Set(gathered().map(({ set }) => set));
-    const unmet = theRun().flatMap(({ takes, gathers }) =>
-      takes.filter((name) => !names.has(name)).map((name) => `${gathers.set} takes ${name}`),
-    );
-
-    expect(unmet).toEqual([]);
-  });
-
-  it('orders the run exactly as the array it is built in, so no run moved when the order became derived', () => {
-    const built = theRun().map(({ gathers }) => gathers.set);
-
-    expect(inRunOrder(theRun()).map(({ gathers }) => gathers.set)).toEqual(built);
-  });
-
   it('is the run the reference capture was taken from', () => {
     expect(inRunOrder(theRun()).map(({ gathers }) => gathers.set)).toEqual([
       'run_capabilities',

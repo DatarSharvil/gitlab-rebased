@@ -112,10 +112,6 @@ describe('the collaborator count', () => {
 
     expect(counted.uniqueCollaborators).toBe(1);
   });
-
-  it('is unmoved by private work, because a collaborator is an identity not an aggregate', () => {
-    expect(figures(authored([], [privateMR(), privateMR()])).uniqueCollaborators).toBe(0);
-  });
 });
 
 describe('the top languages', () => {

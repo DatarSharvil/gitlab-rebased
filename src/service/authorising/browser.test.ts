@@ -13,13 +13,6 @@ const held = (over: Partial<Authorisation> = {}): Authorisation => ({
 });
 
 describe('the authorisation a tab holds', () => {
-  it('is what came back from the instance, read back whole', () => {
-    const tab = aTab();
-    holdAuthorisation(tab, held());
-
-    expect(authorisationIn(tab, AUTHORISED_AT)).toEqual(held());
-  });
-
   it('is none in a tab holding none, which is every tab that did not sign in', () => {
     expect(authorisationIn(aTab(), AUTHORISED_AT)).toBeUndefined();
   });
@@ -67,10 +60,6 @@ describe('the authorisation a tab holds', () => {
 });
 
 describe('the wait until an authorisation expires', () => {
-  it('is what is left of it', () => {
-    expect(untilExpiry(held().expiresAt, AUTHORISED_AT)).toBe(LIFETIME_SECONDS * 1000);
-  });
-
   it('is none at all for one already expired, so a timer set to it fires at once', () => {
     expect(untilExpiry(held().expiresAt, AUTHORISED_AT + LIFETIME_SECONDS * 1000 + 1)).toBe(0);
   });

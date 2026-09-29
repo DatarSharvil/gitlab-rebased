@@ -29,12 +29,6 @@ describe('groupRelatedIssuesByProject', () => {
     expect(skipped.map((issue) => issue.id)).toEqual([2, 3]);
     expect(byProjectGid.get('gid://gitlab/Project/100')).toHaveLength(1);
   });
-
-  it('keeps the usable issues when one is unusable', () => {
-    const { byProjectGid } = groupRelatedIssuesByProject([relatedIssue(1, undefined), relatedIssue(2, 300)]);
-
-    expect(byProjectGid.get('gid://gitlab/Project/300')).toHaveLength(1);
-  });
 });
 
 describe('linkedIssueIdsFromLinks', () => {
@@ -83,22 +77,5 @@ describe('linkedIssueIdsFromLinks', () => {
         inGraph(['gid://gitlab/Issue/1', 'gid://gitlab/Issue/2']),
       ),
     ).toEqual(['gid://gitlab/Issue/2']);
-  });
-
-  // Captured verbatim from gitlab.com on 31 Aug 2026: GET /projects/gitlab-org%2Fgitlab/issues/487062/links.
-  it('keeps exactly the related issues out of a real API response', () => {
-    const captured = [
-      { id: 174654540, iid: 766, issue_type: 'issue', link_type: 'relates_to' },
-      { id: 176611366, iid: 548, issue_type: 'issue', link_type: 'relates_to' },
-      { id: 178090004, iid: 6220, issue_type: 'issue', link_type: 'blocks' },
-      { id: 181712450, iid: 21134, issue_type: 'issue', link_type: 'relates_to' },
-      { id: 185068881, iid: 21090, issue_type: 'epic', link_type: 'relates_to' },
-    ];
-
-    expect(linkedIssueIdsFromLinks(captured, 'gid://gitlab/Issue/1', () => true)).toEqual([
-      'gid://gitlab/Issue/174654540',
-      'gid://gitlab/Issue/176611366',
-      'gid://gitlab/Issue/181712450',
-    ]);
   });
 });

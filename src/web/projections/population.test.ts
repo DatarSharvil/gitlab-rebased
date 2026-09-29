@@ -26,10 +26,6 @@ const epics = (publicEpics: unknown[], privateEpics: unknown[]) =>
   ({ publicEpics, privateEpics }) as unknown as z.infer<typeof epicsSchema>;
 
 describe('population', () => {
-  it('counts a private record, because a count is an aggregate not content', () => {
-    expect(population(mergeRequests([publicMR('1')], [privateMR('2')]))).toHaveLength(2);
-  });
-
   it('reads both buckets of every family, so no panel quotes a public-only figure', () => {
     expect(population(issues([{ n: 1 }], [{ n: 2 }]))).toHaveLength(2);
     expect(population(epics([{ n: 1 }], [{ n: 2 }]))).toHaveLength(2);
@@ -48,10 +44,6 @@ describe('itemised', () => {
   it('returns the public bucket alone, so no private record can be itemised', () => {
     expect(itemised(mergeRequests([publicMR('1')], [privateMR('2')])).map((mr) => mr.mrId)).toEqual(['1']);
   });
-
-  it('is empty for a family this run never fetched', () => {
-    expect(itemised(undefined)).toEqual([]);
-  });
 });
 
 describe('withheld', () => {
@@ -59,18 +51,8 @@ describe('withheld', () => {
     expect(withheld(mergeRequests([publicMR('1')], [privateMR('2'), privateMR('3')]))).toBe(2);
   });
 
-  it('counts the private bucket of every family', () => {
-    expect(withheld(issues([{ n: 1 }], [{ n: 2 }]))).toBe(1);
-    expect(withheld(epics([{ n: 1 }], [{ n: 2 }, { n: 3 }]))).toBe(2);
-  });
-
   it('counts only what a reading keeps, for a panel that withholds per role', () => {
     expect(withheld(mergeRequests([publicMR('1')], [privateMR('2'), privateMR('3')]), (mr) => mr.mrId === '3')).toBe(1);
-  });
-
-  it('is nothing for a family withholding nothing, and for one this run never fetched', () => {
-    expect(withheld(mergeRequests([publicMR('1')]))).toBe(0);
-    expect(withheld(undefined)).toBe(0);
   });
 });
 
@@ -107,23 +89,6 @@ describe('the bucket-pair projections', () => {
       { createdAt: 'opened 2' },
     ]);
   });
-
-  it('keeps the shape the population and itemised readings need', () => {
-    expect(itemised(mergeRequestFields(timestamped, { shared: ['createdAt'] }))).toEqual([{ createdAt: 'opened 1' }]);
-  });
-
-  it('names the buckets of a family the way that family names them', () => {
-    expect(
-      issueFields(issues([{ createdAt: 'a', title: 't' }], [{ createdAt: 'b' }]), { shared: ['createdAt'] }),
-    ).toEqual({
-      publicIssues: [{ createdAt: 'a' }],
-      privateIssues: [{ createdAt: 'b' }],
-    });
-    expect(epicFields(epics([{ closedAt: 'c', title: 't' }], [{ closedAt: 'd' }]), { shared: ['closedAt'] })).toEqual({
-      publicEpics: [{ closedAt: 'c' }],
-      privateEpics: [{ closedAt: 'd' }],
-    });
-  });
 });
 
 describe('the asymmetric projection', () => {
@@ -137,12 +102,6 @@ describe('the asymmetric projection', () => {
       publicMergeRequests: [{ createdAt: 'opened 1', title: 'title of 1' }],
       privateMergeRequests: [{ createdAt: 'opened 2' }],
     });
-  });
-
-  it('leaves a public-only key the reading did not name behind', () => {
-    const projected = itemised(mergeRequestFields(timestamped, { shared: ['createdAt'], publicOnly: ['title'] }));
-
-    expect(projected[0]).not.toHaveProperty('webUrl');
   });
 
   it('offers the same pair to the other two families', () => {

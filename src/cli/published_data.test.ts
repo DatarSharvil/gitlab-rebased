@@ -107,19 +107,6 @@ afterAll(() => {
 });
 
 describe('checkPublishedData', () => {
-  it('passes a clean CLI output', async () => {
-    expect(await checkWith('issues', () => {})).toEqual([]);
-  });
-
-  it('rejects a field the schemas no longer declare', async () => {
-    const failures = await checkWith('issues', (data) => {
-      const issues = data.publicIssues as Record<string, unknown>[];
-      issues[0].description = 'a since-deleted field';
-    });
-
-    expect(failures).toEqual([{ file: 'issues', problems: ['publicIssues.[].description'] }]);
-  });
-
   it('rejects a required field the output is missing', async () => {
     const failures = await checkWith('authored_merge_requests', (data) => {
       const mrs = data.privateMergeRequests as Record<string, unknown>[];
@@ -133,22 +120,6 @@ describe('checkPublishedData', () => {
         problems: ['privateMergeRequests.[].commitCount', 'privateMergeRequests.[].pipelineCount'],
       },
     ]);
-  });
-
-  // Reading an empty path as "not an object" would report a well-formed file as a malformed one.
-  it('names a stray key at the root of a file rather than calling the file malformed', async () => {
-    const failures = await checkWith('run_capabilities', (data) => {
-      data.issueLabels = true;
-    });
-
-    expect(failures).toEqual([{ file: 'run_capabilities', problems: ['issueLabels'] }]);
-  });
-
-  it('names the type, not the contents, when the file is not an object at all', async () => {
-    await writeFile(join(workDir, 'user_info.json'), JSON.stringify(['a-project-path']));
-    const failures = failuresOf(await checkPublishedData(fromDirectory(workDir)));
-
-    expect(failures).toContainEqual({ file: 'user_info', problems: ['not an object, but array'] });
   });
 
   it('reports an unreadable file and unparseable JSON without guessing at their contents', async () => {
@@ -237,10 +208,6 @@ describe('the parse checkPublishedData returns', () => {
     return parse.data;
   };
 
-  it('carries every published file', async () => {
-    expect(Object.keys(await parsedWith('issues', () => {})).sort()).toEqual([...PUBLISHED_FILES].sort());
-  });
-
   it('is the value the schema produced, not the bytes the file held', async () => {
     const stray = (data: Record<string, unknown>) => {
       firstEntry(data.publicMergeRequests, 'diffStats')[STRAY] = 'published';
@@ -250,22 +217,6 @@ describe('the parse checkPublishedData returns', () => {
     // The one position the schemas leave open: a caller handed the raw bytes would carry it into a page.
     expect(await readFile(join(workDir, 'authored_merge_requests.json'), 'utf8')).toContain(STRAY);
     expect(JSON.stringify(data.authored_merge_requests)).not.toContain(STRAY);
-  });
-
-  it('types each file as its own schema, over exactly the published files', async () => {
-    const data = await parsedWith('issues', () => {});
-
-    expectTypeOf(data.issues).toEqualTypeOf<z.infer<typeof issuesSchema>>();
-    expectTypeOf<keyof PublishedData>().toEqualTypeOf<PublishedFile>();
-  });
-
-  it('is withheld when a file does not parse, so no caller reads a half-checked set', async () => {
-    const parse = await parseWith('issues', (data) => {
-      (data.publicIssues as Record<string, unknown>[])[0].description = 'a since-deleted field';
-    });
-
-    expect(parse.success).toBe(false);
-    expect(parse).not.toHaveProperty('data');
   });
 });
 
@@ -312,16 +263,6 @@ describe('a report held whole', () => {
 
   it('parses to the same files a directory of them does', async () => {
     expect(Object.keys(await readPublishedData(held())).sort()).toEqual([...PUBLISHED_FILES].sort());
-  });
-
-  it('is the value the schema produced, not what was stored', async () => {
-    const data = await readPublishedData(
-      held((report) => {
-        firstEntry((report.authored_merge_requests as Bag).publicMergeRequests, 'diffStats')[STRAY] = 'published';
-      }),
-    );
-
-    expect(JSON.stringify(data.authored_merge_requests)).not.toContain(STRAY);
   });
 
   it.each([

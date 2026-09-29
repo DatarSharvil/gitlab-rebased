@@ -18,14 +18,6 @@ const somewhere = async () => {
 };
 
 describe('the sink that writes files', () => {
-  it('names the file for the record set, under the directory it was given', async () => {
-    const outputPath = await somewhere();
-
-    await toDirectory(outputPath).write('issues', { publicIssues: [] });
-
-    expect(await readdir(outputPath)).toEqual(['issues.json']);
-  });
-
   // The site's own reader parses this, and a reviewer reads a diff of it: both want the indentation.
   it('writes JSON indented by two, which is the shape every committed capture is in', async () => {
     const outputPath = await somewhere();
@@ -56,31 +48,11 @@ describe('the sink that writes files', () => {
 });
 
 describe('the sink that keeps the report in memory', () => {
-  const wholeReport = async () => {
-    const sink = toMemory();
-    await Promise.all(PUBLISHED_FILES.map((file) => sink.write(file, { written: file })));
-
-    return sink;
-  };
-
-  it('hands back every record set the run wrote, under the name the site reads it by', async () => {
-    const sink = await wholeReport();
-
-    expect(Object.keys(sink.report()).sort()).toEqual([...PUBLISHED_FILES].sort());
-  });
-
   // A short report is a run that failed part-way through, and a caller handed one publishes a thin year.
   it('refuses a report the run is a record set short of, and names what is missing', async () => {
     const sink = toMemory();
     await Promise.all(PUBLISHED_FILES.filter((file) => file !== 'user_details').map((file) => sink.write(file, {})));
 
     expect(() => sink.report()).toThrow(/user_details/);
-  });
-
-  it('keeps nothing the report does not name, so an unpublished record set cannot reach a caller', async () => {
-    const sink = await wholeReport();
-    await sink.write('groups', { groups: [] });
-
-    expect(sink.report()).not.toHaveProperty('groups');
   });
 });

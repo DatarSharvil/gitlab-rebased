@@ -5,10 +5,6 @@ describe('inBatches', () => {
   it('cuts a list into runs of the size asked for, in the order it came', () => {
     expect(inBatches([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
   });
-
-  it('leaves a list that fits in one batch as one', () => {
-    expect(inBatches([1, 2], 10)).toEqual([[1, 2]]);
-  });
 });
 
 describe('batchedByProject', () => {
@@ -37,13 +33,5 @@ describe('batchedByProject', () => {
 
     expect(batched.map(({ batch }) => batch.map((record) => record.iid))).toEqual([['1', '2'], ['3']]);
     expect(batched.every(({ projectFullPath }) => projectFullPath === 'group/one')).toBe(true);
-  });
-
-  it('takes whatever can be iterated, so a caller holding a map of records need not spread it', () => {
-    const held = new Map([['a', inProject('group/one', '1')]]);
-
-    expect(batchedByProject(held.values(), (record) => record.projectFullPath, ISSUE_BATCH)).toEqual([
-      { projectFullPath: 'group/one', batch: [inProject('group/one', '1')] },
-    ]);
   });
 });

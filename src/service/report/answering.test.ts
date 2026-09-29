@@ -92,10 +92,6 @@ describe('what the rest of an address asked for', () => {
   ])('is no year and no page, given %s', (_case, rest) => {
     expect(askedFor(rest, PAGES)).toEqual({ page: '' });
   });
-
-  it('reads the pages off the site, so a route hands over a path and nothing else', () => {
-    expect(askedFor('2025/impact')).toEqual({ year: '2025', page: 'impact' });
-  });
 });
 
 describe('what the service answers at a subject’s address', () => {

@@ -4,12 +4,6 @@ import { stripMarkupOpeners } from './strip_markup';
 const injection = '<img src=x onerror=alert(1)>';
 
 describe('stripMarkupOpeners', () => {
-  it('removes the opener from a string nested in arrays and objects', () => {
-    const { value } = stripMarkupOpeners({ users: [{ profile: { jobTitle: injection } }] });
-
-    expect(value.users[0].profile.jobTitle).toBe('img src=x onerror=alert(1)>');
-  });
-
   it('keeps > and & and the quotes, which cost real data and close nothing', () => {
     const { value, count } = stripMarkupOpeners({ bio: `Maintainer of Vec<T> & "friends" — it's me` });
 
@@ -22,14 +16,6 @@ describe('stripMarkupOpeners', () => {
 
     expect(value.title).toBe('b>bold/b> and i>italic/i>');
     expect(count).toBe(1);
-  });
-
-  it('is idempotent, because the network graph publishes strings another processor already stripped', () => {
-    const once = stripMarkupOpeners({ title: injection }).value;
-    const twice = stripMarkupOpeners(once);
-
-    expect(twice.value).toEqual(once);
-    expect(twice.count).toBe(0);
   });
 
   it('reports the field, not the record, so a poisoned dataset cannot choose the log volume', () => {

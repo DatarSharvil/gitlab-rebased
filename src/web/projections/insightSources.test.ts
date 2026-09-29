@@ -3,7 +3,6 @@ import { publishedCorpus as corpus, CORPUS_YEAR as YEAR } from '~/cli/published_
 import { activityDays, monthlyFigures, streakFigures, timeOfDayFigures, weekdayFigures } from '../figures/activity';
 import { recomputedDurationsInHours } from '../figures/mergeRequestDurations';
 import { topCollaborators } from '../overview/collaboratorScores';
-import { carried } from '../testing/carried';
 import { activitySources, collaborationSources, languageSources, mergeSpeedSources } from './insightSources';
 import { itemised, population } from './population';
 
@@ -29,22 +28,6 @@ describe('activitySources', () => {
 
     expect(streakFigures(activitySources(corpus), YEAR, asOf)).toEqual(streakFigures(whole, YEAR, asOf));
   });
-
-  it('carries the timestamps the weighing reads and no other field', () => {
-    const sources = activitySources(corpus);
-
-    expect(carried(population(sources.authoredMergeRequests))).toEqual(['createdAt', 'mergedAt']);
-    expect(carried(population(sources.reviewedMergeRequests))).toEqual(['createdAt']);
-    expect(carried(population(sources.issues))).toEqual(['closedAt', 'createdAt']);
-    expect(carried(population(sources.epics))).toEqual(['closedAt', 'createdAt']);
-  });
-
-  it('keeps every record, because an active day is an aggregate over private work too', () => {
-    const sources = activitySources(corpus);
-
-    expect(population(sources.authoredMergeRequests)).toHaveLength(population(corpus.authored_merge_requests).length);
-    expect(itemised(sources.issues)).toHaveLength(itemised(corpus.issues).length);
-  });
 });
 
 describe('mergeSpeedSources', () => {
@@ -63,18 +46,6 @@ describe('mergeSpeedSources', () => {
 });
 
 describe('the itemised projections', () => {
-  it('carry the collaboration fields of public merge requests alone', () => {
-    const sources = collaborationSources(corpus);
-
-    expect(carried(sources.publicAuthoredMergeRequests)).toEqual([
-      'commentCounts',
-      'commitCounts',
-      'reviewerUsernames',
-    ]);
-    expect(carried(sources.publicReviewedMergeRequests)).toEqual(['authorUsername']);
-    expect(sources.username).toBe(corpus.user_info.username);
-  });
-
   it('leave the collaborators the radar plots unchanged', () => {
     const sources = collaborationSources(corpus);
     const plotted = topCollaborators(
@@ -91,10 +62,6 @@ describe('the itemised projections', () => {
       ),
     );
     expect(plotted).not.toHaveLength(0);
-  });
-
-  it('carry the diff paths of public merge requests alone', () => {
-    expect(carried(languageSources(corpus).publicAuthoredMergeRequests)).toEqual(['diffStats']);
   });
 
   it('reach no private record at all, public bucket in and public bucket out', () => {

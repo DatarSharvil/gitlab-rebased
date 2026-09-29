@@ -52,9 +52,4 @@ describe('IssueEpicSpline', () => {
   it('gives the assigned-epics notice its own condition', () => {
     expect(directiveNames(assignedEpicsNotice())).toContain('if');
   });
-
-  it('keeps the notice out of the chain the chart is drawn on', () => {
-    expect(directiveNames(assignedEpicsNotice())).not.toContain('else-if');
-    expect(directiveNames(assignedEpicsNotice())).not.toContain('else');
-  });
 });

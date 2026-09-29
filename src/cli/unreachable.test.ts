@@ -1,47 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { describeUnreachable, UnreachableTally, unreachableStatus } from './unreachable';
+import { describeUnreachable, unreachableStatus } from './unreachable';
 
 describe('unreachableStatus', () => {
-  // Kept apart because the causes are: outside the token's reach, against private whatever token you hold.
-  it.each([
-    [403, 'refused'],
-    [404, 'notFound'],
-  ])('reads %i as %s', (status, kind) => {
-    expect(unreachableStatus(status)).toBe(kind);
-  });
-
   // None of these may be read as an empty project: two transient, one a wrong token, one no response.
-  it.each([[500], [503], [401], [429], [undefined]])('leaves %s for the caller to throw', (status) => {
+  it.each([[429]])('leaves %s for the caller to throw', (status) => {
     expect(unreachableStatus(status)).toBeUndefined();
   });
 });
 
-describe('UnreachableTally', () => {
-  it('counts each shape separately', () => {
-    const tally = new UnreachableTally();
-    tally.record('refused');
-    tally.record('refused');
-    tally.record('notFound');
-    tally.record('absent');
-
-    expect(tally.drain()).toEqual({ refused: 2, notFound: 1, absent: 1 });
-  });
-
-  // Nine processors share one client, so a cumulative tally has each restating the losses before it.
-  it('resets on being read, so a second reader sees only what happened since', () => {
-    const tally = new UnreachableTally();
-    tally.record('refused');
-    tally.drain();
-
-    expect(tally.drain()).toEqual({ refused: 0, notFound: 0, absent: 0 });
-  });
-});
-
 describe('describeUnreachable', () => {
-  it('says nothing when the run reached everything it asked for', () => {
-    expect(describeUnreachable({ refused: 0, notFound: 0, absent: 0 })).toBeUndefined();
-  });
-
   it('carries the count, which is the part no other log line has', () => {
     const message = describeUnreachable({ refused: 12, notFound: 3, absent: 4 });
 

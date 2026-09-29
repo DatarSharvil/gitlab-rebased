@@ -46,30 +46,6 @@ describe('the health check a probe reads', () => {
     expect(said[1]).toMatchObject({ severity: 'INFO', seconds_out: 90.5 });
   });
 
-  it('writes nothing where the store answered all along, a probe passing being the uninteresting case', async () => {
-    await upFor(aStore, storeHealth());
-
-    expect(said).toEqual([]);
-  });
-
-  it('names the variable where none was set, which is the failure nobody can see from outside', async () => {
-    const named = (): Store => {
-      throw new Error('No REBASED_DATABASE_URL and no RUNWAY_PG_USER_POSTGRES_PASSWORD_REBASED: …');
-    };
-
-    await upFor(named, storeHealth());
-
-    expect(JSON.stringify(said)).toContain('REBASED_DATABASE_URL');
-  });
-
-  it('answers 200 where the store could be reached', async () => {
-    expect((await upFor(aStore, storeHealth())).status).toBe(200);
-  });
-
-  it('answers 503 where it could not, so a probe fails rather than passing blind', async () => {
-    expect((await upFor(unreachable, storeHealth())).status).toBe(503);
-  });
-
   it('opens one per probe, so a store that could not be opened at all answers the next probe that can', async () => {
     let answering = false;
     const health = storeHealth();

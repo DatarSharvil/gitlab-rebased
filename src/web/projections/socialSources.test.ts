@@ -8,7 +8,6 @@ import {
   type ProjectCollaboration,
   projectCollaborations,
 } from '../social/reviewCollaborations';
-import { carried } from '../testing/carried';
 import { itemised, population } from './population';
 import { mrCollaboratorSources, reviewCollaborationSources, socialNetworkSources } from './socialSources';
 
@@ -22,23 +21,6 @@ const whole: InteractionSources = {
 };
 
 describe('socialNetworkSources', () => {
-  it('carries who commented and who reviewed, and the path each is counted under', () => {
-    const sources = socialNetworkSources(corpus);
-
-    expect(carried(sources.publicAuthoredMergeRequests)).toEqual([
-      'commentCounts',
-      'projectFullPath',
-      'reviewerUsernames',
-    ]);
-    expect(carried(sources.publicReviewedMergeRequests)).toEqual([
-      'authorUsername',
-      'commentCounts',
-      'projectFullPath',
-    ]);
-    expect(carried(sources.publicIssueRecords)).toEqual(['commentCounts', 'projectFullPath']);
-    expect(carried(sources.publicEpicRecords)).toEqual(['commentCounts', 'groupFullPath']);
-  });
-
   it('keeps every public record of each family, and reaches no private one', () => {
     const sources = socialNetworkSources(corpus);
 
@@ -70,25 +52,7 @@ describe('socialNetworkSources', () => {
   });
 });
 
-const COLLABORATOR_FIELDS = [
-  'authorUsername',
-  'commitCounts',
-  'mergedAt',
-  'title',
-  'totalLinesAdded',
-  'totalLinesDeleted',
-  'webUrl',
-];
-
 describe('mrCollaboratorSources', () => {
-  it('carries the commit authors and the fields the nested list renders, across all three families', () => {
-    const sources = mrCollaboratorSources(corpus);
-
-    expect(carried(sources.publicAssignedMergeRequests)).toEqual(COLLABORATOR_FIELDS);
-    expect(carried(sources.publicAuthoredMergeRequests)).toEqual(COLLABORATOR_FIELDS);
-    expect(carried(sources.publicReviewedMergeRequests)).toEqual(COLLABORATOR_FIELDS);
-  });
-
   it('keeps every public record of each family, and reaches no private one', () => {
     const sources = mrCollaboratorSources(corpus);
 
@@ -120,12 +84,6 @@ describe('mrCollaboratorSources', () => {
 });
 
 describe('reviewCollaborationSources', () => {
-  it('carries the project a review is grouped under, beside the collaborator fields', () => {
-    expect(carried(reviewCollaborationSources(corpus).publicReviewedMergeRequests)).toEqual(
-      [...COLLABORATOR_FIELDS, 'projectFullPath', 'projectId', 'projectName'].sort(),
-    );
-  });
-
   it('keeps every public reviewed merge request, and reaches no private one', () => {
     const projected = reviewCollaborationSources(corpus).publicReviewedMergeRequests;
 

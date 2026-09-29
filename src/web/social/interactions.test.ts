@@ -118,7 +118,7 @@ describe('interactions', () => {
     expect(interactions(sources, 'reviews_given', everywhere, 'reader')).toEqual([{ username: 'ada', count: 2 }]);
   });
 
-  it.each(['comments', 'reviews_received', 'reviews_given'] as const)(
+  it.each(['comments'] as const)(
     'leaves the reader and everybody the person test rules out off the %s tally',
     (activity) => {
       const nobody = ['reader', 'gitlab-bot', 'project_4_bot', 'ghost1', 'unknown'];

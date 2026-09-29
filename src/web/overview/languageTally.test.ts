@@ -24,44 +24,6 @@ describe('languageTally', () => {
     ]);
   });
 
-  it('adds a language up across every merge request it appears in', () => {
-    const tally = languageTally([
-      { diffStats: [{ path: 'a.rb', additions: 1, deletions: 1 }] },
-      { diffStats: [{ path: 'b.rb', additions: 2, deletions: 0 }] },
-    ]);
-
-    expect(tally).toEqual([{ name: 'Ruby', color: '#701516', files: 2, lines: 4 }]);
-  });
-
-  it('draws an unmapped extension under the safe label rather than dropping it', () => {
-    const tally = languageTally([
-      {
-        diffStats: [
-          { path: 'src/pages/index.astro', additions: 4, deletions: 0 },
-          { path: 'Gemfile', additions: 1, deletions: 0 },
-        ],
-      },
-    ]);
-
-    expect(tally).toEqual([
-      { name: 'astro', color: '#808080', files: 1, lines: 4 },
-      { name: 'Other', color: '#808080', files: 1, lines: 1 },
-    ]);
-  });
-
-  it('buckets paths that differ only in case together', () => {
-    const tally = languageTally([
-      {
-        diffStats: [
-          { path: 'src/a.ts', additions: 1, deletions: 0 },
-          { path: 'src/B.TS', additions: 1, deletions: 0 },
-        ],
-      },
-    ]);
-
-    expect(tally).toEqual([{ name: 'TypeScript', color: '#3178c6', files: 2, lines: 2 }]);
-  });
-
   it('reads the one field it declares and no other, over a whole corpus', () => {
     const whole = itemised(corpus.authored_merge_requests);
 

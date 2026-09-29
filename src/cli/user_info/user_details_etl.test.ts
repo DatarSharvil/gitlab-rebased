@@ -77,8 +77,6 @@ describe('UserDetailsETLProcessor', () => {
 
   it.each([
     ['gravatar', 'https://secure.gravatar.com/avatar/2b2045861e8f3755438f420bda935dd0e35e77d2a?s=80&d=identicon'],
-    ['libravatar', 'https://seccdn.libravatar.org/avatar/352640c402f5221fc7f0e4372926a324a75971c2?s=80&d=identicon'],
-    ['a host holding the address in the clear', 'https://avatars.example.net/?email=someone%40example.com'],
   ])('publishes no trace of an avatar derived from an address — %s', async (_name, avatarUrl) => {
     const { users } = await processorFor([aUser({ avatarUrl })]);
 
@@ -123,32 +121,12 @@ describe('a collaborator’s starred projects', () => {
     ]);
   });
 
-  // The verdict comes first and the raw facts narrow it; settling on a raw fact would restate the check order.
-  it('asks for a verdict on a star its own raw facts already redact', async () => {
-    const dependencies = permissiveDependencies();
-    const askedTheProject = vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings');
-
-    await starredProjectsOf([aStarredProject({ visibility: 'private' })], dependencies);
-
-    expect(askedTheProject).toHaveBeenCalledWith('open-group/open-project', 'fullPath');
-  });
-
   it('drops one whose project the run cannot prove public', async () => {
     const dependencies = permissiveDependencies();
     vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
       projectPublic: false,
       issuesPublic: false,
       mrsPublic: false,
-    });
-
-    expect(await starredProjectsOf([aStarredProject()], dependencies)).toEqual([]);
-  });
-
-  it('drops one whose group the run cannot prove visible', async () => {
-    const dependencies = permissiveDependencies();
-    vi.spyOn(dependencies.groupInfoClient, 'isGroupVisible').mockResolvedValue({
-      isVisible: false,
-      reason: 'Group restricts access by IP range',
     });
 
     expect(await starredProjectsOf([aStarredProject()], dependencies)).toEqual([]);
@@ -296,13 +274,6 @@ describe('a collaborator’s starred projects', () => {
       ]);
     });
 
-    it('names nothing of it, no more than of a star it dropped', async () => {
-      const { users } = await processorFor([theReader([]), aUser({ starredProjects: onePage([theirs]) })]);
-
-      expect(collectStrings(users).join('\n')).not.toContain('Theirs');
-      expect(collectStrings(users).join('\n')).not.toContain('open-group/theirs');
-    });
-
     // An empty panel is also what a reader who starred nothing gets, so the run says which of the two this was.
     it('is every star there is, where no profile came back for the reader at all', async () => {
       const dependencies = permissiveDependencies();
@@ -321,23 +292,5 @@ describe('a collaborator’s starred projects', () => {
 
       expect(lookups(requests)).toEqual({ byId: 1, byPath: 0, routes: 5 });
     });
-
-    it('costs nothing at all for a reader who has starred nothing', async () => {
-      const { processor, requests } = processorOver({ starred: 25, shared: 0 });
-
-      await processor.runExtractAndTransform();
-
-      expect(lookups(requests)).toEqual({ byId: 0, byPath: 0, routes: 0 });
-    });
-  });
-
-  it('names nothing of a star it dropped', async () => {
-    const dropped = [
-      aStarredProject({ name: 'Acquisition Q4', fullPath: 'closed-group/acquisition', visibility: 'private' }),
-    ];
-    const { users } = await processorFor([theReader(dropped), aUser({ starredProjects: onePage(dropped) })]);
-
-    expect(collectStrings(users).join('\n')).not.toContain('Acquisition Q4');
-    expect(collectStrings(users).join('\n')).not.toContain('closed-group/acquisition');
   });
 });

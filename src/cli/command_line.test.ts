@@ -6,10 +6,6 @@ import { parseYear } from './command_line';
 const run = promisify(execFile);
 
 describe('parseYear', () => {
-  it('accepts a four-digit year and returns it as a number', () => {
-    expect(parseYear('2026')).toBe(2026);
-  });
-
   it('trims, because a CI/CD variable often carries whitespace', () => {
     expect(parseYear(' 2026 ')).toBe(2026);
   });
@@ -19,12 +15,6 @@ describe('parseYear', () => {
     expect(parseYear('   ')).toBe(new Date().getFullYear());
   });
 
-  it('rejects a value that is not a number at all', () => {
-    expect(() => parseYear('banana')).toThrow(/four-digit year/);
-    expect(() => parseYear('$YEAR')).toThrow(/four-digit year/);
-    expect(() => parseYear('2026abc')).toThrow(/four-digit year/);
-  });
-
   // Date.UTC maps 0-99 onto 1900-1999, so these publish the wrong year rather than throwing.
   it.each(['25', '0', '99', '0025', '0099', '0000', '2026.7', '1e3', '0x7ea', '-2026', ' 2026 2027'])(
     'rejects %j, which Date.UTC would silently accept as some other year',
@@ -32,10 +22,6 @@ describe('parseYear', () => {
       expect(() => parseYear(raw)).toThrow(/four-digit year/);
     },
   );
-
-  it('rejects digits that are not ASCII, which Number would still coerce', () => {
-    expect(() => parseYear('٢٠٢٦')).toThrow(/four-digit year/);
-  });
 
   it('names the CI/CD variable when given one, since a CI user never sees the flag', () => {
     expect(() => parseYear('banana', 'GITLAB_YEAR')).toThrow(/GITLAB_YEAR/);

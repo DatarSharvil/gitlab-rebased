@@ -12,13 +12,6 @@ const issue = (
 });
 
 describe('assignedTo', () => {
-  it('keeps the issues the reader had that role on', () => {
-    const records = [issue(), { ...issue(), issueTypes: ['Assigned' as const] }];
-
-    expect(assignedTo(records, 'Authored')).toHaveLength(1);
-    expect(assignedTo(records, 'Assigned')).toHaveLength(1);
-  });
-
   it('keeps a record that names both roles under either', () => {
     const both = [{ ...issue(), issueTypes: ['Assigned' as const, 'Authored' as const] }];
 

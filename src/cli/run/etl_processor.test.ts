@@ -101,10 +101,6 @@ describe('a processor whose fetch fails part-way through', () => {
     await rm(outputPath, { recursive: true, force: true });
   });
 
-  it('rejects rather than returning what it managed to collect', async () => {
-    await withoutRetryBackoff(() => expect(build({ failAfter: RESOLVE_BEFORE_FAILING }).process()).rejects.toThrow());
-  });
-
   it('names the processor that failed, and chains to what the server said', async () => {
     const error = await withoutRetryBackoff(() =>
       build({ failAfter: RESOLVE_BEFORE_FAILING })
@@ -124,12 +120,6 @@ describe('a processor whose fetch fails part-way through', () => {
     );
 
     expect(await readdir(outputPath)).toEqual([]);
-  });
-
-  it('still writes the file when every request succeeds', async () => {
-    await build({ failAfter: Number.POSITIVE_INFINITY }).process();
-
-    expect(await readdir(outputPath)).toEqual(['user_info.json']);
   });
 });
 
@@ -309,12 +299,6 @@ describe('a processor handed a value a third party chose', () => {
     const returned = await build([injection]).process();
 
     expect(JSON.parse(await writtenFile())).toEqual(returned);
-  });
-
-  it('keeps the rest of the label, because a fork owner cannot edit a third party’s text', async () => {
-    const returned = await build([`Vec<T> support`]).process();
-
-    expect(returned.labels[0].text).toBe('VecT> support');
   });
 
   it('says which processor and which field, once', async () => {

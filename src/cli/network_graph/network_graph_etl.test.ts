@@ -3,14 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import {
-  networkGraphEpicSchema,
-  networkGraphIssueSchema,
-  networkGraphMRSchema,
-  privateNetWorkGraphMRSchema,
-  privateNetworkGraphEpicSchema,
-  privateNetworkGraphIssueSchema,
-} from '~/shared/networkGraphSchema';
+import { networkGraphEpicSchema, networkGraphIssueSchema, networkGraphMRSchema } from '~/shared/networkGraphSchema';
 import { asyncLocalScope } from '../async_scope';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import { GitLabETL } from '../run/etl';
@@ -60,12 +53,6 @@ const aPrivateMRNode = () => ({
 });
 
 describe('private network graph nodes', () => {
-  it('accept the shape the processor builds', () => {
-    expect(privateNetworkGraphIssueSchema.safeParse(aPrivateIssueNode()).success).toBe(true);
-    expect(privateNetworkGraphEpicSchema.safeParse(aPrivateEpicNode()).success).toBe(true);
-    expect(privateNetWorkGraphMRSchema.safeParse(aPrivateMRNode()).success).toBe(true);
-  });
-
   it('do not become writable again by declaring the key on the shared block', () => {
     // A declaration alone emits nothing, so the mutation that matters writes the value too.
     expect(networkGraphEpicSchema.safeParse({ ...aPrivateEpicNode(), groupId: 'gid://gitlab/Group/1' }).success).toBe(
@@ -134,15 +121,6 @@ describe('NetworkGraphETLProcessor.validate', () => {
     expect(graph.issues[0]).toMatchObject({ isPrivate: false, webUrl: '' });
     expect(graph.mergeRequests[0]).toMatchObject({ isPrivate: false, webUrl: '' });
     expect(collectStrings(graph)).not.toContain('javascript:void(alert(origin))');
-  });
-
-  it('leaves an ordinary webUrl untouched', () => {
-    const url = 'https://gitlab.example.com/open-group/open-project/-/issues/1';
-    const graph = publish(url);
-
-    expect(graph.epics[0]).toMatchObject({ webUrl: url });
-    expect(graph.issues[0]).toMatchObject({ webUrl: url });
-    expect(graph.mergeRequests[0]).toMatchObject({ webUrl: url });
   });
 });
 

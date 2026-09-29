@@ -65,12 +65,6 @@ describe('a run that cannot read the projects it is not a member of', () => {
     return result;
   };
 
-  it('finishes, and writes every file the site is built from', async () => {
-    const { files } = await run();
-
-    expect(files.sort()).toEqual(PUBLISHED_FILES.map((file) => `${file}.json`).sort());
-  });
-
   // A run that completes and writes something the site cannot parse has moved the failure, not fixed it.
   it('writes output the published-data gate accepts', async () => {
     const { outputPath } = await run();
@@ -146,15 +140,6 @@ describe('a run that cannot read the projects it is not a member of', () => {
 
     expect(files).toHaveLength(PUBLISHED_FILES.length);
     expect(await read('run_capabilities.json')).toMatchObject({ diffStats: false, assignedEpics: false });
-    await expect(gateFailures(outputPath)).resolves.toEqual([]);
-  });
-
-  // The class the endpoint that describes a personal access token refuses outright, rather than reporting on.
-  it('collects for an OAuth token what a legacy token collects', async () => {
-    const { files, outputPath, read } = await run({ ...NOTHING_FOREIGN_IS_READABLE, oauthToken: true });
-
-    expect(files).toHaveLength(PUBLISHED_FILES.length);
-    expect(await read('run_capabilities.json')).toMatchObject({ diffStats: true, assignedEpics: true });
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 

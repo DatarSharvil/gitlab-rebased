@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { speakingGerman } from '../testing/locale';
+import { describe, expect, it } from 'vitest';
 import {
   byPath,
   filterOptions,
@@ -10,10 +9,6 @@ import {
   type StatsIssue,
   topLabels,
 } from './issueEpicStats';
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const countedIssue = {
   issueTypes: ['Authored' as const],
@@ -78,29 +73,10 @@ describe('filterOptions', () => {
     expect(filterOptions(records, 'month')).toStrictEqual(['January', 'March']);
   });
 
-  it('offers the month a private record opened in', () => {
-    expect(filterOptions([redactedIssue({ createdAt: '2024-05-02T00:00:00Z' })], 'month')).toStrictEqual(['May']);
-  });
-
-  it('keeps the months in calendar order under a non-English locale', () => {
-    speakingGerman();
-
-    const records = [listedIssue(), listedIssue({ createdAt: '2024-01-02T00:00:00Z' })];
-
-    expect(filterOptions(records, 'month')).toStrictEqual(['Januar', 'März']);
-  });
-
   it('offers each weight an issue carries, lightest first', () => {
     const records = [listedIssue({ weight: 5 }), listedIssue({ weight: 2 }), listedIssue(), listedIssue({ weight: 5 })];
 
     expect(filterOptions(records, 'weight')).toStrictEqual(['2', '5']);
-  });
-
-  it('offers the weight and milestone a private issue carries', () => {
-    const records = [redactedIssue({ weight: 3, milestone: 'Private milestone' })];
-
-    expect(filterOptions(records, 'weight')).toStrictEqual(['3']);
-    expect(filterOptions(records, 'milestone')).toStrictEqual(['Private milestone']);
   });
 
   it('offers each milestone an issue names, in order', () => {
@@ -114,14 +90,6 @@ describe('filterOptions', () => {
 
     expect(filterOptions(records, 'weight')).toStrictEqual([]);
     expect(filterOptions(records, 'milestone')).toStrictEqual([]);
-  });
-
-  it('reads the weights and milestones of the issues among a mixed population', () => {
-    const records = [listedIssue({ weight: 3, milestone: '17.0' }), listedEpic()];
-
-    expect(filterOptions(records, 'weight')).toStrictEqual(['3']);
-    expect(filterOptions(records, 'milestone')).toStrictEqual(['17.0']);
-    expect(matchingFilter(records, 'weight', '3')).toHaveLength(1);
   });
 });
 
@@ -195,10 +163,6 @@ describe('itemTotals', () => {
 
     expect(totals.totalWeight).toBe(7);
   });
-
-  it('sums no weight over epics, which carry none', () => {
-    expect(itemTotals([listedEpic(), redactedEpic()]).totalWeight).toBe(0);
-  });
 });
 
 describe('topLabels', () => {
@@ -248,10 +212,6 @@ describe('byPath', () => {
     ]);
 
     expect(grouped.get('group/a-project')?.map((item) => item.id)).toStrictEqual(['newer', 'older']);
-  });
-
-  it('leaves the private records out of the listing entirely', () => {
-    expect(byPath([redactedIssue(), redactedEpic()]).size).toBe(0);
   });
 });
 

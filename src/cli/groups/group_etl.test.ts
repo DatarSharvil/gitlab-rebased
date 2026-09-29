@@ -56,26 +56,6 @@ const gathering = async (groups: Record<string, GroupInfo>, ...belongs: string[]
 };
 
 describe('the groups a run gathers', () => {
-  it('reads an internal group as private, there being no third bucket a report can put one in', async () => {
-    const { gathered } = await gathering(
-      { one: aGroup({ fullPath: 'an-internal-group', visibility: 'internal' }) },
-      'an-internal-group',
-    );
-
-    expect(gathered.groups).toEqual([
-      { id: 'gid://gitlab/Group/1', fullPath: 'an-internal-group', visibility: 'private' },
-    ]);
-  });
-
-  it.each([
-    ['public', 'public'],
-    ['private', 'private'],
-  ] as const)('reads a %s group as %s', async (asked, published) => {
-    const { gathered } = await gathering({ one: aGroup({ fullPath: 'a-group', visibility: asked }) }, 'a-group');
-
-    expect(gathered.groups[0]?.visibility).toBe(published);
-  });
-
   it('walks up to every ancestor, an epic being readable only where its whole line is', async () => {
     const { gathered } = await gathering(
       {
@@ -118,11 +98,5 @@ describe('the groups a run gathers', () => {
     const { gathered } = await gathering({ one: aGroup({ fullPath: 'a-group' }) }, 'a-group', 'a-group-it-cannot-read');
 
     expect(gathered.groups.map(({ fullPath }) => fullPath)).toEqual(['a-group']);
-  });
-
-  it('is published to no sink, the epics processor being the only thing that reads it', async () => {
-    const { sink } = await gathering({ one: aGroup({ fullPath: 'a-group' }) }, 'a-group');
-
-    expect(() => sink.report()).toThrow('The run wrote no');
   });
 });

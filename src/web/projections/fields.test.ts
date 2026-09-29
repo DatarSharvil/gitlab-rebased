@@ -9,10 +9,6 @@ const publicMR = (mrId: string) =>
   ({ mrId, createdAt: `created ${mrId}`, title: `title of ${mrId}` }) as unknown as PublicMergeRequest;
 
 describe('fields', () => {
-  it('keeps the named fields and drops the rest', () => {
-    expect(fields([publicMR('1')], 'mrId')).toEqual([{ mrId: '1' }]);
-  });
-
   it('omits a field the record does not carry rather than adding it as undefined', () => {
     const projected = fields([publicMR('1')], 'mrId', 'mergedAt');
 

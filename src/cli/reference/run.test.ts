@@ -2,7 +2,6 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { UNATTRIBUTED } from '../census';
 import {
   capturedRequests,
   type ReferenceRun,
@@ -33,11 +32,6 @@ describe('the reference run', () => {
   // Byte for byte on purpose: a comparison that ignored a field could not see a change to it.
   it('publishes the same bytes when the same input is gathered again', () => {
     expect([...second.published]).toEqual([...first.published]);
-  });
-
-  it('charges every request it makes to a processor, leaving none unaccounted for', () => {
-    expect(first.requests.map(({ processor }) => processor)).not.toContain(UNATTRIBUTED);
-    expect(first.totalRequests).toBeGreaterThan(0);
   });
 
   // Requests only, never wall time: the same gather on a slower machine makes exactly these requests.

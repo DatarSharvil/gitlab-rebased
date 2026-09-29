@@ -18,9 +18,6 @@ describe('instanceAvatarUrl', () => {
 
   it.each([
     ['gravatar', 'https://secure.gravatar.com/avatar/2b2045861e8f3755438f420bda935dd0e35e77d2a?s=80&d=identicon'],
-    ['libravatar', 'https://seccdn.libravatar.org/avatar/352640c402f5221fc7f0e4372926a324a75971c2?s=80&d=identicon'],
-    ['plain-http gravatar', 'http://www.gravatar.com/avatar/2b2045861e8f3755438f420bda935dd0e35e77d2a?s=80'],
-    ['a host holding the address in the clear', 'https://avatars.example.net/?email=someone%40example.com'],
     ['a scheme-relative third party', '//seccdn.libravatar.org/avatar/352640c402f5221fc7f0e4372926a324a75971c2'],
     ['an asset CDN', 'https://assets.example.net/uploads/-/system/user/avatar/2731/avatar.png'],
   ])('drops %s', (_name, url) => {

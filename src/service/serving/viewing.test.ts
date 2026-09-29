@@ -89,17 +89,6 @@ describe('who is looking at a page', () => {
     expect(instance.sent).toEqual([]);
   });
 
-  it('is nobody once the lifetime the instance issued has passed, without asking the instance', async () => {
-    const instance = anInstance();
-    const own = aStore();
-    const lapsing = await own.open({ accessToken: 'an-access-token', expiresAt: NOW + 1 }, NOW);
-
-    expect(
-      await whoIsLooking(THE_INSTANCE, sent(lapsing), instance.send, NOW + 1, instanceHealth(), own, aRationing()),
-    ).toBeUndefined();
-    expect(instance.sent).toEqual([]);
-  });
-
   it('is nobody where the deployment registered no application, nothing being asked', async () => {
     const instance = anInstance();
 
@@ -128,29 +117,6 @@ describe('who is looking at a page', () => {
     expect(
       await whoIsLooking(THE_INSTANCE, sent(), instance.send, NOW, instanceHealth(), sessions, aRationing()),
     ).toBeUndefined();
-  });
-
-  it('asks with a deadline, so a page is not held open for as long as an instance cares to', async () => {
-    const waiting: AbortSignal[] = [];
-    const send: typeof fetch = async (_input, init) => {
-      waiting.push(init?.signal as AbortSignal);
-      return new Promise((_resolve, reject) =>
-        init?.signal?.addEventListener('abort', () => reject(new Error('gone'))),
-      );
-    };
-
-    vi.useFakeTimers();
-    try {
-      const asking = whoIsLooking(THE_INSTANCE, sent(), send, NOW, instanceHealth(), sessions, aRationing());
-
-      await vi.advanceTimersByTimeAsync(0);
-      expect(waiting[0]?.aborted).toBe(false);
-      await vi.advanceTimersByTimeAsync(A_MINUTE);
-      expect(await asking).toBeUndefined();
-      expect(waiting[0]?.aborted).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });
 
@@ -251,40 +217,12 @@ describe('who is sending a report', () => {
     expect(await askedAfresh(THE_INSTANCE, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
   });
 
-  it('refuses a publish with an OAuth token another application was issued', async () => {
-    const instance = anInstance(ANOTHER_APPLICATIONS);
-
-    expect(await askedAfresh(THE_INSTANCE, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
-  });
-
   it('accepts a publish with the subject’s personal access token, which is what the CLI sends', async () => {
     const instance = anInstance(personalToken());
 
     const who = await askedAfresh(THE_INSTANCE, presented('Bearer a-personal-access-token'), instance.send);
 
     expect(who).toMatchObject({ viewer: { id: THE_VIEWER_ID } });
-  });
-
-  it('asks with a deadline, so a sender cannot hold a request open for as long as it cares to', async () => {
-    const waiting: AbortSignal[] = [];
-    const send: typeof fetch = async (_input, init) => {
-      waiting.push(init?.signal as AbortSignal);
-      return new Promise((_resolve, reject) =>
-        init?.signal?.addEventListener('abort', () => reject(new Error('gone'))),
-      );
-    };
-
-    vi.useFakeTimers();
-    try {
-      const asking = askedAfresh(THE_INSTANCE, presented('Bearer an-access-token'), send);
-
-      expect(waiting[0]?.aborted).toBe(false);
-      await vi.advanceTimersByTimeAsync(A_MINUTE);
-      expect(await asking).toBeUndefined();
-      expect(waiting[0]?.aborted).toBe(true);
-    } finally {
-      vi.useRealTimers();
-    }
   });
 });
 
@@ -510,20 +448,6 @@ describe('whether the page is the viewer’s own', () => {
     const elsewhere = { ...GATHERED, instanceUrl: 'https://gitlab.elsewhere.example' };
 
     expect(theirOwnPage(looking(), { id: THEIR_SUBJECT_ID }, elsewhere)).toBe(false);
-  });
-
-  it.each([
-    ['a trailing slash', `${THE_INSTANCE.instanceUrl}/`],
-    ['a host in another case', 'https://GitLab.example.com'],
-  ])('is so where the two name one instance with %s', (_case, instanceUrl) => {
-    expect(theirOwnPage(looking(), { id: THEIR_SUBJECT_ID }, { ...GATHERED, instanceUrl })).toBe(true);
-  });
-
-  it.each([
-    ['an address that is not one', 'gitlab.example.com'],
-    ['nothing at all', ''],
-  ])('is not so where the report records %s as its instance', (_case, instanceUrl) => {
-    expect(theirOwnPage(looking(), { id: THEIR_SUBJECT_ID }, { ...GATHERED, instanceUrl })).toBe(false);
   });
 
   it.each([

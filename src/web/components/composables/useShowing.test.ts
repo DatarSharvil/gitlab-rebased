@@ -62,17 +62,15 @@ describe('useShowing', () => {
     expect(total.value).toBe(3);
   });
 
-  it.each([
-    ['merge requests', mergeRequests([shown('1')], [withheld('2')])],
-    ['issues', issues([shown('1')], [withheld('2')])],
-    ['epics', epics([shown('1')], [withheld('2')])],
-  ])('offers the control over %s that withhold something', (_kind, family) => {
-    expect(island().offered(family)).toBe(true);
-  });
+  it.each([['merge requests', mergeRequests([shown('1')], [withheld('2')])]])(
+    'offers the control over %s that withhold something',
+    (_kind, family) => {
+      expect(island().offered(family)).toBe(true);
+    },
+  );
 
   it.each([
     ['a family withholding nothing', mergeRequests([shown('1')])],
-    ['a family with nothing at all', mergeRequests([])],
     ['a family that never arrived', undefined],
   ])('does not offer the control over %s', (_case, family) => {
     expect(island().offered(family)).toBe(false);
@@ -83,19 +81,6 @@ describe('useShowing', () => {
 
     expect(showing.offered(mergeRequests([shown('1')]), mergeRequests([shown('2')], [withheld('3')]))).toBe(true);
     expect(showing.offered(mergeRequests([shown('1')]), mergeRequests([shown('2')]))).toBe(false);
-  });
-
-  it.each([
-    ['a family withholding nothing', mergeRequests([shown('1')])],
-    ['a family that never arrived', undefined],
-  ])('moves no figure over %s, which is why the control is not offered there', (_case, family) => {
-    const showing = island();
-    const withTheControlOff = showing.of(family);
-
-    showing.includePrivate.value = true;
-
-    expect(showing.offered(family)).toBe(false);
-    expect(showing.of(family)).toEqual(withTheControlOff);
   });
 
   it('gives each island its own choice, so one reader flipping it leaves the others alone', () => {

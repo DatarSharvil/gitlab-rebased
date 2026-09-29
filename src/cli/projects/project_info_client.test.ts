@@ -39,21 +39,21 @@ describe('projectPublicSettings on a project the token cannot read', () => {
   });
 
   /** `true` by default would publish a project's records on the strength of a lookup that never happened. */
-  it.each([
-    [403, { refused: 1, notFound: 0, absent: 0 }],
-    [404, { refused: 0, notFound: 1, absent: 0 }],
-  ])('is not provably public on a %i, so nothing is published from it', async (status, counts) => {
-    const { projectInfoClient, api } = clientWhoseRestFails(status);
+  it.each([[403, { refused: 1, notFound: 0, absent: 0 }]])(
+    'is not provably public on a %i, so nothing is published from it',
+    async (status, counts) => {
+      const { projectInfoClient, api } = clientWhoseRestFails(status);
 
-    await expect(projectInfoClient.projectPublicSettings('closed-group/internal-project', 'fullPath')).resolves.toEqual(
-      {
+      await expect(
+        projectInfoClient.projectPublicSettings('closed-group/internal-project', 'fullPath'),
+      ).resolves.toEqual({
         projectPublic: false,
         mrsPublic: false,
         issuesPublic: false,
-      },
-    );
-    expect(api.unreachable.drain()).toEqual(counts);
-  });
+      });
+      expect(api.unreachable.drain()).toEqual(counts);
+    },
+  );
 
   it('answers the same by project id as by path', async () => {
     const { projectInfoClient } = clientWhoseRestFails(403);

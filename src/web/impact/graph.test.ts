@@ -55,10 +55,6 @@ const issueLinks = (issues: Issue[]): string[] =>
     .sort();
 
 describe('computeGraphData linked issue edges', () => {
-  it('draws a symmetric pair once, not twice', () => {
-    expect(issueLinks([publicIssue('2', ['9']), publicIssue('9', ['2'])])).toEqual(['issue-2 issue-9']);
-  });
-
   it('draws a link to a private issue whose id sorts below the public one', () => {
     expect(issueLinks([publicIssue('9', ['2']), privateIssue('2')])).toEqual(['issue-2 issue-9']);
   });

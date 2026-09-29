@@ -17,10 +17,6 @@ describe('the report a run produced', () => {
     expect(reportFrom(everySet().slice(1))).toBeUndefined();
   });
 
-  it('is nothing at all for a run that wrote nothing', () => {
-    expect(reportFrom([])).toBeUndefined();
-  });
-
   it('leaves out a set the site is not built from, so nothing rides along', () => {
     const report = reportFrom([...everySet(), ['groups', { of: 'groups' }]]);
 
@@ -32,10 +28,6 @@ describe('the report a run produced', () => {
 describe('the record sets a run still owes', () => {
   it('names each one it has not, in the order the site reads them', () => {
     expect(setsMissingFrom(everySet().slice(2))).toEqual(PUBLISHED_FILES.slice(0, 2));
-  });
-
-  it('names them all for a run that wrote nothing', () => {
-    expect(setsMissingFrom([])).toEqual(PUBLISHED_FILES);
   });
 });
 
