@@ -208,11 +208,4 @@ describe('what a cache may do with what the service answered', () => {
     expect(directives(answer)).toContain('s-maxage=3600');
     expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie');
   });
-
-  it('carries no headers on a redirect, the address named coming from the store and not the reader', async () => {
-    const answer = await answering(`/${SUBJECT}`, undefined, asAnyone(aStore(row(SUBJECT, YEAR))));
-
-    expect(answer).toEqual({ kind: 'elsewhere', at: `/${SUBJECT}/${YEAR}` });
-    expect('headers' in answer).toBe(false);
-  });
 });

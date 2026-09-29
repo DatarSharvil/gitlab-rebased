@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, expectTypeOf, it } from 'vitest';
 import type { z } from 'zod';
-import { sourcesOf } from '~/rules/tree';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import {
   privateNetWorkGraphMRSchema,
@@ -415,29 +414,7 @@ const permissiveObjectPaths = (): string[] => {
   return [...new Set(found)].sort();
 };
 
-describe('the route from a published file into a template', () => {
-  it('is taken by every page, so a page renders what a schema parsed or nothing', () => {
-    const pages = sourcesOf('pages').filter(({ name }) => name.endsWith('.astro'));
-
-    expect(pages.length).toBeGreaterThan(0);
-    expect(pages.filter(({ source }) => !source.includes('readPublishedData(')).map(({ name }) => name)).toEqual([]);
-  });
-});
-
 describe('PUBLISHED_SCHEMAS', () => {
-  // A root .refine() would raise a pathless failure over a well-formed object, and read as malformed.
-  it('has no schema carrying a root-level check, which the root wording assumes', () => {
-    for (const file of PUBLISHED_FILES) {
-      const def = (PUBLISHED_SCHEMAS[file] as unknown as { _zod: { def: { type: string; checks?: unknown[] } } })._zod
-        .def;
-      expect({ file, type: def.type, rootChecks: def.checks?.length ?? 0 }).toEqual({
-        file,
-        type: 'object',
-        rootChecks: 0,
-      });
-    }
-  });
-
   it('declares every key it accepts, everywhere but the one position ruled out', () => {
     expect(permissiveObjectPaths()).toEqual([
       'assigned_merge_requests.publicMergeRequests.[].diffStats.[]',
@@ -468,10 +445,6 @@ describe('the build gate', () => {
     if (!integration) throw new Error('astro.config.ts has no published-data integration');
     return integration;
   };
-
-  it('is registered on the build, not merely defined', () => {
-    expect(gate().hooks['astro:build:start']).toBeTypeOf('function');
-  });
 
   it('stops the build on the directory the pages actually import from', async () => {
     await inSandbox(

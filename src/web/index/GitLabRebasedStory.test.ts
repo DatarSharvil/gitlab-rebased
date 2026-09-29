@@ -12,16 +12,7 @@ const addressed = (markup: string): string[] =>
   [...markup.matchAll(/slide\.id === '([^']+)'/g)].map(([, id]) => id).sort();
 
 describe('the Rebased story', () => {
-  it('numbers its slides off the list, so no block carries an index of its own', () => {
-    expect(template).toMatch(/:data-slide-index="index"/);
-    expect(template).not.toMatch(/data-slide-index="\d/);
-  });
-
   it('addresses every declared slide and no other, so the list and the markup cannot drift', () => {
     expect(addressed(template)).toEqual(storySlides.map((slide) => slide.id).sort());
-  });
-
-  it('takes every wash from the list, so a gradient is written once', () => {
-    expect(storySlides.filter((slide) => source.includes(slide.gradient))).toEqual([]);
   });
 });

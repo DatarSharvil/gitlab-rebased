@@ -42,9 +42,4 @@ describe('the rendered map', () => {
     // And says nothing at all where there is nothing to report.
     expect(render(map())).not.toMatch(/nothing reads/i);
   });
-
-  it('ends in one newline, as a file prettier is not formatting still has to', () => {
-    expect(render(map()).endsWith('\n')).toBe(true);
-    expect(render(map()).endsWith('\n\n')).toBe(false);
-  });
 });

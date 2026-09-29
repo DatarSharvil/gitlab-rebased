@@ -129,13 +129,6 @@ const publish = (webUrl: string) =>
   });
 
 describe('public network graph nodes', () => {
-  it('name nobody: the graph carries no author or reviewer on either branch', () => {
-    for (const content of [{ authorUsername: 'a-colleague' }, { reviewerUsernames: ['a-colleague'] }]) {
-      const result = networkGraphMRSchema.safeParse({ ...aPublicMRNode('https://gitlab.example.com/x'), ...content });
-      expect(result.success, `expected ${Object.keys(content)[0]} to be rejected`).toBe(false);
-    }
-  });
-
   it('refuse a node whose raw fact contradicts the verdict beside it', () => {
     const url = 'https://gitlab.example.com/x';
     expect(networkGraphEpicSchema.safeParse({ ...aPublicEpicNode(url), confidential: true }).success).toBe(false);

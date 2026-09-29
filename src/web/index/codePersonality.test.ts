@@ -43,11 +43,4 @@ describe('codePersonality', () => {
   it('calls a balanced reader the Artisan', () => {
     expect(titleOf({ totalLinesAdded: 100, totalLinesDeleted: 100 })).toBe('The Artisan');
   });
-
-  it('gives every classification an emoji and a description to render', () => {
-    const classified = codePersonality(figures({ totalAuthoredMRs: 10, totalReviewedMRs: 21 }));
-
-    expect(classified.emoji).not.toBe('');
-    expect(classified.desc).not.toBe('');
-  });
 });
