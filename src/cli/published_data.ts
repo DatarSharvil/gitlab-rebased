@@ -28,7 +28,7 @@ interface PublishedFileValue {
 }
 
 /** One file's contents as JSON, or why the set does not have them. Never the contents in the reason. */
-export type PublishedFileRead = { readonly value: unknown } | { readonly problem: string };
+type PublishedFileRead = { readonly value: unknown } | { readonly problem: string };
 
 export interface PublishedSource {
   /** Where the set came from, named in a failure: a store holds many, and the file alone says which. */

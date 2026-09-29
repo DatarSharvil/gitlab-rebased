@@ -271,7 +271,7 @@ const before = (timestamp: string, hours: number): string =>
 /** The edges are drawn once every record they point at exists, so they are filled rather than built. */
 type Edged<T> = Omit<T, 'links' | 'relatedMergeRequests'> & { links: string[]; relatedMergeRequests: string[] };
 
-export const buildWorld = (volumes: WorldVolumes): World => {
+const buildWorld = (volumes: WorldVolumes): World => {
   const draw = sequence(20261201);
 
   const openGroup: WorldGroup = { id: 2, gid: 'gid://gitlab/Group/2', fullPath: 'open-group', visibility: 'public' };
@@ -587,7 +587,7 @@ export const buildWorld = (volumes: WorldVolumes): World => {
 };
 
 // The smallest world that fills both buckets: two projects state the shape of a refusal in records a reader counts.
-export const LANDMARKS_ONLY: WorldVolumes = {
+const LANDMARKS_ONLY: WorldVolumes = {
   groups: 2,
   groupMemberships: 2,
   projects: 2,
@@ -607,7 +607,7 @@ export const LANDMARKS_ONLY: WorldVolumes = {
 };
 
 /** The volumes of one recorded gather: gitlab.com, a full year, 2784 requests. */
-export const MEASURED: WorldVolumes = {
+const MEASURED: WorldVolumes = {
   groups: 132,
   groupMemberships: 12,
   projects: 249,

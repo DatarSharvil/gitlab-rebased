@@ -49,7 +49,7 @@ export const gitLabNetworkSchema = z
   })
   .strict();
 
-export interface MRRelatedIssues {
+interface MRRelatedIssues {
   mr: z.infer<typeof publicMergeRequestSchema>;
   mrType: ('Reviewed' | 'Authored' | 'Assigned')[];
   projectGid: string;
@@ -81,7 +81,6 @@ type IssueWithEpic = IssueRecord & {
   epicGroupFullPath: string;
   epicIid: string;
   groupVisibility: string;
-  groupFullPath: string;
 };
 
 export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer<typeof gitLabNetworkSchema>> {
@@ -195,7 +194,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const assignedMRResults: MRRelatedIssues[] = [];
     let issueCount = 0;
     const projectCount = new Set<string>();
-    const projectGidsToFullPaths = new Map<string, string>();
     await Promise.all(
       Array.from(uniqueMRMap.values()).map(async ({ mr, mrType }) => {
         const [projectGid, projectNumber] = handleProjectGid(mr.projectId);
@@ -224,7 +222,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         }
         issueCount += issues.length;
         projectCount.add(projectGid);
-        projectGidsToFullPaths.set(projectGid, mr.projectFullPath);
         this.logger.info(`Found ${issues.length} related issues for MR ${mr.mrId}`);
       }),
     );
@@ -268,7 +265,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
               epicGroupFullPath: issue.epic?.group?.fullPath,
               epicIid: issue.epic?.iid,
               groupVisibility: issue.epic.group.visibility,
-              groupFullPath: issue.epic?.group?.fullPath,
             });
           }
         }

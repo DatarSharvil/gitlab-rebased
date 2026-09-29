@@ -11,16 +11,13 @@ export interface GroupInfoArgs {
 
 export class GroupInfo {
   #groupId: string;
-  #groupIdNumber: number;
   #fullPath: string;
   #visibility: 'private' | 'internal' | 'public';
   #parentId: string | null;
   #ipRestricted: boolean;
   #shareWithGroupLock: boolean;
   constructor(readonly groupInfo: GroupInfoArgs) {
-    const [groupId, groupIdNumber] = this.#handleId(groupInfo.id);
-    this.#groupId = groupId;
-    this.#groupIdNumber = groupIdNumber;
+    [this.#groupId] = this.#handleId(groupInfo.id);
     this.#fullPath = groupInfo.fullPath;
     this.#visibility = this.#handleVisibility(groupInfo.visibility);
     this.#parentId = this.#validateGroupId(groupInfo.parentId);
@@ -30,10 +27,6 @@ export class GroupInfo {
 
   get groupId(): string {
     return this.#groupId;
-  }
-
-  get groupIdNumber(): number {
-    return this.#groupIdNumber;
   }
 
   get fullPath(): string {

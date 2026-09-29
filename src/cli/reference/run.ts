@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { asyncLocalScope } from '../async_scope';
 import { gather, type RunCost } from '../gather';
-import { PUBLISHED_FILES, type PublishedFile } from '../published_data';
+import type { PublishedFile } from '../published_data';
 import { ConsoleLogger, commandLineReader } from '../run/logger';
 import { toDirectory } from '../run/sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
@@ -74,13 +74,6 @@ const readCaptured = (path: string, what: string): Promise<string> =>
       cause: error,
     });
   });
-
-export const capturedPublished = async (from: string = EXPECTED_DIR): Promise<Map<PublishedFile, string>> =>
-  new Map(
-    await Promise.all(
-      PUBLISHED_FILES.map(async (file) => [file, await readCaptured(join(from, `${file}.json`), 'output')] as const),
-    ),
-  );
 
 // Keyed by processor rather than held in print order, so a cheaper processor moves one line of the diff.
 export interface RequestCounts {

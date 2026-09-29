@@ -25,7 +25,7 @@ const onTheServer = async (statement: string): Promise<void> => {
 };
 
 /** Somewhere for one case's rows: named, empty, and gone again when the case that took it is over. */
-export interface OwnSchema {
+interface OwnSchema {
   /** The connection the tests were given, pointed at this schema. `options` is what libpq passes
    * the server at startup, and `pg` reads it off the connection string. */
   readonly url: string;
@@ -34,7 +34,7 @@ export interface OwnSchema {
 
 /** A schema rather than a database, Postgres having no `:memory:`: a suite asserting over the last
  * suite's rows asserts over that suite. The name is unique across whatever else is running. */
-export const ownSchema = async (): Promise<OwnSchema> => {
+const ownSchema = async (): Promise<OwnSchema> => {
   const name = `rebased_test_${RUN}_${++made}`;
   const url = new URL(databaseUrl());
 

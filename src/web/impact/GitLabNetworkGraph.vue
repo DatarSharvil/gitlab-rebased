@@ -197,7 +197,7 @@ const initialConfigs = defineConfigs({
     hover: {
       radius: (node: Node) => getNodeRadius(node.data.iconSize) + 2,
       color: (node: Node) => {
-        const type = node.data.type;
+        const type: Graph.NodeType['data']['type'] = node.data.type;
         switch (type) {
           case 'epic':
             return props.isDark ? '#A855F7' : '#C084FC';
@@ -205,8 +205,6 @@ const initialConfigs = defineConfigs({
             return props.isDark ? '#3B82F6' : '#60A5FA';
           case 'mr':
             return props.isDark ? '#22C55E' : '#4ADE80';
-          default:
-            return props.isDark ? '#6690ff' : '#88b2ff';
         }
       },
     },
@@ -220,13 +218,7 @@ const initialConfigs = defineConfigs({
       width: () => (numOfNodes.value > 1000 ? 4 : 8),
       animate: true,
       color: (edge: Edge) => {
-        return props.isDark
-          ? selectedEdges.value.includes(edge.id)
-            ? '#ff8000'
-            : '#ff8000'
-          : selectedEdges.value.includes(edge.id)
-            ? '#ffffff'
-            : '#b8bdc6';
+        return props.isDark ? '#ff8000' : selectedEdges.value.includes(edge.id) ? '#ffffff' : '#b8bdc6';
       },
     },
     gap: 6,
@@ -490,10 +482,6 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.label-text {
-  filter: drop-shadow(0px 1px 1px rgb(0 0 0 / 0.3));
-}
-
 .network-graph {
   position: relative;
 }

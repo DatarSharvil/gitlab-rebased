@@ -2,7 +2,7 @@ const GATE_PASSWORD = 'REBASED_GATE_PASSWORD';
 
 export const COOKIE_NAME = 'rebased_gate';
 
-export const UNLOCK_PATH = '/unlock';
+const UNLOCK_PATH = '/unlock';
 
 export const HEALTH_PATH = '/up';
 

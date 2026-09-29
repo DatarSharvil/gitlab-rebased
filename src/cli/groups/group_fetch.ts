@@ -10,16 +10,8 @@ export const userGroupsQuery = gql`
           endCursor
         }
         nodes {
-          id
           group {
-            id
             fullPath
-            visibility
-            parent {
-              id
-              fullPath
-              visibility
-            }
           }
         }
       }
@@ -34,9 +26,8 @@ export interface GroupNode {
 }
 
 export interface GroupMembership {
-  id: string;
-  group: GroupNode & {
-    parent?: GroupNode;
+  group: {
+    fullPath: string;
   };
 }
 

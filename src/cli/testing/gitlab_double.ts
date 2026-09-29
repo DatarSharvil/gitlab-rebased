@@ -333,7 +333,7 @@ export const gitlabDouble = (
   });
 
   const noteNodes = (authors: readonly string[]) =>
-    authors.map((username) => ({ internal: false, author: { username, name: username } }));
+    authors.map((username) => ({ internal: false, author: { username } }));
 
   const commitNodes = (mergeRequest: WorldMergeRequest) =>
     mergeRequest.commitAuthors.map((username) => ({ author: { username } }));
@@ -522,9 +522,7 @@ export const gitlabDouble = (
                       notes: pageFrom(noteNodes(candidate.noteAuthors), undefined),
                     }),
                     ...(variables.withCommits === true && { commits: pageFrom(commitNodes(candidate), undefined) }),
-                    ...(variables.withPipelines === true && {
-                      pipelines: pageFrom(pipelineNodes(candidate), undefined),
-                    }),
+                    pipelines: pageFrom(pipelineNodes(candidate), undefined),
                   })),
               ),
             },
@@ -560,7 +558,7 @@ export const gitlabDouble = (
                   .filter((candidate) => asked.has(candidate.iid))
                   .map((candidate) => ({
                     iid: candidate.iid,
-                    labels: withinBound(candidate.labels.map((title) => ({ title, color: '#428bca' }))),
+                    labels: withinBound(candidate.labels.map((title) => ({ title }))),
                     milestone: candidate.milestone === null ? undefined : { title: candidate.milestone },
                   })),
               ),

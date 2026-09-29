@@ -3,7 +3,7 @@ import type { GatherRun, Store, StoredReport } from '../serving/store';
 import { GATHERED } from './storeDouble';
 
 /** How a suite builds the store under test, holding whatever reports the case wants in it already. */
-export type Holding = (...reports: StoredReport[]) => Promise<Store>;
+type Holding = (...reports: StoredReport[]) => Promise<Store>;
 
 const report = (over: Partial<StoredReport> = {}): StoredReport => ({
   subjectId: 'gid://gitlab/User/1',

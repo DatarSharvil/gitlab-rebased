@@ -2,7 +2,7 @@ import { apiRequests } from '../reference/run';
 import { COST_CLASSES } from './fetching';
 import type { FieldRow, FileRows, InterfaceMap } from './map';
 
-export const GENERATED_BY = 'pnpm map:generate';
+const GENERATED_BY = 'pnpm map:generate';
 
 const table = (headings: string[], rows: string[][]): string[] => [
   `| ${headings.join(' | ')} |`,

@@ -48,8 +48,6 @@ const issueQuery = (operationName: string, subjectFilter: string, capabilities: 
           capabilities.epics
             ? `epic {
           id
-          title
-          confidential
         }`
             : ''
         }
@@ -148,8 +146,6 @@ interface IssueLabel {
 
 interface IssueEpic {
   id: string;
-  title: string;
-  confidential: boolean;
 }
 
 export interface IssueNote {

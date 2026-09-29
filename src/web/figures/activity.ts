@@ -150,7 +150,7 @@ export const timeOfDayFigures = (sources: ActivitySources, year: string | number
   };
 };
 
-export interface BusiestWeekday {
+interface BusiestWeekday {
   weekday: number;
   contributions: number;
 }
@@ -191,7 +191,7 @@ export const weekdayFigures = (sources: ActivitySources, year: string | number):
   };
 };
 
-export interface Streak {
+interface Streak {
   days: number;
   from: string;
   to: string;

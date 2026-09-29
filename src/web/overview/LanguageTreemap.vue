@@ -63,7 +63,6 @@ const chartOption = computed(() => {
         data: languageData.value.map((lang) => ({
           name: lang.name,
           value: lang.files,
-          files: lang.files,
           lines: lang.lines,
           itemStyle: {
             color: lang.color,

@@ -73,7 +73,6 @@ const COMMENTED_BY = gql`
     internal
     author {
       username
-      name
     }
   }
 `;
@@ -107,7 +106,6 @@ export const mergeRequestActivityQuery = gql`
     $iids: [String!]!
     $withNotes: Boolean!
     $withCommits: Boolean!
-    $withPipelines: Boolean!
   ) {
     project(fullPath: $fullPath) {
       mergeRequests(iids: $iids, first: ${MERGE_REQUEST_BATCH}) {
@@ -134,7 +132,7 @@ export const mergeRequestActivityQuery = gql`
               ...CommittedBy
             }
           }
-          pipelines(first: ${CONNECTION_PAGE}) @include(if: $withPipelines) {
+          pipelines(first: ${CONNECTION_PAGE}) {
             pageInfo {
               hasNextPage
               endCursor
@@ -250,7 +248,6 @@ export const additionalMRInfoQuery = gql`
             }
             nodes {
               title
-              color
             }
           }
           milestone {
@@ -272,7 +269,6 @@ interface MRNote {
   internal: boolean;
   author?: {
     username: string | null;
-    name: string | null;
   };
 }
 
@@ -365,7 +361,7 @@ interface MRPipelinesResponse {
 }
 
 export interface AdditionalMRInfo {
-  labels: Bounded<{ title: string; color: string }>;
+  labels: Bounded<{ title: string }>;
   milestone?: {
     title: string;
   };
