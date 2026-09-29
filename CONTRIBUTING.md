@@ -44,13 +44,8 @@ available at [https://contributor-covenant.org/version/1/1/0/](https://contribut
 
 ## Reporting a security issue
 
-**Do not open a public issue for a security vulnerability.**
-
-This project reads privileged data through your access token and publishes generated
-output to the public internet, so a defect here can disclose data that should never
-have left GitLab. Report suspected vulnerabilities through
-[GitLab's responsible disclosure process](https://about.gitlab.com/security/disclosure/)
-rather than the issue tracker.
+**Do not open a public issue for a security vulnerability**: a defect here can publish private
+GitLab data. Use [GitLab's responsible disclosure process](https://about.gitlab.com/security/disclosure/).
 
 ## Getting set up
 
@@ -64,14 +59,13 @@ pnpm install
 cp .env.example .env && docker compose up -d --build
 ```
 
-`.env` is where everything is configured; nothing needs exporting on a command. `docker compose`
-brings up the store, the service and a demo report — see
+`.env` configures everything; `pnpm cli:run` and `pnpm report:publish` take `GITLAB_TOKEN` from the shell only.
+`docker compose` brings up the store, the service and demo reports — see
 [Service.md § Getting one running](doc/Service.md#getting-one-running). Only the store is needed
 for the tests and for `pnpm service:dev`, so `docker compose up -d postgres` is enough to work on
 the service. The fork needs neither: `pnpm fixtures:generate && pnpm astro:dev` opens no store.
 
-To generate your own data you need a GitLab access token exported as `GITLAB_TOKEN`.
-Only read scopes are required — the CLI performs no writes.
+To generate your own data, export a GitLab access token with `read_api` as `GITLAB_TOKEN`.
 
 ```sh
 pnpm cli:run -u <your-username> -y <year>   # writes JSON into tmp/published/
@@ -96,12 +90,10 @@ pnpm verify
 § Verifying has the loop commands.
 
 `pnpm test` and `pnpm test:smoke` need the store that `cp .env.example .env && docker compose up -d`
-gets you — see [Service.md § Getting one running](doc/Service.md#getting-one-running). They take a
-schema of their own inside it and drop it again. `pnpm test:smoke` serves on 4321, so stop the
-service first with `docker compose stop rebased`, and it needs its browser once:
-`pnpm exec playwright install chromium`.
-
-The pipeline runs these same commands, so a failure locally is a failure in CI.
+gets you — see [Service.md § Getting one running](doc/Service.md#getting-one-running). `pnpm test`
+takes a schema of its own inside it and drops it again; `pnpm test:smoke` seeds the store itself and
+needs `pnpm astro:build && pnpm service:build` first. It serves on 4321, so stop the service first
+with `docker compose stop rebased`, and it needs its browser once: `pnpm exec playwright install chromium`.
 
 ## Working on data handling
 
@@ -116,15 +108,14 @@ The core invariant:
 
 > **Nothing the user cannot already see publicly may appear in the published output.**
 
-Every published record passes a visibility verdict. Getting that wrong does not
-produce a visible bug — it silently publishes private data to a public website,
-which is why this is called out here rather than left to review.
+Getting a visibility verdict wrong produces no visible bug: it silently publishes private
+data to a public website.
 
 Concretely, when adding or changing a processor:
 
-- Take the computed `isPrivate` verdict from `src/cli/publishability/privacy.ts`, which owns
-  the check order. A raw `visibility` field may narrow that answer
-  afterwards, as every processor does, but it may never stand in
+- Take the `isPrivate` of the verdict `classify()` in `src/cli/publishability/privacy.ts` returns, which
+  owns the check order. A raw `visibility` field may narrow that answer
+  afterwards, as each bucketing processor does, but it may never stand in
   for it. `src/rules/verdicts_and_logs.test.ts` counts every site that reads one, so a new read
   fails the suite until it is ruled on.
 - Say how the kind buckets — its facts, its public record, its redacted one — and hand that to
@@ -136,7 +127,7 @@ Concretely, when adding or changing a processor:
 - Fail closed. If visibility cannot be determined, treat the record as private.
 - Never log a private project path, group path, or issue title outside `logger.safe()`. Wrap an
   identifier a failure has to name in `logger.ref()`. `src/rules/verdicts_and_logs.test.ts` scans
-  for both, and says in its own comments what it cannot see.
+  for both.
 
 On the reading end, a page takes `tmp/published/*.json` from `readPublishedData` in
 `src/cli/published_data.ts`, which parses each file against the schema the CLI wrote
@@ -144,49 +135,44 @@ it from. Importing one instead types it from the bytes on disk, and
 `src/rules/published_data_imports.test.ts` fails on that.
 
 A route under `src/service/` takes its report from `reportFor` in
-`src/service/serving/reports.ts` instead, which finds it in the store and narrows it first — see
+`src/service/serving/reports.ts` instead, which finds it in the store, parses it and narrows it for anyone but its
+subject — see
 **Store** and **Narrowing** in [CONTEXT.md](CONTEXT.md). It goes through the same
-`readPublishedData`, handed a `PublishedSource` over the stored report rather than over a
-directory of files, because a second reader is a second answer to what may be published
-and the one that is wrong is the one nobody is looking at.
-`src/rules/served_reports.test.ts` keeps that the one way in.
+`readPublishedData`, handed a `PublishedSource` over the stored report, so there is one reader
+of what may be published. `src/rules/served_reports.test.ts` keeps that the one way in.
 
 ### The reference run
 
-What the gather publishes is pinned. `src/cli/reference/expected/` holds the output of a
-run against the synthetic GitLab the test double answers for, and `pnpm test` compares a
-fresh run against it byte for byte, so any change to what is published arrives as a diff.
-If yours is intended, `pnpm reference:capture` rewrites those files — review that diff as
-published data, because it is what a real run would put on a public site.
+`src/cli/reference/expected/` holds, committed, the output of a run against the synthetic GitLab
+the test double answers for. `pnpm reference:capture` rewrites those files, so a change to what is
+published arrives as a diff — review it as published data, because it is what a real run would put
+on a public site. `pnpm test` checks only that two runs publish the same bytes, not that they match
+these files.
 
 The world that run is driven through is calibrated: every volume in
 `src/cli/testing/world.ts` — merge requests per project, pipelines per merge request, jobs
 per pipeline, stars per collaborator — was measured off one recording of a real account,
-and each is quoted beside where it is used. Changing one changes the output and the cost
+and each is quoted where it is declared. Changing one changes the output and the cost
 together, so it is a recalibration rather than a tweak: say which measurement it replaces.
 
 What that run costs is pinned the same way. `src/cli/reference/census.json` holds the API
 requests it made, per processor and in total, and the suite fails on any difference — a
 fall as well as a rise, so a saving is banked by the change that won it. The same
-`pnpm reference:capture` rewrites the census. Spending more is allowed and is sometimes
-right, a correctness fix being the usual case; it arrives as a line in your diff, and the
-merge request is where you say what the extra requests buy.
+`pnpm reference:capture` rewrites the census. Spending more is allowed; say in the merge
+request what the extra requests buy.
 
 That command and `pnpm reference:report`, which writes nothing, both report what the run
-cost: how many API requests each processor made, and how busy the concurrency limiter was.
-Both are worth reading before adding a field that needs a fresh walk over every record.
+cost: API requests per processor, and how busy the concurrency limiter was.
 
 ### The data interface map
 
 [`doc/generated/DataInterfaceMap.md`](doc/generated/DataInterfaceMap.md) is one row per published field: which
 bucket carries it, how it is fetched, what class of cost that is, which projection takes it
-to a page and which island renders it. Read grouped by island at the bottom, it is what each
-chart costs to fill. Both readings are worth a minute before adding a field.
+to a page and which island renders it; grouped by island at the bottom, it is what each chart
+costs to fill.
 
 It is generated — `pnpm map:generate` — and committed, and `pnpm test` fails when it and the
-code disagree. So a merge request that adds a field arrives with the cost of that field in
-its diff, which is the point: an expensive one is argued about at review rather than found in
-a profile a year later.
+code disagree, so a merge request that adds a field carries that field's cost in its diff.
 
 Two of its columns are declared rather than derived. `src/cli/interface_map/fetching.ts` says
 how each field is fetched and what that costs, and which fields exist only for a later
@@ -196,19 +182,15 @@ fields there are — if you add one, say where it comes from there.
 
 ## Style
 
-[Prettier](https://prettier.io/) formats, [Biome](https://biomejs.dev/) lints, and
-eslint-plugin-vue lints Vue templates — `pnpm lint:fix` runs all three. Take what it
-gives you; don't hand-format.
+[Biome](https://biomejs.dev/) formats and lints the TypeScript, [Prettier](https://prettier.io/)
+formats the templates, Markdown and YAML, and eslint-plugin-vue lints Vue templates —
+`pnpm lint:fix` runs all three. Don't hand-format.
 
-An import that crosses between the parts of `src/` — the CLI, the web app, the shared
-modules and the rules — names its target `~/…`, so moving the file that holds it changes
+An import that crosses between the parts of `src/` — the CLI, the web app, the service, the
+shared modules and the rules — names its target `~/…`, so moving the file that holds it changes
 nothing. One to a neighbour in the same part stays relative.
-`src/rules/crossing_imports.test.ts` fails a relative path that crosses.
 
 ## Commits and merge requests
 
-Keep commits focused and their messages explanatory: what changed and why, not just what.
-Expect review commit-by-commit.
-
-Open your merge request against `main`. If it addresses an existing issue, link it.
-Draft MRs are welcome for work in progress.
+A commit message says why, not only what; review goes commit by commit. Open the merge request
+against `main`, linking the issue it addresses; drafts are welcome.

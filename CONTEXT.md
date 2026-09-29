@@ -1,7 +1,6 @@
 # Context
 
-Vocabulary for GitLab Rebased: one meaning per word, in schemas, commits and reviews. Where a rule is named, its
-failure says why the word matters.
+Vocabulary for GitLab Rebased: one meaning per word, in schemas, commits and reviews.
 
 ## What the tool is
 
@@ -10,37 +9,35 @@ variables, and run a pipeline: a Node CLI queries the GitLab API, Astro builds a
 A change that only works inside `gitlab-org` breaks every user.
 
 The two halves meet in `src/shared/`, and a module there reaches neither a DOM-only global nor a `node:` builtin; the
-common ground — `fetch`, `URL`, `navigator` — is fine. The service holds both halves in one tree, so the same rule
-runs over everything its islands reach. Held by `compile:cli` and `src/rules/runtime_reach.test.ts`.
+common ground — `fetch`, `URL`, `navigator` — is fine. The service holds both halves in one tree, so the
+no-`node:`-builtin half also runs over everything its islands reach. Held by `compile:cli` and `src/rules/runtime_reach.test.ts`.
 
 ## Gather
 
 **Gather core** — the modules a `gather()` call runs: everything reached from `src/cli/gather.ts` by an import that
 survives compilation. It decides nothing about its runtime, the transport, sink, logger and call scope all arriving as
-a `GatherRequest`; `main.ts`, `command_line.ts`, `dot_env.ts` and `async_scope.ts` supply node to it.
+a `GatherRequest`; `main.ts` and the modules only it imports supply the Node runtime to it.
 
-**Call scope** — whose call a request is, while calls overlap, in `src/cli/census.ts`. `asyncLocalScope()` wraps
-node's; a runtime without one gets `UNSCOPED`, which charges every request to `UNATTRIBUTED` rather than guessing.
+**Call scope** — whose call a request is, while calls overlap, in `src/cli/census.ts`. `asyncLocalScope()` in
+`src/cli/async_scope.ts` wraps node's; a runtime without one gets `UNSCOPED`, which charges every request to `UNATTRIBUTED` rather than guessing.
 
 **Sink** — where a gather's output goes, chosen by whoever starts the run: `toDirectory` in `src/cli/run/sink.ts` is
 the command line's. A sink is handed a record set only after its schema has passed. Folding the sets back into one
-report is `reportFrom` in `src/cli/published_files.ts`, which answers with nothing where a run is a set short; what
-to do about that is the caller's, and the three callers differ.
+report is `reportFrom` in `src/cli/published_files.ts`, which answers with nothing where a run is a set short, and
+leaves what to do about that to the caller.
 
 **Gathered** — what the run has produced so far, in `src/cli/run/gathered.ts`. A processor takes an earlier one's
 output off there and never off a sink.
 
 **Declaration** — what a processor says about its place in a run: the one record set it `gathers` with the schema that set
 is held to, and what it `takes` off earlier ones. `inRunOrder` in `src/cli/run/run_order.ts` derives the order from
-them, so no array index decides it and `take` refuses a name the processor did not declare. Held by
+them, so an array index decides only ties, and a name outside `takes` is a type error in `take`. Held by
 `declarations.test.ts`.
 
 **Year window** — the UTC year a run is of, end inclusive to the millisecond: `theYear` in `src/shared/years.ts`.
-Two queries pass it as date arguments and the epics processor asks it of each record, epics having no root that
-accepts one.
 
 **Run capability** — something the report needs that a run did not get, recorded once per run in
-`src/shared/capabilities.ts` and shown where the figure would have been. Not absence of data: the statistic is
+`run_capabilities`, shaped by `src/shared/capabilities.ts`, and shown where the figure would have been. Not absence of data: the statistic is
 withheld rather than counted to zero.
 
 ## Publishing
@@ -53,8 +50,8 @@ flag or computation stands between the API and its value, which is why public sc
 public schema asserts on.
 
 **Bucketing** — how one record kind reaches its buckets: the facts its verdict reads, the public record, the redacted
-one. `bucket()` in `src/cli/publishability/buckets.ts` returns both buckets and the redaction log, and every record
-kind goes through it.
+one. `bucket()` in `src/cli/publishability/buckets.ts` returns both buckets and the redaction log, and every issue,
+merge request and epic goes through it; a starred project is classified and dropped, never bucketed.
 
 **Private aggregate** — a scalar derived from work the user can see but must not publish: a count, a duration, a
 total. `population()` in `src/web/projections/population.ts` merges the buckets to compute one; `itemised()` beside it
@@ -65,7 +62,7 @@ milestone name, a collaborator's username. Never published, regardless of any cl
 
 ```
 private:  commentCount: z.number()          // an aggregate
-public:   commentCounts: [{author, count}]  // itemised content
+public:   commentCounts: [{author, numberOfComments}]  // itemised content
 ```
 
 **Publishable** — satisfies the invariant:
@@ -85,16 +82,16 @@ widen a page.
 it.
 
 **Projection** — a record family cut down to a reading, through `fields()` and the per-family helpers in
-`src/web/projections/`. A page's projections live in one module named for it, an island's props being what the page
+`src/web/projections/`. A page's projections live in one module there, because an island's props are what the page
 publishes.
 
 **Island** — a component Astro renders in the browser rather than at build time, named in a template with a `client:`
 directive. Astro serialises its props into the HTML, so what it is handed is what the page publishes.
 
 **Showing** — which of a family's two buckets a reader has asked an island for, in `useShowing()` in
-`src/web/components/composables/useShowing.ts`. It holds the choice and answers both questions off it: the records to
-draw, and whether the control may be offered at all. A control is offered only where flipping it would move a figure,
-which `withheld()` counts and no toggle can widen — a page publishes both buckets either way.
+`src/web/components/composables/useShowing.ts`. It holds the choice and draws the records off it. The control is
+offered only where `withheld()` in `src/web/projections/population.ts` counts a private record, and no toggle can widen
+a page — it publishes both buckets either way.
 
 **View** — the body of one page, in that page's own directory and named for it: `OverviewView.astro` is `/overview`.
 The fork's route and the service's render the same one, held by `site_pages.test.ts`.
@@ -102,11 +99,9 @@ The fork's route and the service's render the same one, held by `site_pages.test
 **Chrome** — what is drawn around a view: the layout, the navbar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
-A projection is where a page decides what it publishes, and nothing under `src/web/figures/` can decide it. Where a
-page hands a file on without one, what it publishes is the whole file: `/impact` hands `network_graph` and
-`run_capabilities` to one island uncut, which is 35 fields and most of a run's requests.
-`doc/generated/DataInterfaceMap.md` says so per island, under `handed whole`, and
-`src/rules/interface_map.test.ts` fails where the walk could not tell.
+A page that hands a file to an island without a projection publishes the whole file.
+`doc/generated/DataInterfaceMap.md` lists those under `handed whole`, and `src/rules/interface_map.test.ts` fails where
+the walk could not tell.
 
 ## Serving
 
@@ -119,37 +114,32 @@ else, who did not.
 **Narrowing** — taking the private records out of a report, in `narrowed` in `src/cli/narrowing.ts`. Upstream of every
 projection, which are designed to reach both buckets.
 
-**Store** — where the reports are: one Postgres database, one row each, reached over one connection by
+**Store** — where the reports are: one Postgres database, one row each, reached through one connection pool by
 `src/service/serving/store.ts`, and beside them the server runs that wrote some. A row is keyed on the subject's
-account and the year, found by the username. It is out of the process and out of the container, so a reader and a
-writer are two connections to it rather than two openers of a file, and `REBASED_DATABASE_URL` is what names it.
+account and the year, found by the username, and `REBASED_DATABASE_URL` names the database.
 
-A route is typed against `ReportStore`, which is the four things a route does: find one, save one, name the years of
-one, close. Listing them, the runs and whether it can be reached are an operator's, on `Store`. The sessions a jar
-refers to are on `Sessions`, which `Store` is too.
-
-What it folds and orders by is in `src/service/serving/holding.ts` rather than in the SQL, so the store in memory
-that a suite puts a report in cannot fold or order differently. `theStoreContract` runs the same cases against both;
-what is left in `store.test.ts` is what only Postgres answers — two connections to one database, and a write waiting
-on a reader.
+A route is typed against `ReportStore`: find a report, save one, name its years, close. `Store` adds what an operator
+needs — listing reports and runs, and whether the database is reachable — and implements `Sessions`, which holds what a
+jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering through
+`src/service/serving/holding.ts`; `theStoreContract` runs one suite against both.
 
 **Provenance** — what the run that wrote a report recorded about itself: the instance it read, when it read it, and
 whether the token was the subject's own. No published file carries any of it, so the store's row must.
 
-Whose token it was is the report's own answer, off `run_capabilities.privateWork`; the other two are the writer's,
-which is why a sent report is stored under the instance its sender was verified against rather than the one it
-claims. `storedReport` in `src/service/serving/provenance.ts` derives one and assembles the row, and every writer
-goes through it — `storedReportWith` beside it is for the loader, which has a provenance recorded beside the files
-rather than one to derive.
+Whose token it was comes from `run_capabilities.privateWork`; the instance and the time come from the writer, so a
+sent report is stored under the instance its sender was verified against, not the one it claims. Every writer builds
+its row through `storedReport` in `src/service/serving/provenance.ts`, or, for the loader, whose provenance is
+already recorded, `storedReportWith` beside it.
 
 **Sent report** — a report that arrived over the wire: `POST /publish`, answered by `accepted` in
 `src/service/publish/accepting.ts`, in the shape both ends read off `src/shared/publishing.ts`. Authorised on
 `user_info.id`, and refused unless the account name it claims is its sender's. Stored under the account the instance
 answered for. Whatever the flag, `whyImpossible` refuses a year before the account was created or after this one, a
-record outside that year, and a record not at the instance's address for it. With `REBASED_PUBLISH_CHECK=on`,
+record outside that year, and a public record not at the instance's address for it. With `REBASED_PUBLISH_CHECK=on`,
 `checkedAgainst` asks the instance with the sender's token about every record in a public bucket and every public
 node of the graph, and refuses the report where one is not returned, is returned confidential, sits where `classify`
-finds it private, or has another author, assignees, reviewers or participants than the instance names. Its profiles
+finds it private, or, for a record in a public bucket, has another author, assignees, reviewers or participants than
+the instance names. Its profiles
 are stored as the instance answers for them. That is all it vouches for: counts, diff stats, graph edges, run
 capabilities and the private buckets stay the subject's own account of their own work.
 
@@ -168,13 +158,13 @@ subject's own personal access token with `read_api`. An instance that does not a
 
 **Jar** — the one cookie a signed-in browser carries, in `src/service/session/jar.ts`: an opaque reference to a
 session, written `HttpOnly` by the server. The authorisation is held in the store against it, for as long as token
-info says the token has left and at most a day, and signing out ends it there and hands the token back. The reference
-says what may be read and never whose it is. The tab that signed in keeps the token itself, in
+info says the token has left and at most a day, or until signing out. The reference says what may be read and never
+whose it is. The tab that signed in keeps the token itself, in
 `src/service/authorising/browser.ts`, to gather with.
 
 **Rationing** — what the service lets itself ask the instance, in `src/service/serving/rationing.ts`,
-held in memory because the service runs one instance. An answer about a token is reused for a minute
-or until the token expires, and a session's token waits its turn behind four others. A token a request
+held in memory because the service runs one replica. An answer about a token is reused for a minute
+or until the token expires, and at most four sessions' tokens are asked about at once. A token a request
 presents spends a budget per client and one across all, and a refusal is remembered for a minute. A
 publish or a sign-in over budget, or a second publish within the cooldown, is answered 429.
 
@@ -182,8 +172,8 @@ publish or a sign-in over budget, or a second publish within the cooldown, is an
 arrives, and it keeps what a gather collected and never what it read them with.
 
 **Server run** — a gather the service ran itself, in `gatherOnServer` in `src/service/running/gathering.ts`, started
-by `pnpm store:gather`, and refused unless its token is the subject's or it reads their public work alone. Kept in
-the store as it goes, a run being minutes; why it stopped is kept with it and served on no route.
+by `pnpm store:gather`, and refused unless its token is the subject's or it reads their public work alone. It is
+written to the store as it goes, with why it stopped, which no route serves.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else.
@@ -193,8 +183,8 @@ the store as it goes, a run being minutes; why it stopped is kept with it and se
 
 **Origin check** — what the middleware asks, after the gate, of any request but a GET or HEAD that carries a cookie:
 an `Origin` whose host is the request's `Host`, or a 403. `fromThisOrigin` in `src/service/writing/admitting.ts`.
-Never `X-Forwarded-Host`, which carries whatever a client sent. Astro's own `checkOrigin` stays off; held by
-`form_submissions.test.ts`.
+Never `X-Forwarded-Host`, which carries whatever a client sent. Astro's own `checkOrigin` stays off, and
+`form_submissions.test.ts` holds the middleware to calling `fromThisOrigin`.
 
 **Service log** — what the service writes about itself: an event from the catalogue in
 `src/service/logging/events.ts`, written through `log.write` as one line of JSON under the correlation id the request
@@ -215,12 +205,9 @@ decides which, and a route applies it. The address a redirect names is a path on
 subject's own: `reportFor` in `src/service/serving/reports.ts` returns it on the report, so nothing downstream
 derives it again. A subject's own reading is never kept, held by `answering.test.ts`.
 
-## Two consequences people get wrong
+## A CI job log is published too
 
-**"Not rendered" is not "not published."** A field guarded in a template is still in the serialised props for anyone
-reading source. The only field that is not exposed is the field that was never written.
-
-**A CI job log is published too.** Job logs on a public project are readable by anyone who can read the project, and
+Job logs on a public project are readable by anyone who can read the project, and
 this tool is designed to be forked into one. Use `logger.safe` for progress chatter and `logger.ref` for identifiers
 inside failure messages: both say it only where the run's owner reads the log, which is a person's own terminal, and
 withhold it from a job log and from the service's.
@@ -230,21 +217,15 @@ withhold it from a job log and from the service's.
 snake_case in the CLI and in `src/rules/`, camelCase in the web app, the service and the shared modules, PascalCase
 for a component. A file is named for its subject, so a test takes the name of the module or component beside it. A
 test with nothing beside it asserts over the tree rather than over an export; every one of those is in `src/rules/`,
-named for what it rules on, beside `tree.ts`, which is how they all read the tree.
+named for what it rules on, beside `tree.ts`, which is how they all read the tree, except
+`src/cli/run/declarations.test.ts`.
 
 In the web app and in the service, how many pages or routes reach a module decides where it sits: what one of them
 reads sits in that page's or route's own directory, what two read has nowhere to sit but a shared one. Astro routes
-every `.ts` under a `pages/` directory, so what one route reads sits in `src/service/report/` instead, and its test
-beside it. Held by `src/rules/routed_directories.test.ts`.
+every `.ts` under a `pages/` directory, so what one route reads sits in a directory named for that route
+(`src/service/report/` for a subject's address), with its test beside it. `src/rules/routed_directories.test.ts` holds
+`pages/` to routes alone; nothing checks the count.
 
 The CLI is not held to a count — its directories are the record kinds a run gathers, each holding the processor that
 gathers one, and the run's own parts are named in the rule instead. Held by `src/rules/cli_directories.test.ts`. A
-query a processor sends sits beside it under the kind it asks about; where one holds no query it is not in
-`queries/`.
-
-## Open threads
-
-- #187 how a gather ended, and whether a route may serve why it stopped
-- #193 precomputing reports in batches
-- #202 CI aggregates counted to zero when the token cannot read pipelines, so some stored reports are wrong
-- #206 whether the service may go on asking every viewer for `read_api`
+query sits beside the processor that sends it.

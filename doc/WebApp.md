@@ -15,14 +15,10 @@ common with the CLI.
 ```
 src/web/
 ├── components/          # What more than one page reads that is not a figure
-│   ├── composables/     # Page-wide state: the dark-mode and mobile-breakpoint sources
+│   ├── composables/     # Page-wide state: dark mode, the mobile breakpoint, which bucket is showing
 │   └── countup/         # Counter
-├── code/                # One per page, named for it: the page's view, its islands
-├── impact/              # and the figures only it reads
-├── index/
-├── overview/
-├── social/
-├── stats/
+├── code/, impact/, index/, overview/, social/, stats/
+│                        # One per page: its view, its islands, the figures only it reads
 ├── projections/         # What each page publishes: the published data cut down to a reading
 ├── figures/             # The figures more than one page reads, computed over a projection
 ├── pages/               # Astro page routes
@@ -39,8 +35,8 @@ src/web/
 A page's view, its islands and the figures only it reads sit in a directory named for the page,
 beside `pages/` rather than under it: Astro routes a TypeScript file in `pages/` as an endpoint.
 What a second page starts reading moves out of there, to `figures/` if it is a figure computed over
-a projection and to `components/` if it is anything else. `src/rules/module_placement.test.ts`
-walks the import graph and fails on a module left in the wrong one.
+a projection and to `components/` if it is anything else. No rule checks this;
+`src/rules/routed_directories.test.ts` only keeps `pages/` to routes.
 
 A route under `pages/` is the address and nothing else: it reads the report off the disk, and hands
 it to the view — so the page a fork publishes and the page the service serves are one file. See
