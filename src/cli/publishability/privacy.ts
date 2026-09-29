@@ -70,7 +70,7 @@ export const classify = async (
     if (!facts.projectPath) {
       return { isPrivate: true, reason: 'No project' };
     }
-    const project = await projectInfoClient.projectPublicSettings(facts.projectPath, 'fullPath');
+    const project = await projectInfoClient.projectPublicSettings(facts.projectPath);
     // A project the run cannot prove public answers with every setting off, so this reason comes first.
     if (!project.projectPublic) {
       return { isPrivate: true, reason: 'Project is not public' };

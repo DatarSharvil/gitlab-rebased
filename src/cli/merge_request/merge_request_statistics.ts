@@ -65,14 +65,14 @@ export function getMergeRequestStatistics(mr: MergeRequest): MergeRequestStatist
   const userCommentCountMap = new Map<string, number>();
   for (const comment of comments) {
     const username = comment.author?.username ?? unknownUser;
-    userCommentCountMap.set(username ?? unknownUser, (userCommentCountMap.get(username ?? unknownUser) || 0) + 1);
+    userCommentCountMap.set(username, (userCommentCountMap.get(username) || 0) + 1);
   }
 
   const userCommitCountMap = new Map<string, number>();
   if (mr.commits) {
     for (const commit of mr.commits.nodes) {
       const username = commit.author?.username ?? unknownUser;
-      userCommitCountMap.set(username ?? unknownUser, (userCommitCountMap.get(username ?? unknownUser) || 0) + 1);
+      userCommitCountMap.set(username, (userCommitCountMap.get(username) || 0) + 1);
     }
   }
 

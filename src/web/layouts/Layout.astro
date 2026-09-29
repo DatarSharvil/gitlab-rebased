@@ -1,7 +1,10 @@
 ---
 import { ClientRouter } from 'astro:transitions';
+import arcadeBeat from '../assets/8bit/arcade-beat-323176.mp3';
+import loveMyConsole from '../assets/8bit/i-love-my-8-bit-game-console-301272.mp3';
+import soHappy from '../assets/8bit/so-happy-with-my-8-bit-game-301275.mp3';
+import returnOf8bit from '../assets/8bit/the-return-of-the-8-bit-era-301292.mp3';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import MusicTracks from '../components/MusicTracks.astro';
 import ThemeClass from '../components/ThemeClass.astro';
 
 interface Props {
@@ -15,6 +18,8 @@ interface Props {
 }
 
 const { username, year, instanceUrl, privateWork, previewImage } = Astro.props;
+
+const soundtrack = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit];
 ---
 
 <!doctype html>
@@ -66,7 +71,16 @@ const { username, year, instanceUrl, privateWork, previewImage } = Astro.props;
   </head>
   <body class:list={['text-neutral-900 dark:text-neutral-50 antialiased', !privateWork && 'pb-10']}>
     <div id="page-loading-bar" transition:persist></div>
-    <MusicTracks />
+    {
+      /* `astro-relative-links` rewrites a `src` attribute in the built HTML, and no address a bundle
+builds. */
+    }
+    <div id="soundtrack" hidden transition:persist>
+      {
+        /* biome-ignore lint/a11y/useMediaCaption: the soundtrack is instrumental chiptune, with no speech to caption. */
+        soundtrack.map((track) => <audio preload="none" src={track} />)
+      }
+    </div>
 
     <slot />
     {!privateWork && <CapabilityNotice capability="privateWork" layout="banner" />}

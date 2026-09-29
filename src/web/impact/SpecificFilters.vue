@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import MS from 'vue-multiselect';
+import Multiselect from 'vue-multiselect';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
 import '../styles/multiselect.css';
@@ -15,7 +15,6 @@ interface Props {
 interface SelectOption {
   id: string;
   title: string;
-  isPrivate: boolean;
 }
 
 interface ProjectOption {
@@ -26,8 +25,6 @@ interface ProjectOption {
 const props = defineProps<Props>();
 const emit = defineEmits(['update:filters']);
 
-const Multiselect = MS;
-
 const selectedEpicOptions = ref<SelectOption[]>([]);
 const selectedIssueOptions = ref<SelectOption[]>([]);
 const selectedMrOptions = ref<SelectOption[]>([]);
@@ -37,7 +34,6 @@ const epicOptions = computed(() =>
   props.epics.map((epic) => ({
     id: epic.id,
     title: epic.isPrivate ? 'Private Epic' : epic.title,
-    isPrivate: epic.isPrivate,
   })),
 );
 
@@ -45,7 +41,6 @@ const issueOptions = computed(() =>
   props.issues.map((issue) => ({
     id: issue.id,
     title: issue.isPrivate ? 'Private Issue' : issue.title,
-    isPrivate: issue.isPrivate,
   })),
 );
 
@@ -53,7 +48,6 @@ const mrOptions = computed(() =>
   props.mergeRequests.map((mr) => ({
     id: mr.id,
     title: mr.isPrivate ? 'Private Merge Request' : mr.title,
-    isPrivate: mr.isPrivate,
   })),
 );
 
@@ -80,11 +74,6 @@ const projectOptions = computed(() => {
 
   return Array.from(uniqueProjects.values());
 });
-
-const customLabel = (option: SelectOption) => (option.isPrivate ? 'Private Epic' : option.title);
-const customIssueLabel = (option: SelectOption) => (option.isPrivate ? 'Private Issue' : option.title);
-const customMrLabel = (option: SelectOption) => (option.isPrivate ? 'Private Merge Request' : option.title);
-const customProjectLabel = (option: ProjectOption) => option.fullPath;
 
 watch(
   [selectedEpicOptions, selectedIssueOptions, selectedMrOptions, selectedProjectOptions],
@@ -122,7 +111,6 @@ watch(
         track-by="id"
         label="fullPath"
         placeholder="Select projects"
-        :custom-label="customProjectLabel"
       />
     </div>
 
@@ -139,7 +127,6 @@ watch(
         track-by="id"
         label="title"
         placeholder="Select epics"
-        :custom-label="customLabel"
       />
     </div>
 
@@ -156,7 +143,6 @@ watch(
         track-by="id"
         label="title"
         placeholder="Select issues"
-        :custom-label="customIssueLabel"
       />
     </div>
 
@@ -173,7 +159,6 @@ watch(
         track-by="id"
         label="title"
         placeholder="Select merge requests"
-        :custom-label="customMrLabel"
       />
     </div>
   </div>

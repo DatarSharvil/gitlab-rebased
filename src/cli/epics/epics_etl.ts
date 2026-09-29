@@ -1,9 +1,14 @@
 import { z } from 'zod';
-import { A_FIELD, count, listOf, text } from '~/shared/bounds';
+import { A_FIELD, listOf, text } from '~/shared/bounds';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { withinTheYear } from '~/shared/years';
 import type { Bucketing } from '../publishability/buckets';
 import { EPIC } from '../publishability/privacy';
+import {
+  commentAggregateStatisticsSchema,
+  commentItemisedStatisticsSchema,
+  commentStatistics,
+} from '../run/comment_statistics';
 import { ETLProcessor } from '../run/etl_processor';
 import { oncePerKey } from '../run/once_per_key';
 import type {
@@ -17,21 +22,6 @@ import type {
 } from './epics_fetch';
 import { epicAssignedWorkItemsQuery, epicAuthoredQuery, epicDetailsQuery, epicNotesQuery } from './epics_fetch';
 
-const epicAggregateStatisticsSchema = z.object({
-  commentCount: count,
-});
-
-const epicItemisedStatisticsSchema = z.object({
-  commentCounts: listOf(
-    z
-      .object({
-        author: text(A_FIELD),
-        numberOfComments: count,
-      })
-      .strict(),
-  ),
-});
-
 // `satisfies` runs no excess-property check through a spread.
 export const publicEpicSchema = z
   .object({
@@ -42,8 +32,8 @@ export const publicEpicSchema = z
     createdAt: text(A_FIELD),
     closedAt: text(A_FIELD).nullable(),
     state: text(A_FIELD),
-    ...epicAggregateStatisticsSchema.shape,
-    ...epicItemisedStatisticsSchema.shape,
+    ...commentAggregateStatisticsSchema.shape,
+    ...commentItemisedStatisticsSchema.shape,
     // Not rendered: `network_graph_etl` and `user_details_etl` take them off the run, one to decide a node's privacy.
     confidential: z.literal(false),
     ancestors: listOf(
@@ -71,7 +61,7 @@ export const privateEpicSchema = z
     createdAt: text(A_FIELD),
     closedAt: text(A_FIELD).nullable(),
     state: text(A_FIELD),
-    ...epicAggregateStatisticsSchema.shape,
+    ...commentAggregateStatisticsSchema.shape,
   })
   .strict();
 
@@ -82,30 +72,6 @@ export const epicsSchema = z
   })
   .strict();
 
-function getEpicStatistics(epic: Epic): {
-  aggregate: z.infer<typeof epicAggregateStatisticsSchema>;
-  itemised: z.infer<typeof epicItemisedStatisticsSchema>;
-} {
-  const notes = (epic.notes?.nodes ?? []).filter((note) => !note.internal);
-  const commentCounts = new Map<string, number>();
-  for (const note of notes) {
-    const username = note.author.username;
-    commentCounts.set(username, (commentCounts.get(username) || 0) + 1);
-  }
-
-  return {
-    aggregate: {
-      commentCount: notes.length,
-    },
-    itemised: {
-      commentCounts: Array.from(commentCounts.entries()).map(([author, count]) => ({
-        author,
-        numberOfComments: count,
-      })),
-    },
-  };
-}
-
 export type EpicWithType = Epic & {
   epicType: 'Authored' | 'Assigned';
 };
@@ -113,7 +79,7 @@ export type EpicWithType = Epic & {
 type UniqueEpic = Epic & { epicTypes: ('Authored' | 'Assigned')[] };
 
 /** The aggregate is a parameter so each bucket counts the notes once. */
-const sharedFields = (epic: UniqueEpic, aggregate: z.infer<typeof epicAggregateStatisticsSchema>) => ({
+const sharedFields = (epic: UniqueEpic, aggregate: z.infer<typeof commentAggregateStatisticsSchema>) => ({
   epicTypes: epic.epicTypes,
   id: epic.id,
   groupId: epic.group.id,
@@ -129,7 +95,7 @@ const EPICS: Bucketing<UniqueEpic, z.infer<typeof publicEpicSchema>, z.infer<typ
   subject: (epic) => `epic ${epic.id}`,
   publish: (epic) => {
     if (epic.confidential || epic.group.visibility !== 'public') return null;
-    const stats = getEpicStatistics(epic);
+    const stats = commentStatistics(epic.notes?.nodes);
 
     return {
       ...sharedFields(epic, stats.aggregate),
@@ -145,7 +111,7 @@ const EPICS: Bucketing<UniqueEpic, z.infer<typeof publicEpicSchema>, z.infer<typ
       labels: epic.labels?.nodes.map((label) => label.title) ?? [],
     };
   },
-  redact: (epic) => ({ ...sharedFields(epic, getEpicStatistics(epic).aggregate), private: true }),
+  redact: (epic) => ({ ...sharedFields(epic, commentStatistics(epic.notes?.nodes).aggregate), private: true }),
 };
 
 export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeof epicsSchema>> {

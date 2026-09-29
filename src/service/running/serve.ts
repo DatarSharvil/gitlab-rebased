@@ -9,7 +9,6 @@ interface Adapter {
 // `@astrojs/node` serves built files itself, before Astro's middleware, and starts on import unless told not to.
 process.env.ASTRO_NODE_AUTOSTART = 'disabled';
 
-const built = pathToFileURL('tmp/service/server/entry.mjs');
-const { startServer } = (await import(built.href)) as Adapter;
+const { startServer } = (await import(pathToFileURL('tmp/service/server/entry.mjs').href)) as Adapter;
 
 securing(startServer().server.server);

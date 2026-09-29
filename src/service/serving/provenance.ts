@@ -1,5 +1,5 @@
 import type { PublishedData } from '~/cli/published_data';
-import type { Provenance, StoredReport, TokenOwner } from './store';
+import type { Provenance, StoredReport } from './store';
 import { subjectIdOf } from './viewing';
 
 /** What the writer can vouch for about a run, which no report it is handed carries. */
@@ -12,22 +12,16 @@ export interface Vouched {
   readonly at: Date;
 }
 
-/** A run the subject's own token did not drive saw their public work alone, which is what `privateWork` records. */
-export const tokenOwnerOf = (report: PublishedData): TokenOwner =>
-  report.run_capabilities.privateWork ? 'subject' : 'other';
-
-export const provenanceOf = (report: PublishedData, vouched: Vouched): Provenance => ({
-  instanceUrl: vouched.instanceUrl,
-  gatheredAt: vouched.at.toISOString(),
-  tokenOwner: tokenOwnerOf(report),
-});
-
 /** The row a report is stored as: its name comes off the report, the rest off whoever wrote it. */
 export const storedReport = (report: PublishedData, vouched: Vouched): StoredReport => ({
   subjectId: subjectIdOf(vouched.account),
   username: report.user_info.username,
   year: vouched.year,
-  provenance: provenanceOf(report, vouched),
+  provenance: {
+    instanceUrl: vouched.instanceUrl,
+    gatheredAt: vouched.at.toISOString(),
+    tokenOwner: report.run_capabilities.privateWork ? 'subject' : 'other',
+  },
   report,
 });
 

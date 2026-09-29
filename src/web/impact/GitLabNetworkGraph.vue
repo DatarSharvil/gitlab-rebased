@@ -10,12 +10,6 @@ const props = defineProps<Props>();
 
 const emit = defineEmits<(e: 'graph-ready') => void>();
 
-const iconMap = {
-  epic: icons.epic,
-  issue: icons.issue,
-  mr: icons.mr,
-};
-
 interface Props {
   computedGraphData: Graph.GraphData;
   isDark: boolean;
@@ -106,6 +100,19 @@ const getNodeRadius = (iconSize: number): number => {
   return Math.round((30 / 28) * iconSize);
 };
 
+const colorOf = (type: Graph.NodeType['data']['type'] | undefined): string => {
+  switch (type) {
+    case 'epic':
+      return props.isDark ? '#9333EA' : '#A855F7';
+    case 'issue':
+      return props.isDark ? '#2563EB' : '#3B82F6';
+    case 'mr':
+      return props.isDark ? '#16A34A' : '#22C55E';
+    default:
+      return props.isDark ? '#4466cc' : '#6690ff';
+  }
+};
+
 const initialConfigs = defineConfigs({
   view: {
     autoPanAndZoomOnLoad: 'fit-content',
@@ -175,21 +182,10 @@ const initialConfigs = defineConfigs({
       type: 'circle',
       radius: (node: Node) => getNodeRadius(node.data.iconSize),
       color: (node: Node) => {
-        const type = node.data.type;
-        const isDirectlyRelatedToUser = node.data.isDirectlyRelatedToUser;
-        if (!isDirectlyRelatedToUser) {
+        if (!node.data.isDirectlyRelatedToUser) {
           return props.isDark ? '#4B5563' : '#9CA3AF';
         }
-        switch (type) {
-          case 'epic':
-            return props.isDark ? '#9333EA' : '#A855F7';
-          case 'issue':
-            return props.isDark ? '#2563EB' : '#3B82F6';
-          case 'mr':
-            return props.isDark ? '#16A34A' : '#22C55E';
-          default:
-            return props.isDark ? '#4466cc' : '#6690ff';
-        }
+        return colorOf(node.data.type);
       },
       strokeWidth: 2,
       strokeColor: '#000000',
@@ -251,20 +247,7 @@ const isNodeVisible = (nodeId: string, rootId: string): boolean => {
   return true;
 };
 
-const getNodeColor = (nodeId: string): string => {
-  const type = props.computedGraphData.nodes[nodeId]?.data?.type;
-
-  switch (type) {
-    case 'epic':
-      return props.isDark ? '#9333EA' : '#A855F7';
-    case 'issue':
-      return props.isDark ? '#2563EB' : '#3B82F6';
-    case 'mr':
-      return props.isDark ? '#16A34A' : '#22C55E';
-    default:
-      return props.isDark ? '#4466cc' : '#6690ff';
-  }
-};
+const getNodeColor = (nodeId: string) => colorOf(props.computedGraphData.nodes[nodeId]?.data?.type);
 
 const isTreeVisible = ref(true);
 
@@ -282,7 +265,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="h-full w-full network-graph">
+  <div class="h-full w-full relative">
     <component
       :is="NetworkGraphComponent"
       v-if="NetworkGraphComponent"
@@ -308,7 +291,7 @@ onMounted(async () => {
           preserveAspectRatio="xMidYMid meet"
           class="fill-white"
         >
-          <component :is="iconMap[props.computedGraphData.nodes[nodeId].data.type]" />
+          <component :is="icons[props.computedGraphData.nodes[nodeId].data.type]" />
         </svg>
         <foreignObject
           v-if="zoomLevel > 0.6"
@@ -392,7 +375,7 @@ onMounted(async () => {
 
             <div v-show="isTreeVisible" class="max-h-60 overflow-auto">
               <div
-                v-for="descendant in Graph.getAllDescendants(props.computedGraphData, tooltipNode)"
+                v-for="descendant in Graph.getAllDescendantsWithEdges(props.computedGraphData, tooltipNode).nodes"
                 v-show="isNodeVisible(descendant, tooltipNode)"
                 :key="descendant"
                 class="relative"
@@ -453,7 +436,7 @@ onMounted(async () => {
                     :style="{ color: getNodeColor(descendant) }"
                   >
                     <component
-                      :is="iconMap[Graph.getNodeData(props.computedGraphData, descendant).type]"
+                      :is="icons[Graph.getNodeData(props.computedGraphData, descendant).type]"
                       class="w-full h-full fill-current"
                     />
                   </div>
@@ -480,9 +463,3 @@ onMounted(async () => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.network-graph {
-  position: relative;
-}
-</style>

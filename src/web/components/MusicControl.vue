@@ -15,27 +15,22 @@ const toggleMusic = async () => {
   }
 };
 
+let syncInterval: ReturnType<typeof setInterval> | undefined;
+
 onMounted(async () => {
+  syncInterval = setInterval(() => {
+    isPlaying.value = audioManager.isPlaying;
+  }, 500);
   isPlaying.value = audioManager.isPlaying;
 
-  const pref = audioManager.loadPreference();
-  if (pref === true && !audioManager.isPlaying) {
+  if (audioManager.loadPreference() === true && !audioManager.isPlaying) {
     await audioManager.start();
     isPlaying.value = audioManager.isPlaying;
   }
 });
 
-const syncInterval = ref<ReturnType<typeof setInterval> | null>(null);
-onMounted(() => {
-  syncInterval.value = setInterval(() => {
-    isPlaying.value = audioManager.isPlaying;
-  }, 500);
-});
-
 onUnmounted(() => {
-  if (syncInterval.value) {
-    clearInterval(syncInterval.value);
-  }
+  clearInterval(syncInterval);
 });
 </script>
 

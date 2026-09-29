@@ -3,5 +3,3 @@ export interface GitLabRelatedIssue {
   iid: number;
   project_id?: number | null;
 }
-
-export type GitLabRelatedIssuesAPIResponse = GitLabRelatedIssue[];

@@ -144,25 +144,6 @@ export const getNodeData = (graphData: GraphData, nodeId: string) => {
   return graphData.nodes[nodeId]?.data;
 };
 
-export const getAllDescendants = (graphData: GraphData, nodeId: string) => {
-  const descendants: string[] = [];
-  const allEdges = Object.values(graphData.edges);
-
-  const traverse = (currentId: string) => {
-    const childEdges = allEdges.filter((edge) => edge.source === currentId);
-    for (const edge of childEdges) {
-      const targetId = edge.target;
-      if (!descendants.includes(targetId)) {
-        descendants.push(targetId);
-        traverse(targetId);
-      }
-    }
-  };
-
-  traverse(nodeId);
-  return descendants;
-};
-
 export const getNodeDepth = (graphData: GraphData, rootId: string, nodeId: string): number => {
   const allEdges = Object.values(graphData.edges);
   let depth = 1;

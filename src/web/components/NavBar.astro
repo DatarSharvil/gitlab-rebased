@@ -2,7 +2,8 @@
 import DarkModeToggle from './DarkModeToggle.astro';
 import MusicControl from './MusicControl.vue';
 import NavBarLinks from './NavBarLinks.astro';
-import NavbarTitle from './NavbarTitle.astro';
+import { pageHref } from './sitePages';
+import Tanuki from './Tanuki.astro';
 
 interface Props {
   /** Which page of the site this is, as `SITE_PAGES` spells its path. */
@@ -24,7 +25,26 @@ the story's, and a reader who has not answered the story yet can still leave it.
   <div class="mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
       <div class="flex items-center gap-4 lg:gap-8">
-        <NavbarTitle base={base} year={year} />
+        <a href={pageHref(base, '')} class="flex items-center gap-3 group">
+          <div class="relative">
+            <Tanuki class="w-8 h-8 transition-transform group-hover:scale-105" />
+            <div
+              class="absolute inset-0 bg-gitlab-orange/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+            >
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row sm:items-baseline sm:gap-2">
+            <span
+              class="text-base sm:text-lg font-semibold text-neutral-900 dark:text-white leading-tight tracking-tight"
+            >
+              GitLab Rebased
+            </span>
+            <span class="text-xs sm:text-sm font-bold text-neutral-500 dark:text-neutral-400 tabular-nums">
+              {year}
+            </span>
+          </div>
+        </a>
 
         <div class="hidden md:block">
           <NavBarLinks currentPage={currentPage} base={base} />
@@ -87,30 +107,7 @@ the story's, and a reader who has not answered the story yet can still leave it.
 
 <style is:global>
   /* Navbar uses same fixed gradient as body - creates seamless blend */
-  #main-navbar {
-    background:
-      linear-gradient(
-        180deg,
-        rgba(252, 109, 38, 0.02) 0%,
-        rgba(107, 79, 187, 0.02) 50%,
-        var(--color-neutral-100, #ececef) 100%
-      ),
-      var(--color-neutral-100, #ececef);
-    background-attachment: fixed;
-  }
-
-  .dark #main-navbar {
-    background:
-      linear-gradient(
-        180deg,
-        rgba(252, 109, 38, 0.03) 0%,
-        rgba(107, 79, 187, 0.03) 50%,
-        var(--color-neutral-925, #25232a) 100%
-      ),
-      var(--color-neutral-925, #25232a);
-    background-attachment: fixed;
-  }
-
+  #main-navbar,
   .mobile-menu-bg {
     background:
       linear-gradient(
@@ -123,6 +120,7 @@ the story's, and a reader who has not answered the story yet can still leave it.
     background-attachment: fixed;
   }
 
+  .dark #main-navbar,
   .dark .mobile-menu-bg {
     background:
       linear-gradient(

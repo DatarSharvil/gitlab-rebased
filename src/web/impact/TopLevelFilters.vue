@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import MS from 'vue-multiselect';
+import Multiselect from 'vue-multiselect';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
 import '../styles/multiselect.css';
-import { getFilteredData } from './filterUtils';
+import { type FilterState, getFilteredData } from './filterUtils';
 import * as Graph from './graph';
-import { validateNodeCount } from './nodeCount';
 import SpecificFilters from './SpecificFilters.vue';
-import UserPrompt from './UserPrompt.vue';
 
 interface Props {
   epics: Epic[];
@@ -18,20 +16,10 @@ interface Props {
   computedGraphData: Graph.GraphData;
 }
 
-export interface UpdateFiltersEvent {
-  selectedMrTypes: string[];
-  showUserCreatedEpics: boolean;
-  showUserCreatedIssues: boolean;
-  selectedEpics: string[];
-  selectedIssues: string[];
-  selectedMrs: string[];
-  selectedProjects: string[];
-}
-
 const props = defineProps<Props>();
 const emit = defineEmits(['update:filters']);
 
-const Multiselect = MS;
+const NODE_COUNT_LIMIT = 2500;
 
 const selectedMrTypes = ref<string[]>(['Authored']);
 const showUserCreatedEpics = ref(false);
@@ -43,9 +31,9 @@ const selectedProjects = ref<string[]>([]);
 
 const showNodeCountWarning = ref(false);
 
-const pendingChanges = ref<UpdateFiltersEvent | null>(null);
+const pendingChanges = ref<FilterState | null>(null);
 
-const validateFilters = (changes: UpdateFiltersEvent) => {
+const validateFilters = (changes: FilterState) => {
   const filteredData = getFilteredData(
     props.epics,
     props.issues,
@@ -56,7 +44,7 @@ const validateFilters = (changes: UpdateFiltersEvent) => {
 
   const tempGraphData = Graph.computeGraphData(filteredData);
 
-  if (!validateNodeCount(tempGraphData)) {
+  if (Object.keys(tempGraphData.nodes).length > NODE_COUNT_LIMIT) {
     showNodeCountWarning.value = true;
     pendingChanges.value = changes;
     return false;
@@ -64,7 +52,7 @@ const validateFilters = (changes: UpdateFiltersEvent) => {
   return true;
 };
 
-const updateFilters = (changes: UpdateFiltersEvent) => {
+const updateFilters = (changes: FilterState) => {
   if (validateFilters(changes)) {
     emit('update:filters', changes);
   }
@@ -136,36 +124,6 @@ const cancelLargeNodeCount = () => {
   selectedIssues.value = [];
   selectedMrs.value = [];
 };
-
-const handleEpicChange = (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  showUserCreatedEpics.value = target.checked;
-  const changes = {
-    selectedMrTypes: selectedMrTypes.value,
-    showUserCreatedEpics: showUserCreatedEpics.value,
-    showUserCreatedIssues: showUserCreatedIssues.value,
-    selectedEpics: selectedEpics.value,
-    selectedIssues: selectedIssues.value,
-    selectedMrs: selectedMrs.value,
-    selectedProjects: selectedProjects.value,
-  };
-  updateFilters(changes);
-};
-
-const handleIssueChange = (event: Event) => {
-  const target = event.target as HTMLInputElement;
-  showUserCreatedIssues.value = target.checked;
-  const changes = {
-    selectedMrTypes: selectedMrTypes.value,
-    showUserCreatedEpics: showUserCreatedEpics.value,
-    showUserCreatedIssues: showUserCreatedIssues.value,
-    selectedEpics: selectedEpics.value,
-    selectedIssues: selectedIssues.value,
-    selectedMrs: selectedMrs.value,
-    selectedProjects: selectedProjects.value,
-  };
-  updateFilters(changes);
-};
 </script>
 
 <template>
@@ -212,10 +170,9 @@ const handleIssueChange = (event: Event) => {
       <div class="relative flex items-center">
         <input
           :id="'epic-filter'"
+          v-model="showUserCreatedEpics"
           type="checkbox"
           class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-neutral-300 dark:border-neutral-800 checked:border-blue-500 dark:checked:border-blue-400 checked:bg-blue-500 dark:checked:bg-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
-          :checked="showUserCreatedEpics"
-          @change="handleEpicChange"
         />
         <svg
           aria-hidden="true"
@@ -241,10 +198,9 @@ const handleIssueChange = (event: Event) => {
       <div class="relative flex items-center">
         <input
           :id="'issue-filter'"
+          v-model="showUserCreatedIssues"
           type="checkbox"
           class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-neutral-300 dark:border-neutral-800 checked:border-blue-500 dark:checked:border-blue-400 checked:bg-blue-500 dark:checked:bg-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
-          :checked="showUserCreatedIssues"
-          @change="handleIssueChange"
         />
         <svg
           aria-hidden="true"
@@ -276,13 +232,39 @@ const handleIssueChange = (event: Event) => {
       />
     </div>
 
-    <UserPrompt
-      v-if="showNodeCountWarning"
-      :is-open="showNodeCountWarning"
-      title="Large Graph Warning"
-      message="The selected filters will result in more than 2,500 nodes. Rendering may take a while. Do you want to proceed?"
-      @confirm="confirmLargeNodeCount"
-      @cancel="cancelLargeNodeCount"
-    />
+    <Teleport v-if="showNodeCountWarning" to="body">
+      <div class="fixed inset-0 z-50 flex items-center justify-center">
+        <button
+          type="button"
+          class="absolute inset-0 bg-black/50"
+          aria-label="Cancel"
+          @click="cancelLargeNodeCount"
+        ></button>
+
+        <div class="relative bg-white dark:bg-neutral-950 rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
+          <h3 class="text-lg font-semibold text-neutral-900 dark:text-white mb-2">Large Graph Warning</h3>
+          <p class="text-neutral-600 dark:text-neutral-300 mb-6">
+            The selected filters will result in more than 2,500 nodes. Rendering may take a while. Do you want to
+            proceed?
+          </p>
+          <div class="flex justify-end gap-3">
+            <button
+              type="button"
+              class="px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
+              @click="cancelLargeNodeCount"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+              @click="confirmLargeNodeCount"
+            >
+              Confirm
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>

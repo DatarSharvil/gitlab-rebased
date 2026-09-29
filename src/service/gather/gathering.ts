@@ -12,8 +12,6 @@ import type { Arrival, Run, Shelf, Whose } from './shelf';
 /** What a gather stops with, where the lifetime the instance issued ran out while it was still going. */
 export const RAN_OUT = 'The authorisation ran out before the gather finished';
 
-const ranOut = (): ApiRequestError => new ApiRequestError(RAN_OUT, { status: 401 });
-
 export const readingAs = (
   application: Application,
   authorisation: Authorisation,
@@ -21,7 +19,7 @@ export const readingAs = (
 ): GitLabTransport => {
   const sending = httpTransport(authorisation.accessToken, application.instanceUrl, 'bearer');
   const stillOne = <T>(send: () => Promise<T>): Promise<T> =>
-    now() < authorisation.expiresAt ? send() : Promise.reject(ranOut());
+    now() < authorisation.expiresAt ? send() : Promise.reject(new ApiRequestError(RAN_OUT, { status: 401 }));
 
   return {
     gql: (query, variables, signal) => stillOne(() => sending.gql(query, variables, signal)),

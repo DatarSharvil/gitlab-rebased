@@ -335,16 +335,15 @@ export class GitLabApiClient {
     throw new Error(`Failed to fetch ${label} after ${attempts} attempts`, { cause: lastError });
   }
 
-  #isRateLimitError(error: unknown): boolean {
-    return error instanceof ApiRequestError && error.status === 429;
-  }
-
   #retryDelay(error: unknown, attempt: number): number {
     if (error instanceof ApiRequestError && error.retryAfterMs !== undefined) {
       return error.retryAfterMs;
     }
 
-    const baseDelay = this.#isRateLimitError(error) ? GitLabApiClient.BASE_DELAY_MS * 5 : GitLabApiClient.BASE_DELAY_MS;
+    const baseDelay =
+      error instanceof ApiRequestError && error.status === 429
+        ? GitLabApiClient.BASE_DELAY_MS * 5
+        : GitLabApiClient.BASE_DELAY_MS;
     const exponentialDelay = Math.min(baseDelay * 2 ** attempt, GitLabApiClient.MAX_DELAY_MS);
 
     return exponentialDelay + Math.random() * 1000;

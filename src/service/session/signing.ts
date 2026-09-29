@@ -26,8 +26,6 @@ const refused = (status: number, refusal: string): Response =>
 
 const answered = (status: number): Response => new Response(null, { status, headers: NO_STORE });
 
-const secondsLeft = (expiresAt: number, now: number): number => (expiresAt - now) / SECONDS;
-
 const lasting = (looking: { readonly secondsLeft: number | null }): number =>
   Math.min(looking.secondsLeft ?? A_DAY_SECONDS, A_DAY_SECONDS);
 
@@ -93,7 +91,7 @@ export const whoIsSignedIn = async (
 
   if (looking === undefined) return answered(503);
 
-  const seated: Seated = { viewer: looking.viewer, expiresIn: secondsLeft(held.expiresAt, now) };
+  const seated: Seated = { viewer: looking.viewer, expiresIn: (held.expiresAt - now) / SECONDS };
 
   return Response.json(seated, { headers: NO_STORE });
 };

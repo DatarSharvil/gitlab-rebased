@@ -19,12 +19,7 @@ export interface Rationing {
     client: string,
     ask: () => Promise<Asked<Answer>>,
   ): Promise<Answer | undefined | Rationed>;
-  publishing(viewer: string): Publishing | Rationed;
-}
-
-export interface Publishing {
-  accepted(): void;
-  refused(): void;
+  publishing(viewer: string): { accepted(): void; refused(): void } | Rationed;
 }
 
 const A_MINUTE_MS = 60_000;

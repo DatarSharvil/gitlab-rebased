@@ -35,27 +35,7 @@ export class GroupInfoClient {
       return groupInfo;
     }
 
-    return this.#fetching(gid, () => this.#fetchGroupInfoByGroupId(gid));
-  }
-
-  async #fetchGroupInfoByGroupId(gid: string): Promise<GroupInfo | undefined> {
-    this.logger.safe(`Fetching group info for ${gid}`);
-    const groupDetails = await this.fetchGroupDetails(gid, 'gid');
-
-    if (!groupDetails) {
-      this.logger.error(`Group not found: ${this.logger.ref(gid)}`);
-      return undefined;
-    }
-
-    const newInfo = new GroupInfo(toGroupInfoArgs(groupDetails));
-
-    this.#setGroupInfo({ groupId: gid, fullPath: groupDetails.full_path, groupInfo: newInfo });
-
-    if (groupDetails.parent_id) {
-      await this.getGroupInfoByGroupId(groupDetails.parent_id);
-    }
-
-    return newInfo;
+    return this.#fetching(gid, () => this.#fetchGroupInfo(gid, 'gid'));
   }
 
   async getGroupInfoByFullPath(fullPath: string): Promise<GroupInfo | undefined> {
@@ -64,28 +44,24 @@ export class GroupInfoClient {
       return groupInfo;
     }
 
-    return this.#fetching(fullPath, () => this.#fetchGroupInfoByFullPath(fullPath));
+    return this.#fetching(fullPath, () => this.#fetchGroupInfo(fullPath, 'fullPath'));
   }
 
-  async #fetchGroupInfoByFullPath(fullPath: string): Promise<GroupInfo | undefined> {
-    this.logger.safe(`Fetching group info for ${fullPath}`);
-    const groupDetails = await this.fetchGroupDetails(fullPath, 'fullPath');
+  async #fetchGroupInfo(input: string, type: 'fullPath' | 'gid'): Promise<GroupInfo | undefined> {
+    this.logger.safe(`Fetching group info for ${input}`);
+    const groupDetails = await this.fetchGroupDetails(input, type);
 
     if (!groupDetails) {
-      this.logger.error(`Group not found: ${this.logger.ref(fullPath)}`);
+      this.logger.error(`Group not found: ${this.logger.ref(input)}`);
       return undefined;
     }
 
     const newInfo = new GroupInfo(toGroupInfoArgs(groupDetails));
-
-    this.#setGroupInfo({
-      groupId: `gid://gitlab/Group/${groupDetails.id}`,
-      fullPath: groupDetails.full_path,
-      groupInfo: newInfo,
-    });
+    this.#groupIdToGroupInfo.set(handleGroupGid(groupDetails.id)[0], newInfo);
+    this.#groupFullPathToGroupInfo.set(groupDetails.full_path, newInfo);
 
     if (groupDetails.parent_id) {
-      this.logger.safe(`Fetching parent group info for ${groupDetails.parent_id}`);
+      if (type === 'fullPath') this.logger.safe(`Fetching parent group info for ${groupDetails.parent_id}`);
       await this.getGroupInfoByGroupId(groupDetails.parent_id);
     }
 
@@ -148,11 +124,5 @@ export class GroupInfoClient {
     }
 
     return { isVisible: true, reason: 'Group is public' };
-  }
-
-  #setGroupInfo({ groupId, fullPath, groupInfo }: { groupId: string; fullPath: string; groupInfo: GroupInfo }) {
-    const [gid] = handleGroupGid(groupId);
-    this.#groupIdToGroupInfo.set(gid, groupInfo);
-    this.#groupFullPathToGroupInfo.set(fullPath, groupInfo);
   }
 }

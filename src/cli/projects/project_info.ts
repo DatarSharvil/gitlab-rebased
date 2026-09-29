@@ -27,94 +27,50 @@ type ProjectInfoArgs = {
 };
 
 export class ProjectInfo {
-  #projectId: string;
+  readonly projectId: string;
+  readonly fullPath: string;
+  readonly name: string;
+  readonly visibility: Visibility;
+  readonly groupId: string | null;
+  readonly group: ProjectGroup | undefined;
+  readonly permissions: ProjectInfoArgs['permissions'];
 
-  #fullPath: string;
-
-  #name: string;
-
-  #visibility: Visibility;
-
-  #groupId: string | null;
-
-  #group: ProjectGroup | undefined;
-
-  #permissions: ProjectInfoArgs['permissions'];
-
-  constructor(readonly projectInfo: ProjectInfoArgs) {
-    [this.#projectId] = this.#handleId(projectInfo.id);
-    this.#fullPath = projectInfo.fullPath;
-    this.#name = projectInfo.name;
-    this.#visibility = this.#handleVisibility(projectInfo.visibility);
-    this.#groupId = this.#validateGroupId(projectInfo.groupId);
-    this.#group = this.#handleGroup(projectInfo.group);
-    this.#permissions = projectInfo.permissions;
-  }
-
-  get projectId(): string {
-    return this.#projectId;
-  }
-
-  /** `group/project`, or just `project` where there is no group. */
-  get fullPath(): string {
-    return this.#fullPath;
-  }
-
-  get name(): string {
-    return this.#name;
-  }
-
-  get visibility(): 'private' | 'internal' | 'public' {
-    return this.#visibility;
-  }
-
-  get groupId(): string | null {
-    return this.#groupId;
-  }
-
-  /** The group's visibility is narrowed like the project's, because a caller reads the two to decide one thing. */
-  get group(): ProjectGroup | undefined {
-    return this.#group;
-  }
-
-  get permissions(): ProjectInfoArgs['permissions'] {
-    return this.#permissions;
-  }
-
-  #handleGroup(group: ProjectInfoArgs['group']): ProjectGroup | undefined {
-    return group && { id: group.id, fullPath: group.fullPath, visibility: this.#handleVisibility(group.visibility) };
-  }
-
-  #handleVisibility(visibility: string): Visibility {
-    if (visibility === 'private') {
-      return 'private';
-    }
-    if (visibility === 'internal') {
-      return 'internal';
-    }
-
-    if (!['private', 'internal', 'public'].includes(visibility)) {
-      throw new Error('Invalid visibility');
-    }
-
-    return 'public';
-  }
-
-  #handleId(id: string | number): [string, number] {
-    return handleProjectGid(id);
-  }
-
-  #validateGroupId(groupId: string | null | undefined): string | null {
-    if (groupId) {
-      if (!groupId.startsWith('gid://gitlab/Group/')) {
-        throw new Error('Invalid Group ID');
-      }
-      return groupId;
-    }
-
-    return null;
+  constructor({ id, fullPath, name, visibility, groupId, group, permissions }: ProjectInfoArgs) {
+    [this.projectId] = handleProjectGid(id);
+    this.fullPath = fullPath;
+    this.name = name;
+    this.visibility = narrowedVisibility(visibility);
+    this.groupId = validGroupId(groupId);
+    this.group = group && { id: group.id, fullPath: group.fullPath, visibility: narrowedVisibility(group.visibility) };
+    this.permissions = permissions;
   }
 }
+
+const narrowedVisibility = (visibility: string): Visibility => {
+  if (visibility === 'private') {
+    return 'private';
+  }
+  if (visibility === 'internal') {
+    return 'internal';
+  }
+
+  if (!['private', 'internal', 'public'].includes(visibility)) {
+    throw new Error('Invalid visibility');
+  }
+
+  return 'public';
+};
+
+const validGroupId = (groupId: string | null | undefined): string | null => {
+  if (groupId) {
+    if (!groupId.startsWith('gid://gitlab/Group/')) {
+      throw new Error('Invalid Group ID');
+    }
+    return groupId;
+  }
+
+  return null;
+};
 
 export const handleProjectGid = (id: string | number): [string, number] => {
   if (typeof id === 'number') {

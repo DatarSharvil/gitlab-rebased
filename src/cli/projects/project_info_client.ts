@@ -1,5 +1,6 @@
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
+import { inBatches } from '../run/batching';
 import type { Logger } from '../run/logger';
 import { singleFlight } from '../run/single_flight';
 import { handleProjectGid, ProjectInfo } from './project_info';
@@ -74,12 +75,7 @@ export class ProjectInfoClient {
       (gid) => !this.#projectIdToProjectInfo.has(gid),
     );
 
-    const batches: string[][] = [];
-    for (let index = 0; index < wanted.length; index += PROJECT_BATCH) {
-      batches.push(wanted.slice(index, index + PROJECT_BATCH));
-    }
-
-    await Promise.all(batches.map((batch) => this.#prefetchBatch(batch)));
+    await Promise.all(inBatches(wanted, PROJECT_BATCH).map((batch) => this.#prefetchBatch(batch)));
   }
 
   // The two halves in order, not at once: a batch learns which ids it got an answer for only from the first.
@@ -105,13 +101,10 @@ export class ProjectInfoClient {
       ...node,
       groupId: node.group?.id ?? null,
       group: groupOf(node.group),
-      permissions: {
-        merge_requests_access_level: permissions.merge_requests_access_level,
-        issues_access_level: permissions.issues_access_level,
-        repository_access_level: permissions.repository_access_level,
-      },
+      permissions,
     });
-    this.#setProjectInfo({ projectId: node.id, fullPath: node.fullPath, projectInfo });
+    this.#projectIdToProjectInfo.set(handleProjectGid(node.id)[0], projectInfo);
+    this.#projectFullPathToProjectInfo.set(node.fullPath, projectInfo);
     return projectInfo;
   }
 
@@ -161,43 +154,17 @@ export class ProjectInfoClient {
     };
   }
 
-  #setProjectInfo({
-    projectId,
-    fullPath,
-    projectInfo,
-  }: {
-    projectId: string;
-    fullPath: string;
-    projectInfo: ProjectInfo;
-  }) {
-    const [gid] = handleProjectGid(projectId);
-    this.#projectIdToProjectInfo.set(gid, projectInfo);
-    this.#projectFullPathToProjectInfo.set(fullPath, projectInfo);
-  }
-
-  async projectPublicSettings(
-    input: string | number,
-    type: 'fullPath' | 'gid',
-  ): Promise<{
+  async projectPublicSettings(fullPath: string): Promise<{
     projectPublic: boolean;
     mrsPublic: boolean;
     issuesPublic: boolean;
   }> {
-    const projectInfo =
-      type === 'fullPath' && typeof input === 'string'
-        ? await this.getProjectInfoByFullPath(input)
-        : await this.getProjectInfoByProjectId(input);
+    const projectInfo = await this.getProjectInfoByFullPath(fullPath);
 
     if (!projectInfo) {
-      this.logger.error(`Project not found: ${this.logger.ref(input)}`);
-      return {
-        projectPublic: false,
-        mrsPublic: false,
-        issuesPublic: false,
-      };
+      this.logger.error(`Project not found: ${this.logger.ref(fullPath)}`);
     }
-
-    if (projectInfo.visibility !== 'public') {
+    if (projectInfo?.visibility !== 'public') {
       return {
         projectPublic: false,
         mrsPublic: false,

@@ -5,7 +5,7 @@ import { LIFETIME_SECONDS } from '../src/service/testing/authorisationDouble';
  * that listens would start one in the process reading the configuration. */
 export const INSTANCE_PORT = 4323;
 
-export const instanceUrl = (port: number = INSTANCE_PORT): string => `http://localhost:${port}`;
+export const instanceUrl = (): string => `http://localhost:${INSTANCE_PORT}`;
 
 export const THE_APPLICATION = 'a-smoke-run';
 

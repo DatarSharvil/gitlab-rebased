@@ -4,6 +4,7 @@ import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
 import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { PROJECT } from '../publishability/privacy';
+import { inBatches } from '../run/batching';
 import { ETLProcessor } from '../run/etl_processor';
 import { type StarredProject, type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
 
@@ -101,15 +102,8 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     const uniqueUsernames = this.#collectUniqueUsernames();
     this.logger.info(`Found ${uniqueUsernames.size} unique usernames`);
 
-    const usernamesArray = Array.from(uniqueUsernames).sort();
-    const batchSize = 10;
-    const batches: string[][] = [];
-    for (let i = 0; i < usernamesArray.length; i += batchSize) {
-      batches.push(usernamesArray.slice(i, i + batchSize));
-    }
-
     const responses = await Promise.all(
-      batches.map((batch) => {
+      inBatches(Array.from(uniqueUsernames).sort(), 10).map((batch) => {
         this.logger.safe(`Fetching user details for batch: ${batch.join(', ')}`);
         return this.client.fetchGql<UserDetailsResponse>(userDetailsQuery, { usernames: batch, after: null });
       }),

@@ -3,81 +3,28 @@ import { z } from 'zod';
 export interface GroupInfoArgs {
   id: string | number;
   fullPath: string;
-  visibility: string;
+  visibility: 'private' | 'internal' | 'public';
   parentId: string | null;
   ipRestricted: boolean;
   shareWithGroupLock: boolean;
 }
 
 export class GroupInfo {
-  #groupId: string;
-  #fullPath: string;
-  #visibility: 'private' | 'internal' | 'public';
-  #parentId: string | null;
-  #ipRestricted: boolean;
-  #shareWithGroupLock: boolean;
-  constructor(readonly groupInfo: GroupInfoArgs) {
-    [this.#groupId] = this.#handleId(groupInfo.id);
-    this.#fullPath = groupInfo.fullPath;
-    this.#visibility = this.#handleVisibility(groupInfo.visibility);
-    this.#parentId = this.#validateGroupId(groupInfo.parentId);
-    this.#ipRestricted = groupInfo.ipRestricted;
-    this.#shareWithGroupLock = groupInfo.shareWithGroupLock;
-  }
-
-  get groupId(): string {
-    return this.#groupId;
-  }
-
-  get fullPath(): string {
-    return this.#fullPath;
-  }
-
-  get visibility(): 'private' | 'internal' | 'public' {
-    return this.#visibility;
-  }
-
-  get parentId(): string | null {
-    return this.#parentId;
-  }
-
-  get ipRestricted(): boolean {
-    return this.#ipRestricted;
-  }
-
+  readonly groupId: string;
+  readonly fullPath: string;
+  readonly visibility: 'private' | 'internal' | 'public';
+  readonly parentId: string | null;
+  readonly ipRestricted: boolean;
   /** Prevents sharing a project in this group with another group. */
-  get shareWithGroupLock(): boolean {
-    return this.#shareWithGroupLock;
-  }
+  readonly shareWithGroupLock: boolean;
 
-  #handleVisibility(visibility: string): 'private' | 'internal' | 'public' {
-    if (visibility === 'private') {
-      return 'private';
-    }
-    if (visibility === 'internal') {
-      return 'internal';
-    }
-
-    if (!['private', 'internal', 'public'].includes(visibility)) {
-      throw new Error('Invalid visibility');
-    }
-
-    return 'public';
-  }
-
-  #handleId(id: string | number): [string, number] {
-    return handleGroupGid(id);
-  }
-
-  #validateGroupId(groupId: string | null | undefined): string | null {
-    if (groupId) {
-      if (!groupId.startsWith('gid://gitlab/Group/')) {
-        throw new Error('Invalid Group ID');
-      }
-      return groupId;
-    }
-
-    return null;
+  constructor({ id, fullPath, visibility, parentId, ipRestricted, shareWithGroupLock }: GroupInfoArgs) {
+    [this.groupId] = handleGroupGid(id);
+    this.fullPath = fullPath;
+    this.visibility = visibility;
+    this.parentId = parentId;
+    this.ipRestricted = ipRestricted;
+    this.shareWithGroupLock = shareWithGroupLock;
   }
 }
 

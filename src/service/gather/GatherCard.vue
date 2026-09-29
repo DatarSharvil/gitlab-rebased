@@ -15,8 +15,7 @@ import {
   titleOf,
 } from './gathering';
 import { reportIn, sendReport } from './sending';
-import type { Run } from './shelf';
-import { shelf } from './shelf';
+import { type Run, shelf } from './shelf';
 
 interface Props {
   application?: Application;

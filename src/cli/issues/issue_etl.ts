@@ -7,6 +7,11 @@ import type { Bucketing } from '../publishability/buckets';
 import { ISSUE } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { batchedByProject, ISSUE_BATCH } from '../run/batching';
+import {
+  commentAggregateStatisticsSchema,
+  commentItemisedStatisticsSchema,
+  commentStatistics,
+} from '../run/comment_statistics';
 import { ETLProcessor } from '../run/etl_processor';
 import { oncePerKey } from '../run/once_per_key';
 import {
@@ -24,7 +29,6 @@ import {
   issueNotesQuery,
   type Project,
 } from './issue_fetch';
-import { getIssueStatistics, issueAggregateStatisticsSchema, issueItemisedStatisticsSchema } from './issue_statistics';
 
 // `satisfies` runs no excess-property check through a spread.
 export const publicIssueSchema = z
@@ -38,8 +42,8 @@ export const publicIssueSchema = z
     state: text(A_FIELD),
     hasBlockingIssues: z.boolean(),
     hasEpic: z.boolean(),
-    ...issueAggregateStatisticsSchema.shape,
-    ...issueItemisedStatisticsSchema.shape,
+    ...commentAggregateStatisticsSchema.shape,
+    ...commentItemisedStatisticsSchema.shape,
     milestone: text(UNBOUNDED_TEXT).nullable(),
     // Not rendered: `network_graph_etl` and `user_details_etl` take them off the run, two to decide a node's privacy.
     confidential: z.literal(false),
@@ -68,7 +72,7 @@ export const privateIssueSchema = z
     state: text(A_FIELD),
     hasBlockingIssues: z.boolean(),
     hasEpic: z.boolean(),
-    ...issueAggregateStatisticsSchema.shape,
+    ...commentAggregateStatisticsSchema.shape,
     issueId: text(A_FIELD),
     milestone: z.literal(PRIVATE_MILESTONE).nullable(),
   })
@@ -102,7 +106,7 @@ interface IssueInProject {
 }
 
 /** The aggregate is a parameter so each bucket counts the notes once. */
-const sharedFields = (issue: UniqueIssue, aggregate: z.infer<typeof issueAggregateStatisticsSchema>) => ({
+const sharedFields = (issue: UniqueIssue, aggregate: z.infer<typeof commentAggregateStatisticsSchema>) => ({
   issueTypes: issue.issueTypes,
   projectId: issue.project?.id ?? `gid://gitlab/Project/${issue.projectId}`,
   createdAt: issue.createdAt,
@@ -130,7 +134,7 @@ const ISSUES: Bucketing<UniqueIssue, z.infer<typeof publicIssueSchema>, z.infer<
     if (!project || issue.confidential || project.visibility !== 'public' || (group && group.visibility !== 'public')) {
       return null;
     }
-    const stats = getIssueStatistics(issue);
+    const stats = commentStatistics(issue.notes?.nodes);
 
     return {
       ...sharedFields(issue, stats.aggregate),
@@ -152,7 +156,7 @@ const ISSUES: Bucketing<UniqueIssue, z.infer<typeof publicIssueSchema>, z.infer<
     };
   },
   redact: (issue) => ({
-    ...sharedFields(issue, getIssueStatistics(issue).aggregate),
+    ...sharedFields(issue, commentStatistics(issue.notes?.nodes).aggregate),
     private: true,
     issueId: issue.id,
     milestone: issue.milestone ? PRIVATE_MILESTONE : null,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
+import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import type { ETLConfig } from '../config';
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
@@ -7,7 +7,7 @@ import { mergeRequestsQuery } from '../merge_request/merge_request_fetch';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import { projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
 import { ApiRequestError } from '../run/request_failure';
-import { permissiveDependencies } from '../testing/etl_harness';
+import { NO_CAPABILITY, permissiveDependencies } from '../testing/etl_harness';
 import {
   type Answer,
   describing,

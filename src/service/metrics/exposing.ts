@@ -9,14 +9,10 @@ const METRICS_PORT = 9090;
 export const metricsPort = (env: Record<string, string | undefined> = process.env): number =>
   env.REBASED_METRICS_PORT ? Number(env.REBASED_METRICS_PORT) : METRICS_PORT;
 
-const NOT_HERE = 404;
-
-const FAILED = 500;
-
 export const exposing = (meters: Meters, port: number, host: string): Server => {
   const server = createServer(async (request, response) => {
     if (request.method !== 'GET' || request.url !== METRICS_PATH) {
-      response.writeHead(NOT_HERE).end();
+      response.writeHead(404).end();
       return;
     }
     try {
@@ -25,7 +21,7 @@ export const exposing = (meters: Meters, port: number, host: string): Server => 
       response.writeHead(200, { 'content-type': meters.contentType }).end(body);
     } catch (cause) {
       log.write('Metrics not exposed', { port, ...failureOf(cause) });
-      response.writeHead(FAILED).end();
+      response.writeHead(500).end();
     }
   });
 
