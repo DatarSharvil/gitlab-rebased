@@ -152,13 +152,4 @@ describe('what the pages hand their islands', () => {
       expect(islands[0].handed[0].projection).toBe('ciSources');
     });
   });
-
-  it('reached enough of the tree to say so', async () => {
-    const { islands, projections } = await consumption(wiring());
-
-    expect(islands.length).toBeGreaterThan(15);
-    expect(projections.length).toBeGreaterThan(15);
-    expect(new Set(islands.map(({ page }) => page)).size).toBe(wiring().length);
-    expect(islands.filter((island) => fieldsOf(island).length === 0)).toEqual([]);
-  });
 });

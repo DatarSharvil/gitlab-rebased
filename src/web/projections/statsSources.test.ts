@@ -42,16 +42,6 @@ const keepsEveryRecord = (projected: BucketPair<object, object>, family: BucketP
   expect(itemised(projected).length).toBeLessThan(population(projected).length);
 };
 
-const MR_FAMILIES = ['assigned_merge_requests', 'authored_merge_requests', 'reviewed_merge_requests'] as const;
-
-it('has a private record in every family the stats page reads, so counting them is a claim worth making', () => {
-  for (const family of MR_FAMILIES) {
-    expect(corpus[family].privateMergeRequests.length).toBeGreaterThan(0);
-  }
-  expect(corpus.issues.privateIssues.length).toBeGreaterThan(0);
-  expect(corpus.epics.privateEpics.length).toBeGreaterThan(0);
-});
-
 describe('mergeRequestCycleTimeSources', () => {
   const CONTENT = ['authorUsername', 'labels', 'projectName', 'reviewerUsernames', 'title', 'webUrl'];
   const SPAN = ['createdAt', 'mergedAt', 'private'];

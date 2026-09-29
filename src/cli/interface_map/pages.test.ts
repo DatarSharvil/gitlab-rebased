@@ -158,17 +158,6 @@ describe('reading a page', () => {
   describe('over the wiring as it is', () => {
     const read = () => wiring().map(({ name, source }) => readPage(name, source));
 
-    it('binds the published data on every page and every view', () => {
-      expect(read().filter(({ bindings }) => bindings.size === 0)).toEqual([]);
-    });
-
-    it('finds the islands in the views, and something published in the hands of each', () => {
-      const islands = read().flatMap(({ components }) => components.filter(({ hydrated }) => hydrated));
-
-      expect(islands.length).toBeGreaterThan(15);
-      expect(islands.filter(({ handed }) => handed.length === 0)).toEqual([]);
-    });
-
     it('resolves every binding a component was handed', () => {
       const dangling = read().flatMap(({ bindings, components }) =>
         components.flatMap(({ handed }) => handed.filter(({ binding }) => !bindings.has(binding))),

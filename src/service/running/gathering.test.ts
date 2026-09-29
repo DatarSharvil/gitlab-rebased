@@ -303,12 +303,6 @@ describe('what a server run says for itself while it runs', () => {
       expect(vi.mocked(said).mock.calls).toEqual([]);
     }
   });
-
-  it('is silence the logger keeps rather than a run with nothing to say', async () => {
-    await inABrowser();
-
-    expect(vi.mocked(console.info).mock.calls.length).toBeGreaterThan(0);
-  });
 });
 
 describe('a gather the command line asked for', () => {

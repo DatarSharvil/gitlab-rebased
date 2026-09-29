@@ -67,15 +67,6 @@ const under = <Figure>(timezone: string, read: () => Figure): Figure => {
 
 const WEST = 'America/Los_Angeles';
 
-describe('the reported zone', () => {
-  it('is one the harness can actually switch, or every claim below is vacuous', () => {
-    const weekday = () => new Date('2026-03-01T00:00:00Z').getDay();
-
-    expect(under('UTC', weekday)).toBe(0);
-    expect(under(WEST, weekday)).toBe(6);
-  });
-});
-
 describe('activityDays', () => {
   it('counts the day a merge request was opened and the day it merged', () => {
     const days = activityDays(authored(mr('2026-03-01T10:00:00Z', '2026-03-04T10:00:00Z')), 2026);

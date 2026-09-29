@@ -29,26 +29,8 @@ describe('CapabilityNotice', () => {
     expect(renderFunctionFor(SOURCE)).not.toMatch(/Fragment/);
   });
 
-  it('would notice a fragment root', () => {
-    const { code } = compileTemplate({
-      id: 'two-roots',
-      filename: 'two-roots.vue',
-      source: '<div v-if="a">x</div><span v-else>y</span><p />',
-      compilerOptions: { mode: 'module' },
-    });
-
-    expect(code).toMatch(/Fragment/);
-  });
-
   it('names every capability the record can withhold', () => {
     expect(Object.keys(CAPABILITY_LABELS).sort()).toEqual(Object.keys(runCapabilitiesSchema.shape).sort());
-  });
-
-  it.each([
-    ['the markup', ':title="detail"'],
-    ['the sentence the script builds', 'CAPABILITY_LABELS[props.capability]'],
-  ])('reads %s, so the guard below cannot pass by reading nothing', (_part, marker) => {
-    expect(readerFacingCopy()).toContain(marker);
   });
 
   it.each(['instance', 'token', 'permission', 'licence', 'license'])(

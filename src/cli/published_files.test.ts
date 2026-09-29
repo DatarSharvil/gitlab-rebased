@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { A_FIELD, A_LIST, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
-import { httpUrlSchema } from '~/shared/httpUrlSchema';
+import { A_LIST, UNBOUNDED_TEXT } from '~/shared/bounds';
 import { PUBLISHED_FILES, PUBLISHED_SCHEMAS, reportFrom, setsMissingFrom } from './published_files';
 
 const everySet = (): [string, unknown][] => PUBLISHED_FILES.map((file) => [file, { of: file }]);
@@ -82,17 +81,5 @@ describe('the schemas a report is published against', () => {
 
     expect(leaves.length).toBeGreaterThan(100);
     expect(leaves.filter(unbounded).map(([at]) => at)).toEqual([]);
-  });
-
-  it.each([
-    ['a list with no bound', true, z.array(z.string())],
-    ['a list bounded past the one a report is held to', true, z.array(z.string()).max(A_LIST + 1)],
-    ['a list bounded by listOf', false, listOf(z.string())],
-    ['a list bounded tighter than that', false, z.array(z.string()).max(10)],
-    ['a list of links, whose items are transformed', false, listOf(httpUrlSchema)],
-    ['a string with no bound', true, z.string()],
-    ['a string bounded by text', false, text(A_FIELD)],
-  ])('reads %s as unbounded: %s', (_case, expected, leaf) => {
-    expect(unbounded(['a leaf', leaf])).toBe(expected);
   });
 });

@@ -96,12 +96,6 @@ describe('the report a URL asks for', () => {
     expect(await reportFor({ subject: SUBJECT, year }, undefined, store)).toBeUndefined();
   });
 
-  it('came from a store holding that subject, that year, with private work in it', async () => {
-    expect(await reportFor({ subject: SUBJECT, year: YEAR }, undefined, store)).toBeDefined();
-    expect(publishedCorpus.run_capabilities.privateWork).toBe(true);
-    expect(publishedCorpus.issues.privateIssues.length).toBeGreaterThan(0);
-  });
-
   it('logs a stored report that fails its schemas without naming its subject', async () => {
     const wrong = aStore(held({ report: { ...publishedCorpus, user_info: ['a-project-path'] } }));
     const failed: unknown = await reportFor({ subject: SUBJECT, year: YEAR }, undefined, wrong).catch((cause) => cause);

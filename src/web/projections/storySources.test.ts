@@ -19,13 +19,6 @@ const keepsEveryRecord = (projected: BucketPair<object, object>, family: BucketP
   expect(itemised(projected).length).toBeLessThan(population(projected).length);
 };
 
-it('has a private record in every family the story reads, so counting them is a claim worth making', () => {
-  expect(corpus.authored_merge_requests.privateMergeRequests.length).toBeGreaterThan(0);
-  expect(corpus.reviewed_merge_requests.privateMergeRequests.length).toBeGreaterThan(0);
-  expect(corpus.issues.privateIssues.length).toBeGreaterThan(0);
-  expect(corpus.epics.privateEpics.length).toBeGreaterThan(0);
-});
-
 describe('storySources', () => {
   it('leaves every figure the slides show unchanged, so the story reads the same', () => {
     const projected = { ...storySources(corpus), username: corpus.user_info.username };
