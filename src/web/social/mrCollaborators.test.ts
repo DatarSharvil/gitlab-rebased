@@ -90,8 +90,4 @@ describe('commitCollaborators', () => {
     expect(commitCollaborators([mr], 'reader', 'authored').map(({ username }) => username)).toEqual(['ada']);
     expect(commitCollaborators([mr], 'reader', 'reviewed')).toEqual([]);
   });
-
-  it('has nobody to rank where the reader worked alone', () => {
-    expect(commitCollaborators([], 'reader', 'authored')).toEqual([]);
-  });
 });

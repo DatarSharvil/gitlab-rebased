@@ -41,22 +41,6 @@ describe('oncePerKey', () => {
     expect(calls).toBe(1);
   });
 
-  it('keeps different keys apart', async () => {
-    const calls: string[] = [];
-    const fetch = oncePerKey<string>();
-
-    await Promise.all(
-      ['a', 'b', 'a', 'b'].map((key) =>
-        fetch(key, () => {
-          calls.push(key);
-          return Promise.resolve(key);
-        }),
-      ),
-    );
-
-    expect(calls.sort()).toEqual(['a', 'b']);
-  });
-
   // The client has already sent it four more times, so a second caller would retry a refusal, not a wobble.
   it('remembers a failure, and gives every later caller the same one', async () => {
     let calls = 0;

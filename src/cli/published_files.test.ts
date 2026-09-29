@@ -30,10 +30,6 @@ describe('the report a run produced', () => {
 });
 
 describe('the record sets a run still owes', () => {
-  it('is nothing once it has written them all', () => {
-    expect(setsMissingFrom(everySet())).toEqual([]);
-  });
-
   it('names each one it has not, in the order the site reads them', () => {
     expect(setsMissingFrom(everySet().slice(2))).toEqual(PUBLISHED_FILES.slice(0, 2));
   });

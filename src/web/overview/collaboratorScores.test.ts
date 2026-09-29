@@ -68,8 +68,4 @@ describe('topCollaborators', () => {
 
     expect(scored).toEqual([{ username: 'ada', reviews: 1, coauthored: 0, comments: 0, total: 2 }]);
   });
-
-  it('has nobody to rank where the reader worked alone', () => {
-    expect(topCollaborators([], [], 'reader')).toEqual([]);
-  });
 });

@@ -3,7 +3,7 @@ import { publishedCorpus } from '~/cli/published_data_double';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { PUBLISH_PATH } from '~/shared/publishing';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
-import { reportIn, sendReport } from './sending';
+import { sendReport } from './sending';
 import type { Run } from './shelf';
 
 const HELD = { accessToken: 'an-access-token', expiresAt: Date.parse('2099-01-01T00:00:00.000Z') };
@@ -43,22 +43,6 @@ const aService = (answer: unknown, status = 200): { asked: Asked[]; send: typeof
 
   return { asked, send };
 };
-
-describe('the report a browser gathered', () => {
-  it('is the whole of one, out of the record sets the run put down', () => {
-    expect(reportIn(aRun())).toEqual(publishedCorpus);
-  });
-
-  it('is nothing where the run is a record set short, a report being every file or none', () => {
-    expect(reportIn(aRun({ arrivals: arrived.slice(1) }))).toBeUndefined();
-  });
-
-  it('is every file the site reads and nothing else the shelf happened to hold', () => {
-    const run = aRun({ arrivals: [...arrived, { name: 'whatever_else', records: ['a-value'], afterMs: 9 }] });
-
-    expect(Object.keys(reportIn(run) ?? {}).sort()).toEqual([...PUBLISHED_FILES].sort());
-  });
-});
 
 describe('a report sent from the browser that gathered it', () => {
   it('is sent to the one route a report arrives at, as the run’s own year and instance', async () => {

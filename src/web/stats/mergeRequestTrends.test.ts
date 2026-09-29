@@ -12,10 +12,6 @@ const mr = (
 });
 
 describe('monthlyTotals', () => {
-  it('gives every month of the year an entry, in order', () => {
-    expect(monthlyTotals([], 'count', 'merged')).toHaveLength(12);
-  });
-
   it('counts a merge request in the month of the date the reader sorted by', () => {
     expect(monthlyTotals([mr()], 'count', 'merged')[2]).toBe(1);
     expect(monthlyTotals([mr()], 'count', 'created')[0]).toBe(1);

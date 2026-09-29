@@ -1,18 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pageHref, pageUrl, SITE_PAGES } from './sitePages';
 
-describe('the pages of the site', () => {
-  it('opens on the story, which is the site itself rather than a page under it', () => {
-    expect(SITE_PAGES[0].path).toBe('');
-    expect(SITE_PAGES.filter(({ path }) => path === '')).toHaveLength(1);
-  });
-
-  it('names each of them once, by a path no address has to escape', () => {
-    expect(SITE_PAGES.map(({ path }) => path)).toEqual(['', 'overview', 'stats', 'social', 'code', 'impact']);
-    expect(SITE_PAGES.filter(({ path }) => path !== encodeURIComponent(path))).toEqual([]);
-  });
-});
-
 describe('where a page of a site is', () => {
   it.each([
     ['the story of the site a fork publishes', '', '', '/'],

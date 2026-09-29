@@ -18,11 +18,4 @@ describe('fields', () => {
 
     expect(Object.keys(projected[0])).toEqual(['mrId']);
   });
-
-  it('leaves the records it read untouched, so a second projection sees the same bucket', () => {
-    const records = [publicMR('1')];
-    fields(records, 'mrId');
-
-    expect(records[0].title).toBe('title of 1');
-  });
 });

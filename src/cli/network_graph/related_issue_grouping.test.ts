@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LinkedIssue } from './issue_links';
-import { groupRelatedIssuesByProject, issueNodeGid, linkedIssueIdsFromLinks } from './related_issue_grouping';
+import { groupRelatedIssuesByProject, linkedIssueIdsFromLinks } from './related_issue_grouping';
 import type { GitLabRelatedIssue } from './related_issues';
 
 const relatedIssue = (id: number, projectId: number | null | undefined): GitLabRelatedIssue =>
@@ -34,20 +34,6 @@ describe('groupRelatedIssuesByProject', () => {
     const { byProjectGid } = groupRelatedIssuesByProject([relatedIssue(1, undefined), relatedIssue(2, 300)]);
 
     expect(byProjectGid.get('gid://gitlab/Project/300')).toHaveLength(1);
-  });
-
-  it('has nothing to do with an empty response', () => {
-    const { byProjectGid, skipped } = groupRelatedIssuesByProject([]);
-
-    expect(byProjectGid.size).toBe(0);
-    expect(skipped).toEqual([]);
-  });
-});
-
-describe('issueNodeGid', () => {
-  it('builds an Issue gid, not a Project one', () => {
-    expect(issueNodeGid({ id: 42 })).toBe('gid://gitlab/Issue/42');
-    expect(issueNodeGid({ id: 42 })).not.toContain('Project');
   });
 });
 

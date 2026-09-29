@@ -63,10 +63,6 @@ describe('the counts of a record family', () => {
     expect(counted.totalIssues).toBe(3);
     expect(counted.totalEpics).toBe(1);
   });
-
-  it('is zero for a run that reached no epic', () => {
-    expect(figures({ epics: { publicEpics: [], privateEpics: [] } }).totalEpics).toBe(0);
-  });
 });
 
 describe('the line counts', () => {

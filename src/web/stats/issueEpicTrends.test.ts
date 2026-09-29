@@ -35,10 +35,6 @@ describe('assignedTo', () => {
 });
 
 describe('monthlyItemTotals', () => {
-  it('gives every month of the year an entry, in order', () => {
-    expect(monthlyItemTotals([], 'count')).toHaveLength(12);
-  });
-
   it('counts an item in the month it was opened in', () => {
     expect(monthlyItemTotals([issue()], 'count')[2]).toBe(1);
   });

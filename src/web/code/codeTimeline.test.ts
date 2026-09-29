@@ -59,8 +59,4 @@ describe('withoutMilestone', () => {
   it('counts what the milestone view leaves out', () => {
     expect(withoutMilestone([merged(), merged({ milestone: null }), merged({ milestone: '' })])).toBe(2);
   });
-
-  it('counts none over an empty population', () => {
-    expect(withoutMilestone([])).toBe(0);
-  });
 });

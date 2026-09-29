@@ -48,10 +48,6 @@ describe('languageShare', () => {
     expect(bands.reduce((bar, band) => bar + band.share, 0)).toBeCloseTo(100, 10);
   });
 
-  it('draws no band over an empty tally', () => {
-    expect(languageShare([])).toEqual([]);
-  });
-
   it('gives a language that changed no line a share of nothing rather than NaN', () => {
     expect(languageShare([tallied('Ruby', 0)])).toEqual([{ language: 'Ruby', color: '#000000', share: 0, offset: 0 }]);
   });

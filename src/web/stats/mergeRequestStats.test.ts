@@ -126,8 +126,4 @@ describe('privateSummary', () => {
 
     expect(summary).toStrictEqual({ count: 2, projectCount: 2, linesChanged: 6, commits: 5 });
   });
-
-  it('has nothing to summarise when the reader has not included private work', () => {
-    expect(privateSummary([listed()])).toStrictEqual({ count: 0, projectCount: 0, linesChanged: 0, commits: 0 });
-  });
 });

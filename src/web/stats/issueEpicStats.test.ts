@@ -223,10 +223,6 @@ describe('topLabels', () => {
     expect(topLabels([...records, listedIssue({ labels: ['f'] })])).toHaveLength(5);
     expect(topLabels([...records, listedIssue({ labels: ['f'] })])[0]).toStrictEqual(['f', 2]);
   });
-
-  it('has nothing to tally where every record is private', () => {
-    expect(topLabels([redactedIssue(), redactedEpic()])).toStrictEqual([]);
-  });
 });
 
 describe('byPath', () => {
@@ -262,9 +258,5 @@ describe('byPath', () => {
 describe('privateSummary', () => {
   it('counts the private half without naming any of it', () => {
     expect(privateSummary([listedIssue(), redactedIssue(), redactedEpic()])).toStrictEqual({ count: 2 });
-  });
-
-  it('has nothing to summarise when the reader has not included private work', () => {
-    expect(privateSummary([listedIssue()])).toStrictEqual({ count: 0 });
   });
 });

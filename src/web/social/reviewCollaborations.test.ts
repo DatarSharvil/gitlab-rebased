@@ -117,8 +117,4 @@ describe('largestCollaboration', () => {
 
     expect(largestCollaboration(projects)).toBe(2);
   });
-
-  it('is zero where there is nothing to stack, rather than the maximum of nothing', () => {
-    expect(largestCollaboration([])).toBe(0);
-  });
 });

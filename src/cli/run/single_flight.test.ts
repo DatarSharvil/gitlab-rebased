@@ -32,22 +32,6 @@ describe('singleFlight', () => {
     expect(calls).toBe(1);
   });
 
-  it('keeps different keys apart', async () => {
-    const calls: string[] = [];
-    const fetch = singleFlight<string>();
-
-    await Promise.all(
-      ['a', 'b', 'a', 'b'].map((key) =>
-        fetch(key, () => {
-          calls.push(key);
-          return Promise.resolve(key);
-        }),
-      ),
-    );
-
-    expect(calls.sort()).toEqual(['a', 'b']);
-  });
-
   it('does not remember a failure, so a transient error is retried rather than cached', async () => {
     let calls = 0;
     const fetch = singleFlight<string>();

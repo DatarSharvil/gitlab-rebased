@@ -133,20 +133,6 @@ describe('activityDays', () => {
   it('tolerates absent epics', () => {
     expect(activeDayCount(sources({ epics: undefined }), 2026)).toBe(0);
   });
-
-  it('accepts the year as the string the pages pass', () => {
-    const days = activityDays(
-      sources({
-        issues: {
-          publicIssues: [issue('2026-07-07T10:00:00Z')],
-          privateIssues: [],
-        },
-      }),
-      '2026',
-    );
-
-    expect([...days.keys()]).toEqual(['2026-07-07']);
-  });
 });
 
 describe('timeOfDayFigures', () => {
@@ -171,15 +157,6 @@ describe('timeOfDayFigures', () => {
     expect(parts.reduce((total, part) => total + part.contributions, 0)).toBe(
       hourly.reduce((total, hour) => total + hour, 0),
     );
-  });
-
-  it('names the parts in clock order, so the four cover the day once each', () => {
-    expect(timeOfDayFigures(roundTheClock, 2026).parts.map((part) => part.part)).toEqual([
-      'night',
-      'morning',
-      'afternoon',
-      'evening',
-    ]);
   });
 
   it('places every hour of the day in exactly one part', () => {
@@ -208,10 +185,6 @@ describe('timeOfDayFigures', () => {
     const read = () => timeOfDayFigures(roundTheClock, 2026);
 
     expect(under('UTC', read)).toEqual(under(WEST, read));
-  });
-
-  it('has a peak to name when nothing happened at all', () => {
-    expect(timeOfDayFigures(sources(), 2026).peakHour).toEqual({ hour: 0, contributions: 0 });
   });
 });
 

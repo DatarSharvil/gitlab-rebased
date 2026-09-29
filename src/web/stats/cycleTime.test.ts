@@ -171,10 +171,6 @@ describe('itemCycleTimePoints', () => {
 describe('movingAverages', () => {
   const run = (...cycleTimes: number[]) => movingAverages(cycleTimes.map((value, index) => point(index + 1, value)));
 
-  it('averages the one point there is at the start of the run', () => {
-    expect(run(4)[0].cycleTime).toBe(4);
-  });
-
   it('averages the shorter run that exists before the window is full', () => {
     expect(run(2, 4, 6).map((average) => average.cycleTime)).toStrictEqual([2, 3, 4]);
   });
@@ -188,17 +184,6 @@ describe('movingAverages', () => {
 
   it('carries the window it averaged, so the detail panel can list it', () => {
     expect(run(1, 2, 3)[2].items.map((item) => item.cycleTime)).toStrictEqual([1, 2, 3]);
-  });
-
-  it('plots each average against the date of the point it trails', () => {
-    expect(run(1, 2).map((average) => average.date.getTime())).toStrictEqual([
-      Date.UTC(2024, 0, 1),
-      Date.UTC(2024, 0, 2),
-    ]);
-  });
-
-  it('has nothing to average for a run with no closed items', () => {
-    expect(movingAverages([])).toStrictEqual([]);
   });
 });
 

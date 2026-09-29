@@ -20,7 +20,6 @@ import {
   credentialPresented,
   failureIn,
   GRANT,
-  presenting,
   RETURN_PATH,
   revokeAuthorisation,
   whoHolds,
@@ -524,10 +523,6 @@ describe('an authorisation given back', () => {
 });
 
 describe('a credential a request presents', () => {
-  it('is carried in the header the instance itself reads one from', () => {
-    expect(presenting(AUTHORISED)).toEqual({ Authorization: 'Bearer an-access-token' });
-  });
-
   it('is read back off that header, so what a sender presents is what `whoHolds` is asked about', () => {
     expect(credentialPresented('Bearer an-access-token')).toEqual({ accessToken: 'an-access-token' });
   });

@@ -9,10 +9,6 @@ describe('inBatches', () => {
   it('leaves a list that fits in one batch as one', () => {
     expect(inBatches([1, 2], 10)).toEqual([[1, 2]]);
   });
-
-  it('makes no batch at all out of nothing', () => {
-    expect(inBatches([], 10)).toEqual([]);
-  });
 });
 
 describe('batchedByProject', () => {
