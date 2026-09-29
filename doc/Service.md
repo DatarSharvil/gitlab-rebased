@@ -8,11 +8,10 @@ says how to run one.
 
 ```sh
 cp .env.example .env         # then fill in REBASED_OAUTH_CLIENT_ID, if you want sign-in
-docker compose up -d --build # http://localhost:4321/rebased-demo/2026
+docker compose up -d --build # http://localhost:4321/rebased-demo
 ```
 
-`--build` because the image is pinned by name: without it `docker compose up` serves whatever was
-built last, however far the source has moved since.
+Without `--build`, compose serves the image built last, however old.
 
 Working on the service itself, start the store alone and run the server on the host, which reloads
 on a change where the container would have to be rebuilt:
@@ -27,10 +26,11 @@ that breaks them breaks under `pnpm service:build && pnpm service:start` and not
 
 ## Environment Variables
 
-Every command here reads `.env` into its environment. A name
+Every command here but `pnpm cli:run`, `pnpm report:publish` and `pnpm fixtures:generate` reads `.env` into its
+environment; the first two take `GITLAB_TOKEN` from the shell. A name
 the environment already carries wins over the file, which is how the pipeline sets its own and
-reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add their `PUBLIC_GITLAB_*` keys to
-the same file and leave every other line alone.
+reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run records (`PUBLIC_GITLAB_*`,
+`PUBLIC_LAST_RUN_DATE`, `GITLAB_TOKEN_OWNER`) to the same file and leave every other line alone.
 
 | Variable                  | What it names                                                                            |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
@@ -38,22 +38,19 @@ the same file and leave every other line alone.
 | `REBASED_INSTANCE_URL`    | The instance a viewer signs in to, which the application is on                           |
 | `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret                       |
 | `REBASED_DB_PORT`         | Where compose publishes the store. Defaults to `5432`                                    |
+| `REBASED_PORT`            | Where compose publishes the service. Defaults to `4321`                                  |
 | `REBASED_GATE_PASSWORD`   | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
 | `REBASED_PUBLISH_CHECK`   | `on` asks the instance about each sent report, with its sender's token. Else, no call    |
-| `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather` and `pnpm cli:run`                         |
+| `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather`; `cli:run` reads it from the shell only    |
 | `HOST`, `PORT`            | What the node adapter listens on. Default `localhost` and `4321`                         |
 | `REBASED_METRICS_PORT`    | Where the metrics are served, on `HOST`. Defaults to `9090`                              |
 
 ## The store a Runway deployment opens
 
 A Runway workload linked to a managed Postgres is handed
-`RUNWAY_PG_USER_POSTGRES_PASSWORD_REBASED` and a `cloud-sql-proxy` sidecar listening on
-`localhost:5000`, so it already holds everything a connection string is made of. Where
-`REBASED_DATABASE_URL` is unset the store builds one from them, and no password is written down
-anywhere: not in the repository, and not by hand into Vault, where a rotation would leave it stale.
-
-`REBASED_DATABASE_URL` still wins where it is set, which is how a checkout, compose and the pipeline
-all name a store of their own.
+`RUNWAY_PG_USER_POSTGRES_PASSWORD_REBASED` and a `cloud-sql-proxy` sidecar on `localhost:5000`.
+Where `REBASED_DATABASE_URL` is unset the store builds its connection string from them, so no
+password is written down, and a rotation cannot leave one stale. A set `REBASED_DATABASE_URL` wins.
 
 ## Serving a report at a URL
 
@@ -64,19 +61,17 @@ pnpm service:dev                            # http://localhost:4321/<username>/<
 pnpm service:build && pnpm service:start
 ```
 
-`pnpm store:load` reads `tmp/published/` and the `.env` the run wrote beside it, so the instance it
-read, the hour it read at and whose token it held reach the row that carries them; `--year`,
-`--instanceUrl`, `--gatheredAt` and `--tokenOwner` say so where that file does not, and a load with
-none of them said fails rather than guessing. It connects to the store directly, so it runs wherever
-the database is reachable from rather than beside it; `--database` points one load somewhere else.
+`pnpm store:load` reads `tmp/published/` and, for the run's provenance, the `.env` beside it;
+`--year`, `--instanceUrl`, `--gatheredAt` and `--tokenOwner` supply what that file lacks, and a load
+still missing one fails rather than guessing. It connects to the database directly; `--database`
+points it elsewhere.
 
 An address naming nobody the store holds, or a year it holds none of, is a 404 offering the years
 that subject does have. `/<subject>` redirects to the newest.
 
 ## Sending a report
 
-`POST /publish` is how a report reaches the store from somewhere else, and the only way that is not
-a command run beside the file:
+`POST /publish` takes a report from another machine:
 
 ```sh
 pnpm report:publish -s https://rebased.example.org   # tmp/published/, with GITLAB_TOKEN
@@ -84,8 +79,8 @@ pnpm report:publish -s https://rebased.example.org   # tmp/published/, with GITL
 
 It sends what the CLI last wrote, having put it through the published schemas first so a report the
 service would refuse fails locally with the same message. The service refuses one over 8 MB.
-`--year` and `--instanceUrl` say what the `.env` beside the report does not; nothing else about the
-run travels, because the service records the rest itself. **Sent report** in
+`--year` and `--instanceUrl` say what the `.env` beside the report does not; the service records the
+rest of the provenance itself. **Sent report** in
 [`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival cannot tell you. `GITLAB_TOKEN` is
 the subject's own personal access token with `read_api`, the one kind the service takes besides a
 token issued to its own application.
@@ -102,7 +97,7 @@ The other sender is a browser: see **Gathering in the browser** below.
 Register the application on the instance — for GitLab.com, under
 [user settings](https://gitlab.com/-/user_settings/applications) — with **confidential turned
 off**: the form and the API both default it on, and a public client left confidential is refused at
-the token endpoint with `invalid_client`, which the failure the page shows quotes. Its scope is
+the token endpoint with `invalid_client`. Its scope is
 `read_api` and its one redirect URI is `<origin>/authorised`, so `http://localhost:4321/authorised`
 for a checkout. Put the application id in `.env` as `REBASED_OAUTH_CLIENT_ID` and the instance as
 `REBASED_INSTANCE_URL`.
@@ -111,31 +106,26 @@ for a checkout. Put the application id in `.env` as `REBASED_OAUTH_CLIENT_ID` an
 report this service holds of theirs; coming back to the card later offers the years instead,
 because that visit is not a sign-in.
 
-Either variable unset is a service that serves reports and offers no sign-in, and it says which
-two to set in the server log at startup. So is one set to an address no endpoint can be hung off.
-Both are named in the log rather than in a response, because reports are served whether or not
-anyone can sign in, and a reader who cannot is owed no variable name.
+With either variable unset, or set to an unusable address, the service serves reports without
+sign-in and says in its startup log which variables sign-in needs, or why the address is unusable.
 
 ## Gating the deployment
 
-`REBASED_GATE_PASSWORD` locks every route behind a password, with a form at `/unlock`. Unset, there
-is no gate, which is what a checkout and a fork want. Nothing throttles a guess at it, so its
-length is what stands in for a lockout: fewer than 24 characters is refused outright, and the
-service answers nothing until it is given one. `openssl rand -base64 24`. The cookie it sets carries a digest of the
-password and never the password, and where a reader was headed is resolved against this origin, so
-an unlock cannot be aimed off the site.
+`REBASED_GATE_PASSWORD` locks every route behind a password, with a form at `/unlock`. Nothing
+throttles a guess, so length stands in for a lockout: under 24 characters is refused, and
+every request, `/up` included, is answered 500 until it has one (`openssl rand -base64 24` makes one). The cookie holds
+a digest, never the password, and the redirect after unlocking stays on this origin.
 
 `/up` and `/live` are outside the gate, a probe having nobody to enter a password. `/up` opens the
 store and answers `200`, or `503` where it cannot reach one, which is what the Runway startup and
 readiness probes, the compose healthcheck and the pipeline's image smoke test all read. `/live`
-answers `200` without the store, for the liveness probe: a store outage takes the instance out of
+answers `200` without the store, for the liveness probe: a store outage takes the replica out of
 rotation rather than restarting it.
 
 ## Metrics
 
 `GET /metrics` on `REBASED_METRICS_PORT`, in Prometheus text format. Both manifests have Runway's
-collector scrape it into Mimir, under the service's `type` label. The port serves nothing else, and
-no label names a subject or a path.
+collector scrape it into Mimir, under the service's `type` label.
 
 | Metric                                    | Labels                                                         |
 | ----------------------------------------- | -------------------------------------------------------------- |
@@ -158,8 +148,8 @@ tag, because Playground deletes a dashboard without it a week after its last edi
 ## Gathering in the browser
 
 `/gather` runs the same gather the command line runs, in the tab, with what the signed-in person
-authorised. Only the tab that signed in holds that, so another tab offers to sign in again. Four
-things follow from where it runs, and none of them is a defect:
+authorised. Only the tab that signed in holds that, so another tab offers to sign in again. None of
+these is a defect:
 
 - The first request of a run is a `400` in the console. A run reads what class of token it holds by
   asking `/api/v4/personal_access_tokens/self` first, and an OAuth token is not one — the refusal is
@@ -187,14 +177,14 @@ It writes the report straight into the store the routes answer out of, and the r
 beside it. A token that is not the subject's is refused, unless `--publicOnly` reads their public
 work alone, and the row says which kind it held.
 
-Nobody is waiting on one of these. Throttles are per user and per address, so a deployment can have
-few in flight at once; the path this is really for is batch precompute, which is #193.
+Throttles are per user and per address, so a deployment runs few at once; batch precompute is
+#193.
 
 ## What the service writes down about a person
 
 A session ends when its viewer signs out or its lifetime runs out. Nothing else below expires on
 its own, and nothing but a hand-written `DELETE` removes one of its rows: the retention is agreed
-in #175 and enforced in #190.
+in #175 and is to be enforced in #190.
 
 | Where                    | What                                                                                                                                                                                | For how long                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -224,12 +214,9 @@ The shortest way to a report being served is a gather straight into the store:
 docker run --rm -e REBASED_DATABASE_URL -e GITLAB_TOKEN rebased pnpm store:gather -u <username> -i https://gitlab.com
 ```
 
-`pnpm cli:run`, `pnpm store:load` and `pnpm report:publish` run the same way. What `cli:run` writes
-outlives nothing, though: the report lands under `/app/tmp/published`, and the `.env` the other two
-read its provenance from lands in `/app` beside it. Chain them in one container rather than passing
-files between two. Sign-in needs the two variables above passed as well; the image sets neither.
+`pnpm cli:run`, `pnpm store:load` and `pnpm report:publish` run the same way. `cli:run` writes to
+`/app/tmp/published` and `/app/.env`, which go with the container, so chain the commands in one.
+Sign-in needs the two variables above passed as well; the image sets neither.
 
-The canonical pipeline builds the image and proves it answers a request; a fork does not, a
-container being additive to fork-and-run rather than part of it. Its default branch publishes
-`registry.gitlab.com/gitlab-org/gitlab-rebased:latest`, so a colleague can pull one instead of
-building it.
+The canonical pipeline builds the image, checks it answers a request, and on the default branch
+publishes `registry.gitlab.com/gitlab-org/gitlab-rebased:latest`. A fork builds none.

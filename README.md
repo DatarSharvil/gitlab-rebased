@@ -6,8 +6,6 @@
 
 ![GitLab Rebased](./doc/images/rebased_1.png){width=1000} ![GitLab Rebased](./doc/images/rebased_2.png){width=1000}
 
-GitLab Rebased is an easy way to export and visualize your year at GitLab.
-
 Fork this repository, set one CI/CD variable, run the pipeline. See
 [Getting Started](#getting-started).
 
@@ -17,21 +15,9 @@ Fork this repository, set one CI/CD variable, run the pipeline. See
 
 ```mermaid
 flowchart LR
-    A(("🍴 Fork Project")) --> B(("⚡ Run Pipeline"))
-    B --> C["🤖 GitLab Rebased CLI"]
-    C <-->|"API Calls"| D[("🌐 GitLab API")]
-    C --> E[("📁 JSON Files")]
-    E --> F["🚀 Astro Build"]
-    F --> G["📦 Static Files"]
-    G --> H["🌍 GitLab Pages"]
-
-    classDef primary fill:#2D333B,stroke:#444,stroke-width:2px,color:white
-    classDef secondary fill:#22272E,stroke:#444,stroke-width:2px,color:white
-    classDef storage fill:#1C2128,stroke:#444,stroke-width:2px,color:white
-
-    class A,B primary
-    class C,F,H secondary
-    class D,E,G storage
+    A(("Fork")) --> B(("Pipeline")) --> C["CLI"]
+    C <-->|"API calls"| D[("GitLab API")]
+    C --> E[("JSON")] --> F["Astro build"] --> G["GitLab Pages"]
 ```
 
 What you'll get:
@@ -45,7 +31,7 @@ Everything runs in your fork, and runs locally too: see
 
 # Getting Started
 
-Four steps, about five minutes.
+Four steps, about five minutes of your time; the pipeline then takes around ten.
 
 ## Step 1: Create a read-only access token
 
@@ -94,7 +80,7 @@ Two variables are optional:
 ## Step 4: Run the pipeline
 
 Go to **Build -> Pipelines -> New pipeline** and run it on your default branch. The `pages` job
-fetches your data, builds the site and deploys it. It usually takes around ten minutes.
+fetches your data, builds the site and deploys it.
 
 ## Share your GitLab Rebased ✨
 
@@ -132,13 +118,9 @@ off; see [Handling Access Levels](./doc/CLI.md#handling-access-levels) for the d
 Check that it is set on your fork, and if you ticked **Protect variable**, that you are running
 the pipeline on a protected branch.
 
-# Feedback & Issues
+# Feedback and contributing
 
-If you have any feedback, please create an issue or submit a merge request! If you ❤️ GitLab Rebased, please give the project a star.
-
-# Contributing
-
-If you'd like to contribute to GitLab Rebased, please see the [CONTRIBUTING.md](./CONTRIBUTING.md) file.
+Open an issue or a merge request; [CONTRIBUTING.md](./CONTRIBUTING.md) says how.
 
 # License
 

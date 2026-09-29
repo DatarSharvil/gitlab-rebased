@@ -5,19 +5,19 @@
 Open the rows matching the paths you touch. `CONTEXT.md` is a glossary: read the section
 named, not the file.
 
-| Touching                                | Read                                                                     |
-| --------------------------------------- | ------------------------------------------------------------------------ |
-| A processor or fetch under `src/cli/`   | `CONTEXT.md` § Publishing; `CONTRIBUTING.md` § Working on data handling  |
-| `src/cli/publishability/`               | Same, plus `src/rules/bucket_reads.test.ts`'s failure text if it fails   |
-| `src/web/`                              | `CONTEXT.md` § Pages; `doc/WebApp.md` § Directory Structure              |
-| `src/service/`                          | `CONTEXT.md` § Serving; `doc/Service.md` § Environment Variables         |
-| A log line in `src/service/`            | `CONTEXT.md` § Serving, the **Service log** entry                        |
-| `src/shared/`                           | `CONTEXT.md` § What the tool is                                          |
-| `src/rules/`                            | `CONTEXT.md` § Naming and placement; `src/rules/tree.ts`                 |
-| `Dockerfile`, `astro.config.service.ts` | `doc/Service.md` § Running from a container                              |
-| `.gitlab-ci.yml`, `mise.toml`           | `doc/decisions/ci-runner-tags-exemption.md`                              |
-| `doc/`, `README.md`, this file          | § Conventions below; `src/rules/document_{dependencies,scripts}.test.ts` |
-| `CODEOWNERS`                            | `CODEOWNERS` itself, it explains its own paths                           |
+| Touching                                | Read                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| A processor or fetch under `src/cli/`   | `CONTEXT.md` § Publishing; `CONTRIBUTING.md` § Working on data handling |
+| `src/cli/publishability/`               | Same, plus `src/rules/bucket_reads.test.ts`'s failure text if it fails  |
+| `src/web/`                              | `CONTEXT.md` § Pages; `doc/WebApp.md` § Directory Structure             |
+| `src/service/`                          | `CONTEXT.md` § Serving; `doc/Service.md` § Environment Variables        |
+| A log line in `src/service/`            | `CONTEXT.md` § Serving, the **Service log** entry                       |
+| `src/shared/`                           | `CONTEXT.md` § What the tool is                                         |
+| `src/rules/`                            | `CONTEXT.md` § Naming and placement; `src/rules/tree.ts`                |
+| `Dockerfile`, `astro.config.service.ts` | `doc/Service.md` § Running from a container                             |
+| `.gitlab-ci.yml`, `mise.toml`           | `doc/decisions/ci-runner-tags-exemption.md`                             |
+| `doc/`, `README.md`, this file          | § Conventions below; `src/rules/document_scripts.test.ts`               |
+| `CODEOWNERS`                            | `CODEOWNERS` itself, it explains its own paths                          |
 
 `.gitlab-ci.yml` has to run in a fork in any namespace, and the canonical project switches
 the `pages` job off by project id: a green pipeline here is no evidence that publishing
@@ -39,8 +39,9 @@ pnpm verify:cli                       # one half with its tests; also :web, :ser
 pnpm verify
 ```
 
-The gate prints one line per step, and on failure that step's last lines and how to rerun
-it alone. CI runs the same commands, so a failure here is a failure in CI. Never run it in
+The gate prints a line as each step starts and ends, and on failure that step's last lines and
+how to rerun it alone. The canonical project's CI runs the same commands, so a failure here is a
+failure there. Never run it in
 the loop: it takes minutes and says nothing the loop did not.
 
 ## When a rule under `src/rules/` fails
@@ -54,7 +55,7 @@ Generated, reference and lock files. `.ignore` keeps them out of every ripgrep-b
 search; if you are reading one anyway, stop.
 
 - `doc/generated/` (the data interface map; `pnpm map:generate` rewrites it)
-- `src/cli/reference/expected/*.json` and `census.json` (reference-run captures)
+- `src/cli/reference/expected/*.json` and `src/cli/reference/census.json` (reference-run captures)
 - `pnpm-lock.yaml`
 - `tmp/`, `public/` (build output)
 - `src/web/assets/`
@@ -88,11 +89,9 @@ statement is false, or when a user has to know a behaviour, in as few words as t
 **Comments. Default to none.** One line, stating a fact about something outside the code
 — GitLab, a browser, Node, the build, the CI runner — that the code cannot state itself.
 A comment narrating the code beside it belongs in the name of the test checking it, the
-failure message of the rule holding it, or the merge request.
-
-**Most comments already here narrate, and are not the bar.** Nothing fails when a comment
-says nothing: `src/rules/comment_length.test.ts` rules a comment's length, width and
-position, never its subject. Match this paragraph rather than the file you are editing.
+failure message of the rule holding it, or the merge request. Most comments already here
+narrate: match this paragraph, not them. `src/rules/comment_length.test.ts` checks a
+comment's length, width and position, never its subject.
 
 **Parallel sessions take a worktree.** Two sessions in one tree interleave: `git status`
 shows files you never touched, and your commit lands on the other session's branch.
