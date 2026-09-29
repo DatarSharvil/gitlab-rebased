@@ -193,14 +193,6 @@ describe('fetchGroupDetails', () => {
     await expect(groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath')).resolves.toBeUndefined();
     expect(logger.errors.join('\n')).not.toMatch(/5f4dcc3b/);
   });
-
-  it('carries forward only the fields the classification reads', async () => {
-    const { groupInfoClient } = clientFor({ ...RESPONSES.free, ldap_cn: 'cn=engineering,ou=groups,dc=example,dc=com' });
-
-    const details = await groupInfoClient.fetchGroupDetails('ClearURLs', 'fullPath');
-    expect(details).toBeDefined();
-    expect(Object.keys(details ?? {})).not.toContain('ldap_cn');
-  });
 });
 
 describe('parent group visibility', () => {

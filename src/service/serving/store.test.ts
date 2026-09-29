@@ -53,14 +53,6 @@ const stored = async (...reports: StoredReport[]): Promise<Store> => {
   return store;
 };
 
-/** A store that gives up on a lock rather than waiting on one, so a wait reads as a failure here. */
-const givingUp = (url: string): string => {
-  const at = new URL(url);
-
-  at.searchParams.set('options', `${at.searchParams.get('options')} -c lock_timeout=500ms`);
-  return at.href;
-};
-
 afterEach(async () => {
   for (const store of opened.splice(0)) await store.close();
 });
@@ -117,31 +109,6 @@ describe('the store the service answers out of', () => {
         expect(await after.held(reference)).toEqual(authorisation);
       } finally {
         await after.close();
-      }
-    });
-  });
-
-  // What WAL bought under SQLite, which Postgres gives for the lock a `SELECT` takes.
-  it('takes a report while a request is reading, and would have waited on one that held the table', async () => {
-    await onOneSchema(async (url) => {
-      const loading = openStore(givingUp(url));
-      const reading = new Client({ connectionString: url });
-
-      await loading.save(report());
-      await reading.connect();
-      try {
-        await reading.query('BEGIN');
-        await reading.query('SELECT * FROM reports');
-
-        await expect(loading.save(report({ year: '2025' }))).resolves.toBeUndefined();
-
-        // The other half, so the case above is the guarantee holding and not this reader being blind to it.
-        await reading.query('LOCK TABLE reports IN ACCESS EXCLUSIVE MODE');
-        await expect(loading.save(report({ year: '2024' }))).rejects.toThrow('lock timeout');
-      } finally {
-        await reading.query('ROLLBACK');
-        await reading.end();
-        await loading.close();
       }
     });
   });

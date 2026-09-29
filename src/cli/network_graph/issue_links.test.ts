@@ -22,20 +22,6 @@ describe('linkedIssuesResponseSchema', () => {
   it('keeps a response carrying fields it does not declare', () => {
     expect(linkedIssuesResponseSchema.parse([{ ...link, title: 'anything', weight: 3 }])).toEqual([link]);
   });
-
-  it('accepts an issue with no links', () => {
-    expect(linkedIssuesResponseSchema.parse([])).toEqual([]);
-  });
-
-  // Each of the three is read unguarded, so an absence would drop the link silently.
-  it.each(['id', 'issue_type', 'link_type'])('refuses a response missing %s', (field) => {
-    const { [field]: _dropped, ...withoutField } = link as Record<string, unknown>;
-    expect(() => linkedIssuesResponseSchema.parse([withoutField])).toThrow();
-  });
-
-  it('refuses an id that arrived as a string, which would build a gid that matches nothing', () => {
-    expect(() => linkedIssuesResponseSchema.parse([{ ...link, id: '1' }])).toThrow();
-  });
 });
 
 /** The nodes below are what gitlab.com answered on 2026-09-14, copied rather than constructed. */

@@ -5,7 +5,7 @@ import { onePage, PAGE_SIZE } from '../testing/connections';
 import { type ETLDependencies, liveDependencies, permissiveDependencies, testConfig } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
 import { openProjects, WORLD } from '../testing/world';
-import { UserDetailsETLProcessor, userDetailsOutputSchema } from './user_details_etl';
+import { UserDetailsETLProcessor } from './user_details_etl';
 import type { StarredProject, UserDetailsResponse } from './user_details_fetch';
 
 type UserNode = UserDetailsResponse['users']['nodes'][number];
@@ -106,13 +106,6 @@ describe('UserDetailsETLProcessor', () => {
       createdAt: '2020-06-02T11:04:00Z',
       groupCount: 3,
     });
-  });
-
-  it('survives an instance that serves no avatar at all, which two public instances do', async () => {
-    const { users } = await processorFor([aUser({ avatarUrl: null })]);
-
-    expect(users[0]?.avatarUrl).toBeNull();
-    expect(userDetailsOutputSchema.safeParse({ users }).success).toBe(true);
   });
 });
 

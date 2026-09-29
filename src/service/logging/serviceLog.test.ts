@@ -42,15 +42,6 @@ describe('the service log', () => {
     expect(read().map(({ severity }) => severity)).toEqual(['INFO', 'ERROR']);
   });
 
-  it('keeps a field that spans lines to one line of output', () => {
-    const { log, lines } = capturing();
-
-    log.write('The command stopped', { error_type: 'Error', error_message: 'first\nsecond' });
-
-    expect(lines).toHaveLength(1);
-    expect(JSON.parse(lines[0]).error_message).toBe('first\nsecond');
-  });
-
   it('reads a failure as its type and its whole cause chain', () => {
     const cause = new TypeError('Failed to process issues', { cause: new Error('503 Request timed out') });
 

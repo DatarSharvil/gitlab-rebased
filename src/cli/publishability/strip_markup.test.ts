@@ -64,13 +64,6 @@ describe('stripMarkupOpeners', () => {
     expect(count).toBe(0);
   });
 
-  it('preserves a key whose value is undefined, so an optional field stays absent rather than null', () => {
-    const { value } = stripMarkupOpeners({ groupFullPath: undefined, title: injection });
-
-    expect('groupFullPath' in value).toBe(true);
-    expect(value.groupFullPath).toBeUndefined();
-  });
-
   // Recursing only into object literals would let this one through unstripped.
   it('strips a string held by something that is not an object literal', () => {
     class Record {

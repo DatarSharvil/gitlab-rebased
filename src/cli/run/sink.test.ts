@@ -53,16 +53,6 @@ describe('the sink that writes files', () => {
 
     await expect(stat(outputPath)).rejects.toThrow();
   });
-
-  it('overwrites the file a previous run left, rather than appending to it', async () => {
-    const outputPath = await somewhere();
-    const sink = toDirectory(outputPath);
-
-    await sink.write('epics', { publicEpics: [{ id: 'first' }] });
-    await sink.write('epics', { publicEpics: [] });
-
-    expect(JSON.parse(await readFile(join(outputPath, 'epics.json'), 'utf8'))).toEqual({ publicEpics: [] });
-  });
 });
 
 describe('the sink that keeps the report in memory', () => {

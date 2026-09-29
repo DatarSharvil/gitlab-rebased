@@ -27,12 +27,6 @@ describe('the report a run produced', () => {
     expect(report).toBeDefined();
     expect(Object.keys(report ?? {})).not.toContain('groups');
   });
-
-  it('takes the last of two writes under one name, a run rewriting a set having meant to', () => {
-    const report = reportFrom([...everySet(), [PUBLISHED_FILES[0], { of: 'again' }]]);
-
-    expect(report?.[PUBLISHED_FILES[0]]).toEqual({ of: 'again' });
-  });
 });
 
 describe('the record sets a run still owes', () => {

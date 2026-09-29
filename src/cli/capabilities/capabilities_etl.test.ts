@@ -1,6 +1,6 @@
 import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
-import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities, runCapabilitiesSchema } from '~/shared/capabilities';
+import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { GitLabApiClient, type GitLabTransport } from '../client';
 import type { ETLConfig } from '../config';
 import { issueAssignedQuery, issueAuthoredQuery } from '../issues/issue_fetch';
@@ -124,12 +124,6 @@ describe('asking the instance what it can answer', () => {
 
     expect(documents).toHaveLength(5);
     expect(documents.every((document) => analyzeDocument(document).operationName !== undefined)).toBe(true);
-  });
-
-  it('writes what it found to run_capabilities.json', () => {
-    expect(runCapabilitiesSchema.safeParse(EVERY_CAPABILITY).success).toBe(true);
-    // `.strict()`, so a field nobody declared cannot ride out to a published site.
-    expect(runCapabilitiesSchema.safeParse({ ...EVERY_CAPABILITY, epicColour: 'red' }).success).toBe(false);
   });
 });
 

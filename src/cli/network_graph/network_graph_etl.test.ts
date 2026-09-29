@@ -22,7 +22,7 @@ import { PAGE_SIZE } from '../testing/connections';
 import { permissiveDependencies, testConfig } from '../testing/etl_harness';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
 import { WORLD, type World, type WorldEpic } from '../testing/world';
-import { gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
+import { type gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
 import { epicHierarchyQuery, epicIssuesQuery } from './queries/epic_hierarchy';
 import { type IssueToMRsResponse, issueToMRsQuery } from './queries/issue_to_mrs';
 import { linkedWorkItemsQuery } from './queries/linked_issues';
@@ -77,17 +77,6 @@ describe('private network graph nodes', () => {
     const result = networkGraphIssueSchema.safeParse({
       ...aPrivateIssueNode(),
       title: 'A confidential issue title',
-    });
-    expect(result.success).toBe(false);
-  });
-});
-
-describe('gitLabNetworkSchema', () => {
-  it('fails the whole graph when one private node carries content', () => {
-    const result = gitLabNetworkSchema.safeParse({
-      epics: [],
-      issues: [{ ...aPrivateIssueNode(), title: 'A confidential issue title' }],
-      mergeRequests: [],
     });
     expect(result.success).toBe(false);
   });

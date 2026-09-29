@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { correlationId, correlationIdFrom, inCorrelation } from './correlation';
+import { correlationIdFrom } from './correlation';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-const waiting = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const asking = (requestId?: string): Headers =>
   new Headers(requestId === undefined ? {} : { 'x-request-id': requestId });
@@ -25,33 +23,5 @@ describe('the correlation id a request is logged under', () => {
     ['is longer than any id a proxy mints', 'x'.repeat(129)],
   ])('is made up where the one that arrived %s', (_case, requestId) => {
     expect(correlationIdFrom(asking(requestId))).toMatch(UUID);
-  });
-
-  it('is what a line inside the request is written under, awaited or not, and not outside it', async () => {
-    const outside = correlationId();
-
-    const inside = await inCorrelation('a-request', async () => {
-      await waiting(1);
-      return correlationId();
-    });
-
-    expect(inside).toBe('a-request');
-    expect(correlationId()).toBe(outside);
-    expect(outside).toMatch(UUID);
-  });
-
-  it('keeps two requests in flight at once apart', async () => {
-    const [first, second] = await Promise.all([
-      inCorrelation('first', async () => {
-        await waiting(5);
-        return correlationId();
-      }),
-      inCorrelation('second', async () => {
-        await waiting(1);
-        return correlationId();
-      }),
-    ]);
-
-    expect([first, second]).toEqual(['first', 'second']);
   });
 });

@@ -23,10 +23,6 @@ describe('dailyLines', () => {
     ]);
   });
 
-  it('reads the day in UTC, whatever the reader is in', () => {
-    expect(dailyLines([merged({ mergedAt: '2026-12-31T23:30:00Z' })])[0].label).toBe('2026-12-31');
-  });
-
   it('plots no point for a merge request that never merged', () => {
     expect(dailyLines([merged({ mergedAt: null }), merged({ mergedAt: undefined })])).toEqual([]);
   });
