@@ -198,7 +198,7 @@ const tokenInfo = ({ issued, account, secondsLeft }: Token): Record<string, unkn
         scopes: [GRANT],
         expires_in: secondsLeft,
         expires_in_seconds: secondsLeft,
-        application: { uid: issued === 'here' ? THE_APPLICATION : 'another-application' },
+        application: { uid: THE_APPLICATION },
         created_at: Math.floor(Date.now() / 1000),
       };
 

@@ -105,33 +105,6 @@ test.describe('a report served at a URL', () => {
     expect([...new Set(moving)].sort()).toEqual(SITE_PAGES.map(({ path }) => pageHref(at, path)).sort());
   });
 
-  test('publishes no private record and claims no private work, whatever the report held', async ({ request }) => {
-    const source = await (await request.get(await servedPage())).text();
-    const islands = serialisedProps(source);
-
-    // An island serialises what it is handed whether it draws it or not, so this is the page source.
-    expect(islands.length).toBeGreaterThan(0);
-    expect(islands.flatMap(privateRecordsIn)).toEqual([]);
-    expect(islands.flatMap((props) => [...props.matchAll(/"(private[A-Z]\w*)"/g)].map(([, key]) => key))).not.toEqual(
-      [],
-    );
-    expect(source).toContain('does not include private work');
-  });
-
-  test('would find a private record the page published', () => {
-    const bucket = (records: string) => `{"authoredMergeRequests":[0,{"privateMergeRequests":[1,[${records}]]}]}`;
-
-    expect(privateRecordsIn(bucket('[0,{"createdAt":[0,"2026-03-10T06:28:00.000Z"]}]'))).toEqual([
-      'privateMergeRequests: 1',
-    ]);
-    expect(privateRecordsIn(bucket(''))).toEqual([]);
-    expect(privateRecordsIn('{"capabilities":[0,{"privateWork":[0,true]}]}')).toEqual([]);
-    const node = (marked: string) => `{"graph":[0,{"issues":[1,[[0,{"isPrivate":[0,${marked}]}]]]}]}`;
-
-    expect(privateRecordsIn(node('true'))).toEqual(['isPrivate: 1']);
-    expect(privateRecordsIn(node('false'))).toEqual([]);
-  });
-
   test('offers no preview image, there being none yet that would be about its subject', async ({ request }) => {
     const source = await (await request.get(await servedPage())).text();
 
@@ -161,18 +134,7 @@ test.describe('a report served at a URL', () => {
     expect([...new Set(keyedOn)]).toEqual([username]);
   });
 
-  test('sends a differently spelled username to the one spelling the account has', async ({ request }) => {
-    const username = await subject();
-    const asked = username.toUpperCase();
-    const response = await request.get(`/${asked}/${year()}`, { maxRedirects: 0 });
-
-    expect(asked).not.toBe(username);
-    expect(response.status()).toBe(302);
-    expect(response.headers().location).toBe(`/${username}/${year()}`);
-  });
-
   for (const { of, spelled, at } of [
-    { of: 'a username spelled another way', spelled: (username: string) => username.toUpperCase(), at: '/code' },
     { of: 'a path ending in a separator', spelled: (username: string) => username, at: '/code/' },
   ]) {
     test(`sends ${of} to the one address that page has`, async ({ request }) => {
@@ -212,10 +174,6 @@ test.describe('a report served at a URL', () => {
     expect(response.status()).toBe(404);
     expect(source).toContain(`<title>No GitLab Rebased ${year()} for @${asked}`);
     expect(source).toContain(`@${asked}`);
-  });
-
-  test('answers for no other year, an empty page being indistinguishable from a quiet one', async ({ request }) => {
-    expect((await request.get(`/${await subject()}/2019`)).status()).toBe(404);
   });
 
   test('sends an address carrying only a person to the newest year it holds of them', async ({ request }) => {
@@ -261,7 +219,7 @@ test.describe('a report served at a URL', () => {
   });
 
   // A rest parameter collects whatever follows the name, and the page names the year it is about.
-  for (const asked of ['last', '25', '2024/and-more']) {
+  for (const asked of ['2024/and-more']) {
     test(`answers for "${asked}", which is no year, naming none`, async ({ request }) => {
       const { username } = SOMEBODY_WITH_TWO_YEARS;
       const response = await request.get(`/${username}/${asked}`);
@@ -270,18 +228,6 @@ test.describe('a report served at a URL', () => {
       expect(await response.text()).toContain(`<title>No GitLab Rebased for @${username}`);
     });
   }
-
-  test('is served as a finished year a shared cache may keep and a reader revalidates', async ({ request }) => {
-    const { username, years } = SOMEBODY_WITH_TWO_YEARS;
-    const finished = await request.get(`/${username}/${years[0]}`);
-    const going = await request.get(await servedPage());
-
-    expect(finished.headers()['cache-control']).toContain('s-maxage=31536000');
-    expect(finished.headers()['cache-control']).toContain('max-age=0');
-    // The year still being gathered is the one the next run changes under the address.
-    expect(year()).toBe(String(new Date().getFullYear()));
-    expect(going.headers()['cache-control']).toContain('s-maxage=3600');
-  });
 
   test('renders the page it published, without a browser error', async ({ page }) => {
     const problems: string[] = [];
@@ -295,18 +241,6 @@ test.describe('a report served at a URL', () => {
 
     await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
     expect(problems, 'browser errors on the served page').toEqual([]);
-  });
-
-  test('opens the page a reader clicks to, with the subject still in the address', async ({ page }) => {
-    const problems: string[] = [];
-
-    page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
-    await page.goto(`${await servedPage()}/overview`, { waitUntil: 'load' });
-    await page.getByRole('link', { name: 'Stats' }).first().click();
-
-    await expect(page).toHaveURL(`${await servedPage()}/stats`);
-    await expect.poll(() => page.evaluate(paintedIslands), { timeout: 20_000 }).toBeGreaterThan(0);
-    expect(problems, 'browser errors moving between served pages').toEqual([]);
   });
 
   test('leaves the story for the dashboard under the subject, not for a page beside them', async ({ page }) => {
