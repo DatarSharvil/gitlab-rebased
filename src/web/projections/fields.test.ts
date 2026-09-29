@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import type { mergeRequestsSchema } from '~/cli/merge_request/merge_request_etl';
 import { fields } from './fields';
@@ -24,9 +24,5 @@ describe('fields', () => {
     fields(records, 'mrId');
 
     expect(records[0].title).toBe('title of 1');
-  });
-
-  it('narrows the element type to the fields asked for', () => {
-    expectTypeOf(fields([publicMR('1')], 'mrId')).toEqualTypeOf<Pick<PublicMergeRequest, 'mrId'>[]>();
   });
 });

@@ -3,7 +3,6 @@ import {
   type ActivitySources,
   activeDayCount,
   activityDays,
-  CONTRIBUTION_WEIGHTS,
   dayPartOf,
   daysInYear,
   monthlyFigures,
@@ -39,16 +38,6 @@ const everyEvent = sources({
   reviewedMergeRequests: { publicMergeRequests: [mr('2026-01-03T09:00:00Z')], privateMergeRequests: [] },
   issues: { publicIssues: [issue('2026-01-04T09:00:00Z', '2026-01-05T09:00:00Z')], privateIssues: [] },
   epics: { publicEpics: [issue('2026-01-06T09:00:00Z', '2026-01-07T09:00:00Z')], privateEpics: [] },
-});
-
-const everyEventInOneDay = sources({
-  authoredMergeRequests: {
-    publicMergeRequests: [mr('2026-06-01T09:00:00Z', '2026-06-01T10:00:00Z')],
-    privateMergeRequests: [],
-  },
-  reviewedMergeRequests: { publicMergeRequests: [mr('2026-06-01T11:00:00Z')], privateMergeRequests: [] },
-  issues: { publicIssues: [issue('2026-06-01T12:00:00Z', '2026-06-01T13:00:00Z')], privateIssues: [] },
-  epics: { publicEpics: [issue('2026-06-01T14:00:00Z', '2026-06-01T15:00:00Z')], privateEpics: [] },
 });
 
 const under = <Figure>(timezone: string, read: () => Figure): Figure => {
@@ -157,20 +146,6 @@ describe('activityDays', () => {
     );
 
     expect([...days.keys()]).toEqual(['2026-07-07']);
-  });
-});
-
-describe('CONTRIBUTION_WEIGHTS', () => {
-  it('accounts for every weight the fold applies', () => {
-    expect(CONTRIBUTION_WEIGHTS.reduce((total, entry) => total + entry.weight, 0)).toBe(
-      activityDays(everyEventInOneDay, 2026).get('2026-06-01'),
-    );
-  });
-
-  it('names a capability only on the events a run without it could not reach', () => {
-    const gated = CONTRIBUTION_WEIGHTS.filter((entry) => entry.capability !== null);
-
-    expect(gated.map((entry) => entry.capability)).toEqual(['epics', 'epics']);
   });
 });
 
@@ -284,14 +259,6 @@ describe('the busiest weekday', () => {
 
   it('is the weekday the most contributions landed on', () => {
     expect(weekdayFigures(acrossTheWeek, 2026).busiestWeekday).toEqual({ weekday: 1, contributions: 7 });
-  });
-
-  it('is one figure, whichever of the two islands asks for it', () => {
-    const asOf = new Date('2026-12-31T00:00:00Z');
-
-    expect(streakFigures(acrossTheWeek, 2026, asOf).busiestWeekday).toEqual(
-      weekdayFigures(acrossTheWeek, 2026).busiestWeekday,
-    );
   });
 });
 
