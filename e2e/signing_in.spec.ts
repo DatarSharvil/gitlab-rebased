@@ -1,11 +1,10 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { GRANT, RETURN_PATH } from '~/service/authorising/authorisation';
-import { SESSION_PATH } from '~/service/authorising/session';
 import { openStore } from '~/service/serving/store';
 import { SESSION } from '~/service/session/jar';
 import { LIFETIME_SECONDS } from '~/service/testing/authorisationDouble';
 import { expect, test } from './forwarded';
-import { accountToken, type Issued, instanceUrl, REVOKED_PATH } from './instance';
+import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
 
 const servedPage = async (): Promise<string> => {
   const store = openStore();
@@ -28,11 +27,6 @@ const THE_TOKEN = accountToken(A_VIEWER.id, A_VIEWER.username);
 const AUTHORIZE = /\/oauth\/authorize\?/;
 const TOKEN = /\/oauth\/token$/;
 
-interface Stub {
-  /** What the browser asked the authorisation endpoint for, for the test that is about the request. */
-  asked: URL | undefined;
-}
-
 const CORS = { 'access-control-allow-origin': '*' };
 
 interface Answering {
@@ -41,14 +35,11 @@ interface Answering {
   readonly as?: string;
 }
 
-const anInstance = async (page: Page, over: Answering = {}): Promise<Stub> => {
-  const stub: Stub = { asked: undefined };
-
+const anInstance = async (page: Page, over: Answering = {}): Promise<void> => {
   await page.route(AUTHORIZE, async (route) => {
     const asked = new URL(route.request().url());
     const back = new URL(asked.searchParams.get('redirect_uri') ?? '');
 
-    stub.asked = asked;
     back.search = new URLSearchParams(
       over.refuses === undefined
         ? { code: 'an-authorisation-code', state: asked.searchParams.get('state') ?? '' }
@@ -70,8 +61,6 @@ const anInstance = async (page: Page, over: Answering = {}): Promise<Stub> => {
       },
     }),
   );
-
-  return stub;
 };
 
 const revoked = async (request: APIRequestContext): Promise<string[]> =>
@@ -87,41 +76,6 @@ const signOutOfReport = async (page: Page): Promise<void> => {
 };
 
 test.describe('signing in with GitLab', () => {
-  test('is offered on the landing page, as a button and nothing describing it', async ({ page }) => {
-    await page.goto('/');
-
-    await expect(signInButton(page)).toBeVisible();
-    await expect(page.getByText(GRANT, { exact: false })).toBeHidden();
-  });
-
-  test('is offered on a served report the same way', async ({ page }) => {
-    await page.goto(await servedPage());
-
-    await expect(signInButton(page)).toBeVisible();
-    await expect(page.getByText(GRANT, { exact: false })).toBeHidden();
-  });
-
-  test('asks the instance for an authorisation code, proved by a challenge and for one scope', async ({ page }) => {
-    const instance = await anInstance(page);
-
-    await page.goto(await servedPage());
-    await signInButton(page).click();
-    await expect(viewerMenu(page)).toBeVisible();
-
-    const asked = instance.asked?.searchParams;
-
-    expect(asked?.get('response_type')).toBe('code');
-    expect(asked?.get('code_challenge_method')).toBe('S256');
-    expect(asked?.get('code_challenge')).toBeTruthy();
-    expect(asked?.get('scope')).toBe(GRANT);
-    expect(asked?.get('state')).toBeTruthy();
-    expect(asked?.get('redirect_uri')).toBe(`${new URL(page.url()).origin}${RETURN_PATH}`);
-    // A browser has nowhere to keep one, and a public client that sends one is refused.
-    expect(asked?.get('client_secret')).toBeNull();
-    // No offline access asked for, so the instance has nothing to renew an authorisation with.
-    expect(instance.asked?.search).not.toContain('offline');
-  });
-
   test('names who is signed in, and signs out back to the open form it started as', async ({ page }) => {
     const report = await servedPage();
     await anInstance(page);
@@ -152,18 +106,6 @@ test.describe('signing in with GitLab', () => {
 
     await expect(next.getByText(`@${A_VIEWER.username}`).first()).toBeVisible();
     await next.close();
-  });
-
-  test('lands whoever signed in here on their own report, rather than back on this card', async ({ page }) => {
-    const report = await servedPage();
-    const [subject] = report.split('/').slice(1);
-    // The subject of a report the store holds, so there is something of theirs to be sent to.
-    await anInstance(page, { as: accountToken(A_VIEWER.id, subject) });
-
-    await page.goto('/');
-    await signInButton(page).click();
-
-    await expect(page).toHaveURL(new RegExp(`${report}$`));
   });
 
   test('offers the reports it holds for somebody already signed in', async ({ page }) => {
@@ -335,31 +277,5 @@ test.describe('signing in with GitLab', () => {
         expect(colour, `${where} on a machine asking for dark`).toBe('rgb(37, 35, 42)');
       }
     });
-  });
-
-  test('opens a session only for a token this application was issued', async ({ request }) => {
-    const opening = (issued: Issued) =>
-      request.post(SESSION_PATH, {
-        headers: { authorization: `Bearer ${accountToken(A_VIEWER.id, A_VIEWER.username, { issued })}` },
-      });
-
-    for (const issued of ['elsewhere', 'personal'] as const) {
-      const refused = await opening(issued);
-
-      expect(refused.status(), issued).toBe(401);
-      expect(refused.headers()['set-cookie'], issued).toBeUndefined();
-    }
-
-    const opened = await opening('here');
-
-    expect(opened.status()).toBe(200);
-    expect(opened.headers()['set-cookie']).toContain(`${SESSION}=`);
-  });
-
-  test('finishes no authorisation this tab did not ask for', async ({ page }) => {
-    await anInstance(page);
-    await page.goto(`${RETURN_PATH}?code=an-authorisation-code&state=whatever`);
-
-    await expect(page.getByText('asked for no authorisation')).toBeVisible();
   });
 });

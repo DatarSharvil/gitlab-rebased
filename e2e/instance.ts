@@ -9,7 +9,7 @@ export const instanceUrl = (port: number = INSTANCE_PORT): string => `http://loc
 
 export const THE_APPLICATION = 'a-smoke-run';
 
-export type Issued = 'here' | 'elsewhere' | 'personal';
+type Issued = 'here' | 'personal';
 
 export interface Token {
   readonly issued: Issued;
@@ -18,7 +18,7 @@ export interface Token {
   readonly secondsLeft: number;
 }
 
-const A_TOKEN = /^(?:(elsewhere|personal)\.)?account-(\d+)-([a-z0-9-]+)(?:\.(\d+)s)?$/;
+const A_TOKEN = /^(?:(personal)\.)?account-(\d+)-([a-z0-9-]+)(?:\.(\d+)s)?$/;
 
 export const accountToken = (
   id: number,

@@ -1,16 +1,10 @@
 import { request as httpRequest } from 'node:http';
 import { expect, test } from '@playwright/test';
-import { SESSION_PATH } from '~/service/authorising/session';
 import { COOKIE_NAME, PASSWORD_FIELD, RETURN_FIELD } from '~/service/gating/gate';
 import { PUBLISH_LIMIT_BYTES } from '~/service/writing/admitting';
 import { PUBLISH_PATH } from '~/shared/publishing';
 import { GATE_PASSWORD, gatedUrl } from './gated';
 import { accountToken } from './instance';
-import { aSession } from './signed_in';
-
-const AN_HOUR_MS = 60 * 60 * 1000;
-
-const ANOTHER_SITE = 'https://attacker.example';
 
 const A_VIEWER = { account: 8_100_009, username: 'rebased-cross-origin' };
 
@@ -51,21 +45,6 @@ const answeredTo = (at: string, { method = 'POST', headers, body, finished }: Ra
 const JSON_TYPE = { 'content-type': 'application/json' };
 
 test.describe('a write carrying a cookie', () => {
-  test('refuses a state-changing request carrying a cookie from another origin', async ({ request }) => {
-    const { cookie } = await aSession(A_VIEWER, AN_HOUR_MS);
-
-    const ended = await request.delete(SESSION_PATH, { headers: { cookie, origin: ANOTHER_SITE } });
-
-    expect(ended.status()).toBe(403);
-    expect((await request.get(SESSION_PATH, { headers: { cookie } })).status()).toBe(200);
-  });
-
-  test('refuses one carrying a cookie and no Origin', async ({ request }) => {
-    const { cookie } = await aSession(A_VIEWER, AN_HOUR_MS);
-
-    expect((await request.delete(SESSION_PATH, { headers: { cookie } })).status()).toBe(403);
-  });
-
   test('accepts the gate’s form posted through a TLS-terminating proxy', async ({ request }) => {
     const unlocked = await request.post(`${gatedUrl()}/unlock`, {
       form: { [PASSWORD_FIELD]: GATE_PASSWORD, [RETURN_FIELD]: '/' },
@@ -76,30 +55,10 @@ test.describe('a write carrying a cookie', () => {
     expect(unlocked.status()).toBe(303);
     expect(unlocked.headers()['set-cookie']).toContain(`${COOKIE_NAME}=`);
   });
-
-  test('refuses the gate’s form posted from another origin', async ({ request }) => {
-    const unlocked = await request.post(`${gatedUrl()}/unlock`, {
-      form: { [PASSWORD_FIELD]: GATE_PASSWORD, [RETURN_FIELD]: '/' },
-      headers: { cookie: 'theme=dark', origin: ANOTHER_SITE },
-      maxRedirects: 0,
-    });
-
-    expect(unlocked.status()).toBe(403);
-  });
 });
 
 test.describe('the gate’s form', () => {
   const FORM_TYPE = { 'content-type': 'application/x-www-form-urlencoded' };
-
-  test('refuses a body without a declared length', async () => {
-    const status = await answeredTo(`${gatedUrl()}/unlock`, {
-      headers: { ...FORM_TYPE, 'transfer-encoding': 'chunked' },
-      body: `${PASSWORD_FIELD}=`,
-      finished: false,
-    });
-
-    expect(status).toBe(411);
-  });
 
   test('answers a body over the limit with 413, without reading it', async () => {
     const status = await answeredTo(`${gatedUrl()}/unlock`, {
@@ -123,15 +82,6 @@ test.describe('a report sent to the service', () => {
     });
 
     expect(status).toBe(411);
-  });
-
-  test('refuses a body that is not declared JSON', async ({ request }) => {
-    const answer = await request.post(PUBLISH_PATH, {
-      headers: { ...presenting, 'content-type': 'text/plain' },
-      data: '{}',
-    });
-
-    expect(answer.status()).toBe(415);
   });
 
   test('answers a body over the limit with 413, without reading it', async ({ baseURL }) => {

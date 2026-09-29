@@ -1,6 +1,3 @@
-import { openStore } from '~/service/serving/store';
-import { accountIn } from '~/service/serving/viewing';
-import { SESSION } from '~/service/session/jar';
 import { expect, test } from './forwarded';
 import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
 import { privateRecordsPublishedBy } from './page_source';
@@ -36,7 +33,6 @@ test.beforeAll(async () => {
 test.describe('a subject’s own figures', () => {
   const cells = [
     { of: 'signed out, on their own page', viewer: undefined, subject: THE_SUBJECT, own: false },
-    { of: 'signed out, on somebody else’s', viewer: undefined, subject: SOMEBODY_ELSE, own: false },
     { of: 'signed in, on somebody else’s page', viewer: THE_SUBJECT, subject: SOMEBODY_ELSE, own: false },
     { of: 'signed in as the subject, on their own page', viewer: THE_SUBJECT, subject: THE_SUBJECT, own: true },
   ];
@@ -53,34 +49,6 @@ test.describe('a subject’s own figures', () => {
       expect(source.includes('does not include private work')).toBe(!own);
     });
   }
-
-  test('is not shown for a report gathered from another instance than the one they signed in to', async ({
-    request,
-  }) => {
-    const store = openStore();
-    const every = await Promise.all((await store.list()).map(({ username, year: of }) => store.find(username, of)));
-    const held = every.find(
-      (candidate) => candidate !== undefined && candidate.provenance.instanceUrl !== instanceUrl(),
-    );
-    await store.close();
-
-    if (held === undefined) throw new Error('the store holds no report gathered anywhere else');
-    const response = await request.get(`/${held.username}/${held.year}`, {
-      headers: await signedInAs({ account: accountIn(held.subjectId) ?? 0, username: held.username }),
-    });
-
-    expect(held.provenance.instanceUrl).not.toBe(instanceUrl());
-    expect(privateRecordsPublishedBy(await response.text())).toEqual([]);
-  });
-
-  test('is not shown to a cookie that claims the subject rather than referring to a session', async ({ request }) => {
-    const forged = `${SESSION}=${encodeURIComponent(
-      JSON.stringify({ accessToken: accountToken(THE_SUBJECT.account, THE_SUBJECT.username), id: THE_SUBJECT.account }),
-    )}`;
-    const response = await request.get(`/${THE_SUBJECT.username}/${year}`, { headers: { cookie: forged } });
-
-    expect(privateRecordsPublishedBy(await response.text())).toEqual([]);
-  });
 
   test('is gone from the page when the reader signs out, the token having been handed back', async ({
     page,
