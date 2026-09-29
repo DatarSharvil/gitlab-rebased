@@ -22,7 +22,6 @@ describe('a gather', () => {
   let outputPath: string;
 
   beforeAll(() => {
-    // The pipeline narrates itself to the console, and each processor builds its own logger.
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -35,7 +34,6 @@ describe('a gather', () => {
     await rm(outputPath, { recursive: true, force: true });
   });
 
-  // A request reaching past the transport is one the double never answered and the census never counted.
   it('drives the whole pipeline through the transport it is handed, and through nothing else', async () => {
     outputPath = await mkdtemp(join(tmpdir(), 'rebased-gather-'));
     const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
@@ -77,7 +75,6 @@ const redactedRecordsIn = (value: unknown): number => {
   return Object.values(record).reduce<number>((found, nested) => found + redactedRecordsIn(nested), itself);
 };
 
-/** A bucket named for the half it carries, so one reader serves all three families. */
 const bucketsOf = (family: unknown): { open: unknown[]; redacted: unknown[] } => {
   const record = family as Record<string, unknown[]>;
   const named = (half: 'public' | 'private') => Object.entries(record).find(([key]) => key.startsWith(half))?.[1] ?? [];
@@ -116,7 +113,6 @@ describe('a gather told to collect public work alone', () => {
     return sink.report();
   };
 
-  // Vacuous unless the same world redacts something, which is what the second expectation holds.
   it('writes not one redacted record, where an ordinary run writes many', async () => {
     expect(redactedRecordsIn(await run(true))).toBe(0);
     expect(redactedRecordsIn(await run(false))).toBeGreaterThan(0);
@@ -149,7 +145,6 @@ describe('the report on what a run cost', () => {
     occupancy: { mean: 4.25, elapsedMs: 1234.6 },
   };
 
-  // Exact, because the column is the report: as wide as the total, so the counts line up under one another.
   it('leads with the totals, then one aligned row per processor', () => {
     expect(describeRun(cost)).toEqual([
       `107 API requests over 1235ms, at a mean of 4.25 of ${GitLabApiClient.CONCURRENCY} concurrent`,

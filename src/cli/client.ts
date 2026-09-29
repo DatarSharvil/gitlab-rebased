@@ -24,7 +24,6 @@ const connectionShape = z.object({
   }),
 });
 
-/** Each carries the page it refused on: a refusal without one is unfindable in a job log. */
 const noEndInSight = (): Error =>
   new Error(
     `Connection walk exceeded ${GitLabApiClient.MAX_PAGES} pages without the server reporting hasNextPage: false`,
@@ -55,7 +54,6 @@ export interface GitLabTransport {
 }
 
 export const responseStatus = (error: unknown): number | undefined => {
-  // `#fetch` wraps whatever it gave up on, so a status is exactly one cause down, never deeper.
   const cause = error instanceof Error ? error.cause : undefined;
   return cause instanceof ApiRequestError ? cause.status : undefined;
 };
@@ -70,7 +68,6 @@ export const isRetryable = (error: unknown): boolean =>
 const tokenHeader = (token: string, auth: TokenAuth): Record<string, string> =>
   auth === 'bearer' ? { Authorization: `Bearer ${token}` } : { 'PRIVATE-TOKEN': token };
 
-/** An OAuth token is Doorkeeper's and is read out of a bearer header alone. */
 export const httpTransport = (token: string, instanceUrl: string, sentAs?: TokenAuth): GitLabTransport => {
   const carrying = (asked: TokenAuth): Record<string, string> => tokenHeader(token, sentAs ?? asked);
   const gqlClient = new GraphQLClient(`${instanceUrl}/api/graphql`, {
@@ -102,9 +99,7 @@ export const httpTransport = (token: string, instanceUrl: string, sentAs?: Token
 };
 
 export interface Occupancy {
-  /** Requests in flight at once, averaged over `elapsedMs`. Never above `CONCURRENCY`. */
   readonly mean: number;
-  /** From the first request taking a slot to the last one giving one back. */
   readonly elapsedMs: number;
 }
 
@@ -121,7 +116,6 @@ class Semaphore {
     this.#limit = limit;
   }
 
-  /** The only writer of `#held`, so no change to occupancy can go unweighed. */
   #occupy(change: number): void {
     const now = performance.now();
     this.#slotMs += this.#held * (now - this.#changedAt);
@@ -146,7 +140,6 @@ class Semaphore {
     try {
       return await task();
     } finally {
-      // Decrementing instead lets a caller arriving before that waiter resumes take the same slot.
       const next = this.#waiting.shift();
       if (next) {
         next();
@@ -180,13 +173,11 @@ export class GitLabApiClient {
     this.#semaphore = new Semaphore(GitLabApiClient.CONCURRENCY);
   }
 
-  // `async` so `requestLabel`'s mutation refusal rejects rather than throwing past the return type.
   async fetchGql<T>(graphqlQuery: string, variables: Record<string, unknown>): Promise<T> {
     const answer = await this.#fetch(requestLabel({ gql: graphqlQuery }), (signal) =>
       this.#transport.gql<T>(graphqlQuery, variables, signal),
     );
 
-    // Here rather than at each reader: the nodes past the first page were never in the answer to miss.
     for (const field of truncationsIn(answer)) {
       this.truncated.record(field);
     }
@@ -198,7 +189,6 @@ export class GitLabApiClient {
     return this.#fetch(requestLabel({ rest: url }), (signal) => this.#transport.rest<T>(url, signal, auth));
   }
 
-  /** Reported once per processor, then reset. */
   readonly unreachable = new UnreachableTally();
 
   readonly truncated = new TruncationTally();
@@ -212,7 +202,6 @@ export class GitLabApiClient {
       return await this.fetchRest<T>(url);
     } catch (error) {
       const kind = unreachableStatus(responseStatus(error));
-      // Everything but GitLab's own "no answer for this token", so a `500` is never an empty project.
       if (kind === undefined) {
         throw error;
       }
@@ -236,7 +225,6 @@ export class GitLabApiClient {
     selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
   ): AsyncGenerator<TNode> {
     let cursor: string | null = from;
-    // A continuation starts at page two: the page a refusal names is the connection's, not the request's.
     const firstPage = from === null ? 1 : 2;
 
     for (let page = firstPage; ; page++) {
@@ -247,7 +235,6 @@ export class GitLabApiClient {
       const response = await this.fetchGql<TResponse>(graphqlQuery, { ...variables, after: cursor });
       const connection = selectConnection(response);
       if (!connection) {
-        // Absent on page one is a nullable field with no data; absent later contradicts a `hasNextPage`.
         if (page > 1) {
           throw vanished(page);
         }
@@ -280,7 +267,6 @@ export class GitLabApiClient {
     return nodes;
   }
 
-  /** A batch's connections share one cursor variable, so only a record that overflowed its page is walked. */
   async completeConnection<TResponse, TNode>(
     first: Connection<TNode>,
     graphqlQuery: string,

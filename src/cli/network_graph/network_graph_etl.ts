@@ -80,7 +80,6 @@ type IssueWithEpic = IssueRecord & {
 };
 
 export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer<typeof gitLabNetworkSchema>> {
-  /** Not a published capability, so it cannot travel on the run: asked of the probe at extract time. */
   readonly #batchedIssueLinks: () => boolean;
 
   constructor(options: ETLProcessorOptions & { batchedIssueLinks: () => boolean }) {
@@ -196,7 +195,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         // Bounded, not walked: the recording's largest is five, and a walk here would re-read page one forever.
         const url = `${this.config.instanceUrl}/api/v4/projects/${projectNumber}/merge_requests/${mr.iid}/related_issues?per_page=${RELATED_ISSUES_PER_PAGE}`;
         const issues = (await this.client.fetchRestIfReachable<GitLabRelatedIssue[]>(url)) ?? [];
-        // A full page is the only evidence of truncation there is, so exactly a page reports one page too many.
         if (issues.length >= RELATED_ISSUES_PER_PAGE) {
           this.client.truncated.record('relatedIssues');
         }
@@ -322,7 +320,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   ): Promise<(EpicIssueFields & { epicId: string })[]> {
     const processedEpics = new Set<string>();
     const epicIssuesMap = new Map<string, EpicIssueFields & { epicId: string }>();
-    // `processedEpics` is written only once the request comes back, so on its own it stops nothing.
     const walking = singleFlight<void>();
 
     const walkFrom = async (groupPath: string, epicIid: string) => {
@@ -425,7 +422,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
     const found = await this.#mergeRequestsByIssue(uniqueIssues.values());
 
-    // In the order the issues were collected: both maps publish in insertion order, so a race would reorder the graph.
     for (const issueInfo of uniqueIssues.values()) {
       const answer = found.get(issueInfo.id);
       if (!answer) {
@@ -451,7 +447,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       for (const mr of mergeRequests) {
         const mrMapItem = this.#mergeRequestMap.get(mr.id);
         if (mrMapItem) {
-          // The edge belongs to the graph whichever end reached it first, so one named twice keeps both.
           if (!mrMapItem.issueIds.includes(issue.id)) {
             mrMapItem.issueIds.push(issue.id);
           }
@@ -473,7 +468,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     }
   }
 
-  /** `Issue.relatedMergeRequests` resolves once per document, so a page of iids is refused here (#161). */
   async #mergeRequestsByIssue(issues: Iterable<IssueToAsk>): Promise<Map<string, AnsweredIssue>> {
     const answers = await Promise.all(
       [...issues].map(async (issueInfo) => {
@@ -496,7 +490,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     return new Map(answers.filter((entry): entry is [string, AnsweredIssue] => entry !== undefined));
   }
 
-  /** The project and group lookups are a cache hit after the first of a project, so the answer can carry the group. */
   async #answerFor(
     issueInfo: IssueToAsk,
     answered: IssueRelatedMergeRequests | null | undefined,
@@ -528,7 +521,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     return [issueInfo.id, { issue, mergeRequests, group }];
   }
 
-  // Runs once `#issueMap` is complete: an edge is only drawn to an issue the graph already holds.
   async #addLinkedIssues() {
     const issues = Array.from(this.#issueMap.values());
     this.logger.info(`Fetching linked issues for ${issues.length} issues`);
@@ -552,11 +544,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       linksKept += issueMapItem.linkedIssueIds.length;
     }
 
-    // A filter that matches nothing looks exactly like an account with no linked issues; the counts tell them apart.
     this.logger.info(`Kept ${linksKept} of ${linksSeen} linked work items as issue-to-issue edges`);
   }
 
-  /** An issue the answer left out is absent rather than empty, so its existing links are not overwritten with none. */
   async #linksByProject(issues: IssueRecord[]): Promise<Map<string, LinkedIssue[]>> {
     const answers = await Promise.all(
       batchedByProject(issues, (issue) => issue.projectFullPath, ISSUE_BATCH).map(
@@ -587,7 +577,6 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     return found;
   }
 
-  /** One request per issue, for a run whose token has every node of the connection above nulled. */
   async #linksByIssue(issues: IssueRecord[]): Promise<Map<string, LinkedIssue[]>> {
     const found = new Map<string, LinkedIssue[]>();
 

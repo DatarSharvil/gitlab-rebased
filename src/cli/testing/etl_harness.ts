@@ -33,15 +33,11 @@ export interface ETLDependencies {
   logger: Logger;
   config: ETLConfig;
   sink: CollectedSink;
-  /** Seeded with what the run probes; a suite whose processor reads a sibling seeds that too. */
   gathered: Gathered;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
-  /** A suite drives one processor, so there is no second scope for a charge to be confused with. */
   scope: CallScope;
-  /** What the run's own probe would have put on it, for a suite that reads one back off `takes`. */
   capabilities: RunCapabilities;
-  /** The graph asks for a project's links at once wherever the run's token lets it, and here. */
   batchedIssueLinks: () => boolean;
 }
 
@@ -54,10 +50,8 @@ export const liveDependencies = (
   const client = new GitLabApiClient(config.token, config.instanceUrl, logger, transport);
   const gathered = new Gathered();
 
-  // Every processor but the probe takes this off the run, so a suite driving one alone starts with it there.
   gathered.add('run_capabilities', EVERY_CAPABILITY);
 
-  // Refused at the client, not the transport: a refusal the transport makes is one the client sends four more times.
   if (transport === undefined) {
     vi.spyOn(client, 'fetchGql').mockRejectedValue(new Error('unexpected GraphQL call in a publishability test'));
     vi.spyOn(client, 'fetchRest').mockRejectedValue(new Error('unexpected REST call in a publishability test'));
@@ -69,7 +63,6 @@ export const liveDependencies = (
     config,
     sink: toMemory(),
     gathered,
-    // The same client the processor is given: a processor reaches the API through these as well.
     projectInfoClient: new ProjectInfoClient(client, logger, config),
     groupInfoClient: new GroupInfoClient(client, logger, config),
     scope: UNSCOPED,
@@ -78,7 +71,6 @@ export const liveDependencies = (
   };
 };
 
-// Classifier stubbed permissive, so a suite about a transform is not also a suite about the verdict.
 export const permissiveDependencies = (
   overrides: Partial<ETLConfig> = {},
   transport?: GitLabTransport,
@@ -90,7 +82,6 @@ export const permissiveDependencies = (
     mrsPublic: true,
     issuesPublic: true,
   });
-  // A stubbed classifier never reads the cache, so a processor that warms it asks for nothing here.
   vi.spyOn(dependencies.projectInfoClient, 'prefetchProjectsByProjectId').mockResolvedValue();
   vi.spyOn(dependencies.groupInfoClient, 'isGroupVisible').mockResolvedValue({
     isVisible: true,
@@ -100,7 +91,6 @@ export const permissiveDependencies = (
   return dependencies;
 };
 
-// Each retry schedules its timer only once the one before it fires, so the advance is a loop, not a single jump.
 export const withoutRetryBackoff = async <T>(work: () => Promise<T>): Promise<T> => {
   vi.useFakeTimers();
   try {

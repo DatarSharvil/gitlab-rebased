@@ -30,7 +30,6 @@ describe('oncePerKey', () => {
     expect(calls).toBe(1);
   });
 
-  // The half `singleFlight` does not answer: a second caller is as likely to arrive after the first landed.
   it('answers a caller arriving after the first request settled, without asking again', async () => {
     let calls = 0;
     const fetch = oncePerKey<number>();
@@ -41,7 +40,6 @@ describe('oncePerKey', () => {
     expect(calls).toBe(1);
   });
 
-  // The client has already sent it four more times, so a second caller would retry a refusal, not a wobble.
   it('remembers a failure, and gives every later caller the same one', async () => {
     let calls = 0;
     const fetch = oncePerKey<string>();

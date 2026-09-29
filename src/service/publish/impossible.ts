@@ -8,7 +8,6 @@ export type Impossibility = 'impossible year' | 'outside its year' | 'another ad
 
 const yearOf = (instant: string | number): number => new Date(instant).getUTCFullYear();
 
-/** The instant a gather chose each record by: merge requests by merge, issues and epics by creation. */
 const datedBy = (report: PublishedData): (string | null | undefined)[] => [
   ...population(report.issues).map(({ createdAt }) => createdAt),
   ...population(report.epics).map(({ createdAt }) => createdAt),

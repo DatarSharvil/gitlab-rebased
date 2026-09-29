@@ -28,7 +28,6 @@ const aUser = (overrides: Partial<GitLabUserDetails['user']> = {}): GitLabUserDe
   },
 });
 
-// Transform then validate, as `process()` does: a schema guard is only worth the caller that reaches it.
 const publish = async (data: GitLabUserDetails): Promise<z.infer<typeof userInfoSchema>> => {
   const processor = new TestableUserETLProcessor(permissiveDependencies());
   return processor.runValidate(await processor.runTransform(data));

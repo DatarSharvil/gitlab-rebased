@@ -16,7 +16,6 @@ export interface CollaboratorScore {
 
 const RADAR_COLLABORATORS = 5;
 
-/** A review is a whole pass over somebody's work, where a commit or a comment is one contribution. */
 const REVIEW_WEIGHT = 2;
 
 export const topCollaborators = (

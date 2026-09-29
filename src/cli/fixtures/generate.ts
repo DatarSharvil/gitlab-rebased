@@ -10,7 +10,6 @@ import { logger } from '../run/logger';
 import { buildFixtures, type FixtureBundle } from './builders';
 import { buildWorld, DEMO_SEED, DEMO_USERNAME } from './world';
 
-// The annotation is the drift check: the generator has to build what the site is parsed against.
 const SCHEMAS: { [Name in keyof FixtureBundle]: z.ZodType<FixtureBundle[Name]> } = PUBLISHED_SCHEMAS;
 
 const program = new Command()
@@ -105,13 +104,11 @@ for (const [name, data] of validated) {
 
 logger.success(`Wrote ${validated.length} fixture files to ${outputPath} for ${world.username} ${year}`);
 
-// The site filters every chart by PUBLIC_GITLAB_YEAR: a .env that disagrees builds a green, entirely empty page.
 await saveToDotEnv(
   {
     instanceUrl: options.instanceUrl,
     username: options.username,
     year,
-    // A generated world withholds nothing a token would have reached, whatever `--without` says.
     publicOnly: false,
   },
   logger,

@@ -172,7 +172,6 @@ export interface Epic {
   };
 }
 
-/** Both roots resolve `null` for a group outside the token's reach, under a clean `200` and no `errors`. */
 export interface EpicDetailsResponse {
   group: {
     epic: Epic | null;

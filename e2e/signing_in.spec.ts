@@ -19,7 +19,6 @@ const servedPage = async (): Promise<string> => {
   }
 };
 
-/** Nobody the store holds a report for, so the page cannot be read as naming its own subject. */
 const A_VIEWER = { id: 7, username: 'a-signed-in-viewer' };
 
 const THE_TOKEN = accountToken(A_VIEWER.id, A_VIEWER.username);
@@ -55,7 +54,7 @@ const anInstance = async (page: Page, over: Answering = {}): Promise<void> => {
         access_token: over.as ?? THE_TOKEN,
         token_type: 'Bearer',
         expires_in: over.lifetime ?? LIFETIME_SECONDS,
-        // GitLab answers with one whether or not anyone asked. Nothing here may keep it.
+        // GitLab answers with one whether or not anyone asked.
         refresh_token: 'a-refresh-token',
         scope: GRANT,
       },
@@ -83,7 +82,6 @@ test.describe('signing in with GitLab', () => {
     await page.goto(report);
     await signInButton(page).click();
 
-    // Back on the page it was asked from, rather than left on the address the instance sent it to.
     await expect(page).toHaveURL(new RegExp(`${report}$`));
     await expect(viewerMenu(page)).toBeVisible();
 
@@ -157,7 +155,6 @@ test.describe('signing in with GitLab', () => {
 
     expect(cookies.map(({ name }) => name)).toEqual([SESSION]);
     expect(session?.value).not.toContain(THE_TOKEN);
-    // Whose it is is not the browser's to assert: #179 renders private figures off this answer.
     expect(session?.value).not.toContain(A_VIEWER.username);
     expect(session?.expires).toBeGreaterThan(0);
     expect(session?.httpOnly).toBe(true);
@@ -246,7 +243,6 @@ test.describe('signing in with GitLab', () => {
     await expect(signInButton(page)).toBeVisible({ timeout: 10_000 });
   });
 
-  // The person at the authorisation screen said no. An answer rather than a fault.
   test('says so where the person refused, rather than signing in as nobody', async ({ page }) => {
     await anInstance(page, { refuses: 'access_denied' });
     await page.goto(await servedPage());
@@ -269,7 +265,6 @@ test.describe('signing in with GitLab', () => {
       const missing = await background('/nobody-the-store-holds/2019');
 
       expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
-      // The dark page background from `theme.css`, which is what the class is for.
       for (const [where, colour] of [
         ['/', landing],
         ['a report nobody has', missing],

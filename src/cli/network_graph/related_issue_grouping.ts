@@ -36,12 +36,10 @@ export const linkedIssueIdsFromLinks = (
   const linkedIssueIds = new Set<string>();
 
   for (const link of links) {
-    // The edge is rendered undirected, and epics and tasks share the issue id space.
     if (link.link_type !== 'relates_to' || link.issue_type !== 'issue') {
       continue;
     }
     const issueGid = issueNodeGid(link);
-    // A target the graph does not hold would dangle, and disclose an object nothing else published.
     if (issueGid !== selfIssueGid && isIssueInGraph(issueGid)) {
       linkedIssueIds.add(issueGid);
     }

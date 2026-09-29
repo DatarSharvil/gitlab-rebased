@@ -5,15 +5,12 @@ import YearsHeld from './YearsHeld.astro';
 
 interface Props {
   subject: string;
-  /** The year asked for, absent where the address carried none or carried something that is not one. */
   year?: string;
-  /** The years this service does hold a report of them, which is what makes the miss an answer. */
   years: readonly string[];
 }
 
 const { subject, year, years } = Astro.props;
 
-/** Said twice on the page, and nowhere is it "GitLab Rebased  for @somebody". */
 const named = year === undefined ? 'GitLab Rebased' : `GitLab Rebased ${year}`;
 ---
 

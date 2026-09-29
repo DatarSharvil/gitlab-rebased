@@ -18,7 +18,6 @@ const somewhere = async () => {
 };
 
 describe('the sink that writes files', () => {
-  // The site's own reader parses this, and a reviewer reads a diff of it: both want the indentation.
   it('writes JSON indented by two, which is the shape every committed capture is in', async () => {
     const outputPath = await somewhere();
 
@@ -37,7 +36,6 @@ describe('the sink that writes files', () => {
     expect(await readdir(outputPath)).toEqual(['epics.json']);
   });
 
-  // A run the gate is about to fail leaves the directory it would have written to unmade.
   it('leaves no directory behind when nothing was written to it', async () => {
     const outputPath = join(await somewhere(), 'published');
 
@@ -48,7 +46,6 @@ describe('the sink that writes files', () => {
 });
 
 describe('the sink that keeps the report in memory', () => {
-  // A short report is a run that failed part-way through, and a caller handed one publishes a thin year.
   it('refuses a report the run is a record set short of, and names what is missing', async () => {
     const sink = toMemory();
     await Promise.all(PUBLISHED_FILES.filter((file) => file !== 'user_details').map((file) => sink.write(file, {})));

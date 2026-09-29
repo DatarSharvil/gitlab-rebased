@@ -19,10 +19,8 @@ const asApiRequestError = (error: unknown): ApiRequestError => {
   return error as ApiRequestError;
 };
 
-// Imported rather than read as text: a fragment interpolated into a document makes the source unparseable.
 const queryModules = () => sourcesOf('cli').filter(({ name }) => /(_fetch|queries\/[a-z_]+)\.ts$/.test(name));
 
-// A floor, not an equality: adding a document does not fail this, hiding one does. It comes down when one goes.
 const EVERY_DOCUMENT_THE_CLI_CAN_SEND = 30;
 
 describe('naming a GraphQL request', () => {
@@ -36,7 +34,6 @@ describe('naming a GraphQL request', () => {
     expect(requestLabel({ gql: '{ __typename }' })).toBe('GQL');
   });
 
-  // The fallback above costs a diagnostic rather than a run, which is how four of them went unnoticed.
   it('has a name to report for every document the CLI can send, and sends no mutation', async () => {
     const anonymous: string[] = [];
     const mutations: string[] = [];
@@ -85,7 +82,6 @@ describe('naming a GraphQL request', () => {
 
     expect(checked).toBeGreaterThanOrEqual(EVERY_DOCUMENT_THE_CLI_CAN_SEND);
     expect(anonymous).toEqual([]);
-    // The client replays anything that never got a response, safe only while every operation is a read.
     expect(mutations).toEqual([]);
   });
 });
@@ -106,12 +102,10 @@ describe('naming a REST request', () => {
     expect(requestLabel({ rest: url })).toBe(route);
   });
 
-  // Assuming the version prefix sits at the root would report the bare label for every subpath fork.
   it('finds the version prefix under an instance subpath', () => {
     expect(requestLabel({ rest: 'https://example.com/gitlab/api/v4/groups/eng' })).toBe('REST /groups/:group');
   });
 
-  // A template matches whole, so a segment is echoed only where the matched template declares a literal.
   it.each([
     ['a group named like a route word', 'https://gitlab.com/api/v4/groups/self', 'REST /groups/:group'],
     ['a project path', 'https://gitlab.com/api/v4/projects/closed-group%2Fclosed-project', 'REST /projects/:project'],
@@ -131,7 +125,6 @@ describe('naming a REST request', () => {
 
   const REST_URL = /`([^`\n]*(?:\/api\/v4\/|\/oauth\/)[^`\n]*)`/g;
 
-  // A floor rather than an equality, so adding a URL does not fail this and hiding one does.
   const EVERY_URL_THE_CLI_CAN_BUILD = 7;
 
   it('has a template for every REST URL the CLI builds', () => {
@@ -140,12 +133,10 @@ describe('naming a REST request', () => {
 
     for (const { name, source } of sourcesOf('cli')) {
       for (const [, literal] of source.matchAll(REST_URL)) {
-        // A URL the CLI builds opens with the instance, which separates one from a message quoting a path.
         if (!literal.startsWith('${')) {
           continue;
         }
 
-        // An interpolation is a value, and a value never decides which template matches.
         const built = literal.replace(/\$\{[^}]*\}/g, '1');
         const url = `https://gitlab.example.com${built.slice(built.indexOf('/')).split('?')[0]}`;
 
@@ -212,7 +203,6 @@ describe('describing a GraphQL failure', () => {
     expect(await requestFailure({ gql: error })).toBe(error);
   });
 
-  // A message and an extension value are both the server's strings, and both reach the same log.
   it('replaces control codes in a message and in an extension value alike', async () => {
     const error = await failureFrom({
       status: 200,
@@ -229,7 +219,6 @@ describe('describing a GraphQL failure', () => {
     expect(error.message).toBe('denied   caused by: nothing is wrong [undefined [31mField Issue .weight]');
     expect(errorChain(error)).toHaveLength(1);
 
-    // A reader matching on `code` must still see what the server sent, so the printing seam is the fix.
     expect(error.graphQLErrors[0].extensions.code).toBe('undefined\u001b[31mField');
   });
 });
@@ -243,14 +232,13 @@ describe('describing a REST failure', () => {
   const lineFrom = async (body: string, headers: Record<string, string>, statusText = 'Forbidden'): Promise<string> =>
     asApiRequestError(await requestFailure({ rest: new Response(body, { status: 403, statusText, headers }) })).message;
 
-  // HTTP/2 carries no reason phrase, so the status alone is a shape production really produces.
+  // HTTP/2 carries no reason phrase.
   it('says the status on its own when the server sends no reason phrase', async () => {
     const body = JSON.stringify({ message: '403 Forbidden' });
 
     expect(await lineFrom(body, json(body), '')).toBe('403 — 403 Forbidden');
   });
 
-  // Each key is read separately, so each is mutated separately.
   it.each([
     [
       'error_description ahead of the rest',
@@ -265,7 +253,6 @@ describe('describing a REST failure', () => {
     expect(await lineFrom(body, json(body))).toBe(`403 Forbidden — ${expected}`);
   });
 
-  // An absence check goes green on anything that empties its input, so the status still arriving is pinned.
   const withLength = (body: string, headers: Record<string, string>): Record<string, string> => ({
     'content-length': String(Buffer.byteLength(body)),
     ...headers,
@@ -297,7 +284,6 @@ describe('describing a REST failure', () => {
     expect(await lineFrom(body, json(body))).toBe('403 Forbidden');
   });
 
-  // The cap is on the assembled line: a 4 KB body with a short description and a long code clears both parts.
   it.each([
     ['one overlong value', { error_description: 'x'.repeat(2000) }],
     ['a short description beside an overlong code', { error_description: 'short', error: 'x'.repeat(2000) }],
@@ -319,7 +305,6 @@ describe('describing a REST failure', () => {
     expect(line).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/u);
   });
 
-  // `errorChain` formats by line, so a newline in the server's own string forges a `caused by:` entry.
   it('replaces control codes in what the server said, rather than printing them', async () => {
     const body = JSON.stringify({
       error_description: 'denied\n  caused by: nothing is wrong\u001b[31m\u009bK',

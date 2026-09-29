@@ -47,7 +47,6 @@ const leavesOf = (schema: z.ZodType, at: string): [string, z.ZodString | z.ZodAr
   return [];
 };
 
-/** `maxItems` through zod's public JSON Schema export, and no bound at all wherever it names none. */
 const longestAllowed = (list: z.ZodArray): number => {
   const { maxItems } = z.toJSONSchema(list, { io: 'input', unrepresentable: 'any' });
 

@@ -24,7 +24,6 @@ describe('the reports a service holds of somebody’s', () => {
     expect(instance.asked).toEqual(['/reports/dmeister93']);
   });
 
-  // A username is a path segment here, and GitLab allows characters a path would otherwise read.
   it('are asked for under a name escaped into the path, not spliced into it', async () => {
     const instance = answering({ body: { years: [] } });
     await theirReports('a/../b', instance.send);

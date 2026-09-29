@@ -6,7 +6,6 @@ import { publishedCorpus } from './published_data_double';
 const corpus = publishedCorpus;
 const report = narrowed(corpus);
 
-/** Every value in a report, however deep, so a private record cannot hide in a family this test forgot. */
 const valuesIn = function* (value: unknown): Generator<Record<string, unknown>> {
   if (Array.isArray(value)) {
     for (const item of value) yield* valuesIn(item);
@@ -16,7 +15,6 @@ const valuesIn = function* (value: unknown): Generator<Record<string, unknown>> 
   }
 };
 
-/** Both spellings of the per-record marker: the record families write `private`, the graph `isPrivate`. */
 const privateRecords = (data: PublishedData): Record<string, unknown>[] =>
   [...valuesIn(data)].filter((value) => value.private === true || value.isPrivate === true);
 
@@ -30,7 +28,6 @@ const privateBuckets = (data: PublishedData): [string, unknown[]][] =>
 const graphIds = (data: PublishedData): Set<string> =>
   new Set(Object.values(data.network_graph).flatMap((nodes) => nodes.map(({ id }) => id)));
 
-/** An id a node names that no node carries, which is an edge the graph draws to nothing. */
 const dangling = (data: PublishedData): string[] => {
   const { epics, issues, mergeRequests } = data.network_graph;
   const ids = graphIds(data);

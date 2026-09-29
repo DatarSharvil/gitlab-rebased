@@ -7,7 +7,6 @@ import { privateRecordsIn, serialisedProps } from './page_source';
 import { paintedIslands, subject, year } from './served_pages';
 import { aSeededReport, storedAs } from './stored_reports';
 
-/** Every report the store holds, which is every one the service has to be able to answer for. */
 const held = async (): Promise<ReportAddress[]> => {
   const store = openStore();
 
@@ -18,7 +17,6 @@ const held = async (): Promise<ReportAddress[]> => {
   }
 };
 
-/** The one report the service can answer for, addressed the way a shared link addresses it. */
 const servedPage = async (): Promise<string> => `/${await subject()}/${year()}`;
 
 const PAGE_READS = [
@@ -33,7 +31,6 @@ const PAGE_READS = [
 const SOMEBODY_WITH_TWO_YEARS = {
   account: 8_100_003,
   username: 'rebased-two-years',
-  /** Newest first, which is the order the store answers in and the order a reader is offered. */
   years: [String(new Date().getFullYear() - 1), String(new Date().getFullYear() - 2)],
 };
 
@@ -108,7 +105,6 @@ test.describe('a report served at a URL', () => {
   test('offers no preview image, there being none yet that would be about its subject', async ({ request }) => {
     const source = await (await request.get(await servedPage())).text();
 
-    // A positive assertion as well as two absences: the card degrades to the one with no picture.
     expect(meta(source, 'name', 'twitter:card')).toBe('summary');
     expect(meta(source, 'property', 'og:image')).toBeUndefined();
     expect(meta(source, 'name', 'twitter:image')).toBeUndefined();
@@ -270,7 +266,6 @@ test.describe('a report served at a URL', () => {
   test('shows its subject the story, on the screen rather than merely in the document', async ({ page }) => {
     await page.goto(await servedPage(), { waitUntil: 'load' });
 
-    // The story opens on a prompt about sound, which is what stands between a reader and the year.
     await page.getByRole('button', { name: /No thanks/i }).click();
 
     const opening = page

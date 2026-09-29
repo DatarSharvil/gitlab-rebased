@@ -14,7 +14,6 @@ const SUBJECT = publishedCorpus.user_info.username;
 const YEAR = String(CORPUS_YEAR);
 const A_FINISHED_YEAR = String(CORPUS_YEAR - 1);
 
-/** The clock the licence is decided against: `CORPUS_YEAR` is the year still being gathered. */
 const NOW = new Date(`${CORPUS_YEAR}-06-01T00:00:00Z`);
 
 const GATHERED: Provenance = {
@@ -23,10 +22,8 @@ const GATHERED: Provenance = {
   tokenOwner: 'subject',
 };
 
-/** The account the corpus is about, as the instance it was gathered from would answer for it. */
 const THE_SUBJECT_ACCOUNT = accountIn(publishedCorpus.user_info.id) ?? 0;
 
-/** The account `authorisationDouble` has the instance answer for, so a report of it is somebody's own. */
 const THE_VIEWER_ACCOUNT = 42;
 
 const reportOf = (username: string, account: number): PublishedData => ({
@@ -42,7 +39,6 @@ const row = (username: string, year: string, account = THE_SUBJECT_ACCOUNT): Sto
   report: reportOf(username, account),
 });
 
-/** Nobody is signed in, and no instance is there to ask: the reading every stranger gets. */
 const asAnyone = (store: ReportStore): Answering => ({ store, offering: () => undefined, now: NOW });
 
 const SESSIONS = aStore();
@@ -52,7 +48,6 @@ const THE_SESSION = await SESSIONS.open(
   NOW.getTime(),
 );
 
-/** Signed in as the account the report is about, which is the one reading served whole. */
 const asTheSubject = (store: ReportStore): Answering => ({
   store,
   sessions: SESSIONS,

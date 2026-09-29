@@ -10,7 +10,6 @@ import { accountIn } from './viewing';
 const SUBJECT = publishedCorpus.user_info.username;
 const YEAR = String(CORPUS_YEAR);
 
-/** The account the report is about, as the instance it was gathered from would answer for it. */
 const THE_SUBJECT_ACCOUNT = accountIn(publishedCorpus.user_info.id) ?? 0;
 
 const held = (over: Partial<StoredReport> = {}): StoredReport => ({

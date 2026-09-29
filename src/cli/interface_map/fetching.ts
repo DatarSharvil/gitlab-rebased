@@ -1,6 +1,5 @@
 import type { PublishedFile } from '../published_data';
 
-// Requests, not seconds: the only unit that survives a change of machine and of account.
 export const COST_CLASSES = {
   free: 'Carried by a request the run makes anyway, or computed from one that was.',
   batched: 'A request per batch of records.',
@@ -20,11 +19,9 @@ export interface Source {
 
 export interface Fetching {
   readonly sources: readonly Source[];
-  /** Field to the later processor that takes the published record set back off the run for it. */
   readonly readBack?: Readonly<Record<string, string>>;
 }
 
-// One field's value for several requests' cost, in the same shape four times over.
 const verdict = (fields: string[], hosted: 'project' | 'group'): Source =>
   hosted === 'project'
     ? { fetched: 'The publishability verdict, off a project lookup and a group lookup', cost: 'once per project', fields } // biome-ignore format: the fetch table reads a row at a time
@@ -34,7 +31,6 @@ const verdict = (fields: string[], hosted: 'project' | 'group'): Source =>
         fields,
       };
 
-// One processor run three times over one schema, so the three files differ only in the connection walked.
 const MERGE_REQUESTS: Fetching = {
   sources: [
     {
@@ -72,7 +68,6 @@ const MERGE_REQUESTS: Fetching = {
   },
 };
 
-// Keyed by file then collection: network_graph publishes three, and a field name differs in each.
 const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
   run_capabilities: {
     run_capabilities: {
@@ -248,7 +243,6 @@ const FETCHING: Record<PublishedFile, Record<string, Fetching>> = {
 export const fetchingOf = (file: PublishedFile, collection: string): Fetching | undefined =>
   FETCHING[file]?.[collection];
 
-// First match wins: a field that arrives by more than one route must list its dearest source first.
 export const sourceOf = (file: PublishedFile, collection: string, field: string): Source | undefined =>
   fetchingOf(file, collection)?.sources.find((source) => source.fields.includes(field));
 

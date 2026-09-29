@@ -26,7 +26,6 @@ export const SAYS_NOTHING: Logger = {
 
 export interface Ran {
   readonly run: GatherRun;
-  /** What it cost, absent on a run that stopped: the census is what the core answers with at the end. */
   readonly cost?: RunCost;
 }
 
@@ -135,7 +134,6 @@ export const gatherOnServer = async (
       logger: SAYS_NOTHING,
       scope,
     });
-    // Throws on a run a record set short, which is a run that failed rather than a report to store.
     const report = collected.report();
     const account = accountIn(report.user_info.id);
     const at = now();
@@ -149,7 +147,6 @@ export const gatherOnServer = async (
   }
 };
 
-/** Absent where neither `GITLAB_TOKEN` nor `--token` named one, which is a refusal and not a public run. */
 export interface Asked extends Omit<ETLConfig, 'token'> {
   readonly token?: string;
 }
@@ -159,7 +156,6 @@ export const gatherAsAsked = async (
   opening: () => Store,
   connecting: (token: string, instanceUrl: string) => GitLabTransport,
 ): Promise<Ran> => {
-  /** Everything the run is told, which is everything but the token: it stops at the transport. */
   const { token, ...of } = asked;
 
   if (!token) throw new Error('No token to read the instance with: set GITLAB_TOKEN or pass --token.');

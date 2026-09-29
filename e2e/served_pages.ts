@@ -3,7 +3,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readPublishedData } from '~/cli/published_data';
 
-/** The subject of the report last loaded, which is the one the assertions below are written about. */
 export const subject = async (): Promise<string> => (await readPublishedData()).user_info.username;
 
 export const year = (): string => {

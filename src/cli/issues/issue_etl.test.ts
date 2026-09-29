@@ -54,7 +54,7 @@ const anIssue = (overrides: Partial<Issue> = {}): Issue => ({
   state: 'opened',
   confidential: false,
   weight: null,
-  // The API returns a bare database id here, which is why #fetchProject builds the GID from it.
+  // The API returns a bare database id here.
   projectId: '1',
   blockedByIssues: { nodes: [] },
   labels: withinBound([]),
@@ -97,7 +97,6 @@ const transform = (issues: Issue[]): Promise<z.infer<typeof issuesSchema>> => {
   return processor.runTransform(issues.map((issue) => ({ ...issue, issueType: 'Authored' as const })));
 };
 
-// Transform then validate, as `process()` does: a schema guard is only worth the caller that reaches it.
 const publish = async (issues: Issue[]): Promise<z.infer<typeof issuesSchema>> => {
   const processor = new TestableIssueETLProcessor(permissiveDependencies());
   return processor.runValidate(
@@ -136,7 +135,6 @@ describe('IssueETLProcessor.transform', () => {
   });
 
   it('redacts an issue whose project is not public, even when the classifier says it is', async () => {
-    // The stubbed classifier answers public for everything, so the raw-facts branch is all that can redact.
     const closedProject = anIssue({
       id: 'gid://gitlab/Issue/300',
       title: 'An issue in a closed project',
@@ -182,7 +180,6 @@ describe('IssueETLProcessor.transform', () => {
     expect(publicIssues[0].hasEpic).toBe(true);
   });
 
-  // Nothing that identifies the blocker is fetched, so nothing that identifies it can leak.
   it('reports an issue as blocked without publishing anything about what blocks it', async () => {
     const blocked = anIssue({
       blockedByIssues: { nodes: [{ id: 'gid://gitlab/Issue/300' }] },
@@ -215,7 +212,7 @@ describe('IssueETLProcessor.transform', () => {
     expect(publicIssueSchema.safeParse(publicIssues[0]).success).toBe(true);
   });
 
-  // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
+  // `satisfies` runs no excess-property check through a spread.
   it('produces redacted output the redacted schema accepts', async () => {
     const { privateIssues } = await transform([
       anIssue({
@@ -292,7 +289,6 @@ describe('IssueETLProcessor.transform', () => {
     expect(collectStrings(publicIssues)).not.toContain('a-member');
   });
 
-  // A field the document selects but no interface declares is unreadable, so nothing else in the build notices it.
   it.each([
     ['the batch', issueNotesQuery],
     ['the continuation that walks one issue\u2019s comments on', issueCommentsQuery],
@@ -300,7 +296,6 @@ describe('IssueETLProcessor.transform', () => {
     const document = query.replace(/\s+/g, ' ');
 
     expect(document).toContain('fragment CommentedBy on Note { internal author { username } }');
-    // And that the fragment is the whole of the selection, so a field added beside it is caught too.
     expect(document).toContain('nodes { ...CommentedBy }');
   });
 
@@ -330,7 +325,6 @@ describe('privateIssueSchema', () => {
     milestone: null,
   });
 
-  // Declared on both schemas, so `published_data.test.ts` does not reach it: the value is narrowed, not the key.
   it('rejects a milestone that is not the bucket', () => {
     const result = privateIssueSchema.safeParse({ ...aRedactedIssue(), milestone: '17.6' });
     expect(result.success).toBe(false);
@@ -390,22 +384,18 @@ describe('when an issue is in a project the token cannot read', () => {
     return { published, warnings, documents };
   };
 
-  /** The comments query is rooted at the project the lookup could not read: no path to ask down. */
   it('asks nothing about its comments, and finishes the run', async () => {
     const { published, documents, warnings } = await processAgainst(refusing);
 
     expect(documents.filter((document) => document === issueNotesQuery)).toEqual([]);
     expect(published.privateIssues[0].commentCount).toBe(0);
-    // One issue reached by both walks; filtered rather than counted, as each redaction warns on its own account.
     const report = warnings.filter((warning) => warning.startsWith('Could not read'));
     expect(report).toHaveLength(1);
     expect(report[0]).toContain('1 not found');
   });
 });
 
-/** 47 issues over 20 projects on the reference run: rooted at a project and taking iids, the run asks 20 times. */
 describe('the comments of the issues a run reached', () => {
-  /** Both of the world's landmark issues in the one project, so a batch has two to carry. */
   const inOneProject = (commentersByIid: Record<string, string[]> = {}): World => ({
     ...WORLD,
     issues: WORLD.issues.map((issue) => ({
@@ -449,7 +439,6 @@ describe('the comments of the issues a run reached', () => {
     expect(asked).toEqual([{ fullPath: 'open-group/open-project', iids: ['5', '6'] }]);
   });
 
-  /** Without the walk, a comment count comes back short with nothing said. */
   it('walks on for the issue whose comments overflowed the page the batch carried, and no other', async () => {
     const { commentCounts, documents } = await gather(inOneProject({ '5': manyCommenters(PAGE_SIZE + 3) }));
 
@@ -483,12 +472,10 @@ describe('the comments of the issues a run reached', () => {
   });
 });
 
-/** The walks are per role and the list is not, so an issue filed and then assigned comes back from both. */
 describe('an issue reached as both author and assignee', () => {
   const gather = async () => {
     const double = gitlabDouble({}, WORLD);
     const { transport, documents } = askedFor({
-      // The double holds no issue both filed and assigned, so the assignee walk is answered with the author's page.
       gql: <T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> =>
         requestLabel({ gql: query }) === 'GQL (IssuesAsAssignee)'
           ? double.gql<T>(issueAuthoredQuery(EVERY_CAPABILITY), variables, signal)
@@ -517,11 +504,9 @@ describe('an issue reached as both author and assignee', () => {
   });
 });
 
-/** An issue needs its project twice — for the fields it publishes and for the verdict — off the one client. */
 describe('the project an issue is in', () => {
   const gather = async () => {
     const { transport, documents, urls } = askedFor(gitlabDouble({}, WORLD));
-    // Nothing stubbed: what the verdict looks up for itself is half of what is counted here.
     const dependencies = liveDependencies(transport, {
       instanceUrl: WORLD.instanceUrl,
       username: WORLD.username,
@@ -533,7 +518,6 @@ describe('the project an issue is in', () => {
     return { published, documents, urls };
   };
 
-  /** Two issues in two projects, so two lookups is one apiece; a second cache would show as a second query. */
   it('is asked for once, not once to extract the issue and again to reach a verdict', async () => {
     const { documents, urls } = await gather();
     const asProject = (label: string) => label.toLowerCase().includes('project');

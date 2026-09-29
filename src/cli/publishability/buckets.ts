@@ -13,7 +13,6 @@ export interface Buckets<Open, Redacted> {
 }
 
 export interface Bucketed<Open, Redacted> extends Buckets<Open, Redacted> {
-  /** Every record in the order it was given: both buckets reach disk, so this is the whole of them. */
   published: (Open | Redacted)[];
   redactions: Redaction[];
 }
@@ -21,18 +20,14 @@ export interface Bucketed<Open, Redacted> extends Buckets<Open, Redacted> {
 export interface Bucketing<Raw, Open, Redacted> {
   kind: RecordKind;
   facts: (record: Raw) => RecordFacts;
-  /** What a log line calls this record, an identifier in it named through `ref`. */
   subject: (record: Raw, ref: Logger['ref']) => string;
-  /** `null` where the record's raw facts contradict the bucket: a disagreement redacts, it does not fail the parse. */
   publish: (record: Raw) => Open | null;
-  /** The same record with everything a private bucket may not carry left off. */
   redact: (record: Raw) => Redacted;
 }
 
 const RAW_FACTS = 'raw visibility facts';
 
 export interface BucketOptions {
-  /** Withholds the private bucket rather than redacting into it: an empty one reads as "there is none". */
   publicOnly?: boolean;
   ref?: Logger['ref'];
 }
@@ -52,7 +47,6 @@ export const bucket = async <Raw, Open, Redacted>(
 
   for (const record of records) {
     const { isPrivate, reason } = await classify(bucketing.kind, bucketing.facts(record));
-    // The verdict first, and alone when it redacts: a public record is built from fields a redacted one may not carry.
     const open = isPrivate ? null : bucketing.publish(record);
 
     if (open === null) {

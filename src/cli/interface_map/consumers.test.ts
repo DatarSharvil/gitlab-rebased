@@ -46,7 +46,6 @@ describe('what the pages hand their islands', () => {
     const { islands } = await consumption(wiring());
     const gauge = islands.find(({ island }) => island === 'ReviewSpeedGauge');
 
-    // The gauge is handed a count of the reviews, not the records, so the reviewed family reaches it by no field.
     expect(gauge?.handed).toEqual([
       {
         projection: 'mergeSpeedSources',
@@ -64,7 +63,6 @@ describe('what the pages hand their islands', () => {
     expect(fieldsOf(graph as IslandFields)).toContain('run_capabilities.run_capabilities.diffStats');
   });
 
-  // Summing the two would credit the capabilities to every projection the same island happened to be handed.
   it('credits each field to the prop that carried it', async () => {
     const { islands } = await consumption(wiring());
     const radar = islands.find(({ island }) => island === 'CollaboratorRadar');

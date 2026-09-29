@@ -23,7 +23,6 @@ describe('batchedByProject', () => {
     ]);
   });
 
-  // A project over the bound is asked twice rather than answered one record short.
   it('cuts a project holding more records than a batch can carry', () => {
     const batched = batchedByProject(
       [inProject('group/one', '1'), inProject('group/one', '2'), inProject('group/one', '3')],

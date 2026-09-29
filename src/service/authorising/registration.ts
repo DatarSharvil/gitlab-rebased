@@ -40,7 +40,6 @@ export const signInOffered = (env: Record<string, string | undefined> = process.
 
 let offered: SignIn | undefined;
 
-/** What a route may offer, which is nothing where the variables name nothing it can use. */
 export const applicationOffered = (): Application | undefined => {
   offered ??= signInOffered();
   return 'application' in offered ? offered.application : undefined;

@@ -20,13 +20,11 @@ export interface Viewing {
   readonly viewer: Viewer;
 }
 
-/** One person's global id and nothing else — not a group's, and not a username. */
 const A_SUBJECT_ID = /^gid:\/\/gitlab\/User\/([1-9]\d*)$/;
 
 /** An instance can accept a connection and then say nothing, for as long as it cares to. */
 export const ANSWER_WITHIN_MS = 3_000;
 
-/** The account a report's subject is, as the instance it was gathered from numbers accounts. */
 export const accountIn = (subjectId: string): number | undefined => {
   const named = A_SUBJECT_ID.exec(subjectId)?.[1];
   const account = Number(named);
@@ -36,7 +34,6 @@ export const accountIn = (subjectId: string): number | undefined => {
 
 export const subjectIdOf = (account: number): string => `gid://gitlab/User/${account}`;
 
-/** Two spellings of one instance. A run records the address it was given, a deployment the same. */
 export const anAddress = (instanceUrl: string): string | undefined => {
   try {
     const { origin, pathname } = new URL(instanceUrl);
@@ -125,7 +122,6 @@ export const whoPresentsIt = (
     asking(application, credential, send, health, taking),
   );
 
-/** Who is reading a page, off the one thing a browser sends on a plain navigation. */
 export const whoIsLooking = async (
   application: Application | undefined,
   headers: Headers,

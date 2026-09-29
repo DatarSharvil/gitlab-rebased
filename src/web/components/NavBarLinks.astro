@@ -2,9 +2,7 @@
 import { pageHref, SITE_PAGES } from './sitePages';
 
 interface Props {
-  /** Which page of the site this is, as `SITE_PAGES` spells its path. */
   currentPage: string;
-  /** The site these are the pages of: a fork's is the root, and a served report's is its subject and year. */
   base: string;
   mobile?: boolean;
 }

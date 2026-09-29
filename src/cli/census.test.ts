@@ -16,16 +16,13 @@ const rejecting = (error: unknown): GitLabTransport => ({
   rest: () => Promise.reject(error),
 });
 
-/** The client makes one of these per attempt; nothing here reads it. */
 const SIGNAL = new AbortController().signal;
 
 const tick = () => new Promise((done) => setImmediate(done));
 
 describe('the request census', () => {
-  // The scope the command line runs under, so these read the attribution the CLI really gets.
   const scope = asyncLocalScope();
 
-  // Both halves, or a processor that reaches GitLab over REST reads as one that asks for nothing.
   it('counts a REST request the same as a GraphQL one', async () => {
     const census = new RequestCensus(scope);
     const transport = census.counting(answering({}));
@@ -39,7 +36,6 @@ describe('the request census', () => {
     expect(census.total).toBe(2);
   });
 
-  // A variable set on the way in would charge whichever processor started last for everything in the air.
   it('holds the charge across the awaits inside a processor, and across another running beside it', async () => {
     const census = new RequestCensus(scope);
     const transport = census.counting(answering({}));
@@ -60,7 +56,6 @@ describe('the request census', () => {
     ]);
   });
 
-  // Named rather than dropped: a hole reported as a row is one somebody can go and close.
   it('charges a request issued outside every processor to nobody in particular', async () => {
     const census = new RequestCensus(scope);
 
@@ -100,7 +95,6 @@ describe('the request census', () => {
     ]);
   });
 
-  // Under the retry loop rather than over it: five attempts on one query is five requests, not one.
   it('counts every attempt the client spends, because every attempt is a request', async () => {
     const census = new RequestCensus(scope);
     const timedOut = new ApiRequestError('Request timed out.', { status: 503 });

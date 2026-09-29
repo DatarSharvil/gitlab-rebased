@@ -14,7 +14,6 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 
 const figures = computed(() => streakFigures(props, props.gitlabYear, new Date()));
 
-// UTC, like the day keys the figures are folded from: a local rendering moves a day west and names the wrong one.
 const formatDate = (day: string) =>
   day
     ? new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })

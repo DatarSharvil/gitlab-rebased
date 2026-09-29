@@ -1,4 +1,3 @@
-/** Every island's props, which is what Astro serialised into the page and so what the page published. */
 export const serialisedProps = (source: string): string[] =>
   [...source.matchAll(/<astro-island\b[^>]*\bprops="([^"]*)"/g)].map(([, props]) =>
     props.replaceAll('&quot;', '"').replaceAll('&amp;', '&'),
@@ -25,6 +24,5 @@ export const privateRecordsIn = (props: string): string[] => {
   return found;
 };
 
-/** Every private record in every island of one page, which is the whole of what it gave away. */
 export const privateRecordsPublishedBy = (source: string): string[] =>
   serialisedProps(source).flatMap(privateRecordsIn);

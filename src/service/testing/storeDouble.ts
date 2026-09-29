@@ -1,7 +1,6 @@
 import { Client } from 'pg';
 import { databaseUrl, openStore, type Provenance, type Store, type StoredReport } from '../serving/store';
 
-/** Neither the instance a fixture names nor an hour any run was at: a row carries what it is given. */
 export const GATHERED: Provenance = {
   instanceUrl: 'https://gitlab.example.com',
   gatheredAt: '2027-01-02T03:04:05.000Z',
@@ -24,16 +23,13 @@ const onTheServer = async (statement: string): Promise<void> => {
   }
 };
 
-/** Somewhere for one case's rows: named, empty, and gone again when the case that took it is over. */
 interface OwnSchema {
-  /** The connection the tests were given, pointed at this schema. `options` is what libpq passes
-   * the server at startup, and `pg` reads it off the connection string. */
+  /** `options` is what libpq passes the server at startup, and `pg` reads it off the connection string. */
   readonly url: string;
   readonly drop: () => Promise<void>;
 }
 
-/** A schema rather than a database, Postgres having no `:memory:`: a suite asserting over the last
- * suite's rows asserts over that suite. The name is unique across whatever else is running. */
+/** A schema rather than a database, Postgres having no `:memory:`. */
 const ownSchema = async (): Promise<OwnSchema> => {
   const name = `rebased_test_${RUN}_${++made}`;
   const url = new URL(databaseUrl());
@@ -44,8 +40,6 @@ const ownSchema = async (): Promise<OwnSchema> => {
   return { url: url.href, drop: () => onTheServer(`DROP SCHEMA ${name} CASCADE`) };
 };
 
-/** One schema handed to a case that opens its own stores on it, which is what two processes sharing
- * a store amount to. */
 export const onOneSchema = async (assert: (url: string) => Promise<void>): Promise<void> => {
   const schema = await ownSchema();
 
@@ -56,7 +50,6 @@ export const onOneSchema = async (assert: (url: string) => Promise<void>): Promi
   }
 };
 
-/** One store on one such schema, closed the way every other store is: the schema goes with it. */
 export const storing = async (...reports: StoredReport[]): Promise<Store> => {
   const schema = await ownSchema();
   const store = openStore(schema.url);

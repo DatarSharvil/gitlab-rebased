@@ -16,7 +16,6 @@ interface RawRequest {
   readonly method?: string;
   readonly headers: Record<string, string | number>;
   readonly body: string;
-  /** Left open, a service that reads the body waits for the rest of it and never answers. */
   readonly finished: boolean;
 }
 

@@ -24,7 +24,6 @@ export const EVERY_CAPABILITY: RunCapabilities = {
   privateWork: true,
 };
 
-/** Read by the CLI warning and by the page standing in for the statistic, so both name a capability alike. */
 export const CAPABILITY_LABELS: Record<Capability, string> = {
   epics: 'epics',
   assignedEpics: 'epics you were assigned',
@@ -34,5 +33,4 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   privateWork: 'private work',
 };
 
-// Derived, not listed: a capability added to the schema cannot be left out of the flag that withholds it.
 export const CAPABILITY_NAMES = Object.keys(CAPABILITY_LABELS) as Capability[];

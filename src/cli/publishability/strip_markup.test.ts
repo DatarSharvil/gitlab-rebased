@@ -50,7 +50,6 @@ describe('stripMarkupOpeners', () => {
     expect(count).toBe(0);
   });
 
-  // Recursing only into object literals would let this one through unstripped.
   it('strips a string held by something that is not an object literal', () => {
     class Record {
       constructor(public title: string) {}

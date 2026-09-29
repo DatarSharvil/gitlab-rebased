@@ -3,7 +3,6 @@ import UserAvatar from '~/web/components/UserAvatar.vue';
 import type { Viewer } from './authorisation';
 
 interface Props {
-  /** Who the instance answered for the authorisation. A card renders this only where there is one. */
   viewer: Viewer;
 }
 

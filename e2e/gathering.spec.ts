@@ -12,15 +12,12 @@ const THE_SUBJECT = { account: accountIn(THE_SUBJECT_ID) ?? 0, username: CALIBRA
 
 const YEAR = new Date().getFullYear();
 
-/** Every query a gather makes goes here, so this is what says whether one ran. */
 const GRAPHQL = '/api/graphql';
 
-/** Far longer than a run of this, so nothing but the case that wants it meets an expiry. */
 const A_FULL_LIFETIME_MS = 60 * 60 * 1000;
 
 const RUNS_OUT_MS = 1_000;
 
-/** Fifteen times the run the paced stub answers, and inside the timeout a test is given anyway. */
 const A_WHOLE_RUN_MS = 45_000;
 
 const gatherButton = (page: Page) => page.getByRole('button', { name: `Gather my ${YEAR}` });
@@ -29,11 +26,9 @@ const setHeading = (page: Page, name: string) => page.getByRole('heading', { nam
 
 const reported = (page: Page, label: string) => page.locator('dl > div', { hasText: label }).locator('dd');
 
-/** What the page says a run took, in the seconds it says it in. */
 const timing = async (page: Page, label: string): Promise<number> =>
   Number.parseFloat(await reported(page, label).innerText());
 
-/** How many of a whole report the page says it has, off `n of 9`. */
 const setsCounted = async (page: Page): Promise<number> =>
   Number.parseInt(await reported(page, 'Record sets').innerText(), 10);
 
@@ -87,7 +82,6 @@ test.describe('a gather run in the browser', () => {
     await expect(gatherButton(page)).toBeEnabled();
   });
 
-  // The two figures the page reports of itself, and the whole of why it reports as it goes.
   test('had its first figure on the page well before the run was over', async () => {
     expect(await timing(page, 'First figure after')).toBeLessThan(await timing(page, 'Whole run'));
   });
@@ -134,7 +128,6 @@ test('a gather whose authorisation runs out mid-flight', async ({ browser, baseU
   await heldInTheTab(page, { ...authorisation, expiresAt: Date.now() + RUNS_OUT_MS });
   await gatherButton(page).click();
 
-  // Stopped rather than hung: the clock stops, and what it stopped at is not a whole run's time.
   await expect(stopped(page)).toBeVisible({ timeout: A_WHOLE_RUN_MS });
   await expect(page.getByText('Running')).toBeHidden();
   expect(await setsCounted(page)).toBeLessThan(PUBLISHED_FILES.length);

@@ -2,14 +2,12 @@ import { z } from 'zod';
 import { A_FIELD, listOf, text } from './bounds';
 import { httpUrlSchema } from './httpUrlSchema';
 
-// A redacted schema shares no block with its public sibling, so a key added here cannot reach it.
 export const publicEpicSchemaFields = z
   .object({
     isDirectlyRelatedToUser: z.boolean(),
     id: text(A_FIELD),
     parentId: text(A_FIELD).optional(),
     epicType: listOf(z.union([z.literal('Authored'), z.literal('Assigned'), z.literal('NA')])),
-    // Pins the raw fact behind the verdict, so a classifier that answers wrongly fails this parse.
     confidential: z.literal(false),
     title: text(A_FIELD),
     webUrl: httpUrlSchema,

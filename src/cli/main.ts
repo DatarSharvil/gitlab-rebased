@@ -73,7 +73,6 @@ logger.info(`Output is saved to ${chalk.green(PUBLISHED_DATA_DIR)}`);
 
 logger.info(`Using token starting with ${chalk.green(options.token.slice(0, 5))}...`);
 
-// One transport for the check and the run: the core builds none of its own, and the token stops here.
 const transport = httpTransport(options.token, options.instanceUrl);
 
 try {
@@ -83,14 +82,12 @@ try {
   process.exit(1);
 }
 
-// This allows Astro to read the .env file for build time variables
 await saveToDotEnv(options, logger);
 
 try {
   await gather({
     transport,
     config: options,
-    // No flag chooses the directory: the site reads one, so a run told to write elsewhere fails the build.
     sink: toDirectory(PUBLISHED_DATA_DIR),
     logger,
     scope: asyncLocalScope(),

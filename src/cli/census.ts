@@ -4,11 +4,9 @@ export const UNATTRIBUTED = '(outside any processor)';
 
 export interface CallScope {
   run<T>(processor: string, work: () => Promise<T>): Promise<T>;
-  /** Whoever `run` is inside, however many awaits down. */
   current(): string | undefined;
 }
 
-/** All a runtime with no async context can honestly say, which is that it does not know. */
 export const UNSCOPED: CallScope = {
   run: (_processor, work) => work(),
   current: () => undefined,
@@ -19,7 +17,6 @@ export interface ProcessorRequests {
   readonly requests: number;
 }
 
-/** Counts at the transport, below the retry loop, so a re-sent attempt counts twice, as it does at the instance. */
 export class RequestCensus {
   readonly #charged = new Map<string, number>();
   readonly #scope: CallScope;

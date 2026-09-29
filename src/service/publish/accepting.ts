@@ -12,7 +12,6 @@ import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
 import { type Checked, checkedAgainst, NO_INSTANCE, publishesChecked } from './checking';
 import { type Impossibility, whyImpossible } from './impossible';
 
-/** What a sender is told, and the status it is told it under. */
 export interface Answer {
   readonly status: number;
   readonly body: Answered;
@@ -24,7 +23,6 @@ const refusing = (reason: Refusal, status: number, why: string): Answer => {
   return { status, body: { refused: why } };
 };
 
-/** Named in a refusal, a store holding many reports and the file alone saying which this was. */
 const SENT = 'the report sent to this service';
 
 const GATHER_IT_AGAIN = 'Gather the report again on the revision this service runs, and send that.';
@@ -138,7 +136,6 @@ const judged = async (
     requests = checked.requests;
   }
 
-  // The parsed report rather than what arrived, so a field no schema knows about never reaches the row.
   const stored = storedReport(vouched, {
     instanceUrl: sender.instanceUrl,
     account: sender.viewer.id,

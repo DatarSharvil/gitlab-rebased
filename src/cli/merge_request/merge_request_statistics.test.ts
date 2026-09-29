@@ -10,7 +10,6 @@ const pipeline = (status: string, duration: number | null, totalJobs = 0, failed
   failedJobsCount,
 });
 
-// Whole rather than cast: a cast would let the one shape this suite pins through unchecked.
 const mergeRequestWith = (pipelines: MRPipeline[]): MergeRequest => ({
   id: 'gid://gitlab/MergeRequest/100',
   iid: '1',
@@ -73,7 +72,6 @@ describe('the pipeline aggregates', () => {
     expect(aggregate.failedJobCount).toBe(4);
   });
 
-  // An `@include(if: false)` leaves the connection off the answer: nothing to count, not a run to fail.
   it('counts nothing for a merge request whose pipelines were never asked for', () => {
     const { aggregate } = getMergeRequestStatistics({ ...mergeRequestWith([]), pipelines: undefined });
 

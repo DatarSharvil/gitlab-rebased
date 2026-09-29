@@ -1,7 +1,6 @@
 import { gql } from 'graphql-request';
 import { CONNECTION_PAGE, type Connection } from '../../client';
 
-/** Nothing besides: the `.strict()` node schemas in `shared/networkGraphSchema.ts` publish no more than this. */
 const RELATED_MERGE_REQUEST = gql`
   fragment RelatedMergeRequest on MergeRequest {
     id

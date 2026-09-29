@@ -2,7 +2,6 @@ export const fields = <Item, Key extends keyof Item>(records: readonly Item[], .
   records.map((record) => {
     const projected = {} as Pick<Item, Key>;
     for (const key of keys) {
-      // An absent optional field would otherwise come back as an explicit undefined it never carried.
       if (key in (record as object)) {
         projected[key] = record[key];
       }

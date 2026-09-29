@@ -52,7 +52,6 @@ const issueQuery = (operationName: string, subjectFilter: string, capabilities: 
             : ''
         }
         ${
-          // One, because the published field is only whether the issue is blocked at all.
           capabilities.issueBlocking
             ? `blockedByIssues(first: 1) {
           nodes {
@@ -89,7 +88,6 @@ const COMMENTED_BY = gql`
   }
 `;
 
-/** GraphQL allows one `$after` per document, and this carries a hundred issues' connections. */
 export const issueNotesQuery = gql`
   ${COMMENTED_BY}
 
@@ -176,7 +174,6 @@ export interface Issue {
   milestone?: {
     title: string;
   } | null;
-  // Selected only where the instance has them, so every read has to say what it means where it does not.
   weight?: number | null;
   epic?: IssueEpic;
   blockedByIssues?: {
@@ -207,7 +204,6 @@ export interface IssueComments {
   notes: Connection<IssueNote>;
 }
 
-/** `project` resolves `null` for a project outside the token's reach — a clean `200`, no `errors` beside it. */
 export interface IssueNotesResponse {
   project: {
     issues?: Bounded<IssueComments> | null;

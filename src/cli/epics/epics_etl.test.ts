@@ -73,7 +73,6 @@ const transform = (epics: Epic[]): Promise<z.infer<typeof epicsSchema>> => {
   return processor.runTransform(epics.map((epic) => ({ ...epic, epicType: 'Authored' as const })));
 };
 
-// Transform then validate, as `process()` does: a schema guard is only worth the caller that reaches it.
 const publish = async (epics: Epic[]): Promise<z.infer<typeof epicsSchema>> => {
   const processor = new TestableEpicETLProcessor(permissiveDependencies());
   return processor.runValidate(
@@ -113,7 +112,6 @@ describe('EpicETLProcessor.transform', () => {
   });
 
   it('redacts an epic whose group is not public, even when the classifier says it is', async () => {
-    // The stubbed classifier answers public for everything, so the raw-facts branch is all that can redact.
     const closedGroup = anEpic({
       id: 'gid://gitlab/Epic/300',
       title: 'An epic in a closed group',
@@ -187,12 +185,11 @@ describe('EpicETLProcessor.transform', () => {
     expect(collectStrings(publicEpics)).not.toContain('a-member');
   });
 
-  // A field the document selects but no interface declares is unreadable, so nothing else notices it.
   it('asks for nothing else about a note', () => {
     expect(epicNotesQuery.replace(/\s+/g, ' ')).toContain('nodes { internal author { username } }');
   });
 
-  // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
+  // `satisfies` runs no excess-property check through a spread.
   it('produces redacted output the redacted schema accepts', async () => {
     const { privateEpics } = await transform([
       anEpic({
@@ -234,7 +231,6 @@ describe('the year an epic counts in', () => {
     }
   };
 
-  // An id per epic, because two epics sharing one are deduplicated into a single record before the year is read.
   const publishedIn = async (year: number, created: string[]): Promise<string[]> => {
     const processor = new TestableEpicETLProcessor(permissiveDependencies({ year }));
     const { publicEpics, privateEpics } = await processor.runTransform(
@@ -261,7 +257,6 @@ describe('the year an epic counts in', () => {
 
   it('is the UTC year, whichever zone the run reports in', async () => {
     await under('America/Los_Angeles', async () => {
-      // Vacuous unless the zone switch took: in the west both timestamps read as the year before.
       expect(new Date('2026-01-01T02:00:00Z').getFullYear()).toBe(2025);
 
       expect(await publishedIn(2026, ['2026-01-01T02:00:00Z', '2027-01-01T02:00:00Z'])).toEqual([
@@ -314,7 +309,6 @@ describe('when a group answers with no group at all', () => {
     const { published, warnings } = await processAgainst(<T>(): Promise<T> => Promise.resolve({ group: null } as T));
 
     expect(published).toEqual({ publicEpics: [], privateEpics: [] });
-    // Two discovery walks, one per epic type, and both answered with no group.
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('2 answered with no project or group');
   });
@@ -335,7 +329,6 @@ describe('when a group answers with no group at all', () => {
   });
 });
 
-/** An epic filed and then assigned comes back from the author walk and the work item walk both. */
 describe('an epic reached as both author and assignee', () => {
   const GROUPS = { groups: [{ id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' as const }] };
   const epicRef = { id: 'gid://gitlab/Epic/100', iid: '1', title: 'An ordinary epic title' };

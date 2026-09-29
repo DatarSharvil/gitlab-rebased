@@ -2,10 +2,9 @@ import { z } from 'zod';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import { type Browser, heldIn, holdAuthorisation } from './browser';
 
-/** The application a browser authorises against: registered on one instance, and public. */
 export interface Application {
   readonly instanceUrl: string;
-  /** Public by design. A browser cannot hold a secret, and a client that sends one is refused. */
+  /** A browser cannot hold a secret, and a client that sends one is refused. */
   readonly clientId: string;
 }
 
@@ -13,7 +12,6 @@ export interface Credential {
   readonly accessToken: string;
 }
 
-/** What a browser may read with, and until when: a credential this service watched being issued. */
 export interface Authorisation extends Credential {
   /** An instance's token lifetime is an administrator's setting: read off the `expires_in` that arrived. */
   readonly expiresAt: number;
@@ -25,7 +23,6 @@ export const authorisationSchema = z.object({
   expiresAt: z.number(),
 });
 
-/** Who an authorisation belongs to, as against the subject the page is about. */
 export interface Viewer {
   readonly id: number;
   readonly username: string;
@@ -38,13 +35,11 @@ export interface Viewer {
 /** GitLab offers nothing narrower than this for a report of somebody's own work. */
 export const GRANT = 'read_api';
 
-/** A non-Error reaches a catch, and what a person is shown of a failure comes from one place. */
 export const failureIn = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
 /** Where the instance sends a browser back to. A registered application names it exactly, so it is fixed. */
 export const RETURN_PATH = '/authorised';
 
-/** Where somebody who knows no username arrives, and so where signing in is usually started. */
 export const LANDING_PATH = '/';
 
 const AUTHORIZE = '/oauth/authorize';
@@ -54,7 +49,6 @@ const TOKEN_INFO = '/oauth/token/info';
 const USER = '/api/v4/user';
 const PERSONAL_TOKEN = '/api/v4/personal_access_tokens/self';
 
-/** 32 bytes as base64url is 43 characters, the upper end of what RFC 7636 allows a verifier. */
 const SECRET_BYTES = 32;
 
 const PENDING = 'rebased.authorising';
@@ -86,7 +80,6 @@ const refusalSchema = z.object({ error: z.string(), error_description: z.string(
 
 export interface Authorised {
   readonly authorisation: Authorisation;
-  /** The page the browser was on when it asked, as a path on this origin. */
   readonly returnTo: string;
 }
 
@@ -198,7 +191,6 @@ export const completeAuthorisation = async (
   return { authorisation, returnTo: aPathHere(pending.data.returnTo, returned.origin) };
 };
 
-/** A bearer scheme and a credential after it, which is every authorisation a request can present. */
 const PRESENTED = /^Bearer[ \t]+(\S+)$/;
 
 /** Doorkeeper reads a bearer header alone, and refuses the `PRIVATE-TOKEN` the fork path sends. */

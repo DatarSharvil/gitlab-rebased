@@ -26,17 +26,14 @@ const PROBES = {
 
 type ProbeResults = Record<keyof typeof PROBES, boolean>;
 
-/** `tokenClass` is why two colleagues on one instance can disagree about what a run can collect. */
 interface CapabilityEvidence {
   fields: ProbeResults;
   tokenClass: TokenClass;
-  /** The one piece of evidence no probe can supply: the run was told what to gather before it asked. */
   publicOnly: boolean;
 }
 
 /** Introspection is not an oracle: it reports the unfiltered schema, and only the validator's rejection is true. */
 export const fieldIsAbsent = (error: unknown, { typeName, fieldName }: ProbedField): boolean => {
-  // A validation rejection is not retryable, so the structured errors sit exactly one cause down.
   const cause = error instanceof Error ? error.cause : undefined;
   if (!(cause instanceof ApiRequestError)) {
     return false;
@@ -51,7 +48,6 @@ export const fieldIsAbsent = (error: unknown, { typeName, fieldName }: ProbedFie
 const capabilitiesFrom = ({ fields, tokenClass, publicOnly }: CapabilityEvidence): RunCapabilities => ({
   // Both are absent together on every CE instance measured; requiring both fails closed if only one is.
   epics: fields.issueEpic && fields.groupEpic,
-  // An assigned epic is reachable only as a work item, and a granular scope filters every work item out.
   assignedEpics: fields.issueEpic && fields.groupEpic && !grantsAreFiltered(tokenClass),
   issueWeight: fields.issueWeight,
   issueBlocking: fields.issueBlocking,
@@ -63,7 +59,7 @@ const capabilitiesFrom = ({ fields, tokenClass, publicOnly }: CapabilityEvidence
 export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, RunCapabilities> {
   #evidence: CapabilityEvidence | undefined;
 
-  /** An Experiment since 17.8. Not a published capability: every token class ends up with every link anyway. */
+  /** An Experiment since 17.8. */
   get batchedIssueLinks(): boolean {
     if (this.#evidence === undefined) {
       throw new Error('The run has not probed what its token and instance can answer yet.');
@@ -99,7 +95,6 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
       if (fieldIsAbsent(error, field)) {
         return false;
       }
-      // A probe that never reached the instance has learned nothing; `false` would drop every epic.
       throw error;
     }
   }
@@ -111,7 +106,6 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
       .filter(([name]) => !capabilities[name as keyof RunCapabilities])
       .map(([, label]) => label);
 
-    // Neither sentence names a cause: only the run capability record knows which of these was withheld.
     if (missing.length === 0) {
       this.logger.success('Every field the report uses is available');
     } else {

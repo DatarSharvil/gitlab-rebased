@@ -6,14 +6,12 @@ import { databaseUrl } from './src/service/serving/store';
 
 config({ quiet: true });
 
-/** The published fork, served as files, and the service, which renders a report per request. */
 const publishedPort = 4321;
 const servicePort = 4322;
 
 export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
-  // tmp/ is already ignored by git, biome, eslint, prettier and vitest.
   outputDir: 'tmp/playwright',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
@@ -23,7 +21,6 @@ export default defineConfig({
     viewport: { width: 1280, height: 720 },
     trace: 'retain-on-failure',
   },
-  // A spec is addressed at one of the two, and says which by the origin its project gives it.
   projects: [
     { name: 'published', testMatch: /page_smoke\.spec\.ts/, use: { baseURL: `http://localhost:${publishedPort}` } },
     {

@@ -31,10 +31,8 @@ export type ProjectDetailsFullPathResponse = {
   };
 };
 
-/** The same number as `first:` below on purpose: a batch longer than it arrives short. */
 export const PROJECT_BATCH = 10;
 
-/** Bounded by the ids it is given, which is the tightest bound there is: `pageInfo` says so. */
 export const projectDetailsGidQuery = `
 query projectDetailsGid($gid: [ID!]) {
   projects(ids: $gid, first: ${PROJECT_BATCH}) {

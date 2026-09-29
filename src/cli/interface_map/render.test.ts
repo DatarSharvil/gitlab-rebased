@@ -39,7 +39,6 @@ describe('the rendered map', () => {
     const rendered = render(map({ unread: ['issues.issues.issueId'] }));
 
     expect(rendered).toContain('issues.issues.issueId');
-    // And says nothing at all where there is nothing to report.
     expect(render(map())).not.toMatch(/nothing reads/i);
   });
 });

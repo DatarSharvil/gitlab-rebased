@@ -39,7 +39,6 @@ function surveyIslands(): Island[] {
     name: island.getAttribute('component-url')?.split('/').pop()?.split('.')[0] ?? '(unnamed)',
     client: island.getAttribute('client') ?? '(none)',
     children: island.childElementCount,
-    // Both dimensions on one child: something 600 wide and 0 high covers no area.
     painted: [...island.children].some((child) => {
       const box = child.getBoundingClientRect();
       return box.width > 0 && box.height > 0;
@@ -73,7 +72,6 @@ function countWatchers(): void {
     return disconnect.call(this);
   };
 
-  // By identity, so a listener removed twice, or one never added, cannot drive the count negative.
   const listening = new Set<unknown>();
   const { addEventListener, removeEventListener } = EventTarget.prototype;
   EventTarget.prototype.addEventListener = function (type, listener, options) {
@@ -131,7 +129,6 @@ test.describe('every published page', () => {
       });
 
       await page.goto(`/${file}`, { waitUntil: 'load' });
-      // An island that throws never settles, so this poll is expected to expire on a regression.
       await expect
         .poll(async () => unsettled(await page.evaluate(surveyIslands)).length, { timeout: 20_000 })
         .toBe(0)
@@ -140,7 +137,6 @@ test.describe('every published page', () => {
       const rendered = await page.evaluate(() => document.body.getBoundingClientRect().height);
       const islands = await page.evaluate(surveyIslands);
       const empty = islands.filter((island) => island.children === 0).map((island) => island.name);
-      // NavBar's mobile MusicControl is a client:load island, correctly collapsed at this viewport.
       const unpainted = islands
         .filter((island) => island.client === 'only' && !island.painted)
         .map((island) => island.name);
@@ -215,7 +211,6 @@ test.describe('every published page', () => {
       counted.push({ at: `→ ${href}`, ...(await page.evaluate(readWatchers)) });
     }
 
-    // A page with no component that reads either watches nothing, so a cap is what is asserted.
     expect.soft(counted.filter(({ documentElement }) => documentElement > 1)).toEqual([]);
     expect.soft(counted.filter(({ resize }) => resize > 1)).toEqual([]);
     expect.soft(followed, 'nav links followed').toEqual(links);

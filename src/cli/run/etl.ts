@@ -42,13 +42,11 @@ export class GitLabETL {
       config: this.config,
       sink: this.sink,
       scope: this.scope,
-      // Every processor's output whatever the sink does with it, which is where a later one reads a sibling's.
       gathered: new Gathered(),
       projectInfoClient,
       groupInfoClient,
     };
 
-    // One at a time: a processor's losses are drained off the shared client and reported as its own (#216).
     for (const processor of inRunOrder(processorsFor(dependencies, this.logger))) {
       await processor.process();
     }
@@ -57,7 +55,6 @@ export class GitLabETL {
   }
 }
 
-/** Exported so a test can read what each one declares without driving a run. */
 export const processorsFor = (dependencies: Omit<ETLProcessorOptions, 'logger'>, logger: Logger): Runnable[] => {
   const capabilityProcessor = new CapabilityETLProcessor({
     ...dependencies,

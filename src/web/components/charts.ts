@@ -109,13 +109,9 @@ export const legend = ({
 });
 
 const foregrounds = {
-  /** Axis labels, legend text and toolbox icons on the trend and analytics charts. */
   chrome: { light: '#1f2937', dark: '#e5e7eb' },
-  /** Axis and legend text on the diff chart, a step darker to carry over its dense stacked bars. */
   axis: { light: '#404040', dark: '#d4d4d4' },
-  /** Node and axis labels on the collaborator charts, a step lighter so the nodes stay dominant. */
   network: { light: '#475569', dark: '#94a3b8' },
-  /** Axis and legend text on the insight cards, lighter again against their tinted panels. */
   insight: { light: '#9ca3af', dark: '#a3a3a3' },
 } as const;
 

@@ -25,7 +25,6 @@ const props = defineProps<Props>();
 
 const { viewer, asking, signIn } = useViewer(() => props.application);
 
-/** The year a gather reads. Choosing another one is #183, so this page has no control for it. */
 const year = new Date().getFullYear();
 
 const run = ref<Run>();

@@ -20,7 +20,6 @@ const oauthTokenSchema = z.object({
   resource_owner_id: z.number(),
 });
 
-/** `undetermined` is not a class of token: it is what is left when no endpoint would describe the one in hand. */
 export type TokenClass = 'legacy' | 'granular' | 'oauth' | 'undetermined';
 
 export function assertTokenOwner(tokenOwner: string, target: string): void {
@@ -53,7 +52,6 @@ export async function readTokenClass(client: TokenApiClient, instanceUrl: string
     // Absent before 18.11, which is before granular tokens existed to report.
     return tokenMetadataSchema.safeParse(self).data?.granular === true ? 'granular' : 'legacy';
   } catch (error) {
-    // Declining to describe this token is what sends the run on to Doorkeeper; failing to answer is not.
     if (!declined(error)) {
       throw error;
     }
@@ -61,10 +59,8 @@ export async function readTokenClass(client: TokenApiClient, instanceUrl: string
 
   try {
     const info = await client.fetchRest<unknown>(`${instanceUrl}/oauth/token/info`, 'bearer');
-    // A 200 from whatever else serves this path is not Doorkeeper: the owner it names is what makes it one.
     return oauthTokenSchema.safeParse(info).success ? 'oauth' : 'undetermined';
   } catch (error) {
-    // Held to what the first endpoint is held to: an instance that failed to answer has said nothing either.
     if (!declined(error)) {
       throw error;
     }
@@ -72,7 +68,6 @@ export async function readTokenClass(client: TokenApiClient, instanceUrl: string
   }
 }
 
-/** What a token may read is not asserted here: the run capability record measures that and reports it. */
 export async function verifyToken(client: TokenApiClient, run: VerifiedRun, logger: Logger): Promise<string> {
   const { instanceUrl } = run;
   let response: unknown;
@@ -91,7 +86,6 @@ export async function verifyToken(client: TokenApiClient, run: VerifiedRun, logg
     throw new Error(`Unexpected response from ${instanceUrl}/api/v4/user; could not determine the token's owner.`);
   }
   const { username } = parsed.data;
-  // A public-only run reaches no private work whoever owns the token, so ownership costs it nothing.
   if (!run.publicOnly) {
     assertTokenOwner(username, run.username);
   }

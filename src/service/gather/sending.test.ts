@@ -52,7 +52,6 @@ describe('a report sent from the browser that gathered it', () => {
 
     expect(service.asked[0]?.url).toBe(PUBLISH_PATH);
     expect(service.asked[0]?.method).toBe('POST');
-    // A string, the store keying a row by the spelling and every island filtering records by it.
     expect(service.asked[0]?.body.year).toBe('2026');
     expect(service.asked[0]?.body.instanceUrl).toBe(THE_INSTANCE.instanceUrl);
     expect(service.asked[0]?.body.report).toEqual(publishedCorpus);

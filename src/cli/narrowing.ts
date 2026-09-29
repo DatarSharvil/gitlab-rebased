@@ -3,7 +3,6 @@ import type { PublishedData } from './published_data';
 type Graph = PublishedData['network_graph'];
 type GraphNode = Graph[keyof Graph][number];
 
-/** The filter is not a type guard, and the fields a public node carries are on its arm of the union alone. */
 const isPublic = <Node extends GraphNode>(node: Node): node is Extract<Node, { isPrivate: false }> => !node.isPrivate;
 
 const publicGraph = (graph: Graph): Graph => {

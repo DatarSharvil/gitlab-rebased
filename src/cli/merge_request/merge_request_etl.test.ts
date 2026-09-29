@@ -82,7 +82,6 @@ const transform = (
   });
 };
 
-// Transform then validate, as `process()` does: a schema guard is only worth the caller that reaches it.
 const publish = async (mergeRequests: MergeRequest[]): Promise<z.infer<typeof mergeRequestsSchema>> => {
   const processor = new TestableMergeRequestETLProcessor(permissiveDependencies());
   return processor.runValidate(await processor.runTransform({ mergeRequests, additionalInfo: new Map() }));
@@ -190,7 +189,6 @@ describe('MergeRequestETLProcessor.transform', () => {
     expect(privateMergeRequests[0].commitCount).toBe(7);
   });
 
-  // Failing the gather over one nullable `Int` is worse than publishing the zero GitLab is reporting.
   it('publishes no commits for one the API gives no count for', async () => {
     const { publicMergeRequests } = await transform([aMergeRequest({ commitCount: null })]);
 
@@ -225,7 +223,7 @@ describe('MergeRequestETLProcessor.transform', () => {
     ]);
   });
 
-  // `satisfies` runs no excess-property check through a spread, so this test is what catches a leaked key.
+  // `satisfies` runs no excess-property check through a spread.
   it('produces redacted output the redacted schema accepts', async () => {
     const dependencies = permissiveDependencies();
     vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
@@ -263,7 +261,6 @@ describe('MergeRequestETLProcessor.transform', () => {
 
 const emptyConnection = onePage([]);
 
-/** Built off the variables rather than a list, so the fake cannot answer for a record the run did not ask about. */
 const activityAnswer = (variables: Record<string, unknown>) => ({
   project: {
     mergeRequests: withinBound(
@@ -312,7 +309,6 @@ const extractWith = (sizes: number[], activityFailure?: unknown) => {
   return new TestableMergeRequestETLProcessor({ ...dependencies, client }).runExtract();
 };
 
-/** The document is reported beside the variables, so a run that reached them another way is one request off. */
 const activityRequestsWhen = async (
   publishable: (projectPath: string) => boolean,
   records: MergeRequest[] = mergeRequestPages([1])[0].nodes,
@@ -343,7 +339,6 @@ const activityRequestsWhen = async (
   return activity;
 };
 
-/** The verdict decides what a request selects, not whether it is made: a redacted record asks for pipelines alone. */
 describe('what a merge request is worth fetching', () => {
   it('takes the comments, the commits and the pipelines of one it will publish in one request', async () => {
     const [request, ...rest] = await activityRequestsWhen(() => true);
@@ -361,7 +356,6 @@ describe('what a merge request is worth fetching', () => {
     expect(request.variables).toMatchObject({ withNotes: false, withCommits: false });
   });
 
-  /** A record redacted after its batch was selected would publish the comments of one that was not. */
   it('asks separately for records of each disposition, as each verdict says', async () => {
     const closed = {
       name: 'Closed Project',
@@ -458,7 +452,6 @@ describe('the activity of a project\u2019s merge requests', () => {
     expect(records.map((mr) => mr.notes?.nodes.length)).toEqual([PAGE_SIZE + 20, 4]);
   });
 
-  /** A continuation paired with the wrong selector re-reads page one forever; the three together pin the pairing. */
   it('walks each of the three connections on to its own end', async () => {
     const [one] = authored(WORLD.openProject, 1, 9000, PAGE_SIZE + 20);
     const { records } = await gather([
@@ -495,7 +488,6 @@ describe('the activity of a project\u2019s merge requests', () => {
   });
 });
 
-/** A variant's three fields are read in three places; a mismatch publishes the wrong records under a trusted name. */
 describe('each merge request variant', () => {
   const cleaning: string[] = [];
 
@@ -641,7 +633,6 @@ describe('when a project answers with no project at all', () => {
   });
 });
 
-/** Nothing throws and no root is null, so the record would otherwise publish zero and read like one that ran none. */
 describe('when a project answers without a merge request it was asked about', () => {
   const processWithRecordMissing = async () => {
     const dependencies = permissiveDependencies();
@@ -658,7 +649,6 @@ describe('when a project answers without a merge request it was asked about', ()
         if (query === additionalMRInfoQuery) {
           return Promise.resolve({ project: { mergeRequests: { nodes: [] } } } as T);
         }
-        // The project, answering for the second of the two records and not for the first.
         return Promise.resolve(activityAnswer({ iids: ['3'] }) as T);
       },
       rest: () => Promise.reject(new Error('no REST call expected')),
@@ -703,7 +693,6 @@ describe('privateMergeRequestSchema', () => {
     milestone: null,
   });
 
-  // Declared on both schemas, so `published_data.test.ts` does not reach it: the value is narrowed, not the key.
   it('carries whether there was a milestone, never which one', () => {
     expect(
       privateMergeRequestSchema.safeParse({ ...aRedactedMergeRequest(), milestone: PRIVATE_MILESTONE }).success,

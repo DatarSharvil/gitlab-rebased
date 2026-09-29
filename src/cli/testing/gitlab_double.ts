@@ -8,11 +8,8 @@ import type { World, WorldEpic, WorldGroup, WorldIssue, WorldMergeRequest, World
 import { WORLD } from './world';
 
 export interface DoubleOptions {
-  /** As `project:<path|id>` / `group:<path|id>`, both spellings listed: the code addresses an object either way. */
   unreachable?: string[];
-  /** Operations whose root resolves `null` whatever it was asked for, by operation name. */
   nullRoots?: string[];
-  /** REST routes that refuse whatever they were asked for, as `requestLabel()` names them. */
   refusedRoutes?: string[];
   /** Also nulls `LinkedWorkItemType` silently, which is why it is no `refusedRoutes` entry. */
   granularToken?: boolean;
@@ -25,13 +22,11 @@ const REFUSED = (route: string): ApiRequestError =>
     status: 403,
   });
 
-// `501`: the one 5xx the client does not send again, and not one `unreachableStatus` reads — never a refusal.
 const NO_SUCH_THING = (what: string): ApiRequestError =>
   new ApiRequestError(`The GitLab double has no ${what} in the world it answers for.`, { status: 501 });
 
 const gidTail = (value: string): string => value.split('/').pop() ?? value;
 
-// Cached: a calibrated run asks for thousands off a few dozen documents, and reparsing each is the double's own cost.
 const operationNames = new Map<string, string>();
 
 const operationOf = (document: string): string => {
@@ -45,7 +40,6 @@ const operationOf = (document: string): string => {
   return name;
 };
 
-// Past the limit the first call is answered and every one after comes back `null` beside an error.
 const CALLS_PER_DOCUMENT: readonly {
   /** Per type and field, and nowhere in the schema (#161). */
   readonly field: string;
@@ -145,7 +139,6 @@ const indexed = (world: World) => {
     (epic) => epic.iid,
   );
 
-  // The subject among them: the run reaches its own profile through the same query.
   const starredBy = new Map<string, readonly WorldProject[]>([
     ...world.collaborators.map((collaborator) => [collaborator.username, collaborator.starred] as const),
     [world.username, world.starred],
@@ -193,7 +186,6 @@ export const gitlabDouble = (
     bio: '',
   });
 
-  /* A double answering with a field nothing asked for is one a processor could read. */
   const groupRef = (group: WorldGroup) => ({
     id: group.gid,
     fullPath: group.fullPath,
@@ -208,7 +200,6 @@ export const gitlabDouble = (
     group: groupRef(project.group),
   });
 
-  /** What the graph reads off a merge request an issue names. */
   const projectVerdict = (project: WorldProject) => ({
     id: project.gid,
     fullPath: project.fullPath,
@@ -302,7 +293,6 @@ export const gitlabDouble = (
     group: groupRef(epic.group),
   });
 
-  /** In the shape `EpicIssue` selects: a `name`, not a title. */
   const epicIssueNodes = (epic: WorldEpic) =>
     world.issues
       .filter((issue) => issue.epic?.gid === epic.gid)
@@ -323,7 +313,6 @@ export const gitlabDouble = (
     state: 'opened',
     author: { username: epic.author },
     group: groupRef(epic.group),
-    // The hierarchy query carries no cursor, so always the first page; the walk goes on through EpicIssues.
     issues: pageFrom(epicIssueNodes(epic), undefined),
   });
 
@@ -352,7 +341,6 @@ export const gitlabDouble = (
       .filter((linked): linked is WorldIssue => linked !== undefined)
       .map((linked, index) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) }));
 
-  // Served from here for the same reason the links are: later pages in a different shape read as a short walk.
   const relatedMergeRequestNodes = (issue: WorldIssue) =>
     issue.relatedMergeRequests
       .map((gid) => held.mergeRequestsByGid.get(gid))
@@ -377,12 +365,10 @@ export const gitlabDouble = (
     const nulled = nullRoots.includes(name);
     const after = variables.after;
     const project = path === undefined ? undefined : held.projectsByPath.get(path);
-    /** Whichever of the three roots this operation has, when the token cannot reach what it named. */
     const withheld = nulled || isUnreachable(path);
 
     const mergeRequest = (): WorldMergeRequest | undefined =>
       held.mergeRequestsIn.get(path ?? '')?.get(String(variables.iid ?? ''));
-    // `iid` from the epic processor's queries, `epicIid` from the graph's: reading only the first answered no epic.
     const epic = (): WorldEpic | undefined =>
       held.epicsIn.get(path ?? '')?.get(String(variables.iid ?? variables.epicIid ?? ''));
     const ofVariant = (variant: WorldMergeRequest['variant']) =>
@@ -392,7 +378,6 @@ export const gitlabDouble = (
       switch (name) {
         case 'UserProfile':
           return { user: subjectProfile() };
-        // Every field probe resolves, so the run asks for everything an EE instance carries.
         case 'ProbeIssueWeight':
         case 'ProbeIssueEpic':
         case 'ProbeIssueBlocking':
@@ -470,7 +455,6 @@ export const gitlabDouble = (
                   .filter((issue) => asked.has(issue.iid))
                   .map((issue) => ({
                     iid: issue.iid,
-                    // The first page whatever the batch asked for: this query's cursor belongs to the outer one.
                     notes: pageFrom(noteNodes(issue.noteAuthors), undefined),
                   })),
               ),
@@ -637,7 +621,6 @@ export const gitlabDouble = (
             ? { group: null }
             : { group: { epic: { issues: pageFrom(epicIssueNodes(found), after) } } };
         }
-        // One document for the first page and the walk past it: this field answers for one issue at a time.
         case 'IssueToMRs': {
           if (withheld || !project) {
             return { project: null };
@@ -765,7 +748,6 @@ export const gitlabDouble = (
     // Decoded one segment at a time: a project path is one encoded segment, and decoding the whole makes it two.
     const segments = (pathname.split('/api/v4/')[1] ?? '').split('/').map((segment) => decodeURIComponent(segment));
     const [collection, ref, ...rest] = segments;
-    // The production matcher, so a route named here is a route the client can actually build.
     const route = requestLabel({ rest: url });
 
     if (refusedRoutes.some((refused) => route === `REST ${refused}`) || isUnreachable(ref)) {
@@ -784,7 +766,6 @@ export const gitlabDouble = (
       } as T);
     }
     if (pathname.endsWith('/personal_access_tokens/self')) {
-      // Legacy unless the caller says otherwise, so nothing is withheld for the token's class.
       return oauthToken
         ? Promise.reject(NOT_A_PERSONAL_ACCESS_TOKEN)
         : Promise.resolve({ granular: granularToken } as T);

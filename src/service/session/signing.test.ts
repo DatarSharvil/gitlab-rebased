@@ -141,7 +141,6 @@ describe('signing in', () => {
     expect(answer.headers.get('set-cookie')).toBeNull();
   });
 
-  // Another tab is still gathering with the token that session held, and a revoked one fails it midway.
   it('ends the session the browser already had when it signs in again, leaving its token to the tab holding it', async () => {
     const { store, cookie, answer: first } = await signedIn();
     const instance = anInstance();
@@ -160,7 +159,7 @@ describe('signing in', () => {
   });
 
   it.each([
-    // A header a form on another site cannot set, so no other site can sign a browser in as somebody.
+    // A header a form on another site cannot set.
     ['no credential presented', 401, asking('POST')],
   ])('refuses %s, holding nothing and asking nobody', async (_case, status, request) => {
     const instance = anInstance();

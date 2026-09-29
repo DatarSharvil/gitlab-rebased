@@ -18,7 +18,6 @@ describe('the published fields', () => {
   it('splits a record family into the two buckets its schema names', () => {
     expect(forFile('issues').map(label)).toEqual(['issues (public)', 'issues (private)']);
     expect(fieldsOf('issues', 'issues (private)')).toContain('issueId');
-    // The two buckets differ, or a map of one of them would do for both.
     expect(fieldsOf('issues', 'issues (public)')).not.toContain('issueId');
     expect(fieldsOf('issues', 'issues (private)')).not.toContain('title');
   });
@@ -32,7 +31,6 @@ describe('the published fields', () => {
       'mergeRequests (public)',
       'mergeRequests (private)',
     ]);
-    // Told apart by the flag, not order: the epic union declares the private arm first and the other two last.
     expect(fieldsOf('network_graph', 'issues (public)')).toContain('linkedIssueIds');
     expect(fieldsOf('network_graph', 'issues (private)')).not.toContain('linkedIssueIds');
   });
@@ -60,7 +58,6 @@ describe('the published fields', () => {
     expect(fieldsOf('network_graph', 'epics (public)')).toContain('parentId');
   });
 
-  // The four shapes the published schemas are built out of, so a fifth fails here rather than dropping its fields.
   it.each([
     ['a family in two named buckets', { publicThings: z.array(z.object({ a: z.string() })) }, ['things (public)']],
     ['a collection in one', { things: z.array(z.object({ a: z.string() })) }, ['things']],
@@ -81,7 +78,6 @@ describe('the published fields', () => {
     expect(publishedRecords({ file: z.object(shape) }).map(label)).toEqual(expected);
   });
 
-  // A fifth shape stops the generator rather than quietly leaving its fields out of the map.
   it.each([
     ['a file that is not an object', z.array(z.object({ a: z.string() }))],
     ['records this reads no fields off', z.object({ things: z.array(z.string()) })],

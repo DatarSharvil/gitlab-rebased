@@ -1,11 +1,7 @@
 @import "tailwindcss";
 
-/* Tailwind v4 dark mode configuration */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* GitLab Pajamas Neutral Colors - Override Tailwind defaults */
-/* New GitLab Panel UI: outer/navbar is lighter, inner cards are darker in dark mode */
-/* Border color: neutral-200 (#DCDCDE) for light mode, neutral-800 (#3A383F) for dark mode */
 @theme {
   --color-neutral-50: #fbfafd;
   --color-neutral-100: #ececef;

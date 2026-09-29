@@ -13,7 +13,6 @@ export const mergeRequestAggregateStatisticsSchema = z.object({
   pipelineDuration: z.number(),
   jobCount: count,
   failedJobCount: count,
-  /** `PipelineStatusEnum` as GitLab spells it, so the page displays a value nothing here reworded. */
   pipelineStatusCounts: listOf(
     z
       .object({

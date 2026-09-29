@@ -35,7 +35,6 @@ export const itemised = <Public, Private>(family: BucketPair<Public, Private> | 
   return [...publicRecords];
 };
 
-/** How many records a family withholds, of those a reading keeps. A count, so no caller can spread one back in. */
 export const withheld = <Public, Private>(
   family: BucketPair<Public, Private> | undefined,
   keep: (record: Private) => boolean = () => true,

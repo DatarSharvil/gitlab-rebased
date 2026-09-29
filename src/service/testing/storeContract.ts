@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { GatherRun, Store, StoredReport } from '../serving/store';
 import { GATHERED } from './storeDouble';
 
-/** How a suite builds the store under test, holding whatever reports the case wants in it already. */
 type Holding = (...reports: StoredReport[]) => Promise<Store>;
 
 const report = (over: Partial<StoredReport> = {}): StoredReport => ({
@@ -24,7 +23,6 @@ const run = (over: Partial<GatherRun> = {}): GatherRun => ({
   ...over,
 });
 
-/** What every store answers alike, run against each, so one standing in for another cannot differ from it. */
 export const theStoreContract = (holding: Holding): void => {
   const kept = async (...runs: GatherRun[]): Promise<Store> => {
     const store = await holding();
@@ -46,7 +44,6 @@ export const theStoreContract = (holding: Holding): void => {
       expect((await held.find('bob', '2026'))?.subjectId).toBe('gid://gitlab/User/2');
     });
 
-    // The username is what a URL carries and what the store routes on; the id is what it is keyed by.
     it('finds a subject however the URL spelled the username, and answers in the account’s spelling', async () => {
       const held = await holding(report({ username: 'Alice' }));
 
@@ -71,7 +68,6 @@ export const theStoreContract = (holding: Holding): void => {
       expect((await held.find('alice', '2026'))?.provenance).toEqual(gathered);
     });
 
-    // Keyed on the id, so a subject who renames has one report per year rather than one per name.
     it('moves a renamed subject’s report to the new name rather than keeping both', async () => {
       const held = await holding(report(), report({ username: 'alison' }));
 

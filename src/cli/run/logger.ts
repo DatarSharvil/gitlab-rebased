@@ -7,7 +7,6 @@ export interface Logger {
   success(message: string): void;
   warning(message: string): void;
   error(message: string): void;
-  /** Progress chatter, said only where the run's owner reads the log and withheld entirely elsewhere. */
   safe(message: string): void;
   ref(value: string | number | null | undefined): string;
   prefixed(prefix: string): Logger;
@@ -68,7 +67,6 @@ export class ConsoleLogger implements Logger {
 
 export const logger = new ConsoleLogger(commandLineReader());
 
-// A cycle guard, not a display limit: real chains run four deep, and it says so when it stops.
 export const MAX_CAUSE_DEPTH = 10;
 
 export const errorChain = (error: unknown): string[] => {
@@ -79,7 +77,6 @@ export const errorChain = (error: unknown): string[] => {
   while (current !== undefined && current !== null && visited < MAX_CAUSE_DEPTH) {
     const said = current instanceof Error ? current.message : String(current);
 
-    // A blank line reading "caused by:" and nothing else names no reason, so it is no line.
     if (said !== '' || lines.length === 0) lines.push(said);
     visited += 1;
     current = current instanceof Error ? current.cause : undefined;

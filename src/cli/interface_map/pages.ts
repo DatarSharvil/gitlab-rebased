@@ -1,6 +1,5 @@
 import { dirname, join } from 'node:path/posix';
 
-// Nothing else on a page reaches the published files, so nothing else is bound here.
 export type Bound = { readonly path: readonly string[] } | { readonly projection: string; readonly module: string };
 
 interface Handed {
@@ -10,13 +9,10 @@ interface Handed {
 
 interface ComponentProps {
   readonly component: string;
-  /** Which file it is, where the page imported one: nothing for a tag the page names and imports nowhere. */
   readonly module?: string;
   /** Astro serialises an island's props into the HTML, which is where a selection becomes published text. */
   readonly hydrated: boolean;
-  /** What it was handed of the published data, in the order the tag names it. */
   readonly handed: readonly Handed[];
-  /** Reported rather than dropped: a prop the map does not follow is published data it says nothing about. */
   readonly unfollowed: readonly string[];
 }
 
@@ -31,10 +27,8 @@ const split = (source: string): [string, string] => {
   return fence ? [fence[1], source.slice(fence.index + fence[0].length)] : ['', source];
 };
 
-/** A named import, however many lines its brace list is spread over. A type cannot be called, so it is not one. */
 const IMPORT = /\bimport\s*\{([\s\S]*?)\}\s*from\s*['"]([^'"]+)['"]/g;
 
-/** A component, which Astro takes as the module's default: the projections are the named half. */
 const DEFAULT_IMPORT = /\bimport\s+(\w+)\s+from\s*['"]([^'"]+)['"]/g;
 
 const imported = (page: string, frontmatter: string): Map<string, string> =>
@@ -57,16 +51,12 @@ const imported = (page: string, frontmatter: string): Map<string, string> =>
     ),
   ]);
 
-// Up to the semicolon: no expression a page binds holds one.
 const BINDING = /\bconst\s+(\{[^}]*\}|\w+)\s*=\s*([^;]+);/g;
 
-// Anchored, so a projection handed the reader reads as a projection, not a second name for the data.
 const READER = /^await\s+readPublishedData\(\s*\)$/;
 
-/** What a page hands the view it renders, which is where a view comes by a report. */
 const HANDED_OVER = /^Astro\.props$/;
 
-/** The prop it is handed under. A view taking it under another name is a view nothing walks. */
 const THE_REPORT = 'report';
 
 const DESTRUCTURED = /^(\w+)(?:\s*:\s*(\w+))?$/;
@@ -109,10 +99,8 @@ const bindingsIn = (modules: ReadonlyMap<string, string>, frontmatter: string): 
   return bindings;
 };
 
-// A capitalised tag, whose attributes hold no `>` outside a quoted value.
 const COMPONENT = /<([A-Z][A-Za-z0-9]*)((?:[^>"']|"[^"]*"|'[^']*')*)\/?>/g;
 
-// Whatever is between the braces, not the one spelling this can follow: an unfollowable one most needs noticing.
 const SPREAD = /\{\s*\.\.\.\s*([^}]*?)\s*\}/g;
 const EXPRESSION = /[\w:-]+=\{\s*([^}]*?)\s*\}/g;
 
@@ -127,7 +115,6 @@ const AN_IDENTIFIER = /[A-Za-z_$][\w$]*/g;
 const opened = (attributes: string): number => (attributes.match(/\{/g) ?? []).length;
 const closed = (attributes: string): number => (attributes.match(/\}/g) ?? []).length;
 
-// Spreads first, then the named props: one list, since both reach a page the same way.
 const valuesIn = (attributes: string): { expression: string; of?: Handed }[] =>
   [...attributes.matchAll(SPREAD), ...attributes.matchAll(EXPRESSION)].map(([, expression]) => ({
     expression,
@@ -148,13 +135,11 @@ const componentsIn = (
       module: modules.get(component),
       hydrated: /\bclient:/.test(attributes),
       handed: values.filter(followed).map(({ of }) => of as Handed),
-      // A value naming no binding reaches no published data — `import.meta.env` is on every page.
       unfollowed: [
         ...values
           .filter((value) => !followed(value))
           .filter(({ expression }) => [...expression.matchAll(AN_IDENTIFIER)].some(([name]) => bindings.has(name)))
           .map(({ expression }) => `\`${expression}\` names something the page bound`),
-        // An unbalanced brace is what a `>` inside a prop looks like: the tag was read short of it.
         ...(opened(attributes) === closed(attributes) ? [] : ['its attributes end inside a prop']),
       ],
     };

@@ -8,9 +8,7 @@ import CapabilityNotice from '../components/CapabilityNotice.vue';
 import ThemeClass from '../components/ThemeClass.astro';
 
 interface Props {
-  /** Whose year the page is of, which is what a card shared from it names. */
   username: string;
-  /** The year it is of, off the report rather than off whatever built the page. */
   year: string;
   instanceUrl: string;
   privateWork: boolean;
@@ -132,7 +130,6 @@ builds. */
       sans-serif;
   }
 
-  /* Dark mode inverts it: the body is lighter (#25232A) than the cards (#18171E). */
   body {
     background: linear-gradient(
       180deg,
@@ -209,7 +206,6 @@ builds. */
       opacity 0.2s ease 0.15s;
   }
 
-  /* Kept to a root crossfade: more conflicts with Vue hydration and the heavy data components. */
   ::view-transition-old(root) {
     animation: 150ms cubic-bezier(0.4, 0, 1, 1) both fade-out;
   }

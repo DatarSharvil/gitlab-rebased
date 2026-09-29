@@ -4,7 +4,6 @@ import { parse } from 'vue/compiler-sfc';
 
 const SOURCE = 'src/web/stats/IssueEpicSpline.vue';
 
-// `vue/compiler-sfc` re-exports the node kinds as types only, so nodes are told apart by shape.
 interface Prop {
   name: string;
   exp?: unknown;

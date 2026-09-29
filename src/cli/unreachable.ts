@@ -2,7 +2,6 @@
 export type Unreachable = 'refused' | 'notFound' | 'absent';
 
 export const unreachableStatus = (status: number | undefined): Unreachable | undefined => {
-  // The status alone decides: every other cause of a `403` is not provably readable either, so redact.
   if (status === 403) {
     return 'refused';
   }
@@ -13,7 +12,6 @@ export type UnreachableCounts = Record<Unreachable, number>;
 
 const noneUnreachable = (): UnreachableCounts => ({ refused: 0, notFound: 0, absent: 0 });
 
-/** A count, not an inventory: `#fetch` already logs each refusal, and no reader can total those lines. */
 export class UnreachableTally {
   #counts: UnreachableCounts = noneUnreachable();
 

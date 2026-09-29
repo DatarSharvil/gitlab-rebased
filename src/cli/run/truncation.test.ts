@@ -5,7 +5,6 @@ const walked = (hasNextPage: boolean) => ({ pageInfo: { hasNextPage, endCursor: 
 const bounded = (hasNextPage: boolean) => ({ pageInfo: { hasNextPage }, nodes: [] });
 
 describe('truncationsIn', () => {
-  // Both say there is another page; only the walked one says where, and `walkConnection` is on its way.
   it('leaves a walked connection alone, cursor and all', () => {
     expect(truncationsIn({ user: { starredProjects: walked(true) } })).toEqual([]);
   });
@@ -18,7 +17,6 @@ describe('truncationsIn', () => {
     ).toEqual(['starredProjects', 'starredProjects']);
   });
 
-  // A batch is a connection of connections, and both bounds are the run's to be wrong about.
   it('reaches a connection nested inside another one', () => {
     expect(
       truncationsIn({ project: { mergeRequests: { pageInfo: { hasNextPage: true }, nodes: [{ labels: bounded(true) }] } } }), // biome-ignore format: one response a line
@@ -45,7 +43,6 @@ describe('TruncationTally', () => {
     );
   });
 
-  // The same reason `UnreachableTally` resets: nine processors share one client.
   it('resets on being read, so a second reader sees only what happened since', () => {
     const tally = new TruncationTally();
     tally.record('labels');
@@ -56,7 +53,6 @@ describe('TruncationTally', () => {
 });
 
 describe('describeTruncated', () => {
-  // Sorted, so two runs of one account give the same line and a difference a reader sees is real.
   it('names them in field order, whatever order they overflowed in', () => {
     const message = describeTruncated(
       new Map([

@@ -17,7 +17,6 @@ describe('the reference run', () => {
   let recorded: RequestCounts;
 
   beforeAll(async () => {
-    // No logger to pass reaches the one each processor builds for itself.
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
     first = await referenceRun();
@@ -29,12 +28,10 @@ describe('the reference run', () => {
     vi.restoreAllMocks();
   });
 
-  // Byte for byte on purpose: a comparison that ignored a field could not see a change to it.
   it('publishes the same bytes when the same input is gathered again', () => {
     expect([...second.published]).toEqual([...first.published]);
   });
 
-  // Requests only, never wall time: the same gather on a slower machine makes exactly these requests.
   it('costs exactly what the committed census records', () => {
     expect(
       requestChanges(recorded, requestsOf(first)),
@@ -44,7 +41,6 @@ describe('the reference run', () => {
 });
 
 describe('the recorded census', () => {
-  // Raising the record is a deliberate act, and a deliberate act is a hand edit: both shapes arrive that way.
   it.each([
     ['is not the shape a capture writes', JSON.stringify({ total: 42 })],
     ['is not JSON at all', '{ "total": 42,'],

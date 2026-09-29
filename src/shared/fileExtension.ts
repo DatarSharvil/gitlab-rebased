@@ -1,4 +1,3 @@
-/** The case fold is here, not at each reader: one that forgot would open a second bucket for the same files. */
 export const extensionOf = (path: string): string => {
   const base = path.slice(path.lastIndexOf('/') + 1);
   const dot = base.lastIndexOf('.');

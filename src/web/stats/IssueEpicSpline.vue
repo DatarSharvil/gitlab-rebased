@@ -76,7 +76,6 @@ const unavailable = computed<keyof RunCapabilities | null>(() => {
   return null;
 });
 
-// A flat zero would read as "you were assigned none" rather than "this run could not ask".
 const assignedSeriesMissing = computed(() => itemType.value === 'epics' && !props.capabilities.assignedEpics);
 
 const withoutMissingAssigned = <T extends { name: string }>(series: T[]): T[] =>
@@ -89,7 +88,6 @@ const showItemsWithoutMilestone = ref(false);
 const showing = useShowing();
 const { includePrivate } = showing;
 
-/** Both roles are drawn at once, so what the family withholds settles the control without reading a role. */
 const currentFamily = computed(() => (itemType.value === 'issues' ? props.issues : props.epics));
 
 const hasPrivateItems = computed(() => showing.offered(currentFamily.value));
@@ -130,7 +128,6 @@ const itemsWithoutMilestone = computed(() => {
 
 const foreColor = computed(() => foreground('chrome', isDark.value));
 
-// Keyed by name, not index: the assigned series can be dropped, handing its blue to the authored one.
 const seriesColours: Record<string, string> = { Assigned: '#3B82F6', Authored: '#10B981' };
 
 const areaSeries = (series: { name: string; data: number[] }[]) =>
