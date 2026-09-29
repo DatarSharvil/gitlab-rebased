@@ -40,6 +40,7 @@ services:
       REBASED_INSTANCE_URL: ${REBASED_INSTANCE_URL:-}
       REBASED_OAUTH_CLIENT_ID: ${REBASED_OAUTH_CLIENT_ID:-}
       REBASED_GATE_PASSWORD: ${REBASED_GATE_PASSWORD:-}
+      REBASED_PUBLISH_CHECK: ${REBASED_PUBLISH_CHECK:-}
     depends_on:
       postgres:
         condition: service_healthy

@@ -87,6 +87,30 @@ test.describe('a write carrying a cookie', () => {
   });
 });
 
+test.describe('the gate’s form', () => {
+  const FORM_TYPE = { 'content-type': 'application/x-www-form-urlencoded' };
+
+  test('refuses a body without a declared length', async () => {
+    const status = await answeredTo(`${gatedUrl()}/unlock`, {
+      headers: { ...FORM_TYPE, 'transfer-encoding': 'chunked' },
+      body: `${PASSWORD_FIELD}=`,
+      finished: false,
+    });
+
+    expect(status).toBe(411);
+  });
+
+  test('answers a body over the limit with 413, without reading it', async () => {
+    const status = await answeredTo(`${gatedUrl()}/unlock`, {
+      headers: { ...FORM_TYPE, 'content-length': MB },
+      body: `${PASSWORD_FIELD}=`,
+      finished: false,
+    });
+
+    expect(status).toBe(413);
+  });
+});
+
 test.describe('a report sent to the service', () => {
   const presenting = { authorization: `Bearer ${accountToken(A_VIEWER.account, A_VIEWER.username)}` };
 

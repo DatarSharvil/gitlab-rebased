@@ -1,8 +1,19 @@
 const A_READ = new Set(['GET', 'HEAD']);
 
-const MB = 1024 * 1024;
+const KB = 1024;
+
+const MB = 1024 * KB;
 
 export const PUBLISH_LIMIT_BYTES = 8 * MB;
+
+interface AdmittedBody {
+  readonly type: string;
+  readonly limit: number;
+}
+
+export const A_REPORT: AdmittedBody = { type: 'application/json', limit: PUBLISH_LIMIT_BYTES };
+
+export const A_PASSWORD: AdmittedBody = { type: 'application/x-www-form-urlencoded', limit: 16 * KB };
 
 const A_LENGTH = /^\d+$/;
 
@@ -21,11 +32,11 @@ export const fromThisOrigin = ({ method, headers }: Request): boolean => {
 const refused = (status: number, refusal: string): Response =>
   Response.json({ refused: refusal }, { status, headers: NOT_KEPT });
 
-export const refusedUnread = ({ headers }: Request, limit: number): Response | undefined => {
-  const type = headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+export const refusedUnread = ({ headers }: Request, { type, limit }: AdmittedBody): Response | undefined => {
+  const sent = headers.get('content-type')?.split(';')[0].trim().toLowerCase();
   const declared = headers.get('content-length');
 
-  if (type !== 'application/json') return refused(415, 'Send the body as application/json.');
+  if (sent !== type) return refused(415, `Send the body as ${type}.`);
   if (declared === null || !A_LENGTH.test(declared)) return refused(411, 'Declare the length of the body.');
   if (Number(declared) > limit) return refused(413, `A body sent here is at most ${limit} bytes.`);
   return undefined;

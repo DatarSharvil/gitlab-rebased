@@ -4,10 +4,10 @@ import { accepted } from '../publish/accepting';
 import { askingAs } from '../publish/checking';
 import { theStore } from '../serving/store';
 import { whoIsSending } from '../serving/viewing';
-import { PUBLISH_LIMIT_BYTES, refusedUnread } from '../writing/admitting';
+import { A_REPORT, refusedUnread } from '../writing/admitting';
 
 export const POST: APIRoute = async ({ request }) => {
-  const unread = refusedUnread(request, PUBLISH_LIMIT_BYTES);
+  const unread = refusedUnread(request, A_REPORT);
 
   if (unread !== undefined) return unread;
 

@@ -188,8 +188,8 @@ the store as it goes, a run being minutes; why it stopped is kept with it and se
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else.
 
-**Gate** — a password shared across a deployment, in front of every route: `src/service/gating/gate.ts`, set by
-`REBASED_GATE_PASSWORD`. It is not part of who may publish or read.
+**Gate** — a password shared across a deployment, in front of every route but its own page and the two probes:
+`src/service/gating/gate.ts`, set by `REBASED_GATE_PASSWORD`. It is not part of who may publish or read.
 
 **Origin check** — what the middleware asks, after the gate, of any request but a GET or HEAD that carries a cookie:
 an `Origin` whose host is the request's `Host`, or a 403. `fromThisOrigin` in `src/service/writing/admitting.ts`.
@@ -209,8 +209,7 @@ a processor, never a subject or a path: the series budget is shared with every R
 
 **Answer** — what the service answers at a subject's address, from `answerFor` in
 `src/service/report/answering.ts`: another address to go to, the years it holds and no report, or a page of one. It
-decides which, and a route applies it. Only a rendered answer carries headers; the address a redirect names comes
-from the store rather than from who asked.
+decides which, and a route applies it. The address a redirect names is a path on this origin, through `aPathHere`.
 
 **Caching licence** — how long an answer may be kept, decided where it is known whether the reading is the
 subject's own: `reportFor` in `src/service/serving/reports.ts` returns it on the report, so nothing downstream

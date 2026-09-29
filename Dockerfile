@@ -28,4 +28,4 @@ ENV HOST=0.0.0.0
 USER node
 EXPOSE 4321
 # `.dockerignore` keeps `.env` out, so the flag finds none here: it is for a checkout.
-CMD ["node", "--env-file-if-exists=.env", "tmp/service/server/entry.mjs"]
+CMD ["node", "--env-file-if-exists=.env", "src/service/running/serve.ts"]
