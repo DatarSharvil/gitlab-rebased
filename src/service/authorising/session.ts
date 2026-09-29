@@ -9,8 +9,6 @@ export interface Seated {
   readonly expiresIn: number;
 }
 
-export type Held = Seated | 'nobody' | 'unanswered';
-
 const seatedSchema = z.object({
   viewer: z.object({
     id: z.number(),
@@ -33,7 +31,7 @@ const seated = async (answer: Response): Promise<Seated> => {
 export const openSession = async (authorisation: Credential, send: typeof fetch = fetch): Promise<Seated> =>
   seated(await send(SESSION_PATH, { method: 'POST', headers: presenting(authorisation) }));
 
-export const sessionHeld = async (send: typeof fetch = fetch): Promise<Held> => {
+export const sessionHeld = async (send: typeof fetch = fetch): Promise<Seated | 'nobody' | 'unanswered'> => {
   try {
     const answer = await send(SESSION_PATH, { cache: 'no-store' });
 

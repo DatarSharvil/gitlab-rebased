@@ -64,13 +64,13 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
 
 const isMissing = (error: unknown): boolean => error instanceof Error && 'code' in error && error.code === 'ENOENT';
 
-const readCaptured = (path: string, what: string): Promise<string> =>
+const readCaptured = (path: string): Promise<string> =>
   readFile(path, 'utf8').catch((error: unknown) => {
     // Only a missing file gets that message: a permission error answered with it sends somebody after the wrong fix.
     if (!isMissing(error)) {
       throw error;
     }
-    throw new Error(`${basename(path)} has no committed reference ${what} — run \`pnpm reference:capture\`.`, {
+    throw new Error(`${basename(path)} has no committed reference census — run \`pnpm reference:capture\`.`, {
       cause: error,
     });
   });
@@ -88,7 +88,7 @@ const censusShape = z.object({
 
 // Parsed, not trusted: a conflict resolved by hand would otherwise surface as a comparison against `undefined`.
 export const capturedRequests = async (from: string = CENSUS_FILE): Promise<RequestCounts> => {
-  const contents = await readCaptured(from, 'census');
+  const contents = await readCaptured(from);
 
   try {
     return censusShape.parse(JSON.parse(contents));

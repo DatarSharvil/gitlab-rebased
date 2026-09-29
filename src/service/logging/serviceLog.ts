@@ -9,8 +9,6 @@ export interface ServiceLog {
   write<Name extends EventName, Given extends Events[Name]>(event: Name, fields: Exact<Events[Name], Given>): void;
 }
 
-type Writing = (line: string) => void;
-
 const severityOf = <Name extends EventName>(event: Name, fields: Events[Name]): Severity => {
   const severity: Severity | ((fields: Events[Name]) => Severity) = SEVERITIES[event];
 
@@ -31,7 +29,7 @@ export const failureOf = (cause: unknown): Failure => ({
 });
 
 export const serviceLog = (
-  write: Writing = (line) => void process.stdout.write(`${line}\n`),
+  write: (line: string) => void = (line) => void process.stdout.write(`${line}\n`),
   now: () => Date = () => new Date(),
 ): ServiceLog => ({
   write: (event, fields) => {

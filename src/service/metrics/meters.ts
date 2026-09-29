@@ -1,16 +1,12 @@
 import { Counter, Histogram, Registry } from '@prometheus-io/client';
 import type { Events, Refusal } from '../logging/events';
 
-export type Sent = 'accepted' | Refusal;
-
-export type GatherOutcome = Events['Gather ended']['outcome'];
-
 /** The series budget is shared by every Runway service, so no label names a subject or a path. */
 export interface Meters {
   readonly contentType: string;
   answered(route: string, method: string, status: number, seconds: number): void;
-  sent(outcome: Sent): void;
-  gathered(outcome: GatherOutcome): void;
+  sent(outcome: 'accepted' | Refusal): void;
+  gathered(outcome: Events['Gather ended']['outcome']): void;
   requested(processor: string, requests: number): void;
   resent(processor: string): void;
   failedIn(processor: string): void;

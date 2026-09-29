@@ -3,12 +3,12 @@ import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
 import { useDarkMode } from '../components/composables/useDarkMode';
-import { getFilteredData } from './filterUtils';
-import GLNG from './GitLabNetworkGraph.vue';
-import GLNGLegend from './GitLabNetworkGraphLegend.vue';
+import { type FilterState, getFilteredData } from './filterUtils';
+import GitLabNetworkGraph from './GitLabNetworkGraph.vue';
+import GitLabNetworkGraphLegend from './GitLabNetworkGraphLegend.vue';
 import * as Graph from './graph';
 import ImpactTitle from './ImpactTitle.vue';
-import TopLevelFilters, { type UpdateFiltersEvent } from './TopLevelFilters.vue';
+import TopLevelFilters from './TopLevelFilters.vue';
 import { useOpenOnWide } from './useOpenOnWide';
 
 interface Props {
@@ -20,9 +20,6 @@ interface Props {
 }
 
 const props = defineProps<Props>();
-
-const GitLabNetworkGraph = GLNG;
-const GitLabNetworkGraphLegend = GLNGLegend;
 
 const isDark = useDarkMode();
 const isFiltersVisible = useOpenOnWide();
@@ -63,17 +60,13 @@ const computedGraphData = computed(() => {
   return Graph.computeGraphData(filteredData);
 });
 
-const toggleFilters = () => {
-  isFiltersVisible.value = !isFiltersVisible.value;
-};
-
 const isGraphLoading = ref(true);
 
 const onGraphReady = () => {
   isGraphLoading.value = false;
 };
 
-const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
+const handleFilterUpdate = (filters: FilterState) => {
   selectedMrTypes.value = filters.selectedMrTypes;
   showUserCreatedEpics.value = filters.showUserCreatedEpics;
   showUserCreatedIssues.value = filters.showUserCreatedIssues;
@@ -113,7 +106,7 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
       type="button"
       class="fixed top-20 left-4 z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
       :class="{ 'rotate-180': isFiltersVisible }"
-      @click="toggleFilters"
+      @click="isFiltersVisible = !isFiltersVisible"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"

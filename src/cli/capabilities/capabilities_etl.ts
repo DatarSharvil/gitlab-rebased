@@ -60,19 +60,16 @@ const capabilitiesFrom = ({ fields, tokenClass, publicOnly }: CapabilityEvidence
   privateWork: !publicOnly,
 });
 
-/** An Experiment since 17.8. Not a published capability: every token class ends up with every link anyway. */
-export const batchedIssueLinks = ({ fields, tokenClass }: CapabilityEvidence): boolean =>
-  fields.issueLinkedWorkItems && !grantsAreFiltered(tokenClass);
-
 export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, RunCapabilities> {
   #evidence: CapabilityEvidence | undefined;
 
+  /** An Experiment since 17.8. Not a published capability: every token class ends up with every link anyway. */
   get batchedIssueLinks(): boolean {
     if (this.#evidence === undefined) {
       throw new Error('The run has not probed what its token and instance can answer yet.');
     }
 
-    return batchedIssueLinks(this.#evidence);
+    return this.#evidence.fields.issueLinkedWorkItems && !grantsAreFiltered(this.#evidence.tokenClass);
   }
 
   readonly takes = [] as const;

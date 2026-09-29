@@ -10,8 +10,8 @@ import StatsView from '~/web/stats/StatsView.astro';
 import { allowTheInstance } from '../../authorising/instancePolicy';
 import { answerFor } from '../../report/answering';
 import NoReport from '../../report/NoReport.astro';
-import ServedControls from '../../report/ServedControls.astro';
 import ViewerMenu from '../../report/ViewerMenu.vue';
+import YearsHeld from '../../report/YearsHeld.astro';
 
 const VIEWS: Record<string, typeof StoryView> = {
   '': StoryView,
@@ -61,13 +61,14 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
         lastUpdated={answer.served.provenance.gatheredAt}
         base={answer.base}
       >
-        <ServedControls
-          slot="controls"
-          subject={answer.served.report.user_info.username}
-          year={answer.served.year}
-          years={answer.years}
-          page={answer.page}
-        />
+        <div slot="controls" class="flex items-center gap-2">
+          <YearsHeld
+            subject={answer.served.report.user_info.username}
+            year={answer.served.year}
+            years={answer.years}
+            page={answer.page}
+          />
+        </div>
         {answer.application ? (
           <ViewerMenu slot="viewer" client:only="vue" application={answer.application} />
         ) : (

@@ -19,19 +19,13 @@ import { inRunOrder } from './run_order';
 import type { Sink } from './sink';
 
 export class GitLabETL {
-  private readonly client: GitLabApiClient;
-  private readonly logger: Logger;
-  private readonly config: ETLConfig;
-  private readonly sink: Sink;
-  private readonly scope: CallScope;
-
-  constructor(client: GitLabApiClient, logger: Logger, config: ETLConfig, sink: Sink, scope: CallScope) {
-    this.client = client;
-    this.logger = logger;
-    this.config = config;
-    this.sink = sink;
-    this.scope = scope;
-  }
+  constructor(
+    private readonly client: GitLabApiClient,
+    private readonly logger: Logger,
+    private readonly config: ETLConfig,
+    private readonly sink: Sink,
+    private readonly scope: CallScope,
+  ) {}
 
   async run(): Promise<void> {
     this.logger.info('Starting GitLab ETL pipeline');

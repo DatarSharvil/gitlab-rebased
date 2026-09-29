@@ -3,8 +3,7 @@ const QUANTILES = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 1] as const;
 
 export type Measured = readonly [number, number, number, number, number, number, number, number, number];
 
-// `places` is the precision wanted: counts whole, ratios not.
-export const drawnFrom = (measured: Measured, draw: number, places = 0): number => {
+export const drawnFrom = (measured: Measured, draw: number): number => {
   const upper = QUANTILES.findIndex((quantile) => draw < quantile);
   if (upper <= 0) {
     return measured[measured.length - 1];
@@ -12,7 +11,7 @@ export const drawnFrom = (measured: Measured, draw: number, places = 0): number 
 
   const within = (draw - QUANTILES[upper - 1]) / (QUANTILES[upper] - QUANTILES[upper - 1]);
   const at = measured[upper - 1] + within * (measured[upper] - measured[upper - 1]);
-  return Math.round(at * 10 ** places) / 10 ** places;
+  return Math.round(at);
 };
 
 // Four lines, because `Math.random` takes no seed and faker's belongs to a dependency: a golden master must not move.

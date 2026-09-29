@@ -83,14 +83,14 @@ const props = defineProps<{
   title: string;
   instanceUrl: string;
   issues: ListedIssue[];
-  privateIssues?: unknown[];
+  privateIssues: unknown[];
 }>();
 const isOpen = ref(false);
 const handleToggle = (e: Event) => {
   isOpen.value = (e.target as HTMLDetailsElement).open;
 };
 
-const records = computed(() => ({ publicIssues: props.issues, privateIssues: props.privateIssues ?? [] }));
+const records = computed(() => ({ publicIssues: props.issues, privateIssues: props.privateIssues }));
 
 const privateCount = computed(() => records.value.privateIssues.length);
 

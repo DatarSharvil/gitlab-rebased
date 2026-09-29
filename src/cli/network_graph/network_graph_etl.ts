@@ -39,7 +39,7 @@ import {
   projectIssueEpicQuery,
 } from './queries/project_issue_epic';
 import { groupRelatedIssuesByProject, issueNodeGid, linkedIssueIdsFromLinks } from './related_issue_grouping';
-import type { GitLabRelatedIssue, GitLabRelatedIssuesAPIResponse } from './related_issues';
+import type { GitLabRelatedIssue } from './related_issues';
 
 export const gitLabNetworkSchema = z
   .object({
@@ -55,10 +55,6 @@ interface MRRelatedIssues {
   projectGid: string;
   issues: GitLabRelatedIssue[];
 }
-
-type RelatedIssuesInfo = {
-  mrsWithRelatedIssues: MRRelatedIssues[];
-};
 
 /** The largest page the REST API serves; unasked it serves 20. */
 const RELATED_ISSUES_PER_PAGE = 100;
@@ -140,8 +136,8 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     return graph;
   }
 
-  #saveRelatedMRIssues(relatedIssuesInfo: RelatedIssuesInfo) {
-    for (const mr of relatedIssuesInfo.mrsWithRelatedIssues) {
+  #saveRelatedMRIssues(mrsWithRelatedIssues: MRRelatedIssues[]) {
+    for (const mr of mrsWithRelatedIssues) {
       const mrMapItem = this.#mergeRequestMap.get(mr.mr.mrId);
       if (!mrMapItem) {
         this.#mergeRequestMap.set(mr.mr.mrId, {
@@ -163,12 +159,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
         uniqueIssueIds.add(issueNodeGid(issue));
       }
       mrMapItem.issueIds = Array.from(uniqueIssueIds);
-      this.#mergeRequestMap.set(mr.mr.mrId, mrMapItem);
     }
   }
 
   /** `linkedWorkItems` refuses a second merge request per document (2026-09-14). */
-  async #getRelatedIssuesForMRs(): Promise<RelatedIssuesInfo> {
+  async #getRelatedIssuesForMRs(): Promise<MRRelatedIssues[]> {
     const [reviewedMRData, authoredMRData, assignedMRData] = [REVIEWED_MRS, AUTHORED_MRS, ASSIGNED_MRS].map(
       (variant) => this.take(variant.file).publicMergeRequests,
     );
@@ -200,17 +195,12 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
         // Bounded, not walked: the recording's largest is five, and a walk here would re-read page one forever.
         const url = `${this.config.instanceUrl}/api/v4/projects/${projectNumber}/merge_requests/${mr.iid}/related_issues?per_page=${RELATED_ISSUES_PER_PAGE}`;
-        const issues = (await this.client.fetchRestIfReachable<GitLabRelatedIssuesAPIResponse>(url)) ?? [];
+        const issues = (await this.client.fetchRestIfReachable<GitLabRelatedIssue[]>(url)) ?? [];
         // A full page is the only evidence of truncation there is, so exactly a page reports one page too many.
         if (issues.length >= RELATED_ISSUES_PER_PAGE) {
           this.client.truncated.record('relatedIssues');
         }
-        const mrResult = {
-          mr: mr,
-          mrType,
-          projectGid,
-          issues: issues,
-        };
+        const mrResult = { mr, mrType, projectGid, issues };
         if (mrType.includes('Reviewed')) {
           reviewedMRResults.push(mrResult);
         }
@@ -232,9 +222,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       in ${projectCount.size} projects`,
     );
 
-    return {
-      mrsWithRelatedIssues: [...reviewedMRResults, ...authoredMRResults, ...assignedMRResults],
-    };
+    return [...reviewedMRResults, ...authoredMRResults, ...assignedMRResults];
   }
 
   #saveInitialIssuesAndEpics(projects: ProjectIssueEpicProject[]): IssueWithEpic[] {
@@ -262,8 +250,8 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           if (issue.epic?.group?.fullPath && issue.epic?.iid) {
             issuesWithEpics.push({
               ...baseProperties,
-              epicGroupFullPath: issue.epic?.group?.fullPath,
-              epicIid: issue.epic?.iid,
+              epicGroupFullPath: issue.epic.group.fullPath,
+              epicIid: issue.epic.iid,
               groupVisibility: issue.epic.group.visibility,
             });
           }
@@ -274,12 +262,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     return issuesWithEpics;
   }
 
-  async #getInitialIssuesAndEpics(relatedIssuesInfo: RelatedIssuesInfo) {
+  async #getInitialIssuesAndEpics(mrsWithRelatedIssues: MRRelatedIssues[]) {
     const uniqueIssues = new Map<string, GitLabRelatedIssue>();
 
-    const projectGIDToIssues = new Map<string, GitLabRelatedIssue[]>();
-
-    for (const mr of relatedIssuesInfo.mrsWithRelatedIssues) {
+    for (const mr of mrsWithRelatedIssues) {
       for (const relatedIssue of mr.issues) {
         uniqueIssues.set(relatedIssue.id.toString(), relatedIssue);
       }
@@ -291,15 +277,12 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     for (const issue of skipped) {
       this.logger.safe(`Skipping related issue ${issue.id}: no project id in the API response`);
     }
-    for (const [projectGid, projectIssues] of byProjectGid) {
-      projectGIDToIssues.set(projectGid, projectIssues);
-    }
 
     const projects: ProjectIssueEpicProject[] = [];
     let issueCount = 0;
 
     const batches: { projectGID: string; projectFullPath: string; issueBatch: GitLabRelatedIssue[] }[] = [];
-    for (const [projectGID, issues] of projectGIDToIssues) {
+    for (const [projectGID, issues] of byProjectGid) {
       const project = await this.projectInfoClient.getProjectInfoByProjectId(projectGID);
       if (!project?.fullPath) {
         this.logger.info(`Skipping project ${projectGID} because it does not exist`);
@@ -386,7 +369,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
         processedEpics.add(`${epicNode.group.fullPath}/${epicNode.iid}`);
       }
-      this.logger.info(`Processed ${epic.id} and ${epic?.ancestors?.nodes?.length ?? 0} epics`);
+      this.logger.info(`Processed ${epic.id} and ${epic.ancestors.nodes.length} epics`);
     };
 
     const processEpicAndAncestors = async (groupPath: string, epicIid: string) => {
@@ -630,14 +613,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const epicsData = this.take('epics');
 
     for (const issue of issuesData.publicIssues) {
-      if (this.#issueMap.has(issue.id)) {
+      const existingIssue = this.#issueMap.get(issue.id);
+      if (existingIssue) {
         this.logger.info(`Issue assigned/authored by user: ${issue.id} found in network graph, updating issue type`);
-        const existingIssue = this.#issueMap.get(issue.id);
-        if (existingIssue) {
-          existingIssue.issueType = issue.issueTypes;
-          existingIssue.isDirectlyRelatedToUser = true;
-          this.#issueMap.set(issue.id, existingIssue);
-        }
+        existingIssue.issueType = issue.issueTypes;
+        existingIssue.isDirectlyRelatedToUser = true;
       } else {
         this.#issueMap.set(issue.id, {
           isDirectlyRelatedToUser: true,
@@ -651,50 +631,35 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           projectGid: issue.projectId,
           projectFullPath: issue.projectFullPath,
           projectGroupFullPath: issue.projectGroupFullPath,
-          issueType: issue.issueTypes || ['NA'],
+          issueType: issue.issueTypes,
         });
       }
     }
 
     for (const epic of epicsData.publicEpics) {
-      if (this.#epicMap.has(epic.id)) {
+      const existingEpic = this.#epicMap.get(epic.id);
+      if (existingEpic) {
         this.logger.info(`Epic assigned/authored by user: ${epic.id} found in network graph, updating epic type`);
-        const existingEpic = this.#epicMap.get(epic.id);
-        if (existingEpic) {
-          existingEpic.epicType = epic.epicTypes;
-          existingEpic.isDirectlyRelatedToUser = true;
-          this.#epicMap.set(epic.id, existingEpic);
-        }
+        existingEpic.epicType = epic.epicTypes;
+        existingEpic.isDirectlyRelatedToUser = true;
       } else {
         this.#epicMap.set(epic.id, {
           isDirectlyRelatedToUser: true,
           id: epic.id,
           title: epic.title,
           webUrl: epic.webUrl,
-          parentId: epic.ancestors?.at(-1)?.id,
+          parentId: epic.ancestors.at(-1)?.id,
           groupId: epic.groupId,
-          epicType: epic.epicTypes || ['NA'],
+          epicType: epic.epicTypes,
           confidential: epic.confidential,
         });
       }
     }
 
-    for (const [mrId, mr] of this.#mergeRequestMap.entries()) {
-      const relatedIssues = mr.issueIds;
-      let isDirectlyRelated = mr.isDirectlyRelatedToUser;
-
-      for (const issueId of relatedIssues) {
-        const issue = this.#issueMap.get(issueId);
-        if (issue?.isDirectlyRelatedToUser) {
-          isDirectlyRelated = true;
-          break;
-        }
-      }
-
-      if (isDirectlyRelated && !mr.isDirectlyRelatedToUser) {
+    for (const [mrId, mr] of this.#mergeRequestMap) {
+      if (!mr.isDirectlyRelatedToUser && mr.issueIds.some((id) => this.#issueMap.get(id)?.isDirectlyRelatedToUser)) {
         this.logger.info(`MR assigned/authored by user: ${mrId} found in network graph, updating MR type`);
         mr.isDirectlyRelatedToUser = true;
-        this.#mergeRequestMap.set(mrId, mr);
       }
     }
   }

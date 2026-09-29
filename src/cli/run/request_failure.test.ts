@@ -1,9 +1,10 @@
 import { analyzeDocument } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
 import { sourcesOf } from '~/rules/tree';
-import { EVERY_CAPABILITY, NO_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
+import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { MERGE_REQUEST_VARIANTS, type MergeRequestVariant } from '../merge_request/merge_request_variants';
 import { collectStrings } from '../testing/collect_strings';
+import { NO_CAPABILITY } from '../testing/etl_harness';
 import {
   ceValidationResponse,
   clientErrorFrom,

@@ -16,8 +16,6 @@ import { GRANT } from '~/service/authorising/authorisation';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { INSTANCE_PORT, instanceUrl, REVOKED_PATH, THE_APPLICATION, type Token, tokenIn } from './instance';
 
-const PORT = Number(process.env.PORT ?? INSTANCE_PORT);
-
 /** Unanswered, Chromium asks the preflight again five seconds later, and a gather is hundreds of requests. */
 const CORS = {
   'access-control-allow-origin': '*',
@@ -32,7 +30,7 @@ const GRAPHQL = '/api/graphql';
 const SEEDED_WORLD = buildWorld({
   year: new Date().getFullYear(),
   username: DEMO_USERNAME,
-  instanceUrl: instanceUrl(PORT),
+  instanceUrl: instanceUrl(),
   capabilities: EVERY_CAPABILITY,
   seed: DEMO_SEED,
 });
@@ -129,7 +127,7 @@ const world = gitlabDouble(
   { ...NOTHING_FOREIGN_IS_READABLE, oauthToken: true },
   {
     ...CALIBRATED_WORLD,
-    instanceUrl: instanceUrl(PORT),
+    instanceUrl: instanceUrl(),
     groups: [...CALIBRATED_WORLD.groups, ...new Map(SEEDED_PROJECTS.map(({ group }) => [group.gid, group])).values()],
     projects: [...CALIBRATED_WORLD.projects, ...SEEDED_PROJECTS],
     issues: [...SEEDED_ISSUES, ...CALIBRATED_WORLD.issues],
@@ -227,7 +225,7 @@ const server = createServer((request, response) => {
     return;
   }
 
-  const url = new URL(request.url ?? '/', instanceUrl(PORT));
+  const url = new URL(request.url ?? '/', instanceUrl());
   const { pathname } = url;
 
   if (pathname === REVOKED_PATH) {
@@ -275,7 +273,7 @@ const server = createServer((request, response) => {
       username: held.username,
       name: 'A Signed In Viewer',
       avatar_url: null,
-      web_url: `${instanceUrl(PORT)}/${held.username}`,
+      web_url: `${instanceUrl()}/${held.username}`,
       created_at: '2020-01-01T00:00:00Z',
       bio: '',
     });
@@ -290,4 +288,4 @@ const server = createServer((request, response) => {
   void gathered(request, url.href, pathname).then(({ status, body }) => answer(status, body));
 });
 
-server.listen(PORT);
+server.listen(INSTANCE_PORT);

@@ -10,6 +10,15 @@ import type { Logger } from '../run/logger';
 import { type CollectedSink, toMemory } from '../run/sink';
 import { silentLogger } from './silent_logger';
 
+export const NO_CAPABILITY: RunCapabilities = {
+  epics: false,
+  assignedEpics: false,
+  issueWeight: false,
+  issueBlocking: false,
+  diffStats: false,
+  privateWork: false,
+};
+
 export const testConfig = (overrides: Partial<ETLConfig> = {}): ETLConfig => ({
   token: 'test-token',
   instanceUrl: 'https://gitlab.example.com',
@@ -36,7 +45,10 @@ export interface ETLDependencies {
   batchedIssueLinks: () => boolean;
 }
 
-const dependenciesOver = (transport: GitLabTransport | undefined, overrides: Partial<ETLConfig>): ETLDependencies => {
+export const liveDependencies = (
+  transport: GitLabTransport | undefined,
+  overrides: Partial<ETLConfig> = {},
+): ETLDependencies => {
   const config = testConfig(overrides);
   const logger = silentLogger();
   const client = new GitLabApiClient(config.token, config.instanceUrl, logger, transport);
@@ -66,15 +78,12 @@ const dependenciesOver = (transport: GitLabTransport | undefined, overrides: Par
   };
 };
 
-export const liveDependencies = (transport: GitLabTransport, overrides: Partial<ETLConfig> = {}): ETLDependencies =>
-  dependenciesOver(transport, overrides);
-
 // Classifier stubbed permissive, so a suite about a transform is not also a suite about the verdict.
 export const permissiveDependencies = (
   overrides: Partial<ETLConfig> = {},
   transport?: GitLabTransport,
 ): ETLDependencies => {
-  const dependencies = dependenciesOver(transport, overrides);
+  const dependencies = liveDependencies(transport, overrides);
 
   vi.spyOn(dependencies.projectInfoClient, 'projectPublicSettings').mockResolvedValue({
     projectPublic: true,

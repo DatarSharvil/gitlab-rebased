@@ -24,15 +24,6 @@ export const EVERY_CAPABILITY: RunCapabilities = {
   privateWork: true,
 };
 
-export const NO_CAPABILITY: RunCapabilities = {
-  epics: false,
-  assignedEpics: false,
-  issueWeight: false,
-  issueBlocking: false,
-  diffStats: false,
-  privateWork: false,
-};
-
 /** Read by the CLI warning and by the page standing in for the statistic, so both name a capability alike. */
 export const CAPABILITY_LABELS: Record<Capability, string> = {
   epics: 'epics',

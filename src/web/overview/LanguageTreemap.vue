@@ -27,10 +27,7 @@ const isDark = useDarkMode();
 
 const languageData = computed(() => languageTally(props.publicAuthoredMergeRequests));
 
-const topLanguage = computed(() => {
-  if (languageData.value.length === 0) return null;
-  return languageData.value[0];
-});
+const topLanguage = computed(() => languageData.value[0] ?? null);
 
 const totalFiles = computed(() => {
   return languageData.value.reduce((sum, lang) => sum + lang.files, 0);

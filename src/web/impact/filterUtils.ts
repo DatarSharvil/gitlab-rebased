@@ -1,7 +1,7 @@
 import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
 import * as Graph from './graph';
 
-interface FilterState {
+export interface FilterState {
   selectedMrTypes: string[];
   showUserCreatedEpics: boolean;
   showUserCreatedIssues: boolean;
@@ -10,6 +10,12 @@ interface FilterState {
   selectedMrs: string[];
   selectedProjects: string[];
 }
+
+const addAncestorEpics = (graphData: Graph.GraphData, nodeId: string, into: Set<string>): void => {
+  for (let epic = Graph.getParentEpic(graphData, nodeId); epic; epic = Graph.getParentEpic(graphData, epic)) {
+    into.add(epic);
+  }
+};
 
 const getRelatedNodesForSpecificFilters = (
   graphData: Graph.GraphData,
@@ -33,13 +39,7 @@ const getRelatedNodesForSpecificFilters = (
     const issueNodeId = `issue-${issueId}`;
     relatedNodes.add(issueNodeId);
 
-    let currentId = issueNodeId;
-    while (true) {
-      const parentEpic = Graph.getParentEpic(graphData, currentId);
-      if (!parentEpic) break;
-      relatedNodes.add(parentEpic);
-      currentId = parentEpic;
-    }
+    addAncestorEpics(graphData, issueNodeId, relatedNodes);
 
     const { nodes: descendants } = Graph.getAllDescendantsWithEdges(graphData, issueNodeId);
     for (const nodeId of descendants) {
@@ -55,13 +55,7 @@ const getRelatedNodesForSpecificFilters = (
     for (const issueId of parentIssues) {
       relatedNodes.add(issueId);
 
-      let currentId = issueId;
-      while (true) {
-        const parentEpic = Graph.getParentEpic(graphData, currentId);
-        if (!parentEpic) break;
-        relatedNodes.add(parentEpic);
-        currentId = parentEpic;
-      }
+      addAncestorEpics(graphData, issueId, relatedNodes);
     }
   }
 
@@ -79,11 +73,7 @@ export const getFilteredData = (
   let filteredIssues = issues;
   let filteredEpics = epics;
 
-  const selectedMrTypes = Array.from(filters.selectedMrTypes || []);
-  const selectedEpics = Array.from(filters.selectedEpics || []);
-  const selectedIssues = Array.from(filters.selectedIssues || []);
-  const selectedMrs = Array.from(filters.selectedMrs || []);
-  const selectedProjects = Array.from(filters.selectedProjects || []);
+  const { selectedMrTypes, selectedEpics, selectedIssues, selectedMrs, selectedProjects } = filters;
 
   if (
     !selectedMrTypes.length &&
@@ -129,13 +119,7 @@ export const getFilteredData = (
       for (const issueId of parentIssues) {
         mrRelatedNodes.add(issueId);
 
-        let currentId = issueId;
-        while (true) {
-          const parentEpic = Graph.getParentEpic(initialGraphData, currentId);
-          if (!parentEpic) break;
-          mrRelatedNodes.add(parentEpic);
-          currentId = parentEpic;
-        }
+        addAncestorEpics(initialGraphData, issueId, mrRelatedNodes);
       }
     }
 
@@ -165,13 +149,7 @@ export const getFilteredData = (
         const issueNodeId = `issue-${issue.id}`;
         userContentNodes.add(issueNodeId);
 
-        let currentId = issueNodeId;
-        while (true) {
-          const parentEpic = Graph.getParentEpic(initialGraphData, currentId);
-          if (!parentEpic) break;
-          userContentNodes.add(parentEpic);
-          currentId = parentEpic;
-        }
+        addAncestorEpics(initialGraphData, issueNodeId, userContentNodes);
 
         const { nodes: descendants } = Graph.getAllDescendantsWithEdges(initialGraphData, issueNodeId);
         for (const id of descendants) {

@@ -6,7 +6,7 @@ import type { Connection } from '../client';
 import type { Bucketing } from '../publishability/buckets';
 import { MERGE_REQUEST, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import { inBatches, MERGE_REQUEST_BATCH } from '../run/batching';
+import { batchedByProject, inBatches, MERGE_REQUEST_BATCH } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions, type Gathers } from '../run/etl_processor';
 import type {
   ActivityLeg,
@@ -133,23 +133,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     return reached;
   }
 
-  #groupMRsByProject(mrs: MergeRequest[]): Map<string, string[]> {
-    const mrsByProject = new Map<string, string[]>();
-
-    for (const mr of mrs) {
-      const projectPath = mr.project.fullPath;
-      if (!mrsByProject.has(projectPath)) {
-        mrsByProject.set(projectPath, []);
-      }
-      const iids = mrsByProject.get(projectPath);
-      if (iids) {
-        iids.push(mr.iid);
-      }
-    }
-
-    return mrsByProject;
-  }
-
   protected async extract(): Promise<{ mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> }> {
     const { startDate, endDate } = theYear(this.config.year);
 
@@ -188,28 +171,22 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
   async #fetchAdditionalInfo(mergeRequests: MergeRequest[]): Promise<Map<string, AdditionalMRInfo>> {
     const additionalInfo = new Map<string, AdditionalMRInfo>();
-    const batches: { projectPath: string; iids: string[] }[] = [];
-
-    for (const [projectPath, iids] of this.#groupMRsByProject(mergeRequests)) {
-      for (const batch of inBatches(iids, LABEL_BATCH)) {
-        batches.push({ projectPath, iids: batch });
-      }
-    }
-
     await Promise.all(
-      batches.map(async ({ projectPath, iids }) => {
-        const response = await this.client.fetchGql<AdditionalMRInfoResponse>(additionalMRInfoQuery, {
-          fullPath: projectPath,
-          iids,
-        });
-
-        for (const node of this.reachable(response.project)?.mergeRequests.nodes ?? []) {
-          additionalInfo.set(`${projectPath}:${node.iid}`, {
-            labels: node.labels,
-            milestone: node.milestone,
+      batchedByProject(mergeRequests, (mr) => mr.project.fullPath, LABEL_BATCH).map(
+        async ({ projectFullPath, batch }) => {
+          const response = await this.client.fetchGql<AdditionalMRInfoResponse>(additionalMRInfoQuery, {
+            fullPath: projectFullPath,
+            iids: batch.map((mr) => mr.iid),
           });
-        }
-      }),
+
+          for (const node of this.reachable(response.project)?.mergeRequests.nodes ?? []) {
+            additionalInfo.set(`${projectFullPath}:${node.iid}`, {
+              labels: node.labels,
+              milestone: node.milestone,
+            });
+          }
+        },
+      ),
     );
 
     return additionalInfo;

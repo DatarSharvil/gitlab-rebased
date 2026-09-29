@@ -44,9 +44,7 @@ describe('projectPublicSettings on a project the token cannot read', () => {
     async (status, counts) => {
       const { projectInfoClient, api } = clientWhoseRestFails(status);
 
-      await expect(
-        projectInfoClient.projectPublicSettings('closed-group/internal-project', 'fullPath'),
-      ).resolves.toEqual({
+      await expect(projectInfoClient.projectPublicSettings('closed-group/internal-project')).resolves.toEqual({
         projectPublic: false,
         mrsPublic: false,
         issuesPublic: false,
@@ -55,20 +53,12 @@ describe('projectPublicSettings on a project the token cannot read', () => {
     },
   );
 
-  it('answers the same by project id as by path', async () => {
-    const { projectInfoClient } = clientWhoseRestFails(403);
-
-    await expect(projectInfoClient.projectPublicSettings('gid://gitlab/Project/1', 'gid')).resolves.toMatchObject({
-      projectPublic: false,
-    });
-  });
-
   // A refusal is an answer and a server error is not, so this one has to reach the run.
   it('fails the run on a server error rather than redacting over it', async () => {
     const { projectInfoClient } = clientWhoseRestFails(500);
 
     await withoutRetryBackoff(() =>
-      expect(projectInfoClient.projectPublicSettings('closed-group/internal-project', 'fullPath')).rejects.toThrow(
+      expect(projectInfoClient.projectPublicSettings('closed-group/internal-project')).rejects.toThrow(
         /after 5 attempts/,
       ),
     );
@@ -125,7 +115,7 @@ describe('looking a whole set of projects up at once', () => {
     requests.documents.length = 0;
     requests.urls.length = 0;
 
-    await expect(projectInfoClient.projectPublicSettings(projects[0].fullPath, 'fullPath')).resolves.toMatchObject({
+    await expect(projectInfoClient.projectPublicSettings(projects[0].fullPath)).resolves.toMatchObject({
       projectPublic: true,
     });
     expect([...requests.documents, ...requests.urls]).toEqual([]);
@@ -159,7 +149,7 @@ describe('looking a whole set of projects up at once', () => {
 
     requests.documents.length = 0;
     requests.urls.length = 0;
-    await expect(projectInfoClient.projectPublicSettings(withheld.fullPath, 'fullPath')).resolves.toMatchObject({
+    await expect(projectInfoClient.projectPublicSettings(withheld.fullPath)).resolves.toMatchObject({
       projectPublic: false,
     });
     expect(requests.documents).toHaveLength(1);
@@ -177,7 +167,7 @@ describe('looking a whole set of projects up at once', () => {
 
     requests.documents.length = 0;
     requests.urls.length = 0;
-    await expect(projectInfoClient.projectPublicSettings(refused.fullPath, 'fullPath')).resolves.toMatchObject({
+    await expect(projectInfoClient.projectPublicSettings(refused.fullPath)).resolves.toMatchObject({
       projectPublic: false,
     });
     expect(requests.documents).toHaveLength(1);
