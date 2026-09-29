@@ -40,7 +40,6 @@ if (answer.kind === 'page') {
   allowTheInstance(Astro.csp, answer.application?.instanceUrl, answer.served.provenance.instanceUrl);
 }
 
-/** The empty path is the story's, which is the page an address carrying no page of its own asks for. */
 const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
 ---
 

@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-/** `starredProjects` is walked rather than bounded, because a collaborator can star thousands. */
 export const userDetailsQuery = `
   query Users($usernames: [String!]!, $after: String) {
     users(usernames: $usernames, first: 100) {
@@ -38,7 +37,6 @@ export const userDetailsQuery = `
 `;
 
 const starredProjectSchema = z.object({
-  // Not published: the batched verdict lookup takes ids — `projects(ids:)` takes a list, `project(fullPath:)` one.
   id: z.string(),
   name: z.string(),
   fullPath: z.string(),

@@ -31,7 +31,6 @@ const YEAR = '2026';
 const accepted: typeof accepting = (sent, sender, store, now, instance, env, rationing = aRationing()) =>
   accepting(sent, sender, store, now, instance, env, rationing);
 
-/** The subject of the corpus, as the instance it was gathered from would answer for that account. */
 const THE_ACCOUNT = accountIn(publishedCorpus.user_info.id) ?? 0;
 const THE_NAME = publishedCorpus.user_info.username;
 
@@ -64,7 +63,6 @@ const aBody = (over: Record<string, unknown> = {}): Record<string, unknown> => (
 
 const sent = (over: Record<string, unknown> = {}): Read => arriving(aBody(over));
 
-/** A body with a field left out rather than spelled as nothing, which is what JSON puts on a wire. */
 const sentWithout = (left: string): Read =>
   arriving(Object.fromEntries(Object.entries(aBody()).filter(([field]) => field !== left)));
 
@@ -90,10 +88,8 @@ const readdressed = (file: string, bucket: string, to: (record: Linked) => strin
   return { ...sets, [file]: { ...sets[file], [bucket]: records } };
 };
 
-/** Named for what a case does with it: a store of its own, holding nothing yet. */
 const holding = (): Store => aStore();
 
-/** What the sender was told: the address it is served at, or why it is not. */
 const said = ({ body }: Answer): string => ('refused' in body ? body.refused : body.url);
 
 let written: Record<string, unknown>[] = [];
@@ -242,7 +238,6 @@ describe('a report the service refuses', () => {
     expect(said(answer)).not.toContain(secret);
   });
 
-  // The stable id and never the username in the payload: an account number cannot change hands.
   it('is one about an account the sender is not', async () => {
     const store = holding();
 

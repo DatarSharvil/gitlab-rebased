@@ -50,7 +50,6 @@ const handleItemToggle = (event: Event) => {
 const showing = useShowing();
 const { includePrivate } = showing;
 
-/** The role is a field of a record rather than a bucket of its own, so it reads both buckets the same way. */
 const inRole = (item: StatsItem): boolean =>
   ('issueTypes' in item ? item.issueTypes : item.epicTypes).includes(ROLE[selectedType.value]);
 

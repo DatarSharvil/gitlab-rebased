@@ -59,7 +59,6 @@ describe('linkedIssueIdsFromLinks', () => {
     }
   });
 
-  // graph.ts draws an undirected edge, so a directional link would be rendered as a symmetric one.
   it('drops a link type other than relates_to', () => {
     for (const linkType of ['blocks', 'is_blocked_by']) {
       expect(

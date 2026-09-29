@@ -1,12 +1,10 @@
 import type { GatheredRecords } from './gathered';
 
-/** The whole of what ordering a run needs to know about a processor. */
 export interface Declared {
   readonly takes: readonly (keyof GatheredRecords)[];
   readonly gathers: { readonly set: keyof GatheredRecords };
 }
 
-/** Every processor after the ones whose output it takes, ties going to the order it was given in. */
 export const inRunOrder = <Processor extends Declared>(processors: readonly Processor[]): Processor[] => {
   const waiting = new Map<string, Processor[]>();
 

@@ -96,7 +96,6 @@ describe('reading a page', () => {
       expect(handedTo(page(frontmatter, body), 'Panel')?.handed).toEqual(expected);
     });
 
-    // Reported rather than dropped: a page written slightly differently would otherwise fall outside the map.
     const names = (expression: string) => [`\`${expression}\` names something the page bound`];
 
     it.each([
@@ -104,12 +103,10 @@ describe('reading a page', () => {
       ['an optional chain', '<Panel client:only="vue" issues={graph?.issues} />', names('graph?.issues')],
       ['a call', '<Panel client:only="vue" some={pick(ci)} />', names('pick(ci)')],
       ['a ternary', '<Panel client:only="vue" either={ready ? ci : null} />', names('ready ? ci : null')],
-      // A spread the map cannot follow publishes exactly as much as a prop it cannot follow.
       ['a spread of a call', '<Panel client:only="vue" {...pick(ci)} />', names('pick(ci)')],
       ['a spread of a ternary', '<Panel client:only="vue" {...(ready ? ci : graph)} />', names('(ready ? ci : graph)')], // biome-ignore format: one case a line
       ['a spread of an object literal', '<Panel client:only="vue" {...{ inner: ci }} />', names('{ inner: ci')],
       ['a spread of an optional chain', '<Panel client:only="vue" {...graph?.issues} />', names('graph?.issues')],
-      // Read up to the first `>` outside a quote, so this stops at `when={a ` and never sees the prop after it.
       ['a tag cut short by a `>` inside a prop', '<Panel client:only="vue" when={a > b} {...ci} />', ['its attributes end inside a prop']], // biome-ignore format: one case a line
       ['one naming nothing the page bound', '<Panel client:only="vue" year={import.meta.env.PUBLIC_GITLAB_YEAR} />', []], // biome-ignore format: one case a line
       ['what it does follow', '<Panel client:only="vue" {...ci} issues={graph.issues} />', []],

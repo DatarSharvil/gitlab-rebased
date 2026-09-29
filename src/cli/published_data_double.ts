@@ -3,7 +3,6 @@ import { buildFixtures } from './fixtures/builders';
 import { buildWorld, DEMO_SEED, DEMO_USERNAME } from './fixtures/world';
 import type { PublishedData } from './published_data';
 
-/** A figure computed over a year has to be asked about this one. */
 export const CORPUS_YEAR = 2026;
 
 export const CORPUS_INSTANCE = 'https://gitlab.com';

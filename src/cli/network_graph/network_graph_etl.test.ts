@@ -54,7 +54,6 @@ const aPrivateMRNode = () => ({
 
 describe('private network graph nodes', () => {
   it('do not become writable again by declaring the key on the shared block', () => {
-    // A declaration alone emits nothing, so the mutation that matters writes the value too.
     expect(networkGraphEpicSchema.safeParse({ ...aPrivateEpicNode(), groupId: 'gid://gitlab/Group/1' }).success).toBe(
       false,
     );
@@ -96,7 +95,6 @@ const aPublicMRNode = (webUrl: string) => ({
   projectFullPath: 'open-group/open-project',
 });
 
-// The three node types share one URL schema, so all three reach `load()` through this one call.
 const publish = (webUrl: string) =>
   new TestableNetworkGraphETLProcessor(permissiveDependencies()).runValidate({
     epics: [aPublicEpicNode(webUrl)],
@@ -124,7 +122,6 @@ describe('NetworkGraphETLProcessor.validate', () => {
   });
 });
 
-/** The two issues the open merge request relates to, put under one epic, which is the shape the walk is about. */
 const underOneEpic = (world: World): World => ({
   ...world,
   issues: world.issues.map((issue) =>
@@ -132,7 +129,6 @@ const underOneEpic = (world: World): World => ({
   ),
 });
 
-/** The same, with enough other issues under that epic that its first page is not the whole of it. */
 const overOnePage = (world: World): World => {
   const filler = Array.from({ length: PAGE_SIZE }, (_, index) => ({
     ...world.openIssue,
@@ -144,7 +140,6 @@ const overOnePage = (world: World): World => {
   return { ...underOneEpic(world), issues: [...underOneEpic(world).issues, ...filler] };
 };
 
-/** The two lists are opposite ends of one relation, and only one is how the graph takes a merge request off the run. */
 const reachedThroughAnIssue = (world: World): World => ({
   ...world,
   mergeRequests: world.mergeRequests.map((mergeRequest) =>
@@ -155,7 +150,6 @@ const reachedThroughAnIssue = (world: World): World => ({
   ),
 });
 
-/** The world's measured link rate rounds to none at three issues, so the chain is built rather than recorded. */
 const linkedInAChain = (world: World): World => {
   const chain = world.issues.filter((issue) => issue.project.fullPath === world.openProject.fullPath);
 
@@ -179,7 +173,6 @@ const linkedPastTheBound = (world: World): World => {
   };
 };
 
-/** Unlike `overOnePage`, the filler is not the reader's own, so only the epic walk puts it in the graph. */
 const reachedByTheEpicWalk = (world: World): World => {
   const under = underOneEpic(world);
   const filler = Array.from({ length: PAGE_SIZE }, (_, index) => ({
@@ -193,13 +186,11 @@ const reachedByTheEpicWalk = (world: World): World => {
   return { ...under, issues: [...under.issues, ...filler] };
 };
 
-/** The recording's most related merge requests on one issue is twenty, so the overflow is built, not recorded. */
 const relatedPastAPage = (world: World): World => {
   const filler = Array.from({ length: PAGE_SIZE + 20 }, (_, index) => ({
     ...world.openMergeRequest,
     gid: `gid://gitlab/MergeRequest/${9000 + index}`,
     iid: String(9000 + index),
-    // From the issue's end alone: a merge request naming it back would draw the same edge off the list already held.
     relatedIssues: [],
   }));
 
@@ -243,7 +234,6 @@ afterEach(async () => {
   await Promise.all(cleaning.splice(0).map((path) => rm(path, { recursive: true, force: true })));
 });
 
-/** The whole pipeline: the graph's epic walk starts at the issues a published merge request relates to. */
 const runOver = async (
   world: World,
   options: DoubleOptions = {},
@@ -281,7 +271,6 @@ const runOver = async (
 };
 
 describe('the issues a merge request is drawn an edge to', () => {
-  /** Every issue reaches this at once, and the merge request it names is already in the map. */
   it('include one that reached it, on a merge request the graph already held', async () => {
     const { graph } = await runOver(reachedThroughAnIssue(WORLD));
 
@@ -304,7 +293,6 @@ describe('the issue-to-issue edges', () => {
 
     const { batches, perIssue } = linksAsked(documents, urls);
     expect(perIssue).toBe(0);
-    // Over a page of issues in the one project, so the batch that carries them is itself batched.
     expect(batches).toBeGreaterThan(1);
     expect(batches).toBeLessThan(graph.issues.length / 10);
   });
@@ -317,7 +305,6 @@ describe('the issue-to-issue edges', () => {
     expect(perIssue).toBe(graph.issues.length);
   });
 
-  /** Nothing reads the `pageInfo`, and nothing should: the client records an overflowed bound off the shape. */
   it('say so in the log when one issue holds more links than the bound', async () => {
     const world = linkedPastTheBound(overOnePage(WORLD));
     expect(world.issues.filter((issue) => issue.links.length > PAGE_SIZE)).toHaveLength(1);
@@ -344,19 +331,17 @@ describe('the issue-to-issue edges', () => {
   });
 });
 
+/** `Issue.relatedMergeRequests` resolves once per document (gitlab.com, 2026-09-15). */
 describe('the merge requests an issue is drawn an edge to', () => {
   const mrsAsked = (documents: string[]) => documents.filter((document) => document === issueToMRsQuery).length;
 
-  /** Counted exactly, because the shape this went wrong as asked for three. */
   it('cost one request per issue, which is what the field allows', async () => {
     const { documents, graph } = await runOver(reachedByTheEpicWalk(WORLD));
 
-    // A hundred and one issues in the open project, plus the one in the foreign issue's project.
     expect(graph.issues.length).toBeGreaterThan(PAGE_SIZE);
     expect(mrsAsked(documents)).toBe(graph.issues.length);
   });
 
-  /** The continuation is the same document, so the walk is one more request than a world where nothing overflows. */
   it('are walked on for the issue one page could not carry them all of, and only for it', async () => {
     const world = relatedPastAPage(WORLD);
     const named = world.issues.find((issue) => issue.gid === WORLD.openIssue.gid)?.relatedMergeRequests ?? [];
@@ -391,13 +376,11 @@ describe('the merge requests an issue is drawn an edge to', () => {
       runOver(world, {}, (transport) => answeringWithout(transport, { project: WORLD.openProject.fullPath })),
     ]);
 
-    // The page of the open project's issues the epic walk reached, and nothing any other held.
     expect(complete.graph.issues.length - short.graph.issues.length).toBe(PAGE_SIZE);
     expect(short.graph.issues.map((issue) => issue.id)).toContain(WORLD.foreignIssue.gid);
   });
 });
 
-/** Three levels in one group, the leaf holding the open issue and the root the subject's own epic. */
 const inAHierarchy = (world: World) => {
   const root = world.epic;
   const middle: WorldEpic = { ...root, gid: 'gid://gitlab/Epic/901', iid: '91', author: 'someone-else', parent: root };
@@ -456,7 +439,6 @@ describe('the epic hierarchy the graph walks out to', () => {
     expect(documents.filter((document) => document === epicHierarchyQuery)).toHaveLength(1);
   });
 
-  /** The hierarchy query holds the epic and every ancestor, and one document has one cursor. */
   it('walks on for the issues under an epic that one page could not carry', async () => {
     const world = overOnePage(WORLD);
     const { documents, graph } = await runOver(world);

@@ -34,7 +34,6 @@ export const publicEpicSchema = z
     state: text(A_FIELD),
     ...commentAggregateStatisticsSchema.shape,
     ...commentItemisedStatisticsSchema.shape,
-    // Not rendered: `network_graph_etl` and `user_details_etl` take them off the run, one to decide a node's privacy.
     confidential: z.literal(false),
     ancestors: listOf(
       z
@@ -78,7 +77,6 @@ export type EpicWithType = Epic & {
 
 type UniqueEpic = Epic & { epicTypes: ('Authored' | 'Assigned')[] };
 
-/** The aggregate is a parameter so each bucket counts the notes once. */
 const sharedFields = (epic: UniqueEpic, aggregate: z.infer<typeof commentAggregateStatisticsSchema>) => ({
   epicTypes: epic.epicTypes,
   id: epic.id,
@@ -155,7 +153,6 @@ export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeo
     await Promise.all(
       publicGroups.flatMap((group) => [
         fetchEpics(group.fullPath, 'Authored'),
-        // Asking anyway would return an empty page indistinguishable from having none.
         ...(capabilities.assignedEpics ? [fetchEpics(group.fullPath, 'Assigned')] : []),
       ]),
     );

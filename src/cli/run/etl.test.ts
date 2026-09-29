@@ -12,7 +12,6 @@ import { GitLabETL } from './etl';
 import { ConsoleLogger } from './logger';
 import { toDirectory } from './sink';
 
-// Nothing smaller stands in: a processor takes its inputs off the run, and the corpus runs none.
 const runAgainst = async (options: DoubleOptions) => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-etl-'));
   const printed: string[] = [];
@@ -45,7 +44,6 @@ const runAgainst = async (options: DoubleOptions) => {
   };
 };
 
-/** Asserted against `[]` rather than against the flag, so a failure names the file it was in. */
 const gateFailures = async (outputPath: string) => {
   const parse = await checkPublishedData(fromDirectory(outputPath));
   return parse.success ? [] : parse.failures;
@@ -65,14 +63,12 @@ describe('a run that cannot read the projects it is not a member of', () => {
     return result;
   };
 
-  // A run that completes and writes something the site cannot parse has moved the failure, not fixed it.
   it('writes output the published-data gate accepts', async () => {
     const { outputPath } = await run();
 
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 
-  // The one fallback here where the wrong choice is a disclosure: nothing about that fork may be published.
   it('publishes nothing about a project it could not read', async () => {
     const { published, read } = await run();
 
@@ -100,13 +96,10 @@ describe('a run that cannot read the projects it is not a member of', () => {
     expect(issues.privateIssues).toHaveLength(1);
   });
 
-  // A report that is short and says nothing is the failure, so the counts are asserted, not merely emitted.
   it('says in the log what each step could not read, and how much', async () => {
     const { warnings } = await run();
 
-    // Groups, issues, the reviewed MR and the graph; the other five reached everything and say nothing.
     expect(warnings).toHaveLength(4);
-    // The pipelines walk, the label batch and the refused project lookup: a redacted MR is asked nothing more.
     expect(warnings.find((line) => line.includes('[Reviewed MRs]'))).toContain(
       'Could not read 3 of the projects and groups this step asked for: 1 refused',
     );
@@ -120,7 +113,6 @@ describe('a run that cannot read the projects it is not a member of', () => {
     expect(warnings).toEqual([]);
   });
 
-  // Each of the five REST routes on its own: a run surviving all together could be skipping four of them.
   it.each([
     ['/projects/:project', 'the project lookup every classification reaches', {}],
     ['/groups/:group', 'the group lookup', {}],
@@ -134,7 +126,6 @@ describe('a run that cannot read the projects it is not a member of', () => {
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 
-  // Every decision the token's class turns, taken the other way: three queries change, the site still builds.
   it('finishes on a fine-grained token', async () => {
     const { files, outputPath, read } = await run({ ...NOTHING_FOREIGN_IS_READABLE, granularToken: true });
 
@@ -143,7 +134,6 @@ describe('a run that cannot read the projects it is not a member of', () => {
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
   });
 
-  // The half that carries no error at all, so no `catch` anywhere can stand in for it.
   it.each([
     'projectDetails',
     'GetMRActivity',

@@ -12,7 +12,6 @@ const RUN = { instanceUrl: 'https://gitlab.example.com', username: 'Alice', year
 
 const PERMISSIONS_APPLY = process.getuid?.() !== 0;
 
-/** The writer resolves against the working directory, so that is what points it at a file here. */
 const inSandbox = async (assert: (sandbox: string) => Promise<void>): Promise<void> => {
   const cwd = process.cwd();
   const sandbox = mkdtempSync(join(tmpdir(), 'rebased-dot-env-'));
@@ -52,7 +51,6 @@ describe('what a run records beside its report', () => {
     });
   });
 
-  // The same file holds how a checkout reaches its store and signs in, which no run is asked about.
   it('leaves a key the run does not record where it found it, rather than wiping the file', async () => {
     await inSandbox(async (sandbox) => {
       await writeFile(

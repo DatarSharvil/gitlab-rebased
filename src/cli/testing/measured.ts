@@ -1,4 +1,3 @@
-/** The nine quantiles a `Measured` states its figure at; a draw between two is interpolated. */
 const QUANTILES = [0, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99, 1] as const;
 
 export type Measured = readonly [number, number, number, number, number, number, number, number, number];
@@ -40,7 +39,6 @@ export const weighted = <T>(from: readonly (readonly [T, number])[], draw: numbe
   return from[from.length - 1][0];
 };
 
-// Shares must be given largest first: the remainder settles on the first, and every share named gets at least one.
 export const dealt = (total: number, shares: readonly number[]): number[] => {
   if (total < shares.length) {
     return shares.map((_, index) => (index < total ? 1 : 0));
@@ -52,7 +50,6 @@ export const dealt = (total: number, shares: readonly number[]): number[] => {
   return each;
 };
 
-/** Fisher-Yates, so what a record is drawn from does not follow from where it sits in a list. */
 export const shuffled = <T>(items: readonly T[], draw: () => number): T[] => {
   const order = [...items];
   for (let index = order.length - 1; index > 0; index--) {

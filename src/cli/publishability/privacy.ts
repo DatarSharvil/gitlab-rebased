@@ -1,7 +1,6 @@
 import type { GroupInfoClient } from '../groups/group_info_client';
 import type { ProjectInfoClient } from '../projects/project_info_client';
 
-/** Only a log line reads the reason; nothing branches on it. */
 export interface Verdict {
   isPrivate: boolean;
   reason: string;
@@ -9,9 +8,7 @@ export interface Verdict {
 
 export interface RecordKind {
   noun: 'Issue' | 'MR' | 'Epic' | 'Project';
-  /** Which missing reference fails this kind closed: an issue or an MR off a project, an epic off a group. */
   hostedBy: 'project' | 'group';
-  /** Optional: a project needs nothing beyond being public, and an epic has no project to read a setting from. */
   furtherSetting?: {
     name: 'issuesPublic' | 'mrsPublic';
     reasonWhenOff: string;
@@ -19,9 +16,7 @@ export interface RecordKind {
   groupAddressedBy: 'fullPath' | 'gid';
 }
 
-/** Everything else a verdict rests on comes from the two clients. */
 export interface RecordFacts {
-  /** Required, never optional: a caller that forgot it would publish the record. An MR has no flag, so `false`. */
   confidential: boolean;
   projectPath?: string | null;
   groupRef?: string | null;
@@ -55,7 +50,6 @@ export const PROJECT: RecordKind = {
   groupAddressedBy: 'fullPath',
 };
 
-/** The order is owned here: each check answers from the cheapest fact that can settle it, and redacts once. */
 export const classify = async (
   kind: RecordKind,
   facts: RecordFacts,
@@ -71,7 +65,6 @@ export const classify = async (
       return { isPrivate: true, reason: 'No project' };
     }
     const project = await projectInfoClient.projectPublicSettings(facts.projectPath);
-    // A project the run cannot prove public answers with every setting off, so this reason comes first.
     if (!project.projectPublic) {
       return { isPrivate: true, reason: 'Project is not public' };
     }
@@ -79,7 +72,6 @@ export const classify = async (
       return { isPrivate: true, reason: kind.furtherSetting.reasonWhenOff };
     }
   } else if (!facts.groupRef) {
-    // A kind with no project hangs off its group, so a missing one fails closed the same way.
     return { isPrivate: true, reason: 'No group' };
   }
 

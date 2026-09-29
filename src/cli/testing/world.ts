@@ -45,11 +45,9 @@ export interface WorldMergeRequest {
   readonly diffStats: readonly { readonly additions: number; readonly deletions: number; readonly path: string }[];
   readonly labels: readonly string[];
   readonly milestone: string | null;
-  /** One entry per note and per commit: the length is the measured count, the entry is who it is by. */
   readonly noteAuthors: readonly string[];
   readonly commitAuthors: readonly string[];
   readonly pipelines: readonly WorldPipeline[];
-  /** By issue id. */
   readonly relatedIssues: readonly string[];
 }
 
@@ -58,7 +56,6 @@ type IssueVariant = 'Authored' | 'Assigned' | 'Related';
 export interface WorldIssue {
   readonly gid: string;
   readonly iid: string;
-  /** Which of the two searches finds it, or neither: the third kind is reached only by the graph. */
   readonly variant: IssueVariant;
   readonly project: WorldProject;
   readonly title: string;
@@ -73,7 +70,6 @@ export interface WorldIssue {
   readonly milestone: string | null;
   readonly noteAuthors: readonly string[];
   readonly epic: WorldEpic | undefined;
-  /** The graph's two edges out of an issue: other issues, and merge requests, both by id. */
   readonly links: readonly string[];
   readonly relatedMergeRequests: readonly string[];
 }
@@ -100,7 +96,6 @@ export interface World {
   readonly instanceUrl: string;
   readonly username: string;
   readonly year: number;
-  /** Where the search for the subject's epics starts. */
   readonly memberships: readonly WorldGroup[];
   readonly groups: readonly WorldGroup[];
   readonly projects: readonly WorldProject[];
@@ -108,24 +103,19 @@ export interface World {
   readonly issues: readonly WorldIssue[];
   readonly epics: readonly WorldEpic[];
   readonly collaborators: readonly WorldCollaborator[];
-  /** The subject's own, which the panel intersects with each collaborator's. */
   readonly starred: readonly WorldProject[];
-  /** A group the subject belongs to, and one it does not: the two the refusal suites name. */
   readonly openGroup: WorldGroup;
   readonly openProject: WorldProject;
   readonly closedGroup: WorldGroup;
   readonly closedProject: WorldProject;
-  /** The subject's own merge request, and one it reviewed in a fork it cannot read. */
   readonly openMergeRequest: WorldMergeRequest;
   readonly closedMergeRequest: WorldMergeRequest;
   readonly openIssue: WorldIssue;
   readonly closedIssue: WorldIssue;
-  /** Related to the open merge request, and in the project the subject cannot read. */
   readonly foreignIssue: WorldIssue;
   readonly epic: WorldEpic;
 }
 
-// The landmarks are counted among these.
 interface WorldVolumes {
   readonly groups: number;
   readonly groupMemberships: number;
@@ -137,13 +127,11 @@ interface WorldVolumes {
   readonly issueProjects: number;
   readonly authoredIssues: number;
   readonly assignedIssues: number;
-  /** Issues the subject has no part in, which the graph reaches by walking out from one it does. */
   readonly relatedIssues: number;
   readonly relatedIssueProjects: number;
   readonly epics: number;
   readonly collaborators: number;
   readonly starredProjects: number;
-  /** And of those, how many the subject stars too. */
   readonly subjectStarredProjects: number;
 }
 
@@ -218,7 +206,6 @@ const GROUP_NAMES = ['acme-platform', 'acme-frontend', 'acme-infra', 'open-tooli
 const PROJECT_NAMES = ['api-gateway', 'web-client', 'design-system', 'runner-images', 'docs-site', 'auth-service'];
 const GIVEN_NAMES = ['ada', 'bo', 'cleo', 'dara', 'esme', 'finn', 'gita', 'hugo'];
 const FAMILY_NAMES = ['okoro', 'petrov', 'quinn', 'rios', 'sato', 'tran', 'ulloa', 'vance'];
-// Thirteen, because a merge request carried thirteen: a shorter pool caps the draw below the measurement.
 const LABELS = [
   'backend',
   'frontend',
@@ -235,7 +222,6 @@ const LABELS = [
   'dependency',
 ];
 const MILESTONES = ['17.8', '17.9', '18.0'];
-// A versioned directory and an extensionless file, shapes a language chart gets wrong; `fixtures/world.ts` says why.
 const SOURCE_PATHS = [
   'src/cli/client.ts',
   'src/web/pages/index.astro',
@@ -244,7 +230,6 @@ const SOURCE_PATHS = [
   'Gemfile',
 ];
 
-/** Ids above every landmark's, so a generated object is never mistaken for a named one. */
 const GENERATED_GROUP = 2000;
 const GENERATED_PROJECT = 3000;
 const GENERATED_MERGE_REQUEST = 10_000;
@@ -258,7 +243,6 @@ const YEAR = 2026;
 const times = <T>(count: number, build: (index: number) => T): T[] =>
   Array.from({ length: Math.max(0, Math.round(count)) }, (_, index) => build(index));
 
-// Spread rather than lifelike: nothing reads a weekday or an hour, and a spread draws charts from more than one bar.
 const during = (year: number, draw: number): string => {
   const start = Date.UTC(year, 0, 1);
   const end = Date.UTC(year + 1, 0, 1) - 1;
@@ -268,7 +252,6 @@ const during = (year: number, draw: number): string => {
 const before = (timestamp: string, hours: number): string =>
   new Date(Math.floor((new Date(timestamp).getTime() - hours * 3_600_000) / 60_000) * 60_000).toISOString();
 
-/** The edges are drawn once every record they point at exists, so they are filled rather than built. */
 type Edged<T> = Omit<T, 'links' | 'relatedMergeRequests'> & { links: string[]; relatedMergeRequests: string[] };
 
 const buildWorld = (volumes: WorldVolumes): World => {
@@ -289,7 +272,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
     visibility: 'public',
     group: openGroup,
   };
-  // Public, and unreachable: the run is refused it rather than told it is private.
   const closedProject: WorldProject = {
     id: 3,
     gid: 'gid://gitlab/Project/3',
@@ -312,7 +294,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
       };
     }),
   ];
-  /** The groups a generated project or epic sits in: the landmarks keep theirs to themselves. */
   const hostGroups = groups.length > 2 ? groups.slice(2) : [openGroup];
 
   const projects: WorldProject[] = [
@@ -339,7 +320,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
     return `${given}-${family}`;
   });
 
-  /** The subject writes some of its own notes and commits, as it does in a real account. */
   const people = [USERNAME, ...collaborators];
   const someone = (): string => pick(people, draw());
 
@@ -366,7 +346,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
       state: closed ? 'closed' : 'opened',
       confidential: draw() < kind.confidential,
       author: variant === 'Authored' ? USERNAME : someone(),
-      // The measured count covers the subject, so an issue that would have had one assignee has it and nobody else.
       assignees: [
         ...(variant === 'Assigned' ? [USERNAME] : []),
         ...times(drawnFrom(ASSIGNEES_PER_ISSUE, draw()) - (variant === 'Assigned' ? 1 : 0), () => someone()),
@@ -406,7 +385,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
   const closedIssue = landmarkIssue(600, '6', 'Assigned', closedProject);
   const foreignIssue = landmarkIssue(700, '7', 'Related', closedProject);
 
-  // An apportionment, not a measurement: 47 issues over 13 projects was measured, how they divided was not.
   const issueProjects = projects.slice(0, Math.max(1, volumes.issueProjects));
   const ownIssues = times(volumes.authoredIssues + volumes.assignedIssues - 2, (index) =>
     issueAt(
@@ -417,7 +395,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
     ),
   );
 
-  // 256 over 18 projects: the graph is the heaviest of the ten processors for what it asks per issue, not where.
   const graphProjects = projects.slice(0, Math.max(1, volumes.relatedIssueProjects));
   const otherIssues = times(volumes.relatedIssues - 1, (index) =>
     issueAt(GENERATED_ISSUE + ownIssues.length + index, 'Related', graphProjects[index % graphProjects.length], {
@@ -480,7 +457,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
     project: closedProject,
   };
 
-  // Dealt then shuffled, so the measured concentration holds without the variants following from it.
   const workedIn = projects.slice(0, Math.max(1, volumes.mergeRequestProjects));
   const variants: MergeRequestVariant[] = [
     ...times(volumes.authoredMergeRequests - 1, () => 'Authored' as const),
@@ -521,7 +497,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
         noteAuthors: times(drawnFrom(NOTES_PER_MERGE_REQUEST, draw()), () => someone()),
         commitAuthors: times(drawnFrom(COMMITS_PER_MERGE_REQUEST, draw()), () => someone()),
         pipelines: times(drawnFrom(PIPELINES_PER_MERGE_REQUEST, draw()), () => {
-          // One draw decides both: a pipeline that reports no duration is one still running.
           const finished = draw() < PIPELINE_REPORTS_DURATION;
           const status = finished ? weighted(PIPELINE_STATUSES, draw()) : 'RUNNING';
           const totalJobs = drawnFrom(JOBS_PER_PIPELINE, draw());
@@ -529,7 +504,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
             duration: finished ? drawnFrom(PIPELINE_SECONDS, draw()) : null,
             status,
             totalJobs,
-            // Bounded by the jobs there are: a pipeline of one job that failed four is a corpus no instance answers.
             failedJobsCount:
               status === 'FAILED' ? Math.min(totalJobs, drawnFrom(FAILED_JOBS_PER_FAILED_PIPELINE, draw())) : 0,
           };
@@ -586,7 +560,6 @@ const buildWorld = (volumes: WorldVolumes): World => {
   };
 };
 
-// The smallest world that fills both buckets: two projects state the shape of a refusal in records a reader counts.
 const LANDMARKS_ONLY: WorldVolumes = {
   groups: 2,
   groupMemberships: 2,
@@ -629,7 +602,6 @@ const MEASURED: WorldVolumes = {
 
 export const WORLD = buildWorld(LANDMARKS_ONLY);
 
-// Not a `WorldVolumes` field: `projects` scales the whole world, and a suite counting requests wants a count it chose.
 export const openProjects = (count: number, named: string): WorldProject[] =>
   Array.from({ length: count }, (_, index) => ({
     ...WORLD.openProject,

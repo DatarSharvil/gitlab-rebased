@@ -34,7 +34,6 @@ const undefinedFieldError = (typeName: string, fieldName: string): ApiRequestErr
     },
   );
 
-// Keyed off the document sent, not the probe's own table, so a probe naming a different field fails here.
 const ENTERPRISE_FIELDS = [
   { marker: 'weight', typeName: 'Issue', fieldName: 'weight' },
   { marker: 'blockedByIssues', typeName: 'Issue', fieldName: 'blockedByIssues' },
@@ -83,7 +82,6 @@ const probeAgainst = async (
 ): Promise<RunCapabilities> => (await runProbes(gql, rest, overrides)).capabilities;
 
 describe('asking the instance what it can answer', () => {
-  // Diff statistics survive: the edition withholds enterprise fields, the token still reads line counts.
   it('reports no enterprise capability on an instance that rejects the enterprise fields', async () => {
     expect(await probeAgainst(communityEdition)).toEqual({ ...NO_CAPABILITY, diffStats: true, privateWork: true });
   });
@@ -94,7 +92,6 @@ describe('asking the instance what it can answer', () => {
         ? Promise.reject(undefinedFieldError('Group', 'epic'))
         : Promise.resolve({} as T);
 
-    // An instance with no epics has no assigned ones either, whatever the token can read.
     expect(await probeAgainst(withoutGroupEpic)).toEqual({
       ...EVERY_CAPABILITY,
       epics: false,
@@ -105,7 +102,6 @@ describe('asking the instance what it can answer', () => {
 
 // `DiffStats` has no `authorize_granular_token`, so this asks about the token rather than the instance.
 describe('asking the token what it may read', () => {
-  // Two causes, one token: line counts are denied, and so is every work item an assigned epic is reached as.
   const FILTERED: RunCapabilities = { ...EVERY_CAPABILITY, diffStats: false, assignedEpics: false };
 
   it.each([
@@ -121,7 +117,6 @@ describe('asking the token what it may read', () => {
   );
 });
 
-// The only capability no probe answers: nothing the instance or the token says can settle it.
 describe('asking the run what it was told to gather', () => {
   it('reports no private work for a run told to gather what is public', async () => {
     expect(await probeAgainst(enterpriseEdition, legacyToken, { publicOnly: true })).toEqual({
@@ -152,14 +147,12 @@ describe('a probe that could not reach the instance', () => {
   const rejectsWith = (error: unknown): Promise<RunCapabilities> =>
     probeAgainst(<T>(): Promise<T> => Promise.reject(error));
 
-  // Answering `false` would drop every epic over one bad request, and the run would succeed saying so.
   it('throws rather than reporting the field absent, on an expired token', async () => {
     await expect(rejectsWith(new ApiRequestError('Invalid token', { status: 401 }))).rejects.toThrow(
       'Failed to process run_capabilities',
     );
   });
 
-  // Reading "no code" as "field absent" would turn every EE instance into a CE one.
   it('throws rather than reporting the field absent, on a GraphQL error carrying no code', async () => {
     await expect(
       rejectsWith(
@@ -221,7 +214,6 @@ describe('emitting the query the instance can answer', () => {
   );
 });
 
-// Not in `RunCapabilities`: it decides what the graph's edges cost, not whether they are drawn.
 describe('whether one request can carry a hundred issues\u2019 links', () => {
   const withoutLinkedWorkItems: GitLabTransport['gql'] = <T>(document: string): Promise<T> =>
     document.includes('linkedWorkItems')
@@ -247,7 +239,6 @@ describe('whether one request can carry a hundred issues\u2019 links', () => {
     await expect(batchedFor(withoutLinkedWorkItems)).resolves.toBe(false);
   });
 
-  // Read early it would answer for a token nothing has probed, and `false` spends a request per issue.
   it('is not answerable before the probes have run', () => {
     expect(() => new CapabilityETLProcessor(permissiveDependencies()).batchedIssueLinks).toThrow(
       'has not probed what its token and instance can answer',

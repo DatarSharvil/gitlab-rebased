@@ -59,7 +59,6 @@ describe('readTokenClass', () => {
   const SELF = { url: 'https://gitlab.com/api/v4/personal_access_tokens/self', auth: 'private-token' };
   const TOKEN_INFO = { url: 'https://gitlab.com/oauth/token/info', auth: 'bearer' };
 
-  // What the client hands its caller: a status sits one cause down, which is where a reader of one looks.
   const asTheClientThrows = (error: ApiRequestError): Error =>
     new Error('Failed to fetch REST after 1 attempts', { cause: error });
 
@@ -98,28 +97,24 @@ describe('readTokenClass', () => {
     expect(asked).toEqual([SELF]);
   });
 
-  // The whole of the defect: this refusal is a granular token's and an OAuth token's alike.
   it('reads a token Doorkeeper describes as an OAuth one, not as a token that may not read itself', async () => {
     const { client, asked } = instanceWhere(wrongClass, describing(OAUTH_TOKEN_INFO));
 
     await expect(readTokenClass(client, 'https://gitlab.com')).resolves.toBe('oauth');
-    // Doorkeeper reads a bearer header and nothing else, so a PRIVATE-TOKEN request would answer for no token.
+    // Doorkeeper reads a bearer header and nothing else.
     expect(asked).toEqual([SELF, TOKEN_INFO]);
   });
 
   it.each([
     ['a granular token that may not read itself', mayNotReadItself, noSuchToken],
-    // Whatever else serves that path, a 200 without an owner in it is not Doorkeeper answering.
     ['a token described by a 200 naming no owner', wrongClass, describing({})],
   ] satisfies [string, Answer, Answer][])('leaves the class of %s undetermined', async (_case, self, tokenInfo) => {
     await expect(classOf(self, tokenInfo)).resolves.toBe('undetermined');
   });
 
-  // An instance that could not answer has said nothing about the token, and a class read off silence is a guess.
   describe.each([500, 404])('when an endpoint answers neither the token nor a refusal, but a %i', (status) => {
     const failed = asTheClientThrows(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status }));
 
-    // Each with the other endpoint answering: a run reading past the failure comes back with a class instead.
     it('throws where the personal access token endpoint failed', async () => {
       await expect(classOf(refusing(failed), describing(OAUTH_TOKEN_INFO))).rejects.toBe(failed);
     });
@@ -157,7 +152,6 @@ describe('verifyToken', () => {
     await expect(verifyToken(client, reportOn('bob'), logger)).rejects.toThrow(/report is for bob/);
   });
 
-  // The whole of what `--public-only` lifts: the run proceeds, and the capability record carries the cost.
   it('starts a run for a subject the token does not belong to, when the run is public-only', async () => {
     const { client } = stubClient();
     await expect(verifyToken(client, reportOn('bob', true), logger)).resolves.toBe('alice');
@@ -172,7 +166,6 @@ describe('verifyToken', () => {
     await expect(verifyToken(client, reportOn('bob', true), logger)).rejects.toThrow(/could not determine/);
   });
 
-  // A fine-grained token is the one the documented setup tells the user to create.
   it('asks nothing about the token beyond who owns it, so a fine-grained token starts a run', async () => {
     const { client, calls } = stubClient({
       rest: () => {

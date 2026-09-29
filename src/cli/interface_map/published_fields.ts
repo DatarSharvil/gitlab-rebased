@@ -1,13 +1,10 @@
 import { z } from 'zod';
 import { PUBLISHED_SCHEMAS, type PublishedFile } from '../published_data';
 
-// Read off the schemas, not a run's output: a run publishes only what it happened to find.
 export interface PublishedRecords {
   readonly file: PublishedFile;
-  /** The property of the file the records sit under, or `undefined` where the file is one record. */
   readonly key?: string;
   readonly collection: string;
-  /** Which bucket these are, or `undefined` for a collection that is published in neither. */
   readonly bucket?: 'public' | 'private';
   readonly fields: readonly string[];
 }
@@ -15,7 +12,6 @@ export interface PublishedRecords {
 export const fieldKey = (file: PublishedFile, collection: string, field: string): string =>
   `${file}.${collection}.${field}`;
 
-// Here, so the key's shape is written and taken apart in one module.
 export const fileOf = (key: string): PublishedFile => key.split('.')[0] as PublishedFile;
 
 const named = (key: string): Pick<PublishedRecords, 'collection' | 'bucket'> => {
@@ -26,7 +22,6 @@ const named = (key: string): Pick<PublishedRecords, 'collection' | 'bucket'> => 
     : { collection: key };
 };
 
-// `unknown` rather than a zod type: an arm comes back as the base every schema extends, useful only once narrowed.
 const arm = (option: unknown, discriminator: string): 'public' | 'private' => {
   const flag = option instanceof z.ZodObject ? option.shape[discriminator] : undefined;
 
@@ -45,18 +40,15 @@ const recordsIn = (file: PublishedFile, key: string, property: z.ZodType): Publi
   if (element instanceof z.ZodDiscriminatedUnion) {
     const discriminator = element.def.discriminator;
 
-    return (
-      element.options
-        .map((option: unknown) => ({
-          file,
-          key,
-          collection: key,
-          bucket: arm(option, discriminator),
-          fields: option instanceof z.ZodObject ? Object.keys(option.shape) : [],
-        }))
-        // Public first: the graph's three unions disagree on arm order, which is not something the map should carry.
-        .sort((one, other) => (one.bucket === other.bucket ? 0 : one.bucket === 'public' ? -1 : 1))
-    );
+    return element.options
+      .map((option: unknown) => ({
+        file,
+        key,
+        collection: key,
+        bucket: arm(option, discriminator),
+        fields: option instanceof z.ZodObject ? Object.keys(option.shape) : [],
+      }))
+      .sort((one, other) => (one.bucket === other.bucket ? 0 : one.bucket === 'public' ? -1 : 1));
   }
 
   if (!(element instanceof z.ZodObject)) {
@@ -75,7 +67,6 @@ export const publishedRecords = (schemas: Record<string, z.ZodType> = PUBLISHED_
 
     const shape: Record<string, z.ZodType> = schema.shape;
     const held = Object.entries(shape).flatMap(([key, property]) => recordsIn(file, key, property));
-    // Taken from what the properties yielded, not the file's name, so the two shapes need listing nowhere.
     const records = held.length > 0 ? held : [{ file, collection: file, fields: Object.keys(shape) }];
 
     for (const { collection, fields } of records) {

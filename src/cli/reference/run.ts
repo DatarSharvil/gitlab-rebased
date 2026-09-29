@@ -13,18 +13,14 @@ import { CALIBRATED_WORLD } from '../testing/world';
 
 const REFERENCE_DIR = dirname(fileURLToPath(import.meta.url));
 
-// Committed, so a change to what the gather publishes arrives as a diff to review.
 export const EXPECTED_DIR = join(REFERENCE_DIR, 'expected');
 
-// Committed too: a saving nothing holds is one the next feature spends without anybody noticing.
 export const CENSUS_FILE = join(REFERENCE_DIR, 'census.json');
 
 export interface ReferenceRun extends RunCost {
-  /** Byte for byte, in name order rather than the disk's. */
   readonly published: ReadonlyMap<PublishedFile, string>;
 }
 
-// Gap: every shape of refusal is only ever met at two projects, so a failure needing both is met by no suite.
 export const referenceRun = async (): Promise<ReferenceRun> => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-reference-'));
   const logger = new ConsoleLogger(commandLineReader());
@@ -32,7 +28,6 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
     instanceUrl: CALIBRATED_WORLD.instanceUrl,
     username: CALIBRATED_WORLD.username,
     year: CALIBRATED_WORLD.year,
-    // The golden master is the fuller run: a public-only one writes a strict subset of it.
     publicOnly: false,
   };
 
@@ -42,7 +37,6 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
       config,
       sink: toDirectory(outputPath),
       logger,
-      // The census is what this run is captured for, so it reads the scope the command line runs under.
       scope: asyncLocalScope(),
     });
 
@@ -66,7 +60,6 @@ const isMissing = (error: unknown): boolean => error instanceof Error && 'code' 
 
 const readCaptured = (path: string): Promise<string> =>
   readFile(path, 'utf8').catch((error: unknown) => {
-    // Only a missing file gets that message: a permission error answered with it sends somebody after the wrong fix.
     if (!isMissing(error)) {
       throw error;
     }
@@ -75,7 +68,6 @@ const readCaptured = (path: string): Promise<string> =>
     });
   });
 
-// Keyed by processor rather than held in print order, so a cheaper processor moves one line of the diff.
 export interface RequestCounts {
   readonly total: number;
   readonly byProcessor: Readonly<Record<string, number>>;
@@ -86,14 +78,12 @@ const censusShape = z.object({
   byProcessor: z.record(z.string(), z.int().nonnegative()),
 });
 
-// Parsed, not trusted: a conflict resolved by hand would otherwise surface as a comparison against `undefined`.
 export const capturedRequests = async (from: string = CENSUS_FILE): Promise<RequestCounts> => {
   const contents = await readCaptured(from);
 
   try {
     return censusShape.parse(JSON.parse(contents));
   } catch (error) {
-    // Neither the syntax error nor the schema error names the file it came from, which is what the reader fixes.
     throw new Error(`${basename(from)} is not a reference census: JSON with a total and a count per processor.`, {
       cause: error,
     });
@@ -109,10 +99,8 @@ export const requestsOf = (run: ReferenceRun): RequestCounts => ({
   ),
 });
 
-// Said once here, so the report and the interface map agree on the plural.
 export const apiRequests = (count: number): string => `${count} API request${count === 1 ? '' : 's'}`;
 
-// Empty where the two agree, so a caller gathering these never has to decide which are news.
 const describeChange = (subject: string, recorded: number, observed: number): string[] => {
   if (observed === recorded) {
     return [];
@@ -127,7 +115,6 @@ export const capture = async (
   expected: string = EXPECTED_DIR,
   census: string = CENSUS_FILE,
 ): Promise<void> => {
-  // Emptied rather than written over: a renamed or dropped file would otherwise leave a stale capture behind.
   await rm(expected, { recursive: true, force: true });
   await mkdir(expected, { recursive: true });
   await Promise.all([
@@ -137,7 +124,6 @@ export const capture = async (
   ]);
 };
 
-// A fall is reported as well as a rise, so the record never stands above what the gather now costs.
 export const requestChanges = (recorded: RequestCounts, observed: RequestCounts): string[] => {
   const processors = [...new Set([...Object.keys(recorded.byProcessor), ...Object.keys(observed.byProcessor)])].sort();
 

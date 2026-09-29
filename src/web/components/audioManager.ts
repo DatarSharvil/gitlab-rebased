@@ -9,7 +9,6 @@ export interface HeldPlayback {
   readonly time: number;
 }
 
-/** The spellings `saveState` writes, which is the whole of what a held position may be. */
 const AN_INDEX = /^\d+$/;
 const A_SECOND = /^\d+(?:\.\d+)?$/;
 

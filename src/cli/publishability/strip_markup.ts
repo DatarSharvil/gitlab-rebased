@@ -1,6 +1,5 @@
 export interface StripMarkupResult<T> {
   value: T;
-  // Indices collapsed, so this is bounded by the schema: a poisoned dataset cannot choose the log's size.
   fields: string[];
   count: number;
 }
@@ -17,7 +16,6 @@ export const stripMarkupOpeners = <T>(data: T): StripMarkupResult<T> => {
       }
       fields.add(path);
       count++;
-      // Stripped rather than escaped: the graph takes five of these back off the run, so it double-applies.
       return value.replaceAll('<', '');
     }
     if (Array.isArray(value)) {

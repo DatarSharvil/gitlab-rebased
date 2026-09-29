@@ -6,9 +6,7 @@ import { pageHref } from './sitePages';
 import Tanuki from './Tanuki.astro';
 
 interface Props {
-  /** Which page of the site this is, as `SITE_PAGES` spells its path. */
   currentPage: string;
-  /** The site it is a page of, which every link in here is under. */
   base: string;
   year: string;
 }
@@ -16,11 +14,6 @@ interface Props {
 const { currentPage, base, year } = Astro.props;
 ---
 
-{
-  /* Above the story, which opens on a modal covering the viewport at `z-50`: which page of whose
-report a reader is on, which year of it, and who they are signed in as are the site's rather than
-the story's, and a reader who has not answered the story yet can still leave it. */
-}
 <nav id="main-navbar" class="fixed top-0 left-0 right-0 z-[60]">
   <div class="mx-auto px-4 sm:px-6 lg:px-8">
     <div class="flex items-center justify-between h-16">
@@ -52,10 +45,6 @@ the story's, and a reader who has not answered the story yet can still leave it.
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3">
-        {
-          /* Which year a reader is on and who they are, where a service offers either. A fork
-        publishes one year of one person's work, and fills neither. */
-        }
         <slot name="controls" />
 
         <div class="hidden md:flex items-center gap-2 sm:gap-3">
@@ -106,7 +95,6 @@ the story's, and a reader who has not answered the story yet can still leave it.
 </nav>
 
 <style is:global>
-  /* Navbar uses same fixed gradient as body - creates seamless blend */
   #main-navbar,
   .mobile-menu-bg {
     background:

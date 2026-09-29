@@ -3,7 +3,6 @@ const A_YEAR = /^[1-9]\d{3}$/;
 
 export const isYear = (value: string): boolean => A_YEAR.test(value);
 
-/** The UTC year, end inclusive to the millisecond: a run's window, as the API's date arguments spell it. */
 export interface YearWindow {
   readonly startDate: string;
   readonly endDate: string;
@@ -17,7 +16,6 @@ export const theYear = (year: number): YearWindow => ({
   endDate: new Date(closes(year)).toISOString(),
 });
 
-/** The same window, asked of a record a query could not be bounded on. An unreadable instant is in no year. */
 export const withinTheYear = (instant: string, year: number): boolean => {
   const at = new Date(instant).getTime();
 

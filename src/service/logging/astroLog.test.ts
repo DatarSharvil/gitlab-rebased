@@ -7,7 +7,6 @@ import astroLog from './astroLog';
 
 let written: Record<string, unknown>[] = [];
 
-/** How many lines had been written when each stop signal was listened for. */
 let heardAfter: Record<string, number> = {};
 
 const listening = process.on.bind(process);

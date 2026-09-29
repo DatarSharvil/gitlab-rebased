@@ -63,7 +63,6 @@ const VOLUMES = {
 
 const PRIVATE_SHARE = 0.3;
 
-// Still one draw when the share is nil, so a world without private work leaves every other value alone.
 const isRedacted = (world: FixtureWorld): boolean =>
   faker.datatype.boolean({ probability: world.capabilities.privateWork ? PRIVATE_SHARE : 0 });
 
@@ -163,7 +162,6 @@ const rawMergeRequest = (world: FixtureWorld, project: FixtureProject, ids: Ids,
     },
   } satisfies Omit<MergeRequest, 'commitCount'>;
 
-  // Read off the draw rather than drawn again, so the count and the walk beside it agree as in production.
   return { ...fetched, commitCount: fetched.commits.nodes.length };
 };
 
@@ -400,7 +398,6 @@ const buildNetworkGraph = (
       webUrl: mr.webUrl,
       projectFullPath: mr.projectFullPath,
     })),
-    // A private merge request reaches the graph only through a linked issue, and that path types it `Unrelated`.
     ...set.privateMergeRequests.map((mr) => ({
       isPrivate: true as const,
       isDirectlyRelatedToUser: true,
@@ -411,7 +408,6 @@ const buildNetworkGraph = (
     })),
   ]);
 
-  // Second-degree neighbours: without them the graph is a star and the filters have nothing to filter.
   for (let index = 0; index < VOLUMES.networkNeighbours; index++) {
     const project = pickProject(world);
     const gid = ids.gid('MergeRequest');
@@ -472,7 +468,6 @@ const buildUserInfo = (world: FixtureWorld): z.infer<typeof userInfoSchema> => (
 });
 
 const buildUserDetails = (world: FixtureWorld): z.infer<typeof userDetailsOutputSchema> => {
-  // Every other list is drawn out of these: this file holds only what a person and the subject both starred.
   const starred = faker.helpers.arrayElements(world.projects, { min: 4, max: 9 });
 
   return {
@@ -505,7 +500,6 @@ export const buildFixtures = (world: FixtureWorld): FixtureBundle => {
   const assigned = buildMergeRequests(world, ids, 'Assigned', VOLUMES.assignedMergeRequests);
 
   return {
-    // Every gated field is built from this same record, so a bundle claiming no epics cannot also carry them.
     run_capabilities: world.capabilities,
     user_info: buildUserInfo(world),
     epics,

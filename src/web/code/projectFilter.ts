@@ -9,7 +9,6 @@ export interface ProjectFilterOption {
   label: string;
 }
 
-/** What a project filter reads as no filter at all. */
 export const EVERY_PROJECT = 'all';
 
 const projectPaths = (...families: ProjectPathRecord[][]): string[] =>

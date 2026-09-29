@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { type Bucketing, bucket } from './buckets';
 import { type Classifier, ISSUE } from './privacy';
 
-// A made-up kind keeps the suite about the order, the two buckets and the log, not about any one schema.
 interface Note {
   id: string;
   restricted: boolean;
@@ -24,7 +23,6 @@ const aNote = (overrides: Partial<Note> = {}): Note => ({
   ...overrides,
 });
 
-// A classifier held still, so a test can vary the record's own facts against it.
 const everythingPublic: Classifier = async () => ({ isPrivate: false, reason: 'public in this test' });
 const everythingPrivate: Classifier = async () => ({ isPrivate: true, reason: 'private in this test' });
 const onTheRecordsOwnFacts: Classifier = async (_kind, facts) => ({
@@ -32,7 +30,6 @@ const onTheRecordsOwnFacts: Classifier = async (_kind, facts) => ({
   reason: 'private in this test',
 });
 
-/** Four records with one redacted in the middle, so an order is something a test can see. */
 const someRestricted = (): Note[] => [
   aNote({ id: '1' }),
   aNote({ id: '2', restricted: true }),
@@ -48,7 +45,6 @@ describe('bucket', () => {
     expect(privateBucket).toEqual([{ id: '1' }]);
   });
 
-  // A public record is built from fields a redacted one may not publish, so a redacting verdict stops first.
   it('does not build the public record of a verdict that redacted it', async () => {
     const explodes: Bucketing<Note, never, { id: string }> = {
       ...NOTES,
@@ -71,7 +67,6 @@ describe('bucket', () => {
     ]);
   });
 
-  // One cause is a record the run may not publish; the other, a classifier that answered wrongly.
   it('blames the raw fact, not the verdict, when the two disagree', async () => {
     const { redactions } = await bucket([aNote({ restricted: true })], NOTES, everythingPublic);
 
@@ -96,7 +91,6 @@ describe('bucket', () => {
     expect(privateBucket.map(({ id }) => id)).toEqual(['2']);
   });
 
-  // A kind whose schema is a union writes this, so a run's order is the given one, not bucket by bucket.
   it('carries every record in the order it was given, in the shape it is published in', async () => {
     const { published } = await bucket(someRestricted(), NOTES, onTheRecordsOwnFacts);
 
@@ -126,7 +120,6 @@ describe('bucket, for a run gathering public work alone', () => {
     expect(published.map((note) => note.id)).toEqual(['1', '3', '4']);
   });
 
-  // The count is the run's own record of what it withheld; `logger.safe` is what keeps it out of CI.
   it('still names what it withheld, so the run can report the loss', async () => {
     const { redactions } = await bucket(someRestricted(), NOTES, onTheRecordsOwnFacts, publicOnly);
 

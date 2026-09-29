@@ -1,4 +1,3 @@
-/** Shared because an MR's span is measured twice: the CLI writes it, the browser recomputes it, and both must agree. */
 export const spanSeconds = (createdAt: string, endedAt?: string | null): number | null => {
   if (!createdAt || !endedAt) {
     return null;

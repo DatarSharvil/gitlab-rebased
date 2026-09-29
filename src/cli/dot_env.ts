@@ -3,18 +3,13 @@ import path from 'node:path';
 import type { ETLConfig } from './config';
 import type { Logger } from './run/logger';
 
-/** What the run says about itself. The `PUBLIC_` four are the ones Astro inlines into the pages. */
+/** The `PUBLIC_` four are the ones Astro inlines into the pages. */
 type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'username' | 'year' | 'publicOnly'>;
 
-/** Beside the report rather than among its files: this is where a run says what it was. */
 export const DOT_ENV = '.env';
 
-/** Which key a line assigns, for deciding whether this run is the one that owns it. */
 const ASSIGNS = /^\s*([A-Z][A-Z\d_]*)\s*=/;
 
-/** The same file holds how this checkout reaches its store and signs in, which no run is asked
- * about. What a run owns is rewritten; every other line, blank and comment alike, is left where it
- * was found, with the gap this run's own keys left behind closed up. */
 const besides = (held: string, owned: Set<string>): string[] => {
   const kept = held.split('\n').filter((line) => {
     const key = ASSIGNS.exec(line)?.[1];
@@ -47,7 +42,6 @@ export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {
   logger.success('Config saved to .env file');
 };
 
-/** Which key each of the five above was written under. Held to the writer by the test beside this. */
 const RECORDED = {
   instanceUrl: 'PUBLIC_GITLAB_INSTANCE_URL',
   username: 'PUBLIC_GITLAB_USERNAME',

@@ -16,9 +16,7 @@ const srcDir = './src/web';
 const ogFontPath = `${srcDir}/assets/fonts/GitLabSans-Black.ttf`;
 const faviconDir = `${srcDir}/assets/favicons`;
 
-// https://astro.build/config
 export default defineConfig({
-  // Static output mode - no SSR, purely client-side rendered
   output: 'static',
   // Astro routes `<srcDir>/pages`, and its default `./src` holds the CLI too.
   srcDir,
@@ -135,13 +133,11 @@ export default defineConfig({
     plugins: [svgLoader(), tailwindcss()],
     build: {
       emptyOutDir: true,
-      // Performance optimizations
-      target: 'esnext', // Modern browsers only - smaller bundles
-      cssCodeSplit: true, // Split CSS per page
-      sourcemap: false, // Disable sourcemaps in production
-      minify: 'esbuild', // Fast minification
+      target: 'esnext',
+      cssCodeSplit: true,
+      sourcemap: false,
+      minify: 'esbuild',
     },
-    // Optimize dependency pre-bundling
     optimizeDeps: {
       include: ['vue', 'echarts'],
     },

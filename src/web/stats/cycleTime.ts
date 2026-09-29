@@ -70,7 +70,6 @@ export const mergeRequestCycleTimePoints = (
   mergeRequests
     .flatMap((item) => {
       const cycleTime = cycleTimeIn(unit, item.createdAt, item.mergedAt);
-      // A zero span is one every other figure on the page counts, so this cannot test truthiness.
       if (cycleTime === null) {
         return [];
       }
@@ -160,7 +159,6 @@ const MOVING_AVERAGE_WINDOW = 7;
 
 export const movingAverages = <Meta>(points: CycleTimePoint<Meta>[]): CycleTimeAverage<Meta>[] =>
   points.map((point, index) => {
-    // The early points average a shorter run rather than being withheld, which would start the line late.
     const window = points.slice(Math.max(0, index - MOVING_AVERAGE_WINDOW + 1), index + 1);
     return {
       date: point.date,
@@ -169,7 +167,6 @@ export const movingAverages = <Meta>(points: CycleTimePoint<Meta>[]): CycleTimeA
     };
   });
 
-// Ties keep the earlier point, so a selection does not flip between redraws on a rounding difference.
 export const nearestPointIndex = <Meta>(points: CycleTimePoint<Meta>[], time: number): number | undefined =>
   points.length
     ? points.reduce(
@@ -245,7 +242,6 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
     color: chrome.palette,
     textStyle: { color: foreColour },
     toolbox: toolbox({ colour: foreColour, zoomAxis: 'x' }),
-    // `inside` is wheel zoom and drag pan on the plot area; `slider` is the visible range handle.
     dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 32 }],
     tooltip: {
       trigger: 'item',
@@ -288,7 +284,6 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
       {
         name: chrome.individualSeriesName,
         type: 'scatter',
-        // Above the line, which is hit-testable, so a point under it still selects the point.
         z: 3,
         data: plot(points),
         label,
@@ -361,7 +356,6 @@ export const useCycleTimeChart = <Meta extends { title: string }>({
     selectPoint,
     longestCycleTime,
     longestCycleTimeItem: computed(() => points.value.find((item) => item.cycleTime === longestCycleTime.value)),
-    // sort() mutates, and this array is shared with every other computed reading the points.
     shortestCycleTimeItem: computed(() => [...points.value].sort((a, b) => a.cycleTime - b.cycleTime)[0]),
     chartOption: computed(() =>
       cycleTimeChartOption({

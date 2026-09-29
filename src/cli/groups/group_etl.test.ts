@@ -16,7 +16,6 @@ const aGroup = (over: Partial<GroupInfoArgs>): GroupInfo =>
     ...over,
   });
 
-/** The memberships the run walks, which is the only thing the processor asks the API itself. */
 const belongingTo = (...fullPaths: string[]): GitLabTransport => ({
   gql: <T>() =>
     Promise.resolve({
@@ -33,7 +32,6 @@ const belongingTo = (...fullPaths: string[]): GitLabTransport => ({
   rest: () => Promise.reject(new Error('no REST call expected')),
 });
 
-/** The client answers by path for a membership and by id for a parent, which is the walk's two ends. */
 const answering = (groups: Record<string, GroupInfo>, dependencies: ETLDependencies): void => {
   const byPath = new Map(Object.values(groups).map((group) => [group.fullPath, group]));
   const byId = new Map(Object.values(groups).map((group) => [group.groupId, group]));

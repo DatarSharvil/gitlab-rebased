@@ -96,13 +96,13 @@ describe('activityDays', () => {
 
   it('weighs each of the seven events it walks', () => {
     expect(Object.fromEntries(activityDays(everyEvent, 2026))).toEqual({
-      '2026-01-01': 2, // merge request opened
-      '2026-01-02': 3, // merge request merged
-      '2026-01-03': 1, // review given
-      '2026-01-04': 1, // issue opened
-      '2026-01-05': 2, // issue closed
-      '2026-01-06': 2, // epic opened
-      '2026-01-07': 3, // epic closed
+      '2026-01-01': 2,
+      '2026-01-02': 3,
+      '2026-01-03': 1,
+      '2026-01-04': 1,
+      '2026-01-05': 2,
+      '2026-01-06': 2,
+      '2026-01-07': 3,
     });
   });
 });
@@ -118,9 +118,9 @@ describe('timeOfDayFigures', () => {
     const { hourly } = timeOfDayFigures(roundTheClock, 2026);
 
     expect(hourly).toHaveLength(24);
-    expect(hourly[3]).toBe(2); // one merge request opened
-    expect(hourly[9]).toBe(3); // one merged
-    expect(hourly[23]).toBe(2); // one opened, unmerged
+    expect(hourly[3]).toBe(2);
+    expect(hourly[9]).toBe(3);
+    expect(hourly[23]).toBe(2);
   });
 
   it('splits the day into four parts that sum to the hourly total', () => {
@@ -185,9 +185,9 @@ describe('weekdayFigures', () => {
 
 describe('the busiest weekday', () => {
   const acrossTheWeek = authored(
-    mr('2026-03-01T01:00:00Z'), // Sunday, one open
-    mr('2026-03-02T04:00:00Z', '2026-03-02T05:00:00Z'), // Monday, an open and a merge
-    mr('2026-03-09T04:00:00Z'), // Monday again
+    mr('2026-03-01T01:00:00Z'),
+    mr('2026-03-02T04:00:00Z', '2026-03-02T05:00:00Z'),
+    mr('2026-03-09T04:00:00Z'),
   );
 
   it('is the weekday the most contributions landed on', () => {

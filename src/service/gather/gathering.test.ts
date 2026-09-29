@@ -21,7 +21,6 @@ import {
 } from './gathering';
 import type { Run, Shelf, Whose } from './shelf';
 
-/** A live authorisation, as the dance leaves one: the token, and when the instance stops answering for it. */
 const AUTHORISED = { accessToken: 'an-access-token', expiresAt: Date.parse('2027-01-02T04:04:05.000Z') };
 
 const WHOSE: Whose = {
@@ -31,7 +30,6 @@ const WHOSE: Whose = {
   instanceUrl: WORLD.instanceUrl,
 };
 
-/** A step per reading, so what a run records of its own length is a figure the case chose. */
 const STEP_MS = 100;
 
 const stepping = (): (() => number) => {
@@ -40,7 +38,6 @@ const stepping = (): (() => number) => {
   return () => ++read * STEP_MS;
 };
 
-/** The instance answering for an authorisation it no longer will, which is a run that cannot go on. */
 const REFUSED = new ApiRequestError('The instance would not answer for this authorisation', { status: 401 });
 
 const refusing = (): GitLabTransport => ({
@@ -58,7 +55,6 @@ const ran = async (through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_RE
 
 describe('a gather run in a browser', () => {
   beforeAll(() => {
-    // The pipeline narrates itself, and in a browser there is nowhere but the console to do it.
     vi.spyOn(console, 'info').mockImplementation(() => {});
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });

@@ -21,6 +21,5 @@ export const POST: APIRoute = async ({ request }) => {
     askingAs(application, request.headers),
   );
 
-  // A write, and an answer about one sender's own report: there is nothing here for a cache to keep.
   return Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 };

@@ -27,7 +27,6 @@ const OF: Omit<ETLConfig, 'token'> = {
 
 const YEAR = String(WORLD.year);
 
-/** The same subject, gathered the other way: the world is one account's, and so is a report of it. */
 const IN_A_BROWSER: Whose = {
   account: accountIn(THE_SUBJECT_ID) ?? 0,
   username: WORLD.username,
@@ -37,7 +36,6 @@ const IN_A_BROWSER: Whose = {
 
 const AT = Date.parse('2027-01-02T03:04:05.000Z');
 
-/** A step per reading, so every instant a run records is one the case chose. */
 const STEP_MS = 100;
 
 const stepping = (): (() => number) => {
@@ -53,7 +51,6 @@ const refusing = (): GitLabTransport => ({
   rest: () => Promise.reject(REFUSED),
 });
 
-/** The store, and every state of the run it was handed: the upsert keeps one row, a watcher sees each. */
 const watching = (): { store: Store; kept: GatherRun[] } => {
   const store = aStore();
   const kept: GatherRun[] = [];
@@ -154,7 +151,6 @@ describe('a gather run on the server', () => {
     });
   });
 
-  // Once at each end and never per set: a run records when it started and when it stopped being one.
   it('is recorded as over once its report is stored, and not before', async () => {
     const { run, cost, store } = await ran();
 
@@ -324,7 +320,6 @@ describe('a gather the command line asked for', () => {
         : Promise.reject(REFUSED),
   });
 
-  /** One store, handed over as the script hands one over, with a count of the times it was asked for. */
   const opening = (store: Store = aStore()) => {
     const counted = { opened: 0, closed: 0 };
 

@@ -1,4 +1,3 @@
-/** Unlike `singleFlight`, the entry is never dropped, so a failure is remembered as well as a success. */
 export const oncePerKey = <T>() => {
   const answered = new Map<string, Promise<T>>();
 

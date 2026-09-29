@@ -1,6 +1,5 @@
 import type { Application } from '../authorising/authorisation';
 
-/** Neither a real instance nor a registered application: the dance is asserted over, not run. */
 export const THE_INSTANCE: Application = {
   instanceUrl: 'https://gitlab.example.com',
   clientId: 'an-application-id',
@@ -9,7 +8,7 @@ export const THE_INSTANCE: Application = {
 /** What a hosted instance issues, in seconds. */
 export const LIFETIME_SECONDS = 7200;
 
-/** The floor an administrator can set the lifetime to, which expires while a page is still open. */
+/** The floor an administrator can set the lifetime to. */
 export const SHORTEST_LIFETIME_SECONDS = 300;
 
 const A_TOKEN = {
@@ -73,17 +72,14 @@ export const ANOTHER_APPLICATIONS: Answering = {
   tokenInfo: { body: { ...TOKEN_INFO, application: { uid: 'another-application-id' } } },
 };
 
-/** What one request reached the instance with, which is the half of the dance a client answers for. */
 export interface Sent {
   readonly url: string;
   readonly method: string;
   readonly headers: Record<string, string>;
   readonly body: string;
-  /** Whether it survives the page going away, which one of these is sent as the page does. */
   readonly keepalive: boolean;
 }
 
-/** How one endpoint answers, where a case is about an answer the client has to cope with. */
 interface Answer {
   readonly status?: number;
   readonly body?: unknown;

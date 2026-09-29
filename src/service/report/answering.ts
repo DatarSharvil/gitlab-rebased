@@ -6,11 +6,8 @@ import { CACHING_FOR_NO_REPORT, reportFor, type Served, yearsFor } from '../serv
 import type { ReportStore, Sessions } from '../serving/store';
 import { whoIsLooking } from '../serving/viewing';
 
-/** Which report a path asks for, and which page of it. */
 export interface Asked {
-  /** Absent where what follows the subject is not a year, or is not a page of one. */
   readonly year?: string;
-  /** The page's own path, which is empty for the story and for an address about neither. */
   readonly page: string;
 }
 
@@ -23,7 +20,6 @@ export const askedFor = (rest: string | undefined, pages: readonly string[] = PA
   return { year, page };
 };
 
-/** A reading may be somebody's own, so a cache is told what the answer came with before what it may keep. */
 const headersFor = (caching: string): Headers => {
   const headers = new Headers();
 
@@ -32,7 +28,6 @@ const headersFor = (caching: string): Headers => {
   return headers;
 };
 
-/** What the service answers at a subject's address. A redirect carries no headers: nothing of it is a reading. */
 export type Answer =
   | { readonly kind: 'elsewhere'; readonly at: string }
   | {
@@ -44,9 +39,7 @@ export type Answer =
     }
   | {
       readonly kind: 'page';
-      /** Which page of the report, as `SITE_PAGES` spells it. */
       readonly page: string;
-      /** The address this report's pages hang off: the account's own spelling, and the year held. */
       readonly base: string;
       readonly served: Served;
       readonly years: readonly string[];
@@ -74,7 +67,6 @@ export const answerFor = async (
   const years = await yearsFor(subject, store);
   const [newest] = years;
 
-  /** Where a link carrying only the person goes: the newest year held of them, rather than a page of none. */
   if (rest === undefined && newest !== undefined) {
     return elsewhere(`/${encodeURIComponent(subject)}/${newest}`);
   }

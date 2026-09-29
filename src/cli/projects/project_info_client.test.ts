@@ -21,7 +21,6 @@ const projectIsPublic = {
   },
 };
 
-// Injected at the transport, so the status sits one cause down, under the message `#fetch` gave up with.
 const clientWhoseRestFails = (status: number) => {
   const config = testConfig();
   const logger = silentLogger();
@@ -38,7 +37,6 @@ describe('projectPublicSettings on a project the token cannot read', () => {
     vi.restoreAllMocks();
   });
 
-  /** `true` by default would publish a project's records on the strength of a lookup that never happened. */
   it.each([[403, { refused: 1, notFound: 0, absent: 0 }]])(
     'is not provably public on a %i, so nothing is published from it',
     async (status, counts) => {
@@ -53,7 +51,6 @@ describe('projectPublicSettings on a project the token cannot read', () => {
     },
   );
 
-  // A refusal is an answer and a server error is not, so this one has to reach the run.
   it('fails the run on a server error rather than redacting over it', async () => {
     const { projectInfoClient } = clientWhoseRestFails(500);
 
@@ -92,7 +89,6 @@ const clientOver = (projects: WorldProject[], unreachable: string[] = [], refuse
 
 /** `projects(ids:)` answers for a list, so the GraphQL half batches; the REST half is a route per project. */
 describe('looking a whole set of projects up at once', () => {
-  /** Two full batches and a part of a third, so neither a batch of one nor a batch of all passes. */
   const PROJECTS = 25;
   const BATCHES = 3;
 
@@ -106,7 +102,6 @@ describe('looking a whole set of projects up at once', () => {
     expect(requests.urls).toHaveLength(PROJECTS);
   });
 
-  // The verdicts that follow address a project by path where the batch addressed it by id.
   it('answers a later lookup by path out of what the batch already holds', async () => {
     const projects = someProjects(PROJECTS);
     const { projectInfoClient, requests } = clientOver(projects);

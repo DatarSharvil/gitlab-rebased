@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 
-/** Every line written to stdout until `vi.restoreAllMocks()`, parsed, and none reaching the terminal. */
 export const writtenLines = (): Record<string, unknown>[] => {
   const lines: Record<string, unknown>[] = [];
 

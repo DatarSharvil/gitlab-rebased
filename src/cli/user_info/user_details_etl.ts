@@ -49,7 +49,6 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
   readonly gathers = { set: 'user_details', schema: userDetailsOutputSchema } as const;
 
   #collectUniqueUsernames(): Set<string> {
-    // The reader is seeded: every star list is taken against theirs, and the records below may not name them.
     const uniqueUsernames = new Set<string>([this.config.username]);
 
     const issuesData = this.take('issues');
@@ -109,7 +108,6 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
       }),
     );
 
-    // In the order the batches were asked for: this file is compared byte for byte against a committed capture.
     const collaborators = await Promise.all(
       responses
         .flatMap((response) => response.users.nodes)
@@ -136,15 +134,12 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     }
 
     const readerStars = new Set(reader?.starred.map(({ fullPath }) => fullPath));
-    // Fetched whole: the stars ride along on the profile query, and asking for fewer would bound the reader's (!189).
     const bothStarred = (user: Collaborator) => user.starred.filter(({ fullPath }) => readerStars.has(fullPath));
 
-    // The verdict below addresses a project by path and reads what this cached, so the prefetch comes first.
     await this.projectInfoClient.prefetchProjectsByProjectId(
       data.collaborators.flatMap((user) => bothStarred(user).map((project) => project.id)),
     );
 
-    // In the order the profiles came back, not the order their stars settled; a reshuffled file buries real changes.
     const users = await Promise.all(
       data.collaborators.map(async (user) => {
         const starredProjects = await Promise.all(

@@ -38,7 +38,6 @@ export const publicMergeRequestSchema = z
     mrId: text(A_FIELD),
     projectId: text(A_FIELD),
     private: z.literal(false),
-    // The raw fact behind the verdict, so a classifier that answers wrongly fails this parse.
     projectVisibility: z.literal('public'),
     createdAt: text(A_FIELD),
     mergedAt: text(A_FIELD).nullable().optional(),
@@ -52,7 +51,6 @@ export const publicMergeRequestSchema = z
     webUrl: httpUrlSchema,
     projectName: text(A_FIELD),
     projectFullPath: text(A_FIELD),
-    // Not `.strict()`: emitted by value off the response, so the check would rest on the server rather than on us.
     diffStats: listOf(
       z.object({
         additions: count,
@@ -99,7 +97,6 @@ const verdictFacts = (mr: MergeRequest): RecordFacts => ({
   groupRef: mr.project.group?.fullPath,
 });
 
-/** Fixed across a request: the query names one project, and the `@include` flags are read off the disposition. */
 interface ActivityBatch {
   projectPath: string;
   isPrivate: boolean;
@@ -124,9 +121,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
   readonly #reached = new Map<string, Promise<Verdict>>();
 
-  /** The two asks must agree: a record the first withholds is not walked, so a public second ask publishes zero. */
   protected override verdict(kind: RecordKind, facts: RecordFacts): Promise<Verdict> {
-    // Keyed off the whole of `facts`, so a fact added later cannot collide two records onto one verdict.
     const key = JSON.stringify([kind.noun, Object.entries(facts).sort()]);
     const reached = this.#reached.get(key) ?? super.verdict(kind, facts);
     this.#reached.set(key, reached);
@@ -160,7 +155,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
       // A cursor walk over a window that is still being written can repeat a node across pages.
       if (!seen.has(mr.id)) {
         seen.add(mr.id);
-        // `??` would turn a diff missing after we asked for it into charts drawn to zero.
         const diffStats = capabilities.diffStats ? (mr.diffStats as DiffStats[]) : [];
         mergeRequests.push({ ...mr, diffStats });
       }
@@ -193,7 +187,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   }
 
   async #attachActivity(mergeRequests: MergeRequest[]): Promise<void> {
-    // The verdict is reached first: it is what the selection narrows on, and so which batch a record belongs to.
     const classified = await Promise.all(
       mergeRequests.map(async (mr) => ({ mr, ...(await this.verdict(MERGE_REQUEST, verdictFacts(mr))) })),
     );
@@ -219,7 +212,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   async #fetchActivity({ projectPath, isPrivate, records }: ActivityBatch): Promise<void> {
     this.logger.safe(`Fetching comments, commits and pipelines for ${records.length} MRs in ${projectPath}`);
 
-    // All or nothing: a part that fails takes the batch with it, rather than publishing a figure half-measured.
     const response = await this.client.fetchGql<MergeRequestActivityResponse>(mergeRequestActivityQuery, {
       fullPath: projectPath,
       iids: records.map((mr) => mr.iid),
@@ -231,9 +223,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
 
     await Promise.all(
       records.map(async (mr) => {
-        // Already counted for every record on it; a record the project answered without is one refusal of its own.
         const found = project === undefined ? undefined : this.reachable(answered.get(mr.iid));
-        // A connection the batch did not select is absent rather than empty: no page to walk on from.
         const complete = <TResponse, TNode>(
           first: Connection<TNode> | undefined,
           leg: ActivityLeg<TResponse, TNode>,
@@ -249,7 +239,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     );
   }
 
-  /** A method rather than a module constant: the labels, milestone and type are only known per run. */
   #bucketing(
     additionalInfo: Map<string, AdditionalMRInfo>,
   ): Bucketing<MergeRequest, z.infer<typeof publicMergeRequestSchema>, z.infer<typeof privateMergeRequestSchema>> {

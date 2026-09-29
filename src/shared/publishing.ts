@@ -1,12 +1,10 @@
 import { z } from 'zod';
 import { isYear } from './years';
 
-/** Where a report arrives, named once so a sender and the route cannot disagree about it. */
 export const PUBLISH_PATH = '/publish';
 
 export const sentReportSchema = z
   .object({
-    /** The instance the run read. An account number is that instance's own numbering of one. */
     instanceUrl: z.string().min(1),
     year: z.string().refine(isYear),
     report: z.unknown(),

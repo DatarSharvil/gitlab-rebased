@@ -6,7 +6,6 @@ describe('the span a record was open for', () => {
     expect(spanSeconds('2026-03-01T00:00:00Z', '2026-03-02T12:00:00Z')).toBe(36 * 3600);
   });
 
-  // The two edge cases three call sites answered three ways; pinned here so a change restates the decision.
   it('has none for a record still in flight, which is not a span of nothing', () => {
     expect(spanSeconds('2026-03-01T00:00:00Z', null)).toBeNull();
     expect(spanSeconds('2026-03-01T00:00:00Z', undefined)).toBeNull();
@@ -21,7 +20,6 @@ describe('the span a record was open for', () => {
     expect(spanSeconds('2026-03-01T00:00:00Z', '2026-03-01T00:00:00Z')).toBe(0);
   });
 
-  // Records are read back off disk, so an unparseable timestamp is data rather than a reason to throw.
   it('has none for a timestamp it cannot read', () => {
     expect(spanSeconds('not a date', '2026-03-01T00:00:00Z')).toBeNull();
     expect(spanSeconds('2026-03-01T00:00:00Z', 'not a date')).toBeNull();

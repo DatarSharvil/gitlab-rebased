@@ -35,7 +35,6 @@ import {
   readPublishedData,
 } from './published_data';
 
-// Built here, not read from output: a suite reading generated output passes only on a developer's machine.
 const corpus = buildFixtures(
   buildWorld({
     year: 2026,
@@ -52,7 +51,6 @@ type Bag = Record<string, unknown>;
 
 const STRAY = 'strayFieldZZQQ';
 
-/** Not every record carries every list, so the first record is not always one with an entry. */
 const firstEntry = (records: unknown, key: string): Bag => {
   const entry = (records as Bag[]).flatMap((record) => record[key] as Bag[])[0];
   if (!entry) throw new Error(`the corpus has no ${key} entry to inject into`);
@@ -62,7 +60,6 @@ const firstEntry = (records: unknown, key: string): Bag => {
 const load = (file: PublishedFile): Record<string, unknown> =>
   JSON.parse(JSON.stringify(corpus[file])) as Record<string, unknown>;
 
-/** Writes the corpus with one edit applied, and returns the parse the build would get from it. */
 const parseWith = async (file: PublishedFile, edit: (data: Record<string, unknown>) => void, into = workDir) => {
   for (const name of PUBLISHED_FILES) {
     const data = load(name);
@@ -74,7 +71,6 @@ const parseWith = async (file: PublishedFile, edit: (data: Record<string, unknow
 
 const failuresOf = (parse: PublishedDataParse): PublishedDataFailure[] => (parse.success ? [] : parse.failures);
 
-// The working directory is what makes the default assertable: one pointed elsewhere passes every other test.
 const inSandbox = async (populate: (dataDir: string) => Promise<void>, assert: () => Promise<void>) => {
   const cwd = process.cwd();
   const sandbox = mkdtempSync(join(tmpdir(), 'rebased-gate-'));
@@ -91,7 +87,6 @@ const inSandbox = async (populate: (dataDir: string) => Promise<void>, assert: (
   }
 };
 
-/** Writes the corpus with one edit applied, and reports what the build would say about it. */
 const checkWith = async (file: PublishedFile, edit: (data: Record<string, unknown>) => void, into = workDir) =>
   failuresOf(await parseWith(file, edit, into));
 
@@ -136,7 +131,7 @@ describe('checkPublishedData', () => {
     });
   });
 
-  // The message goes to a public CI job log, so a failure names the field and never what was in it.
+  // The message goes to a public CI job log.
   it('echoes no value from the file it rejected', async () => {
     const secret = 'acme-confidential-acquisition-q4';
     const failures = await checkWith('issues', (data) => {
@@ -151,7 +146,6 @@ describe('checkPublishedData', () => {
     expect(message).toContain('privateIssues.[].milestone');
   });
 
-  // Reporting one path per record would make the log's size a function of the subject's activity.
   it('reports one path however many records carry the same defect', async () => {
     const failures = await checkWith('issues', (data) => {
       for (const issue of data.publicIssues as Record<string, unknown>[]) {
@@ -172,7 +166,6 @@ describe('checkPublishedData', () => {
     expect(failures[0].problems.at(-1)).toBe('...and 15 more');
   });
 
-  // The CLI cannot write a stray key; a stale, partial or edited file can, and the pages import it raw.
   it.each([
     ['issues', STRAY, (data: Bag) => data],
     ['user_info', STRAY, (data: Bag) => data],
@@ -197,7 +190,6 @@ describe('checkPublishedData', () => {
   });
 });
 
-// The gate parses every file already, so what it returns costs no second read and no cast over bytes.
 describe('the parse checkPublishedData returns', () => {
   const parsedWith = async (
     file: PublishedFile,
@@ -214,13 +206,12 @@ describe('the parse checkPublishedData returns', () => {
     };
     const data = await parsedWith('authored_merge_requests', stray);
 
-    // The one position the schemas leave open: a caller handed the raw bytes would carry it into a page.
     expect(await readFile(join(workDir, 'authored_merge_requests.json'), 'utf8')).toContain(STRAY);
     expect(JSON.stringify(data.authored_merge_requests)).not.toContain(STRAY);
   });
 });
 
-// A page has no way to report a failure: its frontmatter runs inside the build the gate is there to stop.
+// A page has no way to report a failure: its frontmatter runs inside the build.
 describe('readPublishedData', () => {
   it('hands back every published file, parsed', async () => {
     await parseWith('issues', () => {});
@@ -230,7 +221,6 @@ describe('readPublishedData', () => {
     expectTypeOf(data.issues).toEqualTypeOf<z.infer<typeof issuesSchema>>();
   });
 
-  // The same wording, not merely a failure: there is one message for the gate and for a page.
   it('fails with the diagnostic the gate fails with, naming the file', async () => {
     const parse = await parseWith('user_info', (data) => {
       data.somethingTheSchemaNeverDeclared = true;
@@ -241,7 +231,6 @@ describe('readPublishedData', () => {
     );
   });
 
-  // A page passes no path, so the default is the whole of what points it at the data.
   it('defaults to the directory the gate checks', async () => {
     await inSandbox(
       async (dataDir) => {
@@ -274,7 +263,6 @@ describe('a report held whole', () => {
     expect(failuresOf(parse)).toEqual([{ file: 'user_info', problems: [problem] }]);
   });
 
-  // A store holds many, so a failure that named only the file would leave the subject of it unsaid.
   it('is named in the failure by where it came from, there being more than one of them', async () => {
     const source = held((report) => delete report.user_info);
 
@@ -317,7 +305,6 @@ interface ZodDef {
   options?: ZodNode[];
 }
 
-// Throws on a combinator it cannot walk: a walk that skips in silence reports what it never looked at as clean.
 const permissiveObjectPaths = (): string[] => {
   const found: string[] = [];
   const walk = (node: ZodNode, path: string): void => {
@@ -364,7 +351,6 @@ describe('PUBLISHED_SCHEMAS', () => {
     ]);
   });
 
-  // Anything the JSON round trip changes is a file the build rejects through no fault of the fork's.
   it('accepts its own output back across a JSON round trip', () => {
     for (const file of PUBLISHED_FILES) {
       const inMemory = PUBLISHED_SCHEMAS[file].parse(corpus[file]);
@@ -373,7 +359,6 @@ describe('PUBLISHED_SCHEMAS', () => {
   });
 });
 
-// No job renders a page from a fork's real data, so the wiring is asserted here or nowhere.
 describe('the build gate', () => {
   const gate = () => {
     const integration = (astroConfig.integrations ?? []).find(
@@ -411,7 +396,6 @@ describe('the build gate', () => {
   });
 });
 
-// Strictness says nothing about a field declared on purpose: `epicTitle` on the public issue schema passes.
 interface RecordPair {
   kind: string;
   open: z.ZodObject;
@@ -427,13 +411,11 @@ const RECORD_PAIRS: RecordPair[] = [
   { kind: 'graph merge request node', open: publicNetworkGraphMRSchema, redacted: privateNetWorkGraphMRSchema },
 ];
 
-/** What a public record of this kind publishes and a redacted one does not declare at all. */
 const withheldFrom = ({ open, redacted }: RecordPair): string[] =>
   Object.keys(open.shape).filter((name) => !(name in redacted.shape));
 
 const publishedBeyondRedaction = (): string[] => [...new Set(RECORD_PAIRS.flatMap(withheldFrom))].sort();
 
-/** Every object the corpus holds, at any depth: the search space for a record a schema accepts. */
 const everyObject = (value: unknown): Bag[] => {
   if (Array.isArray(value)) return value.flatMap(everyObject);
   if (value !== null && typeof value === 'object') return [value as Bag, ...Object.values(value).flatMap(everyObject)];
@@ -442,7 +424,6 @@ const everyObject = (value: unknown): Bag[] => {
 
 const CORPUS_RECORDS = PUBLISHED_FILES.flatMap((file) => everyObject(corpus[file]));
 
-// Read off a run's own output, so a shape no run produces cannot stand in for one a run does.
 const aRedactedRecord = ({ kind, redacted }: RecordPair): Bag => {
   const found = CORPUS_RECORDS.find((candidate) => redacted.safeParse(candidate).success);
   if (!found) throw new Error(`the corpus holds no redacted ${kind} to assert over`);
@@ -478,7 +459,6 @@ describe('the published record surface', () => {
     ]);
   });
 
-  // Each field is merged onto a record the redacted schema accepts, so a rejection is the field's own doing.
   it.each(RECORD_PAIRS.map((pair) => [pair.kind, pair] as const))(
     'rejects a redacted %s carrying what a public one publishes',
     (_kind, pair) => {

@@ -1,6 +1,5 @@
 import { type Authorisation, authorisationSchema } from './authorisation';
 
-/** The three methods of `sessionStorage` the service uses. */
 export interface Tab {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -20,7 +19,6 @@ const LONGEST_TIMER_MS = 2 ** 31 - 1;
 /** Reached through a call because this module is imported where there is no document to have either. */
 export const browser = (): Browser => ({ tab: sessionStorage });
 
-/** What the tab holds under a key, as JSON. Unreadable is the same answer as absent. */
 export const heldIn = (tab: Tab, key: string): unknown => {
   const raw = tab.getItem(key);
 
@@ -32,7 +30,6 @@ export const heldIn = (tab: Tab, key: string): unknown => {
   }
 };
 
-/** How long until the authorisation stops being one, or nothing where that is too far off to wait. */
 export const untilExpiry = (expiresAt: number, now: number = Date.now()): number | undefined => {
   const left = expiresAt - now;
 

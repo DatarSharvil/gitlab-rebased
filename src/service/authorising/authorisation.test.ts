@@ -30,13 +30,11 @@ const ORIGIN = 'https://rebased.example.org';
 const REPORT = '/rebased-reviewer/2026';
 const AUTHORISED_AT = Date.parse('2027-01-02T03:04:05.000Z');
 
-/** Spelled here because two cases have to read what the module kept, and one has to poison it. */
 const PENDING = 'rebased.authorising';
 
 const asking = async (browser: HeldBrowser, returnTo = REPORT): Promise<URL> =>
   new URL(await beginAuthorisation(THE_INSTANCE, { origin: ORIGIN, returnTo }, browser));
 
-/** The address the instance sends a browser back to once the person at it has said yes. */
 const returned = (request: URL, over: Record<string, string> = {}): URL => {
   const back = new URL(RETURN_PATH, ORIGIN);
 
@@ -58,7 +56,6 @@ const digestOf = async (verifier: string): Promise<string> =>
     .replaceAll('/', '_')
     .replaceAll('=', '');
 
-/** Everything the tab is holding, for the rules about what it must not be. */
 const everythingIn = (browser: HeldBrowser): string =>
   browser.tab
     .holding()
@@ -75,7 +72,7 @@ describe('the authorisation a browser asks for', () => {
     expect(request.searchParams.get('response_type')).toBe('code');
     expect(request.searchParams.get('client_id')).toBe(THE_INSTANCE.clientId);
     expect(request.searchParams.get('redirect_uri')).toBe(`${ORIGIN}${RETURN_PATH}`);
-    // `plain` would put the verifier in the address bar, which is the whole of what this protects.
+    // `plain` would put the verifier in the address bar.
     expect(request.searchParams.get('code_challenge_method')).toBe('S256');
   });
 
@@ -83,7 +80,6 @@ describe('the authorisation a browser asks for', () => {
     const browser = aBrowser();
     const request = await asking(browser);
 
-    // 32 bytes as base64url, the upper end of what RFC 7636 allows a verifier to carry.
     expect(verifierIn(browser)).toHaveLength(43);
     expect(request.searchParams.get('code_challenge')).toBe(await digestOf(verifierIn(browser)));
   });
@@ -295,14 +291,18 @@ describe('the authorisation a browser comes back with', () => {
     ).rejects.toThrow(/invalid_client.*Client failed/);
   });
 
-  // A failure is rendered, so a message carrying either is a credential on the page.
   it('says so without quoting the code or the token, when the exchange is refused', async () => {
     const browser = aBrowser();
     const request = await asking(browser);
     const instance = anInstance({ token: { status: 401 } });
 
-    const failure = await completeAuthorisation(THE_INSTANCE, returned(request), browser, instance.send, AUTHORISED_AT) //
-      .then(() => '', String);
+    const failure = await completeAuthorisation(
+      THE_INSTANCE,
+      returned(request),
+      browser,
+      instance.send,
+      AUTHORISED_AT,
+    ).then(() => '', String);
 
     expect(failure).not.toContain('an-authorisation-code');
     expect(failure).not.toContain('an-access-token');
@@ -470,7 +470,6 @@ describe('an authorisation given back', () => {
     const instance = anInstance();
 
     await revokeAuthorisation(THE_INSTANCE, AUTHORISED, instance.send);
-    // The instance is asked this on a page that is staying, so the pin is a request without it.
     await whoHolds(THE_INSTANCE, AUTHORISED, instance.send);
 
     expect(revokeAsked(instance)?.keepalive).toBe(true);

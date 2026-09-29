@@ -18,7 +18,6 @@ import {
 const groupOf = (group: { id: string; fullPath: string; visibility: string } | undefined) =>
   group && { id: group.id, fullPath: group.fullPath, visibility: group.visibility };
 
-/** A project as `projects(ids:)` and `project(fullPath:)` both answer for it. */
 type ProjectNode = NonNullable<ProjectDetailsFullPathResponse['project']>;
 
 /** `repository_access_level` is why the REST half is made: nothing in the GraphQL schema answers it (2026-09-14). */
@@ -78,7 +77,6 @@ export class ProjectInfoClient {
     await Promise.all(inBatches(wanted, PROJECT_BATCH).map((batch) => this.#prefetchBatch(batch)));
   }
 
-  // The two halves in order, not at once: a batch learns which ids it got an answer for only from the first.
   async #prefetchBatch(gids: string[]): Promise<void> {
     this.logger.safe(`Fetching project info for ${gids.length} projects`);
     const fetchedProjectInfo = await this.client.fetchGql<ProjectDetailsGidResponse>(projectDetailsGidQuery, {
@@ -134,7 +132,6 @@ export class ProjectInfoClient {
     return this.#remember(fetchedProjectInfo.project, projectDetails);
   }
 
-  /** The `undefined` is load-bearing: a project this cannot read is not a project it can prove public. */
   async fetchProjectDetails(input: string, type: 'fullPath' | 'gid'): Promise<ProjectDetails | undefined> {
     const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleProjectGid(input)[1];
     const projectDetails = await this.client.fetchRestIfReachable<ProjectDetailsFetch>(

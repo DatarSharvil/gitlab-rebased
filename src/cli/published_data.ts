@@ -17,7 +17,6 @@ export interface PublishedDataFailure {
   problems: string[];
 }
 
-/** Every file or none: a partial set is data the gate is about to fail the build over. */
 export type PublishedDataParse =
   | { success: true; data: PublishedData }
   | { success: false; failures: PublishedDataFailure[] };
@@ -27,20 +26,16 @@ interface PublishedFileValue {
   value: unknown;
 }
 
-/** One file's contents as JSON, or why the set does not have them. Never the contents in the reason. */
 type PublishedFileRead = { readonly value: unknown } | { readonly problem: string };
 
 export interface PublishedSource {
-  /** Where the set came from, named in a failure: a store holds many, and the file alone says which. */
   readonly at: string;
-  /** What to do about a failure, which is not the same thing for a directory and for a stored row. */
   readonly remedy: string;
   read(file: PublishedFile): Promise<PublishedFileRead>;
 }
 
 const REPORTED_PROBLEMS = 5;
 
-/** The type, never the value: the value is the data we decided not to publish. */
 const jsonType = (value: unknown): string => {
   if (value === null) {
     return 'null';
@@ -48,7 +43,6 @@ const jsonType = (value: unknown): string => {
   return Array.isArray(value) ? 'array' : typeof value;
 };
 
-// An array index is a count of records, not a field name, so one bad field reports one path.
 const fieldPath = (segments: PropertyKey[]): string =>
   segments.map((segment) => (typeof segment === 'number' ? '[]' : String(segment))).join('.');
 
@@ -58,7 +52,6 @@ export const problemPaths = (error: z.ZodError, data: unknown): string[] => {
     if (issue.code === 'unrecognized_keys') {
       return issue.keys.map((key) => fieldPath([...issue.path, key]));
     }
-    // An empty path is the whole file failing to be an object, which holds only while no schema checks a root.
     return [fieldPath(issue.path) || `not an object, but ${jsonType(data)}`];
   });
   return [...new Set(paths)];
@@ -86,7 +79,6 @@ const checkFile = async (
   return { file, problems };
 };
 
-/** The build validates what it reads: an older CLI's output or an edited file would reach published HTML. */
 export const checkPublishedData = async (source: PublishedSource): Promise<PublishedDataParse> => {
   const checked = await Promise.all(PUBLISHED_FILES.map((file) => checkFile(source, file)));
 
@@ -111,7 +103,6 @@ export const describePublishedDataFailures = (failures: PublishedDataFailure[], 
     source.remedy,
   ].join('\n');
 
-/** Its own directory under `tmp/`: a rule about what may be published must tell these files from other tools'. */
 export const PUBLISHED_DATA_DIR = 'tmp/published';
 
 export const fromDirectory = (outputPath: string = PUBLISHED_DATA_DIR): PublishedSource => ({
@@ -133,10 +124,8 @@ export const fromDirectory = (outputPath: string = PUBLISHED_DATA_DIR): Publishe
   },
 });
 
-/** Re-running the CLI leaves the stored one exactly as it is, which is the half people forget. */
 const RELOAD_IT = 'Re-run the CLI on this revision and load what it writes into the store again.';
 
-/** A report already in hand rather than on a disk: one value with a member per file, however it was stored. */
 export const fromReport = (report: unknown, at: string, remedy: string = RELOAD_IT): PublishedSource => {
   const held: Record<string, unknown> =
     typeof report === 'object' && report !== null && !Array.isArray(report) ? (report as Record<string, unknown>) : {};
@@ -148,7 +137,6 @@ export const fromReport = (report: unknown, at: string, remedy: string = RELOAD_
   };
 };
 
-/** Throws rather than hand back a half-checked set: a page's frontmatter runs inside the build the gate stops. */
 export const readPublishedData = async (source: PublishedSource = fromDirectory()): Promise<PublishedData> => {
   const parse = await checkPublishedData(source);
   if (!parse.success) {
@@ -160,7 +148,6 @@ export const readPublishedData = async (source: PublishedSource = fromDirectory(
 export const publishedDataGate = (outputPath: string = PUBLISHED_DATA_DIR) => ({
   name: 'published-data',
   hooks: {
-    // Ahead of the first page, so bad data is one message naming every file, not whichever rendered first.
     'astro:build:start': async (): Promise<void> => {
       await readPublishedData(fromDirectory(outputPath));
     },

@@ -15,7 +15,7 @@ describe('parseYear', () => {
     expect(parseYear('   ')).toBe(new Date().getFullYear());
   });
 
-  // Date.UTC maps 0-99 onto 1900-1999, so these publish the wrong year rather than throwing.
+  // Date.UTC maps 0-99 onto 1900-1999.
   it.each(['25', '0', '99', '0025', '0099', '0000', '2026.7', '1e3', '0x7ea', '-2026', ' 2026 2027'])(
     'rejects %j, which Date.UTC would silently accept as some other year',
     (raw) => {
@@ -29,7 +29,6 @@ describe('parseYear', () => {
   });
 });
 
-// A unit test on the function alone stays green while a call site goes back to accepting anything.
 describe('the CLIs reject a bad year before doing any work', () => {
   it.each([
     ['src/cli/main.ts', ['-u', 'someone', '-y', '25']],

@@ -55,7 +55,6 @@ describe('isGroupVisible', () => {
     await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: true });
   });
 
-  // Every other reason also answers `isVisible: false`, so a schema that rejected the string would pass this.
   it('redacts a group that really does restrict access by IP range, on that ground', async () => {
     const { groupInfoClient, logger } = clientFor(RESTRICTED);
     await expect(groupInfoClient.isGroupVisible('gitlab-org', 'fullPath')).resolves.toEqual({
@@ -96,7 +95,6 @@ describe('isGroupVisible', () => {
       cause: new ApiRequestError(`${status} Forbidden`, { status }),
     });
 
-  // Unreachable and private are the same disposition from different causes; redacting is safe for both.
   it.each([[403, { refused: 1, notFound: 0, absent: 0 }]])('redacts on a %i, and counts it', async (status, counts) => {
     const { groupInfoClient, api } = clientRejecting(refusal(status));
 
@@ -104,7 +102,6 @@ describe('isGroupVisible', () => {
     expect(api.unreachable.drain()).toEqual(counts);
   });
 
-  /** A `catch` around this call would redact a record on a transient server error and say nothing. */
   it('fails the run on a server error rather than redacting over it', async () => {
     const { groupInfoClient } = clientRejecting(
       new Error('Failed to fetch REST /groups/:group after 5 attempts', {

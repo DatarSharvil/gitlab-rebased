@@ -32,7 +32,6 @@ beforeEach(() => {
       if (type === 'resize') resize.delete(handler);
     },
   };
-  // `sharedFlag` asks for a document before it reads or watches anything, so an empty one must exist.
   vi.stubGlobal('document', {});
   vi.stubGlobal('window', fakeWindow);
 });

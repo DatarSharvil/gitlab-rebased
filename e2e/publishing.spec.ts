@@ -16,7 +16,6 @@ const run = promisify(execFile);
 
 const THE_SENDER = { account: 8_100_004, username: 'rebased-sent-report' };
 
-/** The sender the issue names, which is a command rather than a request a spec can write. */
 const THE_COMMAND_LINE = { account: 8_100_006, username: 'rebased-from-the-cli' };
 
 const THE_TAMPERER = { account: 8_100_007, username: 'rebased-tampered-report' };
@@ -48,7 +47,6 @@ const aReport = async ({ account, username }: { account: number; username: strin
     const held = await store.find(demo.username, demo.year);
 
     if (held === undefined) throw new Error(`the store lost @${demo.username} ${demo.year} between two reads`);
-    // The seed's records link the instance it was generated for.
     const report = JSON.parse(
       JSON.stringify(held.report).replaceAll(`${held.provenance.instanceUrl}/`, `${instanceUrl()}/`),
     ) as { user_info: Record<string, unknown> };
@@ -62,7 +60,6 @@ const aReport = async ({ account, username }: { account: number; username: strin
   }
 };
 
-/** A report written out as the nine files the CLI leaves, which is what `--directory` reads. */
 const onDisk = (report: Record<string, unknown>): string => {
   const directory = mkdtempSync(join(tmpdir(), 'rebased-sent-'));
 

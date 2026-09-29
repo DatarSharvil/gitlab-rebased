@@ -4,14 +4,12 @@ import { CAPABILITY_LABELS, type Capability } from '~/shared/capabilities';
 
 interface Props {
   capability: Capability;
-  /** `banner` answers for a whole report rather than for one figure, so it states the scope and nothing else. */
   layout?: 'block' | 'inline' | 'banner';
   tone?: 'muted' | 'inverse';
 }
 
 const props = withDefaults(defineProps<Props>(), { layout: 'block', tone: 'muted' });
 
-// Names no cause on purpose: the instance and the token withhold different things, so naming either is half wrong.
 const detail = computed(() => `This report does not include ${CAPABILITY_LABELS[props.capability]}.`);
 
 const TONES = {

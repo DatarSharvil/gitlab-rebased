@@ -6,7 +6,6 @@ import type { Application } from '../authorising/authorisation';
 import { useViewer } from '../authorising/useViewer';
 
 interface Props {
-  /** The application the deployment registered. A page renders this island only where there is one. */
   application: Application;
 }
 

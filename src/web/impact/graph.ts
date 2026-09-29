@@ -99,9 +99,7 @@ export const computeGraphData = ({
     }
     if (!issue.isPrivate && issue.linkedIssueIds) {
       for (const linkedIssueId of issue.linkedIssueIds) {
-        // A private issue publishes no links, so an id comparison would drop a public-to-private pair.
         const pairKey = [issue.id, linkedIssueId].sort().join('\u0000');
-        // The pair key does not refuse a self-link, which an id comparison did, so it is refused here.
         if (linkedIssueId === issue.id || drawnIssueLinks.has(pairKey)) {
           continue;
         }

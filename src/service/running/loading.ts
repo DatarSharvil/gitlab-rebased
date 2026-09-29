@@ -3,18 +3,15 @@ import { type PublishedSource, readPublishedData } from '~/cli/published_data';
 import { storedReportWith } from '../serving/provenance';
 import { type Store, type StoredReport, TOKEN_OWNERS, type TokenOwner } from '../serving/store';
 
-/** A spelling nothing recognises reads as unsaid, and is reported beside whatever else is. */
 export const ownerIn = (raw: string | undefined): TokenOwner | undefined =>
   TOKEN_OWNERS.find((owner) => owner === raw?.trim());
 
-/** Likewise a time nothing can read: the store orders reports by this, and cannot order that. */
 export const instantIn = (raw: string | undefined): string | undefined => {
   const at = new Date(raw ?? '');
 
   return Number.isNaN(at.getTime()) ? undefined : at.toISOString();
 };
 
-/** Where the run recorded itself, and the fields to take from the command line instead of from there. */
 export interface Said {
   readonly env: string;
   readonly year?: string;

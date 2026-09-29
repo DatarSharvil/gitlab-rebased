@@ -1,6 +1,5 @@
 import { ClientError, type GraphQLResponse } from 'graphql-request';
 
-/** Shaped as `ClientError` takes it. */
 export interface CapturedResponse {
   status: number;
   body: string;

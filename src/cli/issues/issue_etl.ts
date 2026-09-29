@@ -45,7 +45,6 @@ export const publicIssueSchema = z
     ...commentAggregateStatisticsSchema.shape,
     ...commentItemisedStatisticsSchema.shape,
     milestone: text(UNBOUNDED_TEXT).nullable(),
-    // Not rendered: `network_graph_etl` and `user_details_etl` take them off the run, two to decide a node's privacy.
     confidential: z.literal(false),
     iid: text(A_FIELD),
     projectGroupFullPath: text(A_FIELD).optional().nullable(),
@@ -105,13 +104,11 @@ interface IssueInProject {
   projectFullPath: string;
 }
 
-/** The aggregate is a parameter so each bucket counts the notes once. */
 const sharedFields = (issue: UniqueIssue, aggregate: z.infer<typeof commentAggregateStatisticsSchema>) => ({
   issueTypes: issue.issueTypes,
   projectId: issue.project?.id ?? `gid://gitlab/Project/${issue.projectId}`,
   createdAt: issue.createdAt,
   closedAt: issue.closedAt,
-  // An absent capability reads the same as a genuine absence; `run_capabilities.json` carries the difference.
   weight: issue.weight ?? null,
   state: issue.state,
   hasBlockingIssues: (issue.blockedByIssues?.nodes.length ?? 0) > 0,
@@ -130,7 +127,6 @@ const ISSUES: Bucketing<UniqueIssue, z.infer<typeof publicIssueSchema>, z.infer<
   publish: (issue) => {
     const project = issue.project;
     const group = project?.group;
-    // The verdict already failed closed on a missing project; `!project` is what lets the fields below read one.
     if (!project || issue.confidential || project.visibility !== 'public' || (group && group.visibility !== 'public')) {
       return null;
     }
@@ -170,17 +166,14 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
 
   #allAuthoredIssues: Map<string, IssueWithType> = new Map();
   #allAssignedIssues: Map<string, IssueWithType> = new Map();
-  /** Both walks answer the same fields, and `#uniqueIssuesWithTypes` takes nothing but the role off the second copy. */
   #issueDetails = oncePerKey<Issue>();
 
   protected async extract(): Promise<IssueWithType[]> {
     await Promise.all([this.#fetchIssues('Authored'), this.#fetchIssues('Assigned')]);
 
     const reached = [...this.#allAuthoredIssues.values(), ...this.#allAssignedIssues.values()];
-    // After both walks: the comments query is rooted at a project, and the walk answers with a bare project id.
     const comments = await this.#commentsByProject(reached);
 
-    // An issue the batch did not answer for publishes no comments rather than failing the run.
     return reached.map((issue) => ({ ...issue, notes: { nodes: comments.get(issue.id) ?? [] } }));
   }
 
@@ -200,7 +193,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
       processing.push(this.#processIssue(issue, type));
     }
 
-    // In the order the walk answered, not the order details settled; a reordered output diff hides a real change.
     const collected = type === 'Authored' ? this.#allAuthoredIssues : this.#allAssignedIssues;
     for (const issue of await Promise.all(processing)) {
       collected.set(issue.id, issue);
@@ -215,7 +207,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     return { ...details, issueType: type };
   }
 
-  /** The shared client rather than a cache of its own: the verdict reads the same project back out of it. */
   async #fetchDetails(issue: Issue): Promise<Issue> {
     const project = await this.projectInfoClient.getProjectInfoByProjectId(issue.projectId);
     if (!project) {
@@ -229,7 +220,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     const asked = new Map<string, IssueInProject>();
     for (const issue of issues) {
       const projectFullPath = issue.project?.fullPath;
-      // An issue whose project would not resolve has no path to ask down, and no readable comments either.
       if (projectFullPath !== undefined) {
         asked.set(issue.id, { id: issue.id, iid: issue.iid, projectFullPath });
       }
@@ -244,7 +234,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
             fullPath: projectFullPath,
             iids: batch.map((issue) => issue.iid),
           } satisfies IssueNotesQuery);
-          // One refusal, however many issues rode on the request.
           const project = this.reachable(response.project);
           if (!project) {
             this.logger.info(
@@ -252,7 +241,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
             );
             return [];
           }
-          // Keyed by the iid the batch named: matching the answer on anything else is a second identity to trust.
           const answered = new Map((project.issues?.nodes ?? []).map((node) => [node.iid, node]));
 
           return Promise.all(batch.map((issue) => this.#commentsOf(issue, answered)));
@@ -267,7 +255,6 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     issue: IssueInProject,
     answered: ReadonlyMap<string, IssueComments>,
   ): Promise<[string, IssueNote[]] | undefined> {
-    // An issue the project answered without — deleted since the walk that named it — is one refusal of its own.
     const found = this.reachable(answered.get(issue.iid));
     if (!found) {
       return undefined;

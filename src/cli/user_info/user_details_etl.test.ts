@@ -48,7 +48,6 @@ const aStarredProject = (overrides: Partial<StarredProject> = {}): StarredProjec
   ...overrides,
 });
 
-/** The reader's own profile, which every other list in this file is taken against. */
 const theReader = (starred: StarredProject[]): UserNode =>
   aUser({ username: testConfig().username, starredProjects: onePage(starred) });
 
@@ -62,7 +61,6 @@ const publishedStars = async (nodes: UserNode[], dependencies?: ETLDependencies)
   return new Map(users.map((user) => [user.username, user.starredProjects]));
 };
 
-/** Only what the two share is settled at all, so a case about the verdict has to be one the reader shares. */
 const starredProjectsOf = async (nodes: StarredProject[], dependencies?: ETLDependencies) =>
   (await publishedStars([theReader(nodes), aUser({ starredProjects: onePage(nodes) })], dependencies)).get(
     'collaborator',
@@ -107,7 +105,6 @@ describe('UserDetailsETLProcessor', () => {
   });
 });
 
-// Somebody else's reading list, and there is no private bucket for a star: one the run cannot publish is dropped.
 describe('a collaborator’s starred projects', () => {
   it('publishes the name and path of one whose project and group are both public', async () => {
     expect(await starredProjectsOf([aStarredProject()])).toEqual([
@@ -132,7 +129,6 @@ describe('a collaborator’s starred projects', () => {
     expect(await starredProjectsOf([aStarredProject()], dependencies)).toEqual([]);
   });
 
-  // These narrow the verdict to the raw facts, so a classifier that answered wrongly withholds the star.
   it.each([
     ['the project is not public', { visibility: 'private' }],
     ['its group is not public', { group: { id: 'gid://gitlab/Group/1', fullPath: 'closed-group', visibility: 'private' } }], // biome-ignore format: one case a line
@@ -162,7 +158,6 @@ describe('a collaborator’s starred projects', () => {
     routes: urls.filter((url) => url.includes('/api/v4/projects/')).length,
   });
 
-  /** `extract` seeds its usernames off what the run has gathered, so there is no way in but that. */
   const processorOver = (stars: Stars) => {
     const requests = askedFor(gitlabDouble({}, starring(stars)));
     const dependencies = liveDependencies(requests.transport, {
@@ -186,7 +181,6 @@ describe('a collaborator’s starred projects', () => {
     };
   };
 
-  /** The published files say who the reader worked with, not who they are, and every list is taken against theirs. */
   it('asks for the reader’s own profile, which no record it reads need name', async () => {
     const { processor } = processorOver({ starred: 1, shared: 1 });
 
@@ -195,7 +189,6 @@ describe('a collaborator’s starred projects', () => {
     expect([...usernames]).toContain(WORLD.username);
   });
 
-  /** A profile query carries ten star connections and one cursor, so none of them can be walked from there. */
   describe('one who stars more than a page holds', () => {
     const STARS = PAGE_SIZE + 50;
 
@@ -216,7 +209,6 @@ describe('a collaborator’s starred projects', () => {
       expect(asked).toHaveBeenCalledTimes(2);
     });
 
-    // The trade: the walk is never paid for by the account that does not need it.
     it('spends nothing more where the first page was the whole of it', async () => {
       const { collaborators, asked } = await extractOver(PAGE_SIZE);
 
@@ -225,7 +217,6 @@ describe('a collaborator’s starred projects', () => {
     });
   });
 
-  /** Every star costs a verdict and every verdict a project lookup, which is the most this run spends. */
   describe('the project lookups its stars cost', () => {
     const STARS = 25;
 
@@ -246,7 +237,6 @@ describe('a collaborator’s starred projects', () => {
     });
   });
 
-  // The panel draws the overlap and nothing else, so a star the reader has not starred cannot reach a cell.
   describe('one the reader has not starred too', () => {
     const shared = aStarredProject({ id: 'gid://gitlab/Project/1', name: 'Shared', fullPath: 'open-group/shared' });
     const theirs = aStarredProject({ id: 'gid://gitlab/Project/2', name: 'Theirs', fullPath: 'open-group/theirs' });
@@ -261,7 +251,6 @@ describe('a collaborator’s starred projects', () => {
       expect(published.get('collaborator')).toEqual([{ name: 'Shared', fullPath: 'open-group/shared' }]);
     });
 
-    // The reader's own list is the panel's columns, and the one reading list on the page that is theirs.
     it('leaves the reader’s own stars whole', async () => {
       const published = await publishedStars([
         theReader([shared, mine]),
@@ -274,7 +263,6 @@ describe('a collaborator’s starred projects', () => {
       ]);
     });
 
-    // An empty panel is also what a reader who starred nothing gets, so the run says which of the two this was.
     it('is every star there is, where no profile came back for the reader at all', async () => {
       const dependencies = permissiveDependencies();
       const warned = vi.spyOn(dependencies.logger, 'warning');

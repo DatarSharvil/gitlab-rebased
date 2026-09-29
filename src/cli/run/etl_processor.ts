@@ -13,15 +13,12 @@ import type { Logger } from './logger';
 import type { Sink } from './sink';
 import { describeTruncated } from './truncation';
 
-/** What a processor puts on the run: the one record set it adds, the schema that set is held to, and where it goes. */
 export interface Gathers {
   readonly set: keyof GatheredRecords;
   readonly schema: z.ZodObject;
-  /** `groups` is gathered for the epics processor and published to nothing. */
   readonly published?: false;
 }
 
-/** All a run needs of a processor: what it declares, and the one call that runs it. */
 export interface Runnable {
   readonly takes: readonly (keyof GatheredRecords)[];
   readonly gathers: Gathers;
@@ -36,7 +33,6 @@ export interface ETLProcessorOptions {
   gathered: Gathered;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
-  /** Whose call a request is. Supplied rather than reached for: only node has an async context. */
   scope: CallScope;
 }
 
@@ -60,17 +56,14 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     this.#scope = options.scope;
   }
 
-  /** What the run puts before this one. Declared, so the order is derived rather than kept in an array. */
   abstract readonly takes: readonly (keyof GatheredRecords)[];
 
   abstract readonly gathers: Gathers;
 
-  /** The one door to a sibling's output: a name outside `takes` is a type error rather than a reordered run. */
   protected take<Taken extends this['takes'][number]>(name: Taken): GatheredRecords[Taken] {
     return this.#gathered.take(name);
   }
 
-  /** Here rather than at the call site: `etl.ts` knows the logger prefix, not the name the sink and census use. */
   process(): Promise<TProcessedData> {
     return this.#scope.run(this.gathers.set, () => this.#run());
   }
@@ -88,7 +81,6 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     }
   }
 
-  /** The job log is the only carrier: `run_capabilities.json` is five booleans written before any of this. */
   #reportLosses(): void {
     const messages = [
       describeUnreachable(this.client.unreachable.drain()),
@@ -102,12 +94,10 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     }
   }
 
-  /** The clients are bound here, not at the call site, so every processor reaches the same check order. */
   protected verdict(kind: RecordKind, facts: RecordFacts): Promise<Verdict> {
     return classify(kind, facts, this.projectInfoClient, this.groupInfoClient);
   }
 
-  /** Reports the redactions here, so a processor cannot bucket its kind and forget what that withheld. */
   protected async buckets<Raw, Open, Redacted>(
     records: Raw[],
     bucketing: Bucketing<Raw, Open, Redacted>,
@@ -129,7 +119,6 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     }
   }
 
-  /** The one refusal no `catch` can see: a `null` root field under a clean `200`, with no `errors` beside it. */
   protected reachable<T>(value: T | null | undefined): T | undefined {
     if (value === null || value === undefined) {
       this.client.unreachable.record('absent');
@@ -138,7 +127,6 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     return value;
   }
 
-  // Before validate(), not after: stripping later would send bytes to a sink no schema has seen.
   #strip(data: TProcessedData): TProcessedData {
     const { value, fields, count } = stripMarkupOpeners(data);
     if (count > 0) {
@@ -161,7 +149,6 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
   }
 
   protected async load(data: TProcessedData): Promise<void> {
-    // Recorded whatever the destination: a later processor takes a sibling's output off the run, never off the sink.
     this.#gathered.add(this.gathers.set, data);
 
     if (this.gathers.published ?? true) {

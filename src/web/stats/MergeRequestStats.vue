@@ -153,7 +153,6 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
             Time to Merge
           </h3>
         </div>
-        <!-- `median` answers an empty list with zero, and zero is a time some record really achieved. -->
         <p class="text-2xl font-bold text-neutral-900 dark:text-white text-center flex justify-center items-center">
           <template v-if="durations.length">
             <CountUp :end-val="stats.timeToMerge" :duration="1" :decimal-places="1" />

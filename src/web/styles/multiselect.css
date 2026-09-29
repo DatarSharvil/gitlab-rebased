@@ -1,12 +1,6 @@
 @import "vue-multiselect/dist/vue-multiselect.css";
 @reference "./theme.css";
 
-/*
- * The theme for vue-multiselect, and the only one. It imports the vendor stylesheet it overrides,
- * and every rule that contests one of the vendor's is scoped under `.multiselect` so it wins on
- * specificity rather than on the order the bundler emits the two sheets in.
- */
-
 .multiselect {
   @apply border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-sm bg-white dark:bg-neutral-950;
 }

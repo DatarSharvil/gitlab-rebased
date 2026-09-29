@@ -4,7 +4,6 @@ import { logger } from '../run/logger';
 import { interfaceMap, MAP_FILE } from './map';
 import { render } from './render';
 
-// src/rules/interface_map.test.ts fails when a published field, projection or page makes the map stale.
 const map = await interfaceMap();
 await writeFile(MAP_FILE, render(map));
 

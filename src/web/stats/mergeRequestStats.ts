@@ -59,7 +59,6 @@ export const mergeRequestTotals = (mergeRequests: StatsMergeRequest[]) => {
     totalDeletions,
     totalCommits: mergeRequests.reduce((total, mr) => total + mr.commitCount, 0),
     projectCount: new Set(mergeRequests.map((mr) => mr.projectId)).size,
-    // Taken here rather than in the markup, so a selection with no lines still has a width to render.
     additionShare: percentageOf(totalAdditions, linesChanged),
     deletionShare: percentageOf(totalDeletions, linesChanged),
   };

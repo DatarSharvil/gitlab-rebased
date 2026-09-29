@@ -1,4 +1,3 @@
-/** Selects `hasNextPage` alone: what limits it is a bound this run set, not a cursor to follow. */
 export interface Bounded<TNode> {
   nodes: TNode[];
   pageInfo: {
@@ -6,7 +5,6 @@ export interface Bounded<TNode> {
   };
 }
 
-/** Off the shape, not a field list, so a connection added to a query is watched with nowhere to register it. */
 const overflowed = (value: object): boolean => {
   const pageInfo = (value as { pageInfo?: unknown }).pageInfo;
 
@@ -14,12 +12,10 @@ const overflowed = (value: object): boolean => {
     typeof pageInfo === 'object' &&
     pageInfo !== null &&
     (pageInfo as { hasNextPage?: unknown }).hasNextPage === true &&
-    // A cursor is what makes a connection walked; with none, a further page is a bound that was wrong.
     !('endCursor' in pageInfo)
   );
 };
 
-/** One entry per record rather than per field: the count a reader acts on is how many records lost something. */
 export const truncationsIn = (answer: unknown): string[] => {
   const found: string[] = [];
 
@@ -45,7 +41,6 @@ export const truncationsIn = (answer: unknown): string[] => {
   return found;
 };
 
-/** A count rather than an inventory: naming the records the loss happened to would publish them. */
 export class TruncationTally {
   #counts = new Map<string, number>();
 

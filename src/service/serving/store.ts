@@ -4,52 +4,40 @@ import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
 import { anInstant, aReference } from './holding';
 
-/** Whose token a run held. A report gathered by anyone but the subject saw their public work alone. */
 export const TOKEN_OWNERS = ['subject', 'other'] as const;
 
 export type TokenOwner = (typeof TOKEN_OWNERS)[number];
 
 export interface Provenance {
-  /** The instance the run read: every link on a page follows the one its report came from. */
   readonly instanceUrl: string;
-  /** When it read it. The year is finished; a report of it can still be gathered again. */
   readonly gatheredAt: string;
   readonly tokenOwner: TokenOwner;
 }
 
-/** Where one report answers: the person it is about, and the year it is of. */
 export interface ReportAddress {
-  /** Which person. A username can be released and re-registered; `user_info.id` cannot. */
+  /** A username can be released and re-registered; `user_info.id` cannot. */
   readonly subjectId: string;
-  /** The spelling the account has, which is the one address the report answers at. */
   readonly username: string;
-  /** No published file carries it, and every island filters its records by it. */
   readonly year: string;
 }
 
 export interface StoredReport extends ReportAddress {
   readonly provenance: Provenance;
-  /** The published files as one value, unparsed: the gate is what a reader puts them through. */
   readonly report: unknown;
 }
 
 export interface GatherRun {
   readonly id: string;
-  /** Who it is of, as the run was asked for them: a run has no account number until it has read one. */
   readonly username: string;
   readonly year: string;
   readonly instanceUrl: string;
   readonly startedAt: string;
-  /** How many record sets have arrived, out of the whole report's. */
   readonly sets: number;
-  /** When it ended, whichever way it ended. Absent on one still going. */
   readonly endedAt?: string;
   readonly failure?: string;
 }
 
-/** What a route reads a report out of, and nothing else: no route lists them and none reads a run. */
 export interface ReportStore {
-  /** The report a URL asks for, by the name it spells and the year it names. */
   find(subject: string, year: string): Promise<StoredReport | undefined>;
   save(stored: StoredReport): Promise<void>;
   yearsFor(subject: string): Promise<string[]>;
@@ -62,15 +50,10 @@ export interface Sessions {
   end(reference: string, now?: number): Promise<Authorisation | undefined>;
 }
 
-/** One connection string, and so one pool: the reports a route answers out of, and the runs that write them. */
 export interface Store extends ReportStore, Sessions {
-  /** Every report it holds, as the addresses they answer at. Read by an operator, by no route. */
   list(): Promise<ReportAddress[]>;
-  /** A run as it stands: kept when it starts, again as each record set arrives, and once when it ends. */
   keep(run: GatherRun): Promise<void>;
-  /** Every run it holds, the most recently started first. */
   runs(): Promise<GatherRun[]>;
-  /** Whether it can be reached at all, which is the whole of what a health probe asks. */
   reachable(): Promise<void>;
 }
 
@@ -151,10 +134,8 @@ const FIND = `
 
 const LIST = 'SELECT subject_id, year, username FROM reports ORDER BY username_key, year';
 
-/** Newest first: a page offering one report offers the year a reader most likely came for. */
 const YEARS = 'SELECT DISTINCT year FROM reports WHERE username_key = $1 ORDER BY year DESC';
 
-/** One row per run rather than one per write: a run is kept again every time it gets further. */
 const KEEP = `
   INSERT INTO gathers (id, username, year, instance_url, started_at, sets, ended_at, failure)
   VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -231,8 +212,7 @@ const hostIn = (url: string): string => {
   }
 };
 
-/** A host that answered nothing reaches here as an `AggregateError` carrying no message of its
- * own, and a command that fails with a blank line has said nothing at all. */
+/** A host that answered nothing reaches here as an `AggregateError` carrying no message of its own. */
 const whyNot = (url: string, cause: unknown): Error => {
   if (cause instanceof Error && cause.message !== '') return cause;
   const code = (cause as { code?: string } | null)?.code;
@@ -240,7 +220,6 @@ const whyNot = (url: string, cause: unknown): Error => {
   return new Error(`No store at ${hostIn(url)}${code === undefined ? '' : `: ${code}`}`, { cause });
 };
 
-/** The tables, arriving once however many processes ask for them at once: the second one waits. */
 const schemaIn = async (pool: Pool): Promise<void> => {
   const client = await pool.connect();
 
@@ -264,7 +243,6 @@ export const openStore = (url: string = databaseUrl()): Store => {
 
   let ready: Promise<void> | undefined;
 
-  /** Forgotten again where it failed, so a request after the database is back is not a 500 too. */
   const prepared = (): Promise<void> =>
     (ready ??= schemaIn(pool).catch((cause: unknown) => {
       ready = undefined;
@@ -330,7 +308,6 @@ export const openStore = (url: string = databaseUrl()): Store => {
 
       return row === undefined ? undefined : authorisationIn(row);
     },
-    // The schema transaction on the first ask, and nothing but a round trip on every one after it.
     reachable: async () => void (await asked(REACHABLE)),
     close: () => pool.end(),
   };

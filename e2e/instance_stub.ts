@@ -26,7 +26,6 @@ const CORS = {
 
 const GRAPHQL = '/api/graphql';
 
-/** The world `pnpm store:seed` generates last, with the year it takes by default. */
 const SEEDED_WORLD = buildWorld({
   year: new Date().getFullYear(),
   username: DEMO_USERNAME,
@@ -136,10 +135,8 @@ const world = gitlabDouble(
   },
 );
 
-/** Every token handed back, so a spec can ask whether one reached here rather than only left. */
 const revoked: string[] = [];
 
-/** Whole, rather than on the request: a body the browser dropped halfway is not one this answered. */
 const bodyOf = (request: IncomingMessage): Promise<string> =>
   new Promise((whole) => {
     let held = '';
@@ -155,7 +152,6 @@ interface Answer {
   readonly body: unknown;
 }
 
-/** The double refuses the way an instance does, so the refusal is answered the way one answers it. */
 const refusal = (error: unknown): Answer => {
   if (!(error instanceof ApiRequestError)) return { status: 500, body: { message: String(error) } };
 
@@ -165,13 +161,11 @@ const refusal = (error: unknown): Answer => {
   return { status: error.status ?? 500, body };
 };
 
-/** The double answers off a world in memory and reads no signal, so this is one that never fires. */
 const noDeadline = (): AbortSignal => new AbortController().signal;
 
 const PACE_MS = 20;
 
 const gathered = async (request: IncomingMessage, url: string, pathname: string): Promise<Answer> => {
-  // Which header the token arrived in, which is what Doorkeeper's own route turns on.
   const auth: TokenAuth = request.headers.authorization === undefined ? 'private-token' : 'bearer';
 
   await new Promise((paced) => setTimeout(paced, PACE_MS));

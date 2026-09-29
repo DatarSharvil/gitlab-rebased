@@ -7,7 +7,6 @@ import { gitLabNetworkSchema } from './network_graph/network_graph_etl';
 import { userDetailsOutputSchema } from './user_info/user_details_etl';
 import { userInfoSchema } from './user_info/user_etl';
 
-/** The CLI parses on the way out and the build on the way in, so the two ends cannot drift into separate lists. */
 export const PUBLISHED_SCHEMAS = {
   run_capabilities: runCapabilitiesSchema,
   user_info: userInfoSchema,
@@ -28,7 +27,6 @@ export type PublishedData = {
   [File in PublishedFile]: z.infer<(typeof PUBLISHED_SCHEMAS)[File]>;
 };
 
-/** Built from the list the site reads rather than from what arrived, so nothing else can ride along. */
 export const reportFrom = (sets: Iterable<readonly [string, unknown]>): PublishedData | undefined => {
   const held = new Map(sets);
 
@@ -36,7 +34,6 @@ export const reportFrom = (sets: Iterable<readonly [string, unknown]>): Publishe
   return Object.fromEntries(PUBLISHED_FILES.map((file) => [file, held.get(file)])) as PublishedData;
 };
 
-/** Which record sets a run owes, for a caller that reports them rather than answering with nothing. */
 export const setsMissingFrom = (sets: Iterable<readonly [string, unknown]>): PublishedFile[] => {
   const held = new Map(sets);
 

@@ -37,7 +37,6 @@ const retryAfterMs = (headers: Headers): number | undefined => {
 /** C0, DEL and C1: a newline forges an `errorChain` line, and C1's `\u009b` opens an escape with no `ESC`. */
 const printable = (value: string): string => value.replace(/\p{Cc}/gu, ' ');
 
-// An allowlist, not a serialisation: `extensions` is a free-form map the server fills.
 const extensionSummary = (extensions: Record<string, unknown>): string => {
   const text = (key: string): string => {
     const value = extensions[key];
@@ -50,7 +49,6 @@ const extensionSummary = (extensions: Record<string, unknown>): string => {
   return summary === '' ? '' : ` [${summary}]`;
 };
 
-// Uncapped: the length depends on our own query's field count, never on the data.
 const graphQLErrorMessage = (errors: GraphQLErrorDetail[], status: number): string =>
   errors.length === 0
     ? `GraphQL Error (Code: ${status})`
@@ -98,7 +96,6 @@ const errorDetail = async (response: Response): Promise<string> => {
     return '';
   }
 
-  // Required, not merely honoured: absent, there is no bound to read before buffering.
   const declared = response.headers.get('content-length');
   if (declared === null || !(Number(declared) <= MAX_ERROR_BODY_BYTES)) {
     return '';
@@ -120,7 +117,6 @@ const restFailure = async (response: Response): Promise<ApiRequestError> => {
 
 const gqlLabel = (graphqlQuery: string): string => {
   const { operationName, isMutation } = analyzeDocument(graphqlQuery);
-  // The client replays a request that never got a response, and only a read is safe to replay.
   if (isMutation) {
     throw new Error(
       `${operationName ?? 'This document'} is a mutation, and every request this client sends is retried`,
@@ -129,7 +125,6 @@ const gqlLabel = (graphqlQuery: string): string => {
   return operationName === undefined ? 'GQL' : `GQL (${operationName})`;
 };
 
-/** Templates, so a label names the route and the project or group path in the URL stays out of the log. */
 const REST_ROUTES = [
   '/user',
   '/personal_access_tokens/self',
@@ -144,7 +139,6 @@ const OAUTH_TOKEN_INFO = '/oauth/token/info';
 
 const segmentsOf = (path: string): string[] => path.split('/').filter((segment) => segment !== '');
 
-// Whole-template matching fails closed: a group named `self` cannot reach the log by resembling a route word.
 const restRoute = (url: string): string => {
   let pathname: string;
   try {

@@ -2,16 +2,12 @@ import { openStore, type Provenance, type StoredReport } from '~/service/serving
 import { subject, year } from './served_pages';
 
 interface ReAddressed {
-  /** The account it becomes about. An account number is the instance's own numbering of one. */
   readonly account: number;
   readonly username: string;
-  /** A row is keyed on the account and the year, so each of these is a row rather than a race for one. */
   readonly years: string[];
-  /** What the run that wrote it recorded, which for a re-addressed report is the spec's to state. */
   readonly provenance?: Provenance;
 }
 
-/** One the seed left, whichever comes first: a spec re-addressing one wants any of them. */
 export const aSeededReport = async (): Promise<StoredReport> => {
   const store = openStore();
 
@@ -28,7 +24,6 @@ export const aSeededReport = async (): Promise<StoredReport> => {
   }
 };
 
-/** The one the seed loaded last, which is the report the checkout's published files are. */
 export const theLastLoaded = async (): Promise<StoredReport> => {
   const store = openStore();
 

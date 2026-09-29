@@ -42,7 +42,6 @@ const currentStats = computed(() => {
 
 const aProjectChosen = computed(() => selectedProject.value !== EVERY_PROJECT);
 
-/** A withheld pipeline record carries no project path, so the control cannot be offered beside a chosen one. */
 const hasPrivateMRs = computed(() => !aProjectChosen.value && showing.offered(currentStats.value));
 
 const mergeRequests = computed(() =>

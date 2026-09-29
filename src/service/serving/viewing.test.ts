@@ -20,10 +20,8 @@ import { sameInstance, theirOwnPage, type Viewing, whoIsLooking, whoIsSending } 
 
 const NOW = Date.parse('2027-01-02T03:04:05.000Z');
 
-/** Longer than any deadline a page can be held for and still be a page somebody is waiting on. */
 const A_MINUTE = 60_000;
 
-/** The account `authorisation_double` has the instance answer for, as a report's subject names one. */
 const THE_VIEWER_ID = 42;
 const THEIR_SUBJECT_ID = `gid://gitlab/User/${THE_VIEWER_ID}`;
 
@@ -412,7 +410,6 @@ describe('what a presented token costs at the instance', () => {
   });
 });
 
-// An account number is an instance's own, so every comparison of one to another turns on this.
 describe('whether two addresses name one instance', () => {
   it.each([
     ['the same address twice', THE_INSTANCE.instanceUrl, THE_INSTANCE.instanceUrl, true],
@@ -424,7 +421,6 @@ describe('whether two addresses name one instance', () => {
     ['one under a path the other is not', 'https://example.com/gitlab', 'https://example.com', false],
     ['an address that is not one', THE_INSTANCE.instanceUrl, 'gitlab.example.com', false],
     ['nothing at all', THE_INSTANCE.instanceUrl, '', false],
-    // Two unreadable addresses are not one instance: neither names any.
     ['nothing at all on either side', '', '', false],
   ])('is %s', (_case, one, other, expected) => {
     expect(sameInstance(one, other)).toBe(expected);

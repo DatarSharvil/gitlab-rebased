@@ -25,7 +25,6 @@ afterAll(() => {
 
 let written = 0;
 
-/** A `.env` as the CLI writes one, under the keys it writes them under. */
 const recording = (lines: Record<string, string>): string => {
   const file = join(workDir, `env-${++written}`);
 
@@ -42,7 +41,6 @@ const A_RUN = {
 
 const NO_ENV = join(tmpdir(), 'loading-no-such-file');
 
-/** One store, handed over as the script hands one over, with a count of the times it was asked for. */
 const opening = (over: Partial<Store> = {}) => {
   const store = aStore();
   const counted = { opened: 0, closed: 0 };

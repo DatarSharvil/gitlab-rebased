@@ -4,7 +4,6 @@ import { DOT_ENV, type RecordedRun, readFromDotEnv } from './dot_env';
 import { fromDirectory, PUBLISHED_DATA_DIR, readPublishedData } from './published_data';
 import { errorChain, logger } from './run/logger';
 
-/** One way out, so every failure here reads alike rather than some of them as a stack trace. */
 const fail = (error: unknown): never => {
   for (const line of errorChain(error)) logger.error(line);
   process.exit(1);

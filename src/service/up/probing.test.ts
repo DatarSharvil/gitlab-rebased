@@ -5,7 +5,6 @@ import { aStore } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
 import { alive, upFor } from './probing';
 
-/** A store that is not there, which is the only thing a probe exists to tell a reader about. */
 const unreachable = (): Store => ({ ...aStore(), reachable: () => Promise.reject(new Error('no store')) });
 
 describe('the health check a probe reads', () => {

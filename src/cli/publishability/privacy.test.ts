@@ -67,7 +67,6 @@ describe('classify', () => {
     expect(verdict).toEqual({ isPrivate: true, reason: 'No group' });
   });
 
-  // The project is checked before the kind's setting, so the reason names the fact that explains the other.
   it.each([
     ['every setting off, as the client answers', EVERY_SETTING_OFF],
     ['the record kind exposed regardless', { projectPublic: false, issuesPublic: true, mrsPublic: true }],
@@ -101,7 +100,6 @@ describe('classify', () => {
     expect(verdict).toEqual({ isPrivate: true, reason });
   });
 
-  // A starred project is the project, so the project being public is the whole of its verdict.
   it('needs nothing beyond the project itself for a starred project', async () => {
     const { projectInfoClient, groupInfoClient } = permissiveDependencies();
     vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue({
@@ -156,7 +154,6 @@ describe('classify', () => {
     expect(askedTheGroup).not.toHaveBeenCalled();
   });
 
-  // A round trip to a group cannot change an answer the project has already settled.
   it.each(CHECKS_A_PROJECT)('asks nothing of a group once the project has redacted %s', async (_kind, kind, facts) => {
     const { projectInfoClient, groupInfoClient } = permissiveDependencies();
     vi.spyOn(projectInfoClient, 'projectPublicSettings').mockResolvedValue(EVERY_SETTING_OFF);

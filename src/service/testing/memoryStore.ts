@@ -13,10 +13,8 @@ import {
 } from '../serving/holding';
 import type { GatherRun, ReportAddress, Store, StoredReport } from '../serving/store';
 
-/** The report column is text, so a row holds what survives a round trip through one and no reference. */
 const asTheColumnHoldsIt = (report: unknown): unknown => JSON.parse(JSON.stringify(report));
 
-/** Somewhere to put a report that is not a Postgres; it folds and orders by what `openStore` does. */
 export const aStore = (...reports: StoredReport[]): Store => {
   const held = new Map<string, StoredReport>();
   const kept = new Map<string, GatherRun>();
@@ -62,7 +60,6 @@ export const aStore = (...reports: StoredReport[]): Store => {
       const startedAt = anInstant(run.startedAt, 'runs');
       const before = kept.get(run.id);
 
-      // As the upsert does: a run that got further says so, and says nothing new about where it started.
       kept.set(run.id, { ...(before ?? { ...run, startedAt }), sets: run.sets, endedAt: run.endedAt, failure: run.failure }); // biome-ignore format: one row a line
     },
     runs: async () => [...kept.values()].sort(byStartedAt),

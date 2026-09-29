@@ -9,7 +9,6 @@ import {
 } from './bucketing';
 import { gitLabNetworkSchema } from './network_graph_etl';
 
-// The two below are the answers a classifier can give, so a test can hold one still and vary the facts.
 const everythingPublic: Classifier = async () => ({ isPrivate: false, reason: 'public in this test' });
 const everythingPrivate: Classifier = async () => ({ isPrivate: true, reason: 'private in this test' });
 
@@ -107,7 +106,6 @@ describe('bucketGraph', () => {
     });
   });
 
-  // A redacted node is still a node: an edge is drawn to it, and dropping it takes the other end with it.
   it('publishes both buckets of every family, in one array each', async () => {
     const someRedacted: Classifier = async (_kind, facts) => ({
       isPrivate: facts.confidential,
@@ -128,7 +126,6 @@ describe('bucketGraph', () => {
     expect(graph.mergeRequests.map(({ isPrivate }) => isPrivate)).toEqual([true]);
   });
 
-  // `classify` redacts on `confidential` before it asks anything, so this is reached only if the flag got that far.
   it.each([
     ['an epic', () => records({ epics: [anEpicRecord({ confidential: true })] }), 'Epic'],
     ['an issue', () => records({ issues: [anIssueRecord({ confidential: true })] }), 'Issue'],

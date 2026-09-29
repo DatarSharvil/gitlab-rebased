@@ -9,7 +9,6 @@ import type { Sink } from '~/cli/run/sink';
 import { type Application, type Authorisation, failureIn } from '../authorising/authorisation';
 import type { Arrival, Run, Shelf, Whose } from './shelf';
 
-/** What a gather stops with, where the lifetime the instance issued ran out while it was still going. */
 export const RAN_OUT = 'The authorisation ran out before the gather finished';
 
 export const readingAs = (
@@ -45,7 +44,6 @@ export const figuresIn = (records: unknown): Tally[] => {
 export const firstFigureMs = (run: Run): number | undefined =>
   run.arrivals.find((arrival) => figuresIn(arrival.records).length > 0)?.afterMs;
 
-/** How many record sets a whole report is, which is what a run in progress is counted against. */
 export const EVERY_SET = PUBLISHED_FILES.length;
 
 export const stillToCome = (run: Run): string[] => {
@@ -54,7 +52,6 @@ export const stillToCome = (run: Run): string[] => {
   return PUBLISHED_FILES.filter((file) => !arrived.has(file));
 };
 
-/** `assigned_merge_requests` → `Assigned merge requests`. */
 export const titleOf = (name: string): string => {
   const words = name.replaceAll('_', ' ');
 
@@ -63,7 +60,6 @@ export const titleOf = (name: string): string => {
 
 const MS = 1000;
 
-/** A first figure is seconds and a whole run is minutes, so one decimal reads for both. */
 export const seconds = (ms: number): string => `${(ms / MS).toFixed(1)}s`;
 
 const narrating = (prefix = ''): Logger => {
@@ -84,7 +80,6 @@ const narrating = (prefix = ''): Logger => {
   };
 };
 
-/** A cause chain long enough for any wrapping here, and short enough that one pointing at itself ends. */
 const MOST_CAUSES = 10;
 
 export const whyItStopped = (cause: unknown): string => {
@@ -110,7 +105,6 @@ export const gatherInBrowser = async (
 
   const put = async (next: Run): Promise<void> => {
     run = next;
-    // Kept before it is shown: what the page says has arrived is what a reload would find.
     await onto.put(next);
     filling(next);
   };

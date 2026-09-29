@@ -7,7 +7,6 @@ import { aSeededReport, storedAs } from './stored_reports';
 const THE_SUBJECT = { account: 8_100_001, username: 'rebased-own-figures' };
 const SOMEBODY_ELSE = { account: 8_100_002, username: 'rebased-someone-else' };
 
-/** Far longer than any run of this. */
 const AN_HOUR_MS = 60 * 60 * 1000;
 
 const signedInAs = async (who: Account): Promise<{ cookie: string }> => ({

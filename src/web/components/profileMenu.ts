@@ -19,7 +19,6 @@ export const PROFILE_MENU = {
   itemHint: 'w-3 h-3 ml-auto text-neutral-400',
 } as const;
 
-/** The icons both menus draw, as the `d` of a single stroked path. */
 export const PROFILE_ICON = {
   chevron: 'M19 9l-7 7-7-7',
   person: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',

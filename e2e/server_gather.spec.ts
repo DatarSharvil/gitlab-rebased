@@ -17,7 +17,6 @@ const YEAR = String(new Date().getFullYear() - 1);
 
 test.describe.configure({ mode: 'serial' });
 
-/** A gather is hundreds of paced requests: run once, and asserted a claim at a time. */
 test.describe('a gather run on the server', () => {
   let said = '';
   let ended: Record<string, unknown> | undefined;

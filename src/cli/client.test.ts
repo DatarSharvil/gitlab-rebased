@@ -42,7 +42,6 @@ describe('request concurrency', () => {
       );
     const finishOne = () => running.shift()?.();
 
-    // The rest arrive in the window between a slot being released and its waiter resuming, where it doubles.
     for (let i = 0; i < TASKS / 2; i++) {
       fire();
     }
@@ -62,7 +61,6 @@ describe('request concurrency', () => {
   });
 });
 
-// A real interval, not a faked clock: a draft asserting 100ms of four 25ms sleeps went red on 99.81.
 describe('how occupied the limiter was', () => {
   const HELD_MS = 25;
   const OVERLAPPING = 4;
@@ -82,7 +80,6 @@ describe('how occupied the limiter was', () => {
     };
   };
 
-  /** What the work took, off the clock the limiter reads, so neither reading can drift from it. */
   const spanOf = async (work: () => Promise<void>): Promise<number> => {
     const started = performance.now();
     await work();
@@ -109,7 +106,6 @@ describe('how occupied the limiter was', () => {
     expect(client.occupancy.elapsedMs).toBeLessThanOrEqual(span);
   });
 
-  // Same requests, same time under the limiter, mean of one: the two runs are told apart by this, not a count.
   it('reports a mean of one for the same requests issued one after another', async () => {
     const { client, release } = holdingClient();
 
@@ -123,7 +119,6 @@ describe('how occupied the limiter was', () => {
 
     expect(client.occupancy.mean).toBeGreaterThan(0.9);
     expect(client.occupancy.mean).toBeLessThanOrEqual(1);
-    // Nearly the whole span, not one hold of it: a window covering only the last request would report one too.
     expect(client.occupancy.elapsedMs).toBeGreaterThan(span * 0.9);
     expect(client.occupancy.elapsedMs).toBeLessThanOrEqual(span);
   });
@@ -144,7 +139,6 @@ const page = (ids: number[], hasNextPage: boolean, endCursor: string | null = 'c
 
 const range = (from: number, count: number) => Array.from({ length: count }, (_, index) => from + index);
 
-// The walk has five callers of its own, and a generator is only tested by driving it.
 const collect = async <T>(walk: AsyncGenerator<T>): Promise<T[]> => {
   const collected: T[] = [];
   for await (const node of walk) {
@@ -223,7 +217,6 @@ describe('walkConnection', () => {
   });
 });
 
-// One document cannot walk these: ten records in a batch have ten cursors and the document has one.
 describe('completeConnection', () => {
   const neverAsked = clientWith(<T>(): Promise<T> => Promise.reject(new Error('no request expected')));
 
@@ -256,7 +249,6 @@ describe('completeConnection', () => {
     expect(seen).toEqual(['after-two']);
   });
 
-  // The page a refusal reports is the connection's, not the continuation's, or it names the wrong request.
   it('counts the page it was given as page one when it refuses', async () => {
     const client = clientWith(<T>(): Promise<T> => Promise.resolve({ things: null } as T));
 
@@ -278,7 +270,6 @@ describe('completeConnection', () => {
 });
 
 describe('a document the client will not send', () => {
-  // The call is made once, on its own line: a synchronous throw would fail the test before the await.
   it('rejects a mutation rather than throwing past its return type', async () => {
     const client = clientWith(<T>(): Promise<T> => Promise.resolve({} as T));
 
@@ -322,17 +313,17 @@ describe('retry classification', () => {
   const statusError = (status: number): ApiRequestError =>
     new ApiRequestError(`Failed to fetch REST API: ${status}`, { status });
 
-  // A plain GET 500 killed two runs in ten minutes; 503 is the same timeout, 520-524 a proxy's version.
+  // One statement timeout arrives as 500 or 503; 520-524 are a proxy's version of it.
   it.each([429, 500, 502, 503, 504, 520, 524])('spends every attempt on a %i', async (status) => {
     expect(await attemptsRejecting(statusError(status))).toBe(GitLabApiClient.MAX_ATTEMPTS);
   });
 
-  // A refusal is an answer. 501 is the one 5xx here: RFC 9110 makes the condition permanent.
+  // 501 is the one 5xx here: RFC 9110 makes the condition permanent.
   it.each([200, 401, 403, 404, 422, 501])('gives up after one attempt on a %i', async (status) => {
     expect(await attemptsRejecting(statusError(status))).toBe(1);
   });
 
-  // All arrive as the bare `fetch failed`, reason only on `cause.code`; classifying on the message lost a run.
+  // All arrive as the bare `fetch failed`, reason only on `cause.code`.
   const transportFailure = (code: string): TypeError =>
     Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error(code), { code }) });
 
@@ -351,7 +342,6 @@ describe('retry classification', () => {
     expect(await attemptsRejecting(error)).toBe(GitLabApiClient.MAX_ATTEMPTS);
   });
 
-  // Jitter adds up to a second, so the step below clears the base delay outright and falls short of five.
   const attemptsWithin = async (error: unknown, elapsedMs: number): Promise<number> => {
     vi.useFakeTimers();
     try {
@@ -403,7 +393,6 @@ describe('fetchRestIfReachable', () => {
     expect(client.unreachable.drain()).toEqual(counts);
   });
 
-  // A project unreadable this time is not one with no data; reading it so publishes an invented redaction.
   it.each([401, 422, 500, 501, 503])('throws on a %i rather than reading it as no data', async (status) => {
     const client = restRejecting(statusError(status));
 
@@ -413,7 +402,6 @@ describe('fetchRestIfReachable', () => {
     expect(client.unreachable.drain()).toEqual({ refused: 0, notFound: 0, absent: 0 });
   });
 
-  // No response is not a refusal: the status it never got is what tells this apart from a 403.
   it('throws when there was no response to read a status from', async () => {
     const client = restRejecting(new TypeError('fetch failed'));
 
@@ -482,7 +470,7 @@ describe('the client the CLI actually builds', () => {
     ]);
   });
 
-  // An OAuth token is read out of a bearer header alone, so a run holding one cannot let each route pick.
+  // An OAuth token is read out of a bearer header alone.
   it('carries it in the one header it is told to, on every route and on GraphQL', async () => {
     const sent = vi.fn((_url: string, _init: RequestInit) =>
       Promise.resolve(
@@ -507,7 +495,7 @@ describe('the client the CLI actually builds', () => {
     expect(new Headers(sent.mock.calls[2]?.[1].headers).get('private-token')).toBe('glpat-notarealtoken');
   });
 
-  // The failures above are fabricated; nothing listens on port 1, so this one comes from undici itself.
+  // Nothing listens on port 1, so this failure comes from undici itself.
   it('retries a connection it could not make, which undici reports with no status at all', async () => {
     const client = new GitLabApiClient('glpat-notarealtoken', 'http://127.0.0.1:1', silentLogger());
 
@@ -530,7 +518,7 @@ describe('the client the CLI actually builds', () => {
     return errorChain(await client.fetchRest(url).catch((caught: unknown) => caught));
   };
 
-  // A real granular refusal, re-pointed at a route the CLI still builds: the cause reaches the log, the path not.
+  // A real granular refusal, re-pointed at a route the CLI still builds.
   const GRANULAR_REFUSAL = JSON.stringify({
     error: 'insufficient_granular_scope',
     error_description:

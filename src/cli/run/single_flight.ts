@@ -1,4 +1,3 @@
-/** The entry is dropped once the request settles, so a failed lookup is retried rather than remembered. */
 export const singleFlight = <T>() => {
   const inFlight = new Map<string, Promise<T>>();
 

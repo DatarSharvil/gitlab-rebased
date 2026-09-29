@@ -22,7 +22,6 @@ const scope = asyncLocalScope();
 
 const recordsSchema = z.object({ records: z.array(z.object({ id: z.string() })) });
 
-// One request per record, so a client that rejects on request N leaves the processor part-way through.
 class CountingProcessor extends ETLProcessor<string[], z.infer<typeof recordsSchema>> {
   constructor(
     dependencies: ConstructorParameters<typeof ETLProcessor>[0],
@@ -68,7 +67,6 @@ describe('a processor whose fetch fails part-way through', () => {
       gql: <T>(): Promise<T> => {
         calls++;
         if (calls > options.failAfter) {
-          // A statement timeout, retried to exhaustion: a transient failure that outlasted every attempt.
           return Promise.reject(
             new ApiRequestError('Request timed out. Please try a smaller set of records.', { status: 503 }),
           );
@@ -123,7 +121,6 @@ describe('a processor whose fetch fails part-way through', () => {
   });
 });
 
-// The census charges the processor in flight, which works only if something names it. This is where.
 describe('the processor a request is charged to', () => {
   const REQUESTS = 4;
 
@@ -165,7 +162,6 @@ describe('the processor a request is charged to', () => {
   });
 });
 
-// Nothing downstream can say a bound was wrong: the records past the page were never in the answer.
 describe('a processor whose bounded connection came back over its bound', () => {
   class OneRequestProcessor extends ETLProcessor<unknown, Record<string, never>> {
     readonly takes = [] as const;
@@ -222,7 +218,6 @@ describe('a processor whose bounded connection came back over its bound', () => 
 
 const injection = '<img src=x onerror=alert(1)>';
 
-// The schema refuses an opener, so this block passes only if the strip ran before validate().
 const labelsSchema = z.object({ labels: z.array(z.object({ text: z.string().regex(/^[^<]*$/) })) });
 
 class LabelProcessor extends ETLProcessor<string[], z.infer<typeof labelsSchema>> {
@@ -322,7 +317,7 @@ describe('a processor handed a value a third party chose', () => {
     expect(logger.warnings).toEqual([]);
   });
 
-  // A Date has no own enumerable keys, so the walk rebuilds it as {}, which the schema refuses before load().
+  // A Date has no own enumerable keys, so the walk rebuilds it as {}.
   it('refuses a value the schema cannot describe, and writes nothing', async () => {
     const processor = build([new Date('2026-01-02T03:04:05Z') as unknown as string]);
 

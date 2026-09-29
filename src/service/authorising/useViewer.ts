@@ -5,7 +5,6 @@ import { endSession, sessionHeld } from './session';
 
 export interface SignedIn {
   readonly viewer: Ref<Viewer | undefined>;
-  /** Whether that is still being asked. Neither state is the answer, and a card that guessed flickers. */
   readonly asking: Ref<boolean>;
   readonly failure: Ref<string | undefined>;
   signIn(): Promise<void>;

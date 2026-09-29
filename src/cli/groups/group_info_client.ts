@@ -7,7 +7,6 @@ import { type GroupDetails, GroupInfo, groupDetailsSchema, handleGroupGid, toGro
 /** GitLab lists every project in a group unless told not to: 716 KB and 7.6 s for gitlab-org on 2026-09-29. */
 const WITHOUT_ITS_PROJECTS = '?with_projects=false';
 
-/** The type, never the value: this reaches a public job log. */
 const jsonType = (value: unknown): string => {
   if (value === null) {
     return 'null';
@@ -71,7 +70,6 @@ export class GroupInfoClient {
   /** REST for `ip_restriction_ranges` alone: GraphQL spells it nowhere, on `Group` or any type (2026-09-14). */
   async fetchGroupDetails(input: string, type: 'fullPath' | 'gid'): Promise<GroupDetails | undefined> {
     const urlEncoded = type === 'fullPath' ? encodeURIComponent(input) : handleGroupGid(input)[1];
-    // Only a refusal answers `undefined`; a `catch` here would redact a record on a transient 500.
     const response = await this.client.fetchRestIfReachable<unknown>(
       `${this.config.instanceUrl}/api/v4/groups/${urlEncoded}${WITHOUT_ITS_PROJECTS}`,
     );

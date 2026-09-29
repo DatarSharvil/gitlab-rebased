@@ -7,7 +7,6 @@ interface AskedFor {
 }
 
 export const askedFor = (transport: GitLabTransport): AskedFor => {
-  // Order and duplicates kept: a run that asks one thing twice answers identically to one that asks once.
   const documents: string[] = [];
   const urls: string[] = [];
 

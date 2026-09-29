@@ -13,7 +13,6 @@ const table = (headings: string[], rows: string[][]): string[] => [
 
 const code = (name: string): string => `\`${name}\``;
 
-// An em dash rather than nothing: an empty cell reads as a cell nobody filled in.
 const names = (values: readonly string[]): string =>
   values.length === 0 ? '—' : values.map((value) => (value.includes(' ') ? value : code(value))).join(', ');
 
@@ -74,7 +73,6 @@ export const render = (map: InterfaceMap): string =>
     '',
     '| Cost | What it means |',
     '| --- | --- |',
-    // Off the classes themselves, so a class added there cannot leave the table a row short.
     ...Object.entries(COST_CLASSES).map(([cost, means]) => `| \`${cost}\` | ${means} |`),
     '',
     'Where a field arrives by more than one route, the class is the dearest of them.',

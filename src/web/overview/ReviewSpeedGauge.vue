@@ -18,7 +18,6 @@ import {
 
 const props = defineProps<{
   authoredMergeRequests: MergeRequestDurationSource;
-  /** A figure over every review given, private work included, counted before it reached this page. */
   reviewsGiven: number;
 }>();
 

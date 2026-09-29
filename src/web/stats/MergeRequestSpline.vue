@@ -59,7 +59,6 @@ const showOpenMRs = ref(false);
 const showing = useShowing();
 const { includePrivate } = showing;
 
-/** Every family is drawn at once here, so the control is offered where any of the three withholds something. */
 const hasPrivateMRs = computed(() => showing.offered(props.assignedMRs, props.authoredMRs, props.reviewedMRs));
 
 const monthlySeries = (mrs: MergeRequests) => monthlyTotals(showing.of(mrs), metricMode.value, sortMode.value);

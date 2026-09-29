@@ -85,7 +85,6 @@ const COMMITTED_BY = gql`
   }
 `;
 
-/** Rides on a connection the batch pays for anyway, so the CI panel costs no request of its own. */
 const PIPELINE_TOTALS = gql`
   fragment PipelineTotals on Pipeline {
     duration
@@ -95,7 +94,6 @@ const PIPELINE_TOTALS = gql`
   }
 `;
 
-/** GraphQL allows one `$after` per connection per document, and this carries 25 of each. */
 export const mergeRequestActivityQuery = gql`
   ${COMMENTED_BY}
   ${COMMITTED_BY}
@@ -147,7 +145,6 @@ export const mergeRequestActivityQuery = gql`
   }
 `;
 
-/* One carrying all three would ask for the two a record had finished. */
 const mergeRequestCommentsQuery = gql`
   ${COMMENTED_BY}
 
@@ -208,7 +205,6 @@ const mergeRequestPipelinesQuery = gql`
   }
 `;
 
-/** The pair rather than either alone: a continuation matched with the wrong selector asks for page one forever. */
 export interface ActivityLeg<TResponse, TNode> {
   readonly query: string;
   readonly select: (response: TResponse) => Connection<TNode> | null | undefined;
@@ -229,10 +225,8 @@ export const MERGE_REQUEST_ACTIVITY = {
   } satisfies ActivityLeg<MRPipelinesResponse, MRPipeline>,
 };
 
-/** How many of a project's merge requests one label query asks about, well under a page. */
 export const LABEL_BATCH = 10;
 
-/** Both connections are bounded by what they ask for; the `pageInfo` is what reports a bound cut wrong. */
 export const additionalMRInfoQuery = gql`
   query GetMRDetails($fullPath: ID!, $iids: [String!]!) {
     project(fullPath: $fullPath) {
@@ -295,9 +289,7 @@ export interface FetchedMergeRequest {
   webUrl: string;
   createdAt: string;
   mergedAt: string | null;
-  /** The merge request's own total, so the commits walk is only for the record that publishes each author. */
   commitCount: number | null;
-  /** Selected only when the run can read it, so absent here and empty everywhere downstream. */
   diffStats?: DiffStats[];
   project: {
     name: string;
@@ -325,7 +317,6 @@ export interface FetchedMergeRequest {
   };
 }
 
-/** The ETL has filled the omitted diff, so every reader past that point iterates rather than tests. */
 export interface MergeRequest extends FetchedMergeRequest {
   diffStats: DiffStats[];
 }
@@ -338,15 +329,11 @@ interface MergeRequestActivity {
   pipelines?: Connection<MRPipeline>;
 }
 
-/** `project` resolves `null` for a project outside the token's reach — a clean `200`, no `errors` beside it. */
 export interface MergeRequestActivityResponse {
   project: {
     mergeRequests: Bounded<MergeRequestActivity>;
   } | null;
 }
-
-/* A merge request the token cannot read nulls the same two roots, and the walk refuses rather than
-   answering short. */
 
 interface MRCommentsResponse {
   project: { mergeRequest: { notes: Connection<MRNote> } | null } | null;

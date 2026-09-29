@@ -14,7 +14,6 @@ import type {
 import { type Bucketing, type BucketOptions, bucket, type Redaction } from '../publishability/buckets';
 import { type Classifier, EPIC, ISSUE, MERGE_REQUEST } from '../publishability/privacy';
 
-// The raw fact appears on the node too, widened back here to whatever the API answered.
 export type EpicRecord = Omit<z.infer<typeof publicEpicSchemaFields>, 'confidential'> & {
   confidential: boolean;
   groupId: string | undefined;
@@ -112,7 +111,6 @@ const MR_NODES: Bucketing<
 > = {
   kind: MERGE_REQUEST,
   facts: (mr) => ({
-    // A merge request carries no confidentiality flag of its own.
     confidential: false,
     projectPath: mr.projectFullPath,
     groupRef: mr.projectGroupFullPath,
@@ -143,7 +141,6 @@ const MR_NODES: Bucketing<
   }),
 };
 
-/** A family writes its two buckets as one array: an edge is drawn to a private node as readily as a public one. */
 export const bucketGraph = async (
   records: GraphRecords,
   classify: Classifier,

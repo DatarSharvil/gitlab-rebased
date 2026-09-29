@@ -3,26 +3,21 @@ import { z } from 'zod';
 export interface Arrival {
   readonly name: string;
   readonly records: unknown;
-  /** From the run starting to this set passing its schema, which is when a page can first show it. */
   readonly afterMs: number;
 }
 
-/** Whose a gather is and of what: the account, the year it reads, and the instance it reads. */
 export interface Whose {
-  /** As the instance answered it. A username can be released and re-registered; an account cannot. */
+  /** A username can be released and re-registered; an account cannot. */
   readonly account: number;
   readonly username: string;
   readonly year: number;
   readonly instanceUrl: string;
 }
 
-/** A gather a browser ran: complete, still going, or as far as it got before it stopped. */
 export interface Run extends Whose {
   readonly startedAt: number;
   readonly arrivals: readonly Arrival[];
-  /** From the run starting to it ending, whichever way it ended. Absent on one still going. */
   readonly endedMs?: number;
-  /** Why it stopped short, absent on one that did not. */
   readonly failure?: string;
 }
 
@@ -36,7 +31,6 @@ export interface Shelf {
   taken(account: number, year: number): Promise<Run | undefined>;
 }
 
-/** Everything a run is except the records, which were put down having already passed their schemas. */
 const runSchema = z.object({
   account: z.number(),
   username: z.string().min(1),
@@ -48,7 +42,6 @@ const runSchema = z.object({
   failure: z.string().optional(),
 });
 
-/** Which run a run is, and the account rather than the username, because that is what cannot change hands. */
 export const shelvedAt = (account: number, year: number): string => `${account}/${year}`;
 
 const DATABASE = 'rebased';

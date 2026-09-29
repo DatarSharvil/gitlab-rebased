@@ -45,7 +45,6 @@ const PROJECT_NAMES = [
   'rebased-cli',
 ];
 
-// The dotted one is a versioned directory, whose dot is not the file's extension.
 const SOURCE_DIRECTORIES = [
   'src/components',
   'src/components/graphs',
@@ -59,7 +58,6 @@ const SOURCE_DIRECTORIES = [
   '.gitlab/ci',
 ];
 
-// The empty one is a `Gemfile`; the shouted one buckets with `.ts`, because case is not a language.
 const FILE_EXTENSIONS = ['.ts', '.vue', '.astro', '.rb', '.md', '.yml', '.css', '.json', '.TS', ''];
 
 // Uppercase because a pipeline's status arrives on the GraphQL connection as `PipelineStatusEnum`.
@@ -71,7 +69,6 @@ const MILESTONES = ['17.6', '17.7', '17.8', '17.9', '18.0'];
 
 const COLLABORATOR_COUNT = 24;
 
-/** The world `pnpm fixtures:generate` builds unless told otherwise, and so the report the smoke run's store holds. */
 export const DEMO_USERNAME = 'rebased-demo';
 export const DEMO_SEED = 20261201;
 
@@ -95,7 +92,6 @@ export const buildWorld = ({ year, username, instanceUrl, capabilities, seed }: 
     };
   });
 
-  // `uniqueArray` guarantees the raw values differ, but normalising can still collapse two onto one username.
   const collaborators = new Set<string>();
   while (collaborators.size < COLLABORATOR_COUNT) {
     const candidate = faker.internet
@@ -132,7 +128,6 @@ export const title = (): string => faker.git.commitMessage();
 
 const isWeekend = (date: Date): boolean => date.getUTCDay() === 0 || date.getUTCDay() === 6;
 
-// Weekday and office-hours weighted, so the heatmap, streak and time-of-day charts show structure, not noise.
 export const activityTimestamp = (year: number): string => {
   const start = Date.UTC(year, 0, 1);
   const end = Date.UTC(year + 1, 0, 1) - 1;
