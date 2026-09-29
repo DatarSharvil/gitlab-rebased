@@ -10,7 +10,7 @@ export interface Account {
   readonly username: string;
 }
 
-export interface Session {
+interface Session {
   readonly reference: string;
   readonly authorisation: Authorisation;
   readonly cookie: string;

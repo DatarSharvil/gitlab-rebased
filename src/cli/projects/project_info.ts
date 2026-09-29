@@ -12,9 +12,7 @@ type ProjectInfoArgs = {
   id: string | number;
   fullPath: string;
   name: string;
-  description: string;
   visibility: string;
-  webUrl: string;
   groupId: string | null;
   group?: {
     id: string;
@@ -31,8 +29,6 @@ type ProjectInfoArgs = {
 export class ProjectInfo {
   #projectId: string;
 
-  #projectIdNumber: number;
-
   #fullPath: string;
 
   #name: string;
@@ -46,9 +42,7 @@ export class ProjectInfo {
   #permissions: ProjectInfoArgs['permissions'];
 
   constructor(readonly projectInfo: ProjectInfoArgs) {
-    const [projectId, projectIdNumber] = this.#handleId(projectInfo.id);
-    this.#projectId = projectId;
-    this.#projectIdNumber = projectIdNumber;
+    [this.#projectId] = this.#handleId(projectInfo.id);
     this.#fullPath = projectInfo.fullPath;
     this.#name = projectInfo.name;
     this.#visibility = this.#handleVisibility(projectInfo.visibility);
@@ -59,10 +53,6 @@ export class ProjectInfo {
 
   get projectId(): string {
     return this.#projectId;
-  }
-
-  get projectIdNumber(): number {
-    return this.#projectIdNumber;
   }
 
   /** `group/project`, or just `project` where there is no group. */

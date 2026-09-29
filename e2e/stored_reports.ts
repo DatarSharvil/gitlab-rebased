@@ -1,7 +1,7 @@
 import { openStore, type Provenance, type StoredReport } from '~/service/serving/store';
 import { subject, year } from './served_pages';
 
-export interface ReAddressed {
+interface ReAddressed {
   /** The account it becomes about. An account number is the instance's own numbering of one. */
   readonly account: number;
   readonly username: string;

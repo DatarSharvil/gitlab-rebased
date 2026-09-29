@@ -221,7 +221,7 @@ export type CycleTimeChrome = {
   individualSeriesName: string;
 };
 
-export const cycleTimeChartOption = <Meta extends { title: string }>({
+const cycleTimeChartOption = <Meta extends { title: string }>({
   points,
   averages,
   chrome,

@@ -41,7 +41,6 @@ const selectedIssues = ref<string[]>([]);
 const selectedMrs = ref<string[]>([]);
 const selectedProjects = ref<string[]>([]);
 
-const isMultiselectOpen = ref(false);
 const showNodeCountWarning = ref(false);
 
 const pendingChanges = ref<UpdateFiltersEvent | null>(null);
@@ -108,14 +107,6 @@ watch(
   { immediate: true },
 );
 
-const handleOpen = () => {
-  isMultiselectOpen.value = true;
-};
-
-const handleClose = () => {
-  isMultiselectOpen.value = false;
-};
-
 const mrTypes = computed(() => {
   const types = new Set<string>();
   for (const mr of props.mergeRequests) {
@@ -138,7 +129,7 @@ const cancelLargeNodeCount = () => {
   showNodeCountWarning.value = false;
   pendingChanges.value = null;
 
-  selectedMrTypes.value = props.computedGraphData ? ['Authored', 'Assigned', 'Reviewed'] : [];
+  selectedMrTypes.value = ['Authored', 'Assigned', 'Reviewed'];
   showUserCreatedEpics.value = false;
   showUserCreatedIssues.value = false;
   selectedEpics.value = [];
@@ -214,8 +205,6 @@ const handleIssueChange = (event: Event) => {
         :multiple="true"
         :close-on-select="false"
         placeholder="Select MR types"
-        @open="handleOpen"
-        @close="handleClose"
       />
     </div>
 

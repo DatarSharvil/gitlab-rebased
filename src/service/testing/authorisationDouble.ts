@@ -42,7 +42,7 @@ export const TOKEN_INFO = {
 };
 
 /** What `/personal_access_tokens/self` answers for a legacy personal access token. */
-export const PERSONAL_ACCESS_TOKEN = {
+const PERSONAL_ACCESS_TOKEN = {
   id: 9,
   name: 'gitlab-rebased',
   revoked: false,
@@ -84,7 +84,7 @@ export interface Sent {
 }
 
 /** How one endpoint answers, where a case is about an answer the client has to cope with. */
-export interface Answer {
+interface Answer {
   readonly status?: number;
   readonly body?: unknown;
 }

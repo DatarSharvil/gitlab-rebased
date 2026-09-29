@@ -85,12 +85,9 @@ const props = defineProps<{
   issues: ListedIssue[];
   privateIssues?: unknown[];
 }>();
-const emit = defineEmits(['toggle']);
 const isOpen = ref(false);
 const handleToggle = (e: Event) => {
-  const details = e.target as HTMLDetailsElement;
-  isOpen.value = details.open;
-  emit('toggle', details.open);
+  isOpen.value = (e.target as HTMLDetailsElement).open;
 };
 
 const records = computed(() => ({ publicIssues: props.issues, privateIssues: props.privateIssues ?? [] }));

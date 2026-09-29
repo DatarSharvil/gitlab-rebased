@@ -201,10 +201,10 @@ describe('MergeRequestETLProcessor.transform', () => {
     const busy = aMergeRequest({
       notes: {
         nodes: [
-          { internal: false, author: { username: 'one', name: 'One' } },
-          { internal: false, author: { username: 'one', name: 'One' } },
-          { internal: false, author: { username: 'two', name: 'Two' } },
-          { internal: true, author: { username: 'a-member', name: 'A Member' } },
+          { internal: false, author: { username: 'one' } },
+          { internal: false, author: { username: 'one' } },
+          { internal: false, author: { username: 'two' } },
+          { internal: true, author: { username: 'a-member' } },
           { internal: false, author: undefined },
         ],
       },
@@ -237,14 +237,14 @@ describe('MergeRequestETLProcessor.transform', () => {
     const populated = aMergeRequest({
       diffStats: [{ path: 'src/a.ts', additions: 3, deletions: 1 }],
       reviewers: withinBound([{ username: 'a-reviewer' }]),
-      notes: { nodes: [{ internal: false, author: { username: 'a-commenter', name: 'A Commenter' } }] },
+      notes: { nodes: [{ internal: false, author: { username: 'a-commenter' } }] },
       commits: { nodes: [{ author: { username: 'a-committer' } }] },
       pipelines: { nodes: [{ duration: 60, status: 'SUCCESS', totalJobs: 12, failedJobsCount: 0 }] },
     });
     const additionalInfo = new Map([
       [
         'open-group/open-project:1',
-        { labels: withinBound([{ title: 'a-label', color: '#000000' }]), milestone: { title: 'A milestone title' } },
+        { labels: withinBound([{ title: 'a-label' }]), milestone: { title: 'A milestone title' } },
       ],
     ]);
 
@@ -350,7 +350,7 @@ describe('what a merge request is worth fetching', () => {
 
     expect(rest).toEqual([]);
     expect(request.query).toBe(mergeRequestActivityQuery);
-    expect(request.variables).toMatchObject({ withNotes: true, withCommits: true, withPipelines: true });
+    expect(request.variables).toMatchObject({ withNotes: true, withCommits: true });
   });
 
   it('leaves the comments and the commits of one the verdict has redacted off that same request', async () => {
@@ -358,7 +358,7 @@ describe('what a merge request is worth fetching', () => {
 
     expect(rest).toEqual([]);
     expect(request.query).toBe(mergeRequestActivityQuery);
-    expect(request.variables).toMatchObject({ withNotes: false, withCommits: false, withPipelines: true });
+    expect(request.variables).toMatchObject({ withNotes: false, withCommits: false });
   });
 
   /** A record redacted after its batch was selected would publish the comments of one that was not. */
@@ -377,12 +377,10 @@ describe('what a merge request is worth fetching', () => {
       ],
     );
 
-    expect(requests.map(({ variables }) => [variables.fullPath, variables.withNotes, variables.withPipelines])).toEqual(
-      [
-        ['open-group/open-project', true, true],
-        [closed.fullPath, false, true],
-      ],
-    );
+    expect(requests.map(({ variables }) => [variables.fullPath, variables.withNotes])).toEqual([
+      ['open-group/open-project', true],
+      [closed.fullPath, false],
+    ]);
   });
 });
 

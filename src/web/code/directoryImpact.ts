@@ -2,7 +2,7 @@ export interface DirectorySource {
   diffStats: { path: string; additions: number; deletions: number }[];
 }
 
-export interface DirectoryTotals {
+interface DirectoryTotals {
   directory: string;
   count: number;
   additions: number;

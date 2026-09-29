@@ -1,6 +1,6 @@
 import type { Browser, Tab } from '../authorising/browser';
 
-export interface HeldTab extends Tab {
+interface HeldTab extends Tab {
   /** Every key it is holding something under, so a suite asserts the claim and not a spelling. */
   holding(): string[];
 }

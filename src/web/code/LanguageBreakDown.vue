@@ -18,7 +18,6 @@ const props = defineProps<{
 
 const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
 const selectedProject = ref<string>(EVERY_PROJECT);
-const showDetails = ref(true);
 
 const currentMergeRequests = computed(() => {
   const byType = {
@@ -60,10 +59,7 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
             </option>
           </select>
         </div>
-        <div
-          v-show="showDetails"
-          class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3"
-        >
+        <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
           <div
             v-for="stat in fileTypeStats"
             :key="stat.extension"

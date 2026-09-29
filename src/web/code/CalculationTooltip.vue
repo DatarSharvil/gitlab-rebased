@@ -38,10 +38,3 @@ defineProps<{
     </div>
   </div>
 </template>
-
-<style scoped>
-.group:hover > div:last-child {
-  display: block;
-  pointer-events: auto;
-}
-</style>

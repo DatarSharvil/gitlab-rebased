@@ -173,20 +173,13 @@ describe('IssueETLProcessor.transform', () => {
     expect(published).not.toContain('closed-group');
   });
 
-  it("keeps the linked epic's title out of published output", async () => {
-    const withEpic = anIssue({
-      epic: {
-        id: 'gid://gitlab/Epic/9',
-        title: 'A parent epic title',
-        confidential: true,
-      },
-    });
+  it('publishes that an issue has an epic', async () => {
+    const withEpic = anIssue({ epic: { id: 'gid://gitlab/Epic/9' } });
 
     const { publicIssues } = await transform([withEpic]);
 
     expect(publicIssues).toHaveLength(1);
     expect(publicIssues[0].hasEpic).toBe(true);
-    expect(collectStrings(publicIssues)).not.toContain('A parent epic title');
   });
 
   // Nothing that identifies the blocker is fetched, so nothing that identifies it can leak.
@@ -230,7 +223,7 @@ describe('IssueETLProcessor.transform', () => {
         closedAt: '2026-03-03T00:00:00Z',
         weight: 3,
         milestone: { title: 'A confidential milestone title' },
-        epic: { id: 'gid://gitlab/Epic/9', title: 'A parent epic title', confidential: true },
+        epic: { id: 'gid://gitlab/Epic/9' },
         blockedByIssues: { nodes: [{ id: 'gid://gitlab/Issue/300' }] },
         labels: withinBound([{ title: 'a-label' }]),
         notes: { nodes: [{ internal: false, author: { username: 'a-commenter' } }] },

@@ -31,7 +31,7 @@ export interface FileRows {
   readonly rows: readonly FieldRow[];
 }
 
-export interface IslandRow {
+interface IslandRow {
   readonly island: string;
   /** Which page of the site it is on, a view being named for the page it is the body of. */
   readonly page: string;

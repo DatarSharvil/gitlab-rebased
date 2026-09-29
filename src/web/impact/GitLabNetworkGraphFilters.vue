@@ -154,18 +154,3 @@ const handleFilterUpdate = (filters: UpdateFiltersEvent) => {
     </Transition>
   </div>
 </template>
-
-<style scoped>
-.filters-enter-active,
-.filters-leave-active {
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease;
-}
-
-.filters-enter-from,
-.filters-leave-to {
-  opacity: 0;
-  transform: translateX(-20px);
-}
-</style>

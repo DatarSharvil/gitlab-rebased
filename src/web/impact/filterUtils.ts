@@ -11,7 +11,7 @@ interface FilterState {
   selectedProjects: string[];
 }
 
-export const getRelatedNodesForSpecificFilters = (
+const getRelatedNodesForSpecificFilters = (
   graphData: Graph.GraphData,
   selectedEpics: string[],
   selectedIssues: string[],

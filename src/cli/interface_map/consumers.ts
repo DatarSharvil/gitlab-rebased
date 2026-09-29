@@ -5,7 +5,7 @@ import type { PublishedData, PublishedFile } from '../published_data';
 import { type Bound, readPage } from './pages';
 import { fieldKey, publishedRecords } from './published_fields';
 
-export interface Handover {
+interface Handover {
   /** The projection that selected them, or nothing where the page handed a file over whole. */
   readonly projection?: string;
   /** Keyed by `fieldKey`. */

@@ -13,8 +13,6 @@ export const sentReportSchema = z
   })
   .strict();
 
-export type SentReport = z.infer<typeof sentReportSchema>;
-
 /** A refusal carries field paths and never a value: a sender's output is a CI job log on a forkable project. */
 export const answerSchema = z.union([
   z.object({ url: z.string().min(1) }).strict(),

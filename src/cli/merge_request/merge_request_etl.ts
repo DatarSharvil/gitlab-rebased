@@ -248,7 +248,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
       iids: records.map((mr) => mr.iid),
       withNotes: !isPrivate,
       withCommits: !isPrivate,
-      withPipelines: true,
     });
     const project = this.reachable(response.project);
     const answered = new Map((project?.mergeRequests.nodes ?? []).map((node) => [node.iid, node]));

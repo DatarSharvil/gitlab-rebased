@@ -3,12 +3,12 @@ import { dirname, join } from 'node:path/posix';
 // Nothing else on a page reaches the published files, so nothing else is bound here.
 export type Bound = { readonly path: readonly string[] } | { readonly projection: string; readonly module: string };
 
-export interface Handed {
+interface Handed {
   readonly binding: string;
   readonly path: readonly string[];
 }
 
-export interface ComponentProps {
+interface ComponentProps {
   readonly component: string;
   /** Which file it is, where the page imported one: nothing for a tag the page names and imports nowhere. */
   readonly module?: string;

@@ -77,8 +77,6 @@ export const epicDetailsQuery = gql`
           }
           nodes {
             id
-            webUrl
-            title
           }
         }
         group {
@@ -147,8 +145,6 @@ export interface EpicNotesResponse {
 
 interface EpicAncestor {
   id: string;
-  webUrl: string;
-  title: string;
 }
 
 export interface Epic {
