@@ -14,7 +14,7 @@ import { collectStrings } from '../testing/collect_strings';
 import { PAGE_SIZE } from '../testing/connections';
 import { permissiveDependencies, testConfig } from '../testing/etl_harness';
 import { type DoubleOptions, gitlabDouble } from '../testing/gitlab_double';
-import { WORLD, type World, type WorldEpic } from '../testing/world';
+import { CALIBRATED_WORLD, WORLD, type World, type WorldEpic } from '../testing/world';
 import { type gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
 import { epicHierarchyQuery, epicIssuesQuery } from './queries/epic_hierarchy';
 import { type IssueToMRsResponse, issueToMRsQuery } from './queries/issue_to_mrs';
@@ -238,6 +238,7 @@ const runOver = async (
   world: World,
   options: DoubleOptions = {},
   wrap: (transport: GitLabTransport) => GitLabTransport = (transport) => transport,
+  publicOnly = false,
 ) => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-graph-'));
   cleaning.push(outputPath);
@@ -253,6 +254,7 @@ const runOver = async (
     instanceUrl: world.instanceUrl,
     username: world.username,
     year: world.year,
+    publicOnly,
   });
   const logger = new ConsoleLogger();
 
@@ -451,5 +453,48 @@ describe('the epic hierarchy the graph walks out to', () => {
     const { documents } = await runOver(underOneEpic(WORLD));
 
     expect(documents.filter((document) => document === epicIssuesQuery)).toHaveLength(0);
+  });
+});
+
+const withEpicsAndOthersMergeRequests = (world: World): World => {
+  const epics = world.epics.map((epic, index) => (index === 1 ? { ...epic, confidential: true } : epic));
+  return {
+    ...world,
+    epics,
+    issues: world.issues.map((issue, index) => ({ ...issue, epic: epics[index % epics.length] })),
+    mergeRequests: world.mergeRequests.map((mr, index) => (index % 2 ? { ...mr, variant: 'Related' } : mr)),
+  };
+};
+
+const withoutPrivateWork = (world: World): World => {
+  const epics = world.epics.filter((epic) => !epic.confidential && epic.group.visibility === 'public');
+  const open = ({ project }: { project: World['openProject'] }) =>
+    project.visibility === 'public' && project.group.visibility === 'public';
+
+  return {
+    ...world,
+    epics,
+    mergeRequests: world.mergeRequests.filter(open),
+    issues: world.issues
+      .filter((issue) => open(issue) && !issue.confidential)
+      .map((issue) => ({ ...issue, epic: epics.find((epic) => epic === issue.epic) })),
+  };
+};
+
+const drawn = (graph: z.infer<typeof gitLabNetworkSchema>) =>
+  Object.values(graph)
+    .flat()
+    .map((node) => JSON.stringify(node, (_key, value) => (Array.isArray(value) ? [...value].sort() : value)))
+    .sort();
+
+describe('a public-only graph', () => {
+  it('matches the graph a token that cannot see the private work draws', async () => {
+    const world = withEpicsAndOthersMergeRequests(CALIBRATED_WORLD);
+    const [sighted, sightless] = await Promise.all([
+      runOver(world, {}, undefined, true),
+      runOver(withoutPrivateWork(world), {}, undefined, true),
+    ]);
+
+    expect(drawn(sighted.graph)).toEqual(drawn(sightless.graph));
   });
 });

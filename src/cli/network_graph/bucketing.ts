@@ -36,7 +36,7 @@ export interface GraphRecords {
   mergeRequests: MergeRequestRecord[];
 }
 
-const EPIC_NODES: Bucketing<
+export const EPIC_NODES: Bucketing<
   EpicRecord,
   z.infer<typeof publicNetworkGraphEpicSchema>,
   z.infer<typeof privateNetworkGraphEpicSchema>
@@ -66,7 +66,7 @@ const EPIC_NODES: Bucketing<
   }),
 };
 
-const ISSUE_NODES: Bucketing<
+export const ISSUE_NODES: Bucketing<
   IssueRecord,
   z.infer<typeof publicNetworkGraphIssueSchema>,
   z.infer<typeof privateNetworkGraphIssueSchema>
@@ -150,8 +150,21 @@ export const bucketGraph = async (
   const issues = await bucket(records.issues, ISSUE_NODES, classify, options);
   const mergeRequests = await bucket(records.mergeRequests, MR_NODES, classify, options);
 
+  const graph = { epics: epics.published, issues: issues.published, mergeRequests: mergeRequests.published };
+
   return {
-    graph: { epics: epics.published, issues: issues.published, mergeRequests: mergeRequests.published },
+    graph: options.publicOnly ? withoutDanglingEdges(graph) : graph,
     redactions: [...epics.redactions, ...issues.redactions, ...mergeRequests.redactions],
+  };
+};
+
+const withoutDanglingEdges = ({ epics, issues, mergeRequests }: NetworkGraphInput): NetworkGraphInput => {
+  const drawn = new Set([...epics, ...issues].map(({ id }) => id));
+  const ifDrawn = (id: string | undefined) => (id !== undefined && drawn.has(id) ? id : undefined);
+
+  return {
+    epics: epics.map((epic) => ({ ...epic, parentId: ifDrawn(epic.parentId) })),
+    issues: issues.map((issue) => ({ ...issue, epicId: ifDrawn(issue.epicId) })),
+    mergeRequests: mergeRequests.map((mr) => ({ ...mr, issueIds: mr.issueIds.filter((id) => drawn.has(id)) })),
   };
 };
