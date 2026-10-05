@@ -114,9 +114,6 @@ else, who did not.
 **Report** — one subject's whole set of published files: `PublishedData` in `src/cli/published_data.ts`.
 `user_info.id` says which person it is about; `user_info.username` is what displays and what a URL carries.
 
-**Narrowing** — taking the private records out of a report, in `narrowed` in `src/cli/narrowing.ts`. Upstream of every
-projection, which are designed to reach both buckets.
-
 **Store** — where the reports are: one Postgres database, one row each, reached through one connection pool by
 `src/service/serving/store.ts`, and beside them the server runs that wrote some. A row is keyed on the subject's
 account and the year, found by the username, and `REBASED_DATABASE_URL` names the database. It holds public reports
@@ -145,14 +142,14 @@ node of the graph, and refuses the report where one is not returned, is returned
 finds it private, or, for a record in a public bucket, has another author, assignees, reviewers or participants than
 the instance names. Its profiles
 are stored as the instance answers for them. That is all it vouches for: counts, diff stats, graph edges and run
-capabilities stay the subject's own account of their own work.
+capabilities stay the subject's own account of their own work. `POST /publish` is not served unless a side offers it.
 
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
 `src/service/authorising/authorisation.ts`. Never read off the browser: it is what the instance answers through
-`whoHolds`, asked before the page exists.
+`whoHolds`.
 
-**Their own page** — a viewer the instance answered for by the account the report is about, in `theirOwnPage`. Their
-report is served whole; every other reading of it is narrowed.
+**Their own page** — the page about the viewer. It is served as anybody else is served it: no reading differs by
+viewer.
 
 **Authorisation** — what a viewer grants: an authorisation code with PKCE, scope `read_api`, against the one
 application the deployment registered, in `src/service/authorising/authorisation.ts`. No offline access is asked for
@@ -180,7 +177,8 @@ by `pnpm store:gather`, and refused unless it reads the subject's public work al
 written to the store as it goes, with why it stopped, which no route serves.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
-`doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else.
+`doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else. Both reach
+the service's sides, what it reads and what it is sent, through `theSides` in `src/service/serving/sides.ts`.
 
 **Gate** — a password shared across a deployment, in front of every route but its own page and the two probes:
 `src/service/gating/gate.ts`, set by `REBASED_GATE_PASSWORD`. It is not part of who may publish or read.
@@ -205,9 +203,8 @@ a processor, never a subject or a path: the series budget is shared with every R
 `src/service/report/answering.ts`: another address to go to, the years it holds and no report, or a page of one. It
 decides which, and a route applies it. The address a redirect names is a path on this origin, through `aPathHere`.
 
-**Caching licence** — how long an answer may be kept, decided where it is known whether the reading is the
-subject's own: `reportFor` in `src/service/serving/reports.ts` returns it on the report, so nothing downstream
-derives it again. A subject's own reading is never kept, held by `answering.test.ts`.
+**Caching licence** — how long an answer may be kept: `reportFor` in `src/service/serving/reports.ts` returns it on
+the report, by its year alone, so nothing downstream derives it again.
 
 ## A CI job log is published too
 

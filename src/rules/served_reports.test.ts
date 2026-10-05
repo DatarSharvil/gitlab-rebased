@@ -8,6 +8,8 @@ const ROUTES = `${SERVICE}/pages`;
 /** The one module that answers for a subject, and so the only one that may read a report at all. */
 const REPORTS = `${SERVICE}/serving/reports.ts`;
 
+const SIDES = `${SERVICE}/serving/sides.ts`;
+
 /** Where the reports are, and so the one module a route may reach that opens a database. */
 const STORE = `${SERVICE}/serving/store.ts`;
 
@@ -22,19 +24,17 @@ const LAYOUT = 'src/web/layouts/Layout.astro';
 
 /** Taking the reader is what lets a file read a report; the module that exports it is not one. */
 const TAKES_THE_READER = /\bimport\s*\{[^}]*\breadPublishedData\b[^}]*\}\s*from/;
-const NARROWS = /\bnarrowed\s*\(/;
+const TAKES_A_SIDE = /\bimport\s*\{[^}]*\b(?:reportFor|accepted)\b[^}]*\}\s*from/;
+const NARROWS = /\bprivate(?:Epics|Issues|MergeRequests)\s*:\s*\[\s*\]/;
 const OPENS_A_DATABASE = /\b(?:from|import)\s*\(?\s*['"]pg['"]/;
 
 /** The runs the store holds beside the reports, as anything reading them out of it asks. */
 const READS_A_RUN = /\.\s*runs\s*\(\s*\)/;
 
-/** Whether the person looking is the person the page is about, which is what picks the projection. */
-const MATCHES_THE_SUBJECT = /\btheirOwnPage\s*\(/;
-
-/** What a response says a cache may not ignore. Told nothing, one hands a subject's own year on. */
+/** What a response says a cache may not ignore. */
 const SAYS_WHAT_IT_VARIES_BY = /\bheaders\s*\.\s*set\s*\(\s*['"]vary['"]/i;
 
-/** What a response says a cache may keep of it, which for a subject's own reading is none of it. */
+/** What a response says a cache may keep of it. */
 const SAYS_WHAT_A_CACHE_MAY_KEEP = /\bheaders\s*\.\s*set\s*\(\s*['"]cache-control['"]/i;
 
 /** A header named in a route rather than taken off the answer, which is a second licence to issue. */
@@ -114,23 +114,21 @@ describe('a report the service serves', () => {
     ).toEqual([REPORTS]);
   });
 
-  it('is narrowed by that module, rather than by whatever renders it', () => {
-    expect(sourceOf(REPORTS)).toMatch(NARROWS);
-    const elsewhere = reachedByRoutes().filter((name) => name !== REPORTS && NARROWS.test(sourceOf(name)));
+  it('is read through the module that composes the sides, and through nothing else a route reaches', () => {
+    const takers = reachedByRoutes().filter((name) => TAKES_A_SIDE.test(sourceOf(name)));
 
     expect(
-      elsewhere,
-      'narrowing anywhere but here makes the two readings of a report two readings of a page: what no route can get hold of, no template can publish.',
-    ).toEqual([]);
+      takers,
+      `a route that takes a side itself serves whatever that side reads, in any mode: take \`theSides()\` from ${SIDES}.`,
+    ).toEqual([SIDES]);
   });
 
-  it('is matched against whoever is looking by that module, and by nothing else a route reaches', () => {
-    expect(sourceOf(REPORTS)).toMatch(MATCHES_THE_SUBJECT);
-    const elsewhere = reachedByRoutes().filter((name) => name !== REPORTS && MATCHES_THE_SUBJECT.test(sourceOf(name)));
+  it('is served as it is stored, nothing a route reaches narrowing it', () => {
+    const narrowing = reachedByRoutes().filter((name) => NARROWS.test(sourceOf(name)));
 
     expect(
-      elsewhere,
-      'a second answer to whether the page is the viewer\u2019s own is a second chance to answer it yes for somebody else.',
+      narrowing,
+      'the store holds public reports only, so a reading has nothing to take out: refuse private work in `storedReport`, where a report is stored.',
     ).toEqual([]);
   });
 
@@ -159,7 +157,7 @@ describe('a report the service serves', () => {
     ).toEqual([THE_GATE]);
     expect(
       silent.map(({ name }) => name),
-      'a route that comes by an answer and sets none of its headers serves a subject\u2019s own year to a shared cache.',
+      'a route that comes by an answer and sets none of its headers leaves a shared cache to keep the page as it likes.',
     ).toEqual([]);
   });
 
@@ -223,10 +221,11 @@ describe('a report the service serves', () => {
     ['one taken beside a type', TAKES_THE_READER, "import { type PublishedData, readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
     ['not the type alone', TAKES_THE_READER, "import type { PublishedData } from '~/cli/published_data';", false],
     ['not the module that exports it', TAKES_THE_READER, 'export const readPublishedData = async (path) => {};', false], // biome-ignore format: one case a line
-    ['a narrowing', NARROWS, 'return narrowed(report);', true],
-    ['not a mention of one', NARROWS, '// The report is narrowed before it gets here.', false],
-    ['a viewer matched against a subject', MATCHES_THE_SUBJECT, 'theirOwnPage(looking, report.user_info, at)', true],
-    ['not the module that answers it', MATCHES_THE_SUBJECT, 'export const theirOwnPage = (', false],
+    ['a side taken by a module', TAKES_A_SIDE, "import { type Asked, reportFor } from './reports';", true],
+    ['the acceptor taken', TAKES_A_SIDE, "import { accepted } from '../publish/accepting';", true],
+    ['not the sides composed', TAKES_A_SIDE, "import { theSides } from '../serving/sides';", false],
+    ['a private bucket emptied', NARROWS, 'issues: { ...report.issues, privateIssues: [] },', true],
+    ['not one read', NARROWS, 'const { privateIssues } = report.issues;', false],
     ['what a response varies by', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('vary', 'cookie');", true],
     ['not another header set', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('cache-control', 'private');", false], // biome-ignore format: one case a line
     ['what a cache may keep', SAYS_WHAT_A_CACHE_MAY_KEEP, "'cache-control': cachingFor(served),", false],
@@ -259,8 +258,8 @@ describe('a report the service serves', () => {
 
   // A walk that followed no specifier reaches one file and reads as a route with nothing behind it.
   it.each([
-    ['a neighbour', 'src/cli/narrowing.ts', './published_data', 'src/cli/published_data.ts'],
-    ['one on the alias', REPORTS, '~/cli/narrowing', 'src/cli/narrowing.ts'],
+    ['a neighbour', SIDES, './reports', REPORTS],
+    ['one on the alias', REPORTS, '~/cli/published_data', 'src/cli/published_data.ts'],
     ['a component, written in another extension', REPORTS, '~/web/layouts/Layout.astro', LAYOUT],
     ['one named without its extension', REPORTS, '~/web/layouts/Layout', LAYOUT],
     ['a package, which names no file here', REPORTS, 'zod', undefined],

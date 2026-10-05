@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
+import { composed } from '../serving/sides';
 import type { Provenance, ReportStore, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { SESSION } from '../session/jar';
-import { anInstance, LIFETIME_SECONDS, THE_INSTANCE } from '../testing/authorisationDouble';
+import { LIFETIME_SECONDS, THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
 import { type Answering, answerFor, askedFor } from './answering';
 
@@ -23,8 +24,6 @@ const GATHERED: Provenance = {
 
 const THE_SUBJECT_ACCOUNT = accountIn(publishedCorpus.user_info.id) ?? 0;
 
-const THE_VIEWER_ACCOUNT = 42;
-
 const reportOf = (username: string, account: number): PublishedData => ({
   ...publishedCorpus,
   user_info: { ...publishedCorpus.user_info, id: `gid://gitlab/User/${account}`, username },
@@ -38,33 +37,19 @@ const row = (username: string, year: string, account = THE_SUBJECT_ACCOUNT): Sto
   report: reportOf(username, account),
 });
 
-const asAnyone = (store: ReportStore): Answering => ({ store, offering: () => undefined, now: NOW });
-
-const SESSIONS = aStore();
-
-const THE_SESSION = await SESSIONS.open(
-  { accessToken: 'an-access-token', expiresAt: NOW.getTime() + LIFETIME_SECONDS * 1000 },
-  NOW.getTime(),
-);
-
-const asTheSubject = (store: ReportStore): Answering => ({
-  store,
-  sessions: SESSIONS,
-  offering: () => THE_INSTANCE,
-  send: anInstance().send,
+const asAnyone = (store: ReportStore): Answering => ({
+  sides: composed('off', store),
+  offering: () => undefined,
   now: NOW,
 });
 
-const asking = (path: string): Request =>
-  new Request(`https://rebased.example.com${path}`, {
-    headers: { cookie: `${SESSION}=${THE_SESSION}` },
-  });
-
-const answering = (path: string, rest: string | undefined, deps: Answering) => {
+const answering = (path: string, rest: string | undefined, deps: Answering, headers: HeadersInit = {}) => {
   const [, subject] = path.split('/');
 
-  return answerFor(asking(path), subject ?? '', rest, deps);
+  return answerFor(new Request(`https://rebased.example.com${path}`, { headers }), subject ?? '', rest, deps);
 };
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('what the rest of an address asked for', () => {
   it.each([
@@ -135,6 +120,22 @@ describe('what the service answers at a subject’s address', () => {
     expect(answer.kind === 'page' && answer.base).toBe(`/${SUBJECT}/${YEAR}`);
   });
 
+  it('asks the instance nothing to serve the subject their own page, signed in', async () => {
+    const send = vi.fn<typeof fetch>();
+    vi.stubGlobal('fetch', send);
+    const store = aStore(row(SUBJECT, YEAR));
+    const session = await store.open(
+      { accessToken: 'a-token', expiresAt: NOW.getTime() + LIFETIME_SECONDS * 1000 },
+      NOW.getTime(),
+    );
+    const asTheSubject = { ...asAnyone(store), offering: () => THE_INSTANCE };
+
+    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asTheSubject, { cookie: `${SESSION}=${session}` });
+
+    expect(answer.kind).toBe('page');
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['a username spelled another way', `/${SUBJECT.toUpperCase()}/${YEAR}/code`, `${YEAR}/code`],
     ['a path ending in a separator', `/${SUBJECT}/${YEAR}/code/`, `${YEAR}/code/`],
@@ -161,19 +162,9 @@ describe('what a cache may do with what the service answered', () => {
     return (answer.headers.get('cache-control') ?? '').split(',').map((directive) => directive.trim());
   };
 
-  it('keeps no part of a subject’s own reading, and says the reading came with a cookie', async () => {
-    const store = aStore(row(SUBJECT, YEAR, THE_VIEWER_ACCOUNT));
-    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asTheSubject(store));
-
-    expect(answer.kind === 'page' && answer.served.report.run_capabilities.privateWork).toBe(true);
-    expect(directives(answer)).toEqual(['private', 'no-store']);
-    expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie');
-  });
-
   it('lets a shared cache keep a stranger’s reading of the same address', async () => {
     const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(aStore(row(SUBJECT, YEAR))));
 
-    expect(answer.kind === 'page' && answer.served.report.run_capabilities.privateWork).toBe(false);
     expect(directives(answer)).toContain('public');
     expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie');
   });

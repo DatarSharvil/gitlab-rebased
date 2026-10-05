@@ -49,15 +49,7 @@ watch(viewer, async (signedIn) => {
         </a>
       </div>
       <div v-else class="mt-5 text-sm text-neutral-600 dark:text-neutral-300">
-        <p>
-          There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
-        </p>
-        <a
-          href="/gather"
-          class="mt-3 inline-block rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-        >
-          Gather yours
-        </a>
+        There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
       </div>
 
       <button

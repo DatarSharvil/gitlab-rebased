@@ -27,7 +27,6 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   'src/service/gather/gathering.ts': { handlers: 1, why: `${IN_THE_TAB}; the run keeps why it stopped` },
   'src/service/gather/sending.ts': { handlers: 1, why: `${IN_THE_TAB}; an unreadable answer is thrown just after` },
   'src/service/gather/shelf.ts': { handlers: 1, why: `${IN_THE_TAB}; rejects the opening, under the name \`refuse\`` },
-  'src/service/pages/publish.ts': { handlers: 1, why: 'An unreadable body is sent on as none, and refused as that' },
   'src/service/publish/accepting.ts': {
     handlers: 1,
     why: 'An instance that did not answer for a report is a refusal, and `Report refused` says so',

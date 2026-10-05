@@ -2,9 +2,8 @@ import { isYear } from '~/shared/years';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import { type Application, aPathHere } from '../authorising/authorisation';
 import { applicationOffered } from '../authorising/registration';
-import { CACHING_FOR_NO_REPORT, reportFor, type Served, yearsFor } from '../serving/reports';
-import type { ReportStore, Sessions } from '../serving/store';
-import { whoIsLooking } from '../serving/viewing';
+import { CACHING_FOR_NO_REPORT, type Served } from '../serving/reports';
+import { type Sides, theSides } from '../serving/sides';
 
 export interface Asked {
   readonly year?: string;
@@ -48,9 +47,7 @@ export type Answer =
     };
 
 export interface Answering {
-  readonly store?: ReportStore;
-  readonly sessions?: Sessions;
-  readonly send?: typeof fetch;
+  readonly sides?: Sides;
   readonly offering?: () => Application | undefined;
   readonly now?: Date;
 }
@@ -59,12 +56,12 @@ export const answerFor = async (
   request: Request,
   subject: string,
   rest: string | undefined,
-  { store, sessions, send, offering = applicationOffered, now = new Date() }: Answering = {},
+  { sides = theSides(), offering = applicationOffered, now = new Date() }: Answering = {},
 ): Promise<Answer> => {
   const asked = askedFor(rest);
   const { origin, pathname } = new URL(request.url);
   const elsewhere = (at: string): Answer => ({ kind: 'elsewhere', at: aPathHere(at, origin) });
-  const years = await yearsFor(subject, store);
+  const years = await sides.reading.yearsOf(subject);
   const [newest] = years;
 
   if (rest === undefined && newest !== undefined) {
@@ -72,12 +69,8 @@ export const answerFor = async (
   }
 
   const application = offering();
-  const looking =
-    asked.year === undefined
-      ? undefined
-      : await whoIsLooking(application, request.headers, send, now.getTime(), undefined, sessions);
   const served =
-    asked.year === undefined ? undefined : await reportFor({ subject, year: asked.year }, looking, store, now);
+    asked.year === undefined ? undefined : await sides.reading.reportAt({ subject, year: asked.year }, request, now);
 
   if (served === undefined) {
     const headers = headersFor(CACHING_FOR_NO_REPORT);
