@@ -180,37 +180,6 @@ test.describe('signing in with GitLab', () => {
     expect(await page.evaluate(() => JSON.stringify(Object.entries(sessionStorage)))).not.toContain(theirs);
   });
 
-  test('leaves a tab its token when another signs in again to gather, and gives both back on signing out', async ({
-    page,
-    context,
-    request,
-  }) => {
-    const first = accountToken(A_VIEWER.id, 'a-viewer-in-a-first-tab');
-    const second = accountToken(A_VIEWER.id, 'a-viewer-in-a-second-tab');
-    const gatherIn = (tab: Page) => tab.getByRole('button', { name: /^Gather my \d{4}$/ });
-
-    await anInstance(page, { as: first });
-    await page.goto('/gather');
-    await signInButton(page).click();
-    await expect(gatherIn(page)).toBeVisible();
-
-    const other = await context.newPage();
-    await anInstance(other, { as: second });
-    await other.goto('/gather');
-    await other.getByRole('button', { name: 'Sign in again to gather in this tab' }).click();
-    await expect(gatherIn(other)).toBeVisible();
-
-    expect(await revoked(request)).not.toContain(first);
-
-    await page.goto(await servedPage());
-    await page.getByRole('button', { name: 'Signed in as @a-viewer-in-a-second-tab' }).click();
-    await signOutButton(page).click();
-    await expect(signInButton(page)).toBeVisible();
-
-    await expect.poll(() => revoked(request)).toEqual(expect.arrayContaining([first, second]));
-    await other.close();
-  });
-
   test('is signed out of by another tab, the session being the service’s and not the tab’s', async ({
     page,
     context,

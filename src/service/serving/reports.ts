@@ -1,7 +1,5 @@
-import { narrowed } from '~/cli/narrowing';
 import { fromReport, type PublishedData, readPublishedData } from '~/cli/published_data';
-import { type Provenance, type ReportStore, theStore } from './store';
-import { theirOwnPage, type Viewing } from './viewing';
+import type { Provenance, ReportStore } from './store';
 
 export interface Asked {
   readonly subject: string;
@@ -16,12 +14,6 @@ const keptFor = (seconds: number): string => `public, max-age=0, s-maxage=${seco
 
 export const CACHING_FOR_NO_REPORT = keptFor(A_WHILE_IN_SECONDS);
 
-const cachingFor = (theirOwn: boolean, year: string, now: Date): string => {
-  if (theirOwn) return 'private, no-store';
-
-  return keptFor(Number(year) < now.getUTCFullYear() ? FOREVER_IN_SECONDS : A_WHILE_IN_SECONDS);
-};
-
 export interface Served {
   readonly report: PublishedData;
   readonly year: string;
@@ -29,25 +21,14 @@ export interface Served {
   readonly caching: string;
 }
 
-export const reportFor = async (
-  asked: Asked,
-  looking: Viewing | undefined,
-  store: ReportStore = theStore(),
-  now: Date = new Date(),
-): Promise<Served | undefined> => {
+export const reportFor = async (asked: Asked, store: ReportStore, now: Date): Promise<Served | undefined> => {
   const stored = await store.find(asked.subject, asked.year);
   if (stored === undefined) return undefined;
 
-  const report = await readPublishedData(fromReport(stored.report, `a stored report of ${stored.year}`));
-  const theirOwn = theirOwnPage(looking, report.user_info, stored.provenance);
-
   return {
-    report: theirOwn ? report : narrowed(report),
+    report: await readPublishedData(fromReport(stored.report, `a stored report of ${stored.year}`)),
     year: stored.year,
     provenance: stored.provenance,
-    caching: cachingFor(theirOwn, stored.year, now),
+    caching: keptFor(Number(stored.year) < now.getUTCFullYear() ? FOREVER_IN_SECONDS : A_WHILE_IN_SECONDS),
   };
 };
-
-export const yearsFor = (subject: string, store: ReportStore = theStore()): Promise<string[]> =>
-  store.yearsFor(subject);

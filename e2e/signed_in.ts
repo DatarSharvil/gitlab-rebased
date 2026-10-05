@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext } from '@playwright/test';
 import type { Authorisation } from '~/service/authorising/authorisation';
 import { HELD } from '~/service/authorising/browser';
 import { openStore } from '~/service/serving/store';
@@ -41,6 +41,3 @@ export const signedIn = async (context: BrowserContext, baseURL: string, who: Ac
   );
   return session;
 };
-
-export const heldInTheTab = (page: Page, authorisation: Authorisation): Promise<void> =>
-  page.evaluate(([key, held]) => sessionStorage.setItem(key, held), [HELD, JSON.stringify(authorisation)]);

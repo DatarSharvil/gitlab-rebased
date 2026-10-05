@@ -8,8 +8,7 @@
 # surface as a visible bug -- it silently publishes private data to a public
 # site. Changes want a deliberate review, not a rubber stamp.
 # A path belongs here if it writes the published files or owns the contract they
-# are written against. src/rules/data_handling_owners.test.ts holds the first half
-# to it, so a writer added outside this list fails the suite.
+# are written against.
 /src/cli/capabilities/
 /src/cli/issues/
 /src/cli/merge_request/
@@ -33,9 +32,6 @@
 /src/cli/run/etl.ts
 /src/cli/run/etl_processor.ts
 /src/cli/published_data.ts
-# Taking the private records out of a report, and the routes that serve what is left to a visitor
-# who is not its subject.
-/src/cli/narrowing.ts
 /src/service/
 # A sink writes the published files, and what the run gathers is what a processor classifies. The
 # publisher reads them back off the disk and puts the whole report on a network.

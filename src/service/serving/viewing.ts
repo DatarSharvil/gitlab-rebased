@@ -10,9 +10,7 @@ import {
   whoHolds,
 } from '../authorising/authorisation';
 import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
-import { referenceSent } from '../session/jar';
 import { type Asked, clientIn, type Rationed, type Rationing, theRationing } from './rationing';
-import { type Provenance, type Sessions, theStore } from './store';
 
 /** A GitLab account number is an instance's own: user 42 on one is nobody in particular on another. */
 export interface Viewing {
@@ -122,26 +120,6 @@ export const whoPresentsIt = (
     asking(application, credential, send, health, taking),
   );
 
-export const whoIsLooking = async (
-  application: Application | undefined,
-  headers: Headers,
-  send: typeof fetch = fetch,
-  now: number = Date.now(),
-  health: Health<InstanceFailure> = theInstanceHealth,
-  sessions?: Sessions,
-  rationing: Rationing = theRationing,
-): Promise<Viewing | undefined> => {
-  const reference = referenceSent(headers);
-
-  if (application === undefined || reference === undefined) return undefined;
-
-  const held = await (sessions ?? theStore()).held(reference, now);
-
-  if (held === undefined) return undefined;
-
-  return whoseSessionItIs(application, held, send, health, rationing);
-};
-
 export const whoIsSending = async (
   application: Application | undefined,
   headers: Headers,
@@ -155,12 +133,3 @@ export const whoIsSending = async (
 
   return whoPresentsIt(application, presented, headers, send, health, PUBLISHING, rationing);
 };
-
-export const theirOwnPage = (
-  looking: Viewing | undefined,
-  subject: { readonly id: string },
-  provenance: Provenance,
-): boolean =>
-  looking !== undefined &&
-  accountIn(subject.id) === looking.viewer.id &&
-  sameInstance(provenance.instanceUrl, looking.instanceUrl);

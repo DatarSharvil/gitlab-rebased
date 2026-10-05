@@ -25,8 +25,7 @@ export default defineConfig({
     { name: 'published', testMatch: /page_smoke\.spec\.ts/, use: { baseURL: `http://localhost:${publishedPort}` } },
     {
       name: 'service',
-      testMatch:
-        /(?:served_report|signing_in|own_report|gathering|publishing|server_gather|write_routes|security)\.spec\.ts/,
+      testMatch: /(?:served_report|signing_in|own_report|server_gather|write_routes|security)\.spec\.ts/,
       use: { baseURL: `http://localhost:${servicePort}` },
     },
   ],
@@ -54,7 +53,6 @@ export default defineConfig({
         REBASED_DATABASE_URL: databaseUrl(),
         REBASED_INSTANCE_URL: instanceUrl(),
         REBASED_OAUTH_CLIENT_ID: THE_APPLICATION,
-        REBASED_PUBLISH_CHECK: 'on',
       },
       reuseExistingServer: false,
     },

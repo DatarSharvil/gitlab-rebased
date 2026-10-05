@@ -75,6 +75,8 @@ that subject does have. `/<subject>` redirects to the newest.
 
 ## Sending a report
 
+Not served by default: `POST /publish` answers 404.
+
 `POST /publish` takes a report from another machine:
 
 ```sh
@@ -179,6 +181,8 @@ the file, choose the **Playground** folder and `Mimir - Runway` as the datasourc
 tag, because Playground deletes a dashboard without it a week after its last edit.
 
 ## Gathering in the browser
+
+Not served by default: `/gather` answers 404.
 
 `/gather` runs the same gather the command line runs with `--publicOnly`, in the tab, with what the
 signed-in person authorised. Only the tab that signed in holds that, so another tab offers to sign in again. None of

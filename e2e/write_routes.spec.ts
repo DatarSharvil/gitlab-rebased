@@ -1,12 +1,7 @@
 import { request as httpRequest } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { COOKIE_NAME, PASSWORD_FIELD, RETURN_FIELD } from '~/service/gating/gate';
-import { PUBLISH_LIMIT_BYTES } from '~/service/writing/admitting';
-import { PUBLISH_PATH } from '~/shared/publishing';
 import { GATE_PASSWORD, gatedUrl } from './gated';
-import { accountToken } from './instance';
-
-const A_VIEWER = { account: 8_100_009, username: 'rebased-cross-origin' };
 
 const MB = 1024 * 1024;
 
@@ -41,8 +36,6 @@ const answeredTo = (at: string, { method = 'POST', headers, body, finished }: Ra
     if (finished) asked.end();
   });
 
-const JSON_TYPE = { 'content-type': 'application/json' };
-
 test.describe('a write carrying a cookie', () => {
   test('accepts the gate’s form posted through a TLS-terminating proxy', async ({ request }) => {
     const unlocked = await request.post(`${gatedUrl()}/unlock`, {
@@ -67,39 +60,5 @@ test.describe('the gate’s form', () => {
     });
 
     expect(status).toBe(413);
-  });
-});
-
-test.describe('a report sent to the service', () => {
-  const presenting = { authorization: `Bearer ${accountToken(A_VIEWER.account, A_VIEWER.username)}` };
-
-  test('refuses a body without a declared length', async ({ baseURL }) => {
-    const status = await answeredTo(`${baseURL}${PUBLISH_PATH}`, {
-      headers: { ...JSON_TYPE, ...presenting, 'transfer-encoding': 'chunked' },
-      body: '{}',
-      finished: true,
-    });
-
-    expect(status).toBe(411);
-  });
-
-  test('answers a body over the limit with 413, without reading it', async ({ baseURL }) => {
-    const status = await answeredTo(`${baseURL}${PUBLISH_PATH}`, {
-      headers: { ...JSON_TYPE, ...presenting, 'content-length': PUBLISH_LIMIT_BYTES + 1 },
-      body: '{',
-      finished: false,
-    });
-
-    expect(status).toBe(413);
-  });
-
-  test('reads no body before the sender is verified', async ({ baseURL }) => {
-    const status = await answeredTo(`${baseURL}${PUBLISH_PATH}`, {
-      headers: { ...JSON_TYPE, 'content-length': 64 },
-      body: '{',
-      finished: false,
-    });
-
-    expect(status).toBe(401);
   });
 });

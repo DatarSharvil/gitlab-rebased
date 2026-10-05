@@ -23,6 +23,3 @@ export const privateRecordsIn = (props: string): string[] => {
   walk(JSON.parse(props));
   return found;
 };
-
-export const privateRecordsPublishedBy = (source: string): string[] =>
-  serialisedProps(source).flatMap(privateRecordsIn);
