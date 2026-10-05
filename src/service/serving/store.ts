@@ -4,14 +4,9 @@ import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
 import { anInstant, aReference } from './holding';
 
-export const TOKEN_OWNERS = ['subject', 'other'] as const;
-
-export type TokenOwner = (typeof TOKEN_OWNERS)[number];
-
 export interface Provenance {
   readonly instanceUrl: string;
   readonly gatheredAt: string;
-  readonly tokenOwner: TokenOwner;
 }
 
 export interface ReportAddress {
@@ -92,10 +87,10 @@ const SCHEMA = `
     username_key text NOT NULL,
     instance_url text NOT NULL,
     gathered_at  text NOT NULL,
-    token_owner  text NOT NULL,
     report       text NOT NULL,
     PRIMARY KEY (subject_id, year)
   );
+  ALTER TABLE reports DROP COLUMN IF EXISTS token_owner;
   CREATE INDEX IF NOT EXISTS reports_by_address ON reports (username_key, year);
   CREATE TABLE IF NOT EXISTS gathers (
     id           text NOT NULL PRIMARY KEY,
@@ -115,19 +110,18 @@ const SCHEMA = `
 `;
 
 const SAVE = `
-  INSERT INTO reports (subject_id, year, username, username_key, instance_url, gathered_at, token_owner, report)
-  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+  INSERT INTO reports (subject_id, year, username, username_key, instance_url, gathered_at, report)
+  VALUES ($1, $2, $3, $4, $5, $6, $7)
   ON CONFLICT (subject_id, year) DO UPDATE SET
     username = excluded.username,
     username_key = excluded.username_key,
     instance_url = excluded.instance_url,
     gathered_at = excluded.gathered_at,
-    token_owner = excluded.token_owner,
     report = excluded.report
 `;
 
 const FIND = `
-  SELECT subject_id, year, username, instance_url, gathered_at, token_owner, report
+  SELECT subject_id, year, username, instance_url, gathered_at, report
   FROM reports WHERE username_key = $1 AND year = $2
   ORDER BY gathered_at DESC LIMIT 1
 `;
@@ -182,7 +176,6 @@ const reportIn = (row: Row): StoredReport => ({
   provenance: {
     instanceUrl: String(row.instance_url),
     gatheredAt: String(row.gathered_at),
-    tokenOwner: row.token_owner as TokenOwner,
   },
   report: parsedReport(row),
 });
@@ -265,7 +258,6 @@ export const openStore = (url: string = databaseUrl()): Store => {
         usernameKey(username),
         provenance.instanceUrl,
         anInstant(provenance.gatheredAt, 'reports'),
-        provenance.tokenOwner,
         JSON.stringify(report),
       ]);
     },

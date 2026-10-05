@@ -1,4 +1,4 @@
-import { EVERY_CAPABILITY } from '~/shared/capabilities';
+import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
 import { buildFixtures } from './fixtures/builders';
 import { buildWorld, DEMO_SEED, DEMO_USERNAME } from './fixtures/world';
 import type { PublishedData } from './published_data';
@@ -7,13 +7,18 @@ export const CORPUS_YEAR = 2026;
 
 export const CORPUS_INSTANCE = 'https://gitlab.com';
 
+const corpusOf = (capabilities: RunCapabilities): PublishedData =>
+  buildFixtures(
+    buildWorld({
+      year: CORPUS_YEAR,
+      username: DEMO_USERNAME,
+      instanceUrl: CORPUS_INSTANCE,
+      capabilities,
+      seed: DEMO_SEED,
+    }),
+  );
+
 /** Built here, not read from output (unit tests run too early); annotated so a drifting builder fails here. */
-export const publishedCorpus: PublishedData = buildFixtures(
-  buildWorld({
-    year: CORPUS_YEAR,
-    username: DEMO_USERNAME,
-    instanceUrl: CORPUS_INSTANCE,
-    capabilities: EVERY_CAPABILITY,
-    seed: DEMO_SEED,
-  }),
-);
+export const publishedCorpus: PublishedData = corpusOf(EVERY_CAPABILITY);
+
+export const publicCorpus: PublishedData = corpusOf({ ...EVERY_CAPABILITY, privateWork: false });

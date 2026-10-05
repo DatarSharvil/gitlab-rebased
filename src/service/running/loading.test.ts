@@ -3,15 +3,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fromReport } from '~/cli/published_data';
-import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
+import { CORPUS_YEAR, publicCorpus, publishedCorpus } from '~/cli/published_data_double';
 import type { Store } from '../serving/store';
 import { aStore } from '../testing/memoryStore';
 import { loadReport, type Said } from './loading';
 
 const YEAR = String(CORPUS_YEAR);
-const THE_NAME = publishedCorpus.user_info.username;
+const THE_NAME = publicCorpus.user_info.username;
 
-const REPORT = fromReport(publishedCorpus, `the report for @${THE_NAME} ${YEAR}`);
+const REPORT = fromReport(publicCorpus, `the report for @${THE_NAME} ${YEAR}`);
 
 let workDir = '';
 
@@ -73,7 +73,6 @@ const ON_THE_COMMAND_LINE = {
   year: '2025',
   instanceUrl: 'https://gitlab.other.com',
   gatheredAt: '2025-06-01T12:00:00.000Z',
-  tokenOwner: 'other',
 } as const;
 
 describe('the report a load puts in the store', () => {
@@ -84,7 +83,6 @@ describe('the report a load puts in the store', () => {
     expect(held?.provenance).toEqual({
       instanceUrl: 'https://gitlab.example.com',
       gatheredAt: '2026-12-31T23:00:00.000Z',
-      tokenOwner: 'subject',
     });
   });
 
@@ -103,7 +101,6 @@ describe('a field the command line and the .env both speak for', () => {
     expect(stored.provenance).toEqual({
       instanceUrl: ON_THE_COMMAND_LINE.instanceUrl,
       gatheredAt: ON_THE_COMMAND_LINE.gatheredAt,
-      tokenOwner: ON_THE_COMMAND_LINE.tokenOwner,
     });
   });
 });
@@ -111,7 +108,7 @@ describe('a field the command line and the .env both speak for', () => {
 describe('a load with no .env beside the files', () => {
   it('names every field neither source says, and says which file was looked in', async () => {
     await expect(loading({ env: NO_ENV })).rejects.toThrow(
-      `No year, instanceUrl, gatheredAt, tokenOwner for this report: ${NO_ENV} does not say it, and neither did the command line.`,
+      `No year, instanceUrl, gatheredAt for this report: ${NO_ENV} does not say it, and neither did the command line.`,
     );
   });
 });
@@ -126,11 +123,14 @@ describe('the store a load is given', () => {
   it('is not opened at all for a report the load refuses, there being nothing to put in it', async () => {
     const said = opening();
     const read = opening();
+    const refused = opening();
     const NO_FILES = fromReport({}, 'a directory holding none of them');
+    const PRIVATE = fromReport(publishedCorpus, 'a run of private work');
 
     await expect(loadReport({ env: NO_ENV }, REPORT, said.open)).rejects.toThrow('No year');
     await expect(loadReport({ env: recording(A_RUN) }, NO_FILES, read.open)).rejects.toThrow(NO_FILES.at);
-    expect([said.counted.opened, read.counted.opened]).toEqual([0, 0]);
+    await expect(loadReport({ env: recording(A_RUN) }, PRIVATE, refused.open)).rejects.toThrow('private work, in');
+    expect([said.counted.opened, read.counted.opened, refused.counted.opened]).toEqual([0, 0, 0]);
   });
 
   it('is closed even where the row would not go in, a connection outliving the script being the worse end', async () => {
@@ -148,10 +148,10 @@ describe('a .env that could not be read for some other reason', () => {
 });
 
 describe('a run recorded in a spelling nothing can read', () => {
-  it.each([
-    ['a time', { PUBLIC_LAST_RUN_DATE: 'the other day' }, 'No gatheredAt'],
-    ['a token owner', { GITLAB_TOKEN_OWNER: 'the-subject' }, 'No tokenOwner'],
-  ])('leaves %s unsaid, which is a field the load refuses to guess', async (_case, edit, named) => {
-    await expect(loading({ env: recording({ ...A_RUN, ...edit }) })).rejects.toThrow(named);
-  });
+  it.each([['a time', { PUBLIC_LAST_RUN_DATE: 'the other day' }, 'No gatheredAt']])(
+    'leaves %s unsaid, which is a field the load refuses to guess',
+    async (_case, edit, named) => {
+      await expect(loading({ env: recording({ ...A_RUN, ...edit }) })).rejects.toThrow(named);
+    },
+  );
 });

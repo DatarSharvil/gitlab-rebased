@@ -28,7 +28,6 @@ const THEIR_SUBJECT_ID = `gid://gitlab/User/${THE_VIEWER_ID}`;
 const GATHERED: Provenance = {
   instanceUrl: THE_INSTANCE.instanceUrl,
   gatheredAt: '2027-01-01T00:00:00.000Z',
-  tokenOwner: 'subject',
 };
 
 const sessions = aStore();

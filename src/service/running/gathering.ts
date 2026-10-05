@@ -159,6 +159,9 @@ export const gatherAsAsked = async (
   const { token, ...of } = asked;
 
   if (!token) throw new Error('No token to read the instance with: set GITLAB_TOKEN or pass --token.');
+  if (!of.publicOnly) {
+    throw new Error('The store holds public reports only, and this run would read private work: pass --publicOnly.');
+  }
 
   const through = connecting(token, of.instanceUrl);
 

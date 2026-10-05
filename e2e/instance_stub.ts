@@ -30,7 +30,7 @@ const SEEDED_WORLD = buildWorld({
   year: new Date().getFullYear(),
   username: DEMO_USERNAME,
   instanceUrl: instanceUrl(),
-  capabilities: EVERY_CAPABILITY,
+  capabilities: { ...EVERY_CAPABILITY, privateWork: false },
   seed: DEMO_SEED,
 });
 

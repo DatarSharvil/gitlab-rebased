@@ -1,7 +1,7 @@
 import { expect, test } from './forwarded';
-import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
+import { instanceUrl } from './instance';
 import { privateRecordsPublishedBy } from './page_source';
-import { type Account, aSession, signedIn } from './signed_in';
+import { type Account, aSession } from './signed_in';
 import { aSeededReport, storedAs } from './stored_reports';
 
 const THE_SUBJECT = { account: 8_100_001, username: 'rebased-own-figures' };
@@ -24,50 +24,30 @@ test.beforeAll(async () => {
       account,
       username,
       years: [year],
-      provenance: { instanceUrl: instanceUrl(), gatheredAt: seeded.provenance.gatheredAt, tokenOwner: 'subject' },
+      provenance: { instanceUrl: instanceUrl(), gatheredAt: seeded.provenance.gatheredAt },
     });
   }
 });
 
 test.describe('a subject’s own figures', () => {
   const cells = [
-    { of: 'signed out, on their own page', viewer: undefined, subject: THE_SUBJECT, own: false },
-    { of: 'signed in, on somebody else’s page', viewer: THE_SUBJECT, subject: SOMEBODY_ELSE, own: false },
-    { of: 'signed in as the subject, on their own page', viewer: THE_SUBJECT, subject: THE_SUBJECT, own: true },
+    { of: 'signed out, on their own page', viewer: undefined, subject: THE_SUBJECT },
+    { of: 'signed in, on somebody else’s page', viewer: THE_SUBJECT, subject: SOMEBODY_ELSE },
+    { of: 'signed in as the subject, on their own page', viewer: THE_SUBJECT, subject: THE_SUBJECT },
   ];
 
-  for (const { of, viewer, subject, own } of cells) {
-    test(`is ${of}`, async ({ request }) => {
+  for (const { of, viewer, subject } of cells) {
+    test(`are their public work alone, ${of}, the store holding nothing else`, async ({ request }) => {
       const response = await request.get(`/${subject.username}/${year}`, {
         headers: viewer === undefined ? {} : await signedInAs(viewer),
       });
       const source = await response.text();
 
       expect(response.status()).toBe(200);
-      expect(privateRecordsPublishedBy(source).length > 0).toBe(own);
-      expect(source.includes('does not include private work')).toBe(!own);
+      expect(privateRecordsPublishedBy(source)).toEqual([]);
+      expect(source).toContain('does not include private work');
     });
   }
-
-  test('is gone from the page when the reader signs out, the token having been handed back', async ({
-    page,
-    context,
-    request,
-    baseURL,
-  }) => {
-    await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);
-
-    await page.goto(`/${THE_SUBJECT.username}/${year}`);
-    await expect(page.getByText('does not include private work')).toBeHidden();
-
-    await page.getByRole('button', { name: `Signed in as @${THE_SUBJECT.username}` }).click();
-    await page.getByRole('button', { name: 'Sign out' }).click();
-
-    await expect(page.getByText('does not include private work')).toBeVisible();
-    await expect
-      .poll(async () => (await (await request.get(`${instanceUrl()}${REVOKED_PATH}`)).json()).revoked)
-      .toContain(accountToken(THE_SUBJECT.account, THE_SUBJECT.username));
-  });
 
   test('is served as a page a cache may not hand to the next reader', async ({ request }) => {
     const theirs = await request.get(`/${THE_SUBJECT.username}/${year}`, { headers: await signedInAs(THE_SUBJECT) });

@@ -8,7 +8,7 @@ import type { Logger } from './run/logger';
 
 const SILENT = { info: () => {}, success: () => {} } as unknown as Logger;
 
-const RUN = { instanceUrl: 'https://gitlab.example.com', username: 'Alice', year: 2026, publicOnly: false };
+const RUN = { instanceUrl: 'https://gitlab.example.com', username: 'Alice', year: 2026 };
 
 const PERMISSIONS_APPLY = process.getuid?.() !== 0;
 
@@ -37,17 +37,8 @@ describe('what a run records beside its report', () => {
         username: RUN.username,
         year: String(RUN.year),
         gatheredAt: expect.any(String),
-        tokenOwner: 'subject',
       });
       expect(Date.parse(recorded.gatheredAt ?? '')).toBeGreaterThanOrEqual(Date.parse(before));
-    });
-  });
-
-  it('says whose token the run held, which is the one thing here no page inlines', async () => {
-    await inSandbox(async () => {
-      await saveToDotEnv({ ...RUN, publicOnly: true }, SILENT);
-
-      expect((await readFromDotEnv()).tokenOwner).toBe('other');
     });
   });
 
@@ -105,7 +96,6 @@ describe('what a run records beside its report', () => {
         username: undefined,
         year: '2026',
         gatheredAt: undefined,
-        tokenOwner: undefined,
       });
     });
   });

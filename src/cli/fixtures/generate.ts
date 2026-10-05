@@ -104,12 +104,4 @@ for (const [name, data] of validated) {
 
 logger.success(`Wrote ${validated.length} fixture files to ${outputPath} for ${world.username} ${year}`);
 
-await saveToDotEnv(
-  {
-    instanceUrl: options.instanceUrl,
-    username: options.username,
-    year,
-    publicOnly: false,
-  },
-  logger,
-);
+await saveToDotEnv({ instanceUrl: options.instanceUrl, username: options.username, year }, logger);
