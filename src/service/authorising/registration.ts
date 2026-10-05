@@ -14,16 +14,22 @@ const anAddress = (instanceUrl: string): string => {
   return `${url.origin}${url.pathname}`.replace(/\/+$/, '');
 };
 
-export const applicationIn = (env: Record<string, string | undefined> = process.env): Application | undefined => {
+export const instanceIn = (env: Record<string, string | undefined> = process.env): string | undefined => {
   const instanceUrl = env[INSTANCE_URL]?.trim();
-  const clientId = env[CLIENT_ID]?.trim();
 
-  if (!instanceUrl || !clientId) return undefined;
+  if (!instanceUrl) return undefined;
   try {
-    return { instanceUrl: anAddress(instanceUrl), clientId };
+    return anAddress(instanceUrl);
   } catch (cause) {
-    throw new Error(`${INSTANCE_URL} is not an instance to sign in to: ${instanceUrl}`, { cause });
+    throw new Error(`${INSTANCE_URL} is not an instance's address: ${instanceUrl}`, { cause });
   }
+};
+
+export const applicationIn = (env: Record<string, string | undefined> = process.env): Application | undefined => {
+  const clientId = env[CLIENT_ID]?.trim();
+  const instanceUrl = clientId ? instanceIn(env) : undefined;
+
+  return instanceUrl === undefined || !clientId ? undefined : { instanceUrl, clientId };
 };
 
 export type SignIn = { readonly application: Application } | { readonly whyNot: string };

@@ -11,7 +11,7 @@ export default function astroLog(): AstroLoggerDestination {
     write: ({ level, message }) => {
       if (level === 'warn' || level === 'error')
         log.write('Astro reported', { astro_level: level, astro_said: scrubbed(message) });
-      else if (level === 'info' && LISTENING.test(message)) serviceStarted();
+      else if (level === 'info' && LISTENING.test(message)) void serviceStarted();
     },
   };
 }

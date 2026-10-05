@@ -36,6 +36,10 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     handlers: 1,
     why: 'The run keeps why it stopped, and `Gather ended` says it did',
   },
+  'src/service/serving/serviceAccount.ts': {
+    handlers: 3,
+    why: 'The account is withheld, and `Service started` says why; an unreadable rotation is thrown just after',
+  },
   'src/service/serving/store.ts': {
     handlers: 2,
     why: 'A host named in words where the address is unreadable; a rollback after a failure that is rethrown',
