@@ -337,9 +337,9 @@ export const gitlabDouble = (
 
   const linksOf = (issue: WorldIssue | undefined) =>
     (issue?.links ?? [])
-      .map((gid) => held.issuesByGid.get(gid))
-      .filter((linked): linked is WorldIssue => linked !== undefined)
-      .map((linked, index) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) }));
+      .map((gid, index) => ({ linked: held.issuesByGid.get(gid), index }))
+      .filter((link): link is { linked: WorldIssue; index: number } => link.linked !== undefined)
+      .map(({ linked, index }) => ({ id: Number(gidTail(linked.gid)), ...linkKind(index + Number(linked.iid)) }));
 
   const relatedMergeRequestNodes = (issue: WorldIssue) =>
     issue.relatedMergeRequests

@@ -5,13 +5,16 @@ import type { GroupInfo } from '../groups/group_info';
 import type { publicMergeRequestSchema } from '../merge_request/merge_request_etl';
 import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { handleProjectGid } from '../projects/project_info';
+import type { Bucketing } from '../publishability/buckets';
 import { batchedByProject, ISSUE_BATCH, inBatches } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
 import { singleFlight } from '../run/single_flight';
 import {
   bucketGraph,
+  EPIC_NODES,
   type EpicRecord,
   type GraphRecords,
+  ISSUE_NODES,
   type IssueRecord,
   type MergeRequestRecord,
 } from './bucketing';
@@ -106,7 +109,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const relatedIssues = await this.#getRelatedIssuesForMRs();
     this.#saveRelatedMRIssues(relatedIssues);
     const issues = await this.#getInitialIssuesAndEpics(relatedIssues);
-    const issuesWithEpics = this.#saveInitialIssuesAndEpics(issues);
+    const issuesWithEpics = await this.#saveInitialIssuesAndEpics(issues);
 
     const issuesFromEpics = await this.#getInitialEpicsAndParents(issuesWithEpics);
 
@@ -133,6 +136,10 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     this.report(redactions);
 
     return graph;
+  }
+
+  async #admits<Raw>(record: Raw, nodes: Bucketing<Raw, unknown, unknown>): Promise<boolean> {
+    return !this.config.publicOnly || (await this.buckets([record], nodes)).publicBucket.length > 0;
   }
 
   #saveRelatedMRIssues(mrsWithRelatedIssues: MRRelatedIssues[]) {
@@ -223,7 +230,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     return [...reviewedMRResults, ...authoredMRResults, ...assignedMRResults];
   }
 
-  #saveInitialIssuesAndEpics(projects: ProjectIssueEpicProject[]): IssueWithEpic[] {
+  async #saveInitialIssuesAndEpics(projects: ProjectIssueEpicProject[]): Promise<IssueWithEpic[]> {
     const issuesWithEpics: IssueWithEpic[] = [];
     for (const project of projects) {
       for (const issue of project.issues?.nodes ?? []) {
@@ -243,6 +250,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
             linkedIssueIds: [],
             issueType: ['NA'],
           } satisfies IssueRecord;
+          if (!(await this.#admits(baseProperties, ISSUE_NODES))) {
+            continue;
+          }
 
           this.#issueMap.set(issue.id, baseProperties);
           if (issue.epic?.group?.fullPath && issue.epic?.iid) {
@@ -341,7 +351,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           continue;
         }
 
-        this.#epicMap.set(epicNode.id, {
+        const record: EpicRecord = {
           isDirectlyRelatedToUser: true,
           id: epicNode.id,
           title: epicNode.title,
@@ -350,7 +360,12 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           confidential: epicNode.confidential,
           parentId: allEpics[allEpics.indexOf(epicNode) + 1]?.id,
           epicType: ['NA'],
-        });
+        };
+        // GitLab's `ancestors` stops at the first epic the token cannot read.
+        if (!(await this.#admits(record, EPIC_NODES))) {
+          break;
+        }
+        this.#epicMap.set(epicNode.id, record);
         const issues = await this.client.completeConnection<EpicIssuesResponse, EpicIssueFields>(
           epicNode.issues,
           epicIssuesQuery,
@@ -429,7 +444,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       }
       const { issue, mergeRequests, group } = answer;
       if (!this.#issueMap.has(issue.id)) {
-        this.#issueMap.set(issue.id, {
+        const record: IssueRecord = {
           id: issue.id,
           title: issue.title,
           webUrl: issue.webUrl,
@@ -442,7 +457,11 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
           confidential: issue.confidential,
           iid: issueInfo.iid,
           issueType: ['NA'],
-        });
+        };
+        if (!(await this.#admits(record, ISSUE_NODES))) {
+          continue;
+        }
+        this.#issueMap.set(issue.id, record);
       }
       for (const mr of mergeRequests) {
         const mrMapItem = this.#mergeRequestMap.get(mr.id);
