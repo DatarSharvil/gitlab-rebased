@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -32,17 +33,20 @@ const REACHES_THE_SERVICE = /\b(?:from|import)\s*\(?\s*['"](?:~\/|(?:\.\.?\/)+)s
 const routesIn = (dir: string): SourceFile[] =>
   sourcesOf('browser').filter(({ name }) => name.startsWith(`${dir}/`) && name.endsWith('.astro'));
 
-/** The step the `pages` job builds the site with, which is the only build a fork ever runs. */
-const pagesJobBuild = (): string => {
+/** The step of the `pages` job, the only build a fork ever runs, that runs `pnpm <script>`. */
+const pagesJobStep = (script: string): string => {
   const job = readFileSync(join(ROOT, '.gitlab-ci.yml'), 'utf8').split(/^pages:$/m)[1] ?? '';
   const step = job
     .split('\n')
     .map((line) => line.replace(/^\s*-\s*/, '').trim())
-    .find((line) => /^pnpm astro:build\b/.test(line));
+    .find((line) => new RegExp(`^pnpm ${script}\\b`).test(line));
 
-  if (!step) throw new Error('the pages job has no `pnpm astro:build` step');
+  if (!step) throw new Error(`the pages job has no \`pnpm ${script}\` step`);
   return step;
 };
+
+const cliRunArguments = (env: Record<string, string>): string =>
+  execFileSync('/bin/sh', ['-c', `pnpm() { echo "$@"; }; ${pagesJobStep('cli:run')}`], { env, encoding: 'utf8' });
 
 describe('the build a fork runs', () => {
   it('writes files and nothing that answers a request, so GitLab Pages can serve all of it', () => {
@@ -63,7 +67,13 @@ describe('the build a fork runs', () => {
 
   it('is the one the pipeline builds, with no other config named', () => {
     expect(scripts()['astro:build']).toBe('astro build');
-    expect(pagesJobBuild()).toBe('pnpm astro:build');
+    expect(pagesJobStep('astro:build')).toBe('pnpm astro:build');
+  });
+
+  it('reports on public work alone unless GITLAB_PRIVATE_WORK is true', () => {
+    expect(cliRunArguments({})).toContain('--publicOnly');
+    expect(cliRunArguments({ GITLAB_PRIVATE_WORK: 'false' })).toContain('--publicOnly');
+    expect(cliRunArguments({ GITLAB_PRIVATE_WORK: 'true' })).not.toContain('--publicOnly');
   });
 
   it('reaches nothing under the service, there being no server in a fork to answer for one', () => {

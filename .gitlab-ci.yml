@@ -150,7 +150,7 @@ pages:
   timeout: 60m
   script:
     - pnpm compile:cli
-    - pnpm cli:run -i "$CI_SERVER_URL" -u ${GITLAB_USERNAME:-$GITLAB_USER_LOGIN} -y ${GITLAB_YEAR:-''}
+    - pnpm cli:run -i "$CI_SERVER_URL" -u ${GITLAB_USERNAME:-$GITLAB_USER_LOGIN} -y ${GITLAB_YEAR:-''} $([ "$GITLAB_PRIVATE_WORK" = true ] || echo --publicOnly)
     - pnpm astro sync
     - pnpm compile:vue
     - pnpm astro:build
