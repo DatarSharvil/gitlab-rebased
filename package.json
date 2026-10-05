@@ -25,6 +25,7 @@
     "cli:run": "tsx src/cli/main.ts",
     "store:load": "node --env-file-if-exists=.env --import tsx src/service/running/load.ts",
     "store:gather": "node --env-file-if-exists=.env --import tsx src/service/running/gather.ts",
+    "token:rotate": "node --env-file-if-exists=.env --import tsx src/service/running/rotate.ts",
     "report:publish": "tsx src/cli/publish.ts",
     "store:seed": "pnpm fixtures:generate -u rebased-rehearsal -y 2025 -s 7 && pnpm store:load && pnpm fixtures:generate -u rebased-reviewer -s 11 && pnpm store:load && pnpm fixtures:generate && pnpm store:load",
     "fixtures:generate": "tsx src/cli/fixtures/generate.ts",

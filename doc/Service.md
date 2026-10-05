@@ -32,18 +32,19 @@ the environment already carries wins over the file, which is how the pipeline se
 reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run records (`PUBLIC_GITLAB_*`,
 `PUBLIC_LAST_RUN_DATE`, `GITLAB_TOKEN_OWNER`) to the same file and leave every other line alone.
 
-| Variable                  | What it names                                                                            |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| `REBASED_DATABASE_URL`    | The Postgres the store is. Required everywhere but a Runway deployment, which derives it |
-| `REBASED_INSTANCE_URL`    | The instance a viewer signs in to, which the application is on                           |
-| `REBASED_OAUTH_CLIENT_ID` | That application's id, which is public — a browser holds no secret                       |
-| `REBASED_DB_PORT`         | Where compose publishes the store. Defaults to `5432`                                    |
-| `REBASED_PORT`            | Where compose publishes the service. Defaults to `4321`                                  |
-| `REBASED_GATE_PASSWORD`   | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
-| `REBASED_PUBLISH_CHECK`   | `on` asks the instance about each sent report, with its sender's token. Else, no call    |
-| `GITLAB_TOKEN`            | The operator's token, for `pnpm store:gather`; `cli:run` reads it from the shell only    |
-| `HOST`, `PORT`            | What the node adapter listens on. Default `localhost` and `4321`                         |
-| `REBASED_METRICS_PORT`    | Where the metrics are served, on `HOST`. Defaults to `9090`                              |
+| Variable                        | What it names                                                                            |
+| ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `REBASED_DATABASE_URL`          | The Postgres the store is. Required everywhere but a Runway deployment, which derives it |
+| `REBASED_INSTANCE_URL`          | The instance a viewer signs in to, which the application is on                           |
+| `REBASED_OAUTH_CLIENT_ID`       | That application's id, which is public — a browser holds no secret                       |
+| `REBASED_DB_PORT`               | Where compose publishes the store. Defaults to `5432`                                    |
+| `REBASED_PORT`                  | Where compose publishes the service. Defaults to `4321`                                  |
+| `REBASED_GATE_PASSWORD`         | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
+| `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report, with its sender's token. Else, no call    |
+| `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
+| `GITLAB_TOKEN`                  | The operator's token, for `pnpm store:gather`; `cli:run` reads it from the shell only    |
+| `HOST`, `PORT`                  | What the node adapter listens on. Default `localhost` and `4321`                         |
+| `REBASED_METRICS_PORT`          | Where the metrics are served, on `HOST`. Defaults to `9090`                              |
 
 ## The store a Runway deployment opens
 
@@ -108,6 +109,35 @@ because that visit is not a sign-in.
 
 With either variable unset, or set to an unusable address, the service serves reports without
 sign-in and says in its startup log which variables sign-in needs, or why the address is unusable.
+
+## The service account
+
+`REBASED_SERVICE_ACCOUNT_TOKEN` is the token of a project service account that is a member of no
+group and no project, so it reads only what anybody can. To make one, on the instance in
+`REBASED_INSTANCE_URL`, as a Maintainer of any project:
+
+1. `POST /api/v4/projects/:id/service_accounts` creates the account. Invite it nowhere.
+2. `POST /api/v4/projects/:id/service_accounts/:user_id/personal_access_tokens` with a `name`,
+   `scopes[]=read_api`, `scopes[]=self_rotate` and an `expires_at` gives it a token. `self_rotate` is
+   what rotating it takes.
+
+At start the service asks the instance which groups and projects the token is a member of. Where it
+is a member of any, or the token is unset or refused, the service account is withheld and
+`Service started` says why in `service_account_why_not`. Once the token has under 14 days left the
+service writes `Service account token expiring`, at start or on the day a running service reaches it.
+
+### Rotating its token
+
+```sh
+pnpm token:rotate   # --days 90 by default
+```
+
+It rotates `REBASED_SERVICE_ACCOUNT_TOKEN` through the self-rotate API, which revokes the old token
+at once, and prints the new one to the terminal it was run in and nowhere else. Without a terminal —
+in a pipe, a job, or `docker run` without `-it` — it rotates nothing.
+
+Put the new token where the deployment's environment comes from — for a Runway deployment, the
+service's secrets in Vault — and redeploy: a running service read the old one at start.
 
 ## Gating the deployment
 

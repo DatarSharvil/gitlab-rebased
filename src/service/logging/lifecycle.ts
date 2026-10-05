@@ -2,6 +2,7 @@ import { signInOffered } from '../authorising/registration';
 import { gateSet } from '../gating/gate';
 import { exposeMetrics } from '../metrics/exposing';
 import { publishesChecked } from '../publish/checking';
+import { type ServiceAccount, serviceAccountIn, warnBeforeExpiry } from '../serving/serviceAccount';
 import type { Events } from './events';
 import { log } from './serviceLog';
 
@@ -14,7 +15,7 @@ const stopping = (signal: NodeJS.Signals): void => {
   process.kill(process.pid, signal);
 };
 
-const startedWith = (env?: Record<string, string | undefined>): Events['Service started'] => {
+const startedWith = (account: ServiceAccount, env?: Record<string, string | undefined>): Events['Service started'] => {
   const signIn = signInOffered(env);
   const gate = gateSet(env);
 
@@ -24,13 +25,19 @@ const startedWith = (env?: Record<string, string | undefined>): Events['Service 
     gate: gate === undefined ? 'off' : 'refused' in gate ? 'refused' : 'on',
     gate_why_not: gate !== undefined && 'refused' in gate ? gate.refused : undefined,
     publish_check: publishesChecked(env) ? 'on' : 'off',
+    service_account: 'withheld' in account ? 'withheld' : 'offered',
+    service_account_why_not: 'withheld' in account ? account.withheld : undefined,
   };
 };
 
-export const serviceStarted = (env?: Record<string, string | undefined>): void => {
+export const serviceStarted = async (env?: Record<string, string | undefined>, send?: typeof fetch): Promise<void> => {
   for (const signal of SIGNALS) {
     if (!process.listeners(signal).includes(stopping)) process.on(signal, stopping);
   }
   exposeMetrics(env);
-  log.write('Service started', startedWith(env));
+
+  const account = await serviceAccountIn(env, send);
+
+  log.write('Service started', startedWith(account, env));
+  warnBeforeExpiry(account);
 };

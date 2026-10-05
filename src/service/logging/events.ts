@@ -1,4 +1,5 @@
 import type { Impossibility } from '../publish/impossible';
+import type { Withheld } from '../serving/serviceAccount';
 import type { TokenOwner } from '../serving/store';
 
 /** Of the names Cloud Logging reads a JSON line's `severity` as, the ones anything here writes. */
@@ -29,7 +30,10 @@ export interface Events {
     readonly gate: 'on' | 'off' | 'refused';
     readonly gate_why_not?: string;
     readonly publish_check: 'on' | 'off';
+    readonly service_account: 'offered' | 'withheld';
+    readonly service_account_why_not?: Withheld;
   };
+  'Service account token expiring': { readonly days_left: number };
   'Service stopping': { readonly signal: NodeJS.Signals };
   'Metrics not exposed': Failure & { readonly port: number };
   'Store stopped answering': Failure;
@@ -61,6 +65,7 @@ export type EventName = keyof Events;
 
 export const SEVERITIES: { readonly [Name in EventName]: Severity | ((fields: Events[Name]) => Severity) } = {
   'Service started': 'INFO',
+  'Service account token expiring': 'WARNING',
   'Service stopping': 'INFO',
   'Metrics not exposed': 'ERROR',
   'Store stopped answering': 'ERROR',

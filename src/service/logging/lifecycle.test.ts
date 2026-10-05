@@ -1,8 +1,11 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROOT } from '~/rules/tree';
+import { A_SERVICE_ACCOUNT_TOKEN, instanceHolding, THE_INSTANCE_URL } from '../testing/serviceAccountDouble';
+import { writtenLines } from '../testing/stdout';
+import { serviceStarted } from './lifecycle';
 
 const startedWith = (env: Record<string, string>): string => `
   const { serviceStarted } = await import('./src/service/logging/lifecycle.ts');
@@ -85,4 +88,79 @@ describe('a service that has started', () => {
       child.kill('SIGKILL');
     }
   }, 20_000);
+});
+
+const DAY_MS = 86_400_000;
+
+const DEPLOYED = {
+  REBASED_METRICS_PORT: '0',
+  REBASED_INSTANCE_URL: THE_INSTANCE_URL,
+  REBASED_SERVICE_ACCOUNT_TOKEN: A_SERVICE_ACCOUNT_TOKEN,
+};
+
+describe('a service starting with a service account', () => {
+  let written: Record<string, unknown>[] = [];
+  const listening = process.on.bind(process);
+
+  beforeEach(() => {
+    written = writtenLines();
+    // Vitest's worker keeps its own signal handling.
+    vi.spyOn(process, 'on').mockImplementation(((event: string, listener: () => void) =>
+      event === 'SIGTERM' || event === 'SIGINT' ? process : listening(event, listener)) as typeof process.on);
+    vi.useFakeTimers({ now: new Date('2027-06-02T00:00:00Z'), toFake: ['Date', 'setInterval', 'clearInterval'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const expiring = () => written.filter(({ message }) => message === 'Service account token expiring');
+
+  it.each([
+    ['offered', undefined, instanceHolding()],
+    ['withheld', 'member of a project', instanceHolding({ projects: 1 })],
+    ['withheld', 'member of a group', instanceHolding({ groups: 1 })],
+    ['withheld', 'refused', { send: async () => Response.json({}, { status: 401 }) }],
+  ])('says the service account is %s, and why: %s', async (offered, why, instance) => {
+    await serviceStarted(DEPLOYED, instance.send);
+
+    const line = written.find(({ message }) => message === 'Service started');
+
+    expect([line?.service_account, line?.service_account_why_not]).toEqual([offered, why]);
+  });
+
+  it('does not warn at exactly 14 days left, and warns the moment there are fewer', async () => {
+    await serviceStarted(DEPLOYED, instanceHolding({ expiresAt: '2027-06-16' }).send);
+
+    expect(expiring()).toEqual([]);
+
+    vi.setSystemTime(new Date('2027-06-02T00:00:00.001Z'));
+    await serviceStarted(DEPLOYED, instanceHolding({ expiresAt: '2027-06-16' }).send);
+
+    expect(expiring()).toEqual([expect.objectContaining({ severity: 'WARNING', days_left: 13 })]);
+  });
+
+  it('warns once, on the day a service left running reaches 14 days left, however often it said it started', async () => {
+    await serviceStarted(DEPLOYED, instanceHolding({ expiresAt: '2027-06-19' }).send);
+    await serviceStarted(DEPLOYED, instanceHolding({ expiresAt: '2027-06-19' }).send);
+    vi.advanceTimersByTime(3 * DAY_MS);
+
+    expect(expiring()).toEqual([]);
+
+    vi.advanceTimersByTime(DAY_MS);
+
+    expect(expiring()).toEqual([expect.objectContaining({ days_left: 13 })]);
+
+    vi.advanceTimersByTime(10 * DAY_MS);
+
+    expect(expiring()).toHaveLength(1);
+  });
+
+  it('does not warn of a token that never expires', async () => {
+    await serviceStarted(DEPLOYED, instanceHolding({ expiresAt: null }).send);
+    vi.advanceTimersByTime(400 * DAY_MS);
+
+    expect(expiring()).toEqual([]);
+  });
 });
