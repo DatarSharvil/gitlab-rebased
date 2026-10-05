@@ -22,7 +22,7 @@ pnpm cli:run -u <username> [-t <token>] [-y <year>] [-i <instance>] [--publicOnl
 
 A fork's pipeline passes `-i`, `-u` and `-y` from `CI_SERVER_URL`, `GITLAB_USERNAME` — falling back
 to `GITLAB_USER_LOGIN`, whoever started the pipeline — and `GITLAB_YEAR`, and the token from
-`GITLAB_TOKEN`. It never passes `--publicOnly`.
+`GITLAB_TOKEN`. It passes `--publicOnly` unless `GITLAB_PRIVATE_WORK` is `true`.
 
 The token must belong to the account reported on, unless the run is `--publicOnly`. Which token
 types work, and what a fine-grained one cannot read: [README § Step 1](../README.md#step-1-create-a-read-only-access-token).

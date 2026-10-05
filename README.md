@@ -35,8 +35,7 @@ Four steps, about five minutes of your time; the pipeline then takes around ten.
 
 ## Step 1: Create a read-only access token
 
-Create the token on **the account you want the Rebased for**. The CLI checks that the token's
-owner matches that account and stops if it does not.
+Create the token on **the account you want the Rebased for**.
 
 Set an expiry of 30 days or less, and revoke the token once your Rebased is built.
 
@@ -52,10 +51,10 @@ Two things it cannot read: GitLab exposes the types carrying diff line counts to
 token, and an epic you were assigned rather than authored is reachable only as a work item, which
 it also may not read — your Rebased says so where both sets of figures would have been.
 
-**A record whose project or group the token cannot read at all is published redacted**, and the run
-counts those in the job log. That is any private project you are not a member of, whichever token
-you use, and for a fine-grained token an internal one as well — the ordinary visibility on a
-self-managed instance.
+**A record whose project or group the token cannot read at all is left out**, or redacted with
+`GITLAB_PRIVATE_WORK`, and the run counts those in the job log. That is any private project you are
+not a member of, whichever token you use, and for a fine-grained token an internal one as well — the
+ordinary visibility on a self-managed instance.
 
 ## Step 2: Fork this project
 
@@ -72,10 +71,12 @@ In your fork, go to **Settings -> CI/CD -> Variables** and add one variable:
 | Value      | the token from step 1 |
 | Visibility | **Masked and hidden** |
 
-Two variables are optional:
+Three variables are optional:
 
 - `GITLAB_USERNAME`: the account to report on. Defaults to whoever runs the pipeline.
 - `GITLAB_YEAR`: a four-digit year, for example `2026`. Defaults to the year the pipeline runs.
+- `GITLAB_PRIVATE_WORK`: `true` adds the work your token can see that is not public, as counts,
+  durations and dates.
 
 ## Step 4: Run the pipeline
 
@@ -108,9 +109,10 @@ Members** in the same place if that matters to you.
 The token is read-only: the CLI performs no writes.
 
 Whatever the token can reach that is not public — confidential issues, private projects, internal
-merge requests — is reduced to counts, durations and dates before anything is written to the site.
-If a record cannot be reduced, the build fails rather than publishing it. This cannot be turned
-off; see [Handling Access Levels](./doc/CLI.md#handling-access-levels) for the detail.
+merge requests — is left out unless `GITLAB_PRIVATE_WORK` is `true`, and is then reduced to counts,
+durations and dates before anything is written to the site. If a record cannot be reduced, the build
+fails rather than publishing it. The reduction cannot be turned off; see
+[Handling Access Levels](./doc/CLI.md#handling-access-levels) for the detail.
 
 # Troubleshooting
 
