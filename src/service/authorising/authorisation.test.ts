@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  A_PERSONAL_ACCESS_TOKEN,
   ANOTHER_APPLICATIONS,
   anInstance,
   LIFETIME_SECONDS,
-  personalToken,
   revokeAsked,
   SHORTEST_LIFETIME_SECONDS,
-  selfAsked,
   THE_INSTANCE,
   TOKEN_INFO,
   tokenAsked,
@@ -19,9 +18,11 @@ import {
   completeAuthorisation,
   credentialPresented,
   failureIn,
-  GRANT,
+  GATHER_SCOPE,
+  type Purpose,
   RETURN_PATH,
   revokeAuthorisation,
+  SIGN_IN_SCOPE,
   whoHolds,
 } from './authorisation';
 import { authorisationIn } from './browser';
@@ -32,8 +33,8 @@ const AUTHORISED_AT = Date.parse('2027-01-02T03:04:05.000Z');
 
 const PENDING = 'rebased.authorising';
 
-const asking = async (browser: HeldBrowser, returnTo = REPORT): Promise<URL> =>
-  new URL(await beginAuthorisation(THE_INSTANCE, { origin: ORIGIN, returnTo }, browser));
+const asking = async (browser: HeldBrowser, returnTo = REPORT, purpose: Purpose = 'sign-in'): Promise<URL> =>
+  new URL(await beginAuthorisation(THE_INSTANCE, purpose, { origin: ORIGIN, returnTo }, browser));
 
 const returned = (request: URL, over: Record<string, string> = {}): URL => {
   const back = new URL(RETURN_PATH, ORIGIN);
@@ -62,7 +63,9 @@ const everythingIn = (browser: HeldBrowser): string =>
     .map((key) => browser.tab.getItem(key))
     .join();
 
-const verifierIn = (browser: HeldBrowser): string => JSON.parse(browser.tab.getItem(PENDING) ?? '{}').verifier;
+const pendingIn = (browser: HeldBrowser) => JSON.parse(browser.tab.getItem(PENDING) ?? '{}');
+
+const verifierIn = (browser: HeldBrowser): string => pendingIn(browser).verifier;
 
 describe('the authorisation a browser asks for', () => {
   it('is an authorisation code, proved by a challenge the instance cannot reverse', async () => {
@@ -84,17 +87,26 @@ describe('the authorisation a browser asks for', () => {
     expect(request.searchParams.get('code_challenge')).toBe(await digestOf(verifierIn(browser)));
   });
 
-  it('asks for the one grant, and for no access while nobody is present', async () => {
+  it('asks for `read_user` alone to sign in, and for no access while nobody is present', async () => {
     const request = await asking(aBrowser());
 
-    expect(request.searchParams.get('scope')).toBe(GRANT);
-    expect(request.searchParams.get('scope')).not.toContain('offline');
+    expect(request.searchParams.get('scope')).toBe('read_user');
     expect(request.searchParams.get('access_type')).toBeNull();
+  });
+
+  it('asks for `read_api` to gather, and keeps that purpose for the tab to come back to', async () => {
+    const browser = aBrowser();
+    const request = await asking(browser, REPORT, 'gather');
+
+    expect(request.searchParams.get('scope')).toBe('read_api');
+    expect(pendingIn(browser).purpose).toBe('gather');
   });
 
   it('goes to the instance where it is served from, path and all', async () => {
     const under = { ...THE_INSTANCE, instanceUrl: 'https://example.com/gitlab' };
-    const request = new URL(await beginAuthorisation(under, { origin: ORIGIN, returnTo: REPORT }, aBrowser()));
+    const request = new URL(
+      await beginAuthorisation(under, 'sign-in', { origin: ORIGIN, returnTo: REPORT }, aBrowser()),
+    );
 
     expect(request.pathname).toBe('/gitlab/oauth/authorize');
   });
@@ -127,38 +139,27 @@ describe('the authorisation a browser comes back with', () => {
     expect(form.get('client_secret')).toBeNull();
   });
 
-  it.each([['what a hosted instance issues', LIFETIME_SECONDS]])(
-    'expires when the instance said it would, given %s',
-    async (_case, lifetime) => {
-      const browser = aBrowser();
-      const request = await asking(browser);
-      const instance = anInstance({ token: { body: { access_token: 'an-access-token', expires_in: lifetime } } });
+  it('holds a gather grant in the tab that asked for it until it expires, handing back nothing to sign in with', async () => {
+    const browser = aBrowser();
+    const request = await asking(browser, REPORT, 'gather');
 
-      const { authorisation } = await completeAuthorisation(
-        THE_INSTANCE,
-        returned(request),
-        browser,
-        instance.send,
-        AUTHORISED_AT,
-      );
+    const { signInGrant } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send, AUTHORISED_AT); // biome-ignore format: one call a line
 
-      expect(authorisation.expiresAt).toBe(AUTHORISED_AT + lifetime * 1000);
-    },
-  );
+    expect(signInGrant).toBeUndefined();
+    expect(authorisationIn(browser.tab, AUTHORISED_AT)).toEqual({
+      accessToken: 'an-access-token',
+      expiresAt: AUTHORISED_AT + LIFETIME_SECONDS * 1000,
+    });
+  });
 
-  it('is left in the tab that asked for it, which is what that tab gathers with', async () => {
+  it('keeps a sign-in token out of the tab, handing it back to open the session with', async () => {
     const browser = aBrowser();
     const request = await asking(browser);
 
-    const { authorisation } = await completeAuthorisation(
-      THE_INSTANCE,
-      returned(request),
-      browser,
-      anInstance().send,
-      AUTHORISED_AT,
-    );
+    const { signInGrant } = await completeAuthorisation(THE_INSTANCE, returned(request), browser, anInstance().send, AUTHORISED_AT); // biome-ignore format: one call a line
 
-    expect(authorisationIn(browser.tab, AUTHORISED_AT)).toEqual(authorisation);
+    expect(signInGrant).toEqual({ accessToken: 'an-access-token', scope: SIGN_IN_SCOPE });
+    expect(everythingIn(browser)).not.toContain('an-access-token');
   });
 
   it('keeps no refresh token, so nothing here can renew an authorisation', async () => {
@@ -370,8 +371,6 @@ describe('who an authorisation belongs to', () => {
   });
 });
 
-const TAKING_PERSONAL = { personalAccessTokens: true };
-
 describe('a token the service acts on', () => {
   it('is one the instance says it issued to this application, asked of Doorkeeper as a bearer token', async () => {
     const instance = anInstance();
@@ -383,64 +382,22 @@ describe('a token the service acts on', () => {
     expect(viewer.id).toBe(42);
   });
 
-  it.each([['another application was issued', ANOTHER_APPLICATIONS]])(
-    'refuses an OAuth token %s',
-    async (_case, answering) => {
-      await expect(whoHolds(THE_INSTANCE, AUTHORISED, anInstance(answering).send, TAKING_PERSONAL)).rejects.toThrow(
-        /application/,
-      );
-    },
-  );
-
   it.each([
-    ['an OAuth token issued here', { tokenInfo: { body: { ...TOKEN_INFO, scope: ['read_user'] } } }],
-    ['a personal access token', personalToken({ scopes: ['read_user', 'read_repository'] })],
-  ])('refuses a token without `read_api`, where it is %s', async (_case, answering) => {
-    await expect(whoHolds(THE_INSTANCE, AUTHORISED, anInstance(answering).send, TAKING_PERSONAL)).rejects.toThrow(
-      GRANT,
-    );
-  });
-
-  it('takes the account’s own personal access token where the caller takes one, having asked what it is', async () => {
-    const instance = anInstance(personalToken());
-
-    const { viewer } = await whoHolds(THE_INSTANCE, AUTHORISED, instance.send, TAKING_PERSONAL);
-
-    expect(selfAsked(instance)?.url).toBe(`${THE_INSTANCE.instanceUrl}/api/v4/personal_access_tokens/self`);
-    expect(viewer.id).toBe(42);
-  });
-
-  it('refuses a personal access token where the caller takes only tokens issued here, without asking after it', async () => {
-    const instance = anInstance(personalToken());
-
-    await expect(whoHolds(THE_INSTANCE, AUTHORISED, instance.send)).rejects.toThrow(/personal access token/);
-    expect(selfAsked(instance)).toBeUndefined();
-  });
-
-  it('refuses a personal access token the instance says is another account’s than the one it answers for', async () => {
-    const instance = anInstance(personalToken({ user_id: 7 }));
-
-    await expect(whoHolds(THE_INSTANCE, AUTHORISED, instance.send, TAKING_PERSONAL)).rejects.toThrow();
+    ['an OAuth token another application was issued', ANOTHER_APPLICATIONS],
+    ['a personal access token, which Doorkeeper did not issue', A_PERSONAL_ACCESS_TOKEN],
+  ])('refuses %s', async (_case, answering) => {
+    await expect(whoHolds(THE_INSTANCE, AUTHORISED, anInstance(answering).send)).rejects.toThrow(/application/);
   });
 
   it.each([
-    ['answers token info with a failure of its own', { tokenInfo: { status: 503 } }],
-    ['answers token info with nothing it describes a token by', { tokenInfo: { body: { resource_owner_id: 42 } } }],
-  ])('refuses, rather than asking what else it might be, where the instance %s', async (_case, { tokenInfo }) => {
-    const instance = anInstance({ ...personalToken(), tokenInfo });
+    [GATHER_SCOPE, [GATHER_SCOPE]],
+    ['api', ['api']],
+    ['more besides', [SIGN_IN_SCOPE, GATHER_SCOPE]],
+  ])('refuses a token granted %s, signing in taking `read_user` alone', async (_case, scope) => {
+    const instance = anInstance({ tokenInfo: { body: { ...TOKEN_INFO, scope } } });
 
-    await expect(whoHolds(THE_INSTANCE, AUTHORISED, instance.send, TAKING_PERSONAL)).rejects.toThrow();
-    expect(selfAsked(instance)).toBeUndefined();
+    await expect(whoHolds(THE_INSTANCE, AUTHORISED, instance.send)).rejects.toThrow(SIGN_IN_SCOPE);
   });
-
-  it.each([['refuses to describe it as a personal access token either', undefined]])(
-    'refuses a token Doorkeeper refused, where the instance %s',
-    async (_case, self) => {
-      const instance = anInstance({ tokenInfo: personalToken().tokenInfo, self });
-
-      await expect(whoHolds(THE_INSTANCE, AUTHORISED, instance.send, TAKING_PERSONAL)).rejects.toThrow();
-    },
-  );
 
   it('has as long left as the instance says it has, which is what a session lasts', async () => {
     const instance = anInstance({ tokenInfo: { body: { ...TOKEN_INFO, expires_in: SHORTEST_LIFETIME_SECONDS } } });

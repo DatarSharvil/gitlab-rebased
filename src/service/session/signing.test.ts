@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { aRationing } from '../serving/rationing';
 import {
+  A_PERSONAL_ACCESS_TOKEN,
   anInstance,
   LIFETIME_SECONDS,
-  personalToken,
   revokeAsked,
   SHORTEST_LIFETIME_SECONDS,
   THE_INSTANCE,
@@ -126,7 +126,8 @@ describe('signing in', () => {
   });
 
   it.each([
-    ['that is the account’s own personal access token', personalToken()],
+    ['that is the account’s own personal access token', A_PERSONAL_ACCESS_TOKEN],
+    ['granted `read_api`, which reads every project they can', { tokenInfo: { body: { ...TOKEN_INFO, scope: ['read_api'] } } }], // biome-ignore format: one case a line
     ['the instance says has no time left', { tokenInfo: { body: { ...TOKEN_INFO, expires_in: 0 } } }],
   ])('opens a session only for a token this application was issued, and not for one %s', async (_case, answering) => {
     const answer = await signIn(opening(), {

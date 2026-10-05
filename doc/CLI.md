@@ -29,8 +29,8 @@ types work, and what a fine-grained one cannot read: [README § Step 1](../READM
 
 ### Output
 
-JSON files in `tmp/published/`, which the site reads, `pnpm store:load` loads and
-`pnpm report:publish` sends; a service can also run the gather itself — see
+JSON files in `tmp/published/`, which the site reads and `pnpm store:load` loads; a service can
+also run the gather itself — see
 [`Service.md`](Service.md).
 
 - `run_capabilities.json`: which figures the run could not collect

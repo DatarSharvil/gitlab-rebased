@@ -13,6 +13,11 @@ const GATHERING = `${SERVICE}/gather/gathering.ts`;
 
 const PUBLISH_CHECK = `${SERVICE}/publish/checking.ts`;
 
+/** The page an instance sends a browser back to. */
+const RETURNED_TO = `${SERVICE}/authorised/AuthorisingViewer.vue`;
+
+const SESSION_CLIENT = `${SERVICE}/authorising/session.ts`;
+
 /** Being signed in, for whatever renders it: the one thing that signs a viewer in or out. */
 const SIGNED_IN = `${SERVICE}/authorising/useViewer.ts`;
 
@@ -74,8 +79,12 @@ const THE_TOKEN = /\b(?:accessToken|access_token)\b/;
 /** A request carrying one. Doorkeeper reads a bearer header alone, so this is every such request. */
 const BEARER = /\bBearer\b/;
 
-/** The scope asked for, spelled out rather than named. */
-const THE_GRANT = /\bread_api\b/;
+/** Each scope asked for, spelled out rather than named. */
+const THE_SIGN_IN_SCOPE = /\bread_user\b/;
+const THE_GATHER_SCOPE = /\bread_api\b/;
+
+const OPENS_A_SESSION = /\bopenSession\s*\(|\bsessions\s*\.\s*open\s*\(/;
+const TAKES_A_SIGN_IN_GRANT = /\bopenSession = async \(\s*\w+: SignInGrant\b/;
 
 /** An environment, which a server has and a browser does not. */
 const READS_THE_ENVIRONMENT = /\bprocess\s*\.\s*env\b/;
@@ -143,28 +152,37 @@ describe('the authorisation a viewer gives the service', () => {
     expect(naming(RENEWABLE, [A_DOUBLE])).toEqual([]);
   });
 
-  it('is given back to the instance by whatever signs a viewer out, not merely forgotten', () => {
+  it('is given back to the instance by whatever signs a viewer out, the gather grant with it', () => {
     const forgetting = naming(FORGETS_IT, [BROWSER]).filter((name) => !ENDS_IT.test(sourceOf(name)));
     const ending = naming(ENDS_A_SESSION).filter((name) => !GIVES_IT_BACK.test(sourceOf(name)));
+    const keeping = naming(ENDS_IT).filter((name) => !FORGETS_IT.test(sourceOf(name)) || !GIVES_IT_BACK.test(sourceOf(name))); // biome-ignore format: one filter a line
 
     expect(forgetting, 'a tab forgetting it leaves the session open: end it through endSession too.').toEqual([]);
     expect(ending, 'a session ended and not revoked is a token the instance still answers for.').toEqual([]);
+    expect(keeping, 'a sign-out leaving the gather grant in the tab: releaseAuthorisation and revokeAuthorisation it.').toEqual([]); // biome-ignore format: one assertion a line
     expect(naming(ENDS_IT)).toEqual([SIGNED_IN]);
     expect(naming(ENDS_A_SESSION)).toEqual([SIGNING]);
   });
 
   it('is held by the four modules that answer for it, and named in no template a page publishes', () => {
-    expect(naming(THE_TOKEN, [A_DOUBLE, STORE_CONTRACT])).toEqual(
-      [AUTHORISATION, GATHERING, PUBLISH_CHECK, STORE].sort(),
-    );
+    expect(naming(THE_TOKEN, [A_DOUBLE, STORE_CONTRACT])).toEqual([AUTHORISATION, GATHERING, STORE, VIEWING].sort());
   });
 
   it('is sent as a bearer token by the one module that builds a request to an instance', () => {
     expect(naming(BEARER, [A_DOUBLE])).toEqual([AUTHORISATION]);
   });
 
-  it('is for one grant, named once, and spelled out in no template', () => {
-    expect(naming(THE_GRANT, [A_DOUBLE])).toEqual([AUTHORISATION]);
+  it('is for two grants, each named once, and spelled out in no template', () => {
+    expect(naming(THE_SIGN_IN_SCOPE, [A_DOUBLE])).toEqual([AUTHORISATION]);
+    expect(naming(THE_GATHER_SCOPE, [A_DOUBLE])).toEqual([AUTHORISATION]);
+  });
+
+  it('opens a session with a sign-in grant alone, which a gather grant is not', () => {
+    expect(naming(OPENS_A_SESSION)).toEqual([RETURNED_TO, SIGNING].sort());
+    expect(
+      sourceOf(SESSION_CLIENT),
+      'openSession takes a SignInGrant, which completeAuthorisation hands back for a sign-in alone.',
+    ).toMatch(TAKES_A_SIGN_IN_GRANT);
   });
 
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
@@ -193,13 +211,17 @@ describe('the authorisation a viewer gives the service', () => {
     ['a mention of it in prose, which counts as one', THE_TAB, '// Held in sessionStorage.', true],
     ['not something else of nearly that name', THE_TAB, 'const held = sessionStorageOf(tab);', false],
     ['a refresh token read out of an answer', RENEWABLE, 'const renew = answer.refresh_token;', true],
-    ['offline access asked for', RENEWABLE, "scope: GRANT + ' offline_access',", true],
+    ['offline access asked for', RENEWABLE, "scope: SIGN_IN_SCOPE + ' offline_access',", true],
     ['the other way of asking', RENEWABLE, "access_type: 'offline',", true],
     ['the token under the name the service gives it', THE_TOKEN, 'accessToken: token.access_token,', true],
     ['not the authorisation that carries it', THE_TOKEN, 'const held = authorisationIn(jar);', false],
     ['a bearer header', BEARER, "headers: { Authorization: 'Bearer ' + token.access_token },", true],
-    ['the grant spelled out', THE_GRANT, "export const GRANT = 'read_api';", true],
-    ['not the constant that names it', THE_GRANT, '<code>{{ GRANT }}</code>', false],
+    ['the sign-in scope spelled out', THE_SIGN_IN_SCOPE, "export const SIGN_IN_SCOPE = 'read_user';", true],
+    ['the gather scope spelled out', THE_GATHER_SCOPE, "export const GATHER_SCOPE = 'read_api';", true],
+    ['not the constant that names it', THE_GATHER_SCOPE, '<code>{{ GATHER_SCOPE }}</code>', false],
+    ['a session opened by a page', OPENS_A_SESSION, 'await openSession(signInGrant);', true],
+    ['one opened by the server', OPENS_A_SESSION, 'await sessions.open({ ...presented, expiresAt }, now);', true],
+    ['not the module that asks for it', OPENS_A_SESSION, 'export const openSession = async (', false],
     ['a person named', A_PERSON, 'username: who.username,', true],
     ['the type of one', A_PERSON, 'const viewer = ref<Viewer>();', true],
     ['not what they authorised', A_PERSON, 'const read = authorisationSchema.safeParse(cookieIn(jar));', false],

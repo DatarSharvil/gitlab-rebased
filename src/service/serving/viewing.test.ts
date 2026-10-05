@@ -1,19 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Health, type InstanceFailure, instanceHealth } from '../logging/health';
-import { SESSION } from '../session/jar';
 import {
   ANOTHER_APPLICATIONS,
   anInstance,
   type Instance,
   LIFETIME_SECONDS,
-  personalToken,
   THE_INSTANCE,
   TOKEN_INFO,
-  userAsked,
 } from '../testing/authorisationDouble';
 import { writtenLines } from '../testing/stdout';
-import { aRationing, RATIONED } from './rationing';
-import { sameInstance, whoIsSending, whoseSessionItIs } from './viewing';
+import { aRationing, RATIONED, type Rationing } from './rationing';
+import { sameInstance, whoPresentsIt, whoseSessionItIs } from './viewing';
 
 const NOW = Date.parse('2027-01-02T03:04:05.000Z');
 
@@ -84,67 +81,18 @@ describe('what looking up a viewer writes about the instance', () => {
   });
 });
 
-const presented = (header: string): Headers => new Headers({ authorization: header });
-
-const askedAfresh = (application: typeof THE_INSTANCE | undefined, headers: Headers, send: typeof fetch) =>
-  whoIsSending(application, headers, send, instanceHealth(), aRationing());
-
-describe('who is sending a report', () => {
-  it('is whoever the instance answers for the credential the request presented', async () => {
-    const instance = anInstance();
-
-    const who = await askedAfresh(THE_INSTANCE, presented('Bearer an-access-token'), instance.send);
-
-    expect(userAsked(instance)?.headers.Authorization).toBe('Bearer an-access-token');
-    expect(who).toMatchObject({ viewer: { id: THE_VIEWER_ID }, instanceUrl: THE_INSTANCE.instanceUrl });
-  });
-
-  it.each([
-    ['presented nothing at all', new Headers()],
-    ['presented a scheme with no credential after it', presented('Bearer')],
-    ['presented another scheme entirely', presented('Basic an-access-token')],
-    // The cookie is what a browser sends whoever asked it to, and it is not read here at all.
-    ['carried the cookie a page is rendered off instead', new Headers({ cookie: `${SESSION}=a-reference` })],
-  ])('is nobody where the request %s, nothing being asked', async (_case, headers) => {
-    const instance = anInstance();
-
-    expect(await askedAfresh(THE_INSTANCE, headers, instance.send)).toBeUndefined();
-    expect(instance.sent).toEqual([]);
-  });
-
-  it('is nobody where the deployment registered no application, there being none to ask', async () => {
-    const instance = anInstance();
-
-    expect(await askedAfresh(undefined, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
-    expect(instance.sent).toEqual([]);
-  });
-
-  it.each([
-    ['refuses to say whose it is', anInstance({ user: { status: 401 } })],
-    ['answers with nobody recognisable', anInstance({ user: { body: { name: 'A Reviewer' } } })],
-    ['cannot be reached at all', { sent: [], send: () => Promise.reject(new Error('offline')) } as never],
-    ['cannot say what the token is', anInstance({ tokenInfo: { status: 503 } })],
-  ])('is nobody, rather than a failure, where the instance %s', async (_case, instance) => {
-    expect(await askedAfresh(THE_INSTANCE, presented('Bearer an-access-token'), instance.send)).toBeUndefined();
-  });
-
-  it('accepts a publish with the subject’s personal access token, which is what the CLI sends', async () => {
-    const instance = anInstance(personalToken());
-
-    const who = await askedAfresh(THE_INSTANCE, presented('Bearer a-personal-access-token'), instance.send);
-
-    expect(who).toMatchObject({ viewer: { id: THE_VIEWER_ID } });
-  });
-});
-
 const A_PROXY = '10.0.0.1';
 
 /** Runway appends the address it saw and then its own, after whatever the client sent. */
-const forwarded = (token: string, client: string, claimed?: string): Headers =>
-  new Headers({
-    authorization: `Bearer ${token}`,
-    'x-forwarded-for': [claimed, client, A_PROXY].filter(Boolean).join(', '),
-  });
+const presentedBy = (instance: Instance, rationing: Rationing, token: string, client: string, claimed?: string) =>
+  whoPresentsIt(
+    THE_INSTANCE,
+    { accessToken: token },
+    new Headers({ 'x-forwarded-for': [claimed, client, A_PROXY].filter(Boolean).join(', ') }),
+    instance.send,
+    instanceHealth(),
+    rationing,
+  );
 
 const tokensAsked = ({ sent }: Instance): string[] =>
   sent.filter(({ url }) => url.endsWith('/oauth/token/info')).map(({ headers }) => headers.Authorization);
@@ -212,8 +160,7 @@ describe('what a presented token costs at the instance', () => {
     let at = NOW;
     const rationing = aRationing(() => at);
     const instance = anInstance({ tokenInfo: { body: { ...TOKEN_INFO, expires_in: 10 } } });
-    const sending = () =>
-      whoIsSending(THE_INSTANCE, forwarded('expiring', '203.0.113.1'), instance.send, instanceHealth(), rationing);
+    const sending = () => presentedBy(instance, rationing, 'expiring', '203.0.113.1');
 
     await sending();
     at += 10_000;
@@ -225,8 +172,7 @@ describe('what a presented token costs at the instance', () => {
   it('asks the instance once about a token presented twice at once', async () => {
     const rationing = aRationing(() => NOW);
     const instance = anInstance();
-    const sending = () =>
-      whoIsSending(THE_INSTANCE, forwarded('twice', '203.0.113.1'), instance.send, instanceHealth(), rationing);
+    const sending = () => presentedBy(instance, rationing, 'twice', '203.0.113.1');
 
     const both = await Promise.all([sending(), sending()]);
 
@@ -239,7 +185,7 @@ describe('what a presented token costs at the instance', () => {
     const rationing = aRationing(() => at);
     const instance = anInstance();
     const sending = (token: string, client: string, claimed?: string) =>
-      whoIsSending(THE_INSTANCE, forwarded(token, client, claimed), instance.send, instanceHealth(), rationing);
+      presentedBy(instance, rationing, token, client, claimed);
     const clients = Array.from({ length: 20 }, (_, n) => `203.0.113.${n + 1}`);
 
     const fromOne = await Promise.all(
@@ -265,8 +211,7 @@ describe('what a presented token costs at the instance', () => {
     let at = NOW;
     const rationing = aRationing(() => at);
     const instance = anInstance(ANOTHER_APPLICATIONS);
-    const sending = (client: string) =>
-      whoIsSending(THE_INSTANCE, forwarded('refused', client), instance.send, instanceHealth(), rationing);
+    const sending = (client: string) => presentedBy(instance, rationing, 'refused', client);
 
     const answers = [await sending('203.0.113.1'), await sending('203.0.113.2')];
 
@@ -283,8 +228,7 @@ describe('what a presented token costs at the instance', () => {
     let at = NOW;
     const rationing = aRationing(() => at);
     const instance = anInstance();
-    const sending = () =>
-      whoIsSending(THE_INSTANCE, forwarded('vouched', '203.0.113.1'), instance.send, instanceHealth(), rationing);
+    const sending = () => presentedBy(instance, rationing, 'vouched', '203.0.113.1');
 
     await sending();
     at += 20_500;
@@ -298,20 +242,8 @@ describe('what a presented token costs at the instance', () => {
     const rationing = aRationing(() => NOW);
     const instance = anInstance({ tokenInfo: { status: 503 } });
 
-    await whoIsSending(
-      THE_INSTANCE,
-      forwarded('unanswered', '203.0.113.1'),
-      instance.send,
-      instanceHealth(),
-      rationing,
-    );
-    await whoIsSending(
-      THE_INSTANCE,
-      forwarded('unanswered', '203.0.113.1'),
-      instance.send,
-      instanceHealth(),
-      rationing,
-    );
+    await presentedBy(instance, rationing, 'unanswered', '203.0.113.1');
+    await presentedBy(instance, rationing, 'unanswered', '203.0.113.1');
 
     expect(tokensAsked(instance)).toHaveLength(2);
   });

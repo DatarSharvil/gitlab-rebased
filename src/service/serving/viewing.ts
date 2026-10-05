@@ -1,16 +1,6 @@
-import {
-  type Application,
-  type Credential,
-  credentialPresented,
-  ISSUED_HERE,
-  rememberedBy,
-  type Taking,
-  type Viewer,
-  type Vouched,
-  whoHolds,
-} from '../authorising/authorisation';
-import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
-import { type Asked, clientIn, type Rationed, type Rationing, theRationing } from './rationing';
+import { type Application, type Credential, type Viewer, type Vouched, whoHolds } from '../authorising/authorisation';
+import type { Health, InstanceFailure } from '../logging/health';
+import { type Asked, clientIn, type Rationed, type Rationing } from './rationing';
 
 /** A GitLab account number is an instance's own: user 42 on one is nobody in particular on another. */
 export interface Viewing {
@@ -50,8 +40,6 @@ export const sameInstance = (one: string, other: string): boolean => {
 
 const SERVER_ERROR = 500;
 
-const PUBLISHING: Taking = { personalAccessTokens: true };
-
 type Vouching = Viewing & Pick<Vouched, 'secondsLeft'>;
 
 const asking = async (
@@ -59,7 +47,6 @@ const asking = async (
   credential: Credential,
   send: typeof fetch,
   health: Health<InstanceFailure>,
-  taking: Taking,
 ): Promise<Asked<Vouching>> => {
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(), ANSWER_WITHIN_MS);
@@ -67,20 +54,15 @@ const asking = async (
   let failing = false;
 
   try {
-    const { viewer, secondsLeft } = await whoHolds(
-      application,
-      credential,
-      async (input, init) => {
-        const response = await send(input, { ...init, signal: deadline.signal }).catch((cause: unknown) => {
-          unreached = true;
-          throw cause;
-        });
+    const { viewer, secondsLeft } = await whoHolds(application, credential, async (input, init) => {
+      const response = await send(input, { ...init, signal: deadline.signal }).catch((cause: unknown) => {
+        unreached = true;
+        throw cause;
+      });
 
-        failing ||= response.status >= SERVER_ERROR;
-        return response;
-      },
-      taking,
-    );
+      failing ||= response.status >= SERVER_ERROR;
+      return response;
+    });
 
     health.answered();
     return { answer: { instanceUrl: application.instanceUrl, viewer, secondsLeft } };
@@ -104,8 +86,7 @@ export const whoseSessionItIs = (
   send: typeof fetch,
   health: Health<InstanceFailure>,
   rationing: Rationing,
-): Promise<Vouching | undefined> =>
-  rationing.held(rememberedBy(held, ISSUED_HERE), () => asking(application, held, send, health, ISSUED_HERE));
+): Promise<Vouching | undefined> => rationing.held(held.accessToken, () => asking(application, held, send, health));
 
 export const whoPresentsIt = (
   application: Application,
@@ -113,23 +94,6 @@ export const whoPresentsIt = (
   headers: Headers,
   send: typeof fetch,
   health: Health<InstanceFailure>,
-  taking: Taking,
   rationing: Rationing,
 ): Promise<Vouching | undefined | Rationed> =>
-  rationing.presented(rememberedBy(credential, taking), clientIn(headers), () =>
-    asking(application, credential, send, health, taking),
-  );
-
-export const whoIsSending = async (
-  application: Application | undefined,
-  headers: Headers,
-  send: typeof fetch = fetch,
-  health: Health<InstanceFailure> = theInstanceHealth,
-  rationing: Rationing = theRationing,
-): Promise<Viewing | undefined | Rationed> => {
-  const presented = credentialPresented(headers.get('authorization'));
-
-  if (application === undefined || presented === undefined) return undefined;
-
-  return whoPresentsIt(application, presented, headers, send, health, PUBLISHING, rationing);
-};
+  rationing.presented(credential.accessToken, clientIn(headers), () => asking(application, credential, send, health));

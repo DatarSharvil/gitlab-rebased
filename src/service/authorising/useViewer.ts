@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted, type Ref, ref } from 'vue';
+import type { Purpose } from './authorisation';
 import { type Application, beginAuthorisation, failureIn, revokeAuthorisation, type Viewer } from './authorisation';
 import { authorisationIn, browser, releaseAuthorisation, untilExpiry } from './browser';
 import { endSession, sessionHeld } from './session';
@@ -8,6 +9,7 @@ export interface SignedIn {
   readonly asking: Ref<boolean>;
   readonly failure: Ref<string | undefined>;
   signIn(): Promise<void>;
+  askToGather(): Promise<void>;
   signOut(): Promise<void>;
 }
 
@@ -25,16 +27,17 @@ export const useViewer = (application: () => Application | undefined): SignedIn 
     viewer.value = undefined;
   };
 
-  const signOut = async (): Promise<void> => {
+  const giveBackTheGatherGrant = async (): Promise<void> => {
     const held = authorisationIn(browser().tab);
     const registered = application();
 
-    forget();
     releaseAuthorisation(browser().tab);
-    await Promise.all([
-      endSession(),
-      held === undefined || registered === undefined ? undefined : revokeAuthorisation(registered, held),
-    ]);
+    if (held !== undefined && registered !== undefined) await revokeAuthorisation(registered, held);
+  };
+
+  const signOut = async (): Promise<void> => {
+    forget();
+    await Promise.all([endSession(), giveBackTheGatherGrant()]);
   };
 
   const untilItExpires = (expiresAt: number): void => {
@@ -44,7 +47,7 @@ export const useViewer = (application: () => Application | undefined): SignedIn 
     if (left !== undefined) expiry = setTimeout(signOut, left);
   };
 
-  const signIn = async (): Promise<void> => {
+  const authorising = (purpose: Purpose) => async (): Promise<void> => {
     const registered = application();
 
     failure.value = undefined;
@@ -52,7 +55,7 @@ export const useViewer = (application: () => Application | undefined): SignedIn 
     try {
       const where = { origin: location.origin, returnTo: `${location.pathname}${location.search}` };
 
-      location.assign(await beginAuthorisation(registered, where, browser()));
+      location.assign(await beginAuthorisation(registered, purpose, where, browser()));
     } catch (cause) {
       failure.value = failureIn(cause);
     }
@@ -68,7 +71,7 @@ export const useViewer = (application: () => Application | undefined): SignedIn 
 
     const held = await sessionHeld();
 
-    if (held === 'nobody') releaseAuthorisation(browser().tab);
+    if (held === 'nobody') void giveBackTheGatherGrant();
     if (typeof held === 'object') {
       viewer.value = held.viewer;
       untilItExpires(Date.now() + held.expiresIn * SECONDS);
@@ -78,5 +81,5 @@ export const useViewer = (application: () => Application | undefined): SignedIn 
 
   onUnmounted(() => clearTimeout(expiry));
 
-  return { viewer, asking, failure, signIn, signOut };
+  return { viewer, asking, failure, signIn: authorising('sign-in'), askToGather: authorising('gather'), signOut };
 };

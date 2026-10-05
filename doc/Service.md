@@ -26,8 +26,8 @@ that breaks them breaks under `pnpm service:build && pnpm service:start` and not
 
 ## Environment Variables
 
-Every command here but `pnpm cli:run`, `pnpm report:publish` and `pnpm fixtures:generate` reads `.env` into its
-environment; the first two take `GITLAB_TOKEN` from the shell. A name
+Every command here but `pnpm cli:run` and `pnpm fixtures:generate` reads `.env` into its
+environment; the first takes `GITLAB_TOKEN` from the shell. A name
 the environment already carries wins over the file, which is how the pipeline sets its own and
 reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run records (`PUBLIC_GITLAB_*`,
 `PUBLIC_LAST_RUN_DATE`) to the same file and leave every other line alone.
@@ -40,7 +40,7 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_DB_PORT`               | Where compose publishes the store. Defaults to `5432`                                    |
 | `REBASED_PORT`                  | Where compose publishes the service. Defaults to `4321`                                  |
 | `REBASED_GATE_PASSWORD`         | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
-| `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report, with its sender's token. Else, no call    |
+| `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report. Else, no call                             |
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
 | `GITLAB_TOKEN`                  | The operator's token, for `pnpm store:gather`; `cli:run` reads it from the shell only    |
 | `HOST`, `PORT`                  | What the node adapter listens on. Default `localhost` and `4321`                         |
@@ -77,40 +77,29 @@ that subject does have. `/<subject>` redirects to the newest.
 
 Not served by default: `POST /publish` answers 404.
 
-`POST /publish` takes a report from another machine:
+`POST /publish` takes a report from a signed-in browser, whose session says who sent it: see
+**Gathering in the browser** below. The service refuses one over 32 MiB. **Sent report** in
+[`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival cannot tell you.
 
-```sh
-pnpm report:publish -s https://rebased.example.org   # tmp/published/, with GITLAB_TOKEN
-```
-
-It sends what the CLI last wrote, having put it through the published schemas first so a report that
-does not match them fails locally with the message the service would give. The service refuses one over 32 MiB.
-`--year` and `--instanceUrl` say what the `.env` beside the report does not; the service records the
-rest of the provenance itself. **Sent report** in
-[`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival cannot tell you. `GITLAB_TOKEN` is
-the subject's own personal access token with `read_api`, the one kind the service takes besides a
-token issued to its own application.
-
-One report is accepted per account every ten minutes, and another in that time is answered 429. A
-token a request presents is asked about at most ten times a minute per client and two hundred
-across all. The client is the second address from the right in `X-Forwarded-For`, where Runway's
-proxy writes it: behind a proxy that does not, a client names its own.
-
-The other sender is a browser: see **Gathering in the browser** below.
+One report is accepted per account every ten minutes, and another in that time is answered 429.
 
 ## Signing in
 
 Register the application on the instance — for GitLab.com, under
 [user settings](https://gitlab.com/-/user_settings/applications) — with **confidential turned
 off**: the form and the API both default it on, and a public client left confidential is refused at
-the token endpoint with `invalid_client`. Its scope is
-`read_api` and its one redirect URI is `<origin>/authorised`, so `http://localhost:4321/authorised`
-for a checkout. Put the application id in `.env` as `REBASED_OAUTH_CLIENT_ID` and the instance as
-`REBASED_INSTANCE_URL`.
+the token endpoint with `invalid_client`. Its scope is `read_user`, and `read_api` as well only where
+a browser gather is switched on. Its one redirect URI is `<origin>/authorised`, so
+`http://localhost:4321/authorised` for a checkout. Put the application id in `.env` as
+`REBASED_OAUTH_CLIENT_ID` and the instance as `REBASED_INSTANCE_URL`.
 
 `/` is where somebody who knows no username arrives. Signing in there routes them to the newest
 report this service holds of theirs; coming back to the card later offers the years instead,
 because that visit is not a sign-in.
+
+A token presented to `/session` is asked about at most ten times a minute per client and two hundred
+across all. The client is the second address from the right in `X-Forwarded-For`, where Runway's
+proxy writes it: behind a proxy that does not, a client names its own.
 
 With either variable unset, or set to an unusable address, the service serves reports without
 sign-in and says in its startup log which variables sign-in needs, or why the address is unusable.
@@ -184,9 +173,8 @@ tag, because Playground deletes a dashboard without it a week after its last edi
 
 Not served by default: `/gather` answers 404.
 
-`/gather` runs the same gather the command line runs with `--publicOnly`, in the tab, with what the
-signed-in person authorised. Only the tab that signed in holds that, so another tab offers to sign in again. None of
-these is a defect:
+`/gather` runs the same gather the command line runs with `--publicOnly`, in the tab, on a `read_api`
+grant the tab asks for apart from signing in, and which signing out revokes. None of these is a defect:
 
 - The first request of a run is a `400` in the console. A run reads what class of token it holds by
   asking `/api/v4/personal_access_tokens/self` first, and an OAuth token is not one — the refusal is
@@ -229,7 +217,7 @@ in #175 and is to be enforced in #190.
 | The store, `gathers`     | A server run: the username it was asked for, the year, the instance, when it started and ended, and why it stopped                                                                  | For good                                                                            |
 | The store, `sessions`    | A signed-in viewer's token and when it expires, against a random reference. No username                                                                                             | Until the lifetime the instance issued, or until they sign out                      |
 | The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
-| The viewer's own browser | A reference to a session, in a cookie; the token, in the tab that signed in; a gather run in the tab, in IndexedDB                                                                  | The lifetime the instance issued; until the tab closes; until the browser clears it |
+| The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                     | The lifetime the instance issued; until the tab closes; until the browser clears it |
 
 A log line's `correlation_id` is the request's `X-Request-ID` where one arrived. `pnpm store:gather`
 names its run by id, and the `gathers` row says whose it was.
@@ -251,7 +239,7 @@ The shortest way to a report being served is a gather straight into the store:
 docker run --rm -e REBASED_DATABASE_URL -e GITLAB_TOKEN rebased pnpm store:gather -u <username> -i https://gitlab.com --publicOnly
 ```
 
-`pnpm cli:run`, `pnpm store:load` and `pnpm report:publish` run the same way. `cli:run` writes to
+`pnpm cli:run` and `pnpm store:load` run the same way. `cli:run` writes to
 `/app/tmp/published` and `/app/.env`, which go with the container, so chain the commands in one.
 Sign-in needs the two variables above passed as well; the image sets neither.
 

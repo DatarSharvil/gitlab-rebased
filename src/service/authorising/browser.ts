@@ -10,8 +10,8 @@ export interface Browser {
   readonly tab: Tab;
 }
 
-/** Only the tab that signed in holds it, and a closed tab takes it along. */
-export const HELD = 'rebased.authorisation';
+/** The gather grant: only the tab that asked for it holds it, and a closed tab takes it along. */
+const HELD = 'rebased.authorisation';
 
 /** `setTimeout` treats a delay past this as zero. */
 const LONGEST_TIMER_MS = 2 ** 31 - 1;

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { type Credential, presenting, type Viewer } from './authorisation';
+import { presenting, type SignInGrant, type Viewer } from './authorisation';
 
 export const SESSION_PATH = '/session';
 
@@ -28,8 +28,8 @@ const seated = async (answer: Response): Promise<Seated> => {
   return read.data;
 };
 
-export const openSession = async (authorisation: Credential, send: typeof fetch = fetch): Promise<Seated> =>
-  seated(await send(SESSION_PATH, { method: 'POST', headers: presenting(authorisation) }));
+export const openSession = async (grant: SignInGrant, send: typeof fetch = fetch): Promise<Seated> =>
+  seated(await send(SESSION_PATH, { method: 'POST', headers: presenting(grant) }));
 
 export const sessionHeld = async (send: typeof fetch = fetch): Promise<Seated | 'nobody' | 'unanswered'> => {
   try {

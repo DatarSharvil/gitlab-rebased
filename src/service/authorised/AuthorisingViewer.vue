@@ -22,10 +22,12 @@ const failure = ref<string>();
 onMounted(async () => {
   try {
     const returned = new URL(location.href);
-    const { returnTo, authorisation } = await completeAuthorisation(props.application, returned, browser());
-    const { viewer } = await openSession(authorisation);
-
-    const onward = returnTo === LANDING_PATH ? ((await theirLatestReport(viewer.username)) ?? returnTo) : returnTo;
+    const { returnTo, signInGrant } = await completeAuthorisation(props.application, returned, browser());
+    const viewer = signInGrant === undefined ? undefined : (await openSession(signInGrant)).viewer;
+    const onward =
+      viewer !== undefined && returnTo === LANDING_PATH
+        ? ((await theirLatestReport(viewer.username)) ?? returnTo)
+        : returnTo;
 
     // Replaced rather than assigned: the code in this address is spent, and Back onto it fails.
     location.replace(aPathHere(onward, location.origin));

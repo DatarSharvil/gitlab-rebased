@@ -1,12 +1,11 @@
 import { type PublishedData, reportFrom } from '~/cli/published_files';
 import { answerSchema, PUBLISH_PATH } from '~/shared/publishing';
-import { type Credential, presenting } from '../authorising/authorisation';
 import type { Run } from './shelf';
 
 export const reportIn = (run: Run): PublishedData | undefined =>
   reportFrom(run.arrivals.map(({ name, records }) => [name, records]));
 
-export const sendReport = async (run: Run, credential: Credential, send: typeof fetch = fetch): Promise<string> => {
+export const sendReport = async (run: Run, send: typeof fetch = fetch): Promise<string> => {
   const report = reportIn(run);
 
   if (report === undefined) {
@@ -15,7 +14,7 @@ export const sendReport = async (run: Run, credential: Credential, send: typeof 
 
   const answer = await send(PUBLISH_PATH, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', ...presenting(credential) },
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ instanceUrl: run.instanceUrl, year: String(run.year), report }),
   });
   const read = answerSchema.safeParse(await answer.json().catch(() => undefined));

@@ -137,7 +137,7 @@ already recorded, `storedReportWith` beside it.
 `user_info.id`, and refused unless the account name it claims is its sender's. Stored under the account the instance
 answered for. Whatever the flag, it refuses any private work, and `whyImpossible` refuses a year before the account
 was created or after this one, a record outside that year, and a public record not at the instance's address for it.
-With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks the instance with the sender's token about every record in a public bucket and every public
+With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks the instance about every record in a public bucket and every public
 node of the graph, and refuses the report where one is not returned, is returned confidential, sits where `classify`
 finds it private, or, for a record in a public bucket, has another author, assignees, reviewers or participants than
 the instance names. Its profiles
@@ -151,17 +151,17 @@ capabilities stay the subject's own account of their own work. `POST /publish` i
 **Their own page** — the page about the viewer. It is served as anybody else is served it: no reading differs by
 viewer.
 
-**Authorisation** — what a viewer grants: an authorisation code with PKCE, scope `read_api`, against the one
-application the deployment registered, in `src/service/authorising/authorisation.ts`. No offline access is asked for
-and signing out hands the token back, held by `viewer_authorisation.test.ts`. `whoHolds` acts on a token only where
-`/oauth/token/info` names that application as its issuer and `read_api` in its scope; `POST /publish` also takes the
-subject's own personal access token with `read_api`. An instance that does not answer is a refusal.
+**Authorisation** — what a viewer grants: an authorisation code with PKCE against the one application the
+deployment registered, in `src/service/authorising/authorisation.ts`, for one of two grants. Signing in asks for
+`read_user`, and `whoHolds` acts on a token only where `/oauth/token/info` names that application as its issuer and
+`read_user` alone as its scope. A gather grant is `read_api`, held by the tab that asked for it and sent to the
+service by no request. No offline access is asked for and signing out hands both back, held by
+`viewer_authorisation.test.ts`. An instance that does not answer is a refusal.
 
 **Jar** — the one cookie a signed-in browser carries, in `src/service/session/jar.ts`: an opaque reference to a
 session, written `HttpOnly` by the server. The authorisation is held in the store against it, for as long as token
 info says the token has left and at most a day, or until signing out. The reference says what may be read and never
-whose it is. The tab that signed in keeps the token itself, in
-`src/service/authorising/browser.ts`, to gather with.
+whose it is.
 
 **Rationing** — what the service lets itself ask the instance, in `src/service/serving/rationing.ts`,
 held in memory because the service runs one replica. An answer about a token is reused for a minute
