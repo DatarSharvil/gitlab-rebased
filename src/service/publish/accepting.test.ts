@@ -3,7 +3,7 @@ import { UNSCOPED } from '~/cli/census';
 import type { GitLabTransport } from '~/cli/client';
 import { gather } from '~/cli/gather';
 import type { PublishedData } from '~/cli/published_data';
-import { CORPUS_INSTANCE, publishedCorpus } from '~/cli/published_data_double';
+import { CORPUS_INSTANCE, publicCorpus, publishedCorpus } from '~/cli/published_data_double';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { toMemory } from '~/cli/run/sink';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
@@ -31,8 +31,8 @@ const YEAR = '2026';
 const accepted: typeof accepting = (sent, sender, store, now, instance, env, rationing = aRationing()) =>
   accepting(sent, sender, store, now, instance, env, rationing);
 
-const THE_ACCOUNT = accountIn(publishedCorpus.user_info.id) ?? 0;
-const THE_NAME = publishedCorpus.user_info.username;
+const THE_ACCOUNT = accountIn(publicCorpus.user_info.id) ?? 0;
+const THE_NAME = publicCorpus.user_info.username;
 
 const sending = (over: Partial<Viewing['viewer']> = {}): Viewing => ({
   instanceUrl: CORPUS_INSTANCE,
@@ -42,7 +42,7 @@ const sending = (over: Partial<Viewing['viewer']> = {}): Viewing => ({
     name: 'The Subject',
     avatarUrl: null,
     webUrl: null,
-    joinedAt: publishedCorpus.user_info.joinedAt,
+    joinedAt: publicCorpus.user_info.joinedAt,
     ...over,
   },
 });
@@ -57,7 +57,7 @@ const arriving =
 const aBody = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
   instanceUrl: CORPUS_INSTANCE,
   year: YEAR,
-  report: publishedCorpus,
+  report: publicCorpus,
   ...over,
 });
 
@@ -67,7 +67,7 @@ const sentWithout = (left: string): Read =>
   arriving(Object.fromEntries(Object.entries(aBody()).filter(([field]) => field !== left)));
 
 const amended = (file: string, bucket: string, over: Record<string, unknown>): unknown => {
-  const sets = publishedCorpus as unknown as Record<string, Record<string, Record<string, unknown>[]>>;
+  const sets = publicCorpus as unknown as Record<string, Record<string, Record<string, unknown>[]>>;
   const [record, ...rest] = sets[file][bucket];
 
   if (record === undefined) throw new Error(`The corpus holds no ${bucket} in ${file} to move`);
@@ -79,7 +79,7 @@ type Linked = Record<string, string>;
 const ELSEWHERE = 'https://gitlab.elsewhere.example';
 
 const readdressed = (file: string, bucket: string, to: (record: Linked) => string): unknown => {
-  const sets = publishedCorpus as unknown as Record<string, Record<string, Linked[]>>;
+  const sets = publicCorpus as unknown as Record<string, Record<string, Linked[]>>;
   const record = sets[file][bucket].find(({ webUrl }) => webUrl !== undefined);
 
   if (record === undefined) throw new Error(`The corpus holds no ${bucket} in ${file} with an address`);
@@ -108,7 +108,7 @@ describe('a report sent to the service', () => {
 
     expect(answer.status).toBe(200);
     expect(answer.body).toEqual({ url: `/${THE_NAME}/${YEAR}` });
-    expect((await store.find(THE_NAME, YEAR))?.report).toEqual(publishedCorpus);
+    expect((await store.find(THE_NAME, YEAR))?.report).toEqual(publicCorpus);
   });
 
   it('is stored with what the service can vouch for about the run, rather than what it was told', async () => {
@@ -119,7 +119,6 @@ describe('a report sent to the service', () => {
     expect((await store.find(THE_NAME, YEAR))?.provenance).toEqual({
       instanceUrl: CORPUS_INSTANCE,
       gatheredAt: '2027-03-04T05:06:07.000Z',
-      tokenOwner: 'subject',
     });
   });
 });
@@ -174,7 +173,7 @@ describe('a report the service refuses', () => {
   });
 
   it('is one the schemas catch against itself, which is a buggy sender and not a hostile one, named by field path', async () => {
-    const wrong = { ...publishedCorpus, issues: { ...publishedCorpus.issues, publicIssues: [{}] } };
+    const wrong = { ...publicCorpus, issues: { ...publicCorpus.issues, publicIssues: [{}] } };
 
     const answer = await accepted(sent({ report: wrong }), sending(), holding());
 
@@ -217,8 +216,8 @@ describe('a report the service refuses', () => {
   });
 
   it('is not one holding thousands of records, which a real year reaches and the reference run does not', async () => {
-    const busy = Array.from({ length: 5000 }, () => publishedCorpus.issues.privateIssues[0]);
-    const report = { ...publishedCorpus, issues: { ...publishedCorpus.issues, privateIssues: busy } };
+    const busy = Array.from({ length: 5000 }, () => publicCorpus.issues.publicIssues[0]);
+    const report = { ...publicCorpus, issues: { ...publicCorpus.issues, publicIssues: busy } };
 
     expect((await accepted(sent({ report }), sending(), holding())).status).toBe(200);
   });
@@ -232,7 +231,7 @@ describe('a report the service refuses', () => {
   it('is one whose refusal quotes no value out of the report it rejected', async () => {
     const secret = 'a-private-project-path';
 
-    const answer = await accepted(sent({ report: { ...publishedCorpus, user_info: [secret] } }), sending(), holding());
+    const answer = await accepted(sent({ report: { ...publicCorpus, user_info: [secret] } }), sending(), holding());
 
     expect(answer.status).toBe(422);
     expect(said(answer)).not.toContain(secret);
@@ -259,10 +258,10 @@ describe('a report the service refuses', () => {
 
   it('keys a report on the account the instance answered for, not the id it was sent', async () => {
     const store = holding();
-    const padded = { ...publishedCorpus.user_info, id: `gid://gitlab/User/0${THE_ACCOUNT}` };
+    const padded = { ...publicCorpus.user_info, id: `gid://gitlab/User/0${THE_ACCOUNT}` };
 
     await accepted(sent(), sending(), store);
-    await accepted(sent({ report: { ...publishedCorpus, user_info: padded } }), sending(), store);
+    await accepted(sent({ report: { ...publicCorpus, user_info: padded } }), sending(), store);
 
     expect(await store.list()).toEqual([
       { subjectId: `gid://gitlab/User/${THE_ACCOUNT}`, username: THE_NAME, year: YEAR },
@@ -524,7 +523,7 @@ beforeAll(async () => {
 
   await gather({
     transport: theInstance(),
-    config: { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year, publicOnly: false },
+    config: { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year, publicOnly: true },
     sink,
     logger: silentLogger(),
     scope: UNSCOPED,
@@ -601,6 +600,19 @@ describe('a report checked against the instance', () => {
     expect(await publishedIn(store)).toEqual(gathered);
   });
 
+  it('refuses a report carrying private work, naming where, without asking the instance about it', async () => {
+    const { asked, through } = watching();
+    const store = holding();
+    const report = { ...gathered, run_capabilities: { ...gathered.run_capabilities, privateWork: true } };
+
+    const answer = await checked(report, { through, store });
+
+    expect(answer.status).toBe(422);
+    expect(said(answer)).toContain('private work, in run_capabilities.privateWork');
+    expect(asked).toEqual([]);
+    expect(await store.list()).toEqual([]);
+  });
+
   it('refuses a record the sender can read in a private project, claimed public under its own address', async () => {
     const store = holding();
     const [first, ...rest] = gathered.issues.publicIssues;
@@ -635,7 +647,7 @@ describe('a report checked against the instance', () => {
     };
     const through = gitlabDouble(NOTHING_FOREIGN_IS_READABLE, world);
     const sink = toMemory();
-    const config = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year, publicOnly: false };
+    const config = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year, publicOnly: true };
 
     await gather({ transport: through, config, sink, logger: silentLogger(), scope: UNSCOPED });
     const report = sink.report();
@@ -1004,7 +1016,7 @@ describe('a report checked against the instance', () => {
 
     const roundsFor = async (world: World): Promise<number> => {
       const sink = toMemory();
-      const config = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year, publicOnly: false };
+      const config = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year, publicOnly: true };
       const instance = gitlabDouble(NOTHING_FOREIGN_IS_READABLE, world);
 
       vi.useRealTimers();
@@ -1117,14 +1129,12 @@ describe('how often a viewer may publish', () => {
 });
 
 describe('what a sent report writes down', () => {
-  const naming = new RegExp(`${THE_NAME}|${publishedCorpus.user_info.id}`);
+  const naming = new RegExp(`${THE_NAME}|${publicCorpus.user_info.id}`);
 
-  it('is one line for a report it accepted: the year and whose token gathered it, and nobody named', async () => {
+  it('is one line for a report it accepted: the year, and nobody named', async () => {
     await accepted(sent(), sending(), holding());
 
-    expect(written).toEqual([
-      expect.objectContaining({ severity: 'INFO', message: 'Report accepted', year: YEAR, token_owner: 'subject' }),
-    ]);
+    expect(written).toEqual([expect.objectContaining({ severity: 'INFO', message: 'Report accepted', year: YEAR })]);
     expect(JSON.stringify(written)).not.toMatch(naming);
   });
 
@@ -1132,7 +1142,7 @@ describe('what a sent report writes down', () => {
     ['no credential', sent(), undefined],
     ['unreadable', sentWithout('year'), sending()],
     ['another instance', sent({ instanceUrl: 'https://gitlab.elsewhere.example' }), sending()],
-    ['failed checks', sent({ report: { ...publishedCorpus, user_info: ['a-private-project-path'] } }), sending()],
+    ['failed checks', sent({ report: { ...publicCorpus, user_info: ['a-private-project-path'] } }), sending()],
     ['another account', sent(), sending({ id: THE_ACCOUNT + 1 })],
     ['another name', sent(), sending({ username: `not-${THE_NAME}` })],
     ['impossible year', sent(), sending({ joinedAt: '2027-01-01T00:00:00Z' })],
@@ -1142,6 +1152,7 @@ describe('what a sent report writes down', () => {
       sending(),
     ],
     ['another address', sent({ report: readdressed('issues', 'publicIssues', () => ELSEWHERE) }), sending()],
+    ['private work', sent({ report: publishedCorpus }), sending()],
     ['rationed', sent(), RATIONED],
   ] as const)('is one line for a report refused as %s, naming only why', async (reason, body, sender) => {
     await accepted(body, sender, holding());

@@ -19,7 +19,6 @@ const NOW = new Date(`${CORPUS_YEAR}-06-01T00:00:00Z`);
 const GATHERED: Provenance = {
   instanceUrl: THE_INSTANCE.instanceUrl,
   gatheredAt: '2027-01-01T00:00:00.000Z',
-  tokenOwner: 'subject',
 };
 
 const THE_SUBJECT_ACCOUNT = accountIn(publishedCorpus.user_info.id) ?? 0;

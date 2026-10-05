@@ -91,6 +91,27 @@ describe('the store the service answers out of', () => {
     });
   });
 
+  it('drops the token owner a store opened before recorded, and serves every row it held', async () => {
+    await onOneSchema(async (url) => {
+      const before = openStore(url);
+      const sql = new Client({ connectionString: url });
+      const after = openStore(url);
+
+      await before.save(report());
+      await before.close();
+      await sql.connect();
+      try {
+        await sql.query(`ALTER TABLE reports ADD COLUMN token_owner text NOT NULL DEFAULT 'subject'`);
+
+        expect((await after.find('alice', '2026'))?.provenance).toEqual(GATHERED);
+        await expect(sql.query('SELECT token_owner FROM reports')).rejects.toThrow('does not exist');
+      } finally {
+        await sql.end();
+        await after.close();
+      }
+    });
+  });
+
   it('keeps a session through a deploy, the instance that answers for it being a new process', async () => {
     await onOneSchema(async (url) => {
       const before = openStore(url);

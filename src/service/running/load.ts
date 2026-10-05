@@ -2,9 +2,8 @@ import { Command, InvalidArgumentError } from 'commander';
 import { DOT_ENV } from '~/cli/dot_env';
 import { fromDirectory, PUBLISHED_DATA_DIR } from '~/cli/published_data';
 import { log } from '../logging/serviceLog';
-import { TOKEN_OWNERS } from '../serving/store';
 import { fail, opening } from './failing';
-import { instantIn, loadReport, ownerIn, type Said } from './loading';
+import { instantIn, loadReport, type Said } from './loading';
 
 const given = <T>(read: (raw: string) => T | undefined, expected: string) => {
   return (raw: string): T => {
@@ -27,11 +26,6 @@ const program = new Command()
     '--gatheredAt <timestamp>',
     'When it was gathered, where that file does not say',
     given(instantIn, 'Give a timestamp, for example 2026-01-02T03:04:05Z.'),
-  )
-  .option(
-    `--tokenOwner <${TOKEN_OWNERS.join('|')}>`,
-    'Whose token gathered it, where that file does not say',
-    given(ownerIn, `Give one of ${TOKEN_OWNERS.join(', ')}.`),
   )
   .parse();
 

@@ -22,7 +22,7 @@ const OF: Omit<ETLConfig, 'token'> = {
   instanceUrl: WORLD.instanceUrl,
   username: WORLD.username,
   year: WORLD.year,
-  publicOnly: false,
+  publicOnly: true,
 };
 
 const YEAR = String(WORLD.year);
@@ -103,14 +103,7 @@ describe('a gather run on the server', () => {
     expect((await store.find(WORLD.username, YEAR))?.provenance).toEqual({
       instanceUrl: WORLD.instanceUrl,
       gatheredAt: run.endedAt,
-      tokenOwner: 'subject',
     });
-  });
-
-  it('records a run that read the public half alone as one whose token was not the subject’s', async () => {
-    const { store } = await ran({ ...OF, publicOnly: true });
-
-    expect((await store.find(WORLD.username, YEAR))?.provenance.tokenOwner).toBe('other');
   });
 
   it('keeps the run as each record set arrives, so what is watching it sees it fill', async () => {
@@ -358,11 +351,11 @@ describe('a gather the command line asked for', () => {
     expect(counted.opened).toBe(0);
   });
 
-  it('refuses a server run with a token that is not the subject’s, and opens no store to refuse it in', async () => {
+  it('refuses a run of private work, and opens no store to refuse it in', async () => {
     const { counted, open } = opening();
 
-    await expect(gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => heldBy('somebody-else'))).rejects.toThrow(
-      `This token belongs to somebody-else, but the report is for ${WORLD.username}`,
+    await expect(gatherAsAsked({ ...OF, publicOnly: false, token: A_TOKEN }, open, () => refusing())).rejects.toThrow(
+      'pass --publicOnly',
     );
     expect(counted.opened).toBe(0);
   });
@@ -371,9 +364,9 @@ describe('a gather the command line asked for', () => {
     const { store } = watching();
     const { open } = opening(store);
 
-    await gatherAsAsked({ ...OF, publicOnly: true, token: A_TOKEN }, open, () => heldBy('somebody-else'));
+    await gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => heldBy('somebody-else'));
 
-    expect((await store.find(WORLD.username, YEAR))?.provenance.tokenOwner).toBe('other');
+    expect(await store.find(WORLD.username, YEAR)).toBeDefined();
   });
 
   it('answers a run that stopped short with the run, whose one line is already written, and closes the store', async () => {

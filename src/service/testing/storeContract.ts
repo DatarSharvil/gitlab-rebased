@@ -1,8 +1,40 @@
 import { describe, expect, it } from 'vitest';
+import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
+import type { PublishedData } from '~/cli/published_data';
+import { publicCorpus, publishedCorpus } from '~/cli/published_data_double';
+import { storedReportWith } from '../serving/provenance';
 import type { GatherRun, Store, StoredReport } from '../serving/store';
 import { GATHERED } from './storeDouble';
 
 type Holding = (...reports: StoredReport[]) => Promise<Store>;
+
+type Sets = Record<string, Record<string, unknown>>;
+
+const carrying = (file: string, set: string, held: unknown): [string, PublishedData] => {
+  const sets = publicCorpus as unknown as Sets;
+
+  return [`${file}.${set}`, { ...sets, [file]: { ...sets[file], [set]: held } } as unknown as PublishedData];
+};
+
+const fromThePrivateCorpus = (file: string, set: string): [string, PublishedData] =>
+  carrying(file, set, (publishedCorpus as unknown as Sets)[file][set]);
+
+const CARRYING_PRIVATE_WORK: [string, PublishedData][] = [
+  carrying('run_capabilities', 'privateWork', true),
+  fromThePrivateCorpus('issues', 'privateIssues'),
+  fromThePrivateCorpus('epics', 'privateEpics'),
+  ...MERGE_REQUEST_VARIANTS.map(({ file }) => fromThePrivateCorpus(file, 'privateMergeRequests')),
+  fromThePrivateCorpus('network_graph', 'issues'),
+  fromThePrivateCorpus('network_graph', 'mergeRequests'),
+  fromThePrivateCorpus('network_graph', 'epics'),
+  carrying('user_details', 'privateRecordsAddedLater', [{}]),
+  [
+    'network_graph.issues.privateRecordsAddedLater',
+    carrying('network_graph', 'issues', [
+      { ...publicCorpus.network_graph.issues[0], privateRecordsAddedLater: [{}] },
+    ])[1],
+  ],
+];
 
 const report = (over: Partial<StoredReport> = {}): StoredReport => ({
   subjectId: 'gid://gitlab/User/1',
@@ -62,10 +94,9 @@ export const theStoreContract = (holding: Holding): void => {
     });
 
     it('gives back what the run recorded about itself', async () => {
-      const gathered = { ...GATHERED, tokenOwner: 'other' } as const;
-      const held = await holding(report({ provenance: gathered }));
+      const held = await holding(report());
 
-      expect((await held.find('alice', '2026'))?.provenance).toEqual(gathered);
+      expect((await held.find('alice', '2026'))?.provenance).toEqual(GATHERED);
     });
 
     it('moves a renamed subject’s report to the new name rather than keeping both', async () => {
@@ -117,6 +148,13 @@ export const theStoreContract = (holding: Holding): void => {
         { subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' },
         { subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2025' },
       ]);
+    });
+
+    it.each(CARRYING_PRIVATE_WORK)('refuses a report carrying private work in %s, naming it', async (where, sent) => {
+      const held = await holding();
+
+      await expect(async () => held.save(storedReportWith(sent, '2026', GATHERED))).rejects.toThrow(where);
+      expect(await held.list()).toEqual([]);
     });
   });
 

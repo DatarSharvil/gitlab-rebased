@@ -24,7 +24,7 @@ test.describe('a gather run on the server', () => {
   test.beforeAll(async () => {
     const { stdout } = await run(
       'pnpm',
-      ['exec', 'tsx', 'src/service/running/gather.ts', '-u', THE_SUBJECT.username, '-i', instanceUrl(), '-y', YEAR],
+      ['exec', 'tsx', 'src/service/running/gather.ts', '-u', THE_SUBJECT.username, '-i', instanceUrl(), '-y', YEAR, '--publicOnly'], // biome-ignore format: one argument list
       {
         cwd: ROOT,
         env: { ...process.env, GITLAB_TOKEN: accountToken(THE_SUBJECT.account, THE_SUBJECT.username) },

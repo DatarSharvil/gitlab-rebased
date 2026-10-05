@@ -1,10 +1,7 @@
 import { type RecordedRun, readFromDotEnv } from '~/cli/dot_env';
 import { type PublishedSource, readPublishedData } from '~/cli/published_data';
 import { storedReportWith } from '../serving/provenance';
-import { type Store, type StoredReport, TOKEN_OWNERS, type TokenOwner } from '../serving/store';
-
-export const ownerIn = (raw: string | undefined): TokenOwner | undefined =>
-  TOKEN_OWNERS.find((owner) => owner === raw?.trim());
+import type { Store, StoredReport } from '../serving/store';
 
 export const instantIn = (raw: string | undefined): string | undefined => {
   const at = new Date(raw ?? '');
@@ -17,7 +14,6 @@ export interface Said {
   readonly year?: string;
   readonly instanceUrl?: string;
   readonly gatheredAt?: string;
-  readonly tokenOwner?: TokenOwner;
 }
 
 const recordedIn = (file: string): Promise<RecordedRun> =>
@@ -32,7 +28,6 @@ export const loadReport = async (said: Said, from: PublishedSource, opening: () 
     year: said.year ?? recorded.year,
     instanceUrl: said.instanceUrl ?? recorded.instanceUrl,
     gatheredAt: said.gatheredAt ?? instantIn(recorded.gatheredAt),
-    tokenOwner: said.tokenOwner ?? ownerIn(recorded.tokenOwner),
   };
 
   const missing = Object.entries(stated)

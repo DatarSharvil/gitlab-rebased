@@ -5,7 +5,7 @@ import { usernameKey } from '~/shared/usernames';
 import type { Refusal } from '../logging/events';
 import { log } from '../logging/serviceLog';
 import { theMeters } from '../metrics/meters';
-import { storedReport } from '../serving/provenance';
+import { privateWorkIn, storedReport } from '../serving/provenance';
 import { ASKED_TOO_OFTEN, RATIONED, type Rationed, type Rationing, theRationing } from '../serving/rationing';
 import { type ReportStore, theStore } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
@@ -114,6 +114,16 @@ const judged = async (
     );
   }
 
+  const privateWork = privateWorkIn(parse.data);
+
+  if (privateWork.length > 0) {
+    return refusing(
+      'private work',
+      422,
+      `This service publishes public work only, and that report carries private work, in ${privateWork.join(', ')}. Gather your public work alone, and send that.`,
+    );
+  }
+
   const impossible = whyImpossible(parse.data, Number(year), sender, now);
 
   if (impossible !== undefined) return refusing(impossible, 422, IMPOSSIBLE[impossible]);
@@ -136,15 +146,10 @@ const judged = async (
     requests = checked.requests;
   }
 
-  const stored = storedReport(vouched, {
-    instanceUrl: sender.instanceUrl,
-    account: sender.viewer.id,
-    year,
-    at: new Date(now),
-  });
-
-  await store.save(stored);
-  log.write('Report accepted', { year, token_owner: stored.provenance.tokenOwner, requests });
+  await store.save(
+    storedReport(vouched, { instanceUrl: sender.instanceUrl, account: sender.viewer.id, year, at: new Date(now) }),
+  );
+  log.write('Report accepted', { year, requests });
   theMeters.sent('accepted');
 
   return { status: 200, body: { url: `/${username}/${year}` } };

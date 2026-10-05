@@ -4,7 +4,6 @@ import { databaseUrl, openStore, type Provenance, type Store, type StoredReport 
 export const GATHERED: Provenance = {
   instanceUrl: 'https://gitlab.example.com',
   gatheredAt: '2027-01-02T03:04:05.000Z',
-  tokenOwner: 'subject',
 };
 
 /** Vitest gives each test file its own module registry, so nothing else holds this one. */

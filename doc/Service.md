@@ -30,7 +30,7 @@ Every command here but `pnpm cli:run`, `pnpm report:publish` and `pnpm fixtures:
 environment; the first two take `GITLAB_TOKEN` from the shell. A name
 the environment already carries wins over the file, which is how the pipeline sets its own and
 reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run records (`PUBLIC_GITLAB_*`,
-`PUBLIC_LAST_RUN_DATE`, `GITLAB_TOKEN_OWNER`) to the same file and leave every other line alone.
+`PUBLIC_LAST_RUN_DATE`) to the same file and leave every other line alone.
 
 | Variable                        | What it names                                                                            |
 | ------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -56,16 +56,19 @@ password is written down, and a rotation cannot leave one stale. A set `REBASED_
 ## Serving a report at a URL
 
 ```sh
-pnpm fixtures:generate && pnpm store:load   # one report in the store
-pnpm store:seed                             # several subjects, over more than one year
-pnpm service:dev                            # http://localhost:4321/<username>/<year>
+pnpm fixtures:generate -w privateWork && pnpm store:load   # one report in the store
+pnpm store:seed                                            # several subjects, over more than one year
+pnpm service:dev                                           # http://localhost:4321/<username>/<year>
 pnpm service:build && pnpm service:start
 ```
 
 `pnpm store:load` reads `tmp/published/` and, for the run's provenance, the `.env` beside it;
-`--year`, `--instanceUrl`, `--gatheredAt` and `--tokenOwner` supply what that file lacks, and a load
+`--year`, `--instanceUrl` and `--gatheredAt` supply what that file lacks, and a load
 still missing one fails rather than guessing. It connects to the database directly; `--database`
 points it elsewhere.
+
+The store holds public reports only: `pnpm store:load`, `pnpm store:gather` and `POST /publish`
+refuse a report carrying private work, so a CLI run for the store passes `--publicOnly`.
 
 An address naming nobody the store holds, or a year it holds none of, is a 404 offering the years
 that subject does have. `/<subject>` redirects to the newest.
@@ -78,8 +81,8 @@ that subject does have. `/<subject>` redirects to the newest.
 pnpm report:publish -s https://rebased.example.org   # tmp/published/, with GITLAB_TOKEN
 ```
 
-It sends what the CLI last wrote, having put it through the published schemas first so a report the
-service would refuse fails locally with the same message. The service refuses one over 32 MiB.
+It sends what the CLI last wrote, having put it through the published schemas first so a report that
+does not match them fails locally with the message the service would give. The service refuses one over 32 MiB.
 `--year` and `--instanceUrl` say what the `.env` beside the report does not; the service records the
 rest of the provenance itself. **Sent report** in
 [`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival cannot tell you. `GITLAB_TOKEN` is
@@ -177,8 +180,8 @@ tag, because Playground deletes a dashboard without it a week after its last edi
 
 ## Gathering in the browser
 
-`/gather` runs the same gather the command line runs, in the tab, with what the signed-in person
-authorised. Only the tab that signed in holds that, so another tab offers to sign in again. None of
+`/gather` runs the same gather the command line runs with `--publicOnly`, in the tab, with what the
+signed-in person authorised. Only the tab that signed in holds that, so another tab offers to sign in again. None of
 these is a defect:
 
 - The first request of a run is a `400` in the console. A run reads what class of token it holds by
@@ -200,12 +203,12 @@ The same core again, started by a command instead of by a tab, with a token the 
 than one a viewer granted:
 
 ```sh
-GITLAB_TOKEN=… pnpm store:gather -u <username> -i https://gitlab.com -y <year>
+GITLAB_TOKEN=… pnpm store:gather -u <username> -i https://gitlab.com -y <year> --publicOnly
 ```
 
 It writes the report straight into the store the routes answer out of, and the run itself down
-beside it. A token that is not the subject's is refused, unless `--publicOnly` reads their public
-work alone, and the row says which kind it held.
+beside it. Without `--publicOnly` it stops before reading anything; with it, the token need not be
+the subject's.
 
 Throttles are per user and per address, so a deployment runs few at once; batch precompute is
 #193.
@@ -218,7 +221,7 @@ in #175 and is to be enforced in #190.
 
 | Where                    | What                                                                                                                                                                                | For how long                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| The store, `reports`     | A subject's published files, their account id and username, the instance, when it was read, and whether the token was theirs                                                        | Until a later gather of the same year replaces it                                   |
+| The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                               | Until a later gather of the same year replaces it                                   |
 | The store, `gathers`     | A server run: the username it was asked for, the year, the instance, when it started and ended, and why it stopped                                                                  | For good                                                                            |
 | The store, `sessions`    | A signed-in viewer's token and when it expires, against a random reference. No username                                                                                             | Until the lifetime the instance issued, or until they sign out                      |
 | The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
@@ -241,7 +244,7 @@ name the host the database is on.
 The shortest way to a report being served is a gather straight into the store:
 
 ```sh
-docker run --rm -e REBASED_DATABASE_URL -e GITLAB_TOKEN rebased pnpm store:gather -u <username> -i https://gitlab.com
+docker run --rm -e REBASED_DATABASE_URL -e GITLAB_TOKEN rebased pnpm store:gather -u <username> -i https://gitlab.com --publicOnly
 ```
 
 `pnpm cli:run`, `pnpm store:load` and `pnpm report:publish` run the same way. `cli:run` writes to

@@ -9,16 +9,40 @@ export interface Vouched {
   readonly at: Date;
 }
 
+const A_PRIVATE_FIELD = /^private[A-Z]/;
+
+const carried = (held: unknown): boolean => held === true || (Array.isArray(held) && held.length > 0);
+
+const privateIn = (value: unknown, at: string): string[] => {
+  if (Array.isArray(value)) {
+    return [...new Set(value.flatMap((one) => (one?.isPrivate === true ? [at] : privateIn(one, at))))];
+  }
+  if (value === null || typeof value !== 'object') return [];
+
+  return Object.entries(value).flatMap(([key, held]) => {
+    const path = at === '' ? key : `${at}.${key}`;
+
+    return A_PRIVATE_FIELD.test(key) ? (carried(held) ? [path] : []) : privateIn(held, path);
+  });
+};
+
+export const privateWorkIn = (report: PublishedData): string[] => privateIn(report, '');
+
+const refusingPrivateWork = (report: PublishedData): PublishedData => {
+  const found = privateWorkIn(report);
+
+  if (found.length > 0) {
+    throw new Error(`The store holds public reports only, and this one carries private work, in ${found.join(', ')}`);
+  }
+  return report;
+};
+
 export const storedReport = (report: PublishedData, vouched: Vouched): StoredReport => ({
   subjectId: subjectIdOf(vouched.account),
   username: report.user_info.username,
   year: vouched.year,
-  provenance: {
-    instanceUrl: vouched.instanceUrl,
-    gatheredAt: vouched.at.toISOString(),
-    tokenOwner: report.run_capabilities.privateWork ? 'subject' : 'other',
-  },
-  report,
+  provenance: { instanceUrl: vouched.instanceUrl, gatheredAt: vouched.at.toISOString() },
+  report: refusingPrivateWork(report),
 });
 
 export const storedReportWith = (report: PublishedData, year: string, provenance: Provenance): StoredReport => ({
@@ -26,5 +50,5 @@ export const storedReportWith = (report: PublishedData, year: string, provenance
   username: report.user_info.username,
   year,
   provenance,
-  report,
+  report: refusingPrivateWork(report),
 });

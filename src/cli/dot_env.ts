@@ -4,7 +4,7 @@ import type { ETLConfig } from './config';
 import type { Logger } from './run/logger';
 
 /** The `PUBLIC_` four are the ones Astro inlines into the pages. */
-type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'username' | 'year' | 'publicOnly'>;
+type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'username' | 'year'>;
 
 export const DOT_ENV = '.env';
 
@@ -28,7 +28,6 @@ export const saveToDotEnv = async (config: SiteEnvironment, logger: Logger) => {
     PUBLIC_GITLAB_USERNAME: config.username,
     PUBLIC_GITLAB_YEAR: config.year,
     PUBLIC_LAST_RUN_DATE: new Date().toISOString(),
-    GITLAB_TOKEN_OWNER: config.publicOnly ? 'other' : 'subject',
   };
   const file = path.join(process.cwd(), DOT_ENV);
   const held = await readFile(file, 'utf8').catch((error: NodeJS.ErrnoException) => {
@@ -47,7 +46,6 @@ const RECORDED = {
   username: 'PUBLIC_GITLAB_USERNAME',
   year: 'PUBLIC_GITLAB_YEAR',
   gatheredAt: 'PUBLIC_LAST_RUN_DATE',
-  tokenOwner: 'GITLAB_TOKEN_OWNER',
 } as const;
 
 export type RecordedRun = { [Name in keyof typeof RECORDED]?: string };

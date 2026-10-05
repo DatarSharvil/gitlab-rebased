@@ -119,17 +119,18 @@ projection, which are designed to reach both buckets.
 
 **Store** — where the reports are: one Postgres database, one row each, reached through one connection pool by
 `src/service/serving/store.ts`, and beside them the server runs that wrote some. A row is keyed on the subject's
-account and the year, found by the username, and `REBASED_DATABASE_URL` names the database.
+account and the year, found by the username, and `REBASED_DATABASE_URL` names the database. It holds public reports
+only: `storedReport` and `storedReportWith` refuse one carrying any **private work**, whichever writer built it.
 
 A route is typed against `ReportStore`: find a report, save one, name its years, close. `Store` adds what an operator
 needs — listing reports and runs, and whether the database is reachable — and implements `Sessions`, which holds what a
 jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering through
 `src/service/serving/holding.ts`; `theStoreContract` runs one suite against both.
 
-**Provenance** — what the run that wrote a report recorded about itself: the instance it read, when it read it, and
-whether the token was the subject's own. No published file carries any of it, so the store's row must.
+**Provenance** — what the run that wrote a report recorded about itself: the instance it read and when it read it.
+No published file carries either, so the store's row must.
 
-Whose token it was comes from `run_capabilities.privateWork`; the instance and the time come from the writer, so a
+Both come from the writer, so a
 sent report is stored under the instance its sender was verified against, not the one it claims. Every writer builds
 its row through `storedReport` in `src/service/serving/provenance.ts`, or, for the loader, whose provenance is
 already recorded, `storedReportWith` beside it.
@@ -137,14 +138,14 @@ already recorded, `storedReportWith` beside it.
 **Sent report** — a report that arrived over the wire: `POST /publish`, answered by `accepted` in
 `src/service/publish/accepting.ts`, in the shape both ends read off `src/shared/publishing.ts`. Authorised on
 `user_info.id`, and refused unless the account name it claims is its sender's. Stored under the account the instance
-answered for. Whatever the flag, `whyImpossible` refuses a year before the account was created or after this one, a
-record outside that year, and a public record not at the instance's address for it. With `REBASED_PUBLISH_CHECK=on`,
-`checkedAgainst` asks the instance with the sender's token about every record in a public bucket and every public
+answered for. Whatever the flag, it refuses any private work, and `whyImpossible` refuses a year before the account
+was created or after this one, a record outside that year, and a public record not at the instance's address for it.
+With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks the instance with the sender's token about every record in a public bucket and every public
 node of the graph, and refuses the report where one is not returned, is returned confidential, sits where `classify`
 finds it private, or, for a record in a public bucket, has another author, assignees, reviewers or participants than
 the instance names. Its profiles
-are stored as the instance answers for them. That is all it vouches for: counts, diff stats, graph edges, run
-capabilities and the private buckets stay the subject's own account of their own work.
+are stored as the instance answers for them. That is all it vouches for: counts, diff stats, graph edges and run
+capabilities stay the subject's own account of their own work.
 
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
 `src/service/authorising/authorisation.ts`. Never read off the browser: it is what the instance answers through
@@ -175,7 +176,7 @@ publish or a sign-in over budget, or a second publish within the cooldown, is an
 arrives, and it keeps what a gather collected and never what it read them with.
 
 **Server run** — a gather the service ran itself, in `gatherOnServer` in `src/service/running/gathering.ts`, started
-by `pnpm store:gather`, and refused unless its token is the subject's or it reads their public work alone. It is
+by `pnpm store:gather`, and refused unless it reads the subject's public work alone. It is
 written to the store as it goes, with why it stopped, which no route serves.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
