@@ -40,6 +40,9 @@ them, so an array index decides only ties, and a name outside `takes` is a type 
 `run_capabilities`, shaped by `src/shared/capabilities.ts`, and shown where the figure would have been. Not absence of data: the statistic is
 withheld rather than counted to zero.
 
+**Private work** — what a run's token can read that is not public. A run either includes it, as redacted records in
+the private buckets, or is **public-only** and drops it before any bucket; `run_capabilities.privateWork` records which.
+
 ## Publishing
 
 **Raw fact** — a field taken directly from a GitLab API response, such as `confidential` or `projectVisibility`. No
