@@ -46,6 +46,7 @@ export default defineConfig({
     {
       name: 'private side',
       testMatch: /own_report\.spec\.ts/,
+      dependencies: ['browser gather'],
       use: { baseURL: `http://localhost:${privateSidePort}` },
     },
   ],

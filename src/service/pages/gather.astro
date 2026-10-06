@@ -6,7 +6,9 @@ import { applicationOffered } from '../authorising/registration';
 import GatherCard from '../gather/GatherCard.vue';
 import { theSides } from '../serving/sides';
 
-if (!theSides().sending.offersAGather) return new Response(null, { status: 404 });
+const { gathers } = theSides().sending;
+
+if (gathers === undefined) return new Response(null, { status: 404 });
 
 const application = applicationOffered();
 
@@ -25,7 +27,7 @@ allowTheInstance(Astro.csp, application?.instanceUrl);
   </head>
   <body class="grid min-h-screen place-items-center bg-neutral-100 p-6 dark:bg-neutral-925">
     <main class="w-full max-w-2xl">
-      <GatherCard client:only="vue" application={application} />
+      <GatherCard client:only="vue" application={application} sends={gathers} />
       <noscript class="mt-4 block text-sm text-neutral-600 dark:text-neutral-300">
         A gather runs in the browser, so this page needs JavaScript.
       </noscript>

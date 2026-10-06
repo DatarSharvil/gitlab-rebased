@@ -3,6 +3,8 @@ import { isYear } from './years';
 
 export const PUBLISH_PATH = '/publish';
 
+export type Kind = 'public report' | 'private part';
+
 export const sentReportSchema = z
   .object({
     kind: z.literal('public report'),

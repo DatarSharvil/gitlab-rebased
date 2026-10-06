@@ -1,4 +1,6 @@
+import type { Kind } from '~/shared/publishing';
 import { applicationOffered } from '../authorising/registration';
+import { acceptedPart } from '../private/accepting';
 import { privateReading } from '../private/reading';
 import { type PrivateWork, thePrivateWork } from '../private/work';
 import { type Accepting, acceptedFrom } from '../publish/accepting';
@@ -22,7 +24,7 @@ export interface Reading {
 }
 
 export interface Sending {
-  readonly offersAGather: boolean;
+  readonly gathers?: Kind;
   readonly accept: (request: Request) => Promise<Response>;
 }
 
@@ -31,25 +33,27 @@ export interface Sides {
   readonly sending: Sending;
 }
 
-const NOTHING_SENT: Sending = { offersAGather: false, accept: async () => new Response(null, { status: 404 }) };
+const NOTHING_SENT: Sending = { accept: async () => new Response(null, { status: 404 }) };
 
 export const composed = (mode: Mode, wiring: Accepting & { readonly privateWork?: PrivateWork }): Sides => {
   const reading: Reading = {
     reportAt: (asked, _request, now) => reportFor(asked, wiring.store, now),
     yearsOf: (subject) => wiring.store.yearsFor(subject),
   };
+  const privateWork = () => wiring.privateWork ?? thePrivateWork();
 
   return {
     reading: mode.privateSide
-      ? privateReading(reading, wiring.privateWork ?? thePrivateWork(), {
-          application: undefined,
-          ...wiring,
-          sessions: wiring.store,
-        })
+      ? privateReading(reading, privateWork(), { application: undefined, ...wiring, sessions: wiring.store })
       : reading,
-    sending: mode.browserGather
-      ? { offersAGather: true, accept: (request) => acceptedFrom(request, wiring) }
-      : NOTHING_SENT,
+    sending: mode.privateSide
+      ? {
+          gathers: 'private part',
+          accept: (request) => acceptedPart(request, { ...wiring, privateWork: privateWork() }),
+        }
+      : mode.browserGather
+        ? { gathers: 'public report', accept: (request) => acceptedFrom(request, wiring) }
+        : NOTHING_SENT,
   };
 };
 

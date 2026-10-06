@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
+import type { Kind } from '~/shared/publishing';
 import { type Application, failureIn } from '../authorising/authorisation';
 import { authorisationIn, browser } from '../authorising/browser';
 import SignedInAs from '../authorising/SignedInAs.vue';
@@ -19,6 +20,7 @@ import { type Run, shelf } from './shelf';
 
 interface Props {
   application?: Application;
+  sends: Kind;
 }
 
 const props = defineProps<Props>();
@@ -72,7 +74,9 @@ const start = async (): Promise<void> => {
   try {
     const whose = { account: who.id, username: who.username, year, instanceUrl: props.application.instanceUrl };
 
-    await gatherInBrowser(whose, readingAs(props.application, held), shelf(), (filling) => {
+    const publicOnly = props.sends === 'public report';
+
+    await gatherInBrowser({ ...whose, publicOnly }, readingAs(props.application, held), shelf(), (filling) => {
       run.value = filling;
     });
   } catch (cause) {
@@ -95,7 +99,7 @@ const publish = async (): Promise<void> => {
   sending.value = true;
   refusal.value = undefined;
   try {
-    served.value = await sendReport(run.value);
+    served.value = await sendReport(run.value, fetch, props.sends);
   } catch (cause) {
     refusal.value = failureIn(cause);
   } finally {
@@ -200,7 +204,7 @@ const publish = async (): Promise<void> => {
           :disabled="sending"
           @click="publish"
         >
-          {{ sending ? 'Publishing…' : 'Publish my report' }}
+          {{ sending ? 'Sending…' : sends === 'private part' ? 'Add my private work' : 'Publish my report' }}
         </button>
         <p v-if="refusal" class="mt-3 text-sm text-neutral-600 dark:text-neutral-300">{{ refusal }}</p>
       </div>

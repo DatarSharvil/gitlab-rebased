@@ -149,11 +149,16 @@ are stored as the instance answers for them. That is all it vouches for: counts,
 capabilities stay the subject's own account of their own work. `POST /publish` is not served unless a side offers it.
 
 **Browser gather** — the public-only fallback to a server run: a gather in the subject's own tab, on its gather grant,
-sent as a sent report. `/gather` and `POST /publish` are served only with `REBASED_BROWSER_GATHER=on`.
+sent as a sent report. `/gather` and `POST /publish` are served only with `REBASED_BROWSER_GATHER=on` or the private
+side.
 
-**Private side** — what joins a subject's private work onto their own page, in `src/service/private/`, wired only with
-`REBASED_PRIVATE_SIDE=on`. Its reading wraps the public one: a subject on their own page is served
-`joined(public report, private part)`, and anybody else the public reading unchanged.
+**Private side** — what gathers a subject's private work in their tab and joins it onto their own page, in
+`src/service/private/`, wired only with `REBASED_PRIVATE_SIDE=on`. The tab runs a full gather on its gather grant and
+sends `privatePart(run)`: what the run holds that `publicPart(run)`, its public-only run, does not. The service takes
+it from the session's subject alone, for a year the store holds their public report of, and refuses it unless
+`publicPart` of the join is that report and `whyImpossible` passes. Nothing in it is vouched for. Its reading wraps the
+public one: a subject on their own page is served `joined(public report, private part)`, and anybody else the public
+reading unchanged.
 
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
 `src/service/authorising/authorisation.ts`. Never read off the browser: it is what the instance answers through
