@@ -42,6 +42,7 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_GATE_PASSWORD`         | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
 | `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report, as the service account. Else, no call     |
 | `REBASED_BROWSER_GATHER`        | `on` serves `/gather` and `POST /publish`: see **Gathering in the browser**. Else, 404   |
+| `REBASED_PRIVATE_SIDE`          | `on` joins private work to its subject's page. Not on unless Security and Privacy agree  |
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
 | `REBASED_SERVER_RUNS_AT_ONCE`   | How many server runs go at once, on that account's one rate limit. Defaults to `10`      |
 | `GITLAB_TOKEN`                  | The token `cli:run` reads, from the shell only                                           |
@@ -228,6 +229,7 @@ one of its rows: the retention is agreed in #175 and is to be enforced in #190.
 | The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                               | Until a later gather of the same year replaces it                                   |
 | The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                    | For good                                                                            |
 | The store, `run_sets`    | The record sets a server run finished, by username and year                                                                                                                         | Until the report is stored, or past 24 hours until the next server run              |
+| The store, private side  | `private_work`: a subject's private part of a year, by account id                                                                                                                   | Until a later part of the same year replaces it                                     |
 | The store, `sessions`    | A signed-in viewer's token and when it expires, against a random reference. No username                                                                                             | Until the lifetime the instance issued, or until they sign out                      |
 | The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
 | The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                     | The lifetime the instance issued; until the tab closes; until the browser clears it |

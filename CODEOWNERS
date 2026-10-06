@@ -42,6 +42,12 @@
 # a page and is reviewed for correctness instead.
 /src/web/projections/
 
+[Private side] @dmeister93
+# Serving a subject their private work. Switching it on waits for Security and Privacy approval.
+/src/service/private/
+/src/service/serving/sides.ts
+/e2e/own_report.spec.ts
+
 [Pipeline and publishing] @aharadon @dmeister93 @leetickett-gitlab @michaelangeloio @missy-gitlab @mmichaux-ext @sabadi1 @stingrayza
 # The pipeline is what actually puts generated output on the public internet,
 # and every fork inherits it.

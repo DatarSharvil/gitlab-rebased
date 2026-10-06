@@ -31,6 +31,7 @@ export interface Events {
     readonly gate_why_not?: string;
     readonly publish_check: 'on' | 'off';
     readonly browser_gather: 'on' | 'off';
+    readonly private_side: 'on' | 'off';
     readonly service_account: 'offered' | 'withheld';
     readonly service_account_why_not?: Withheld;
   };

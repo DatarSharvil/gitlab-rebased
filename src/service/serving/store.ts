@@ -276,13 +276,13 @@ const whyNot = (url: string, cause: unknown): Error => {
   return new Error(`No store at ${hostIn(url)}${code === undefined ? '' : `: ${code}`}`, { cause });
 };
 
-const schemaIn = async (pool: Pool): Promise<void> => {
+const schemaIn = async (pool: Pool, schema: string): Promise<void> => {
   const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
     await client.query(TAKE_THE_SCHEMA_LOCK);
-    await client.query(SCHEMA);
+    await client.query(schema);
     await client.query('COMMIT');
   } catch (cause) {
     await client.query('ROLLBACK').catch(() => undefined);
@@ -292,7 +292,7 @@ const schemaIn = async (pool: Pool): Promise<void> => {
   }
 };
 
-export const openStore = (url: string = databaseUrl()): Store => {
+export const pooled = (url: string, schema: string) => {
   const pool = new Pool({ connectionString: url });
   // A Postgres restart drops every idle client, and an EventEmitter with no 'error' listener throws.
   pool.on('error', (cause) => theStoreHealth.failed(cause));
@@ -300,17 +300,24 @@ export const openStore = (url: string = databaseUrl()): Store => {
   let ready: Promise<void> | undefined;
 
   const prepared = (): Promise<void> =>
-    (ready ??= schemaIn(pool).catch((cause: unknown) => {
+    (ready ??= schemaIn(pool, schema).catch((cause: unknown) => {
       ready = undefined;
       throw whyNot(url, cause);
     }));
 
-  const asked = async (sql: string, values: unknown[] = []): Promise<Row[]> => {
-    await prepared();
-    const { rows } = await pool.query<Row>(sql, values);
+  return {
+    asked: async (sql: string, values: unknown[] = []): Promise<Row[]> => {
+      await prepared();
+      const { rows } = await pool.query<Row>(sql, values);
 
-    return rows;
+      return rows;
+    },
+    close: (): Promise<void> => pool.end(),
   };
+};
+
+export const openStore = (url: string = databaseUrl()): Store => {
+  const { asked, close } = pooled(url, SCHEMA);
 
   return {
     save: async ({ subjectId, year, username, provenance, report }) => {
@@ -379,7 +386,7 @@ export const openStore = (url: string = databaseUrl()): Store => {
       return row === undefined ? undefined : authorisationIn(row);
     },
     reachable: async () => void (await asked(REACHABLE)),
-    close: () => pool.end(),
+    close,
   };
 };
 

@@ -38,7 +38,7 @@ const row = (username: string, year: string, account = THE_SUBJECT_ACCOUNT): Sto
 });
 
 const asAnyone = (store: Store): Answering => ({
-  sides: composed('off', { store }),
+  sides: composed({}, { store }),
   offering: () => undefined,
   now: NOW,
 });
