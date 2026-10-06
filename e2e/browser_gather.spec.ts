@@ -3,7 +3,7 @@ import { CALIBRATED_WORLD } from '~/cli/testing/world';
 import { accountIn } from '~/service/serving/viewing';
 import { expect, test } from './forwarded';
 import { accountToken } from './instance';
-import { signedIn } from './signed_in';
+import { grantedToGather, sentHere, signedIn } from './signed_in';
 
 const THE_SUBJECT = { account: accountIn(THE_SUBJECT_ID) ?? 0, username: CALIBRATED_WORLD.username };
 
@@ -12,27 +12,9 @@ const THE_GATHER_GRANT = accountToken(THE_SUBJECT.account, THE_SUBJECT.username,
 const YEAR = new Date().getFullYear();
 
 test('a gather in the tab is sent with the session alone', async ({ page, context, baseURL }) => {
-  const sent: string[] = [];
+  const sent = await sentHere(context, baseURL ?? '');
 
-  await context.route(`${baseURL}/**`, async (route) => {
-    const request = route.request();
-
-    sent.push(JSON.stringify([request.url(), await request.allHeaders(), request.postData()]));
-    await route.fallback();
-  });
-  await page.route(/\/oauth\/authorize\?/, (route) => {
-    const asked = new URL(route.request().url());
-    const back = new URL(asked.searchParams.get('redirect_uri') ?? '');
-
-    back.search = new URLSearchParams({ code: 'a-code', state: asked.searchParams.get('state') ?? '' }).toString();
-    return route.fulfill({ status: 302, headers: { location: back.href } });
-  });
-  await page.route(/\/oauth\/token$/, (route) =>
-    route.fulfill({
-      headers: { 'access-control-allow-origin': '*' },
-      json: { access_token: THE_GATHER_GRANT, expires_in: 3600 },
-    }),
-  );
+  await grantedToGather(page, THE_GATHER_GRANT);
   await signedIn(context, baseURL ?? '', THE_SUBJECT, 3_600_000);
 
   await page.goto('/gather');

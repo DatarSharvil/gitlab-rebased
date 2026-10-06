@@ -42,9 +42,10 @@ const THEIR_RUN = { ...GATHERED, instanceUrl: CORPUS_INSTANCE };
 
 const servedBy = (mode: Mode, signedIn = THE_SUBJECT, instanceUrl = CORPUS_INSTANCE) => {
   const store = aStore({ subjectId, username, year, provenance: THEIR_RUN, report: publicCorpus });
+  const privateWork = aPrivateWork({ account: THE_SUBJECT.id ?? 0, year, part: THEIR_PRIVATE_PART });
   const sides = composed(mode, {
     store,
-    privateWork: aPrivateWork({ account: THE_SUBJECT.id ?? 0, year, part: THEIR_PRIVATE_PART }),
+    privateWork,
     application: { instanceUrl, clientId: 'an-application-id' },
     send: anInstance({ user: { body: signedIn } }).send,
     now: NOW.getTime(),
@@ -53,7 +54,7 @@ const servedBy = (mode: Mode, signedIn = THE_SUBJECT, instanceUrl = CORPUS_INSTA
   const held = { accessToken: 'the-subjects-token', expiresAt: NOW.getTime() + 60_000 };
   const aSession = async () => `${SESSION}=${await store.open(held, NOW.getTime())}`;
 
-  return { store, sides, aSession };
+  return { store, privateWork, sides, aSession };
 };
 
 const readingBy = async (mode: Mode, signedIn?: typeof THE_SUBJECT, instanceUrl?: string) => {
@@ -95,8 +96,10 @@ describe.each(Object.entries(MODES))('the service, %s', (_mode, mode) => {
     expect(carrying).toEqual(mode.privateSide ? ['the subject'] : []);
   });
 
-  it('offers a gather where the browser gather is on', () => {
-    expect(servedBy(mode).sides.sending.offersAGather).toBe(mode.browserGather === true);
+  it('gathers in the tab what the side that is on accepts', () => {
+    const gathers = mode.privateSide ? 'private part' : mode.browserGather ? 'public report' : undefined;
+
+    expect(servedBy(mode).sides.sending.gathers).toBe(gathers);
   });
 });
 
@@ -106,16 +109,19 @@ describe('the service, with both switches off', () => {
   });
 });
 
-describe('the service, with the browser gather on', () => {
-  const sending = (report: unknown, cookie?: string): Request => {
-    const body = JSON.stringify({ kind: 'public report', instanceUrl: CORPUS_INSTANCE, year, report });
+const posted = (sent: Record<string, unknown>, cookie?: string): Request => {
+  const body = JSON.stringify(sent);
 
-    return new Request('https://rebased.example.com/publish', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'content-length': String(body.length), ...(cookie && { cookie }) },
-      body,
-    });
-  };
+  return new Request('https://rebased.example.com/publish', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'content-length': String(body.length), ...(cookie && { cookie }) },
+    body,
+  });
+};
+
+describe('the service, with the browser gather on', () => {
+  const sending = (report: unknown, cookie?: string): Request =>
+    posted({ kind: 'public report', instanceUrl: CORPUS_INSTANCE, year, report }, cookie);
 
   it('accepts a public report from the session of its subject', async () => {
     const { sides, store, aSession } = servedBy({ browserGather: true });
@@ -136,5 +142,36 @@ describe('the service, with the browser gather on', () => {
     const answer = await sides.sending.accept(sending(report, signedIn && (await aSession())));
 
     expect(answer.status).toBe(status);
+  });
+});
+
+describe('a private part sent to the service, with the private side on', () => {
+  const [aPrivateIssue] = publishedCorpus.issues.privateIssues;
+  const aNewPublicIssue = { ...publicCorpus.issues.publicIssues[0], id: 'gid://gitlab/Issue/999999' };
+  const sending = (part: unknown, cookie?: string): Request =>
+    posted({ kind: 'private part', year, account: THE_SUBJECT.id, part }, cookie);
+
+  it('accepts a private part from the session of its subject, and keeps it for their own page', async () => {
+    const { sides, privateWork, aSession } = servedBy({ privateSide: true });
+    const part = { issues: { privateIssues: [aPrivateIssue] } };
+
+    const answer = await sides.sending.accept(sending(part, await aSession()));
+
+    expect(answer.status).toBe(200);
+    expect(await privateWork.find(THE_SUBJECT.id ?? 0, year)).toEqual(part);
+  });
+
+  it.each([
+    ['with no session', THEIR_PRIVATE_PART, undefined, 401, 'Sign in'],
+    ['about another account', THEIR_PRIVATE_PART, SOMEBODY_ELSE, 403, 'another account'],
+    ['carrying a public record', { issues: { publicIssues: [aNewPublicIssue] } }, THE_SUBJECT, 422, 'more than private work'], // biome-ignore format: one case a line
+    ['from outside the year', { issues: { privateIssues: [{ ...aPrivateIssue, createdAt: '2019-06-01T00:00:00Z' }] } }, THE_SUBJECT, 422, 'outside its year'], // biome-ignore format: one case a line
+  ])('refuses a part %s', async (_case, part, signedIn, status, why) => {
+    const { sides, privateWork, aSession } = servedBy({ privateSide: true }, signedIn);
+
+    const answer = await sides.sending.accept(sending(part, signedIn && (await aSession())));
+
+    expect([answer.status, (await answer.json()).refused]).toEqual([status, expect.stringContaining(why)]);
+    expect(await privateWork.find(THE_SUBJECT.id ?? 0, year)).toEqual(THEIR_PRIVATE_PART);
   });
 });

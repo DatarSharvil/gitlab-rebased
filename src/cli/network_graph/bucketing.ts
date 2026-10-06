@@ -158,13 +158,18 @@ export const bucketGraph = async (
   };
 };
 
-const withoutDanglingEdges = ({ epics, issues, mergeRequests }: NetworkGraphInput): NetworkGraphInput => {
+export const withoutDanglingEdges = ({ epics, issues, mergeRequests }: NetworkGraphInput): NetworkGraphInput => {
   const drawn = new Set([...epics, ...issues].map(({ id }) => id));
   const ifDrawn = (id: string | undefined) => (id !== undefined && drawn.has(id) ? id : undefined);
 
   return {
     epics: epics.map((epic) => ({ ...epic, parentId: ifDrawn(epic.parentId) })),
-    issues: issues.map((issue) => ({ ...issue, epicId: ifDrawn(issue.epicId) })),
+    issues: issues.map((issue) => ({
+      ...issue,
+      epicId: ifDrawn(issue.epicId),
+      ...(!issue.isPrivate &&
+        issue.linkedIssueIds && { linkedIssueIds: issue.linkedIssueIds.filter((id) => drawn.has(id)) }),
+    })),
     mergeRequests: mergeRequests.map((mr) => ({ ...mr, issueIds: mr.issueIds.filter((id) => drawn.has(id)) })),
   };
 };

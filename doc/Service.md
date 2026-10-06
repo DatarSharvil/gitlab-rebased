@@ -78,9 +78,9 @@ that subject does have. `/<subject>` redirects to the newest.
 
 ## Sending a report
 
-Served only with `REBASED_BROWSER_GATHER=on`; otherwise `POST /publish` answers 404.
+Served only with `REBASED_BROWSER_GATHER=on` or `REBASED_PRIVATE_SIDE=on`; otherwise `POST /publish` answers 404.
 
-`POST /publish` takes a public report from a signed-in browser, whose session says who sent it: see
+`POST /publish` takes a public report, or a private part, from a signed-in browser, whose session says who sent it: see
 **Gathering in the browser** below. The service refuses one over 32 MiB, and with the service
 account withheld `REBASED_PUBLISH_CHECK` refuses every one. **Sent report** in
 [`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival cannot tell you.
@@ -178,7 +178,7 @@ tag, because Playground deletes a dashboard without it a week after its last edi
 ## Gathering in the browser
 
 Served only with `REBASED_BROWSER_GATHER=on`, for bursts the server run queue cannot absorb: `/`
-offers it while a run waits in the queue. Otherwise `/gather` answers 404.
+offers it while a run waits in the queue. Otherwise, and without `REBASED_PRIVATE_SIDE=on`, `/gather` answers 404.
 
 `/gather` runs the same gather the command line runs with `--publicOnly`, in the tab, on a `read_api`
 grant the tab asks for apart from signing in, and which signing out revokes. None of these is a defect:
@@ -195,6 +195,11 @@ available` a moment later is the answer.
 
 A whole run offers to publish itself, and the card then links to the page it is served at. A run
 that stopped short offers nothing — the service takes every record set or none.
+
+With `REBASED_PRIVATE_SIDE=on`, whatever the other switch, the tab gathers private work too, and sends only what the public-only
+run of that year does not hold. The service takes it from the subject's session onto the public
+report it stores of that year, refuses a public record or a record outside that year, and joins it
+onto the subject's own page alone.
 
 ## Gathering on the server
 

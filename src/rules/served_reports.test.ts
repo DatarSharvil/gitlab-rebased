@@ -14,6 +14,8 @@ const PRIVATE_SIDE = `${SERVICE}/private/`;
 
 const PRIVATE_READING = `${PRIVATE_SIDE}reading.ts`;
 
+const THE_TABS_SENDER = `${SERVICE}/gather/sending.ts`;
+
 /** Where the reports are, and so the one module a route may reach that opens a database. */
 const STORE = `${SERVICE}/serving/store.ts`;
 
@@ -149,17 +151,18 @@ describe('a report the service serves', () => {
 
     expect(
       importers,
-      `the private side is wired by the mode alone: take what it serves through \`theSides()\` from ${SIDES}.`,
-    ).toEqual([SIDES]);
+      `the private side is wired by the mode alone: take what it serves through \`theSides()\` from ${SIDES}, and split a run in ${THE_TABS_SENDER}.`,
+    ).toEqual([THE_TABS_SENDER, SIDES]);
   });
 
-  it('is joined with private work by the private reading, and by nothing else', () => {
+  it('is joined with private work on the private side, and nowhere else', () => {
     const joining = [...COMPILED].filter(([, source]) => JOINS.test(source)).map(([name]) => name);
 
+    expect(joining).toContain(PRIVATE_READING);
     expect(
-      joining,
-      `a join anywhere else hands a subject's private work to a reading that never asked whose page it is: join in ${PRIVATE_READING}.`,
-    ).toEqual([PRIVATE_READING]);
+      joining.filter((name) => !name.startsWith(PRIVATE_SIDE)),
+      `a join anywhere else hands a subject's private work to a reading that never asked whose page it is: join in ${PRIVATE_SIDE}.`,
+    ).toEqual([]);
   });
 
   // The licence itself is asserted in `answering.test.ts`; a regex can see who decides it, never what they decided.
