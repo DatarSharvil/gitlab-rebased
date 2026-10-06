@@ -73,7 +73,8 @@ test('a subject gathers their private work in the tab, and is served it joined w
   await grantedToGather(page, grant);
   await signedIn(context, baseURL ?? '', gathering, AN_HOUR_MS);
 
-  await page.goto('/gather');
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Add my private work' }).click();
   await page.getByRole('button', { name: 'Let this tab gather' }).click();
   await page.getByRole('button', { name: `Gather my ${thisYear}` }).click();
   await page.getByRole('button', { name: 'Add my private work' }).click({ timeout: 45_000 });
