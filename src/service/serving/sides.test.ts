@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CORPUS_INSTANCE, CORPUS_YEAR, publicCorpus, publishedCorpus } from '~/cli/published_data_double';
 import { SESSION } from '../session/jar';
 import { anInstance } from '../testing/authorisationDouble';
 import { aPrivateWork } from '../testing/memoryPrivateWork';
 import { aStore } from '../testing/memoryStore';
+import { writtenLines } from '../testing/stdout';
 import { GATHERED } from '../testing/storeDouble';
 import { privateWorkIn } from './provenance';
 import { aRationing } from './rationing';
@@ -27,7 +28,7 @@ const THE_SUBJECT = { id: accountIn(subjectId), username, name: 'The Subject', c
 
 const SOMEBODY_ELSE = { ...THE_SUBJECT, id: 4242, username: 'somebody-else' };
 
-const THEIR_PRIVATE_PART = {
+const THEIR_PRIVATE_PART: unknown = {
   run_capabilities: { privateWork: true },
   issues: { privateIssues: publishedCorpus.issues.privateIssues },
 };
@@ -40,9 +41,17 @@ const THEIR_WHOLE_YEAR = {
 
 const THEIR_RUN = { ...GATHERED, instanceUrl: CORPUS_INSTANCE };
 
-const servedBy = (mode: Mode, signedIn = THE_SUBJECT, instanceUrl = CORPUS_INSTANCE) => {
+let written: Record<string, unknown>[] = [];
+
+beforeEach(() => {
+  written = writtenLines();
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+const servedBy = (mode: Mode, signedIn = THE_SUBJECT, instanceUrl = CORPUS_INSTANCE, part = THEIR_PRIVATE_PART) => {
   const store = aStore({ subjectId, username, year, provenance: THEIR_RUN, report: publicCorpus });
-  const privateWork = aPrivateWork({ account: THE_SUBJECT.id ?? 0, year, part: THEIR_PRIVATE_PART });
+  const privateWork = aPrivateWork({ account: THE_SUBJECT.id ?? 0, year, part });
   const sides = composed(mode, {
     store,
     privateWork,
@@ -57,8 +66,8 @@ const servedBy = (mode: Mode, signedIn = THE_SUBJECT, instanceUrl = CORPUS_INSTA
   return { store, privateWork, sides, aSession };
 };
 
-const readingBy = async (mode: Mode, signedIn?: typeof THE_SUBJECT, instanceUrl?: string) => {
-  const { sides, aSession } = servedBy(mode, signedIn, instanceUrl);
+const readingBy = async (mode: Mode, signedIn?: typeof THE_SUBJECT, instanceUrl?: string, part?: unknown) => {
+  const { sides, aSession } = servedBy(mode, signedIn, instanceUrl, part);
   const headers: HeadersInit = signedIn ? { cookie: await aSession() } : {};
 
   return sides.reading.reportAt({ subject: username, year }, new Request(ADDRESS, { headers }), NOW);
@@ -100,6 +109,18 @@ describe.each(Object.entries(MODES))('the service, %s', (_mode, mode) => {
     const gathers = mode.privateSide ? 'private part' : mode.browserGather ? 'public report' : undefined;
 
     expect(servedBy(mode).sides.sending.gathers).toBe(gathers);
+  });
+});
+
+describe('the subject’s own page, with the private side on', () => {
+  it('is the stored report where their private part no longer joins onto it, which one line says, naming nobody', async () => {
+    const aChangeToARecordSinceGone = { issues: { publicIssues: [{ id: 'gid://gitlab/Issue/999999' }] } };
+
+    const served = await readingBy({ privateSide: true }, THE_SUBJECT, undefined, aChangeToARecordSinceGone);
+
+    expect([served?.report, served?.caching]).toEqual([publicCorpus, 'private, no-store']);
+    expect(written).toEqual([expect.objectContaining({ message: 'Private part not joined', year })]);
+    expect(JSON.stringify(written)).not.toMatch(new RegExp(`${username}|${subjectId}|999999`));
   });
 });
 
@@ -159,19 +180,21 @@ describe('a private part sent to the service, with the private side on', () => {
 
     expect(answer.status).toBe(200);
     expect(await privateWork.find(THE_SUBJECT.id ?? 0, year)).toEqual(part);
+    expect(written).toEqual([expect.objectContaining({ message: 'Private part accepted', year })]);
   });
 
   it.each([
-    ['with no session', THEIR_PRIVATE_PART, undefined, 401, 'Sign in'],
-    ['about another account', THEIR_PRIVATE_PART, SOMEBODY_ELSE, 403, 'another account'],
-    ['carrying a public record', { issues: { publicIssues: [aNewPublicIssue] } }, THE_SUBJECT, 422, 'more than private work'], // biome-ignore format: one case a line
-    ['from outside the year', { issues: { privateIssues: [{ ...aPrivateIssue, createdAt: '2019-06-01T00:00:00Z' }] } }, THE_SUBJECT, 422, 'outside its year'], // biome-ignore format: one case a line
-  ])('refuses a part %s', async (_case, part, signedIn, status, why) => {
+    ['with no session', THEIR_PRIVATE_PART, undefined, 401, 'Sign in', 'no credential'],
+    ['about another account', THEIR_PRIVATE_PART, SOMEBODY_ELSE, 403, 'another account', 'another account'],
+    ['carrying a public record', { issues: { publicIssues: [aNewPublicIssue] } }, THE_SUBJECT, 422, 'more than private work', 'more than private work'], // biome-ignore format: one case a line
+    ['from outside the year', { issues: { privateIssues: [{ ...aPrivateIssue, createdAt: '2019-06-01T00:00:00Z' }] } }, THE_SUBJECT, 422, 'outside its year', 'outside its year'], // biome-ignore format: one case a line
+  ])('refuses a part %s, and writes down why', async (_case, part, signedIn, status, why, reason) => {
     const { sides, privateWork, aSession } = servedBy({ privateSide: true }, signedIn);
 
     const answer = await sides.sending.accept(sending(part, signedIn && (await aSession())));
 
     expect([answer.status, (await answer.json()).refused]).toEqual([status, expect.stringContaining(why)]);
     expect(await privateWork.find(THE_SUBJECT.id ?? 0, year)).toEqual(THEIR_PRIVATE_PART);
+    expect(written).toEqual([expect.objectContaining({ message: 'Private part refused', reason })]);
   });
 });

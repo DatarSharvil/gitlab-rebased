@@ -158,8 +158,9 @@ side.
 sends `privatePart(run)`: what the run holds that `publicPart(run)`, its public-only run, does not. The service takes
 it from the session's subject alone, for a year the store holds their public report of, and refuses it unless
 `publicPart` of the join is that report and `whyImpossible` passes. Nothing in it is vouched for. Its reading wraps the
-public one: a subject on their own page is served `joined(public report, private part)`, and anybody else the public
-reading unchanged.
+public one: a subject on their own page is served `joined(public report, private part)`, or the public report where the
+join no longer reads as one, and anybody else the public reading unchanged. It logs each part accepted or refused,
+and each join that no longer reads.
 
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
 `src/service/authorising/authorisation.ts`. Never read off the browser: it is what the instance answers through
@@ -211,7 +212,8 @@ Never `X-Forwarded-Host`, which carries whatever a client sent. Astro's own `che
 `src/service/logging/events.ts`, written through `log.write` as one line of JSON under the correlation id the request
 arrived with. An event is a state change, a decision the service made or a failure, with a fixed message and every
 variable in fields; a dependency's health is written when it changes. Its reader is an operator and a run is somebody
-else's, so no field names a subject. Held by `src/rules/service_logs.test.ts` and `swallowed_failures.test.ts`.
+else's, so no field names a subject: a private part is logged by its year or why it was refused. Held by
+`src/rules/service_logs.test.ts` and `swallowed_failures.test.ts`.
 
 **Service metrics** — what the service counts, through `Meters` in `src/service/metrics/meters.ts`, served in
 Prometheus text format on a port of its own that Runway's collector scrapes. A label is a route template, a class or
