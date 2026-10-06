@@ -23,6 +23,11 @@ export type Refusal =
   | 'no service account'
   | 'cooling down';
 
+export type PrivateRefusal =
+  | Extract<Refusal, 'no credential' | 'instance unanswered' | 'unreadable' | 'another account' | Impossibility>
+  | 'no public report'
+  | 'more than private work';
+
 export interface Events {
   'Service started': {
     readonly sign_in: 'offered' | 'withheld';
@@ -44,6 +49,9 @@ export interface Events {
   'Instance answering again': { readonly seconds_out: number };
   'Report accepted': { readonly year: string; readonly requests: number };
   'Report refused': { readonly reason: Refusal };
+  'Private part accepted': { readonly year: string };
+  'Private part refused': { readonly reason: PrivateRefusal };
+  'Private part not joined': { readonly year: string };
   'Request failed': Failure & {
     readonly route: string;
     readonly method: string;
@@ -76,6 +84,9 @@ export const SEVERITIES: { readonly [Name in EventName]: Severity | ((fields: Ev
   'Instance answering again': 'INFO',
   'Report accepted': 'INFO',
   'Report refused': 'INFO',
+  'Private part accepted': 'INFO',
+  'Private part refused': 'INFO',
+  'Private part not joined': 'WARNING',
   'Request failed': 'ERROR',
   'Gather ended': ({ outcome }) => (outcome === 'stored' ? 'INFO' : 'ERROR'),
   'Stored the report': 'INFO',

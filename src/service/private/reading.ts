@@ -1,3 +1,4 @@
+import { log } from '../logging/serviceLog';
 import { reportIn } from '../serving/reports';
 import type { Reading } from '../serving/sides';
 import type { Provenance } from '../serving/store';
@@ -27,11 +28,10 @@ export const privateReading = (reading: Reading, work: PrivateWork, signing: Sig
     if (served === undefined || !theirOwnPage(looking, served.report.user_info, served.provenance)) return served;
 
     const part = await work.find(looking.viewer.id, served.year);
+    const theirs = await reportIn(joined(served.report, part), `a subject’s own report of ${served.year}`).catch(() =>
+      log.write('Private part not joined', { year: served.year }),
+    );
 
-    return {
-      ...served,
-      report: await reportIn(joined(served.report, part), `a subject’s own report of ${served.year}`),
-      caching: NEVER_KEPT,
-    };
+    return { ...served, report: theirs ?? served.report, caching: NEVER_KEPT };
   },
 });
