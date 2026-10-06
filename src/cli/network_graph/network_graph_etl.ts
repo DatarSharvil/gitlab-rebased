@@ -83,9 +83,9 @@ type IssueWithEpic = IssueRecord & {
 };
 
 export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer<typeof gitLabNetworkSchema>> {
-  readonly #batchedIssueLinks: () => boolean;
+  readonly #batchedIssueLinks: () => Promise<boolean>;
 
-  constructor(options: ETLProcessorOptions & { batchedIssueLinks: () => boolean }) {
+  constructor(options: ETLProcessorOptions & { batchedIssueLinks: () => Promise<boolean> }) {
     super(options);
     this.#batchedIssueLinks = options.batchedIssueLinks;
   }
@@ -544,7 +544,9 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const issues = Array.from(this.#issueMap.values());
     this.logger.info(`Fetching linked issues for ${issues.length} issues`);
 
-    const found = this.#batchedIssueLinks() ? await this.#linksByProject(issues) : await this.#linksByIssue(issues);
+    const found = (await this.#batchedIssueLinks())
+      ? await this.#linksByProject(issues)
+      : await this.#linksByIssue(issues);
 
     let linksSeen = 0;
     let linksKept = 0;

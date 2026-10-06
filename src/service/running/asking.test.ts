@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
+import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { aRationing } from '../serving/rationing';
 import { SESSION } from '../session/jar';
 import { anInstance, THE_INSTANCE } from '../testing/authorisationDouble';
@@ -13,12 +14,12 @@ const AN_HOUR_MS = 3_600_000;
 
 const NEVER_ANSWERING: GitLabTransport = { gql: () => new Promise(() => undefined), rest: () => new Promise(() => undefined) }; // biome-ignore format: one double a line
 
-const asking = () => {
+const asking = (through = NEVER_ANSWERING) => {
   const store = aStore();
   const deps: Asking = {
     application: THE_INSTANCE,
     sessions: store,
-    queue: aRunQueue(NEVER_ANSWERING, store, 1),
+    queue: aRunQueue(through, store, 1, () => NOW),
     send: anInstance().send,
     now: NOW,
     rationing: aRationing(),
@@ -68,6 +69,19 @@ describe('asking for a run', () => {
     expect(await store.runs()).toEqual([
       expect.objectContaining({ username: 'rebased-reviewer', instanceUrl: THE_INSTANCE.instanceUrl, year: '2026' }),
     ]);
+  });
+
+  it('answers 429 within the cooldown after a stored run of the year, saying when to ask again', async () => {
+    const { deps, aSession } = asking(gitlabDouble(NOTHING_FOREIGN_IS_READABLE));
+    const session = await aSession();
+
+    await askForARun(posting({ year: 2026 }, session), deps);
+    await vi.waitFor(async () => expect(await (await runAsked(getting(session), deps)).json()).toMatchObject({ state: 'stored' })); // biome-ignore format: one wait a line
+    const answer = await askForARun(posting({ year: 2026 }, await aSession()), deps);
+
+    expect(answer.status).toBe(429);
+    expect(answer.headers.get('retry-after')).toBe('600');
+    expect(await answer.json()).toEqual({ refused: expect.stringContaining('2027-01-02T03:14:05.000Z') });
   });
 });
 

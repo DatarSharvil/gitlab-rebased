@@ -26,22 +26,40 @@ const run = ref<RunState>();
 
 const ASK_EVERY_MS = 1000;
 
+/** A deploy restarts the service under a run, so a poll goes unanswered for as long as one takes. */
+const UNANSWERED_FOR_AT_MOST = 120;
+
 let polling: ReturnType<typeof setTimeout> | undefined;
+
+let unanswered = 0;
 
 onUnmounted(() => clearTimeout(polling));
 
 const askTheQueue = async (init?: RequestInit): Promise<void> => {
+  let unavailable = true;
+
   failure.value = undefined;
   try {
     const answer = await fetch('/runs', init);
+
+    unavailable = answer.status >= 500;
+    // A service that restarted has forgotten which run this session asked for; asking again finds it.
+    if (init === undefined && answer.status === 404) return await askForARun();
     const read = await answer.json();
 
     if (!answer.ok) throw new Error(read.refused);
+    unanswered = 0;
     run.value = read as RunState;
     if (run.value.state === 'queued' || run.value.state === 'running') {
       polling = setTimeout(() => void askTheQueue(), ASK_EVERY_MS);
     }
   } catch (cause) {
+    unanswered += 1;
+    if (init === undefined && unavailable && unanswered < UNANSWERED_FOR_AT_MOST) {
+      polling = setTimeout(() => void askTheQueue(), ASK_EVERY_MS);
+      return;
+    }
+    unanswered = 0;
     run.value = undefined;
     failure.value = failureIn(cause);
   }

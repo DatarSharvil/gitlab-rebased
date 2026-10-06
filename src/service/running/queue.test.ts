@@ -1,16 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GitLabTransport } from '~/cli/client';
+import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
 import { EVERY_SET } from '../gather/gathering';
+import { type Meters, meters } from '../metrics/meters';
+import type { Store } from '../serving/store';
 import { aStore } from '../testing/memoryStore';
+import { scraped } from '../testing/scraped';
 import { writtenLines } from '../testing/stdout';
-import { aRunQueue, type RunState, runsAtOnce } from './queue';
+import { gatherOnServer } from './gathering';
+import { aRunQueue, runsAtOnce } from './queue';
 
 const OF = { username: WORLD.username, instanceUrl: WORLD.instanceUrl, year: WORLD.year };
 
 const SESSIONS = ['one-session', 'another', 'a-third'];
+
+const YEARS = SESSIONS.map((by, before) => ({ by, of: { ...OF, year: OF.year - before } }));
 
 const held = () => {
   let open = (): void => undefined;
@@ -26,7 +32,73 @@ const held = () => {
   return { open, transport };
 };
 
+const PAUSE_MS = 200;
+
+const limitedOnce = () => {
+  const { open, transport } = held();
+  let limitedAt: number | undefined;
+  let first = true;
+  const sentAfter: number[] = [];
+  const limiting = <T>(send: () => Promise<T>): Promise<T> => {
+    if (limitedAt !== undefined) sentAfter.push(Date.now() - limitedAt);
+    if (!first) return send();
+    first = false;
+    return send().then(() => {
+      limitedAt = Date.now();
+      throw new ApiRequestError('429 Too Many Requests', { status: 429, retryAfterMs: PAUSE_MS });
+    });
+  };
+  const limited: GitLabTransport = {
+    gql: (query, variables, signal) => limiting(() => transport.gql(query, variables, signal)),
+    rest: (url, signal, auth) => limiting(() => transport.rest(url, signal, auth)),
+  };
+
+  return { open, sentAfter, transport: limited };
+};
+
 const refused = () => Promise.reject(new ApiRequestError('Refused', { status: 403 }));
+
+const REQUESTS = /^rebased_gather_requests_total\{processor="(\w+)"\} (\d+)$/gm;
+
+const requestsBefore = async (counted: Meters, set: string): Promise<Map<string, string>> => {
+  const by = new Map<string, string>();
+
+  for (const [, processor, requests] of (await counted.exposition()).matchAll(REQUESTS)) {
+    if (processor !== set && processor !== 'user_details') by.set(processor, requests);
+  }
+  return by;
+};
+
+const A_DAY_MS = 86_400_000;
+
+const A_MINUTE_MS = 60_000;
+
+const askedAgainAfterStoppingInTheGraph = async (laterMs: number) => {
+  const store = aStore();
+  const counted = meters();
+  const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+  let failing = true;
+  let at = Date.parse('2027-01-02T03:04:05.000Z');
+  const gql: GitLabTransport['gql'] = (q, v, s) =>
+    failing && q.includes('IssueToMRs') ? refused() : double.gql(q, v, s);
+  const queue = aRunQueue({ gql, rest: double.rest }, store, 1, () => at, counted);
+
+  await queue.ask(OF, SESSIONS[0]);
+  await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toEqual({ state: 'stopped' }));
+  const finished = await requestsBefore(counted, 'network_graph');
+
+  failing = false;
+  at += laterMs;
+  await queue.ask(OF, SESSIONS[0]);
+  await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
+
+  return {
+    finished,
+    again: await requestsBefore(counted, 'network_graph'),
+    report: (await store.find(OF.username, String(OF.year)))?.report,
+    saved: await store.setsOf(OF.username, String(OF.year), at),
+  };
+};
 
 beforeEach(() => {
   writtenLines();
@@ -38,7 +110,7 @@ describe('the run queue', () => {
     const store = aStore();
     const queue = aRunQueue(transport, store, runsAtOnce({ REBASED_SERVER_RUNS_AT_ONCE: '2' }));
 
-    for (const by of SESSIONS) await queue.ask(OF, by);
+    for (const { by, of } of YEARS) await queue.ask(of, by);
 
     expect(SESSIONS.map((by) => queue.stateOf(by))).toEqual([
       { state: 'running', sets: 0, of: EVERY_SET },
@@ -47,12 +119,24 @@ describe('the run queue', () => {
     ]);
     expect(await store.runs()).toHaveLength(SESSIONS.length);
     open();
-    const stored: RunState = { state: 'stored', at: `/${OF.username}/${OF.year}` };
-
-    for (const by of SESSIONS) await vi.waitFor(() => expect(queue.stateOf(by)).toEqual(stored));
+    for (const { by, of } of YEARS) {
+      await vi.waitFor(() => expect(queue.stateOf(by)).toEqual({ state: 'stored', at: `/${of.username}/${of.year}` }));
+    }
     expect((await store.find(OF.username, String(OF.year)))?.report).toMatchObject({
       run_capabilities: { privateWork: false },
     });
+  });
+
+  it('counts the runs queued and running, as a scrape reads them', async () => {
+    const { open, transport } = held();
+    const counted = meters();
+    const queue = aRunQueue(transport, aStore(), 2, Date.now, counted);
+    const now = async () => [await scraped(counted, 'rebased_server_runs{state="queued"}'), await scraped(counted, 'rebased_server_runs{state="running"}')]; // biome-ignore format: one scrape a line
+
+    for (const { by, of } of YEARS) await queue.ask(of, by);
+    expect(await now()).toEqual([1, 2]);
+    open();
+    await vi.waitFor(async () => expect(await now()).toEqual([0, 0]));
   });
 
   it.each([
@@ -62,14 +146,154 @@ describe('the run queue', () => {
     expect(runsAtOnce({ REBASED_SERVER_RUNS_AT_ONCE: set })).toBe(10);
   });
 
-  it('hands a session back the run it has going, rather than queueing another', async () => {
+  it('hands back the run of a subject and year already going, whichever session asks, rather than queueing another', async () => {
     const store = aStore();
     const queue = aRunQueue(held().transport, store, 1);
 
     await queue.ask(OF, SESSIONS[0]);
 
-    expect(await queue.ask(OF, SESSIONS[0])).toEqual({ state: 'running', sets: 0, of: EVERY_SET });
+    expect(await queue.ask(OF, SESSIONS[1])).toEqual({ state: 'running', sets: 0, of: EVERY_SET });
     expect(await store.runs()).toHaveLength(1);
+  });
+
+  it('starts a run only once it is written down, so a late first write never undoes how it ended', async () => {
+    const store = aStore();
+    const { open, transport } = held();
+    let written = (): void => undefined;
+    const writing = new Promise<void>((done) => {
+      written = done;
+    });
+    let first = true;
+    const slow: Store = {
+      ...store,
+      keep: async (run) => {
+        if (first && run.year === String(YEARS[1].of.year)) {
+          first = false;
+          await writing;
+        }
+        await store.keep(run);
+      },
+    };
+    const queue = aRunQueue(transport, slow, 1);
+
+    await queue.ask(YEARS[0].of, YEARS[0].by);
+    const asking = queue.ask(YEARS[1].of, YEARS[1].by);
+
+    open();
+    await vi.waitFor(async () => expect(await store.find(OF.username, String(YEARS[0].of.year))).toBeDefined());
+    await new Promise((settled) => setTimeout(settled, 100));
+    written();
+    await asking;
+    await vi.waitFor(async () => expect((await store.runs()).map(({ endedAt }) => endedAt !== undefined)).toEqual([true, true])); // biome-ignore format: one wait a line
+  });
+
+  it('starts no run the store would not write down, and says so to whoever asked', async () => {
+    const store: Store = { ...aStore(), keep: () => Promise.reject(new Error('The store did not answer')) };
+    const queue = aRunQueue(held().transport, store, 1);
+
+    await expect(queue.ask(OF, SESSIONS[0])).rejects.toThrow('did not answer');
+    await new Promise((settled) => setTimeout(settled, 50));
+    expect(queue.stateOf(SESSIONS[0])).toBeUndefined();
+  });
+
+  it('pauses every run for as long as a 429 to any one of them said, then resumes every one', async () => {
+    const { open, sentAfter, transport } = limitedOnce();
+    const queue = aRunQueue(transport, aStore(), 2);
+
+    for (const { by, of } of YEARS.slice(0, 2)) await queue.ask(of, by);
+    open();
+
+    for (const { by } of YEARS.slice(0, 2)) {
+      await vi.waitFor(() => expect(queue.stateOf(by)).toMatchObject({ state: 'stored' }), { timeout: 5000 });
+    }
+    expect(sentAfter.length).toBeGreaterThan(0);
+    expect(Math.min(...sentAfter)).toBeGreaterThanOrEqual(PAUSE_MS);
+  });
+
+  it('waits out a 429 however often the instance answers one, a burst using up none of the client’s attempts', async () => {
+    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+    const counted = meters();
+    let limited = 2 * GitLabApiClient.MAX_ATTEMPTS;
+    const limiting = <T>(query: string, send: () => Promise<T>): Promise<T> =>
+      query.includes('ProbeIssueWeight') && limited-- > 0
+        ? Promise.reject(new ApiRequestError('429 Too Many Requests', { status: 429, retryAfterMs: 1 }))
+        : send();
+    const queue = aRunQueue({ gql: (q, v, s) => limiting(q, () => double.gql(q, v, s)), rest: double.rest }, aStore(), 1, Date.now, counted); // biome-ignore format: one double a line
+
+    await queue.ask(OF, SESSIONS[0]);
+
+    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
+    expect(await scraped(counted, 'rebased_gather_rate_limited_total')).toBe(2 * GitLabApiClient.MAX_ATTEMPTS);
+  });
+
+  it('records every unfinished run as stopped at shutdown, saying why, and queues each again on the next start', async () => {
+    const store = aStore();
+    const before = aRunQueue(held().transport, store, 1);
+
+    for (const { by, of } of YEARS.slice(0, 2)) await before.ask(of, by);
+    await before.stop();
+
+    expect(await store.runs()).toEqual([
+      expect.objectContaining({ endedAt: expect.any(String), failure: expect.stringContaining('shut down') }),
+      expect.objectContaining({ endedAt: expect.any(String), failure: expect.stringContaining('shut down') }),
+    ]);
+    await aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 2).resume();
+    for (const { of } of YEARS.slice(0, 2)) {
+      await vi.waitFor(async () => expect(await store.find(of.username, String(of.year))).toBeDefined());
+    }
+  });
+
+  it('queues again a run whose instance went quiet, once it has been quiet three minutes and not before', async () => {
+    const store = aStore();
+    let at = Date.parse('2027-01-02T03:04:05.000Z');
+    const crashed = aRunQueue(held().transport, store, 1, () => at);
+    const after = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1, () => at);
+
+    await crashed.ask(OF, SESSIONS[0]);
+    at += 2 * A_MINUTE_MS;
+    await after.resume();
+    expect(await store.runs()).toHaveLength(1);
+
+    at += A_MINUTE_MS + 1;
+    await after.resume();
+    await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
+    expect((await store.runs()).at(-1)).toMatchObject({ failure: expect.stringContaining('stopped answering') });
+  });
+
+  it('stores no report once shutdown began, the run queued again storing it from the sets it finished', async () => {
+    const store = aStore();
+    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+    const { open, transport } = held();
+    const before = aRunQueue({ gql: (q, v, s) => (q.includes('query Users') ? transport.gql(q, v, s) : double.gql(q, v, s)), rest: double.rest }, store, 1); // biome-ignore format: one double a line
+    const counted = meters();
+
+    await before.ask(OF, SESSIONS[0]);
+    await vi.waitFor(() => expect(before.stateOf(SESSIONS[0])).toMatchObject({ sets: EVERY_SET - 1 }));
+    await before.stop();
+    open();
+    await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year))).toHaveProperty('size', EVERY_SET + 1)); // biome-ignore format: one wait a line
+    expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
+
+    await aRunQueue(double, store, 1, Date.now, counted).resume();
+    await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
+    expect(await counted.exposition()).not.toMatch(/^rebased_gather_requests_total/m);
+  });
+
+  it('resumes a run that stopped in the network graph, asking nothing for the sets it finished, and stores the whole report', async () => {
+    const { finished, again, report, saved } = await askedAgainAfterStoppingInTheGraph(0);
+    const whole = aStore();
+
+    await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), whole);
+    expect(finished.size).toBeGreaterThan(0);
+    expect(again).toEqual(finished);
+    expect(report).toEqual((await whole.find(OF.username, String(OF.year)))?.report);
+    expect(saved).toEqual(new Map());
+  });
+
+  it('gathers every set again where those a stopped run saved are a day old', async () => {
+    const { finished, again } = await askedAgainAfterStoppingInTheGraph(A_DAY_MS);
+
+    expect([...again.values()]).toEqual([...finished.values()].map((requests) => String(2 * Number(requests))));
   });
 
   it('records a run the instance refused as stopped', async () => {

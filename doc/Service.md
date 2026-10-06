@@ -161,6 +161,8 @@ collector scrape it into Mimir, under the service's `type` label.
 | `rebased_gather_requests_total`           | `processor`; every attempt, as the census charges it           |
 | `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it |
 | `rebased_gather_processor_failures_total` | `processor`                                                    |
+| `rebased_gather_rate_limited_total`       | None: a `429` that paused every run, and is not in the census  |
+| `rebased_server_runs`                     | `state`: `queued` or `running`, now                            |
 
 The `rebased_gather*` counts are a server run's. Those of `pnpm store:gather`, a process of its own
 that nothing scrapes, never reach Mimir.
@@ -203,18 +205,26 @@ anything.
 
 A run writes the report straight into the store the routes answer out of, and itself down beside
 it from the moment it is queued. Every run spends the service account's one rate limit, so tune
-`REBASED_SERVER_RUNS_AT_ONCE` against it.
+`REBASED_SERVER_RUNS_AT_ONCE` against it: a `429` to any run pauses them all for its `Retry-After`,
+and the request is sent again after it.
+
+Asking for a year already queued or running hands back that run, and asking within 10 minutes of a
+stored run is answered `429`. A run unfinished at shutdown is recorded as stopped, and one whose
+instance went quiet for 3 minutes is recorded as stopped by the next; either is queued again within
+a minute of the service being back. A stopped run's finished record sets are kept for 24 hours, and
+the next run of that subject and year gathers only the rest.
 
 ## What the service writes down about a person
 
-A session ends when its viewer signs out or its lifetime runs out. Nothing else below expires on
-its own, and nothing but a hand-written `DELETE` removes one of its rows: the retention is agreed
-in #175 and is to be enforced in #190.
+A session ends when its viewer signs out or its lifetime runs out, and a run's record sets as the
+table says. Nothing else below expires on its own, and nothing but a hand-written `DELETE` removes
+one of its rows: the retention is agreed in #175 and is to be enforced in #190.
 
 | Where                    | What                                                                                                                                                                                | For how long                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                               | Until a later gather of the same year replaces it                                   |
 | The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                    | For good                                                                            |
+| The store, `run_sets`    | The record sets a server run finished, by username and year                                                                                                                         | Until the report is stored, or past 24 hours until the next server run              |
 | The store, `sessions`    | A signed-in viewer's token and when it expires, against a random reference. No username                                                                                             | Until the lifetime the instance issued, or until they sign out                      |
 | The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
 | The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                     | The lifetime the instance issued; until the tab closes; until the browser clears it |

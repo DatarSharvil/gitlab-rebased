@@ -1,7 +1,9 @@
-import type { GitLabTransport } from '~/cli/client';
+import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
+import { ApiRequestError } from '~/cli/run/request_failure';
+import { usernameKey } from '~/shared/usernames';
 import { EVERY_SET } from '../gather/gathering';
 import { theStoreHealth } from '../logging/health';
-import { theMeters } from '../metrics/meters';
+import { type Meters, theMeters } from '../metrics/meters';
 import { theServiceAccount } from '../serving/serviceAccount';
 import { type GatherRun, type Store, theStore } from '../serving/store';
 import { aRun, gatherOnServer, type RunOf } from './gathering';
@@ -17,8 +19,10 @@ export type RunState =
   | { readonly state: 'stopped' };
 
 export interface RunQueue {
-  ask(of: RunOf, by: string): Promise<RunState>;
+  ask(of: RunOf, by: string): Promise<RunState | { readonly state: 'cooling'; readonly until: number }>;
   stateOf(by: string): RunState | undefined;
+  stop(): Promise<void>;
+  resume(): Promise<void>;
 }
 
 interface Held {
@@ -28,33 +32,93 @@ interface Held {
 
 const SESSIONS_LAST_AT_MOST_MS = 86_400_000;
 
+const COOLDOWN_MS = 600_000;
+
+const SHUT_DOWN = 'The service shut down before the run ended';
+
+const STOPPED_ANSWERING = 'The service stopped answering before the run ended';
+
+const RESUMES_EVERY_MS = 60_000;
+
+const QUIET_FOR_MS = 3 * RESUMES_EVERY_MS;
+
+const RESUMES_WITHIN_MS = 86_400_000;
+
+const keyOf = ({ username, year }: { readonly username: string; readonly year: string | number }): string =>
+  `${usernameKey(username)}/${year}`;
+
 export const runsAtOnce = (env: Record<string, string | undefined> = process.env): number => {
   const set = Number(env[AT_ONCE]);
 
   return Number.isInteger(set) && set > 0 ? set : DEFAULT_AT_ONCE;
 };
 
+const MOST_PAUSES = 20;
+
+const isALimit = (cause: unknown): cause is ApiRequestError & { retryAfterMs: number } =>
+  cause instanceof ApiRequestError && cause.status === 429 && cause.retryAfterMs !== undefined;
+
+/** A 429 is sent again here rather than handed to the client, whose few attempts a burst would use up. */
+const pausedOnALimit = (transport: GitLabTransport, meters: Meters): GitLabTransport => {
+  let until = 0;
+
+  const sending = async <T>(signal: AbortSignal, send: (signal: AbortSignal) => Promise<T>): Promise<T> => {
+    for (let paused = 0; ; paused += 1) {
+      let waited = false;
+
+      for (let left = until - Date.now(); left > 0; left = until - Date.now()) {
+        waited = true;
+        await new Promise((resume) => setTimeout(resume, left));
+      }
+      try {
+        return await send(waited ? AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS) : signal);
+      } catch (cause) {
+        if (!isALimit(cause)) throw cause;
+        meters.limited();
+        until = Math.max(until, Date.now() + cause.retryAfterMs);
+        if (paused === MOST_PAUSES) throw cause;
+      }
+    }
+  };
+
+  return {
+    gql: (query, variables, signal) => sending(signal, (sent) => transport.gql(query, variables, sent)),
+    rest: (url, signal, auth) => sending(signal, (sent) => transport.rest(url, sent, auth)),
+  };
+};
+
 export const aRunQueue = (
-  through: GitLabTransport,
+  instance: GitLabTransport,
   into: Store,
   atOnce: number,
   now: () => number = Date.now,
+  meters: Meters = theMeters,
 ): RunQueue => {
+  const through = pausedOnALimit(instance, meters);
   const held = new Map<string, Held>();
+  const askedFor = new Map<string, string>();
   const waiting: Held[] = [];
   let running = 0;
+  let stopping = false;
 
   const start = (each: Held): void => {
     const watched: Store = {
       ...into,
       keep: async (run) => {
+        if (stopping) return;
         each.run = run;
         await into.keep(run);
+      },
+      save: async (stored) => {
+        if (!stopping) await into.save(stored);
+      },
+      dropSets: async (subject, year) => {
+        if (!stopping) await into.dropSets(subject, year);
       },
     };
 
     running += 1;
-    gatherOnServer(each.of, through, watched, now, theMeters, each.run)
+    gatherOnServer(each.of, through, watched, now, meters, each.run)
       .catch((cause: unknown) => {
         each.run = { ...each.run, endedAt: new Date(now()).toISOString(), failure: 'The store did not answer' };
         theStoreHealth.failed(cause);
@@ -66,13 +130,32 @@ export const aRunQueue = (
   };
 
   const startWhatFits = (): void => {
-    while (running < atOnce) {
+    while (running < atOnce && !stopping) {
       const next = waiting.shift();
 
-      if (next === undefined) return;
+      if (next === undefined) break;
       start(next);
     }
+    meters.queued(waiting.length, running);
   };
+
+  const queued = async (of: RunOf): Promise<Held> => {
+    const each: Held = { of, run: aRun(of, now()) };
+
+    held.set(keyOf(of), each);
+    await into.keep(each.run).catch((cause: unknown) => {
+      held.delete(keyOf(of));
+      throw cause;
+    });
+    waiting.push(each);
+    startWhatFits();
+    await into.beat([each.run.id], now()).catch((cause: unknown) => theStoreHealth.failed(cause));
+    return each;
+  };
+
+  const unfinished = (): Held[] => [...held.values()].filter(({ run }) => run.endedAt === undefined);
+
+  const ago = (at: string | undefined): number => (at === undefined ? 0 : now() - Date.parse(at));
 
   const stateIn = (each: Held): RunState => {
     const { run } = each;
@@ -84,25 +167,64 @@ export const aRunQueue = (
 
   return {
     ask: async (of, by) => {
-      const going = held.get(by);
+      if (stopping) return { state: 'stopped' };
+      const key = keyOf(of);
+      const { endedAt, failure } = held.get(key)?.run ?? {};
 
-      if (going !== undefined && going.run.endedAt === undefined) return stateIn(going);
-      for (const [who, { run }] of held) {
-        if (run.endedAt !== undefined && now() - Date.parse(run.endedAt) > SESSIONS_LAST_AT_MOST_MS) held.delete(who);
+      if (endedAt !== undefined && failure === undefined && ago(endedAt) < COOLDOWN_MS) {
+        return { state: 'cooling', until: Date.parse(endedAt) + COOLDOWN_MS };
       }
+      for (const [at, { run }] of held) if (ago(run.endedAt) > SESSIONS_LAST_AT_MOST_MS) held.delete(at);
+      for (const [who, at] of askedFor) if (!held.has(at)) askedFor.delete(who);
+      askedFor.set(by, key);
 
-      const each: Held = { of, run: aRun(of, now()) };
+      const going = held.get(key);
 
-      await into.keep(each.run);
-      held.set(by, each);
-      waiting.push(each);
-      startWhatFits();
-      return stateIn(each);
+      return stateIn(going !== undefined && going.run.endedAt === undefined ? going : await queued(of));
     },
     stateOf: (by) => {
-      const each = held.get(by);
+      const each = held.get(askedFor.get(by) ?? '');
 
       return each === undefined ? undefined : stateIn(each);
+    },
+    stop: async () => {
+      stopping = true;
+      waiting.length = 0;
+      const at = now();
+      const stopped = unfinished();
+
+      for (const each of stopped) {
+        each.run = { ...each.run, endedAt: new Date(at).toISOString(), failure: SHUT_DOWN };
+        meters.gathered('stopped');
+      }
+      await into.interrupt(
+        stopped.map(({ run }) => run.id),
+        at,
+        SHUT_DOWN,
+      );
+    },
+    resume: async () => {
+      if (stopping) return;
+      const at = now();
+
+      await into.beat(
+        unfinished().map(({ run }) => run.id),
+        at,
+      );
+      const claimed = await into.claimInterrupted({
+        at,
+        staleBefore: at - QUIET_FOR_MS,
+        since: at - RESUMES_WITHIN_MS,
+        why: STOPPED_ANSWERING,
+        holding: [...held.values()].map(({ run }) => run.id),
+      });
+
+      for (const { username, instanceUrl, year } of claimed) {
+        if (held.has(keyOf({ username, year })) || stopping) continue;
+        await queued({ username, instanceUrl, year: Number(year) }).catch((cause: unknown) =>
+          theStoreHealth.failed(cause),
+        );
+      }
     },
   };
 };
@@ -115,4 +237,16 @@ export const theRunQueue = async (): Promise<RunQueue | undefined> => {
   if ('withheld' in account) return undefined;
   queue ??= aRunQueue(account.transport, theStore(), runsAtOnce());
   return queue;
+};
+
+/** Cloud Run starts a new revision's instance before it stops the old one, which records its runs as stopped then. */
+export const runsResumed = async (): Promise<void> => {
+  await theRunQueue()
+    .then((running) => running?.resume())
+    .catch((cause: unknown) => theStoreHealth.failed(cause));
+  setTimeout(runsResumed, RESUMES_EVERY_MS).unref();
+};
+
+export const runsStopped = async (): Promise<void> => {
+  await queue?.stop().catch((cause: unknown) => theStoreHealth.failed(cause));
 };

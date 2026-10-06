@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
 import type { PublishedData } from '~/cli/published_data';
 import { publicCorpus, publishedCorpus } from '~/cli/published_data_double';
-import { storedReportWith } from '../serving/provenance';
+import { savedSet, storedReportWith } from '../serving/provenance';
 import type { GatherRun, Store, StoredReport } from '../serving/store';
 import { GATHERED } from './storeDouble';
 
@@ -217,6 +217,95 @@ export const theStoreContract = (holding: Holding): void => {
 
     it('refuses a started-at it could not have ordered them by, rather than keeping one', async () => {
       await expect(kept(run({ startedAt: 'last tuesday' }))).rejects.toThrow('not a timestamp');
+    });
+  });
+
+  describe('the runs it hands back to be queued again', () => {
+    const NOW = Date.parse('2027-01-02T03:09:05.000Z');
+    const A_MINUTE = 60_000;
+    const claimed = async (store: Store, holding: string[] = []) => {
+      const claim = { at: NOW, staleBefore: NOW, since: NOW - 1440 * A_MINUTE, why: 'gone quiet', holding };
+
+      return (await store.claimInterrupted(claim)).map(({ id }) => id).sort();
+    };
+
+    it('hands back once each run recorded as interrupted and each that stopped beating, ending the latter with why', async () => {
+      const held = await kept(run({ id: 'shut' }), run({ id: 'quiet', username: 'bob' }), run({ id: 'alive', username: 'carol' })); // biome-ignore format: one store a line
+
+      await held.beat(['quiet'], NOW - A_MINUTE);
+      await held.beat(['alive'], NOW);
+      await held.interrupt(['shut'], NOW - A_MINUTE, 'shut down');
+
+      expect(await claimed(held)).toEqual(['quiet', 'shut']);
+      expect(await claimed(held)).toEqual([]);
+      expect(await held.runs()).toEqual(
+        expect.arrayContaining([
+          run({ id: 'shut', endedAt: new Date(NOW - A_MINUTE).toISOString(), failure: 'shut down' }),
+          run({ id: 'quiet', username: 'bob', endedAt: new Date(NOW).toISOString(), failure: 'gone quiet' }),
+        ]),
+      );
+    });
+
+    it('leaves one it is holding, one never beaten, one last heard of over a day ago, and one a later run or report replaced', async () => {
+      const held = await kept(
+        run({ id: 'holding' }),
+        run({ id: 'never', username: 'bob' }),
+        run({ id: 'long-ago', username: 'carol' }),
+        run({ id: 'replaced', username: 'dave' }),
+        run({ id: 'later', username: 'Dave', startedAt: '2027-01-02T04:04:05.000Z' }),
+        run({ id: 'reported', username: 'erin' }),
+      );
+
+      await held.save(report({ subjectId: 'gid://gitlab/User/5', username: 'Erin', provenance: { ...GATHERED, gatheredAt: '2027-01-02T03:05:00.000Z' } })); // biome-ignore format: one report a line
+      await held.beat(['long-ago'], NOW - 1441 * A_MINUTE);
+      await held.interrupt(['holding', 'replaced', 'reported'], NOW - A_MINUTE, 'shut down');
+
+      expect(await claimed(held, ['holding'])).toEqual([]);
+    });
+
+    it('records nothing as interrupted that had already ended', async () => {
+      const ended = run({ endedAt: '2027-01-02T03:05:05.000Z' });
+      const held = await kept(ended);
+
+      await held.interrupt([ended.id], NOW, 'shut down');
+
+      expect(await claimed(held)).toEqual([]);
+      expect(await held.runs()).toEqual([ended]);
+    });
+  });
+
+  describe('the record sets it holds of a run that has not stored its report', () => {
+    const NOW = 1_800_000_000_000;
+    const saved = (set: string, records: unknown, until = NOW + 1, username = 'alice') =>
+      savedSet({ username, year: '2026' }, set, records, until);
+
+    it('saves each, finds them by subject and year in any case, and deletes them together', async () => {
+      const held = await holding();
+
+      await held.saveSet(saved('issues', { publicIssues: [] }), NOW);
+      await held.saveSet(saved('groups', { groups: [] }), NOW);
+      await held.saveSet(saved('issues', { publicIssues: [] }, NOW + 1, 'bob'), NOW);
+
+      expect(await held.setsOf('ALICE', '2026', NOW)).toEqual(
+        new Map<string, unknown>([
+          ['issues', { publicIssues: [] }],
+          ['groups', { groups: [] }],
+        ]),
+      );
+      await held.dropSets('alice', '2026');
+      expect(await held.setsOf('alice', '2026', NOW)).toEqual(new Map());
+      expect((await held.setsOf('bob', '2026', NOW)).size).toBe(1);
+    });
+
+    it('lets go of one past when it was kept until', async () => {
+      const held = await holding();
+
+      await held.saveSet(saved('issues', { publicIssues: [] }), NOW);
+      expect(await held.setsOf('alice', '2026', NOW + 1)).toEqual(new Map());
+    });
+
+    it('refuses a set carrying private work, naming where', () => {
+      expect(() => saved('run_capabilities', { privateWork: true })).toThrow('run_capabilities.privateWork');
     });
   });
 

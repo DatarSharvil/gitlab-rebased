@@ -60,12 +60,10 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
   #evidence: CapabilityEvidence | undefined;
 
   /** An Experiment since 17.8. */
-  get batchedIssueLinks(): boolean {
-    if (this.#evidence === undefined) {
-      throw new Error('The run has not probed what its token and instance can answer yet.');
-    }
+  async batchedIssueLinks(): Promise<boolean> {
+    const { fields, tokenClass } = this.#evidence ?? (await this.extract());
 
-    return this.#evidence.fields.issueLinkedWorkItems && !grantsAreFiltered(this.#evidence.tokenClass);
+    return fields.issueLinkedWorkItems && !grantsAreFiltered(tokenClass);
   }
 
   readonly takes = [] as const;

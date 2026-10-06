@@ -128,6 +128,27 @@ describe('the store the service answers out of', () => {
     });
   });
 
+  it('hands an interrupted run back to one of two instances claiming it at once, never to both', async () => {
+    await onOneSchema(async (url) => {
+      const instances = [openStore(url), openStore(url)];
+      const runs = Array.from({ length: 20 }, (_, at) => ({ id: `run-${at}`, username: `subject-${at}`, year: '2026', instanceUrl: 'https://gitlab.example.com', startedAt: '2027-01-02T03:04:05.000Z', sets: 0 })); // biome-ignore format: one run a line
+      const claim = { at: 2, staleBefore: 2, since: 0, why: 'gone quiet', holding: [] };
+
+      try {
+        for (const run of runs) await instances[0].keep(run);
+        await instances[0].beat(
+          runs.map(({ id }) => id),
+          1,
+        );
+        const [one, other] = await Promise.all(instances.map((store) => store.claimInterrupted(claim)));
+
+        expect([...one, ...other].map(({ id }) => id).sort()).toEqual(runs.map(({ id }) => id).sort());
+      } finally {
+        await Promise.all(instances.map((store) => store.close()));
+      }
+    });
+  });
+
   it('is one pool for the process, however many routes ask it for a store', async () => {
     await onOneSchema(async (url) => {
       const given = databaseUrl();

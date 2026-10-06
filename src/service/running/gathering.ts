@@ -4,12 +4,14 @@ import { type GitLabTransport, isRetryable, type TokenAuth } from '~/cli/client'
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
 import { loggableRef } from '~/cli/publishability/loggable_ref';
+import { setsMissingFrom } from '~/cli/published_data';
 import type { Logger } from '~/cli/run/logger';
 import { type Sink, toMemory } from '~/cli/run/sink';
-import { whyItStopped } from '../gather/gathering';
+import { EVERY_SET, whyItStopped } from '../gather/gathering';
+import { theStoreHealth } from '../logging/health';
 import { log } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
-import { storedReport } from '../serving/provenance';
+import { savedSet, storedReport } from '../serving/provenance';
 import type { ServiceAccount } from '../serving/serviceAccount';
 import type { GatherRun, Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
@@ -73,6 +75,8 @@ const countingRetries = (transport: GitLabTransport, scope: CallScope, meters: M
 
 const MS = 1000;
 
+const SETS_LAST_MS = 86_400_000;
+
 export type RunOf = Pick<ETLConfig, 'username' | 'instanceUrl' | 'year'>;
 
 export const aRun = (of: RunOf, at: number): GatherRun => ({
@@ -122,7 +126,10 @@ export const gatherOnServer = async (
     return kept;
   };
 
-  await keep(run);
+  const held = await into.setsOf(of.username, run.year, started);
+
+  for (const [set, records] of held) await collected.write(set, records);
+  await keep({ ...run, sets: EVERY_SET - setsMissingFrom(held).length });
 
   const sink: Sink = {
     write: async (name, records) => {
@@ -138,6 +145,11 @@ export const gatherOnServer = async (
       sink,
       logger: SAYS_NOTHING,
       scope,
+      resuming: {
+        held,
+        finished: (set, records) =>
+          into.saveSet(savedSet({ username: of.username, year: run.year }, set, records, started + SETS_LAST_MS)),
+      },
     });
     const report = collected.report();
     const account = accountIn(report.user_info.id);
@@ -145,6 +157,7 @@ export const gatherOnServer = async (
 
     if (account === undefined) throw new Error('The instance named the subject by no account number');
     await into.save(storedReport(report, { instanceUrl: of.instanceUrl, account, year: run.year, at: new Date(at) }));
+    await into.dropSets(of.username, run.year).catch((cause: unknown) => theStoreHealth.failed(cause));
 
     return { run: await ended(at, {}), cost };
   } catch (cause) {

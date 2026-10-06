@@ -38,7 +38,7 @@ export interface ETLDependencies {
   groupInfoClient: GroupInfoClient;
   scope: CallScope;
   capabilities: RunCapabilities;
-  batchedIssueLinks: () => boolean;
+  batchedIssueLinks: () => Promise<boolean>;
 }
 
 export const liveDependencies = (
@@ -67,7 +67,7 @@ export const liveDependencies = (
     groupInfoClient: new GroupInfoClient(client, logger, config),
     scope: UNSCOPED,
     capabilities: EVERY_CAPABILITY,
-    batchedIssueLinks: () => true,
+    batchedIssueLinks: async () => true,
   };
 };
 

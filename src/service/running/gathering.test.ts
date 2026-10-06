@@ -148,6 +148,19 @@ describe('a gather run on the server', () => {
     expect(cost?.totalRequests).toBeGreaterThan(0);
   });
 
+  it('records a run whose report it stored as stored, even where the store would not let go of its saved sets', async () => {
+    const store = aStore();
+    const { run } = await gatherOnServer(
+      OF,
+      gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
+      { ...store, dropSets: () => Promise.reject(new Error('The store did not answer')) },
+      stepping(),
+    );
+
+    expect(run.failure).toBeUndefined();
+    expect(await store.find(WORLD.username, YEAR)).toBeDefined();
+  });
+
   it('records a run that stopped as stopped, with the reason it stopped', async () => {
     const { run, store, cost } = await ran(OF, refusing());
 

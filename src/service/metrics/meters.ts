@@ -1,4 +1,4 @@
-import { Counter, Histogram, Registry } from '@prometheus-io/client';
+import { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 import type { Events, Refusal } from '../logging/events';
 
 /** The series budget is shared by every Runway service, so no label names a subject or a path. */
@@ -10,6 +10,8 @@ export interface Meters {
   requested(processor: string, requests: number): void;
   resent(processor: string): void;
   failedIn(processor: string): void;
+  queued(waiting: number, running: number): void;
+  limited(): void;
   exposition(): Promise<string>;
 }
 
@@ -63,6 +65,17 @@ export const meters = (registry: Registry = new Registry()): Meters => {
     labelNames: ['processor'],
     registers,
   });
+  const limits = new Counter({
+    name: 'rebased_gather_rate_limited_total',
+    help: 'Requests the instance answered 429, each pausing every server run',
+    registers,
+  });
+  const runs = new Gauge({
+    name: 'rebased_server_runs',
+    help: 'Server runs waiting in the queue, and running',
+    labelNames: ['state'],
+    registers,
+  });
 
   return {
     contentType: registry.contentType,
@@ -75,6 +88,11 @@ export const meters = (registry: Registry = new Registry()): Meters => {
     requested: (processor, count) => gatherRequests.inc({ processor }, count),
     resent: (processor) => retries.inc({ processor }),
     failedIn: (processor) => failures.inc({ processor }),
+    queued: (waiting, running) => {
+      runs.set({ state: 'queued' }, waiting);
+      runs.set({ state: 'running' }, running);
+    },
+    limited: () => limits.inc(),
     exposition: () => registry.metrics(),
   };
 };

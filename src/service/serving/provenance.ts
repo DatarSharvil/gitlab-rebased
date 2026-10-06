@@ -1,5 +1,5 @@
 import type { PublishedData } from '~/cli/published_data';
-import type { Provenance, StoredReport } from './store';
+import type { Provenance, SavedSet, StoredReport } from './store';
 import { subjectIdOf } from './viewing';
 
 export interface Vouched {
@@ -28,14 +28,21 @@ const privateIn = (value: unknown, at: string): string[] => {
 
 export const privateWorkIn = (report: PublishedData): string[] => privateIn(report, '');
 
-const refusingPrivateWork = (report: PublishedData): PublishedData => {
-  const found = privateWorkIn(report);
+const refusingPrivateWork = <Held>(held: Held): Held => {
+  const found = privateIn(held, '');
 
   if (found.length > 0) {
-    throw new Error(`The store holds public reports only, and this one carries private work, in ${found.join(', ')}`);
+    throw new Error(`The store holds public work only, and this carries private work, in ${found.join(', ')}`);
   }
-  return report;
+  return held;
 };
+
+export const savedSet = (
+  of: Pick<SavedSet, 'username' | 'year'>,
+  set: string,
+  records: unknown,
+  until: number,
+): SavedSet => ({ ...of, set, records: refusingPrivateWork({ [set]: records })[set], until });
 
 export const storedReport = (report: PublishedData, vouched: Vouched): StoredReport => ({
   subjectId: subjectIdOf(vouched.account),

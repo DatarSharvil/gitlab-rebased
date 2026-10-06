@@ -5,7 +5,10 @@ export interface Declared {
   readonly gathers: { readonly set: keyof GatheredRecords };
 }
 
-export const inRunOrder = <Processor extends Declared>(processors: readonly Processor[]): Processor[] => {
+export const inRunOrder = <Processor extends Declared>(
+  processors: readonly Processor[],
+  held: ReadonlySet<string> = new Set(),
+): Processor[] => {
   const waiting = new Map<string, Processor[]>();
 
   for (const processor of processors) {
@@ -17,7 +20,7 @@ export const inRunOrder = <Processor extends Declared>(processors: readonly Proc
 
   const ordered: Processor[] = [];
   const placed = new Set<Processor>();
-  const gathered = new Set<string>();
+  const gathered = new Set(held);
 
   const place = (processor: Processor, blocked: readonly Processor[]): void => {
     if (placed.has(processor)) return;
@@ -40,7 +43,7 @@ export const inRunOrder = <Processor extends Declared>(processors: readonly Proc
     ordered.push(processor);
   };
 
-  for (const processor of processors) place(processor, []);
+  for (const processor of processors) if (!held.has(processor.gathers.set)) place(processor, []);
 
   return ordered;
 };
