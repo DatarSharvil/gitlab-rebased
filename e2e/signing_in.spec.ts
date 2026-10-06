@@ -75,7 +75,7 @@ const signOutOfReport = async (page: Page): Promise<void> => {
 };
 
 test.describe('signing in with GitLab', () => {
-  test('names who is signed in, and signs out back to the open form it started as', async ({ page }) => {
+  test('names who is signed in, and signs out back to the sign-in it started from', async ({ page }) => {
     const report = await servedPage();
     await anInstance(page);
 
@@ -199,7 +199,7 @@ test.describe('signing in with GitLab', () => {
     await expect(signInButton(page)).toBeVisible();
   });
 
-  test('returns to its open form when the authorisation expires under the reader', async ({ page }) => {
+  test('offers to sign in again when the authorisation expires under the reader', async ({ page }) => {
     // A CI runner can take longer than a second to load the page the sign-in lands on.
     const lifetime = 3;
 

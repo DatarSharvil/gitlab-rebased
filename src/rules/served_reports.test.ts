@@ -8,7 +8,8 @@ const ROUTES = `${SERVICE}/pages`;
 /** The one module that answers for a subject, and so the only one that may read a report at all. */
 const REPORTS = `${SERVICE}/serving/reports.ts`;
 
-const SIDES = `${SERVICE}/serving/sides.ts`;
+/** The one module that reads the mode, and so the only one that may take what a sent report is answered by. */
+const MODE = `${SERVICE}/serving/mode.ts`;
 
 /** Where the reports are, and so the one module a route may reach that opens a database. */
 const STORE = `${SERVICE}/serving/store.ts`;
@@ -24,8 +25,8 @@ const LAYOUT = 'src/web/layouts/Layout.astro';
 
 /** Taking the reader is what lets a file read a report; the module that exports it is not one. */
 const TAKES_THE_READER = /\bimport\s*\{[^}]*\breadPublishedData\b[^}]*\}\s*from/;
-const TAKES_A_SIDE = /\bimport\s*\{[^}]*\b(?:reportFor|accepted)\b[^}]*\}\s*from/;
-const NARROWS = /\bprivate(?:Epics|Issues|MergeRequests)\s*:\s*\[\s*\]/;
+const TAKES_THE_READING = /\bimport\s*\{[^}]*\breportFor\b[^}]*\}\s*from/;
+const TAKES_THE_ACCEPTOR = /\bimport\s*\{[^}]*\bacceptedFrom\b[^}]*\}\s*from/;
 const OPENS_A_DATABASE = /\b(?:from|import)\s*\(?\s*['"]pg['"]/;
 
 /** The runs the store holds beside the reports, and the record sets they saved, as anything reading them asks. */
@@ -103,7 +104,15 @@ const reachedBy = (route: string, seen = new Set<string>()): Set<string> => {
 const routes = (): SourceFile[] =>
   sourcesOf('browser').filter(({ name }) => name.startsWith(`${ROUTES}/`) && name.endsWith('.astro'));
 
+/** An endpoint is a route as much as a page is, and answers a write a page never takes. */
+const everyRoute = (): string[] =>
+  sourcesOf('browser')
+    .map(({ name }) => name)
+    .filter((name) => name.startsWith(`${ROUTES}/`) && /\.(?:astro|ts)$/.test(name) && !name.endsWith('.test.ts'));
+
 const reachedByRoutes = (): string[] => [...new Set(routes().flatMap(({ name }) => [...reachedBy(name)]))].sort();
+
+const reachedByEveryRoute = (): string[] => [...new Set(everyRoute().flatMap((name) => [...reachedBy(name)]))].sort();
 
 describe('a report the service serves', () => {
   it('is put through the gate by the module that answers for a subject, and by nothing else a route reaches', () => {
@@ -117,22 +126,22 @@ describe('a report the service serves', () => {
     ).toEqual([REPORTS]);
   });
 
-  it('is read through the module that composes the sides, and through nothing else a route reaches', () => {
-    const takers = reachedByRoutes().filter((name) => TAKES_A_SIDE.test(sourceOf(name)));
+  it('is read by the module that answers for a subject, and by nothing else a route reaches', () => {
+    const takers = reachedByEveryRoute().filter((name) => TAKES_THE_READING.test(sourceOf(name)));
 
     expect(
       takers,
-      `a route that takes a side itself serves whatever that side reads, in any mode: take \`theSides()\` from ${SIDES}.`,
-    ).toEqual([SIDES]);
+      `a route that reads a report itself answers without the licence ${ANSWERS_FOR_A_SUBJECT} decides: call \`answerFor\`.`,
+    ).toEqual([ANSWERS_FOR_A_SUBJECT]);
   });
 
-  it('is served as it is stored, nothing a route reaches narrowing it', () => {
-    const narrowing = reachedByRoutes().filter((name) => NARROWS.test(sourceOf(name)));
+  it('is accepted through the module that reads the mode, and through nothing else a route reaches', () => {
+    const takers = reachedByEveryRoute().filter((name) => TAKES_THE_ACCEPTOR.test(sourceOf(name)));
 
     expect(
-      narrowing,
-      'the store holds public reports only, so a reading has nothing to take out: refuse private work in `storedReport`, where a report is stored.',
-    ).toEqual([]);
+      takers,
+      `a route that takes the acceptor itself accepts a sent report with the browser gather off: take \`theSending()\` from ${MODE}.`,
+    ).toEqual([MODE]);
   });
 
   // The licence itself is asserted in `answering.test.ts`; a regex can see who decides it, never what they decided.
@@ -224,11 +233,10 @@ describe('a report the service serves', () => {
     ['one taken beside a type', TAKES_THE_READER, "import { type PublishedData, readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
     ['not the type alone', TAKES_THE_READER, "import type { PublishedData } from '~/cli/published_data';", false],
     ['not the module that exports it', TAKES_THE_READER, 'export const readPublishedData = async (path) => {};', false], // biome-ignore format: one case a line
-    ['a side taken by a module', TAKES_A_SIDE, "import { type Asked, reportFor } from './reports';", true],
-    ['the acceptor taken', TAKES_A_SIDE, "import { accepted } from '../publish/accepting';", true],
-    ['not the sides composed', TAKES_A_SIDE, "import { theSides } from '../serving/sides';", false],
-    ['a private bucket emptied', NARROWS, 'issues: { ...report.issues, privateIssues: [] },', true],
-    ['not one read', NARROWS, 'const { privateIssues } = report.issues;', false],
+    ['the reading taken by a module', TAKES_THE_READING, "import { type Asked, reportFor } from './reports';", true],
+    ['not what it serves', TAKES_THE_READING, "import { CACHING_FOR_NO_REPORT, type Served } from './reports';", false], // biome-ignore format: one case a line
+    ['the acceptor taken', TAKES_THE_ACCEPTOR, "import { type Accepting, acceptedFrom } from '../publish/accepting';", true], // biome-ignore format: one case a line
+    ['not the mode read', TAKES_THE_ACCEPTOR, "import { theSending } from '../serving/mode';", false],
     ['what a response varies by', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('vary', 'cookie');", true],
     ['not another header set', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('cache-control', 'private');", false], // biome-ignore format: one case a line
     ['what a cache may keep', SAYS_WHAT_A_CACHE_MAY_KEEP, "'cache-control': cachingFor(served),", false],
@@ -262,7 +270,7 @@ describe('a report the service serves', () => {
 
   // A walk that followed no specifier reaches one file and reads as a route with nothing behind it.
   it.each([
-    ['a neighbour', SIDES, './reports', REPORTS],
+    ['a neighbour', MODE, './store', STORE],
     ['one on the alias', REPORTS, '~/cli/published_data', 'src/cli/published_data.ts'],
     ['a component, written in another extension', REPORTS, '~/web/layouts/Layout.astro', LAYOUT],
     ['one named without its extension', REPORTS, '~/web/layouts/Layout', LAYOUT],

@@ -1,14 +1,14 @@
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
-import type { PublishedData } from '~/cli/published_data';
 import { withinTheYear } from '~/shared/years';
 import { itemised, population } from '~/web/projections/population';
+import type { PublicReport } from '../serving/publicReport';
 import { anAddress, type Viewing } from '../serving/viewing';
 
 export type Impossibility = 'impossible year' | 'outside its year' | 'another address';
 
 const yearOf = (instant: string | number): number => new Date(instant).getUTCFullYear();
 
-const datedBy = (report: PublishedData): (string | null | undefined)[] => [
+const datedBy = (report: PublicReport): (string | null | undefined)[] => [
   ...population(report.issues).map(({ createdAt }) => createdAt),
   ...population(report.epics).map(({ createdAt }) => createdAt),
   ...MERGE_REQUEST_VARIANTS.flatMap(({ file }) => population(report[file]).map(({ mergedAt }) => mergedAt)),
@@ -37,7 +37,7 @@ interface Addressed {
   readonly after: string;
 }
 
-const addressedIn = (report: PublishedData): Addressed[] => [
+const addressedIn = (report: PublicReport): Addressed[] => [
   ...itemised(report.issues).map(({ webUrl, projectFullPath, iid }) => ({
     webUrl,
     after: `${theRoute(projectFullPath)}/${AN_ISSUE}/${theNumber(iid)}`,
@@ -52,17 +52,15 @@ const addressedIn = (report: PublishedData): Addressed[] => [
     webUrl,
     after: `groups/${theRoute(groupFullPath)}/${AN_EPIC}/${A_NUMBER}`,
   })),
-  ...report.network_graph.issues.flatMap((node) =>
-    node.isPrivate ? [] : [{ webUrl: node.webUrl, after: `${theRoute(node.projectFullPath)}/${AN_ISSUE}/${A_NUMBER}` }],
-  ),
-  ...report.network_graph.mergeRequests.flatMap((node) =>
-    node.isPrivate
-      ? []
-      : [{ webUrl: node.webUrl, after: `${theRoute(node.projectFullPath)}/${A_MERGE_REQUEST}/${A_NUMBER}` }],
-  ),
-  ...report.network_graph.epics.flatMap((node) =>
-    node.isPrivate ? [] : [{ webUrl: node.webUrl, after: `groups/${A_ROUTE}/${AN_EPIC}/${A_NUMBER}` }],
-  ),
+  ...report.network_graph.issues.map(({ webUrl, projectFullPath }) => ({
+    webUrl,
+    after: `${theRoute(projectFullPath)}/${AN_ISSUE}/${A_NUMBER}`,
+  })),
+  ...report.network_graph.mergeRequests.map(({ webUrl, projectFullPath }) => ({
+    webUrl,
+    after: `${theRoute(projectFullPath)}/${A_MERGE_REQUEST}/${A_NUMBER}`,
+  })),
+  ...report.network_graph.epics.map(({ webUrl }) => ({ webUrl, after: `groups/${A_ROUTE}/${AN_EPIC}/${A_NUMBER}` })),
 ];
 
 /** Matched, and read back unchanged: a browser resolves a `..` segment the pattern would let through. */
@@ -72,7 +70,7 @@ const atItsAddress =
     new RegExp(`^${escaped(instance)}/${after}$`).test(webUrl) && new URL(webUrl).href === webUrl;
 
 export const whyImpossible = (
-  report: PublishedData,
+  report: PublicReport,
   year: number,
   sender: Viewing,
   now: number,

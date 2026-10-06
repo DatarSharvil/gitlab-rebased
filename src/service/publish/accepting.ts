@@ -5,7 +5,8 @@ import { usernameKey } from '~/shared/usernames';
 import type { Refusal } from '../logging/events';
 import { log } from '../logging/serviceLog';
 import { theMeters } from '../metrics/meters';
-import { privateWorkIn, storedReport } from '../serving/provenance';
+import { storedReport } from '../serving/provenance';
+import { isPublic, type PublicReport, privateWorkIn } from '../serving/publicReport';
 import { RATIONED, type Rationing, theRationing } from '../serving/rationing';
 import type { ReportStore, Store } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
@@ -35,7 +36,7 @@ const IMPOSSIBLE: Record<Impossibility, string> = {
   'another address': `That report links a record somewhere other than the instance's address for it. ${GATHER_IT_AGAIN}`,
 };
 
-const WHAT_ARRIVES = 'A report is sent as a kind, an instanceUrl, a year and a report';
+const WHAT_ARRIVES = 'A report is sent as an instanceUrl, a year and a report';
 
 const SENT_TOO_LATELY =
   'A report from this account is still being checked, or was accepted within the last ten minutes. Send it again later.';
@@ -114,13 +115,11 @@ const judged = async (
     );
   }
 
-  const privateWork = privateWorkIn(parse.data);
-
-  if (privateWork.length > 0) {
+  if (!isPublic(parse.data)) {
     return refusing(
       'private work',
       422,
-      `This service publishes public work only, and that report carries private work, in ${privateWork.join(', ')}. Gather your public work alone, and send that.`,
+      `This service publishes public work only, and that report carries private work, in ${privateWorkIn(parse.data).join(', ')}. Gather your public work alone, and send that.`,
     );
   }
 
@@ -128,7 +127,7 @@ const judged = async (
 
   if (impossible !== undefined) return refusing(impossible, 422, IMPOSSIBLE[impossible]);
 
-  let vouched = parse.data;
+  let vouched: PublicReport = parse.data;
   let requests = 0;
 
   if (publishesChecked(env)) {

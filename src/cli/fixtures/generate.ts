@@ -2,8 +2,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Command } from 'commander';
 import type { z } from 'zod';
-import { CAPABILITY_NAMES, type Capability, EVERY_CAPABILITY } from '~/shared/capabilities';
+import { type Capability, EVERY_CAPABILITY, INSTANCE_CAPABILITIES } from '~/shared/capabilities';
 import { parseYear } from '../command_line';
+import { PUBLIC_ONLY_OPTION } from '../config';
 import { saveToDotEnv } from '../dot_env';
 import { PUBLISHED_DATA_DIR, PUBLISHED_SCHEMAS } from '../published_data';
 import { logger } from '../run/logger';
@@ -26,9 +27,10 @@ const program = new Command()
   .option('-s, --seed <seed>', 'Seed for the generator, so a given seed always produces the same data', `${DEMO_SEED}`)
   .option(
     '-w, --without <capabilities>',
-    `Capabilities the fixture instance cannot answer for, comma separated (${CAPABILITY_NAMES.join(', ')})`,
+    `Capabilities the fixture instance cannot answer for, comma separated (${INSTANCE_CAPABILITIES.join(', ')})`,
     '',
   )
+  .option(`--${PUBLIC_ONLY_OPTION}`, 'Leave private work out, as `pnpm cli:run --publicOnly` does', false)
   .parse();
 
 const options = program.opts<{
@@ -37,6 +39,7 @@ const options = program.opts<{
   year: number;
   seed: string;
   without: string;
+  publicOnly: boolean;
 }>();
 
 const numeric = (flag: string, raw: string): number => {
@@ -54,13 +57,17 @@ const capabilitiesWithout = (raw: string) => {
     .map((name) => name.trim())
     .filter(Boolean);
 
-  const unknown = names.filter((name) => !CAPABILITY_NAMES.includes(name as Capability));
+  const unknown = names.filter((name) => !INSTANCE_CAPABILITIES.includes(name as Capability));
   if (unknown.length > 0) {
-    logger.error(`--without does not know ${unknown.join(', ')}; expected any of ${CAPABILITY_NAMES.join(', ')}`);
+    logger.error(`--without does not know ${unknown.join(', ')}; expected any of ${INSTANCE_CAPABILITIES.join(', ')}`);
     process.exit(1);
   }
 
-  return { ...EVERY_CAPABILITY, ...Object.fromEntries(names.map((name) => [name, false])) };
+  return {
+    ...EVERY_CAPABILITY,
+    ...Object.fromEntries(names.map((name) => [name, false])),
+    privateWork: !options.publicOnly,
+  };
 };
 
 const year = options.year;

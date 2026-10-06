@@ -5,7 +5,6 @@ export const PUBLISH_PATH = '/publish';
 
 export const sentReportSchema = z
   .object({
-    kind: z.literal('public report'),
     instanceUrl: z.string().min(1),
     year: z.string().refine(isYear),
     report: z.unknown(),

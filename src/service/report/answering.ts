@@ -1,9 +1,8 @@
 import { isYear } from '~/shared/years';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
-import { type Application, aPathHere } from '../authorising/authorisation';
-import { applicationOffered } from '../authorising/registration';
-import { CACHING_FOR_NO_REPORT, type Served } from '../serving/reports';
-import { type Sides, theSides } from '../serving/sides';
+import { aPathHere } from '../authorising/authorisation';
+import { CACHING_FOR_NO_REPORT, reportFor, type Served } from '../serving/reports';
+import { type ReportStore, theStore } from '../serving/store';
 
 export interface Asked {
   readonly year?: string;
@@ -42,35 +41,31 @@ export type Answer =
       readonly base: string;
       readonly served: Served;
       readonly years: readonly string[];
-      readonly application: Application | undefined;
       readonly headers: Headers;
     };
 
 export interface Answering {
-  readonly sides?: Sides;
-  readonly offering?: () => Application | undefined;
+  readonly store?: ReportStore;
   readonly now?: Date;
 }
 
 export const answerFor = async (
-  request: Request,
+  url: URL,
   subject: string,
   rest: string | undefined,
-  { sides = theSides(), offering = applicationOffered, now = new Date() }: Answering = {},
+  { store = theStore(), now = new Date() }: Answering = {},
 ): Promise<Answer> => {
   const asked = askedFor(rest);
-  const { origin, pathname } = new URL(request.url);
+  const { origin, pathname } = url;
   const elsewhere = (at: string): Answer => ({ kind: 'elsewhere', at: aPathHere(at, origin) });
-  const years = await sides.reading.yearsOf(subject);
+  const years = await store.yearsFor(subject);
   const [newest] = years;
 
   if (rest === undefined && newest !== undefined) {
     return elsewhere(`/${encodeURIComponent(subject)}/${newest}`);
   }
 
-  const application = offering();
-  const served =
-    asked.year === undefined ? undefined : await sides.reading.reportAt({ subject, year: asked.year }, now);
+  const served = asked.year === undefined ? undefined : await reportFor({ subject, year: asked.year }, store, now);
 
   if (served === undefined) {
     const headers = headersFor(CACHING_FOR_NO_REPORT);
@@ -91,7 +86,6 @@ export const answerFor = async (
     base,
     served,
     years,
-    application,
     headers: headersFor(served.caching),
   };
 };

@@ -26,7 +26,7 @@
     "store:load": "node --env-file-if-exists=.env --import tsx src/service/running/load.ts",
     "store:gather": "node --env-file-if-exists=.env --import tsx src/service/running/gather.ts",
     "token:rotate": "node --env-file-if-exists=.env --import tsx src/service/running/rotate.ts",
-    "store:seed": "pnpm fixtures:generate --without privateWork -u rebased-rehearsal -y 2025 -s 7 && pnpm store:load && pnpm fixtures:generate --without privateWork -u rebased-reviewer -s 11 && pnpm store:load && pnpm fixtures:generate --without privateWork && pnpm store:load",
+    "store:seed": "pnpm fixtures:generate --publicOnly -u rebased-rehearsal -y 2025 -s 7 && pnpm store:load && pnpm fixtures:generate --publicOnly -u rebased-reviewer -s 11 && pnpm store:load && pnpm fixtures:generate --publicOnly && pnpm store:load",
     "fixtures:generate": "tsx src/cli/fixtures/generate.ts",
     "reference:capture": "tsx src/cli/reference/capture.ts",
     "reference:report": "tsx src/cli/reference/report.ts",

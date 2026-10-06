@@ -60,9 +60,9 @@ password is written down, and a rotation cannot leave one stale. A set `REBASED_
 ## Serving a report at a URL
 
 ```sh
-pnpm fixtures:generate --without privateWork && pnpm store:load   # one report in the store
-pnpm store:seed                                                   # several subjects, over more than one year
-pnpm service:dev                                                  # http://localhost:4321/<username>/<year>
+pnpm fixtures:generate --publicOnly && pnpm store:load   # one report in the store
+pnpm store:seed                                          # several subjects, over more than one year
+pnpm service:dev                                         # http://localhost:4321/<username>/<year>
 pnpm service:build && pnpm service:start
 ```
 

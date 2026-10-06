@@ -16,7 +16,7 @@ interface Asked {
 
 const EVERY_ROUTE: readonly Asked[] = [
   { of: 'the landing page', method: 'GET', path: () => '/', status: 200 },
-  { of: 'the gather page, which no side offers', method: 'GET', path: () => '/gather', status: 404 },
+  { of: 'the gather page, with the browser gather off', method: 'GET', path: () => '/gather', status: 404 },
   { of: 'the page signing in returns to', method: 'GET', path: () => '/authorised', status: 200 },
   { of: 'the unlock page, which returns early without a gate', method: 'GET', path: () => '/unlock', status: 303 },
   { of: 'a report', method: 'GET', path: (at) => `/${at}/${year()}`, status: 200 },
@@ -26,7 +26,7 @@ const EVERY_ROUTE: readonly Asked[] = [
   { of: 'a session nobody holds', method: 'GET', path: () => '/session', status: 204 },
   { of: 'a session opened with no credential', method: 'POST', path: () => '/session', status: 401 },
   { of: 'a session ended that was never held', method: 'DELETE', path: () => '/session', status: 204 },
-  { of: 'a publish, which no side accepts', method: 'POST', path: () => '/publish', status: 404 },
+  { of: 'a publish, with the browser gather off', method: 'POST', path: () => '/publish', status: 404 },
   { of: 'a write carrying a cookie from another origin', method: 'POST', path: () => '/publish', headers: { cookie: 'a=b', origin: 'https://another-site.example' }, status: 403 }, // biome-ignore format: one route a line
   { of: 'a method a route does not answer', method: 'GET', path: () => '/publish', status: 404 },
   { of: 'the readiness probe', method: 'GET', path: () => '/up', status: 200 },

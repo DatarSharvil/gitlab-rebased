@@ -8,6 +8,7 @@ import OverviewView from '~/web/overview/OverviewView.astro';
 import SocialView from '~/web/social/SocialView.astro';
 import StatsView from '~/web/stats/StatsView.astro';
 import { allowTheInstance } from '../../authorising/instancePolicy';
+import { applicationOffered } from '../../authorising/registration';
 import CookiePreferences from '../../measuring/CookiePreferences.astro';
 import MeasurementTags from '../../measuring/MeasurementTags.astro';
 import { measured } from '../../measuring/measurement';
@@ -25,7 +26,8 @@ const VIEWS: Record<string, typeof StoryView> = {
   impact: ImpactView,
 };
 
-const answer = await answerFor(Astro.request, Astro.params.subject ?? '', Astro.params.year);
+const answer = await answerFor(Astro.url, Astro.params.subject ?? '', Astro.params.year);
+const application = applicationOffered();
 
 if (answer.kind === 'elsewhere') {
   return Astro.redirect(answer.at, 302);
@@ -42,7 +44,7 @@ if (answer.kind === 'nothing') {
 }
 
 if (answer.kind === 'page') {
-  allowTheInstance(Astro.csp, answer.application?.instanceUrl, answer.served.provenance.instanceUrl);
+  allowTheInstance(Astro.csp, application?.instanceUrl, answer.served.provenance.instanceUrl);
 }
 
 const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
@@ -77,8 +79,8 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
             page={answer.page}
           />
         </div>
-        {answer.application ? (
-          <ViewerMenu slot="viewer" client:only="vue" application={answer.application} />
+        {application ? (
+          <ViewerMenu slot="viewer" client:only="vue" application={application} />
         ) : (
           <NavbarUserProfile slot="viewer" userInfo={answer.served.report.user_info} />
         )}

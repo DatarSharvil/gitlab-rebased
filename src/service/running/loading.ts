@@ -1,6 +1,7 @@
 import { type RecordedRun, readFromDotEnv } from '~/cli/dot_env';
 import { type PublishedSource, readPublishedData } from '~/cli/published_data';
 import { storedReportWith } from '../serving/provenance';
+import { publicReport } from '../serving/publicReport';
 import type { Store, StoredReport } from '../serving/store';
 
 export const instantIn = (raw: string | undefined): string | undefined => {
@@ -44,7 +45,7 @@ export const loadReport = async (said: Said, from: PublishedSource, opening: () 
   type Stated = { [Name in keyof typeof stated]: NonNullable<(typeof stated)[Name]> };
 
   const { year, ...provenance } = stated as Stated;
-  const stored = storedReportWith(await readPublishedData(from), year, provenance);
+  const stored = storedReportWith(publicReport(await readPublishedData(from), from.at), year, provenance);
   const into = opening();
 
   await into.save(stored).finally(() => into.close());

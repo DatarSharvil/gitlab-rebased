@@ -4,10 +4,9 @@ import type { GroupInfoClient } from '~/cli/groups/group_info_client';
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
 import type { ProjectInfoClient } from '~/cli/projects/project_info_client';
 import { classify, EPIC } from '~/cli/publishability/privacy';
-import type { PublishedData } from '~/cli/published_data';
 import { batchedByProject } from '~/cli/run/batching';
-import type { Issue, MergeRequest } from '~/shared/networkGraphSchema';
 import { itemised } from '~/web/projections/population';
+import type { PublicReport } from '../serving/publicReport';
 
 // Each scores under GitLab's authenticated complexity limit of 250 at a full batch: 65, 83 and 125, on 2026-09-29.
 const issuesQuery = gql`
@@ -209,12 +208,14 @@ const epicAt = (instance: string, webUrl: string, people?: People): Claim => {
   return { path, iid, people };
 };
 
-const nodeClaims = (nodes: readonly (Issue | MergeRequest)[]): Claim[] =>
-  nodes.flatMap((node) =>
-    node.isPrivate ? [] : [{ path: node.projectFullPath, projectId: node.projectGid, iid: numberIn(node.webUrl) }],
-  );
+const nodeClaims = (nodes: PublicReport['network_graph']['issues' | 'mergeRequests']): Claim[] =>
+  nodes.map(({ projectFullPath, projectGid, webUrl }) => ({
+    path: projectFullPath,
+    projectId: projectGid,
+    iid: numberIn(webUrl),
+  }));
 
-const issueClaims = (report: PublishedData): Claim[] => [
+const issueClaims = (report: PublicReport): Claim[] => [
   ...itemised(report.issues).map(({ projectFullPath, projectId, iid, authorUsername, assigneeUsernames }) => ({
     path: projectFullPath,
     projectId,
@@ -224,7 +225,7 @@ const issueClaims = (report: PublishedData): Claim[] => [
   ...nodeClaims(report.network_graph.issues),
 ];
 
-const mergeRequestClaims = (report: PublishedData): Claim[] => [
+const mergeRequestClaims = (report: PublicReport): Claim[] => [
   ...MERGE_REQUEST_VARIANTS.flatMap(({ file }) =>
     itemised(report[file]).map(({ projectFullPath, projectId, iid, authorUsername, reviewerUsernames }) => ({
       path: projectFullPath,
@@ -236,11 +237,11 @@ const mergeRequestClaims = (report: PublishedData): Claim[] => [
   ...nodeClaims(report.network_graph.mergeRequests),
 ];
 
-const epicClaims = (report: PublishedData, instance: string): Claim[] => [
+const epicClaims = (report: PublicReport, instance: string): Claim[] => [
   ...itemised(report.epics).map(({ webUrl, authorUsername, participantUsernames }) =>
     epicAt(instance, webUrl, { author: authorUsername, others: participantUsernames }),
   ),
-  ...report.network_graph.epics.flatMap((node) => (node.isPrivate ? [] : [epicAt(instance, node.webUrl)])),
+  ...report.network_graph.epics.map(({ webUrl }) => epicAt(instance, webUrl)),
 ];
 
 const sorted = (names: readonly string[]): string => JSON.stringify([...names].sort());
@@ -289,7 +290,7 @@ const askedAbout = async <Data>(
 };
 
 export const recordsReturned = async (
-  report: PublishedData,
+  report: PublicReport,
   instance: string,
   { client, projects, groups }: { client: GitLabApiClient; projects: ProjectInfoClient; groups: GroupInfoClient },
 ): Promise<boolean> => {
