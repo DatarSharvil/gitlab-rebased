@@ -50,13 +50,7 @@ const ci = ciSources(report);
       </p>
     </header>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <GitLabCIStats
-        client:only="vue"
-        {...ci}
-        currentUser={userInfo.username}
-        instanceUrl={instanceUrl}
-        capabilities={capabilities}
-      />
+      <GitLabCIStats client:only="vue" {...ci} currentUser={userInfo.username} instanceUrl={instanceUrl} />
       <GitLabDiffAnalytics client:only="vue" {...fileTypes} capabilities={capabilities} />
       <LanguageBreakDown
         client:only="vue"

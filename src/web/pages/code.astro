@@ -10,13 +10,7 @@ const published = await readPublishedData();
 const { year, instanceUrl, lastUpdated, previewImage } = theRun;
 ---
 
-<Layout
-  username={published.user_info.username}
-  year={year}
-  instanceUrl={instanceUrl}
-  privateWork={published.run_capabilities.privateWork}
-  previewImage={previewImage}
->
+<Layout username={published.user_info.username} year={year} instanceUrl={instanceUrl} previewImage={previewImage}>
   <CodeView report={published} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="">
     <NavbarUserProfile slot="viewer" userInfo={published.user_info} />
   </CodeView>

@@ -119,8 +119,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           </select>
         </div>
 
-        <CapabilityNotice v-if="!capabilities.privateWork" capability="privateWork" layout="inline" />
-        <div v-else-if="hasPrivateMRs" class="flex items-center w-full sm:w-auto">
+        <div v-if="hasPrivateMRs" class="flex items-center w-full sm:w-auto">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
             <div

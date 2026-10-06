@@ -41,7 +41,8 @@ them, so an array index decides only ties, and a name outside `takes` is a type 
 withheld rather than counted to zero.
 
 **Private work** — what a run's token can read that is not public. A run either includes it, as redacted records in
-the private buckets, or is **public-only** and drops it before any bucket; `run_capabilities.privateWork` records which.
+the private buckets, or is **public-only** and drops it before any bucket; `run_capabilities.privateWork` records which,
+and unlike every other run capability it is shown nowhere.
 
 ## Publishing
 

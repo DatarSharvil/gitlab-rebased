@@ -7,14 +7,13 @@ import { openPrivateWork } from '~/service/private/work';
 import { accountIn } from '~/service/serving/viewing';
 import { expect, test } from './forwarded';
 import { accountToken, instanceUrl, SERVICE_ACCOUNT_TOKEN } from './instance';
+import { privateWorkOf } from './page_source';
 import { aSession, grantedToGather, sentHere, signedIn } from './signed_in';
 import { aSeededReport, storedAs } from './stored_reports';
 
 const THE_SUBJECT = { account: 8_100_001, username: 'rebased-own-figures' };
 
 const AN_HOUR_MS = 60 * 60 * 1000;
-
-const PUBLIC_ONLY = 'does not include private work';
 
 let year = '';
 
@@ -44,8 +43,8 @@ test('a subject signed in is served their own page as a stranger is, but joined 
   const anyone = await request.get(address);
 
   expect(theirs.status()).toBe(200);
-  expect(await anyone.text()).toContain(PUBLIC_ONLY);
-  expect((await theirs.text()).includes(PUBLIC_ONLY)).toBe(!joining);
+  expect(privateWorkOf(await anyone.text())).toBe(false);
+  expect(privateWorkOf(await theirs.text())).toBe(joining);
   expect(theirs.headers()['cache-control']).toBe(joining ? 'private, no-store' : anyone.headers()['cache-control']);
 });
 
@@ -81,7 +80,7 @@ test('a subject gathers their private work in the tab, and is served it joined w
   await page.getByRole('link', { name: `Open my ${thisYear}` }).click();
 
   await expect(page).toHaveTitle(`GitLab Rebased ${thisYear} - @${gathering.username}`);
-  expect(await page.content()).not.toContain(PUBLIC_ONLY);
-  expect(await (await request.get(`/${gathering.username}/${thisYear}`)).text()).toContain(PUBLIC_ONLY);
+  expect(privateWorkOf(await page.content())).toBe(true);
+  expect(privateWorkOf(await (await request.get(`/${gathering.username}/${thisYear}`)).text())).toBe(false);
   expect(sent.filter((each) => each.includes(grant))).toEqual([]);
 });
