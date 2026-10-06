@@ -17,17 +17,10 @@ const REPORTS_TO = [
 ];
 const IMAGES_FROM = ['https://*.google-analytics.com', TAG_MANAGER, CONSENT_CDN];
 
-/** What a page renders where the deployment measures: the tags, or a mark that it holds them back. */
-export type Measured = Measurement | 'held back';
-
 export type PagePolicy = Pick<
   NonNullable<AstroGlobal['csp']>,
   'insertDirective' | 'insertScriptResource' | 'insertStyleResource'
 >;
-
-interface Page {
-  readonly carriesPrivateWork?: boolean;
-}
 
 const idIn = (env: Record<string, string | undefined>, name: string, shape: RegExp): string | undefined => {
   const value = env[name]?.trim();
@@ -38,14 +31,12 @@ const idIn = (env: Record<string, string | undefined>, name: string, shape: RegE
 /** Astro writes `'self'` into a `script-src` or `style-src-elem` only while nothing has been inserted into it. */
 export const measured = (
   policy: PagePolicy | undefined,
-  { carriesPrivateWork = false }: Page = {},
   env: Record<string, string | undefined> = process.env,
-): Measured | undefined => {
+): Measurement | undefined => {
   const container = idIn(env, CONTAINER, A_CONTAINER);
   const consentDomain = idIn(env, CONSENT_DOMAIN, A_CONSENT_DOMAIN);
 
   if (container === undefined || consentDomain === undefined) return undefined;
-  if (carriesPrivateWork) return 'held back';
 
   for (const origin of ["'self'", TAG_MANAGER, CONSENT_CDN]) policy?.insertScriptResource(origin);
   policy?.insertDirective(`connect-src 'self' ${REPORTS_TO.join(' ')}`);

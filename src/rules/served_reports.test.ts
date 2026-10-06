@@ -10,12 +10,6 @@ const REPORTS = `${SERVICE}/serving/reports.ts`;
 
 const SIDES = `${SERVICE}/serving/sides.ts`;
 
-const PRIVATE_SIDE = `${SERVICE}/private/`;
-
-const PRIVATE_READING = `${PRIVATE_SIDE}reading.ts`;
-
-const THE_TABS_SENDER = `${SERVICE}/gather/sending.ts`;
-
 /** Where the reports are, and so the one module a route may reach that opens a database. */
 const STORE = `${SERVICE}/serving/store.ts`;
 
@@ -32,7 +26,6 @@ const LAYOUT = 'src/web/layouts/Layout.astro';
 const TAKES_THE_READER = /\bimport\s*\{[^}]*\breadPublishedData\b[^}]*\}\s*from/;
 const TAKES_A_SIDE = /\bimport\s*\{[^}]*\b(?:reportFor|accepted)\b[^}]*\}\s*from/;
 const NARROWS = /\bprivate(?:Epics|Issues|MergeRequests)\s*:\s*\[\s*\]/;
-const JOINS = /\bjoined\s*\(/;
 const OPENS_A_DATABASE = /\b(?:from|import)\s*\(?\s*['"]pg['"]/;
 
 /** The runs the store holds beside the reports, and the record sets they saved, as anything reading them asks. */
@@ -95,17 +88,15 @@ const target = (from: string, specifier: string): string | undefined => {
   return [base, `${base}.ts`, `${base}.vue`, `${base}.astro`].find((candidate) => COMPILED.has(candidate));
 };
 
-const imported = (from: string): string[] =>
-  [...sourceOf(from).replace(ONLY_TYPES, '').matchAll(SPECIFIER)].flatMap(
-    ([, specifier]) => target(from, specifier) ?? [],
-  );
-
 /** Every file a route pulls in, through however many other files it takes to get there. */
 const reachedBy = (route: string, seen = new Set<string>()): Set<string> => {
   if (seen.has(route)) return seen;
   seen.add(route);
 
-  for (const reached of imported(route)) reachedBy(reached, seen);
+  for (const [, specifier] of sourceOf(route).replace(ONLY_TYPES, '').matchAll(SPECIFIER)) {
+    const reached = target(route, specifier);
+    if (reached !== undefined) reachedBy(reached, seen);
+  }
   return seen;
 };
 
@@ -141,27 +132,6 @@ describe('a report the service serves', () => {
     expect(
       narrowing,
       'the store holds public reports only, so a reading has nothing to take out: refuse private work in `storedReport`, where a report is stored.',
-    ).toEqual([]);
-  });
-
-  it('reaches the private side through the module that composes the sides, and through nothing else', () => {
-    const importers = [...COMPILED.keys()].filter(
-      (name) => !name.startsWith(PRIVATE_SIDE) && imported(name).some((one) => one.startsWith(PRIVATE_SIDE)),
-    );
-
-    expect(
-      importers,
-      `the private side is wired by the mode alone: take what it serves through \`theSides()\` from ${SIDES}, and split a run in ${THE_TABS_SENDER}.`,
-    ).toEqual([THE_TABS_SENDER, SIDES]);
-  });
-
-  it('is joined with private work on the private side, and nowhere else', () => {
-    const joining = [...COMPILED].filter(([, source]) => JOINS.test(source)).map(([name]) => name);
-
-    expect(joining).toContain(PRIVATE_READING);
-    expect(
-      joining.filter((name) => !name.startsWith(PRIVATE_SIDE)),
-      `a join anywhere else hands a subject's private work to a reading that never asked whose page it is: join in ${PRIVATE_SIDE}.`,
     ).toEqual([]);
   });
 
@@ -257,8 +227,6 @@ describe('a report the service serves', () => {
     ['a side taken by a module', TAKES_A_SIDE, "import { type Asked, reportFor } from './reports';", true],
     ['the acceptor taken', TAKES_A_SIDE, "import { accepted } from '../publish/accepting';", true],
     ['not the sides composed', TAKES_A_SIDE, "import { theSides } from '../serving/sides';", false],
-    ['a join', JOINS, 'report: await reportIn(joined(served.report, part), at),', true],
-    ['not the join defined', JOINS, 'const joined = (report: unknown, part: unknown): unknown => {', false],
     ['a private bucket emptied', NARROWS, 'issues: { ...report.issues, privateIssues: [] },', true],
     ['not one read', NARROWS, 'const { privateIssues } = report.issues;', false],
     ['what a response varies by', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('vary', 'cookie');", true],

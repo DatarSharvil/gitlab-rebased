@@ -15,7 +15,6 @@ import { answerFor } from '../../report/answering';
 import NoReport from '../../report/NoReport.astro';
 import ViewerMenu from '../../report/ViewerMenu.vue';
 import YearsHeld from '../../report/YearsHeld.astro';
-import { privateWorkIn } from '../../serving/provenance';
 
 const VIEWS: Record<string, typeof StoryView> = {
   '': StoryView,
@@ -36,9 +35,7 @@ for (const [name, value] of answer.headers) {
   Astro.response.headers.set(name, value);
 }
 
-const measurement = measured(Astro.csp, {
-  carriesPrivateWork: answer.kind === 'page' && privateWorkIn(answer.served.report).length > 0,
-});
+const measurement = measured(Astro.csp);
 
 if (answer.kind === 'nothing') {
   Astro.response.status = 404;
@@ -55,7 +52,7 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
   answer.kind === 'nothing' ? (
     <NoReport subject={answer.subject} year={answer.year} years={answer.years}>
       {measurement && <MeasurementTags slot="head" measured={measurement} />}
-      {measurement && <CookiePreferences slot="foot" measured={measurement} />}
+      {measurement && <CookiePreferences slot="foot" />}
     </NoReport>
   ) : (
     <Layout
@@ -64,7 +61,7 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
       instanceUrl={answer.served.provenance.instanceUrl}
     >
       {measurement && <MeasurementTags slot="head" measured={measurement} />}
-      {measurement && <CookiePreferences slot="foot" measured={measurement} />}
+      {measurement && <CookiePreferences slot="foot" />}
       <View
         report={answer.served.report}
         year={answer.served.year}

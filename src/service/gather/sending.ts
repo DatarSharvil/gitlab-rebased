@@ -1,16 +1,11 @@
 import { type PublishedData, reportFrom } from '~/cli/published_files';
-import { answerSchema, type Kind, PUBLISH_PATH } from '~/shared/publishing';
-import { privatePart } from '../private/part';
+import { answerSchema, PUBLISH_PATH } from '~/shared/publishing';
 import type { Run } from './shelf';
 
 export const reportIn = (run: Run): PublishedData | undefined =>
   reportFrom(run.arrivals.map(({ name, records }) => [name, records]));
 
-export const sendReport = async (
-  run: Run,
-  send: typeof fetch = fetch,
-  kind: Kind = 'public report',
-): Promise<string> => {
+export const sendReport = async (run: Run, send: typeof fetch = fetch): Promise<string> => {
   const report = reportIn(run);
 
   if (report === undefined) {
@@ -20,11 +15,7 @@ export const sendReport = async (
   const answer = await send(PUBLISH_PATH, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(
-      kind === 'private part'
-        ? { kind, year: String(run.year), account: run.account, part: privatePart(report) }
-        : { kind, instanceUrl: run.instanceUrl, year: String(run.year), report },
-    ),
+    body: JSON.stringify({ kind: 'public report', instanceUrl: run.instanceUrl, year: String(run.year), report }),
   });
   const read = answerSchema.safeParse(await answer.json().catch(() => undefined));
 

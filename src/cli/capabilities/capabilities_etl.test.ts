@@ -8,6 +8,7 @@ import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants'
 import { projectIssueEpicQuery } from '../network_graph/queries/project_issue_epic';
 import { ApiRequestError } from '../run/request_failure';
 import { NO_CAPABILITY, permissiveDependencies } from '../testing/etl_harness';
+import { silentLogger } from '../testing/silent_logger';
 import {
   type Answer,
   describing,
@@ -123,6 +124,20 @@ describe('asking the run what it was told to gather', () => {
       ...EVERY_CAPABILITY,
       privateWork: false,
     });
+  });
+
+  it('promises no notice of the private work a public-only run leaves out', async () => {
+    const dependencies = permissiveDependencies({ publicOnly: true });
+    const logger = silentLogger();
+    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', logger, {
+      gql: communityEdition,
+      rest: legacyToken,
+    });
+
+    await new CapabilityETLProcessor({ ...dependencies, logger, client }).process();
+
+    expect(logger.warnings).toEqual([expect.stringContaining('epics')]);
+    expect(logger.warnings).toEqual([expect.not.stringContaining('private work')]);
   });
 
   it('costs no request, so a public-only run asks for what any run asks for', async () => {

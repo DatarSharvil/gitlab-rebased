@@ -3,14 +3,6 @@ export const serialisedProps = (source: string): string[] =>
     props.replaceAll('&quot;', '"').replaceAll('&amp;', '&'),
   );
 
-export const privateWorkOf = (source: string): boolean | undefined => {
-  const said = serialisedProps(source)
-    .map((props) => /"privateWork":\[0,(true|false)\]/.exec(props)?.[1])
-    .find((value) => value !== undefined);
-
-  return said === undefined ? undefined : said === 'true';
-};
-
 export const privateRecordsIn = (props: string): string[] => {
   const found: string[] = [];
   const walk = (value: unknown): void => {

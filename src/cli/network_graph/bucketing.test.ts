@@ -168,6 +168,21 @@ describe('bucketGraph', () => {
     ]);
   });
 
+  it('links a public-only issue to no issue the graph does not draw', async () => {
+    const linked = { linkedIssueIds: ['gid://gitlab/Issue/2', 'gid://gitlab/Issue/3'] };
+    const theOther = anIssueRecord({ id: 'gid://gitlab/Issue/2', iid: '2', linkedIssueIds: [] });
+    const isLinked = anIssueRecord({ ...linked, epicId: undefined });
+
+    const { graph } = await bucketGraph(records({ issues: [isLinked, theOther] }), everythingPublic, {
+      publicOnly: true,
+    });
+
+    expect(graph.issues.map((issue) => 'linkedIssueIds' in issue && issue.linkedIssueIds)).toEqual([
+      ['gid://gitlab/Issue/2'],
+      [],
+    ]);
+  });
+
   it('returns a graph the published schema accepts, on either verdict', async () => {
     for (const classifier of [everythingPublic, everythingPrivate]) {
       const { graph } = await bucketGraph(everyFamily(), classifier);

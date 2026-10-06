@@ -158,7 +158,7 @@ export const bucketGraph = async (
   };
 };
 
-export const withoutDanglingEdges = ({ epics, issues, mergeRequests }: NetworkGraphInput): NetworkGraphInput => {
+const withoutDanglingEdges = ({ epics, issues, mergeRequests }: NetworkGraphInput): NetworkGraphInput => {
   const drawn = new Set([...epics, ...issues].map(({ id }) => id));
   const ifDrawn = (id: string | undefined) => (id !== undefined && drawn.has(id) ? id : undefined);
 

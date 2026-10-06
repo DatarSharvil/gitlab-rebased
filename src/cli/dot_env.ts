@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { ETLConfig } from './config';
 import type { Logger } from './run/logger';
 
-/** The `PUBLIC_` four are the ones Astro inlines into the pages. */
+/** Astro inlines the `PUBLIC_` keys into the pages. */
 type SiteEnvironment = Pick<ETLConfig, 'instanceUrl' | 'username' | 'year'>;
 
 export const DOT_ENV = '.env';

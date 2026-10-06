@@ -137,18 +137,3 @@ export const tagOnConsent = (
     charset: 'UTF-8',
   });
 };
-
-const isTagged = (document: Document): boolean =>
-  document.querySelector(`meta[name="${MEASUREMENT_MARK}"]`)?.hasAttribute('data-container') ?? false;
-
-/** Astro's router loads a page in full when a `before-preparation` listener prevents the default. */
-export const loadInFullWhereTaggingChanges = (document: Document): void => {
-  document.addEventListener('astro:before-preparation', (event) => {
-    const load = event.loader;
-
-    event.loader = async () => {
-      await load();
-      if (isTagged(event.newDocument) !== isTagged(document)) event.preventDefault();
-    };
-  });
-};

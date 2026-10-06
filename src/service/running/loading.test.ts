@@ -36,7 +36,6 @@ const A_RUN = {
   PUBLIC_GITLAB_INSTANCE_URL: 'https://gitlab.example.com',
   PUBLIC_GITLAB_YEAR: YEAR,
   PUBLIC_LAST_RUN_DATE: '2026-12-31T23:00:00.000Z',
-  GITLAB_TOKEN_OWNER: 'subject',
 };
 
 const NO_ENV = join(tmpdir(), 'loading-no-such-file');

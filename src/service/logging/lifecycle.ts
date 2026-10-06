@@ -27,8 +27,7 @@ const startedWith = (account: ServiceAccount, env?: Record<string, string | unde
     gate: gate === undefined ? 'off' : 'refused' in gate ? 'refused' : 'on',
     gate_why_not: gate !== undefined && 'refused' in gate ? gate.refused : undefined,
     publish_check: publishesChecked(env) ? 'on' : 'off',
-    browser_gather: modeIn(env).browserGather ? 'on' : 'off',
-    private_side: modeIn(env).privateSide ? 'on' : 'off',
+    browser_gather: modeIn(env) === 'browser gather' ? 'on' : 'off',
     service_account: 'withheld' in account ? 'withheld' : 'offered',
     service_account_why_not: 'withheld' in account ? account.withheld : undefined,
   };

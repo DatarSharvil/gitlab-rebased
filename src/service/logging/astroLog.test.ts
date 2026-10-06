@@ -126,7 +126,6 @@ describe('the line saying the server is listening', () => {
       gate: 'off',
       publish_check: 'off',
       browser_gather: 'off',
-      private_side: 'off',
       service_account: 'withheld',
       service_account_why_not: 'no token',
       correlation_id: expect.any(String),
