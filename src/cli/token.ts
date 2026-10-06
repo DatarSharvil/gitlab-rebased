@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { sameUsername } from '~/shared/usernames';
 import { type GitLabApiClient, responseStatus } from './client';
-import { type ETLConfig, PUBLIC_ONLY_OPTION } from './config';
+import { type ETLConfig, INCLUDE_PRIVATE_OPTION } from './config';
 import type { Logger } from './run/logger';
 
 type TokenApiClient = Pick<GitLabApiClient, 'fetchRest'>;
@@ -31,7 +31,7 @@ export function assertTokenOwner(tokenOwner: string, target: string): void {
     `This token belongs to ${tokenOwner}, but the report is for ${target}. ` +
       `A token from a different account cannot see ${target}'s private work, so the result would ` +
       `be missing most of it. Create the token on ${target}'s own account, report on ${tokenOwner}, ` +
-      `or pass --${PUBLIC_ONLY_OPTION} for a report built from ${target}'s public work alone.`,
+      `or leave out --${INCLUDE_PRIVATE_OPTION} for a report built from ${target}'s public work alone.`,
   );
 }
 

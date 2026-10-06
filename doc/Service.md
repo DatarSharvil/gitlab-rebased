@@ -60,9 +60,9 @@ password is written down, and a rotation cannot leave one stale. A set `REBASED_
 ## Serving a report at a URL
 
 ```sh
-pnpm fixtures:generate --publicOnly && pnpm store:load   # one report in the store
-pnpm store:seed                                          # several subjects, over more than one year
-pnpm service:dev                                         # http://localhost:4321/<username>/<year>
+pnpm fixtures:generate && pnpm store:load   # one report in the store
+pnpm store:seed                             # several subjects, over more than one year
+pnpm service:dev                            # http://localhost:4321/<username>/<year>
 pnpm service:build && pnpm service:start
 ```
 
@@ -72,7 +72,7 @@ still missing one fails rather than guessing. It connects to the database direct
 points it elsewhere.
 
 The store holds public reports only: `pnpm store:load` and `POST /publish` refuse a report carrying
-private work, so a CLI run for the store passes `--publicOnly`.
+private work, so a CLI run for the store leaves out `--includePrivate`.
 
 An address naming nobody the store holds, or a year it holds none of, is a 404 offering the years
 that subject does have. `/<subject>` redirects to the newest.
@@ -181,7 +181,7 @@ tag, because Playground deletes a dashboard without it a week after its last edi
 Served only with `REBASED_BROWSER_GATHER=on`, for bursts the server run queue cannot absorb: `/`
 offers it while a run waits in the queue. Otherwise `/gather` answers 404.
 
-`/gather` runs the same gather the command line runs with `--publicOnly`, in the tab, on a `read_api`
+`/gather` runs the same gather the command line runs without `--includePrivate`, in the tab, on a `read_api`
 grant the tab asks for apart from signing in, and which signing out revokes. None of these is a defect:
 
 - The first request of a run is a `400` in the console. A run reads what class of token it holds by
@@ -255,7 +255,7 @@ The shortest way to a report being served is a gather straight into the store:
 docker run --rm -e REBASED_DATABASE_URL -e REBASED_INSTANCE_URL -e REBASED_SERVICE_ACCOUNT_TOKEN rebased pnpm store:gather -u <username>
 ```
 
-`pnpm cli:run --publicOnly` and `pnpm store:load` run the same way. `cli:run` writes to
+`pnpm cli:run` and `pnpm store:load` run the same way. `cli:run` writes to
 `/app/tmp/published` and `/app/.env`, which go with the container, so chain the commands in one.
 Sign-in needs the two variables above passed as well; the image sets neither.
 

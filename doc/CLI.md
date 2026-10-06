@@ -6,7 +6,7 @@ see [Running from a container](./Service.md#running-from-a-container).
 ## Usage
 
 ```bash
-pnpm cli:run -u <username> [-t <token>] [-y <year>] [-i <instance>] [--publicOnly]
+pnpm cli:run -u <username> [-t <token>] [-y <year>] [-i <instance>] [--includePrivate]
 ```
 
 `pnpm cli:run --help` lists the flags and their defaults. What it cannot say:
@@ -14,17 +14,18 @@ pnpm cli:run -u <username> [-t <token>] [-y <year>] [-i <instance>] [--publicOnl
 - `-t, --token`: falls back to the `GITLAB_TOKEN` environment variable.
 - `-i, --instanceUrl`: GitLab.com, GitLab Dedicated, or self-managed on any edition and tier. The
   pipeline passes the instance it runs on, so a fork needs no variable for this.
-- `--publicOnly`: report on the username's public work alone, with a token that need not belong to
-  that account. No record a visibility check redacts is written, and `run_capabilities.json` records
-  `privateWork: false`, which offers no include-private control and makes every total a total of
-  the public bucket. A public project may restrict its pipelines to members, so
-  expect the CI figures to read low for a token that is not one.
+- `--includePrivate`: add the private work the token can read, as redacted records counted in the
+  totals, with a token that must belong to the account reported on. Without it, the run reports
+  public work alone, with any token: no record a visibility check redacts is written, and
+  `run_capabilities.json` records `privateWork: false`, which offers no include-private control and
+  makes every total a total of the public bucket. A public project may restrict its pipelines to
+  members, so expect the CI figures to read low for a token that is not one.
 
 A fork's pipeline passes `-i`, `-u` and `-y` from `CI_SERVER_URL`, `GITLAB_USERNAME` — falling back
 to `GITLAB_USER_LOGIN`, whoever started the pipeline — and `GITLAB_YEAR`, and the token from
-`GITLAB_TOKEN`. It passes `--publicOnly` unless `GITLAB_PRIVATE_WORK` is `true`.
+`GITLAB_TOKEN`. It passes `--includePrivate` where `GITLAB_PRIVATE_WORK` is `true`.
 
-The token must belong to the account reported on, unless the run is `--publicOnly`. Which token
+The token must belong to the account reported on where the run is `--includePrivate`. Which token
 types work, and what a fine-grained one cannot read: [README § Step 1](../README.md#step-1-create-a-read-only-access-token).
 
 ### Output

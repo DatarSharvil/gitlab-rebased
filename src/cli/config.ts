@@ -6,4 +6,4 @@ export interface ETLConfig {
   publicOnly: boolean;
 }
 
-export const PUBLIC_ONLY_OPTION = 'publicOnly' satisfies keyof ETLConfig;
+export const INCLUDE_PRIVATE_OPTION = 'includePrivate';

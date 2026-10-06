@@ -4,7 +4,7 @@ import { Command } from 'commander';
 import type { z } from 'zod';
 import { type Capability, EVERY_CAPABILITY, INSTANCE_CAPABILITIES } from '~/shared/capabilities';
 import { parseYear } from '../command_line';
-import { PUBLIC_ONLY_OPTION } from '../config';
+import { INCLUDE_PRIVATE_OPTION } from '../config';
 import { saveToDotEnv } from '../dot_env';
 import { PUBLISHED_DATA_DIR, PUBLISHED_SCHEMAS } from '../published_data';
 import { logger } from '../run/logger';
@@ -30,7 +30,7 @@ const program = new Command()
     `Capabilities the fixture instance cannot answer for, comma separated (${INSTANCE_CAPABILITIES.join(', ')})`,
     '',
   )
-  .option(`--${PUBLIC_ONLY_OPTION}`, 'Leave private work out, as `pnpm cli:run --publicOnly` does', false)
+  .option(`--${INCLUDE_PRIVATE_OPTION}`, 'Add private work, as `pnpm cli:run --includePrivate` does', false)
   .parse();
 
 const options = program.opts<{
@@ -39,7 +39,7 @@ const options = program.opts<{
   year: number;
   seed: string;
   without: string;
-  publicOnly: boolean;
+  includePrivate: boolean;
 }>();
 
 const numeric = (flag: string, raw: string): number => {
@@ -66,7 +66,7 @@ const capabilitiesWithout = (raw: string) => {
   return {
     ...EVERY_CAPABILITY,
     ...Object.fromEntries(names.map((name) => [name, false])),
-    privateWork: !options.publicOnly,
+    privateWork: options.includePrivate,
   };
 };
 
