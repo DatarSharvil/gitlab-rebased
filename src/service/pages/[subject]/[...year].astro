@@ -8,10 +8,14 @@ import OverviewView from '~/web/overview/OverviewView.astro';
 import SocialView from '~/web/social/SocialView.astro';
 import StatsView from '~/web/stats/StatsView.astro';
 import { allowTheInstance } from '../../authorising/instancePolicy';
+import CookiePreferences from '../../measuring/CookiePreferences.astro';
+import MeasurementTags from '../../measuring/MeasurementTags.astro';
+import { measured } from '../../measuring/measurement';
 import { answerFor } from '../../report/answering';
 import NoReport from '../../report/NoReport.astro';
 import ViewerMenu from '../../report/ViewerMenu.vue';
 import YearsHeld from '../../report/YearsHeld.astro';
+import { privateWorkIn } from '../../serving/provenance';
 
 const VIEWS: Record<string, typeof StoryView> = {
   '': StoryView,
@@ -32,6 +36,10 @@ for (const [name, value] of answer.headers) {
   Astro.response.headers.set(name, value);
 }
 
+const measurement = measured(Astro.csp, {
+  carriesPrivateWork: answer.kind === 'page' && privateWorkIn(answer.served.report).length > 0,
+});
+
 if (answer.kind === 'nothing') {
   Astro.response.status = 404;
 }
@@ -45,13 +53,18 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
 
 {
   answer.kind === 'nothing' ? (
-    <NoReport subject={answer.subject} year={answer.year} years={answer.years} />
+    <NoReport subject={answer.subject} year={answer.year} years={answer.years}>
+      {measurement && <MeasurementTags slot="head" measured={measurement} />}
+      {measurement && <CookiePreferences slot="foot" measured={measurement} />}
+    </NoReport>
   ) : (
     <Layout
       username={answer.served.report.user_info.username}
       year={answer.served.year}
       instanceUrl={answer.served.provenance.instanceUrl}
     >
+      {measurement && <MeasurementTags slot="head" measured={measurement} />}
+      {measurement && <CookiePreferences slot="foot" measured={measurement} />}
       <View
         report={answer.served.report}
         year={answer.served.year}

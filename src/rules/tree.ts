@@ -13,6 +13,7 @@ const PARTS = {
   service: ['src/service'],
   routes: ['src/service/pages'],
   browser: ['src/web', 'src/service', 'src/shared'],
+  fork: ['src/web', 'src/shared'],
   compiled: ['src', CONFIGS],
   written: ['src', 'e2e', 'scripts', CONFIGS],
 } as const satisfies Record<string, readonly string[]>;

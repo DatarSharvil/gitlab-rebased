@@ -4,11 +4,16 @@ import ThemeClass from '~/web/components/ThemeClass.astro';
 import { allowTheInstance } from '../authorising/instancePolicy';
 import { applicationOffered } from '../authorising/registration';
 import SignInCard from '../index/SignInCard.vue';
+import CookiePreferences from '../measuring/CookiePreferences.astro';
+import MeasurementTags from '../measuring/MeasurementTags.astro';
+import { measured } from '../measuring/measurement';
 import { theSides } from '../serving/sides';
 
 const application = applicationOffered();
 
 allowTheInstance(Astro.csp, application?.instanceUrl);
+
+const measurement = measured(Astro.csp);
 ---
 
 <!doctype html>
@@ -19,11 +24,13 @@ allowTheInstance(Astro.csp, application?.instanceUrl);
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <title>GitLab Rebased</title>
     <ThemeClass />
+    {measurement && <MeasurementTags measured={measurement} />}
     <meta name="description" content="Your year at GitLab, rebased." />
   </head>
   <body class="grid min-h-screen place-items-center bg-neutral-100 p-6 dark:bg-neutral-925">
     <main class="w-full max-w-lg">
       <SignInCard client:only="vue" application={application} gathers={theSides().sending.gathers} />
+      {measurement && <CookiePreferences measured={measurement} />}
     </main>
   </body>
 </html>

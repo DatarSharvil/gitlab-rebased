@@ -23,6 +23,7 @@ const named = year === undefined ? 'GitLab Rebased' : `GitLab Rebased ${year}`;
     <meta name="robots" content="noindex" />
     <title>No {named} for @{subject}</title>
     <ThemeClass />
+    <slot name="head" />
   </head>
   <body class="grid min-h-screen place-items-center bg-neutral-100 p-6 text-center dark:bg-neutral-925">
     <main class="text-neutral-900 dark:text-neutral-50">
@@ -38,6 +39,7 @@ const named = year === undefined ? 'GitLab Rebased' : `GitLab Rebased ${year}`;
           </>
         )
       }
+      <slot name="foot" />
     </main>
   </body>
 </html>

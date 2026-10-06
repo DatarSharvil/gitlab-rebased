@@ -45,6 +45,8 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_PRIVATE_SIDE`          | `on` joins private work to its subject's page. Not on unless Security and Privacy agree  |
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
 | `REBASED_SERVER_RUNS_AT_ONCE`   | How many server runs go at once, on that account's one rate limit. Defaults to `10`      |
+| `REBASED_GTM_CONTAINER_ID`      | The Tag Manager container a page loads once its reader consents. Unset, no tag loads     |
+| `REBASED_ONETRUST_DOMAIN_ID`    | The OneTrust domain script that asks for that consent. Unset, no tag loads               |
 | `GITLAB_TOKEN`                  | The token `cli:run` reads, from the shell only                                           |
 | `HOST`, `PORT`                  | What the node adapter listens on. Default `localhost` and `4321`                         |
 | `REBASED_METRICS_PORT`          | Where the metrics are served, on `HOST`. Defaults to `9090`                              |
@@ -238,6 +240,7 @@ one of its rows: the retention is agreed in #175 and is to be enforced in #190.
 | The store, `sessions`    | A signed-in viewer's token and when it expires, against a random reference. No username                                                                                             | Until the lifetime the instance issued, or until they sign out                      |
 | The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
 | The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                     | The lifetime the instance issued; until the tab closes; until the browser clears it |
+| Google, through the tags | Once a reader consents: a page by its route, `/:subject/:year`, `utm_` parameters and the site linking to it. Cookies `_ga`, `_ga_<id>`, `OptanonConsent`, `OptanonAlertBoxClosed`  | As long as the GA4 property keeps it, which Digital Experience sets                 |
 
 A log line's `correlation_id` is the request's `X-Request-ID` where one arrived. `pnpm store:gather`
 names its run by id, and the `gathers` row says whose it was.
