@@ -51,7 +51,6 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
       username={answer.served.report.user_info.username}
       year={answer.served.year}
       instanceUrl={answer.served.provenance.instanceUrl}
-      privateWork={answer.served.report.run_capabilities.privateWork}
     >
       <View
         report={answer.served.report}

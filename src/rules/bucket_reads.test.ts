@@ -24,8 +24,6 @@ const declares = (source: string) => /\bconst includePrivate = ref\(/.test(sourc
 const binds = (source: string) => source.includes('v-model="includePrivate"');
 const asks = (source: string) => /\buseShowing\s*\(/.test(source);
 const decides = (source: string) => /\.offered\s*\(|\bwithheld\s*\(/.test(source);
-// The notice `CapabilityNotice` renders for the one capability no probe answers.
-const standsIn = (source: string) => source.includes('capability="privateWork"');
 
 const componentsWhere = (holds: (source: string) => boolean): string[] =>
   sources()
@@ -67,10 +65,6 @@ describe('browser-facing source', () => {
       componentsWhere((source) => binds(source) && !decides(source)),
       'a control offered where nothing is withheld moves no figure a reader can see: ask `offered` or count with `withheld` before rendering one.',
     ).toEqual([]);
-  });
-
-  it('stands the notice where an include-private control it binds would be, but cannot be', () => {
-    expect(componentsWhere((source) => binds(source) && !standsIn(source))).toEqual([]);
   });
 
   it('leaves the person test to `people`, so no island answers it for itself', () => {

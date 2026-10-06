@@ -13,7 +13,6 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
-import CapabilityNotice from '../components/CapabilityNotice.vue';
 import {
   asAxisRows,
   axisTooltip,
@@ -282,8 +281,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
           </label>
         </div>
 
-        <CapabilityNotice v-if="!capabilities.privateWork" capability="privateWork" layout="inline" />
-        <div v-else-if="hasPrivateMRs" class="flex items-center">
+        <div v-if="hasPrivateMRs" class="flex items-center">
           <label class="relative inline-flex items-center cursor-pointer">
             <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
             <div

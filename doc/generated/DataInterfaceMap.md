@@ -40,12 +40,12 @@ Where a field arrives by more than one route, the class is the dearest of them.
 
 | Field | Buckets | Fetched | Cost | Taken by | Rendered by |
 | --- | --- | --- | --- | --- | --- |
-| `epics` | — | Two such probes, since an instance answering only one still takes the path that asks for neither | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
-| `assignedEpics` | — | Those same two probes, and that same token class | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
-| `issueWeight` | — | A probe for one field of the instance’s schema, one document per field so a rejection names it | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
-| `issueBlocking` | — | A probe for one field of the instance’s schema, one document per field so a rejection names it | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
-| `diffStats` | — | Which class the run’s token is, off one REST call for the token itself and a second where that route is for another class | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
-| `privateWork` | — | Nothing: the run was told which work to gather before it asked the instance anything | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCIStats`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `Layout`, `MergeRequestCycleTimeAnalytics`, `MergeRequestSpline`, `MergeRequestStats` |
+| `epics` | — | Two such probes, since an instance answering only one still takes the path that asks for neither | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `assignedEpics` | — | Those same two probes, and that same token class | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `issueWeight` | — | A probe for one field of the instance’s schema, one document per field so a rejection names it | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `issueBlocking` | — | A probe for one field of the instance’s schema, one document per field so a rejection names it | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `diffStats` | — | Which class the run’s token is, off one REST call for the token itself and a second where that route is for another class | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
+| `privateWork` | — | Nothing: the run was told which work to gather before it asked the instance anything | free | handed whole | `ContributionHeatmap`, `DirectoryImpact`, `GitLabCodeImpactTimeline`, `GitLabDiffAnalytics`, `GitLabMRCollaborators`, `GitLabMRReviewCollaborations`, `GitLabNetworkGraphFilters`, `GitLabRebasedStory`, `GitLabSocialNetwork`, `IssueCycleTimeAnalytics`, `IssueEpicSpline`, `IssueEpicStats`, `LanguageBreakDown`, `LanguageTreemap`, `MergeRequestSpline`, `MergeRequestStats` |
 
 ### `user_info` — 1 API request
 
@@ -290,19 +290,19 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 
 | Island | Page | Rendered | Taken by | Reads | Fields | API requests |
 | --- | --- | --- | --- | --- | --- | --- |
-| `Layout` | code | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | code | server | handed whole | `user_info` | 1 | 1 |
 | `NavbarUserProfile` | code | server | handed whole | `user_info` | 7 | 1 |
-| `Layout` | impact | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | impact | server | handed whole | `user_info` | 1 | 1 |
 | `NavbarUserProfile` | impact | server | handed whole | `user_info` | 7 | 1 |
-| `Layout` | index | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | index | server | handed whole | `user_info` | 1 | 1 |
 | `NavbarUserProfile` | index | server | handed whole | `user_info` | 7 | 1 |
-| `Layout` | overview | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | overview | server | handed whole | `user_info` | 1 | 1 |
 | `NavbarUserProfile` | overview | server | handed whole | `user_info` | 7 | 1 |
-| `Layout` | social | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | social | server | handed whole | `user_info` | 1 | 1 |
 | `NavbarUserProfile` | social | server | handed whole | `user_info` | 7 | 1 |
-| `Layout` | stats | server | handed whole | `run_capabilities`, `user_info` | 2 | 7 |
+| `Layout` | stats | server | handed whole | `user_info` | 1 | 1 |
 | `NavbarUserProfile` | stats | server | handed whole | `user_info` | 7 | 1 |
-| `GitLabCIStats` | code | browser | `ciSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 25 | 73 |
+| `GitLabCIStats` | code | browser | `ciSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `user_info` | 19 | 67 |
 | `GitLabDiffAnalytics` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 15 | 72 |
 | `LanguageBreakDown` | code | browser | `fileTypeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 16 | 73 |
 | `DirectoryImpact` | code | browser | `directorySources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 12 | 72 |
@@ -326,7 +326,7 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities`, `user_info` | 35 | 80 |
 | `IssueEpicSpline` | stats | browser | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 20 | 79 |
 | `IssueCycleTimeAnalytics` | stats | browser | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities`, `user_info` | 22 | 80 |
-| `MergeRequestCycleTimeAnalytics` | stats | browser | `mergeRequestCycleTimeSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 33 | 72 |
+| `MergeRequestCycleTimeAnalytics` | stats | browser | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 66 |
 
 The reference run made 580 API requests in all.
 

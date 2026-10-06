@@ -91,12 +91,7 @@ const issueEpicStats = issueEpicStatSources(report);
         {...itemCycleTime}
         capabilities={capabilities}
       />
-      <MergeRequestCycleTimeAnalytics
-        client:only="vue"
-        instanceUrl={instanceUrl}
-        {...mergeRequestCycleTime}
-        capabilities={capabilities}
-      />
+      <MergeRequestCycleTimeAnalytics client:only="vue" instanceUrl={instanceUrl} {...mergeRequestCycleTime} />
     </div>
   </main>
 

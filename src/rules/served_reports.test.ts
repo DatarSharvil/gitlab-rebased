@@ -56,7 +56,7 @@ const THE_RUNS_SUBJECT = /PUBLIC_GITLAB_USERNAME/;
 const THE_RUNS_OWN = /(?:import\.meta|process)\.env\.PUBLIC_\w+/;
 
 /** What a route hands the layout, which is every figure on the card a shared link previews. */
-const HANDED_OVER = ['username', 'year', 'instanceUrl', 'privateWork'];
+const HANDED_OVER = ['username', 'year', 'instanceUrl'];
 
 /** The chrome a report is rendered under, as a route renders it. */
 const RENDERS_THE_LAYOUT = /<Layout\b[^>]*>/;
