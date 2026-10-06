@@ -9,30 +9,25 @@ export const instanceUrl = (): string => `http://localhost:${INSTANCE_PORT}`;
 
 export const THE_APPLICATION = 'a-smoke-run';
 
-type Issued = 'here' | 'personal';
-
 export interface Token {
-  readonly issued: Issued;
   readonly account: number;
   readonly username: string;
   readonly secondsLeft: number;
 }
 
-const A_TOKEN = /^(?:(personal)\.)?account-(\d+)-([a-z0-9-]+)(?:\.(\d+)s)?$/;
+const A_TOKEN = /^account-(\d+)-([a-z0-9-]+)(?:\.(\d+)s)?$/;
 
 export const accountToken = (
   id: number,
   username: string,
-  { issued = 'here', secondsLeft }: { readonly issued?: Issued; readonly secondsLeft?: number } = {},
-): string =>
-  `${issued === 'here' ? '' : `${issued}.`}account-${id}-${username}${secondsLeft === undefined ? '' : `.${secondsLeft}s`}`;
+  { secondsLeft }: { readonly secondsLeft?: number } = {},
+): string => `account-${id}-${username}${secondsLeft === undefined ? '' : `.${secondsLeft}s`}`;
 
 export const tokenIn = (presented: string): Token | undefined => {
-  const [, issued, account, username, secondsLeft] = A_TOKEN.exec(presented) ?? [];
+  const [, account, username, secondsLeft] = A_TOKEN.exec(presented) ?? [];
 
   if (account === undefined || username === undefined) return undefined;
   return {
-    issued: (issued as Issued | undefined) ?? 'here',
     account: Number(account),
     username,
     secondsLeft: secondsLeft === undefined ? LIFETIME_SECONDS : Number(secondsLeft),

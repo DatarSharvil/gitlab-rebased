@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { GRANT, RETURN_PATH } from '~/service/authorising/authorisation';
+import { RETURN_PATH, SIGN_IN_SCOPE } from '~/service/authorising/authorisation';
 import { openStore } from '~/service/serving/store';
 import { SESSION } from '~/service/session/jar';
 import { LIFETIME_SECONDS } from '~/service/testing/authorisationDouble';
@@ -56,7 +56,7 @@ const anInstance = async (page: Page, over: Answering = {}): Promise<void> => {
         expires_in: over.lifetime ?? LIFETIME_SECONDS,
         // GitLab answers with one whether or not anyone asked.
         refresh_token: 'a-refresh-token',
-        scope: GRANT,
+        scope: SIGN_IN_SCOPE,
       },
     }),
   );
@@ -130,7 +130,7 @@ test.describe('signing in with GitLab', () => {
     await expect(page.getByText('no Rebased here', { exact: false })).toBeVisible();
   });
 
-  test('is a reference in a cookie no script reads, and the token in the tab that signed in alone', async ({
+  test('is a reference in a cookie no script reads, the tab keeping no token once signed in', async ({
     page,
     context,
   }) => {
@@ -145,8 +145,7 @@ test.describe('signing in with GitLab', () => {
       cookie: document.cookie,
     }));
 
-    expect(kept.local).not.toContain(THE_TOKEN);
-    expect(kept.session).toContain(THE_TOKEN);
+    expect(`${kept.local}${kept.session}`).not.toContain(THE_TOKEN);
     expect(`${kept.local}${kept.session}`).not.toContain('refresh');
     expect(kept.cookie).toBe('');
 

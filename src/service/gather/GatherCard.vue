@@ -23,7 +23,7 @@ interface Props {
 
 const props = defineProps<Props>();
 
-const { viewer, asking, signIn } = useViewer(() => props.application);
+const { viewer, asking, signIn, askToGather } = useViewer(() => props.application);
 
 const year = new Date().getFullYear();
 
@@ -90,18 +90,12 @@ const served = ref<string>();
 const refusal = ref<string>();
 
 const publish = async (): Promise<void> => {
-  const held = heldNow();
-
   if (run.value === undefined) return;
-  if (held === undefined) {
-    refusal.value = 'This tab no longer holds what you signed in with. Sign in again to publish from it.';
-    return;
-  }
 
   sending.value = true;
   refusal.value = undefined;
   try {
-    served.value = await sendReport(run.value, held);
+    served.value = await sendReport(run.value);
   } catch (cause) {
     refusal.value = failureIn(cause);
   } finally {
@@ -148,9 +142,9 @@ const publish = async (): Promise<void> => {
         v-else-if="viewer"
         type="button"
         class="mt-4 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"
-        @click="signIn"
+        @click="askToGather"
       >
-        Sign in again to gather in this tab
+        Let this tab gather
       </button>
     </template>
 

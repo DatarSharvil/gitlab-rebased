@@ -59,7 +59,7 @@ pnpm install
 cp .env.example .env && docker compose up -d --build
 ```
 
-`.env` configures everything; `pnpm cli:run` and `pnpm report:publish` take `GITLAB_TOKEN` from the shell only.
+`.env` configures everything; `pnpm cli:run` takes `GITLAB_TOKEN` from the shell only.
 `docker compose` brings up the store, the service and demo reports — see
 [Service.md § Getting one running](doc/Service.md#getting-one-running). Only the store is needed
 for the tests and for `pnpm service:dev`, so `docker compose up -d postgres` is enough to work on

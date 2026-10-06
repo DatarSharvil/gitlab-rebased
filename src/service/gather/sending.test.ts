@@ -6,8 +6,6 @@ import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { sendReport } from './sending';
 import type { Run } from './shelf';
 
-const HELD = { accessToken: 'an-access-token', expiresAt: Date.parse('2099-01-01T00:00:00.000Z') };
-
 const arrived = PUBLISHED_FILES.map((file, at) => ({ name: file, records: publishedCorpus[file], afterMs: at }));
 
 const aRun = (over: Partial<Run> = {}): Run => ({
@@ -48,7 +46,7 @@ describe('a report sent from the browser that gathered it', () => {
   it('is sent to the one route a report arrives at, as the run’s own year and instance', async () => {
     const service = aService({ url: '/rebased-demo/2026' });
 
-    await sendReport(aRun(), HELD, service.send);
+    await sendReport(aRun(), service.send);
 
     expect(service.asked[0]?.url).toBe(PUBLISH_PATH);
     expect(service.asked[0]?.method).toBe('POST');
@@ -57,24 +55,24 @@ describe('a report sent from the browser that gathered it', () => {
     expect(service.asked[0]?.body.report).toEqual(publishedCorpus);
   });
 
-  it('presents the credential, rather than leaving the cookie to carry it', async () => {
+  it('carries no credential, the sender being whoever the session is', async () => {
     const service = aService({ url: '/rebased-demo/2026' });
 
-    await sendReport(aRun(), HELD, service.send);
+    await sendReport(aRun(), service.send);
 
-    expect(service.asked[0]?.headers.Authorization).toBe('Bearer an-access-token');
+    expect(Object.keys(service.asked[0]?.headers ?? {})).toEqual(['content-type']);
   });
 
   it('answers with the address the service says it is served at', async () => {
     const service = aService({ url: '/rebased-demo/2026' });
 
-    expect(await sendReport(aRun(), HELD, service.send)).toBe('/rebased-demo/2026');
+    expect(await sendReport(aRun(), service.send)).toBe('/rebased-demo/2026');
   });
 
   it('fails with the reason the service gave, which is a reason to show somebody', async () => {
     const service = aService({ refused: 'Only the subject of a report may send it' }, 403);
 
-    await expect(sendReport(aRun(), HELD, service.send)).rejects.toThrow('Only the subject');
+    await expect(sendReport(aRun(), service.send)).rejects.toThrow('Only the subject');
   });
 
   it.each([
@@ -83,13 +81,13 @@ describe('a report sent from the browser that gathered it', () => {
   ])('fails where the service %s', async (_case, answer, status) => {
     const service = aService(answer, status);
 
-    await expect(sendReport(aRun(), HELD, service.send)).rejects.toThrow(String(status));
+    await expect(sendReport(aRun(), service.send)).rejects.toThrow(String(status));
   });
 
   it('is not sent at all where the run is a record set short', async () => {
     const service = aService({ url: '/rebased-demo/2026' });
 
-    await expect(sendReport(aRun({ arrivals: arrived.slice(1) }), HELD, service.send)).rejects.toThrow('short');
+    await expect(sendReport(aRun({ arrivals: arrived.slice(1) }), service.send)).rejects.toThrow('short');
     expect(service.asked).toEqual([]);
   });
 });

@@ -33,9 +33,7 @@
 /src/cli/run/etl_processor.ts
 /src/cli/published_data.ts
 /src/service/
-# A sink writes the published files, and what the run gathers is what a processor classifies. The
-# publisher reads them back off the disk and puts the whole report on a network.
-/src/cli/publish.ts
+# A sink writes the published files, and what the run gathers is what a processor classifies.
 /src/cli/run/sink.ts
 /src/cli/run/gathered.ts
 /src/shared/

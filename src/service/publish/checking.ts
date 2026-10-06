@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { UNSCOPED } from '~/cli/census';
-import { GitLabApiClient, type GitLabTransport, httpTransport } from '~/cli/client';
+import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { GroupInfoClient } from '~/cli/groups/group_info_client';
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
@@ -15,8 +15,6 @@ import { UserDetailsETLProcessor } from '~/cli/user_info/user_details_etl';
 import { userInfoSchema } from '~/cli/user_info/user_etl';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import { itemised } from '~/web/projections/population';
-import type { Application } from '../authorising/authorisation';
-import { credentialPresented } from '../authorising/authorisation';
 import { SAYS_NOTHING } from '../running/gathering';
 import { anAddress, subjectIdOf, type Viewing } from '../serving/viewing';
 import { recordsReturned } from './records';
@@ -29,13 +27,6 @@ export const publishesChecked = (env: Record<string, string | undefined> = proce
 export const NO_INSTANCE: GitLabTransport = {
   gql: () => Promise.reject(new ApiRequestError('No credential to ask the instance with', { status: 401 })),
   rest: () => Promise.reject(new ApiRequestError('No credential to ask the instance with', { status: 401 })),
-};
-
-export const askingAs = (application: Application | undefined, headers: Headers): GitLabTransport => {
-  const presented = credentialPresented(headers.get('authorization'));
-
-  if (application === undefined || presented === undefined) return NO_INSTANCE;
-  return httpTransport(presented.accessToken, application.instanceUrl, 'bearer');
 };
 
 export const CHECK_WITHIN_MS = 30_000;

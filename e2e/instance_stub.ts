@@ -12,7 +12,7 @@ import {
   type WorldMergeRequest,
   type WorldProject,
 } from '~/cli/testing/world';
-import { GRANT } from '~/service/authorising/authorisation';
+import { SIGN_IN_SCOPE } from '~/service/authorising/authorisation';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { INSTANCE_PORT, instanceUrl, REVOKED_PATH, THE_APPLICATION, type Token, tokenIn } from './instance';
 
@@ -181,30 +181,14 @@ const gathered = async (request: IncomingMessage, url: string, pathname: string)
 };
 
 /** Doorkeeper describes a token it issued, under each field's deprecated alias as well. */
-const tokenInfo = ({ issued, account, secondsLeft }: Token): Record<string, unknown> | undefined =>
-  issued === 'personal'
-    ? undefined
-    : {
-        resource_owner_id: account,
-        scope: [GRANT],
-        scopes: [GRANT],
-        expires_in: secondsLeft,
-        expires_in_seconds: secondsLeft,
-        application: { uid: THE_APPLICATION },
-        created_at: Math.floor(Date.now() / 1000),
-      };
-
-const personalAccessToken = ({ account }: Token): Record<string, unknown> => ({
-  id: account,
-  name: 'gitlab-rebased',
-  revoked: false,
-  created_at: '2020-01-01T00:00:00Z',
-  scopes: [GRANT],
-  user_id: account,
-  last_used_at: null,
-  active: true,
-  expires_at: null,
-  granular: false,
+const tokenInfo = ({ account, secondsLeft }: Token): Record<string, unknown> => ({
+  resource_owner_id: account,
+  scope: [SIGN_IN_SCOPE],
+  scopes: [SIGN_IN_SCOPE],
+  expires_in: secondsLeft,
+  expires_in_seconds: secondsLeft,
+  application: { uid: THE_APPLICATION },
+  created_at: Math.floor(Date.now() / 1000),
 });
 
 const server = createServer((request, response) => {
@@ -248,16 +232,8 @@ const server = createServer((request, response) => {
   }
 
   if (pathname === '/oauth/token/info') {
-    const described = bearer === undefined ? undefined : tokenInfo(held);
-
-    if (described === undefined) answer(401, { error: 'invalid_token' });
-    else answer(200, described);
-    return;
-  }
-
-  if (pathname === '/api/v4/personal_access_tokens/self') {
-    if (held.issued === 'personal') answer(200, personalAccessToken(held));
-    else answer(400, { error: 'This endpoint requires token type to be a personal access token' });
+    if (bearer === undefined) answer(401, { error: 'invalid_token' });
+    else answer(200, tokenInfo(held));
     return;
   }
 

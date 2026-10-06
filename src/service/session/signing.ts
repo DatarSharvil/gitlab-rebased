@@ -1,4 +1,4 @@
-import { type Application, credentialPresented, ISSUED_HERE, revokeAuthorisation } from '../authorising/authorisation';
+import { type Application, credentialPresented, revokeAuthorisation } from '../authorising/authorisation';
 import type { Seated } from '../authorising/session';
 import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
 import { ASKED_TOO_OFTEN, RATIONED, type Rationing, theRationing } from '../serving/rationing';
@@ -49,7 +49,7 @@ export const signIn = async (request: Request, signing: Signing): Promise<Respon
   const presented = credentialPresented(request.headers.get('authorization'));
   if (presented === undefined) return refused(401, 'Present the credential the instance issued.');
 
-  const looking = await whoPresentsIt(application, presented, request.headers, send, health, ISSUED_HERE, rationing);
+  const looking = await whoPresentsIt(application, presented, request.headers, send, health, rationing);
 
   if (looking === RATIONED) return refused(429, ASKED_TOO_OFTEN);
   if (looking === undefined || lasting(looking) <= 0) {

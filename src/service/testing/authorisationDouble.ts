@@ -16,7 +16,7 @@ const A_TOKEN = {
   token_type: 'Bearer',
   expires_in: LIFETIME_SECONDS,
   refresh_token: 'a-refresh-token',
-  scope: 'read_api',
+  scope: 'read_user',
   created_at: 1_800_000_000,
 };
 
@@ -32,30 +32,12 @@ const A_USER = {
 /** Doorkeeper's `/oauth/token/info`, which GitLab answers with each field under its deprecated alias too. */
 export const TOKEN_INFO = {
   resource_owner_id: A_USER.id,
-  scope: ['read_api'],
-  scopes: ['read_api'],
+  scope: ['read_user'],
+  scopes: ['read_user'],
   expires_in: LIFETIME_SECONDS,
   expires_in_seconds: LIFETIME_SECONDS,
   application: { uid: THE_INSTANCE.clientId },
   created_at: 1_800_000_000,
-};
-
-/** What `/personal_access_tokens/self` answers for a legacy personal access token. */
-const PERSONAL_ACCESS_TOKEN = {
-  id: 9,
-  name: 'gitlab-rebased',
-  revoked: false,
-  created_at: '2027-01-01T00:00:00.000Z',
-  scopes: ['read_api'],
-  user_id: A_USER.id,
-  last_used_at: null,
-  active: true,
-  expires_at: '2027-12-31',
-};
-
-const NOT_A_PERSONAL_ACCESS_TOKEN: Answer = {
-  status: 400,
-  body: { error: 'This endpoint requires token type to be a personal access token' },
 };
 
 const NOT_AN_OAUTH_TOKEN: Answer = {
@@ -63,10 +45,7 @@ const NOT_AN_OAUTH_TOKEN: Answer = {
   body: { error: 'invalid_token', error_description: 'The access token is invalid' },
 };
 
-export const personalToken = (self: Partial<typeof PERSONAL_ACCESS_TOKEN> = {}): Answering => ({
-  tokenInfo: NOT_AN_OAUTH_TOKEN,
-  self: { body: { ...PERSONAL_ACCESS_TOKEN, ...self } },
-});
+export const A_PERSONAL_ACCESS_TOKEN: Answering = { tokenInfo: NOT_AN_OAUTH_TOKEN };
 
 export const ANOTHER_APPLICATIONS: Answering = {
   tokenInfo: { body: { ...TOKEN_INFO, application: { uid: 'another-application-id' } } },
@@ -93,21 +72,18 @@ export interface Instance {
 export interface Answering {
   readonly token?: Answer;
   readonly tokenInfo?: Answer;
-  readonly self?: Answer;
   readonly user?: Answer;
   readonly revoke?: Answer;
 }
 
 const TOKEN_ENDPOINT = '/oauth/token';
 const TOKEN_INFO_ENDPOINT = '/oauth/token/info';
-const SELF_ENDPOINT = '/api/v4/personal_access_tokens/self';
 const REVOKE_ENDPOINT = '/oauth/revoke';
 
 const answerTo = (url: string, answering: Answering): Answer => {
   if (url.endsWith(REVOKE_ENDPOINT)) return { body: {}, ...answering.revoke };
   if (url.endsWith(TOKEN_INFO_ENDPOINT)) return { body: TOKEN_INFO, ...answering.tokenInfo };
   if (url.endsWith(TOKEN_ENDPOINT)) return { body: A_TOKEN, ...answering.token };
-  if (url.endsWith(SELF_ENDPOINT)) return answering.self ?? NOT_A_PERSONAL_ACCESS_TOKEN;
   return { body: A_USER, ...answering.user };
 };
 
@@ -140,8 +116,6 @@ export const tokenAsked = ({ sent }: Instance): Sent | undefined =>
 
 export const tokenInfoAsked = ({ sent }: Instance): Sent | undefined =>
   sent.find(({ url }) => url.endsWith(TOKEN_INFO_ENDPOINT));
-
-export const selfAsked = ({ sent }: Instance): Sent | undefined => sent.find(({ url }) => url.endsWith(SELF_ENDPOINT));
 
 export const revokeAsked = ({ sent }: Instance): Sent | undefined =>
   sent.find(({ url }) => url.endsWith(REVOKE_ENDPOINT));

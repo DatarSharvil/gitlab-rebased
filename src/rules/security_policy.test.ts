@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import service from '../../astro.config.service';
-import { ROOT } from './tree';
+import { ROOT, sourcesOf } from './tree';
 
 const CONFIG = 'astro.config.service.ts';
 
@@ -19,6 +19,9 @@ const DIRECTIVES = [
 const THE_ENTRY = 'src/service/running/serve.ts';
 
 const STARTS_THE_ENTRY = /^CMD\s.*\bsrc\/service\/running\/serve\.ts\b/m;
+
+/** Astro's runtime ways of widening `script-src` for one page. */
+const WIDENS_SCRIPTS = /\binsertScriptResource\s*\(|\binsertDirective\s*\(\s*[`'"]script-src/;
 
 const csp = () => {
   const policy = service.security?.csp;
@@ -42,13 +45,23 @@ describe('the policy the service answers with', () => {
   });
 
   it('hashes the scripts Astro leaves as written, and allows no other inline script', () => {
-    const { hashes = [], resources = [] } = csp()?.scriptDirective ?? {};
-
     expect(
-      hashes.length,
+      csp()?.scriptDirective?.hashes?.length,
       `${CONFIG} hashes no is:inline script, so the policy refuses the theme class.`,
     ).toBeGreaterThan(0);
-    expect(resources, 'A script resource widens script-src beyond this origin and the hashes.').toEqual([]);
+  });
+
+  it('names no script origin but this one, so no third-party script runs beside a token', () => {
+    const widening = sourcesOf('service').filter(({ source }) => WIDENS_SCRIPTS.test(source));
+
+    expect(
+      [
+        ...(csp()?.scriptDirective?.resources ?? []),
+        ...directives().filter((directive) => directive.startsWith('script-src')),
+        ...widening.map(({ name }) => name),
+      ],
+      'These widen script-src beyond this origin and the hashes. A page holding a token runs no script from elsewhere.',
+    ).toEqual([]);
   });
 
   it('allows inline style in an attribute alone, which is where ECharts positions a tooltip', () => {

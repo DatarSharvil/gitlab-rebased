@@ -32,8 +32,15 @@ export interface Viewer {
   readonly joinedAt: string;
 }
 
+/** Proves who the viewer is, and reads no project. */
+export const SIGN_IN_SCOPE = 'read_user';
+
 /** GitLab offers nothing narrower than this for a report of somebody's own work. */
-export const GRANT = 'read_api';
+export const GATHER_SCOPE = 'read_api';
+
+const SCOPE = { 'sign-in': SIGN_IN_SCOPE, gather: GATHER_SCOPE };
+
+export type Purpose = keyof typeof SCOPE;
 
 export const failureIn = (cause: unknown): string => (cause instanceof Error ? cause.message : String(cause));
 
@@ -47,7 +54,6 @@ const TOKEN = '/oauth/token';
 const REVOKE = '/oauth/revoke';
 const TOKEN_INFO = '/oauth/token/info';
 const USER = '/api/v4/user';
-const PERSONAL_TOKEN = '/api/v4/personal_access_tokens/self';
 
 const SECRET_BYTES = 32;
 
@@ -55,6 +61,7 @@ const PENDING = 'rebased.authorising';
 
 /** What the tab has to still have when the browser comes back, the redirect being a fresh document. */
 const pendingSchema = z.object({
+  purpose: z.enum(['sign-in', 'gather']),
   verifier: z.string().min(1),
   state: z.string().min(1),
   returnTo: z.string(),
@@ -78,8 +85,12 @@ const userSchema = z.object({
 /** GitLab answers a public client left confidential — the registration default — with `invalid_client`. */
 const refusalSchema = z.object({ error: z.string(), error_description: z.string().optional() });
 
+export interface SignInGrant extends Credential {
+  readonly scope: typeof SIGN_IN_SCOPE;
+}
+
 export interface Authorised {
-  readonly authorisation: Authorisation;
+  readonly signInGrant: SignInGrant | undefined;
   readonly returnTo: string;
 }
 
@@ -108,10 +119,11 @@ export const aPathHere = (returnTo: string, origin: string): string => {
 
 export const beginAuthorisation = async (
   application: Application,
+  purpose: Purpose,
   from: { readonly origin: string; readonly returnTo: string },
   browser: Browser,
 ): Promise<string> => {
-  const pending = { verifier: secret(), state: secret(), returnTo: from.returnTo };
+  const pending = { purpose, verifier: secret(), state: secret(), returnTo: from.returnTo };
   // A GitLab instance can be served from under a path, which resolving an absolute endpoint would drop.
   const request = new URL(`${application.instanceUrl}${AUTHORIZE}`);
 
@@ -121,7 +133,7 @@ export const beginAuthorisation = async (
     redirect_uri: new URL(RETURN_PATH, from.origin).href,
     response_type: 'code',
     state: pending.state,
-    scope: GRANT,
+    scope: SCOPE[purpose],
     code_challenge: await challengeFor(pending.verifier),
     code_challenge_method: 'S256',
   }).toString();
@@ -182,13 +194,13 @@ export const completeAuthorisation = async (
     ),
   );
 
-  const authorisation: Authorisation = {
-    accessToken: token.access_token,
-    expiresAt: now + token.expires_in * 1000,
-  };
+  const returnTo = aPathHere(pending.data.returnTo, returned.origin);
 
-  holdAuthorisation(browser.tab, authorisation);
-  return { authorisation, returnTo: aPathHere(pending.data.returnTo, returned.origin) };
+  if (pending.data.purpose === 'sign-in') {
+    return { signInGrant: { accessToken: token.access_token, scope: SIGN_IN_SCOPE }, returnTo };
+  }
+  holdAuthorisation(browser.tab, { accessToken: token.access_token, expiresAt: now + token.expires_in * 1000 });
+  return { signInGrant: undefined, returnTo };
 };
 
 const PRESENTED = /^Bearer[ \t]+(\S+)$/;
@@ -204,26 +216,13 @@ export const credentialPresented = (header: string | null): Credential | undefin
   return accessToken === undefined ? undefined : { accessToken };
 };
 
-export interface Taking {
-  readonly personalAccessTokens: boolean;
-}
-
-export const ISSUED_HERE: Taking = { personalAccessTokens: false };
-
-export const rememberedBy = ({ accessToken }: Credential, taking: Taking): string =>
-  `${taking.personalAccessTokens} ${accessToken}`;
-
 export interface Vouched {
   readonly viewer: Viewer;
   /** What the instance says the token has left, or `null` where it says it never expires. */
   readonly secondsLeft: number | null;
 }
 
-type Described =
-  | { readonly kind: 'application'; readonly scopes: readonly string[]; readonly secondsLeft: number | null }
-  | { readonly kind: 'personal'; readonly scopes: readonly string[]; readonly owner: number };
-
-/** Doorkeeper declines a token it did not issue, and GitLab one that is not a personal access token. */
+/** Doorkeeper declines a token it did not issue, which is every personal access token. */
 const DECLINED = new Set([400, 401, 403]);
 
 /** Doorkeeper names a token's application as `{ uid: null }` where it has none. */
@@ -233,37 +232,17 @@ const tokenInfoSchema = z.object({
   application: z.object({ uid: z.string().nullable() }),
 });
 
-const personalTokenSchema = z.object({
-  scopes: z.array(z.string()),
-  user_id: z.number().int().positive(),
-});
+const described = async (application: Application, credential: Credential, send: typeof fetch) => {
+  const info = await send(`${application.instanceUrl}${TOKEN_INFO}`, { headers: presenting(credential) });
 
-const described = async (
-  application: Application,
-  credential: Credential,
-  send: typeof fetch,
-  taking: Taking,
-): Promise<Described> => {
-  const headers = presenting(credential);
-  const info = await send(`${application.instanceUrl}${TOKEN_INFO}`, { headers });
+  if (DECLINED.has(info.status)) throw new Error('That token was issued to no application');
 
-  if (!DECLINED.has(info.status)) {
-    const read = tokenInfoSchema.parse(await answered(info, 'what the token is'));
+  const read = tokenInfoSchema.parse(await answered(info, 'what the token is'));
 
-    if (read.application.uid !== application.clientId) {
-      throw new Error('That token was issued to another application than this one');
-    }
-    return { kind: 'application', scopes: read.scope, secondsLeft: read.expires_in };
+  if (read.application.uid !== application.clientId) {
+    throw new Error('That token was issued to another application than this one');
   }
-  if (!taking.personalAccessTokens) {
-    throw new Error('That token was issued to no application, and a personal access token is not taken here');
-  }
-
-  const self = personalTokenSchema.parse(
-    await answered(await send(`${application.instanceUrl}${PERSONAL_TOKEN}`, { headers }), 'what the token is'),
-  );
-
-  return { kind: 'personal', scopes: self.scopes, owner: self.user_id };
+  return read;
 };
 
 const account = async (application: Application, credential: Credential, send: typeof fetch): Promise<Viewer> => {
@@ -288,19 +267,15 @@ export const whoHolds = async (
   application: Application,
   credential: Credential,
   send: typeof fetch = fetch,
-  taking: Taking = ISSUED_HERE,
 ): Promise<Vouched> => {
   const [token, viewer] = await Promise.all([
-    described(application, credential, send, taking),
+    described(application, credential, send),
     account(application, credential, send),
   ]);
 
-  if (token.kind === 'personal' && token.owner !== viewer.id) {
-    throw new Error('That personal access token is not the account’s it signs in as');
-  }
-  if (!token.scopes.includes(GRANT)) throw new Error(`That token was not granted ${GRANT}`);
+  if (token.scope.join(' ') !== SIGN_IN_SCOPE) throw new Error(`That token was not granted ${SIGN_IN_SCOPE} alone`);
 
-  return { viewer, secondsLeft: token.kind === 'application' ? token.secondsLeft : null };
+  return { viewer, secondsLeft: token.expires_in };
 };
 
 /** `keepalive`, because a browser drops an ordinary request in flight when it navigates. */
