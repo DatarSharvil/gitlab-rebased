@@ -8,6 +8,14 @@ config({ quiet: true });
 
 const publishedPort = 4321;
 const servicePort = 4322;
+const browserGatherPort = 4325;
+
+const signingIn = {
+  REBASED_DATABASE_URL: databaseUrl(),
+  REBASED_INSTANCE_URL: instanceUrl(),
+  REBASED_OAUTH_CLIENT_ID: THE_APPLICATION,
+  REBASED_SERVICE_ACCOUNT_TOKEN: SERVICE_ACCOUNT_TOKEN,
+};
 
 export default defineConfig({
   testDir: 'e2e',
@@ -27,6 +35,12 @@ export default defineConfig({
       name: 'service',
       testMatch: /(?:served_report|signing_in|own_report|server_gather|write_routes|security)\.spec\.ts/,
       use: { baseURL: `http://localhost:${servicePort}` },
+    },
+    {
+      name: 'browser gather',
+      testMatch: /browser_gather\.spec\.ts/,
+      dependencies: ['service'],
+      use: { baseURL: `http://localhost:${browserGatherPort}` },
     },
   ],
   webServer: [
@@ -48,13 +62,13 @@ export default defineConfig({
       // Playwright reads the 404 a subject-less URL answers with as a server that never came up.
       port: servicePort,
       // Playwright replaces the environment rather than extending it, so the store is named here.
-      env: {
-        PORT: String(servicePort),
-        REBASED_DATABASE_URL: databaseUrl(),
-        REBASED_INSTANCE_URL: instanceUrl(),
-        REBASED_OAUTH_CLIENT_ID: THE_APPLICATION,
-        REBASED_SERVICE_ACCOUNT_TOKEN: SERVICE_ACCOUNT_TOKEN,
-      },
+      env: { PORT: String(servicePort), ...signingIn },
+      reuseExistingServer: false,
+    },
+    {
+      command: 'pnpm service:start',
+      port: browserGatherPort,
+      env: { PORT: String(browserGatherPort), ...signingIn, REBASED_BROWSER_GATHER: 'on', REBASED_PUBLISH_CHECK: 'on' },
       reuseExistingServer: false,
     },
     {

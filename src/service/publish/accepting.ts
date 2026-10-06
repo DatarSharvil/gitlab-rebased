@@ -6,10 +6,12 @@ import type { Refusal } from '../logging/events';
 import { log } from '../logging/serviceLog';
 import { theMeters } from '../metrics/meters';
 import { privateWorkIn, storedReport } from '../serving/provenance';
-import { ASKED_TOO_OFTEN, RATIONED, type Rationed, type Rationing, theRationing } from '../serving/rationing';
-import { type ReportStore, theStore } from '../serving/store';
+import { RATIONED, type Rationing, theRationing } from '../serving/rationing';
+import type { ReportStore, Store } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
-import { type Checked, checkedAgainst, NO_INSTANCE, publishesChecked } from './checking';
+import { type Signing, sessionOf } from '../session/signing';
+import { A_REPORT, refusedUnread } from '../writing/admitting';
+import { type Checked, checkedAgainst, publishesChecked } from './checking';
 import { type Impossibility, whyImpossible } from './impossible';
 
 export interface Answer {
@@ -33,24 +35,22 @@ const IMPOSSIBLE: Record<Impossibility, string> = {
   'another address': `That report links a record somewhere other than the instance's address for it. ${GATHER_IT_AGAIN}`,
 };
 
-const WHAT_ARRIVES = 'A report is sent as an instanceUrl, a year and a report';
+const WHAT_ARRIVES = 'A report is sent as a kind, an instanceUrl, a year and a report';
 
 const SENT_TOO_LATELY =
   'A report from this account is still being checked, or was accepted within the last ten minutes. Send it again later.';
 
 export const accepted = async (
   read: () => Promise<unknown>,
-  sender: Viewing | undefined | Rationed,
-  store: ReportStore = theStore(),
+  sender: Viewing | undefined | 'unanswered',
+  store: ReportStore,
   now: number = Date.now(),
-  instance: GitLabTransport = NO_INSTANCE,
+  serviceAccount: () => Promise<GitLabTransport | undefined> = async () => undefined,
   env?: Record<string, string | undefined>,
   rationing: Rationing = theRationing,
 ): Promise<Answer> => {
-  if (sender === RATIONED) return refusing('rationed', 429, ASKED_TOO_OFTEN);
-  if (sender === undefined) {
-    return refusing('no credential', 401, 'Present the credential of the account this report is about.');
-  }
+  if (sender === undefined) return refusing('no credential', 401, 'Sign in as the account this report is about.');
+  if (sender === 'unanswered') return refusing('instance unanswered', 503, 'The instance did not answer.');
 
   const publishing = rationing.publishing(`${sender.instanceUrl} ${sender.viewer.id}`);
 
@@ -59,7 +59,7 @@ export const accepted = async (
   let answer: Answer | undefined;
 
   try {
-    answer = await judged(read, sender, store, now, instance, env);
+    answer = await judged(read, sender, store, now, serviceAccount, env);
     return answer;
   } finally {
     if (answer?.status === 200) publishing.accepted();
@@ -72,7 +72,7 @@ const judged = async (
   sender: Viewing,
   store: ReportStore,
   now: number,
-  instance: GitLabTransport,
+  serviceAccount: () => Promise<GitLabTransport | undefined>,
   env: Record<string, string | undefined> | undefined,
 ): Promise<Answer> => {
   const sent = await read();
@@ -132,6 +132,11 @@ const judged = async (
   let requests = 0;
 
   if (publishesChecked(env)) {
+    const instance = await serviceAccount();
+
+    if (instance === undefined) {
+      return refusing('no service account', 503, 'The publish check cannot run here: there is no account to ask as.');
+    }
     let checked: Checked;
 
     try {
@@ -153,4 +158,29 @@ const judged = async (
   theMeters.sent('accepted');
 
   return { status: 200, body: { url: `/${username}/${year}` } };
+};
+
+export interface Accepting extends Partial<Omit<Signing, 'sessions'>> {
+  readonly store: Store;
+  readonly serviceAccount?: () => Promise<GitLabTransport | undefined>;
+}
+
+export const acceptedFrom = async (request: Request, accepting: Accepting): Promise<Response> => {
+  const unread = refusedUnread(request, A_REPORT);
+
+  if (unread !== undefined) return unread;
+
+  const { store, now, serviceAccount, rationing } = accepting;
+  const session = await sessionOf(request, { application: undefined, ...accepting, sessions: store });
+  const { status, body } = await accepted(
+    () => request.json().catch(() => undefined),
+    typeof session === 'object' ? session.looking : session,
+    store,
+    now,
+    serviceAccount,
+    undefined,
+    rationing,
+  );
+
+  return Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 };

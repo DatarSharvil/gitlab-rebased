@@ -40,7 +40,8 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_DB_PORT`               | Where compose publishes the store. Defaults to `5432`                                    |
 | `REBASED_PORT`                  | Where compose publishes the service. Defaults to `4321`                                  |
 | `REBASED_GATE_PASSWORD`         | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
-| `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report. Else, no call                             |
+| `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report, as the service account. Else, no call     |
+| `REBASED_BROWSER_GATHER`        | `on` serves `/gather` and `POST /publish`: see **Gathering in the browser**. Else, 404   |
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
 | `REBASED_SERVER_RUNS_AT_ONCE`   | How many server runs go at once, on that account's one rate limit. Defaults to `10`      |
 | `GITLAB_TOKEN`                  | The token `cli:run` reads, from the shell only                                           |
@@ -76,10 +77,11 @@ that subject does have. `/<subject>` redirects to the newest.
 
 ## Sending a report
 
-Not served by default: `POST /publish` answers 404.
+Served only with `REBASED_BROWSER_GATHER=on`; otherwise `POST /publish` answers 404.
 
-`POST /publish` takes a report from a signed-in browser, whose session says who sent it: see
-**Gathering in the browser** below. The service refuses one over 32 MiB. **Sent report** in
+`POST /publish` takes a public report from a signed-in browser, whose session says who sent it: see
+**Gathering in the browser** below. The service refuses one over 32 MiB, and with the service
+account withheld `REBASED_PUBLISH_CHECK` refuses every one. **Sent report** in
 [`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival cannot tell you.
 
 One report is accepted per account every ten minutes, and another in that time is answered 429.
@@ -174,7 +176,8 @@ tag, because Playground deletes a dashboard without it a week after its last edi
 
 ## Gathering in the browser
 
-Not served by default: `/gather` answers 404.
+Served only with `REBASED_BROWSER_GATHER=on`, for bursts the server run queue cannot absorb: `/`
+offers it while a run waits in the queue. Otherwise `/gather` answers 404.
 
 `/gather` runs the same gather the command line runs with `--publicOnly`, in the tab, on a `read_api`
 grant the tab asks for apart from signing in, and which signing out revokes. None of these is a defect:

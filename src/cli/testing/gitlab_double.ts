@@ -754,7 +754,7 @@ export const gitlabDouble = (
       return Promise.reject(REFUSED(route));
     }
 
-    if (pathname.endsWith('/user')) {
+    if (pathname.endsWith('/user') || pathname.endsWith(`/users/${gidTail(THE_SUBJECT_ID)}`)) {
       const { id, avatarUrl, webUrl, createdAt, ...named } = subjectProfile();
 
       return Promise.resolve({

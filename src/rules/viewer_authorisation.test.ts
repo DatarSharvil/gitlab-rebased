@@ -38,6 +38,8 @@ const RUN_QUEUE = `${SERVICE}/running/queue.ts`;
 
 const SERVICE_ACCOUNT = `${SERVICE}/serving/serviceAccount.ts`;
 
+const SIDES = `${SERVICE}/serving/sides.ts`;
+
 const SERVER_START = `${SERVICE}/running/serve.ts`;
 
 /** Runs before every route, on the server alone. */
@@ -187,10 +189,10 @@ describe('the authorisation a viewer gives the service', () => {
 
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
     expect(naming(READS_THE_ENVIRONMENT)).toEqual(
-      [GATE, METRICS, PUBLISH_CHECK, REGISTRATION, SERVICE_ACCOUNT, STORE, RUN_QUEUE, SERVER_START].sort(),
+      [GATE, METRICS, PUBLISH_CHECK, REGISTRATION, SERVICE_ACCOUNT, SIDES, STORE, RUN_QUEUE, SERVER_START].sort(),
     );
     expect(
-      naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING, LIFECYCLE, MIDDLEWARE, SERVICE_ACCOUNT]).filter(
+      naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING, LIFECYCLE, MIDDLEWARE, SERVICE_ACCOUNT, SIDES]).filter(
         (name) => !isRoute(name),
       ),
       'an island taking the registration reads a server\u2019s environment in a browser: let a route hand it what it needs.',

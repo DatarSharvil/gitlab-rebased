@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
 import { composed } from '../serving/sides';
-import type { Provenance, ReportStore, StoredReport } from '../serving/store';
+import type { Provenance, Store, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { SESSION } from '../session/jar';
 import { LIFETIME_SECONDS, THE_INSTANCE } from '../testing/authorisationDouble';
@@ -37,8 +37,8 @@ const row = (username: string, year: string, account = THE_SUBJECT_ACCOUNT): Sto
   report: reportOf(username, account),
 });
 
-const asAnyone = (store: ReportStore): Answering => ({
-  sides: composed('off', store),
+const asAnyone = (store: Store): Answering => ({
+  sides: composed('off', { store }),
   offering: () => undefined,
   now: NOW,
 });
@@ -147,7 +147,7 @@ describe('what the service answers at a subject’s address', () => {
   });
 
   it('sends a reader to the year the store answered with, rather than the year they asked for', async () => {
-    const store: ReportStore = { ...aStore(row(SUBJECT, YEAR)), find: async () => row(SUBJECT, YEAR) };
+    const store: Store = { ...aStore(row(SUBJECT, YEAR)), find: async () => row(SUBJECT, YEAR) };
 
     expect(await answering(`/${SUBJECT}/2019`, '2019', asAnyone(store))).toEqual({
       kind: 'elsewhere',
