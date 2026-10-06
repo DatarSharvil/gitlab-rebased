@@ -32,6 +32,22 @@ export interface GatherRun {
   readonly failure?: string;
 }
 
+export interface SavedSet {
+  readonly username: string;
+  readonly year: string;
+  readonly set: string;
+  readonly records: unknown;
+  readonly until: number;
+}
+
+export interface Claim {
+  readonly at: number;
+  readonly staleBefore: number;
+  readonly since: number;
+  readonly why: string;
+  readonly holding: readonly string[];
+}
+
 export interface ReportStore {
   find(subject: string, year: string): Promise<StoredReport | undefined>;
   save(stored: StoredReport): Promise<void>;
@@ -49,6 +65,12 @@ export interface Store extends ReportStore, Sessions {
   list(): Promise<ReportAddress[]>;
   keep(run: GatherRun): Promise<void>;
   runs(): Promise<GatherRun[]>;
+  beat(runs: readonly string[], at: number): Promise<void>;
+  interrupt(runs: readonly string[], at: number, why: string): Promise<void>;
+  claimInterrupted(claim: Claim): Promise<GatherRun[]>;
+  saveSet(saved: SavedSet, now?: number): Promise<void>;
+  setsOf(subject: string, year: string, now?: number): Promise<Map<string, unknown>>;
+  dropSets(subject: string, year: string): Promise<void>;
   reachable(): Promise<void>;
 }
 
@@ -102,6 +124,17 @@ const SCHEMA = `
     ended_at     text,
     failure      text
   );
+  ALTER TABLE gathers ADD COLUMN IF NOT EXISTS beat_at bigint;
+  ALTER TABLE gathers ADD COLUMN IF NOT EXISTS resume boolean NOT NULL DEFAULT false;
+  CREATE INDEX IF NOT EXISTS gathers_to_resume ON gathers (beat_at) WHERE resume OR ended_at IS NULL;
+  CREATE TABLE IF NOT EXISTS run_sets (
+    username_key text NOT NULL,
+    year         text NOT NULL,
+    set_name     text NOT NULL,
+    records      text NOT NULL,
+    until        bigint NOT NULL,
+    PRIMARY KEY (username_key, year, set_name)
+  );
   CREATE TABLE IF NOT EXISTS sessions (
     reference    text NOT NULL PRIMARY KEY,
     access_token text NOT NULL,
@@ -146,6 +179,36 @@ const LAPSED = 'DELETE FROM sessions WHERE expires_at <= $1';
 const HELD = 'SELECT access_token, expires_at FROM sessions WHERE reference = $1 AND expires_at > $2';
 
 const END = 'DELETE FROM sessions WHERE reference = $1 RETURNING access_token, expires_at';
+
+const BEAT = 'UPDATE gathers SET beat_at = $2 WHERE id = ANY($1)';
+
+const INTERRUPT = `
+  UPDATE gathers SET ended_at = $2, failure = $3, beat_at = $4, resume = true WHERE id = ANY($1) AND ended_at IS NULL
+`;
+
+/** Postgres re-reads a row another transaction updated first, so two claimants never both hand back one run. */
+const CLAIM = `
+  UPDATE gathers g SET resume = false, ended_at = COALESCE(g.ended_at, $1), failure = COALESCE(g.failure, $2)
+  WHERE g.beat_at > $3 AND (g.resume OR (g.ended_at IS NULL AND g.beat_at < $4)) AND NOT g.id = ANY($5)
+    AND NOT EXISTS (
+      SELECT 1 FROM gathers n WHERE lower(n.username) = lower(g.username) AND n.year = g.year AND n.started_at > g.started_at
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM reports r WHERE r.username_key = lower(g.username) AND r.year = g.year AND r.gathered_at > g.started_at
+    )
+  RETURNING g.id, g.username, g.year, g.instance_url, g.started_at, g.sets, g.ended_at, g.failure
+`;
+
+const SAVE_SET = `
+  INSERT INTO run_sets (username_key, year, set_name, records, until) VALUES ($1, $2, $3, $4, $5)
+  ON CONFLICT (username_key, year, set_name) DO UPDATE SET records = excluded.records, until = excluded.until
+`;
+
+const LAPSED_SETS = 'DELETE FROM run_sets WHERE until <= $1';
+
+const SETS_OF = 'SELECT set_name, records FROM run_sets WHERE username_key = $1 AND year = $2';
+
+const DROP_SETS = 'DELETE FROM run_sets WHERE username_key = $1 AND year = $2';
 
 const REACHABLE = 'SELECT 1';
 
@@ -281,6 +344,21 @@ export const openStore = (url: string = databaseUrl()): Store => {
       ]);
     },
     runs: async () => (await asked(RUNS)).map(runIn),
+    beat: async (runs, at) => void (await asked(BEAT, [runs, at])),
+    interrupt: async (runs, at, why) => void (await asked(INTERRUPT, [runs, new Date(at).toISOString(), why, at])),
+    claimInterrupted: async ({ at, staleBefore, since, why, holding }) =>
+      (await asked(CLAIM, [new Date(at).toISOString(), why, since, staleBefore, holding])).map(runIn),
+    saveSet: async ({ username, year, set, records, until }, now = Date.now()) => {
+      await asked(LAPSED_SETS, [now]);
+      await asked(SAVE_SET, [usernameKey(username), year, set, JSON.stringify(records), until]);
+    },
+    setsOf: async (subject, year, now = Date.now()) => {
+      await asked(LAPSED_SETS, [now]);
+      const rows = await asked(SETS_OF, [usernameKey(subject), year]);
+
+      return new Map(rows.map((row) => [String(row.set_name), JSON.parse(String(row.records))]));
+    },
+    dropSets: async (subject, year) => void (await asked(DROP_SETS, [usernameKey(subject), year])),
     open: async ({ accessToken, expiresAt }, now = Date.now()) => {
       const reference = aReference();
 

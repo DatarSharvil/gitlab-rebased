@@ -13,7 +13,7 @@ import { ProjectInfoClient } from '../projects/project_info_client';
 import { UserDetailsETLProcessor } from '../user_info/user_details_etl';
 import { UserETLProcessor } from '../user_info/user_etl';
 import type { ETLProcessorOptions, Runnable } from './etl_processor';
-import { Gathered } from './gathered';
+import { Gathered, type Resuming } from './gathered';
 import type { Logger } from './logger';
 import { inRunOrder } from './run_order';
 import type { Sink } from './sink';
@@ -25,6 +25,7 @@ export class GitLabETL {
     private readonly config: ETLConfig,
     private readonly sink: Sink,
     private readonly scope: CallScope,
+    private readonly resuming?: Resuming,
   ) {}
 
   async run(): Promise<void> {
@@ -37,18 +38,20 @@ export class GitLabETL {
     );
     const groupInfoClient = new GroupInfoClient(this.client, this.logger.prefixed('[Group Info Client]'), this.config);
 
+    const gathered = new Gathered(this.resuming?.held);
     const dependencies = {
       client: this.client,
       config: this.config,
       sink: this.sink,
       scope: this.scope,
-      gathered: new Gathered(),
+      gathered,
       projectInfoClient,
       groupInfoClient,
     };
 
-    for (const processor of inRunOrder(processorsFor(dependencies, this.logger))) {
+    for (const processor of inRunOrder(processorsFor(dependencies, this.logger), new Set(this.resuming?.held.keys()))) {
       await processor.process();
+      await this.resuming?.finished(processor.gathers.set, gathered.take(processor.gathers.set));
     }
 
     this.logger.success('ETL pipeline completed successfully');
@@ -78,7 +81,7 @@ export const processorsFor = (dependencies: Omit<ETLProcessorOptions, 'logger'>,
     new NetworkGraphETLProcessor({
       ...dependencies,
       logger: logger.prefixed('[Network Graph]'),
-      batchedIssueLinks: () => capabilityProcessor.batchedIssueLinks,
+      batchedIssueLinks: () => capabilityProcessor.batchedIssueLinks(),
     }),
     new UserDetailsETLProcessor({ ...dependencies, logger: logger.prefixed('[User Details]') }),
   ];

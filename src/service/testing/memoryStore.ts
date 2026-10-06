@@ -1,4 +1,4 @@
-import { usernameKey } from '~/shared/usernames';
+import { sameUsername, usernameKey } from '~/shared/usernames';
 import type { Authorisation } from '../authorising/authorisation';
 import {
   addressedAt,
@@ -11,7 +11,7 @@ import {
   byYearDescending,
   heldAt,
 } from '../serving/holding';
-import type { GatherRun, ReportAddress, Store, StoredReport } from '../serving/store';
+import type { GatherRun, ReportAddress, SavedSet, Store, StoredReport } from '../serving/store';
 
 const asTheColumnHoldsIt = (report: unknown): unknown => JSON.parse(JSON.stringify(report));
 
@@ -19,6 +19,13 @@ export const aStore = (...reports: StoredReport[]): Store => {
   const held = new Map<string, StoredReport>();
   const kept = new Map<string, GatherRun>();
   const sessions = new Map<string, Authorisation>();
+  const beats = new Map<string, number>();
+  const resumable = new Set<string>();
+  const sets = new Map<string, SavedSet>();
+  const setsAt = (subject: string, year: string) => `${usernameKey(subject)}/${year}/`;
+  const lapseSets = (now: number): void => {
+    for (const [key, { until }] of sets) if (until <= now) sets.delete(key);
+  };
 
   const lapse = (now: number): void => {
     for (const [lapsed, { expiresAt }] of sessions) if (expiresAt <= now) sessions.delete(lapsed);
@@ -63,6 +70,55 @@ export const aStore = (...reports: StoredReport[]): Store => {
       kept.set(run.id, { ...(before ?? { ...run, startedAt }), sets: run.sets, endedAt: run.endedAt, failure: run.failure }); // biome-ignore format: one row a line
     },
     runs: async () => [...kept.values()].sort(byStartedAt),
+    beat: async (runs, at) => {
+      for (const id of runs) if (kept.has(id)) beats.set(id, at);
+    },
+    interrupt: async (runs, at, why) => {
+      for (const run of runs.flatMap((id) => kept.get(id) ?? [])) {
+        if (run.endedAt !== undefined) continue;
+        kept.set(run.id, { ...run, endedAt: new Date(at).toISOString(), failure: why });
+        beats.set(run.id, at);
+        resumable.add(run.id);
+      }
+    },
+    claimInterrupted: async ({ at, staleBefore, since, why, holding }) => {
+      const runs = [...kept.values()];
+      const later = (run: GatherRun, { username, year }: { username: string; year: string }, at: string) =>
+        sameUsername(username, run.username) && year === run.year && at > run.startedAt;
+      const replaced = (run: GatherRun) =>
+        [...held.values()].some((stored) => later(run, stored, stored.provenance.gatheredAt)) ||
+        runs.some((other) => later(run, other, other.startedAt));
+      const claimed = runs.filter((run) => {
+        const beaten = beats.get(run.id) ?? Number.NEGATIVE_INFINITY;
+        const quiet = run.endedAt === undefined && beaten < staleBefore;
+
+        return beaten > since && (resumable.has(run.id) || quiet) && !holding.includes(run.id) && !replaced(run);
+      });
+
+      for (const run of claimed) {
+        resumable.delete(run.id);
+        kept.set(run.id, { ...run, endedAt: run.endedAt ?? new Date(at).toISOString(), failure: run.failure ?? why });
+      }
+      return claimed.flatMap(({ id }) => kept.get(id) ?? []);
+    },
+    saveSet: async (saved, now = Date.now()) => {
+      lapseSets(now);
+      sets.set(setsAt(saved.username, saved.year) + saved.set, {
+        ...saved,
+        records: asTheColumnHoldsIt(saved.records),
+      });
+    },
+    setsOf: async (subject, year, now = Date.now()) => {
+      lapseSets(now);
+      return new Map(
+        [...sets]
+          .filter(([key]) => key.startsWith(setsAt(subject, year)))
+          .map(([, { set, records }]) => [set, records]),
+      );
+    },
+    dropSets: async (subject, year) => {
+      for (const key of sets.keys()) if (key.startsWith(setsAt(subject, year))) sets.delete(key);
+    },
     open: async (authorisation, now = Date.now()) => {
       const reference = aReference();
 

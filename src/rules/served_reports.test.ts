@@ -28,8 +28,8 @@ const TAKES_A_SIDE = /\bimport\s*\{[^}]*\b(?:reportFor|accepted)\b[^}]*\}\s*from
 const NARROWS = /\bprivate(?:Epics|Issues|MergeRequests)\s*:\s*\[\s*\]/;
 const OPENS_A_DATABASE = /\b(?:from|import)\s*\(?\s*['"]pg['"]/;
 
-/** The runs the store holds beside the reports, as anything reading them out of it asks. */
-const READS_A_RUN = /\.\s*runs\s*\(\s*\)/;
+/** The runs the store holds beside the reports, and the record sets they saved, as anything reading them asks. */
+const READS_A_RUN = /\.\s*(?:runs\s*\(\s*\)|setsOf\s*\()/;
 
 /** What a response says a cache may not ignore. */
 const SAYS_WHAT_IT_VARIES_BY = /\bheaders\s*\.\s*set\s*\(\s*['"]vary['"]/i;
@@ -75,6 +75,9 @@ const sourceOf = (name: string): string => {
 /** A static import, a re-export and a dynamic import, which is every way one file here names another. */
 const SPECIFIER = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
 
+/** TypeScript erases an import of types alone, so it reaches nothing at runtime. */
+const ONLY_TYPES = /\bimport\s+type\s*\{[^}]*\}\s*from\s*['"][^'"]+['"]/g;
+
 /** A module of ours, on the alias or relative, under whichever extension it is written in. */
 const target = (from: string, specifier: string): string | undefined => {
   const path = specifier.split(/[?#]/)[0];
@@ -90,7 +93,7 @@ const reachedBy = (route: string, seen = new Set<string>()): Set<string> => {
   if (seen.has(route)) return seen;
   seen.add(route);
 
-  for (const [, specifier] of sourceOf(route).matchAll(SPECIFIER)) {
+  for (const [, specifier] of sourceOf(route).replace(ONLY_TYPES, '').matchAll(SPECIFIER)) {
     const reached = target(route, specifier);
     if (reached !== undefined) reachedBy(reached, seen);
   }
@@ -179,7 +182,7 @@ describe('a report the service serves', () => {
     ).toEqual([]);
   });
 
-  it('is what a route reads out of the store, no route reaching the runs that wrote one', () => {
+  it('is what a route reads out of the store, no route reaching the runs that wrote one or the sets they saved', () => {
     const readers = reachedByRoutes().filter((name) => READS_A_RUN.test(sourceOf(name)));
 
     expect(readers).toEqual([]);
@@ -239,6 +242,7 @@ describe('a report the service serves', () => {
     ['one opened at runtime instead', OPENS_A_DATABASE, "const { Pool } = await import('pg');", true],
     ['not a package of nearly that name', OPENS_A_DATABASE, "import { parse } from 'pg-connection-string';", false], // biome-ignore format: one case a line
     ['the runs read out of a store', READS_A_RUN, 'const [latest] = store.runs();', true],
+    ['the sets a run saved', READS_A_RUN, 'const held = await into.setsOf(of.username, year);', true],
     ['not the store answering with them', READS_A_RUN, 'runs: async () => (await asked(RUNS)).map(runIn),', false], // biome-ignore format: one case a line
     ['not one named in prose', OPENS_A_DATABASE, '// The store is the one that reaches pg.', false],
     ['the run’s subject', THE_RUNS_SUBJECT, 'const username = import.meta.env.PUBLIC_GITLAB_USERNAME;', true],

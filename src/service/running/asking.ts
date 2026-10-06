@@ -10,6 +10,8 @@ export interface Asking extends Signing {
 
 const NO_STORE = { 'cache-control': 'no-store' };
 
+const MS = 1000;
+
 const yearSchema = (now: number) => z.object({ year: z.number().int().min(1000).max(new Date(now).getUTCFullYear()) });
 
 export const askForARun = async (request: Request, asking: Asking): Promise<Response> => {
@@ -31,6 +33,12 @@ export const askForARun = async (request: Request, asking: Asking): Promise<Resp
   const { viewer, instanceUrl } = session.looking;
   const state = await queue.ask({ username: viewer.username, instanceUrl, year: asked.data.year }, session.reference);
 
+  if (state.state === 'cooling') {
+    const answer = refused(429, `This year was just gathered. Ask again after ${new Date(state.until).toISOString()}.`);
+
+    answer.headers.set('retry-after', String(Math.ceil((state.until - now) / MS)));
+    return answer;
+  }
   return Response.json(state, { status: 202, headers: NO_STORE });
 };
 

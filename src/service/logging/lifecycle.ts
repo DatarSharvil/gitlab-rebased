@@ -2,6 +2,7 @@ import { signInOffered } from '../authorising/registration';
 import { gateSet } from '../gating/gate';
 import { exposeMetrics } from '../metrics/exposing';
 import { publishesChecked } from '../publish/checking';
+import { runsResumed, runsStopped } from '../running/queue';
 import { type ServiceAccount, serviceAccountIn, warnBeforeExpiry } from '../serving/serviceAccount';
 import type { Events } from './events';
 import { log } from './serviceLog';
@@ -12,7 +13,7 @@ const stopping = (signal: NodeJS.Signals): void => {
   for (const each of SIGNALS) process.off(each, stopping);
   log.write('Service stopping', { signal });
   // Raised again with nothing listening, Node ends the process as it would have with no handler.
-  process.kill(process.pid, signal);
+  void runsStopped().finally(() => process.kill(process.pid, signal));
 };
 
 const startedWith = (account: ServiceAccount, env?: Record<string, string | undefined>): Events['Service started'] => {
@@ -40,4 +41,5 @@ export const serviceStarted = async (env?: Record<string, string | undefined>, s
 
   log.write('Service started', startedWith(account, env));
   warnBeforeExpiry(account);
+  await runsResumed();
 };

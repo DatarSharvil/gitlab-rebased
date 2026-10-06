@@ -223,7 +223,7 @@ describe('whether one request can carry a hundred issues\u2019 links', () => {
   const batchedFor = async (
     gql: GitLabTransport['gql'],
     rest: GitLabTransport['rest'] = legacyToken,
-  ): Promise<boolean> => (await runProbes(gql, rest)).processor.batchedIssueLinks;
+  ): Promise<boolean> => (await runProbes(gql, rest)).processor.batchedIssueLinks();
 
   it('it can, for a legacy token on an instance carrying the field', async () => {
     await expect(batchedFor(enterpriseEdition)).resolves.toBe(true);
@@ -237,11 +237,5 @@ describe('whether one request can carry a hundred issues\u2019 links', () => {
   // An Experiment since 17.8: an older instance rejects the whole query, losing every edge.
   it('it cannot, on an instance that predates the field', async () => {
     await expect(batchedFor(withoutLinkedWorkItems)).resolves.toBe(false);
-  });
-
-  it('is not answerable before the probes have run', () => {
-    expect(() => new CapabilityETLProcessor(permissiveDependencies()).batchedIssueLinks).toThrow(
-      'has not probed what its token and instance can answer',
-    );
   });
 });

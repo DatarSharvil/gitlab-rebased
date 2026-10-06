@@ -115,9 +115,10 @@ else, who did not.
 `user_info.id` says which person it is about; `user_info.username` is what displays and what a URL carries.
 
 **Store** — where the reports are: one Postgres database, one row each, reached through one connection pool by
-`src/service/serving/store.ts`, and beside them the server runs that wrote some. A row is keyed on the subject's
-account and the year, found by the username, and `REBASED_DATABASE_URL` names the database. It holds public reports
-only: `storedReport` and `storedReportWith` refuse one carrying any **private work**, whichever writer built it.
+`src/service/serving/store.ts`, and beside them the server runs that wrote some and the record sets of one that
+stopped. A row is keyed on the subject's account and the year, found by the username, and `REBASED_DATABASE_URL` names
+the database. It holds public work only: `storedReport` and `storedReportWith` refuse a report carrying any **private
+work**, whichever writer built it, and `savedSet` a record set carrying any.
 
 A route is typed against `ReportStore`: find a report, save one, name its years, close. `Store` adds what an operator
 needs — listing reports and runs, and whether the database is reachable — and implements `Sessions`, which holds what a
