@@ -5,7 +5,7 @@ import { pastel } from 'gradient-string';
 import { asyncLocalScope } from './async_scope';
 import { GitLabApiClient, httpTransport } from './client';
 import { parseYear } from './command_line';
-import { type ETLConfig, PUBLIC_ONLY_OPTION } from './config';
+import { type ETLConfig, INCLUDE_PRIVATE_OPTION } from './config';
 import { saveToDotEnv } from './dot_env';
 import { gather } from './gather';
 import { PUBLISHED_DATA_DIR } from './published_data';
@@ -30,10 +30,11 @@ const programOptions = {
   INSTANCE: 'instanceUrl',
   YEAR: 'year',
   TOKEN: 'token',
-  PUBLIC_ONLY: PUBLIC_ONLY_OPTION,
 } as const satisfies Record<string, keyof ETLConfig>;
 
-type CommandLineOptions = Pick<ETLConfig, (typeof programOptions)[keyof typeof programOptions]>;
+type CommandLineOptions = Pick<ETLConfig, (typeof programOptions)[keyof typeof programOptions]> & {
+  readonly [INCLUDE_PRIVATE_OPTION]: boolean;
+};
 
 program
   .name('gitlab-rebased')
@@ -49,14 +50,15 @@ program
   )
   .option(`-t, --${programOptions.TOKEN} <token>`, 'GitLab API token', process.env.GITLAB_TOKEN)
   .option(
-    `--${programOptions.PUBLIC_ONLY}`,
-    "Report on the username's public work alone, with a token that need not belong to it",
+    `--${INCLUDE_PRIVATE_OPTION}`,
+    "Add the username's private work, as counts, with a token that must belong to it",
     false,
   );
 
 program.parse();
 
-const options: ETLConfig = program.opts<CommandLineOptions>();
+const { [INCLUDE_PRIVATE_OPTION]: includePrivate, ...given } = program.opts<CommandLineOptions>();
+const options: ETLConfig = { ...given, publicOnly: !includePrivate };
 
 if (!options.token) {
   console.error('Error: GitLab API token is required. Set GITLAB_TOKEN environment variable or use --token option.');

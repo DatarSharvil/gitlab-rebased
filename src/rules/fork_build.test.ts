@@ -71,8 +71,9 @@ describe('the build a fork runs', () => {
   });
 
   it('reports on public work alone unless GITLAB_PRIVATE_WORK is true', () => {
-    expect(cliRunArguments({})).toContain('--publicOnly');
-    expect(cliRunArguments({ GITLAB_PRIVATE_WORK: 'false' })).toContain('--publicOnly');
+    expect(cliRunArguments({})).not.toContain('--includePrivate');
+    expect(cliRunArguments({ GITLAB_PRIVATE_WORK: 'false' })).not.toContain('--includePrivate');
+    expect(cliRunArguments({ GITLAB_PRIVATE_WORK: 'true' })).toContain('--includePrivate');
     expect(cliRunArguments({ GITLAB_PRIVATE_WORK: 'true' })).not.toContain('--publicOnly');
   });
 

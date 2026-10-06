@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TokenAuth } from './client';
-import { PUBLIC_ONLY_OPTION } from './config';
+import { INCLUDE_PRIVATE_OPTION } from './config';
 import { ConsoleLogger } from './run/logger';
 import { ApiRequestError } from './run/request_failure';
 import {
@@ -37,7 +37,7 @@ describe('assertTokenOwner', () => {
   });
 
   it('offers the flag that reports on the target anyway', () => {
-    expect(() => assertTokenOwner('alice-personal', 'alice')).toThrow(`--${PUBLIC_ONLY_OPTION}`);
+    expect(() => assertTokenOwner('alice-personal', 'alice')).toThrow(`--${INCLUDE_PRIVATE_OPTION}`);
   });
 });
 
