@@ -31,6 +31,7 @@ export type Withheld =
 export type ServiceAccount =
   | {
       readonly transport: GitLabTransport;
+      readonly instanceUrl: string;
       /** The day GitLab stops answering for the token, as it names it, or `null` for never. */
       readonly expiresAt: string | null;
     }
@@ -75,11 +76,19 @@ export const serviceAccountIn = async (
 
     if (associations.groups.length > 0) return { withheld: 'member of a group' };
     if (associations.projects.length > 0) return { withheld: 'member of a project' };
-    return { transport: httpTransport(token, instanceUrl), expiresAt: self.expires_at };
+    return { transport: httpTransport(token, instanceUrl), instanceUrl, expiresAt: self.expires_at };
   } catch (cause) {
     return { withheld: cause instanceof Refused ? 'refused' : 'unanswered' };
   }
 };
+
+let asked: Promise<ServiceAccount> | undefined;
+
+export const theServiceAccount = (): Promise<ServiceAccount> =>
+  (asked ??= serviceAccountIn().then((account) => {
+    if ('withheld' in account && account.withheld === 'unanswered') asked = undefined;
+    return account;
+  }));
 
 let watching: NodeJS.Timeout | undefined;
 

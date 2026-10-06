@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import { config } from 'dotenv';
 import { GATE_PASSWORD, GATED_PORT } from './e2e/gated';
-import { INSTANCE_PORT, instanceUrl, THE_APPLICATION } from './e2e/instance';
+import { INSTANCE_PORT, instanceUrl, SERVICE_ACCOUNT_TOKEN, THE_APPLICATION } from './e2e/instance';
 import { databaseUrl } from './src/service/serving/store';
 
 config({ quiet: true });
@@ -53,6 +53,7 @@ export default defineConfig({
         REBASED_DATABASE_URL: databaseUrl(),
         REBASED_INSTANCE_URL: instanceUrl(),
         REBASED_OAUTH_CLIENT_ID: THE_APPLICATION,
+        REBASED_SERVICE_ACCOUNT_TOKEN: SERVICE_ACCOUNT_TOKEN,
       },
       reuseExistingServer: false,
     },

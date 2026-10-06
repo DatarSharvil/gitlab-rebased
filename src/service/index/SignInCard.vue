@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-import type { Application } from '../authorising/authorisation';
+import { onUnmounted, ref, watch } from 'vue';
+import { type Application, failureIn } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
+import type { RunState } from '../running/queue';
 import { theirReports } from '../serving/theirReports';
 
 interface Props {
@@ -18,6 +19,36 @@ const years = ref<string[]>();
 watch(viewer, async (signedIn) => {
   years.value = signedIn === undefined ? undefined : await theirReports(signedIn.username);
 });
+
+const year = new Date().getUTCFullYear();
+
+const run = ref<RunState>();
+
+const ASK_EVERY_MS = 1000;
+
+let polling: ReturnType<typeof setTimeout> | undefined;
+
+onUnmounted(() => clearTimeout(polling));
+
+const askTheQueue = async (init?: RequestInit): Promise<void> => {
+  failure.value = undefined;
+  try {
+    const answer = await fetch('/runs', init);
+    const read = await answer.json();
+
+    if (!answer.ok) throw new Error(read.refused);
+    run.value = read as RunState;
+    if (run.value.state === 'queued' || run.value.state === 'running') {
+      polling = setTimeout(() => void askTheQueue(), ASK_EVERY_MS);
+    }
+  } catch (cause) {
+    run.value = undefined;
+    failure.value = failureIn(cause);
+  }
+};
+
+const askForARun = (): Promise<void> =>
+  askTheQueue({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ year }) });
 </script>
 
 <template>
@@ -38,19 +69,43 @@ watch(viewer, async (signedIn) => {
       <div v-if="years === undefined" class="mt-5 text-sm text-neutral-500 dark:text-neutral-400">
         Looking for your Rebased…
       </div>
-      <div v-else-if="years.length > 0" class="mt-5 flex flex-wrap gap-2">
-        <a
-          v-for="year of years"
-          :key="year"
-          :href="`/${viewer.username}/${year}`"
-          class="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-        >
-          Open my {{ year }}
-        </a>
-      </div>
-      <div v-else class="mt-5 text-sm text-neutral-600 dark:text-neutral-300">
-        There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
-      </div>
+      <template v-else>
+        <div v-if="years.length > 0" class="mt-5 flex flex-wrap gap-2">
+          <a
+            v-for="held of years"
+            :key="held"
+            :href="`/${viewer.username}/${held}`"
+            class="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+          >
+            Open my {{ held }}
+          </a>
+        </div>
+        <div v-else class="mt-5 text-sm text-neutral-600 dark:text-neutral-300">
+          There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
+        </div>
+
+        <div v-if="!years.includes(String(year))" class="mt-4 text-sm text-neutral-600 dark:text-neutral-300">
+          <a
+            v-if="run?.state === 'stored'"
+            :href="run.at"
+            class="inline-block rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+          >
+            Open my {{ year }}
+          </a>
+          <p v-else-if="run?.state === 'queued'">Your {{ year }} is number {{ run.position }} in the queue.</p>
+          <p v-else-if="run?.state === 'running'">
+            Gathering your {{ year }}: {{ run.sets }} of {{ run.of }} record sets.
+          </p>
+          <button
+            v-else
+            type="button"
+            class="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"
+            @click="askForARun"
+          >
+            {{ run?.state === 'stopped' ? 'The run stopped. Ask again' : `Gather my ${year}` }}
+          </button>
+        </div>
+      </template>
 
       <button
         type="button"

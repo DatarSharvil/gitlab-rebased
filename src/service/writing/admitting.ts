@@ -14,6 +14,8 @@ interface AdmittedBody {
 
 export const A_REPORT: AdmittedBody = { type: 'application/json', limit: PUBLISH_LIMIT_BYTES };
 
+export const A_YEAR: AdmittedBody = { type: 'application/json', limit: KB };
+
 export const A_PASSWORD: AdmittedBody = { type: 'application/x-www-form-urlencoded', limit: 16 * KB };
 
 const A_LENGTH = /^\d+$/;
@@ -30,7 +32,7 @@ export const fromThisOrigin = ({ method, headers }: Request): boolean => {
   return origin !== null && host !== null && URL.parse(origin)?.host === host.toLowerCase();
 };
 
-const refused = (status: number, refusal: string): Response =>
+export const refused = (status: number, refusal: string): Response =>
   Response.json({ refused: refusal }, { status, headers: NOT_KEPT });
 
 export const refusedUnread = ({ headers }: Request, { type, limit }: AdmittedBody): Response | undefined => {

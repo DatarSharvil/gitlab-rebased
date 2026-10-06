@@ -45,6 +45,13 @@ describe.each(MANIFESTS)('the Runway manifest %s', (name) => {
     expect(fieldOf(blockOf(manifest, 'liveness_probe'), 'path'), told).toBe(LIVENESS_PATH);
   });
 
+  it('keeps CPU allocated outside a request, so a server run outlives the request that queued it', () => {
+    expect(
+      manifest,
+      `${name} must set spec.request_based_billing: false: Cloud Run throttles CPU once a request is answered`,
+    ).toMatch(/^ {2}request_based_billing: false$/m);
+  });
+
   it.each(PROBES)('probes with %s a path the gate lets through, a probe having no password', async (probe) => {
     const path = fieldOf(blockOf(manifest, probe), 'path') ?? '';
     const url = new URL(path, 'https://rebased.example.com');

@@ -3,7 +3,7 @@ import type { Seated } from '../authorising/session';
 import { type Health, type InstanceFailure, theInstanceHealth } from '../logging/health';
 import { ASKED_TOO_OFTEN, RATIONED, type Rationing, theRationing } from '../serving/rationing';
 import type { Sessions } from '../serving/store';
-import { ANSWER_WITHIN_MS, whoPresentsIt, whoseSessionItIs } from '../serving/viewing';
+import { ANSWER_WITHIN_MS, type Viewing, whoPresentsIt, whoseSessionItIs } from '../serving/viewing';
 import { endedCookie, referenceSent, sessionCookie } from './jar';
 
 export interface Signing {
@@ -71,7 +71,7 @@ export const signIn = async (request: Request, signing: Signing): Promise<Respon
   });
 };
 
-export const whoIsSignedIn = async (
+export const sessionOf = async (
   request: Request,
   {
     application,
@@ -81,17 +81,27 @@ export const whoIsSignedIn = async (
     health = theInstanceHealth,
     rationing = theRationing,
   }: Signing,
-): Promise<Response> => {
+): Promise<{ reference: string; expiresAt: number; looking: Viewing } | undefined | 'unanswered'> => {
   const reference = referenceSent(request.headers);
   const held = reference === undefined ? undefined : await sessions.held(reference, now);
 
-  if (application === undefined || held === undefined) return answered(204);
+  if (application === undefined || reference === undefined || held === undefined) return undefined;
 
   const looking = await whoseSessionItIs(application, held, send, health, rationing);
 
-  if (looking === undefined) return answered(503);
+  return looking === undefined ? 'unanswered' : { reference, expiresAt: held.expiresAt, looking };
+};
 
-  const seated: Seated = { viewer: looking.viewer, expiresIn: (held.expiresAt - now) / SECONDS };
+export const whoIsSignedIn = async (request: Request, signing: Signing): Promise<Response> => {
+  const session = await sessionOf(request, signing);
+
+  if (session === undefined) return answered(204);
+  if (session === 'unanswered') return answered(503);
+
+  const seated: Seated = {
+    viewer: session.looking.viewer,
+    expiresIn: (session.expiresAt - (signing.now ?? Date.now())) / SECONDS,
+  };
 
   return Response.json(seated, { headers: NO_STORE });
 };

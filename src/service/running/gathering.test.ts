@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { GitLabTransport, TokenAuth } from '~/cli/client';
-import type { ETLConfig } from '~/cli/config';
+import type { GitLabTransport } from '~/cli/client';
 import { PUBLISHED_FILES } from '~/cli/published_data';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
@@ -9,6 +8,7 @@ import { EVERY_SET, gatherInBrowser } from '../gather/gathering';
 import { reportIn } from '../gather/sending';
 import type { Whose } from '../gather/shelf';
 import { meters } from '../metrics/meters';
+import type { ServiceAccount } from '../serving/serviceAccount';
 import { type GatherRun, openStore, type Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { aStore } from '../testing/memoryStore';
@@ -16,14 +16,9 @@ import { scraped } from '../testing/scraped';
 import { aShelf } from '../testing/shelfDouble';
 import { writtenLines } from '../testing/stdout';
 import { onOneSchema } from '../testing/storeDouble';
-import { gatherAsAsked, gatherOnServer } from './gathering';
+import { gatherAsAsked, gatherOnServer, type RunOf } from './gathering';
 
-const OF: Omit<ETLConfig, 'token'> = {
-  instanceUrl: WORLD.instanceUrl,
-  username: WORLD.username,
-  year: WORLD.year,
-  publicOnly: true,
-};
+const OF: RunOf = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year };
 
 const YEAR = String(WORLD.year);
 
@@ -67,10 +62,7 @@ const watching = (): { store: Store; kept: GatherRun[] } => {
   };
 };
 
-const ran = async (
-  of: Omit<ETLConfig, 'token'> = OF,
-  through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
-) => {
+const ran = async (of: RunOf = OF, through: GitLabTransport = gitlabDouble(NOTHING_FOREIGN_IS_READABLE)) => {
   const { store, kept } = watching();
   const { run, cost } = await gatherOnServer(of, through, store, stepping());
 
@@ -289,29 +281,13 @@ describe('what a server run says for itself while it runs', () => {
 });
 
 describe('a gather the command line asked for', () => {
-  const A_TOKEN = 'a-token';
+  const AS_ASKED = { username: WORLD.username, year: WORLD.year };
 
-  const WHOSE_IT_IS = '/api/v4/user';
-
-  const heldBy = (username: string): GitLabTransport => {
-    const world = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
-
-    return {
-      gql: (query, variables, signal) => world.gql(query, variables, signal),
-      rest: async <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> =>
-        new URL(url).pathname === WHOSE_IT_IS
-          ? ({ ...(await world.rest<object>(url, signal, auth)), username } as T)
-          : world.rest<T>(url, signal, auth),
-    };
+  const theServiceAccount: ServiceAccount = {
+    transport: gitlabDouble(NOTHING_FOREIGN_IS_READABLE),
+    instanceUrl: WORLD.instanceUrl,
+    expiresAt: null,
   };
-
-  const answeringOnlyWhoseItIs = (): GitLabTransport => ({
-    ...refusing(),
-    rest: <T>(url: string) =>
-      new URL(url).pathname === WHOSE_IT_IS
-        ? Promise.resolve({ username: WORLD.username } as T)
-        : Promise.reject(REFUSED),
-  });
 
   const opening = (store: Store = aStore()) => {
     const counted = { opened: 0, closed: 0 };
@@ -331,54 +307,23 @@ describe('a gather the command line asked for', () => {
     };
   };
 
-  it('opens the instance the run is for with the token the command line gave, and reads with that', async () => {
-    const opened: string[] = [];
-
-    await gatherAsAsked({ ...OF, token: A_TOKEN }, opening().open, (token, instanceUrl) => {
-      opened.push(`${token} at ${instanceUrl}`);
-      return gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
-    });
-
-    expect(opened).toEqual([`${A_TOKEN} at ${WORLD.instanceUrl}`]);
-  });
-
-  it('refuses a gather with no token, and opens no store to refuse it in', async () => {
-    const { counted, open } = opening();
-
-    await expect(gatherAsAsked({ ...OF, token: undefined }, open, () => refusing())).rejects.toThrow(
-      'No token to read the instance with: set GITLAB_TOKEN or pass --token.',
-    );
-    expect(counted.opened).toBe(0);
-  });
-
-  it('refuses a run of private work, and opens no store to refuse it in', async () => {
-    const { counted, open } = opening();
-
-    await expect(gatherAsAsked({ ...OF, publicOnly: false, token: A_TOKEN }, open, () => refusing())).rejects.toThrow(
-      'pass --publicOnly',
-    );
-    expect(counted.opened).toBe(0);
-  });
-
-  it('takes a token that is not the subject’s for a run of their public work alone', async () => {
-    const { store } = watching();
-    const { open } = opening(store);
-
-    await gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => heldBy('somebody-else'));
-
-    expect(await store.find(WORLD.username, YEAR)).toBeDefined();
-  });
-
-  it('answers a run that stopped short with the run, whose one line is already written, and closes the store', async () => {
-    const { store, kept } = watching();
+  it('gathers the subject’s public work as the service account, stores the run, and closes the store', async () => {
+    const store = aStore();
     const { counted, open } = opening(store);
-    const { run, cost } = await gatherAsAsked({ ...OF, token: A_TOKEN }, open, () => answeringOnlyWhoseItIs());
+    const { run } = await gatherAsAsked(AS_ASKED, theServiceAccount, open);
 
-    expect(run).toEqual(kept.at(-1));
-    expect(run.failure).toBeDefined();
-    expect(cost).toBeUndefined();
-    expect(written.map(({ message }) => message)).toEqual(['Gather ended']);
+    expect(await store.runs()).toEqual([expect.objectContaining({ ...AS_ASKED, year: YEAR, id: run.id })]);
+    expect((await store.find(WORLD.username, YEAR))?.report).toMatchObject({
+      run_capabilities: { privateWork: false },
+    });
     expect(counted.closed).toBe(1);
+  });
+
+  it('fails saying why where the service account is withheld, and opens no store', async () => {
+    const { counted, open } = opening();
+
+    await expect(gatherAsAsked(AS_ASKED, { withheld: 'member of a group' }, open)).rejects.toThrow('member of a group');
+    expect(counted.opened).toBe(0);
   });
 });
 
