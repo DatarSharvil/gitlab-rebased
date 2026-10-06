@@ -36,6 +36,8 @@ export const untilExpiry = (expiresAt: number, now: number = Date.now()): number
   return left > LONGEST_TIMER_MS ? undefined : Math.max(left, 0);
 };
 
+export const holdsAGrant = (tab: Pick<Tab, 'getItem'>): boolean => tab.getItem(HELD) !== null;
+
 export const holdAuthorisation = (tab: Tab, authorisation: Authorisation): void => {
   tab.setItem(HELD, JSON.stringify(authorisation));
 };

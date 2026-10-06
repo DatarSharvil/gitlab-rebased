@@ -1,0 +1,22 @@
+---
+import type { Measured } from './measurement';
+
+interface Props {
+  measured: Measured;
+}
+
+const { measured } = Astro.props;
+---
+
+{
+  measured !== 'held back' && (
+    <button
+      type="button"
+      hidden
+      data-cookie-preferences
+      class="mx-auto block py-4 text-xs text-neutral-500 underline hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-100"
+    >
+      Cookie preferences
+    </button>
+  )
+}

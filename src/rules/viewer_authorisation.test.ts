@@ -50,6 +50,7 @@ const LIFECYCLE = `${SERVICE}/logging/lifecycle.ts`;
 
 const GATE = `${SERVICE}/gating/gate.ts`;
 const METRICS = `${SERVICE}/metrics/exposing.ts`;
+const MEASUREMENT = `${SERVICE}/measuring/measurement.ts`;
 
 const SHELF = `${SERVICE}/gather/shelf.ts`;
 
@@ -136,7 +137,10 @@ describe('the authorisation a viewer gives the service', () => {
     expect(serviceSources().length).toBeGreaterThan(10);
     expect(naming(REACHES_A_COOKIE)).toEqual([]);
     expect(naming(READS_A_SENT_COOKIE)).toEqual([GATE, JAR].sort());
-    expect(naming(THE_TAB)).toEqual([BROWSER]);
+    expect(
+      naming(THE_TAB),
+      `Only ${BROWSER} reaches the tab, which holds the gather grant: take the tab from browser() instead.`,
+    ).toEqual([BROWSER]);
   });
 
   it('says what may be read and never whose it is, the browser having no standing to assert that', () => {
@@ -188,8 +192,22 @@ describe('the authorisation a viewer gives the service', () => {
   });
 
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
-    expect(naming(READS_THE_ENVIRONMENT)).toEqual(
-      [GATE, METRICS, PUBLISH_CHECK, REGISTRATION, SERVICE_ACCOUNT, SIDES, STORE, RUN_QUEUE, SERVER_START].sort(),
+    expect(
+      naming(READS_THE_ENVIRONMENT),
+      'A module reads the environment and is not listed here. One only a server runs is added to the list; one a browser loads is handed the value by its route.',
+    ).toEqual(
+      [
+        GATE,
+        MEASUREMENT,
+        METRICS,
+        PUBLISH_CHECK,
+        REGISTRATION,
+        SERVICE_ACCOUNT,
+        SIDES,
+        STORE,
+        RUN_QUEUE,
+        SERVER_START,
+      ].sort(),
     );
     expect(
       naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING, LIFECYCLE, MIDDLEWARE, SERVICE_ACCOUNT, SIDES]).filter(

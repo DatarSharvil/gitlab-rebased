@@ -64,6 +64,7 @@ const soundtrack = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit];
     {previewImage && <meta name="twitter:image" content={previewImage} />}
 
     <ThemeClass />
+    <slot name="head" />
   </head>
   <body class="text-neutral-900 dark:text-neutral-50 antialiased">
     <div id="page-loading-bar" transition:persist></div>
@@ -79,6 +80,7 @@ builds. */
     </div>
 
     <slot />
+    <slot name="foot" />
     <script is:inline>
       (() => {
         if (window.__transitionsInitialized) return;

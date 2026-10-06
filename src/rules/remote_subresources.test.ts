@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourcesOf } from './tree';
+import { type Part, sourcesOf } from './tree';
 
 // A remote subresource anywhere a browser reaches is published. The CLI renders no markup.
 const SCRIPT_TAG = /<script\b[^>]*>/gi;
@@ -7,6 +7,11 @@ const LINK_TAG = /<link\b[^>]*>/gi;
 const REMOTE_IMPORT = /@import\s+(?:url\()?["']?(?:https?:)?\/\/[^"')\s]+/gi;
 const FETCHING_REL = /\brel=["'](?:stylesheet|preload|modulepreload|prefetch)["']/i;
 const CONNECTING_REL = /\brel=["'](?:preconnect|dns-prefetch)["']/i;
+const RUNTIME_SCRIPT = /\bcreateElement\s*\(\s*[`'"]script[`'"]/g;
+const TAG_ORIGIN =
+  /\b(?:googletagmanager\.com|google-analytics\.com|analytics\.google\.com|cookielaw\.org|onetrust\.com)\b/g;
+
+const MEASURING = 'src/service/measuring/';
 
 // Attribute order is free in HTML, so the URL is read from the tag rather than matched in sequence.
 const attribute = (tag: string, name: string) => new RegExp(`\\b${name}=["']([^"']*)["']`, 'i').exec(tag)?.[1] ?? '';
@@ -39,8 +44,12 @@ function remoteConnections(contents: string): string[] {
   return found;
 }
 
-const offendingIn = (found: (contents: string) => string[]): string[] =>
-  sourcesOf('browser').flatMap(({ name, source }) => found(source).map((offender) => `${name}: ${offender}`));
+function tagsLoaded(contents: string): string[] {
+  return [...contents.matchAll(RUNTIME_SCRIPT), ...contents.matchAll(TAG_ORIGIN)].map(([found]) => found);
+}
+
+const offendingIn = (found: (contents: string) => string[], part: Part = 'browser'): string[] =>
+  sourcesOf(part).flatMap(({ name, source }) => found(source).map((offender) => `${name}: ${offender}`));
 
 describe('browser-facing source', () => {
   const hint = (rel: string, href: string) => `<link rel="${rel}" href="${href}" />`;
@@ -81,5 +90,30 @@ describe('browser-facing source', () => {
 
   it('leaves a same-origin hint alone', () => {
     expect(remoteConnections(hint('dns-prefetch', '/assets'))).toEqual([]);
+  });
+});
+
+describe('what loads the measurement tags', () => {
+  it('is nowhere in what a fork builds, so a fork page loads neither tag', () => {
+    expect(sourcesOf('fork').length).toBeGreaterThan(50);
+    expect(
+      offendingIn(tagsLoaded, 'fork'),
+      `A fork page writes a script at runtime or names a tag's origin. Only the service measures, from ${MEASURING}.`,
+    ).toEqual([]);
+  });
+
+  it('is the service’s measuring alone', () => {
+    expect(
+      offendingIn(tagsLoaded, 'service').filter((offender) => !offender.startsWith(MEASURING)),
+      `A service page writes a script at runtime or names a tag's origin outside ${MEASURING}, which the policy is widened for.`,
+    ).toEqual([]);
+  });
+
+  it.each([
+    ['a script written at runtime', "const tag = document.createElement('script');"],
+    ['Tag Manager', "tag.src = 'https://www.googletagmanager.com/gtm.js';"],
+    ['OneTrust', '<link rel="dns-prefetch" href="https://cdn.cookielaw.org">'],
+  ])('are found in %s', (_name, source) => {
+    expect(tagsLoaded(source)).toHaveLength(1);
   });
 });
