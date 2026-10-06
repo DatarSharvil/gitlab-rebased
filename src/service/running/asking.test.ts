@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import type { GitLabTransport } from '~/cli/client';
+import { aRationing } from '../serving/rationing';
+import { SESSION } from '../session/jar';
+import { anInstance, THE_INSTANCE } from '../testing/authorisationDouble';
+import { aStore } from '../testing/memoryStore';
+import { type Asking, askForARun, runAsked } from './asking';
+import { aRunQueue } from './queue';
+
+const NOW = Date.parse('2027-01-02T03:04:05.000Z');
+
+const AN_HOUR_MS = 3_600_000;
+
+const NEVER_ANSWERING: GitLabTransport = { gql: () => new Promise(() => undefined), rest: () => new Promise(() => undefined) }; // biome-ignore format: one double a line
+
+const asking = () => {
+  const store = aStore();
+  const deps: Asking = {
+    application: THE_INSTANCE,
+    sessions: store,
+    queue: aRunQueue(NEVER_ANSWERING, store, 1),
+    send: anInstance().send,
+    now: NOW,
+    rationing: aRationing(),
+  };
+  const aSession = async (): Promise<string> =>
+    `${SESSION}=${await store.open({ accessToken: 'an-access-token', expiresAt: NOW + AN_HOUR_MS }, NOW)}`;
+
+  return { store, deps, aSession };
+};
+
+const posting = (body: unknown, cookie?: string): Request => {
+  const sent = JSON.stringify(body);
+
+  return new Request('https://rebased.example.com/runs', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'content-length': String(sent.length), ...(cookie && { cookie }) },
+    body: sent,
+  });
+};
+
+const getting = (cookie?: string): Request =>
+  new Request('https://rebased.example.com/runs', { headers: cookie === undefined ? {} : { cookie } });
+
+describe('asking for a run', () => {
+  it('answers 401 without a session, queuing nothing', async () => {
+    const { store, deps } = asking();
+    const answer = await askForARun(posting({ year: 2026 }), deps);
+
+    expect(answer.status).toBe(401);
+    expect(await store.runs()).toEqual([]);
+  });
+
+  it('says runs are unavailable where the service account is withheld', async () => {
+    const { deps, aSession } = asking();
+    const answer = await askForARun(posting({ year: 2026 }, await aSession()), { ...deps, queue: undefined });
+
+    expect(answer.status).toBe(503);
+    expect(await answer.json()).toEqual({ refused: expect.stringContaining('unavailable') });
+  });
+
+  it('queues a run of the session’s subject on the session’s instance, whoever else the body names', async () => {
+    const { store, deps, aSession } = asking();
+    const body = { year: 2026, username: 'somebody-else', instanceUrl: 'https://elsewhere.example.com' };
+    const answer = await askForARun(posting(body, await aSession()), deps);
+
+    expect(answer.status).toBe(202);
+    expect(await store.runs()).toEqual([
+      expect.objectContaining({ username: 'rebased-reviewer', instanceUrl: THE_INSTANCE.instanceUrl, year: '2026' }),
+    ]);
+  });
+});
+
+describe('a run asked for', () => {
+  it('answers its state to the session that asked for it, and to no other', async () => {
+    const { deps, aSession } = asking();
+    const theirs = await aSession();
+    await askForARun(posting({ year: 2026 }, theirs), deps);
+
+    expect((await runAsked(getting(theirs), deps)).status).toBe(200);
+    expect((await runAsked(getting(await aSession()), deps)).status).toBe(404);
+    expect((await runAsked(getting(), deps)).status).toBe(401);
+  });
+});

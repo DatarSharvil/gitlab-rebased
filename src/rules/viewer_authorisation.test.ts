@@ -34,7 +34,7 @@ const JAR = `${SERVICE}/session/jar.ts`;
 
 const SIGNING = `${SERVICE}/session/signing.ts`;
 
-const SERVER_GATHER = `${SERVICE}/running/gather.ts`;
+const RUN_QUEUE = `${SERVICE}/running/queue.ts`;
 
 const SERVICE_ACCOUNT = `${SERVICE}/serving/serviceAccount.ts`;
 
@@ -187,7 +187,7 @@ describe('the authorisation a viewer gives the service', () => {
 
   it('is read off an environment by the modules only a server runs, and taken by a route not an island', () => {
     expect(naming(READS_THE_ENVIRONMENT)).toEqual(
-      [GATE, METRICS, PUBLISH_CHECK, REGISTRATION, SERVICE_ACCOUNT, STORE, SERVER_GATHER, SERVER_START].sort(),
+      [GATE, METRICS, PUBLISH_CHECK, REGISTRATION, SERVICE_ACCOUNT, STORE, RUN_QUEUE, SERVER_START].sort(),
     );
     expect(
       naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING, LIFECYCLE, MIDDLEWARE, SERVICE_ACCOUNT]).filter(

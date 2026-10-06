@@ -23,6 +23,8 @@ export const accountToken = (
   { secondsLeft }: { readonly secondsLeft?: number } = {},
 ): string => `account-${id}-${username}${secondsLeft === undefined ? '' : `.${secondsLeft}s`}`;
 
+export const SERVICE_ACCOUNT_TOKEN = accountToken(9_000_001, 'rebased-service-account');
+
 export const tokenIn = (presented: string): Token | undefined => {
   const [, account, username, secondsLeft] = A_TOKEN.exec(presented) ?? [];
 

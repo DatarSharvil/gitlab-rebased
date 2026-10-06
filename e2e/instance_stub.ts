@@ -237,6 +237,16 @@ const server = createServer((request, response) => {
     return;
   }
 
+  if (bearer === undefined && pathname === '/api/v4/personal_access_tokens/self') {
+    answer(200, { granular: false, expires_at: null });
+    return;
+  }
+
+  if (pathname === '/api/v4/personal_access_tokens/self/associations') {
+    answer(200, { groups: [], projects: [] });
+    return;
+  }
+
   if (pathname === '/api/v4/user') {
     answer(200, {
       id: held.account,

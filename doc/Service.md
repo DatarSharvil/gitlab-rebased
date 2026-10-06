@@ -42,7 +42,8 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_GATE_PASSWORD`         | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
 | `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report. Else, no call                             |
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
-| `GITLAB_TOKEN`                  | The operator's token, for `pnpm store:gather`; `cli:run` reads it from the shell only    |
+| `REBASED_SERVER_RUNS_AT_ONCE`   | How many server runs go at once, on that account's one rate limit. Defaults to `10`      |
+| `GITLAB_TOKEN`                  | The token `cli:run` reads, from the shell only                                           |
 | `HOST`, `PORT`                  | What the node adapter listens on. Default `localhost` and `4321`                         |
 | `REBASED_METRICS_PORT`          | Where the metrics are served, on `HOST`. Defaults to `9090`                              |
 
@@ -67,8 +68,8 @@ pnpm service:build && pnpm service:start
 still missing one fails rather than guessing. It connects to the database directly; `--database`
 points it elsewhere.
 
-The store holds public reports only: `pnpm store:load`, `pnpm store:gather` and `POST /publish`
-refuse a report carrying private work, so a CLI run for the store passes `--publicOnly`.
+The store holds public reports only: `pnpm store:load` and `POST /publish` refuse a report carrying
+private work, so a CLI run for the store passes `--publicOnly`.
 
 An address naming nobody the store holds, or a year it holds none of, is a 404 offering the years
 that subject does have. `/<subject>` redirects to the newest.
@@ -161,8 +162,8 @@ collector scrape it into Mimir, under the service's `type` label.
 | `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it |
 | `rebased_gather_processor_failures_total` | `processor`                                                    |
 
-The `rebased_gather*` counts are a server run's. `pnpm store:gather` is a process of its own that
-nothing scrapes, so they reach Mimir once gathers run inside the service, which is #193.
+The `rebased_gather*` counts are a server run's. Those of `pnpm store:gather`, a process of its own
+that nothing scrapes, never reach Mimir.
 
 [`doc/grafana/rebased.dashboard.json`](grafana/rebased.dashboard.json) is a dashboard of them for
 dashboards.gitlab.net, which only team members can open. To import it: Dashboards → New → Import, paste
@@ -191,19 +192,18 @@ that stopped short offers nothing — the service takes every record set or none
 
 ## Gathering on the server
 
-The same core again, started by a command instead of by a tab, with a token the operator has rather
-than one a viewer granted:
+The same core again, public-only and as the service account, started one of two ways:
 
-```sh
-GITLAB_TOKEN=… pnpm store:gather -u <username> -i https://gitlab.com -y <year> --publicOnly
-```
+- A signed-in subject asks for their own year on `/`, through `POST /runs`.
+- An operator gathers anybody's: `pnpm store:gather -u <username> -y <year>`.
 
-It writes the report straight into the store the routes answer out of, and the run itself down
-beside it. Without `--publicOnly` it stops before reading anything; with it, the token need not be
-the subject's.
+Both read `REBASED_SERVICE_ACCOUNT_TOKEN` alone. Where the service account is withheld, `POST /runs`
+answers that runs are unavailable, which `/` shows, and `pnpm store:gather` stops before reading
+anything.
 
-Throttles are per user and per address, so a deployment runs few at once; batch precompute is
-#193.
+A run writes the report straight into the store the routes answer out of, and itself down beside
+it from the moment it is queued. Every run spends the service account's one rate limit, so tune
+`REBASED_SERVER_RUNS_AT_ONCE` against it.
 
 ## What the service writes down about a person
 
@@ -214,7 +214,7 @@ in #175 and is to be enforced in #190.
 | Where                    | What                                                                                                                                                                                | For how long                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                               | Until a later gather of the same year replaces it                                   |
-| The store, `gathers`     | A server run: the username it was asked for, the year, the instance, when it started and ended, and why it stopped                                                                  | For good                                                                            |
+| The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                    | For good                                                                            |
 | The store, `sessions`    | A signed-in viewer's token and when it expires, against a random reference. No username                                                                                             | Until the lifetime the instance issued, or until they sign out                      |
 | The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
 | The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                     | The lifetime the instance issued; until the tab closes; until the browser clears it |
@@ -236,7 +236,7 @@ name the host the database is on.
 The shortest way to a report being served is a gather straight into the store:
 
 ```sh
-docker run --rm -e REBASED_DATABASE_URL -e GITLAB_TOKEN rebased pnpm store:gather -u <username> -i https://gitlab.com --publicOnly
+docker run --rm -e REBASED_DATABASE_URL -e REBASED_INSTANCE_URL -e REBASED_SERVICE_ACCOUNT_TOKEN rebased pnpm store:gather -u <username>
 ```
 
 `pnpm cli:run` and `pnpm store:load` run the same way. `cli:run` writes to

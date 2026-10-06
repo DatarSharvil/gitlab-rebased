@@ -1,13 +1,15 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
+import { Pool } from 'pg';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { CALIBRATED_WORLD } from '~/cli/testing/world';
 import { ROOT } from '~/rules/tree';
-import { openStore } from '~/service/serving/store';
+import { databaseUrl, openStore } from '~/service/serving/store';
 import { accountIn } from '~/service/serving/viewing';
-import { accountToken, instanceUrl } from './instance';
+import { instanceUrl, SERVICE_ACCOUNT_TOKEN } from './instance';
+import { signedIn } from './signed_in';
 
 const run = promisify(execFile);
 
@@ -24,10 +26,14 @@ test.describe('a gather run on the server', () => {
   test.beforeAll(async () => {
     const { stdout } = await run(
       'pnpm',
-      ['exec', 'tsx', 'src/service/running/gather.ts', '-u', THE_SUBJECT.username, '-i', instanceUrl(), '-y', YEAR, '--publicOnly'], // biome-ignore format: one argument list
+      ['exec', 'tsx', 'src/service/running/gather.ts', '-u', THE_SUBJECT.username, '-y', YEAR],
       {
         cwd: ROOT,
-        env: { ...process.env, GITLAB_TOKEN: accountToken(THE_SUBJECT.account, THE_SUBJECT.username) },
+        env: {
+          ...process.env,
+          REBASED_INSTANCE_URL: instanceUrl(),
+          REBASED_SERVICE_ACCOUNT_TOKEN: SERVICE_ACCOUNT_TOKEN,
+        },
       },
     );
 
@@ -78,5 +84,30 @@ test.describe('a gather run on the server', () => {
     for (const { fullPath } of CALIBRATED_WORLD.projects) {
       expect(said, fullPath).not.toContain(fullPath);
     }
+  });
+});
+
+test.describe('a run a signed-in subject asks for', () => {
+  const THIS_YEAR = String(new Date().getUTCFullYear());
+
+  const AN_HOUR_MS = 60 * 60 * 1000;
+
+  test.beforeEach(async () => {
+    const pool = new Pool({ connectionString: databaseUrl() });
+
+    try {
+      await pool.query('DELETE FROM reports WHERE subject_id = $1 AND year = $2', [THE_SUBJECT_ID, THIS_YEAR]);
+    } finally {
+      await pool.end();
+    }
+  });
+
+  test('is gathered on the server, and the page links the report it stored', async ({ page, context, baseURL }) => {
+    await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);
+    await page.goto('/');
+    await page.getByRole('button', { name: `Gather my ${THIS_YEAR}` }).click();
+    await page.getByRole('link', { name: `Open my ${THIS_YEAR}` }).click({ timeout: 50_000 });
+
+    await expect(page).toHaveTitle(`GitLab Rebased ${THIS_YEAR} - @${THE_SUBJECT.username}`);
   });
 });

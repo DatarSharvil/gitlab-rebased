@@ -27,10 +27,12 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   'src/service/gather/gathering.ts': { handlers: 1, why: `${IN_THE_TAB}; the run keeps why it stopped` },
   'src/service/gather/sending.ts': { handlers: 1, why: `${IN_THE_TAB}; an unreadable answer is thrown just after` },
   'src/service/gather/shelf.ts': { handlers: 1, why: `${IN_THE_TAB}; rejects the opening, under the name \`refuse\`` },
+  'src/service/index/SignInCard.vue': { handlers: 1, why: `${IN_THE_TAB}, and offers to ask again` },
   'src/service/publish/accepting.ts': {
     handlers: 1,
     why: 'An instance that did not answer for a report is a refusal, and `Report refused` says so',
   },
+  'src/service/running/asking.ts': { handlers: 1, why: 'An unreadable body is answered 400' },
   'src/service/running/gathering.ts': {
     handlers: 1,
     why: 'The run keeps why it stopped, and `Gather ended` says it did',

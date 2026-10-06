@@ -1,16 +1,16 @@
 import { asyncLocalScope } from '~/cli/async_scope';
 import { type CallScope, RequestCensus, UNATTRIBUTED } from '~/cli/census';
-import { GitLabApiClient, type GitLabTransport, isRetryable, type TokenAuth } from '~/cli/client';
+import { type GitLabTransport, isRetryable, type TokenAuth } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
 import { loggableRef } from '~/cli/publishability/loggable_ref';
 import type { Logger } from '~/cli/run/logger';
 import { type Sink, toMemory } from '~/cli/run/sink';
-import { verifyToken } from '~/cli/token';
 import { whyItStopped } from '../gather/gathering';
 import { log } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
+import type { ServiceAccount } from '../serving/serviceAccount';
 import type { GatherRun, Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 
@@ -73,25 +73,30 @@ const countingRetries = (transport: GitLabTransport, scope: CallScope, meters: M
 
 const MS = 1000;
 
+export type RunOf = Pick<ETLConfig, 'username' | 'instanceUrl' | 'year'>;
+
+export const aRun = (of: RunOf, at: number): GatherRun => ({
+  id: crypto.randomUUID(),
+  username: of.username,
+  year: String(of.year),
+  instanceUrl: of.instanceUrl,
+  startedAt: new Date(at).toISOString(),
+  sets: 0,
+});
+
 export const gatherOnServer = async (
-  of: Omit<ETLConfig, 'token'>,
+  of: RunOf,
   through: GitLabTransport,
   into: Store,
   now: () => number = Date.now,
   meters: Meters = theMeters,
+  queued?: GatherRun,
 ): Promise<Ran> => {
   const collected = toMemory();
   const started = now();
   const { scope, failedIn } = noticing(asyncLocalScope(), meters);
   const census = new RequestCensus(scope);
-  let run: GatherRun = {
-    id: crypto.randomUUID(),
-    username: of.username,
-    year: String(of.year),
-    instanceUrl: of.instanceUrl,
-    startedAt: new Date(started).toISOString(),
-    sets: 0,
-  };
+  let run = queued ?? aRun(of, started);
 
   const keep = async (next: GatherRun): Promise<GatherRun> => {
     run = next;
@@ -129,7 +134,7 @@ export const gatherOnServer = async (
   try {
     const cost = await gather({
       transport: census.counting(countingRetries(through, scope, meters)),
-      config: of,
+      config: { ...of, publicOnly: true },
       sink,
       logger: SAYS_NOTHING,
       scope,
@@ -147,27 +152,16 @@ export const gatherOnServer = async (
   }
 };
 
-export interface Asked extends Omit<ETLConfig, 'token'> {
-  readonly token?: string;
-}
-
 export const gatherAsAsked = async (
-  asked: Asked,
+  asked: Pick<ETLConfig, 'username' | 'year'>,
+  account: ServiceAccount,
   opening: () => Store,
-  connecting: (token: string, instanceUrl: string) => GitLabTransport,
 ): Promise<Ran> => {
-  const { token, ...of } = asked;
-
-  if (!token) throw new Error('No token to read the instance with: set GITLAB_TOKEN or pass --token.');
-  if (!of.publicOnly) {
-    throw new Error('The store holds public reports only, and this run would read private work: pass --publicOnly.');
-  }
-
-  const through = connecting(token, of.instanceUrl);
-
-  await verifyToken(new GitLabApiClient('', of.instanceUrl, SAYS_NOTHING, through), of, SAYS_NOTHING);
+  if ('withheld' in account) throw new Error(`The service account is withheld: ${account.withheld}`);
 
   const into = opening();
 
-  return gatherOnServer(of, through, into).finally(() => into.close());
+  return gatherOnServer({ ...asked, instanceUrl: account.instanceUrl }, account.transport, into).finally(() =>
+    into.close(),
+  );
 };

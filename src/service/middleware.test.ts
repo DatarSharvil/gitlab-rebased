@@ -102,8 +102,8 @@ describe('what the middleware does with a request', () => {
       return (await onRequest({ request, url } as never, (() => WENT_THROUGH) as never)) as Response;
     };
 
-    it.each(['POST'])('refuses a state-changing request carrying a cookie from another origin: %s', async (method) => {
-      const answered = await sent(method, { origin: ANOTHER_SITE });
+    it.each(['/publish', '/runs'])('refuses a POST to %s carrying a cookie from another origin', async (path) => {
+      const answered = await sent('POST', { origin: ANOTHER_SITE }, { at: `https://${HOST}${path}` });
 
       expect(answered.status).toBe(403);
       expect(answered.headers.get('cache-control')).toBe('no-store');
