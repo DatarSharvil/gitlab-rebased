@@ -1,4 +1,4 @@
 import type { APIRoute } from 'astro';
-import { theSides } from '../serving/sides';
+import { theSending } from '../serving/mode';
 
-export const POST: APIRoute = ({ request }) => theSides().sending.accept(request);
+export const POST: APIRoute = ({ request }) => theSending().accept(request);

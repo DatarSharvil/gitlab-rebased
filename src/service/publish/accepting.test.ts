@@ -55,7 +55,6 @@ const arriving =
     Promise.resolve(body);
 
 const aBody = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
-  kind: 'public report',
   instanceUrl: CORPUS_INSTANCE,
   year: YEAR,
   report: publicCorpus,
@@ -557,7 +556,7 @@ const checked = (
   }: { through?: GitLabTransport; store?: Store; env?: Record<string, string>; rationing?: Rationing } = {},
 ): Promise<Answer> =>
   accepted(
-    arriving({ kind: 'public report', instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report }),
+    arriving({ instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report }),
     itsSubject(),
     store,
     Date.now(),
@@ -917,7 +916,7 @@ describe('a report checked against the instance', () => {
     const store = holding();
     const report = { ...gathered, user_info: { ...gathered.user_info, username: 'a-new-name' } };
     const sender = { ...itsSubject(), viewer: { ...itsSubject().viewer, username: 'a-new-name' } };
-    const body = arriving({ kind: 'public report', instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report });
+    const body = arriving({ instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report });
 
     const answer = await accepted(body, sender, store, Date.now(), async () => theInstance(), CHECKED);
 

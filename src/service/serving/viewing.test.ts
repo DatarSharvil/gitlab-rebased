@@ -37,7 +37,7 @@ describe('what looking up a viewer writes about the instance', () => {
   const lookingWith = (send: typeof fetch, health: Health<InstanceFailure>) =>
     whoseSessionItIs(THE_INSTANCE, credential(), send, health, aRationing());
 
-  it('writes it stopping once, however many lookups time out, and each page is still served to nobody', async () => {
+  it('writes it stopping once, however many lookups time out, and each lookup answers nobody', async () => {
     const health = instanceHealth();
 
     vi.useFakeTimers();
@@ -53,7 +53,7 @@ describe('what looking up a viewer writes about the instance', () => {
     ]);
   });
 
-  it('writes it answering again once, with how long it was out, and serves the viewer it answered for', async () => {
+  it('writes it answering again once, with how long it was out, and answers with the viewer it answered for', async () => {
     let at = NOW;
     const health = instanceHealth(() => at);
     const offline = () => Promise.reject(new TypeError('fetch failed'));

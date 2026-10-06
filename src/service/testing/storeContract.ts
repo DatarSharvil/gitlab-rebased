@@ -3,6 +3,7 @@ import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_varian
 import type { PublishedData } from '~/cli/published_data';
 import { publicCorpus, publishedCorpus } from '~/cli/published_data_double';
 import { savedSet, storedReportWith } from '../serving/provenance';
+import type { PublicReport } from '../serving/publicReport';
 import type { GatherRun, Store, StoredReport } from '../serving/store';
 import { GATHERED } from './storeDouble';
 
@@ -153,7 +154,9 @@ export const theStoreContract = (holding: Holding): void => {
     it.each(CARRYING_PRIVATE_WORK)('refuses a report carrying private work in %s, naming it', async (where, sent) => {
       const held = await holding();
 
-      await expect(async () => held.save(storedReportWith(sent, '2026', GATHERED))).rejects.toThrow(where);
+      const smuggled = sent as unknown as PublicReport;
+
+      await expect(async () => held.save(storedReportWith(smuggled, '2026', GATHERED))).rejects.toThrow(where);
       expect(await held.list()).toEqual([]);
     });
   });

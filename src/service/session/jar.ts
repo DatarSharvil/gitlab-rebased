@@ -1,4 +1,4 @@
-/** A cookie is the only thing a browser sends on a plain navigation. */
+/** `HttpOnly`, so no script on the page, the tags included, can read the reference. */
 export const SESSION = 'rebased_session';
 
 const attributes = (maxAge: number): string =>

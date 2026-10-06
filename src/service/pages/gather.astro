@@ -4,9 +4,9 @@ import ThemeClass from '~/web/components/ThemeClass.astro';
 import { allowTheInstance } from '../authorising/instancePolicy';
 import { applicationOffered } from '../authorising/registration';
 import GatherCard from '../gather/GatherCard.vue';
-import { theSides } from '../serving/sides';
+import { theSending } from '../serving/mode';
 
-if (!theSides().sending.offersAGather) return new Response(null, { status: 404 });
+if (!theSending().offersAGather) return new Response(null, { status: 404 });
 
 const application = applicationOffered();
 

@@ -7,7 +7,6 @@ import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_varian
 import { ProjectInfoClient } from '~/cli/projects/project_info_client';
 import { classify, ISSUE, MERGE_REQUEST, type RecordKind } from '~/cli/publishability/privacy';
 import { stripMarkupOpeners } from '~/cli/publishability/strip_markup';
-import type { PublishedData } from '~/cli/published_data';
 import { Gathered } from '~/cli/run/gathered';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { toMemory } from '~/cli/run/sink';
@@ -17,6 +16,7 @@ import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import { sameUsername } from '~/shared/usernames';
 import { itemised } from '~/web/projections/population';
 import { SAYS_NOTHING } from '../logging/serviceLog';
+import type { PublicReport } from '../serving/publicReport';
 import { anAddress, subjectIdOf, type Viewing } from '../serving/viewing';
 import { recordsReturned } from './records';
 
@@ -60,15 +60,13 @@ const counted = (instance: GitLabTransport): { readonly through: GitLabTransport
 
 const A_PROJECT = /^gid:\/\/gitlab\/Project\/\d+$/;
 
-const claimsIn = (report: PublishedData): (readonly [string, RecordKind])[] => [
+const claimsIn = (report: PublicReport): (readonly [string, RecordKind])[] => [
   ...itemised(report.issues).map(({ projectId }) => [projectId, ISSUE] as const),
   ...MERGE_REQUEST_VARIANTS.flatMap(({ file }) =>
     itemised(report[file]).map(({ projectId }) => [projectId, MERGE_REQUEST] as const),
   ),
-  ...report.network_graph.issues.flatMap((node) => (node.isPrivate ? [] : [[node.projectGid, ISSUE] as const])),
-  ...report.network_graph.mergeRequests.flatMap((node) =>
-    node.isPrivate ? [] : [[node.projectGid, MERGE_REQUEST] as const],
-  ),
+  ...report.network_graph.issues.map(({ projectGid }) => [projectGid, ISSUE] as const),
+  ...report.network_graph.mergeRequests.map(({ projectGid }) => [projectGid, MERGE_REQUEST] as const),
 ];
 
 const subjectSchema = z.object({
@@ -83,14 +81,14 @@ const subjectSchema = z.object({
 
 const DISAGREES = { refused: 'instance disagrees' } as const;
 
-export type Checked = { readonly report: PublishedData; readonly requests: number } | typeof DISAGREES;
+export type Checked = { readonly report: PublicReport; readonly requests: number } | typeof DISAGREES;
 
 const checking = async (
   instance: GitLabTransport,
   sender: Viewing,
-  report: PublishedData,
+  report: PublicReport,
   year: number,
-): Promise<{ readonly report: PublishedData } | typeof DISAGREES> => {
+): Promise<{ readonly report: PublicReport } | typeof DISAGREES> => {
   const { instanceUrl } = sender;
   const config: ETLConfig = { token: '', instanceUrl, username: sender.viewer.username, year, publicOnly: true };
   const client = new GitLabApiClient('', instanceUrl, SAYS_NOTHING, instance);
@@ -157,7 +155,7 @@ const checking = async (
 export const checkedAgainst = async (
   instance: GitLabTransport,
   sender: Viewing,
-  report: PublishedData,
+  report: PublicReport,
   year: number,
 ): Promise<Checked> => {
   const deadline = new AbortController();

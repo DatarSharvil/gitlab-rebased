@@ -24,9 +24,6 @@ const SIGNED_IN = `${SERVICE}/authorising/useViewer.ts`;
 /** The one module that reads what the deployment registered, off an environment only a server has. */
 const REGISTRATION = `${SERVICE}/authorising/registration.ts`;
 
-/** Reached by one route and nothing a browser runs, which the `pg` it comes by transitively settles. */
-const ANSWERING = `${SERVICE}/report/answering.ts`;
-
 /** The other module a server alone runs: the connection it is told to open is one a server has. */
 const STORE = `${SERVICE}/serving/store.ts`;
 
@@ -38,7 +35,7 @@ const RUN_QUEUE = `${SERVICE}/running/queue.ts`;
 
 const SERVICE_ACCOUNT = `${SERVICE}/serving/serviceAccount.ts`;
 
-const SIDES = `${SERVICE}/serving/sides.ts`;
+const MODE = `${SERVICE}/serving/mode.ts`;
 
 const SERVER_START = `${SERVICE}/running/serve.ts`;
 
@@ -54,7 +51,7 @@ const MEASUREMENT = `${SERVICE}/measuring/measurement.ts`;
 
 const SHELF = `${SERVICE}/gather/shelf.ts`;
 
-/** The server's side of the same question: who is looking, before there is a page to look at. */
+/** The server's side of the same question: who holds a session, as the instance answers. */
 const VIEWING = `${SERVICE}/serving/viewing.ts`;
 
 const A_DOUBLE = `${SERVICE}/testing/authorisationDouble.ts`;
@@ -143,7 +140,7 @@ describe('the authorisation a viewer gives the service', () => {
     ).toEqual([BROWSER]);
   });
 
-  it('says what may be read and never whose it is, the browser having no standing to assert that', () => {
+  it('names a session and never whose it is, the browser having no standing to assert that', () => {
     expect(sourceOf(BROWSER)).not.toMatch(A_PERSON);
     expect(sourceOf(JAR)).not.toMatch(A_PERSON);
     expect(naming(ASKS_THE_INSTANCE)).toEqual([VIEWING]);
@@ -203,14 +200,14 @@ describe('the authorisation a viewer gives the service', () => {
         PUBLISH_CHECK,
         REGISTRATION,
         SERVICE_ACCOUNT,
-        SIDES,
+        MODE,
         STORE,
         RUN_QUEUE,
         SERVER_START,
       ].sort(),
     );
     expect(
-      naming(TAKES_THE_REGISTRATION, [REGISTRATION, ANSWERING, LIFECYCLE, MIDDLEWARE, SERVICE_ACCOUNT, SIDES]).filter(
+      naming(TAKES_THE_REGISTRATION, [REGISTRATION, LIFECYCLE, MIDDLEWARE, SERVICE_ACCOUNT, MODE]).filter(
         (name) => !isRoute(name),
       ),
       'an island taking the registration reads a server\u2019s environment in a browser: let a route hand it what it needs.',

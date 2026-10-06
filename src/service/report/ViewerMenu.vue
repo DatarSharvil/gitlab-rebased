@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { PROFILE_ICON, PROFILE_MENU } from '~/web/components/profileMenu';
 import UserAvatar from '~/web/components/UserAvatar.vue';
 import type { Application } from '../authorising/authorisation';
@@ -15,10 +15,6 @@ const { viewer, asking, signIn, signOut } = useViewer(() => props.application);
 
 const menu = ref<HTMLElement | null>(null);
 const open = ref(false);
-
-watch(viewer, (now, before) => {
-  if (before !== undefined && now === undefined) location.reload();
-});
 
 const closeUnlessWithin = (event: MouseEvent) => {
   if (event.target instanceof Node && menu.value?.contains(event.target)) return;

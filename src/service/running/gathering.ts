@@ -10,6 +10,7 @@ import { theStoreHealth } from '../logging/health';
 import { log, SAYS_NOTHING } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
 import { savedSet, storedReport } from '../serving/provenance';
+import { publicReport } from '../serving/publicReport';
 import type { ServiceAccount } from '../serving/serviceAccount';
 import type { GatherRun, Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
@@ -139,7 +140,7 @@ export const gatherOnServer = async (
           into.saveSet(savedSet({ username: of.username, year: run.year }, set, records, started + SETS_LAST_MS)),
       },
     });
-    const report = collected.report();
+    const report = publicReport(collected.report(), 'a server run');
     const account = accountIn(report.user_info.id);
     const at = now();
 

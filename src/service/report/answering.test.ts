@@ -1,11 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publicCorpus } from '~/cli/published_data_double';
-import { composed } from '../serving/sides';
 import type { Provenance, Store, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
-import { SESSION } from '../session/jar';
-import { LIFETIME_SECONDS, THE_INSTANCE } from '../testing/authorisationDouble';
+import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { aStore } from '../testing/memoryStore';
 import { type Answering, answerFor, askedFor } from './answering';
 
@@ -24,32 +22,26 @@ const GATHERED: Provenance = {
 
 const THE_SUBJECT_ACCOUNT = accountIn(publicCorpus.user_info.id) ?? 0;
 
-const reportOf = (username: string, account: number): PublishedData => ({
+const reportOf = (username: string): PublishedData => ({
   ...publicCorpus,
-  user_info: { ...publicCorpus.user_info, id: `gid://gitlab/User/${account}`, username },
+  user_info: { ...publicCorpus.user_info, id: `gid://gitlab/User/${THE_SUBJECT_ACCOUNT}`, username },
 });
 
-const row = (username: string, year: string, account = THE_SUBJECT_ACCOUNT): StoredReport => ({
-  subjectId: `gid://gitlab/User/${account}`,
+const row = (username: string, year: string): StoredReport => ({
+  subjectId: `gid://gitlab/User/${THE_SUBJECT_ACCOUNT}`,
   username,
   year,
   provenance: GATHERED,
-  report: reportOf(username, account),
+  report: reportOf(username),
 });
 
-const asAnyone = (store: Store): Answering => ({
-  sides: composed('off', { store }),
-  offering: () => undefined,
-  now: NOW,
-});
+const asAnyone = (store: Store): Answering => ({ store, now: NOW });
 
-const answering = (path: string, rest: string | undefined, deps: Answering, headers: HeadersInit = {}) => {
+const answering = (path: string, rest: string | undefined, deps: Answering) => {
   const [, subject] = path.split('/');
 
-  return answerFor(new Request(`https://rebased.example.com${path}`, { headers }), subject ?? '', rest, deps);
+  return answerFor(new URL(`https://rebased.example.com${path}`), subject ?? '', rest, deps);
 };
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('what the rest of an address asked for', () => {
   it.each([
@@ -120,22 +112,6 @@ describe('what the service answers at a subject’s address', () => {
     expect(answer.kind === 'page' && answer.base).toBe(`/${SUBJECT}/${YEAR}`);
   });
 
-  it('asks the instance nothing to serve the subject their own page, signed in', async () => {
-    const send = vi.fn<typeof fetch>();
-    vi.stubGlobal('fetch', send);
-    const store = aStore(row(SUBJECT, YEAR));
-    const session = await store.open(
-      { accessToken: 'a-token', expiresAt: NOW.getTime() + LIFETIME_SECONDS * 1000 },
-      NOW.getTime(),
-    );
-    const asTheSubject = { ...asAnyone(store), offering: () => THE_INSTANCE };
-
-    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asTheSubject, { cookie: `${SESSION}=${session}` });
-
-    expect(answer.kind).toBe('page');
-    expect(send).not.toHaveBeenCalled();
-  });
-
   it.each([
     ['a username spelled another way', `/${SUBJECT.toUpperCase()}/${YEAR}/code`, `${YEAR}/code`],
     ['a path ending in a separator', `/${SUBJECT}/${YEAR}/code/`, `${YEAR}/code/`],
@@ -162,7 +138,7 @@ describe('what a cache may do with what the service answered', () => {
     return (answer.headers.get('cache-control') ?? '').split(',').map((directive) => directive.trim());
   };
 
-  it('lets a shared cache keep a stranger’s reading of the same address', async () => {
+  it('lets a shared cache keep the page at an address', async () => {
     const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(aStore(row(SUBJECT, YEAR))));
 
     expect(directives(answer)).toContain('public');

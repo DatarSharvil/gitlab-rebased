@@ -7,7 +7,7 @@ import SignInCard from '../index/SignInCard.vue';
 import CookiePreferences from '../measuring/CookiePreferences.astro';
 import MeasurementTags from '../measuring/MeasurementTags.astro';
 import { measured } from '../measuring/measurement';
-import { theSides } from '../serving/sides';
+import { theSending } from '../serving/mode';
 
 const application = applicationOffered();
 
@@ -29,7 +29,7 @@ const measurement = measured(Astro.csp);
   </head>
   <body class="grid min-h-screen place-items-center bg-neutral-100 p-6 dark:bg-neutral-925">
     <main class="w-full max-w-lg">
-      <SignInCard client:only="vue" application={application} offersAGather={theSides().sending.offersAGather} />
+      <SignInCard client:only="vue" application={application} offersAGather={theSending().offersAGather} />
       {measurement && <CookiePreferences />}
     </main>
   </body>

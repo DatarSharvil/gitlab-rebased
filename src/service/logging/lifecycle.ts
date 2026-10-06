@@ -3,8 +3,8 @@ import { gateSet } from '../gating/gate';
 import { exposeMetrics } from '../metrics/exposing';
 import { publishesChecked } from '../publish/checking';
 import { runsResumed, runsStopped } from '../running/queue';
+import { gathersInTheBrowser } from '../serving/mode';
 import { type ServiceAccount, serviceAccountIn, warnBeforeExpiry } from '../serving/serviceAccount';
-import { modeIn } from '../serving/sides';
 import type { Events } from './events';
 import { log } from './serviceLog';
 
@@ -27,7 +27,7 @@ const startedWith = (account: ServiceAccount, env?: Record<string, string | unde
     gate: gate === undefined ? 'off' : 'refused' in gate ? 'refused' : 'on',
     gate_why_not: gate !== undefined && 'refused' in gate ? gate.refused : undefined,
     publish_check: publishesChecked(env) ? 'on' : 'off',
-    browser_gather: modeIn(env) === 'browser gather' ? 'on' : 'off',
+    browser_gather: gathersInTheBrowser(env) ? 'on' : 'off',
     service_account: 'withheld' in account ? 'withheld' : 'offered',
     service_account_why_not: 'withheld' in account ? account.withheld : undefined,
   };

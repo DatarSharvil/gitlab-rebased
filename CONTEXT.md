@@ -115,6 +115,10 @@ else, who did not.
 **Report** — one subject's whole set of published files: `PublishedData` in `src/cli/published_data.ts`.
 `user_info.id` says which person it is about; `user_info.username` is what displays and what a URL carries.
 
+**Public report** — the only report the service holds: `PublicReport` in `src/service/serving/publicReport.ts`, a
+report carrying no **private work**. `publicReport` makes one, or refuses naming where private work is carried, at
+every way in: a sent report, a server run, a load, and a stored row read back.
+
 **Store** — where the reports are: one Postgres database, one row each, reached through one connection pool by
 `src/service/serving/store.ts`, and beside them the server runs that wrote some and the record sets of one that
 stopped. A row is keyed on the subject's account and the year, found by the username, and `REBASED_DATABASE_URL` names
@@ -150,7 +154,7 @@ capabilities stay the subject's own account of their own work.
 **Browser gather** — the public-only fallback to a server run: a gather in the subject's own tab, on its gather grant,
 sent as a sent report. `/gather` and `POST /publish` are served only with `REBASED_BROWSER_GATHER=on`.
 
-**Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
+**Viewer** — who is signed in, and so who may send a report or ask for a run: `Viewer` in
 `src/service/authorising/authorisation.ts`. Never read off the browser: it is what the instance answers through
 `whoHolds`.
 
@@ -163,8 +167,8 @@ service by no request. No offline access is asked for and signing out hands both
 
 **Jar** — the one cookie a signed-in browser carries, in `src/service/session/jar.ts`: an opaque reference to a
 session, written `HttpOnly` by the server. The authorisation is held in the store against it, for as long as token
-info says the token has left and at most a day, or until signing out. The reference says what may be read and never
-whose it is.
+info says the token has left and at most a day, or until signing out. The reference names a session and never whose
+it is.
 
 **Rationing** — what the service lets itself ask the instance, in `src/service/serving/rationing.ts`,
 held in memory because the service runs one replica. An answer about a token is reused for a minute
@@ -181,8 +185,8 @@ Always as the service account and public-only. It is written to the store from t
 it stopped, which no route serves.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
-`doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else. Both reach
-the service's sides, what it reads and what it is sent, through `theSides` in `src/service/serving/sides.ts`.
+`doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else. What a route
+is sent is accepted through `theSending` in `src/service/serving/mode.ts`, the one module that reads the mode.
 
 **Gate** — a password shared across a deployment, in front of every route but its own page and the two probes:
 `src/service/gating/gate.ts`, set by `REBASED_GATE_PASSWORD`. It is not part of who may publish or read.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORPUS_YEAR, publicCorpus } from '~/cli/published_data_double';
+import { CORPUS_YEAR, publicCorpus, publishedCorpus } from '~/cli/published_data_double';
 import { failureOf } from '../logging/serviceLog';
 import { aStore } from '../testing/memoryStore';
 import { GATHERED } from '../testing/storeDouble';
@@ -33,5 +33,16 @@ describe('the report a URL asks for', () => {
     expect(logged).toContain(YEAR);
     expect(logged).not.toContain(SUBJECT);
     expect(logged).not.toContain(String(THE_SUBJECT_ACCOUNT));
+  });
+
+  it('serves no stored report carrying private work, naming where and nobody', async () => {
+    const carrying = aStore(held({ report: publishedCorpus }));
+    const failed: unknown = await reportFor({ subject: SUBJECT, year: YEAR }, carrying, new Date()).catch(
+      (cause) => cause,
+    );
+    const logged = JSON.stringify(failureOf(failed));
+
+    expect(logged).toContain('issues.privateIssues');
+    expect(logged).not.toContain(SUBJECT);
   });
 });
