@@ -15,7 +15,7 @@ export const sendReport = async (run: Run, send: typeof fetch = fetch): Promise<
   const answer = await send(PUBLISH_PATH, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ instanceUrl: run.instanceUrl, year: String(run.year), report }),
+    body: JSON.stringify({ kind: 'public report', instanceUrl: run.instanceUrl, year: String(run.year), report }),
   });
   const read = answerSchema.safeParse(await answer.json().catch(() => undefined));
 

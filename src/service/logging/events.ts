@@ -20,7 +20,7 @@ export type Refusal =
   | Impossibility
   | 'instance disagrees'
   | 'instance unanswered'
-  | 'rationed'
+  | 'no service account'
   | 'cooling down';
 
 export interface Events {
@@ -30,6 +30,7 @@ export interface Events {
     readonly gate: 'on' | 'off' | 'refused';
     readonly gate_why_not?: string;
     readonly publish_check: 'on' | 'off';
+    readonly browser_gather: 'on' | 'off';
     readonly service_account: 'offered' | 'withheld';
     readonly service_account_why_not?: Withheld;
   };

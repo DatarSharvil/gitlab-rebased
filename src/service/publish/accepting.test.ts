@@ -17,14 +17,14 @@ import {
   type WorldProject,
 } from '~/cli/testing/world';
 import { theMeters } from '../metrics/meters';
-import { aRationing, RATIONED, type Rationing } from '../serving/rationing';
+import { aRationing, type Rationing } from '../serving/rationing';
 import type { Store } from '../serving/store';
 import { accountIn, type Viewing } from '../serving/viewing';
 import { aStore } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { writtenLines } from '../testing/stdout';
 import { type Answer, accepted as accepting } from './accepting';
-import { CHECK_WITHIN_MS, NO_INSTANCE } from './checking';
+import { CHECK_WITHIN_MS } from './checking';
 
 const YEAR = '2026';
 
@@ -55,6 +55,7 @@ const arriving =
     Promise.resolve(body);
 
 const aBody = (over: Record<string, unknown> = {}): Record<string, unknown> => ({
+  kind: 'public report',
   instanceUrl: CORPUS_INSTANCE,
   year: YEAR,
   report: publicCorpus,
@@ -124,13 +125,13 @@ describe('a report sent to the service', () => {
 });
 
 describe('a report the service refuses', () => {
-  it('is one sent by nobody the instance answered for, and nothing is stored', async () => {
+  it('is one sent from no session, and nothing is stored', async () => {
     const store = holding();
 
     const answer = await accepted(sent(), undefined, store);
 
     expect(answer.status).toBe(401);
-    expect(said(answer)).toContain('credential');
+    expect(said(answer)).toContain('Sign in');
     expect(await store.list()).toEqual([]);
   });
 
@@ -500,9 +501,11 @@ const theInstance = (): GitLabTransport => gitlabDouble(NOTHING_FOREIGN_IS_READA
 
 const watching = (through: GitLabTransport = theInstance()) => {
   const asked: string[] = [];
+  const auths: string[] = [];
 
   return {
     asked,
+    auths,
     through: {
       gql: (query, variables, signal) => {
         asked.push(query);
@@ -510,6 +513,7 @@ const watching = (through: GitLabTransport = theInstance()) => {
       },
       rest: (url, signal, auth) => {
         asked.push(url);
+        auths.push(auth);
         return through.rest(url, signal, auth);
       },
     } satisfies GitLabTransport,
@@ -553,11 +557,11 @@ const checked = (
   }: { through?: GitLabTransport; store?: Store; env?: Record<string, string>; rationing?: Rationing } = {},
 ): Promise<Answer> =>
   accepted(
-    arriving({ instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report }),
+    arriving({ kind: 'public report', instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report }),
     itsSubject(),
     store,
     Date.now(),
-    through,
+    async () => through,
     env,
     rationing,
   );
@@ -899,6 +903,38 @@ describe('a report checked against the instance', () => {
     expect(await store.list()).toEqual([]);
   });
 
+  it('asks about the sender’s account by its id, and sends no request as a bearer of the sender’s grant', async () => {
+    const { asked, auths, through } = watching();
+
+    await checked(gathered, { through });
+
+    expect(asked).toContain(`${WORLD.instanceUrl}/api/v4/users/${accountIn(THE_SUBJECT_ID)}`);
+    expect(asked.filter((url) => url.endsWith('/api/v4/user'))).toEqual([]);
+    expect(auths).not.toContain('bearer');
+  });
+
+  it('refuses a report about an account the instance names differently', async () => {
+    const store = holding();
+    const report = { ...gathered, user_info: { ...gathered.user_info, username: 'a-new-name' } };
+    const sender = { ...itsSubject(), viewer: { ...itsSubject().viewer, username: 'a-new-name' } };
+    const body = arriving({ kind: 'public report', instanceUrl: WORLD.instanceUrl, year: String(WORLD.year), report });
+
+    const answer = await accepted(body, sender, store, Date.now(), async () => theInstance(), CHECKED);
+
+    expect(answer.status).toBe(422);
+    expect(await store.list()).toEqual([]);
+  });
+
+  it('answers that the check cannot run where the service account is withheld, and stores nothing', async () => {
+    const store = holding();
+
+    const answer = await accepted(sent(), sending(), store, undefined, undefined, CHECKED);
+
+    expect(answer.status).toBe(503);
+    expect(said(answer)).toContain('cannot');
+    expect(await store.list()).toEqual([]);
+  });
+
   it('checks every publish when the flag is set', async () => {
     const { asked, through } = watching();
     const store = holding();
@@ -1072,7 +1108,8 @@ describe('a report checked against the instance', () => {
 
   it('refuses a report the instance did not answer for, and says so without blaming the report', async () => {
     const store = holding();
-    const answer = await checked(gathered, { through: NO_INSTANCE, store });
+    const refused = () => Promise.reject(new ApiRequestError('401 Unauthorized', { status: 401 }));
+    const answer = await checked(gathered, { through: { gql: refused, rest: refused }, store });
 
     expect(answer.status).toBe(502);
     expect(said(answer)).toContain('instance');
@@ -1114,18 +1151,6 @@ describe('how often a viewer may publish', () => {
     expect((await checked(tampered, { rationing })).status).toBe(422);
     expect((await checked(gathered, { rationing })).status).toBe(200);
   });
-
-  const naming = new RegExp(`${THE_NAME}|${THE_ACCOUNT}`);
-
-  it('answers a sender the instance was not asked about with 429, and a body naming nobody', async () => {
-    const store = holding();
-
-    const answer = await accepted(sent(), RATIONED, store);
-
-    expect(answer.status).toBe(429);
-    expect(JSON.stringify(answer.body)).not.toMatch(naming);
-    expect(await store.list()).toEqual([]);
-  });
 });
 
 describe('what a sent report writes down', () => {
@@ -1153,7 +1178,7 @@ describe('what a sent report writes down', () => {
     ],
     ['another address', sent({ report: readdressed('issues', 'publicIssues', () => ELSEWHERE) }), sending()],
     ['private work', sent({ report: publishedCorpus }), sending()],
-    ['rationed', sent(), RATIONED],
+    ['instance unanswered', sent(), 'unanswered'],
   ] as const)('is one line for a report refused as %s, naming only why', async (reason, body, sender) => {
     await accepted(body, sender, holding());
 

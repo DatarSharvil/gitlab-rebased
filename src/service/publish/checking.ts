@@ -14,8 +14,9 @@ import { toMemory } from '~/cli/run/sink';
 import { UserDetailsETLProcessor } from '~/cli/user_info/user_details_etl';
 import { userInfoSchema } from '~/cli/user_info/user_etl';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
+import { sameUsername } from '~/shared/usernames';
 import { itemised } from '~/web/projections/population';
-import { SAYS_NOTHING } from '../running/gathering';
+import { SAYS_NOTHING } from '../logging/serviceLog';
 import { anAddress, subjectIdOf, type Viewing } from '../serving/viewing';
 import { recordsReturned } from './records';
 
@@ -23,11 +24,6 @@ const PUBLISH_CHECK = 'REBASED_PUBLISH_CHECK';
 
 export const publishesChecked = (env: Record<string, string | undefined> = process.env): boolean =>
   env[PUBLISH_CHECK] === 'on';
-
-export const NO_INSTANCE: GitLabTransport = {
-  gql: () => Promise.reject(new ApiRequestError('No credential to ask the instance with', { status: 401 })),
-  rest: () => Promise.reject(new ApiRequestError('No credential to ask the instance with', { status: 401 })),
-};
 
 export const CHECK_WITHIN_MS = 30_000;
 
@@ -96,7 +92,7 @@ const checking = async (
   year: number,
 ): Promise<{ readonly report: PublishedData } | typeof DISAGREES> => {
   const { instanceUrl } = sender;
-  const config: ETLConfig = { token: '', instanceUrl, username: sender.viewer.username, year, publicOnly: false };
+  const config: ETLConfig = { token: '', instanceUrl, username: sender.viewer.username, year, publicOnly: true };
   const client = new GitLabApiClient('', instanceUrl, SAYS_NOTHING, instance);
   const projects = new ProjectInfoClient(client, SAYS_NOTHING, config);
   const groups = new GroupInfoClient(client, SAYS_NOTHING, config);
@@ -122,9 +118,9 @@ const checking = async (
 
   if (!classified.every(Boolean) || !returned) return DISAGREES;
 
-  const who = subjectSchema.parse(await client.fetchRest(`${instanceUrl}/api/v4/user`, 'bearer'));
+  const who = subjectSchema.parse(await client.fetchRest(`${instanceUrl}/api/v4/users/${sender.viewer.id}`));
 
-  if (who.id !== sender.viewer.id) return DISAGREES;
+  if (!sameUsername(who.username, sender.viewer.username)) return DISAGREES;
 
   const gathered = new Gathered();
 

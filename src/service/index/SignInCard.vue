@@ -8,6 +8,7 @@ import { theirReports } from '../serving/theirReports';
 
 interface Props {
   application?: Application;
+  offersAGather?: boolean;
 }
 
 const props = defineProps<Props>();
@@ -110,7 +111,10 @@ const askForARun = (): Promise<void> =>
           >
             Open my {{ year }}
           </a>
-          <p v-else-if="run?.state === 'queued'">Your {{ year }} is number {{ run.position }} in the queue.</p>
+          <p v-else-if="run?.state === 'queued'">
+            Your {{ year }} is number {{ run.position }} in the queue.
+            <a v-if="offersAGather" href="/gather" class="font-semibold text-orange-600">Gather it in this tab</a>
+          </p>
           <p v-else-if="run?.state === 'running'">
             Gathering your {{ year }}: {{ run.sets }} of {{ run.of }} record sets.
           </p>

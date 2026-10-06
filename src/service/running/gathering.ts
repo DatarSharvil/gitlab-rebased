@@ -3,28 +3,16 @@ import { type CallScope, RequestCensus, UNATTRIBUTED } from '~/cli/census';
 import { type GitLabTransport, isRetryable, type TokenAuth } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
-import { loggableRef } from '~/cli/publishability/loggable_ref';
 import { setsMissingFrom } from '~/cli/published_data';
-import type { Logger } from '~/cli/run/logger';
 import { type Sink, toMemory } from '~/cli/run/sink';
 import { EVERY_SET, whyItStopped } from '../gather/gathering';
 import { theStoreHealth } from '../logging/health';
-import { log } from '../logging/serviceLog';
+import { log, SAYS_NOTHING } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
 import { savedSet, storedReport } from '../serving/provenance';
 import type { ServiceAccount } from '../serving/serviceAccount';
 import type { GatherRun, Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
-
-export const SAYS_NOTHING: Logger = {
-  info: () => undefined,
-  success: () => undefined,
-  warning: () => undefined,
-  error: () => undefined,
-  safe: () => undefined,
-  ref: (value) => loggableRef(value, 'other'),
-  prefixed: () => SAYS_NOTHING,
-};
 
 export interface Ran {
   readonly run: GatherRun;

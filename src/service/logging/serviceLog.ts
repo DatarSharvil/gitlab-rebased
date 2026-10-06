@@ -1,4 +1,5 @@
-import { errorChain } from '~/cli/run/logger';
+import { loggableRef } from '~/cli/publishability/loggable_ref';
+import { errorChain, type Logger } from '~/cli/run/logger';
 import { correlationId } from './correlation';
 import { type EventName, type Events, type Failure, SEVERITIES, type Severity } from './events';
 
@@ -46,3 +47,13 @@ export const serviceLog = (
 });
 
 export const log = serviceLog();
+
+export const SAYS_NOTHING: Logger = {
+  info: () => undefined,
+  success: () => undefined,
+  warning: () => undefined,
+  error: () => undefined,
+  safe: () => undefined,
+  ref: (value) => loggableRef(value, 'other'),
+  prefixed: () => SAYS_NOTHING,
+};

@@ -133,17 +133,21 @@ sent report is stored under the instance its sender was verified against, not th
 its row through `storedReport` in `src/service/serving/provenance.ts`, or, for the loader, whose provenance is
 already recorded, `storedReportWith` beside it.
 
-**Sent report** — a report that arrived over the wire: `POST /publish`, answered by `accepted` in
+**Sent report** — a public report that arrived over the wire: `POST /publish`, answered by `accepted` in
 `src/service/publish/accepting.ts`, in the shape both ends read off `src/shared/publishing.ts`. Authorised on
-`user_info.id`, and refused unless the account name it claims is its sender's. Stored under the account the instance
-answered for. Whatever the flag, it refuses any private work, and `whyImpossible` refuses a year before the account
-was created or after this one, a record outside that year, and a public record not at the instance's address for it.
-With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks the instance about every record in a public bucket and every public
+`user_info.id` against the session it came from, and refused unless the account name it claims is its sender's.
+Whatever the flag, it refuses any private work before it asks the instance anything, and `whyImpossible` refuses a
+year before the account was created or after this one, a record outside that year, and a public record not at the
+instance's address for it. With `REBASED_PUBLISH_CHECK=on`, `checkedAgainst` asks as the service account, never the
+sender: about the sender's account id, refused under another name, every record in a public bucket and every public
 node of the graph, and refuses the report where one is not returned, is returned confidential, sits where `classify`
 finds it private, or, for a record in a public bucket, has another author, assignees, reviewers or participants than
 the instance names. Its profiles
 are stored as the instance answers for them. That is all it vouches for: counts, diff stats, graph edges and run
 capabilities stay the subject's own account of their own work. `POST /publish` is not served unless a side offers it.
+
+**Browser gather** — the public-only fallback to a server run: a gather in the subject's own tab, on its gather grant,
+sent as a sent report. `/gather` and `POST /publish` are served only with `REBASED_BROWSER_GATHER=on`.
 
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
 `src/service/authorising/authorisation.ts`. Never read off the browser: it is what the instance answers through
@@ -168,7 +172,7 @@ whose it is.
 held in memory because the service runs one replica. An answer about a token is reused for a minute
 or until the token expires, and at most four sessions' tokens are asked about at once. A token a request
 presents spends a budget per client and one across all, and a refusal is remembered for a minute. A
-publish or a sign-in over budget, or a second publish within the cooldown, is answered 429.
+sign-in over budget, or a second publish within the cooldown, is answered 429.
 
 **Shelf** — where a browser puts a gather down, in `src/service/gather/shelf.ts`. Each record set is written as it
 arrives, and it keeps what a gather collected and never what it read them with.
