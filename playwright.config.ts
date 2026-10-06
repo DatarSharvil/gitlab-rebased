@@ -9,6 +9,7 @@ config({ quiet: true });
 const publishedPort = 4321;
 const servicePort = 4322;
 const browserGatherPort = 4325;
+const privateSidePort = 4326;
 
 const signingIn = {
   REBASED_DATABASE_URL: databaseUrl(),
@@ -42,6 +43,11 @@ export default defineConfig({
       dependencies: ['service'],
       use: { baseURL: `http://localhost:${browserGatherPort}` },
     },
+    {
+      name: 'private side',
+      testMatch: /own_report\.spec\.ts/,
+      use: { baseURL: `http://localhost:${privateSidePort}` },
+    },
   ],
   webServer: [
     {
@@ -69,6 +75,12 @@ export default defineConfig({
       command: 'pnpm service:start',
       port: browserGatherPort,
       env: { PORT: String(browserGatherPort), ...signingIn, REBASED_BROWSER_GATHER: 'on', REBASED_PUBLISH_CHECK: 'on' },
+      reuseExistingServer: false,
+    },
+    {
+      command: 'pnpm service:start',
+      port: privateSidePort,
+      env: { PORT: String(privateSidePort), ...signingIn, REBASED_PRIVATE_SIDE: 'on' },
       reuseExistingServer: false,
     },
     {

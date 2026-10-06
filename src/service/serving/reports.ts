@@ -21,12 +21,15 @@ export interface Served {
   readonly caching: string;
 }
 
+export const reportIn = (report: unknown, at: string): Promise<PublishedData> =>
+  readPublishedData(fromReport(report, at));
+
 export const reportFor = async (asked: Asked, store: ReportStore, now: Date): Promise<Served | undefined> => {
   const stored = await store.find(asked.subject, asked.year);
   if (stored === undefined) return undefined;
 
   return {
-    report: await readPublishedData(fromReport(stored.report, `a stored report of ${stored.year}`)),
+    report: await reportIn(stored.report, `a stored report of ${stored.year}`),
     year: stored.year,
     provenance: stored.provenance,
     caching: keptFor(Number(stored.year) < now.getUTCFullYear() ? FOREVER_IN_SECONDS : A_WHILE_IN_SECONDS),

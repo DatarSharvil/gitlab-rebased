@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { CORPUS_INSTANCE, CORPUS_YEAR, publicCorpus, publishedCorpus } from '~/cli/published_data_double';
 import { SESSION } from '../session/jar';
 import { anInstance } from '../testing/authorisationDouble';
+import { aPrivateWork } from '../testing/memoryPrivateWork';
 import { aStore } from '../testing/memoryStore';
 import { GATHERED } from '../testing/storeDouble';
+import { privateWorkIn } from './provenance';
 import { aRationing } from './rationing';
 import { composed, type Mode } from './sides';
 import { accountIn } from './viewing';
@@ -15,15 +17,35 @@ const year = String(CORPUS_YEAR);
 
 const ADDRESS = `https://rebased.example.com/${username}/${year}`;
 
-const MODES: readonly Mode[] = ['off', 'browser gather'];
+const MODES: Record<string, Mode> = {
+  'with both switches off': {},
+  'with the browser gather on': { browserGather: true },
+  'with the private side on': { privateSide: true },
+};
 
 const THE_SUBJECT = { id: accountIn(subjectId), username, name: 'The Subject', created_at: joinedAt };
 
-const servedBy = (mode: Mode, signedIn = THE_SUBJECT) => {
-  const store = aStore({ subjectId, username, year, provenance: GATHERED, report: publicCorpus });
+const SOMEBODY_ELSE = { ...THE_SUBJECT, id: 4242, username: 'somebody-else' };
+
+const THEIR_PRIVATE_PART = {
+  run_capabilities: { privateWork: true },
+  issues: { privateIssues: publishedCorpus.issues.privateIssues },
+};
+
+const THEIR_WHOLE_YEAR = {
+  ...publicCorpus,
+  run_capabilities: { ...publicCorpus.run_capabilities, privateWork: true },
+  issues: { ...publicCorpus.issues, privateIssues: publishedCorpus.issues.privateIssues },
+};
+
+const THEIR_RUN = { ...GATHERED, instanceUrl: CORPUS_INSTANCE };
+
+const servedBy = (mode: Mode, signedIn = THE_SUBJECT, instanceUrl = CORPUS_INSTANCE) => {
+  const store = aStore({ subjectId, username, year, provenance: THEIR_RUN, report: publicCorpus });
   const sides = composed(mode, {
     store,
-    application: { instanceUrl: CORPUS_INSTANCE, clientId: 'an-application-id' },
+    privateWork: aPrivateWork({ account: THE_SUBJECT.id ?? 0, year, part: THEIR_PRIVATE_PART }),
+    application: { instanceUrl, clientId: 'an-application-id' },
     send: anInstance({ user: { body: signedIn } }).send,
     now: NOW.getTime(),
     rationing: aRationing(),
@@ -34,24 +56,53 @@ const servedBy = (mode: Mode, signedIn = THE_SUBJECT) => {
   return { store, sides, aSession };
 };
 
-describe.each(MODES)('the service, with the private side off and the browser gather %s', (mode) => {
-  it('serves a stranger and the subject, signed in, the stored report', async () => {
-    const { sides, aSession } = servedBy(mode);
-    const readingBy = async (headers: HeadersInit = {}) =>
-      (await sides.reading.reportAt({ subject: username, year }, new Request(ADDRESS, { headers }), NOW))?.report;
+const readingBy = async (mode: Mode, signedIn?: typeof THE_SUBJECT, instanceUrl?: string) => {
+  const { sides, aSession } = servedBy(mode, signedIn, instanceUrl);
+  const headers: HeadersInit = signedIn ? { cookie: await aSession() } : {};
 
-    expect(await readingBy()).toEqual(publicCorpus);
-    expect(await readingBy({ cookie: await aSession() })).toEqual(publicCorpus);
+  return sides.reading.reportAt({ subject: username, year }, new Request(ADDRESS, { headers }), NOW);
+};
+
+describe.each(Object.entries(MODES))('the service, %s', (_mode, mode) => {
+  it('serves a stranger the stored report, and the subject on the private side alone its join, never kept', async () => {
+    const [anyone, theirs] = [await readingBy(mode), await readingBy(mode, THE_SUBJECT)];
+
+    expect(anyone?.report).toEqual(publicCorpus);
+    expect(theirs?.report).toEqual(mode.privateSide ? THEIR_WHOLE_YEAR : publicCorpus);
+    expect(theirs?.caching).toBe(mode.privateSide ? 'private, no-store' : anyone?.caching);
+  });
+
+  it('serves the subject’s account on another instance the stored report, kept as a stranger’s is', async () => {
+    const [anyone, elsewhere] = [
+      await readingBy(mode),
+      await readingBy(mode, THE_SUBJECT, 'https://gitlab.example.org'),
+    ];
+
+    expect(elsewhere?.report).toEqual(publicCorpus);
+    expect(elsewhere?.caching).toBe(anyone?.caching);
+  });
+
+  it('serves a private record to the subject’s own reading on the private side, and to no other', async () => {
+    const readers = { 'a stranger': undefined, 'somebody else': SOMEBODY_ELSE, 'the subject': THE_SUBJECT };
+    const carrying = [];
+
+    for (const [reader, signedIn] of Object.entries(readers)) {
+      const served = await readingBy(mode, signedIn);
+
+      if (served !== undefined && privateWorkIn(served.report).length > 0) carrying.push(reader);
+    }
+
+    expect(carrying).toEqual(mode.privateSide ? ['the subject'] : []);
   });
 
   it('offers a gather where the browser gather is on', () => {
-    expect(servedBy(mode).sides.sending.offersAGather).toBe(mode === 'browser gather');
+    expect(servedBy(mode).sides.sending.offersAGather).toBe(mode.browserGather === true);
   });
 });
 
 describe('the service, with both switches off', () => {
   it('accepts no sent report', async () => {
-    expect((await servedBy('off').sides.sending.accept(new Request(ADDRESS, { method: 'POST' }))).status).toBe(404);
+    expect((await servedBy({}).sides.sending.accept(new Request(ADDRESS, { method: 'POST' }))).status).toBe(404);
   });
 });
 
@@ -67,7 +118,7 @@ describe('the service, with the browser gather on', () => {
   };
 
   it('accepts a public report from the session of its subject', async () => {
-    const { sides, store, aSession } = servedBy('browser gather');
+    const { sides, store, aSession } = servedBy({ browserGather: true });
 
     const answer = await sides.sending.accept(sending(publicCorpus, await aSession()));
 
@@ -80,7 +131,7 @@ describe('the service, with the browser gather on', () => {
     ['carrying private work', publishedCorpus, THE_SUBJECT, 422],
     ['about another account', publicCorpus, { ...THE_SUBJECT, id: 4242, username: 'somebody-else' }, 403],
   ])('refuses a report %s', async (_case, report, signedIn, status) => {
-    const { sides, aSession } = servedBy('browser gather', signedIn);
+    const { sides, aSession } = servedBy({ browserGather: true }, signedIn);
 
     const answer = await sides.sending.accept(sending(report, signedIn && (await aSession())));
 

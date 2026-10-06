@@ -118,7 +118,9 @@ else, who did not.
 `src/service/serving/store.ts`, and beside them the server runs that wrote some and the record sets of one that
 stopped. A row is keyed on the subject's account and the year, found by the username, and `REBASED_DATABASE_URL` names
 the database. It holds public work only: `storedReport` and `storedReportWith` refuse a report carrying any **private
-work**, whichever writer built it, and `savedSet` a record set carrying any.
+work**, whichever writer built it, and `savedSet` a record set carrying any. The **private side** keeps its private
+parts in a table of its own, `private_work`, which only `src/service/private/work.ts` creates: a public-only store has
+none.
 
 A route is typed against `ReportStore`: find a report, save one, name its years, close. `Store` adds what an operator
 needs — listing reports and runs, and whether the database is reachable — and implements `Sessions`, which holds what a
@@ -149,12 +151,17 @@ capabilities stay the subject's own account of their own work. `POST /publish` i
 **Browser gather** — the public-only fallback to a server run: a gather in the subject's own tab, on its gather grant,
 sent as a sent report. `/gather` and `POST /publish` are served only with `REBASED_BROWSER_GATHER=on`.
 
+**Private side** — what joins a subject's private work onto their own page, in `src/service/private/`, wired only with
+`REBASED_PRIVATE_SIDE=on`. Its reading wraps the public one: a subject on their own page is served
+`joined(public report, private part)`, and anybody else the public reading unchanged.
+
 **Viewer** — who is signed in, as against the subject the page is about: `Viewer` in
 `src/service/authorising/authorisation.ts`. Never read off the browser: it is what the instance answers through
 `whoHolds`.
 
-**Their own page** — the page about the viewer. It is served as anybody else is served it: no reading differs by
-viewer.
+**Their own page** — the page about the viewer, in `theirOwnPage`: the instance answered for the account and instance
+the report is about. Joined with their private work on the private side alone; otherwise served as anybody else is
+served it.
 
 **Authorisation** — what a viewer grants: an authorisation code with PKCE against the one application the
 deployment registered, in `src/service/authorising/authorisation.ts`, for one of two grants. Signing in asks for
@@ -210,7 +217,8 @@ a processor, never a subject or a path: the series budget is shared with every R
 decides which, and a route applies it. The address a redirect names is a path on this origin, through `aPathHere`.
 
 **Caching licence** — how long an answer may be kept: `reportFor` in `src/service/serving/reports.ts` returns it on
-the report, by its year alone, so nothing downstream derives it again.
+the report, by its year alone, so nothing downstream derives it again, but for the private side's reading of their own
+page, which is never kept.
 
 ## A CI job log is published too
 
@@ -231,7 +239,7 @@ In the web app and in the service, how many pages or routes reach a module decid
 reads sits in that page's or route's own directory, what two read has nowhere to sit but a shared one. Astro routes
 every `.ts` under a `pages/` directory, so what one route reads sits in a directory named for that route
 (`src/service/report/` for a subject's address), with its test beside it. `src/rules/routed_directories.test.ts` holds
-`pages/` to routes alone; nothing checks the count.
+`pages/` to routes alone; nothing checks the count. The private side sits in its one directory whatever reaches it.
 
 The CLI is not held to a count — its directories are the record kinds a run gathers, each holding the processor that
 gathers one, and the run's own parts are named in the rule instead. Held by `src/rules/cli_directories.test.ts`. A

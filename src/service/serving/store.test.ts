@@ -112,6 +112,22 @@ describe('the store the service answers out of', () => {
     });
   });
 
+  it('holds no private work, the private side never having opened it', async () => {
+    await onOneSchema(async (url) => {
+      const store = openStore(url);
+      const sql = new Client({ connectionString: url });
+
+      await store.list();
+      await sql.connect();
+      try {
+        expect((await sql.query(`SELECT to_regclass('private_work') AS held`)).rows).toEqual([{ held: null }]);
+      } finally {
+        await sql.end();
+        await store.close();
+      }
+    });
+  });
+
   it('keeps a session through a deploy, the instance that answers for it being a new process', async () => {
     await onOneSchema(async (url) => {
       const before = openStore(url);

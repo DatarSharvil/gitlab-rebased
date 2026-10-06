@@ -29,7 +29,7 @@ interface OwnSchema {
 }
 
 /** A schema rather than a database, Postgres having no `:memory:`. */
-const ownSchema = async (): Promise<OwnSchema> => {
+export const ownSchema = async (): Promise<OwnSchema> => {
   const name = `rebased_test_${RUN}_${++made}`;
   const url = new URL(databaseUrl());
 

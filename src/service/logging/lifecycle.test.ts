@@ -130,10 +130,15 @@ describe('a service starting with a service account', () => {
     expect([line?.service_account, line?.service_account_why_not]).toEqual([offered, why]);
   });
 
-  it('says the browser gather is on where REBASED_BROWSER_GATHER is', async () => {
-    await serviceStarted({ ...DEPLOYED, REBASED_BROWSER_GATHER: 'on' }, instanceHolding().send);
+  it.each([
+    ['browser_gather', 'REBASED_BROWSER_GATHER'],
+    ['private_side', 'REBASED_PRIVATE_SIDE'],
+  ])('says %s is on where %s is exactly on, and off otherwise', async (field, variable) => {
+    for (const set of ['on', 'yes']) await serviceStarted({ ...DEPLOYED, [variable]: set }, instanceHolding().send);
 
-    expect(written.find(({ message }) => message === 'Service started')?.browser_gather).toBe('on');
+    const said = written.filter(({ message }) => message === 'Service started').map((line) => line[field]);
+
+    expect(said).toEqual(['on', 'off']);
   });
 
   it('does not warn at exactly 14 days left, and warns the moment there are fewer', async () => {
