@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
-import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
+import { CORPUS_YEAR, publicCorpus } from '~/cli/published_data_double';
 import { composed } from '../serving/sides';
 import type { Provenance, Store, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
@@ -11,7 +11,7 @@ import { type Answering, answerFor, askedFor } from './answering';
 
 const PAGES = ['', 'overview', 'stats', 'social', 'code', 'impact'];
 
-const SUBJECT = publishedCorpus.user_info.username;
+const SUBJECT = publicCorpus.user_info.username;
 const YEAR = String(CORPUS_YEAR);
 const A_FINISHED_YEAR = String(CORPUS_YEAR - 1);
 
@@ -22,11 +22,11 @@ const GATHERED: Provenance = {
   gatheredAt: '2027-01-01T00:00:00.000Z',
 };
 
-const THE_SUBJECT_ACCOUNT = accountIn(publishedCorpus.user_info.id) ?? 0;
+const THE_SUBJECT_ACCOUNT = accountIn(publicCorpus.user_info.id) ?? 0;
 
 const reportOf = (username: string, account: number): PublishedData => ({
-  ...publishedCorpus,
-  user_info: { ...publishedCorpus.user_info, id: `gid://gitlab/User/${account}`, username },
+  ...publicCorpus,
+  user_info: { ...publicCorpus.user_info, id: `gid://gitlab/User/${account}`, username },
 });
 
 const row = (username: string, year: string, account = THE_SUBJECT_ACCOUNT): StoredReport => ({
@@ -38,7 +38,7 @@ const row = (username: string, year: string, account = THE_SUBJECT_ACCOUNT): Sto
 });
 
 const asAnyone = (store: Store): Answering => ({
-  sides: composed({}, { store }),
+  sides: composed('off', { store }),
   offering: () => undefined,
   now: NOW,
 });

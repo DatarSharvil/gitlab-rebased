@@ -42,7 +42,6 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_GATE_PASSWORD`         | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
 | `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report, as the service account. Else, no call     |
 | `REBASED_BROWSER_GATHER`        | `on` serves `/gather` and `POST /publish`: see **Gathering in the browser**. Else, 404   |
-| `REBASED_PRIVATE_SIDE`          | `on` joins private work to its subject's page. Not on unless Security and Privacy agree  |
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
 | `REBASED_SERVER_RUNS_AT_ONCE`   | How many server runs go at once, on that account's one rate limit. Defaults to `10`      |
 | `REBASED_GTM_CONTAINER_ID`      | The Tag Manager container a page loads once its reader consents. Unset, no tag loads     |
@@ -61,9 +60,9 @@ password is written down, and a rotation cannot leave one stale. A set `REBASED_
 ## Serving a report at a URL
 
 ```sh
-pnpm fixtures:generate -w privateWork && pnpm store:load   # one report in the store
-pnpm store:seed                                            # several subjects, over more than one year
-pnpm service:dev                                           # http://localhost:4321/<username>/<year>
+pnpm fixtures:generate --without privateWork && pnpm store:load   # one report in the store
+pnpm store:seed                                                   # several subjects, over more than one year
+pnpm service:dev                                                  # http://localhost:4321/<username>/<year>
 pnpm service:build && pnpm service:start
 ```
 
@@ -80,9 +79,9 @@ that subject does have. `/<subject>` redirects to the newest.
 
 ## Sending a report
 
-Served only with `REBASED_BROWSER_GATHER=on` or `REBASED_PRIVATE_SIDE=on`; otherwise `POST /publish` answers 404.
+Served only with `REBASED_BROWSER_GATHER=on`; otherwise `POST /publish` answers 404.
 
-`POST /publish` takes a public report, or a private part, from a signed-in browser, whose session says who sent it: see
+`POST /publish` takes a public report from a signed-in browser, whose session says who sent it: see
 **Gathering in the browser** below. The service refuses one over 32 MiB, and with the service
 account withheld `REBASED_PUBLISH_CHECK` refuses every one. **Sent report** in
 [`CONTEXT.md`](../CONTEXT.md) has what re-validation on arrival cannot tell you.
@@ -180,7 +179,7 @@ tag, because Playground deletes a dashboard without it a week after its last edi
 ## Gathering in the browser
 
 Served only with `REBASED_BROWSER_GATHER=on`, for bursts the server run queue cannot absorb: `/`
-offers it while a run waits in the queue. Otherwise, and without `REBASED_PRIVATE_SIDE=on`, `/gather` answers 404.
+offers it while a run waits in the queue. Otherwise `/gather` answers 404.
 
 `/gather` runs the same gather the command line runs with `--publicOnly`, in the tab, on a `read_api`
 grant the tab asks for apart from signing in, and which signing out revokes. None of these is a defect:
@@ -197,11 +196,6 @@ available` a moment later is the answer.
 
 A whole run offers to publish itself, and the card then links to the page it is served at. A run
 that stopped short offers nothing — the service takes every record set or none.
-
-With `REBASED_PRIVATE_SIDE=on`, whatever the other switch, the tab gathers private work too, and sends only what the public-only
-run of that year does not hold. The service takes it from the subject's session onto the public
-report it stores of that year, refuses a public record or a record outside that year, and joins it
-onto the subject's own page alone.
 
 ## Gathering on the server
 
@@ -236,7 +230,6 @@ one of its rows: the retention is agreed in #175 and is to be enforced in #190.
 | The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                               | Until a later gather of the same year replaces it                                   |
 | The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                    | For good                                                                            |
 | The store, `run_sets`    | The record sets a server run finished, by username and year                                                                                                                         | Until the report is stored, or past 24 hours until the next server run              |
-| The store, private side  | `private_work`: a subject's private part of a year, by account id                                                                                                                   | Until a later part of the same year replaces it                                     |
 | The store, `sessions`    | A signed-in viewer's token and when it expires, against a random reference. No username                                                                                             | Until the lifetime the instance issued, or until they sign out                      |
 | The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
 | The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                     | The lifetime the instance issued; until the tab closes; until the browser clears it |
@@ -262,7 +255,7 @@ The shortest way to a report being served is a gather straight into the store:
 docker run --rm -e REBASED_DATABASE_URL -e REBASED_INSTANCE_URL -e REBASED_SERVICE_ACCOUNT_TOKEN rebased pnpm store:gather -u <username>
 ```
 
-`pnpm cli:run` and `pnpm store:load` run the same way. `cli:run` writes to
+`pnpm cli:run --publicOnly` and `pnpm store:load` run the same way. `cli:run` writes to
 `/app/tmp/published` and `/app/.env`, which go with the container, so chain the commands in one.
 Sign-in needs the two variables above passed as well; the image sets neither.
 

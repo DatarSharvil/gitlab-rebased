@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { publishedCorpus } from '~/cli/published_data_double';
+import { publicCorpus } from '~/cli/published_data_double';
 import { PUBLISHED_FILES } from '~/cli/published_files';
 import { PUBLISH_PATH } from '~/shared/publishing';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { sendReport } from './sending';
 import type { Run } from './shelf';
 
-const arrived = PUBLISHED_FILES.map((file, at) => ({ name: file, records: publishedCorpus[file], afterMs: at }));
+const arrived = PUBLISHED_FILES.map((file, at) => ({ name: file, records: publicCorpus[file], afterMs: at }));
 
 const aRun = (over: Partial<Run> = {}): Run => ({
   account: 42,
-  username: publishedCorpus.user_info.username,
+  username: publicCorpus.user_info.username,
   year: 2026,
   instanceUrl: THE_INSTANCE.instanceUrl,
   startedAt: 0,
@@ -52,7 +52,7 @@ describe('a report sent from the browser that gathered it', () => {
     expect(service.asked[0]?.method).toBe('POST');
     expect(service.asked[0]?.body.year).toBe('2026');
     expect(service.asked[0]?.body.instanceUrl).toBe(THE_INSTANCE.instanceUrl);
-    expect(service.asked[0]?.body.report).toEqual(publishedCorpus);
+    expect(service.asked[0]?.body.report).toEqual(publicCorpus);
   });
 
   it('carries no credential, the sender being whoever the session is', async () => {

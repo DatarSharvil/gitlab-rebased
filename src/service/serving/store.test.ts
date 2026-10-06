@@ -112,18 +112,24 @@ describe('the store the service answers out of', () => {
     });
   });
 
-  it('holds no private work, the private side never having opened it', async () => {
+  it('drops the private work a store opened before held, and serves every row it held', async () => {
     await onOneSchema(async (url) => {
-      const store = openStore(url);
+      const before = openStore(url);
       const sql = new Client({ connectionString: url });
+      const after = openStore(url);
 
-      await store.list();
+      await before.save(report());
+      await before.close();
       await sql.connect();
       try {
+        await sql.query(`CREATE TABLE private_work (account bigint, year text, part text)`);
+        await sql.query(`INSERT INTO private_work VALUES (1, '2026', '{}')`);
+
+        expect((await after.find('alice', '2026'))?.report).toEqual(report().report);
         expect((await sql.query(`SELECT to_regclass('private_work') AS held`)).rows).toEqual([{ held: null }]);
       } finally {
         await sql.end();
-        await store.close();
+        await after.close();
       }
     });
   });

@@ -1,28 +1,20 @@
 ---
-import type { Measured } from './measurement';
-import { MEASUREMENT_MARK } from './tagging';
+import { MEASUREMENT_MARK, type Measurement } from './tagging';
 
 interface Props {
-  measured: Measured;
+  measured: Measurement;
 }
 
 const { measured } = Astro.props;
 ---
 
-{
-  measured === 'held back' ? (
-    <meta name={MEASUREMENT_MARK} />
-  ) : (
-    <meta name={MEASUREMENT_MARK} data-container={measured.container} data-consent-domain={measured.consentDomain} />
-  )
-}
+<meta name={MEASUREMENT_MARK} data-container={measured.container} data-consent-domain={measured.consentDomain} />
 <script>
   import { browser } from '../authorising/browser';
-  import { loadInFullWhereTaggingChanges, MEASUREMENT_MARK, tagOnConsent } from './tagging';
+  import { MEASUREMENT_MARK, tagOnConsent } from './tagging';
 
   const { container, consentDomain } =
     document.querySelector<HTMLMetaElement>(`meta[name="${MEASUREMENT_MARK}"]`)?.dataset ?? {};
 
-  loadInFullWhereTaggingChanges(document);
   if (container && consentDomain) tagOnConsent(window, { container, consentDomain }, browser().tab);
 </script>

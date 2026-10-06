@@ -1,4 +1,9 @@
-import { CAPABILITY_LABELS, type RunCapabilities, runCapabilitiesSchema } from '~/shared/capabilities';
+import {
+  CAPABILITY_LABELS,
+  INSTANCE_CAPABILITIES,
+  type RunCapabilities,
+  runCapabilitiesSchema,
+} from '~/shared/capabilities';
 import { ETLProcessor } from '../run/etl_processor';
 import { ApiRequestError } from '../run/request_failure';
 import { grantsAreFiltered, readTokenClass, type TokenClass } from '../token';
@@ -100,9 +105,7 @@ export class CapabilityETLProcessor extends ETLProcessor<CapabilityEvidence, Run
   protected async transform(evidence: CapabilityEvidence): Promise<RunCapabilities> {
     const capabilities = capabilitiesFrom(evidence);
 
-    const missing = Object.entries(CAPABILITY_LABELS)
-      .filter(([name]) => !capabilities[name as keyof RunCapabilities])
-      .map(([, label]) => label);
+    const missing = INSTANCE_CAPABILITIES.filter((name) => !capabilities[name]).map((name) => CAPABILITY_LABELS[name]);
 
     if (missing.length === 0) {
       this.logger.success('Every field the report uses is available');

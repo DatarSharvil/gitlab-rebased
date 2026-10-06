@@ -93,7 +93,7 @@ export const whyItStopped = (cause: unknown): string => {
 };
 
 export const gatherInBrowser = async (
-  of: Whose & { readonly publicOnly?: boolean },
+  of: Whose,
   through: GitLabTransport,
   onto: Shelf,
   filling: (run: Run) => void,
@@ -127,7 +127,7 @@ export const gatherInBrowser = async (
   try {
     await gather({
       transport: through,
-      config: { instanceUrl: of.instanceUrl, username: of.username, year: of.year, publicOnly: of.publicOnly ?? true },
+      config: { instanceUrl: of.instanceUrl, username: of.username, year: of.year, publicOnly: true },
       sink,
       logger: narrating(),
       // A browser has no async context, so every request is charged to nobody rather than to a guess.

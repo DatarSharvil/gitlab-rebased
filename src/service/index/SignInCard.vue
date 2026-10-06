@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onUnmounted, ref, watch } from 'vue';
-import type { Kind } from '~/shared/publishing';
 import { type Application, failureIn } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
@@ -9,7 +8,7 @@ import { theirReports } from '../serving/theirReports';
 
 interface Props {
   application?: Application;
-  gathers?: Kind;
+  offersAGather?: boolean;
 }
 
 const props = defineProps<Props>();
@@ -114,9 +113,7 @@ const askForARun = (): Promise<void> =>
           </a>
           <p v-else-if="run?.state === 'queued'">
             Your {{ year }} is number {{ run.position }} in the queue.
-            <a v-if="gathers === 'public report'" href="/gather" class="font-semibold text-orange-600"
-              >Gather in browser</a
-            >
+            <a v-if="offersAGather" href="/gather" class="font-semibold text-orange-600">Gather in browser</a>
           </p>
           <p v-else-if="run?.state === 'running'">
             Gathering your {{ year }}: {{ run.sets }} of {{ run.of }} record sets.
@@ -130,12 +127,6 @@ const askForARun = (): Promise<void> =>
             {{ run?.state === 'stopped' ? 'The run stopped. Ask again' : `Gather my ${year}` }}
           </button>
         </div>
-        <a
-          v-else-if="gathers === 'private part'"
-          href="/gather"
-          class="mt-4 inline-block text-sm font-semibold text-orange-600"
-          >Add my private work</a
-        >
       </template>
 
       <button

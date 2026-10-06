@@ -34,3 +34,5 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
 };
 
 export const CAPABILITY_NAMES = Object.keys(CAPABILITY_LABELS) as Capability[];
+
+export const INSTANCE_CAPABILITIES: readonly Capability[] = CAPABILITY_NAMES.filter((name) => name !== 'privateWork');

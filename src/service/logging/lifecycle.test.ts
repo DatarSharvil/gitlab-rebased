@@ -130,13 +130,12 @@ describe('a service starting with a service account', () => {
     expect([line?.service_account, line?.service_account_why_not]).toEqual([offered, why]);
   });
 
-  it.each([
-    ['browser_gather', 'REBASED_BROWSER_GATHER'],
-    ['private_side', 'REBASED_PRIVATE_SIDE'],
-  ])('says %s is on where %s is exactly on, and off otherwise', async (field, variable) => {
-    for (const set of ['on', 'yes']) await serviceStarted({ ...DEPLOYED, [variable]: set }, instanceHolding().send);
+  it('says the browser gather is on where REBASED_BROWSER_GATHER is exactly on, and off otherwise', async () => {
+    for (const set of ['on', 'yes']) {
+      await serviceStarted({ ...DEPLOYED, REBASED_BROWSER_GATHER: set }, instanceHolding().send);
+    }
 
-    const said = written.filter(({ message }) => message === 'Service started').map((line) => line[field]);
+    const said = written.filter(({ message }) => message === 'Service started').map((line) => line.browser_gather);
 
     expect(said).toEqual(['on', 'off']);
   });

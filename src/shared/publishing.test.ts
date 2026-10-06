@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sentReportSchema } from './publishing';
 
 const sent = (over: Record<string, unknown> = {}) => ({
+  kind: 'public report',
   instanceUrl: 'https://gitlab.example.com',
   year: '2025',
   report: { user_info: {} },

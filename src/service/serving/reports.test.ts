@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORPUS_YEAR, publishedCorpus } from '~/cli/published_data_double';
+import { CORPUS_YEAR, publicCorpus } from '~/cli/published_data_double';
 import { failureOf } from '../logging/serviceLog';
 import { aStore } from '../testing/memoryStore';
 import { GATHERED } from '../testing/storeDouble';
@@ -7,23 +7,23 @@ import { reportFor } from './reports';
 import type { StoredReport } from './store';
 import { accountIn } from './viewing';
 
-const SUBJECT = publishedCorpus.user_info.username;
+const SUBJECT = publicCorpus.user_info.username;
 const YEAR = String(CORPUS_YEAR);
 
-const THE_SUBJECT_ACCOUNT = accountIn(publishedCorpus.user_info.id) ?? 0;
+const THE_SUBJECT_ACCOUNT = accountIn(publicCorpus.user_info.id) ?? 0;
 
 const held = (over: Partial<StoredReport> = {}): StoredReport => ({
-  subjectId: publishedCorpus.user_info.id,
+  subjectId: publicCorpus.user_info.id,
   username: SUBJECT,
   year: YEAR,
   provenance: GATHERED,
-  report: publishedCorpus,
+  report: publicCorpus,
   ...over,
 });
 
 describe('the report a URL asks for', () => {
   it('logs a stored report that fails its schemas without naming its subject', async () => {
-    const wrong = aStore(held({ report: { ...publishedCorpus, user_info: ['a-project-path'] } }));
+    const wrong = aStore(held({ report: { ...publicCorpus, user_info: ['a-project-path'] } }));
     const failed: unknown = await reportFor({ subject: SUBJECT, year: YEAR }, wrong, new Date()).catch(
       (cause) => cause,
     );

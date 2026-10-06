@@ -29,8 +29,8 @@ const measurement = measured(Astro.csp);
   </head>
   <body class="grid min-h-screen place-items-center bg-neutral-100 p-6 dark:bg-neutral-925">
     <main class="w-full max-w-lg">
-      <SignInCard client:only="vue" application={application} gathers={theSides().sending.gathers} />
-      {measurement && <CookiePreferences measured={measurement} />}
+      <SignInCard client:only="vue" application={application} offersAGather={theSides().sending.offersAGather} />
+      {measurement && <CookiePreferences />}
     </main>
   </body>
 </html>

@@ -70,7 +70,7 @@ export const answerFor = async (
 
   const application = offering();
   const served =
-    asked.year === undefined ? undefined : await sides.reading.reportAt({ subject, year: asked.year }, request, now);
+    asked.year === undefined ? undefined : await sides.reading.reportAt({ subject, year: asked.year }, now);
 
   if (served === undefined) {
     const headers = headersFor(CACHING_FOR_NO_REPORT);

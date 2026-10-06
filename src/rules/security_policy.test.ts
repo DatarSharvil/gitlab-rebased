@@ -64,7 +64,7 @@ const aMeasuredPage = () => {
     insertStyleResource: (entry) => styles.push(typeof entry === 'string' ? entry : `${entry.kind} ${entry.resource}`),
   };
 
-  measured(policy, {}, MEASURED_ENV);
+  measured(policy, MEASURED_ENV);
   return { scripts, styles };
 };
 
