@@ -141,6 +141,15 @@ describe('a service starting with a service account', () => {
     expect([line?.service_account, line?.service_account_why_not]).toEqual([offered, why]);
   });
 
+  it('says what the instance did where it left the service account unanswered', async () => {
+    await serviceStarted(DEPLOYED, async () => new Response(null, { status: 500 }));
+
+    expect(written.find(({ message }) => message === 'Service started')).toMatchObject({
+      service_account_why_not: 'unanswered',
+      service_account_detail: 'GitLab answered 500 to the token check',
+    });
+  });
+
   it('says the browser gather is on where REBASED_BROWSER_GATHER is exactly on, and off otherwise', async () => {
     for (const set of ['on', 'yes']) {
       await serviceStarted({ ...DEPLOYED, REBASED_BROWSER_GATHER: set }, instanceHolding().send);

@@ -33,6 +33,7 @@ export interface Events {
     readonly browser_gather: 'on' | 'off';
     readonly service_account: 'offered' | 'withheld';
     readonly service_account_why_not?: Withheld;
+    readonly service_account_detail?: string;
   };
   'Service account token expiring': { readonly days_left: number };
   'Service stopping': { readonly signal: NodeJS.Signals };
