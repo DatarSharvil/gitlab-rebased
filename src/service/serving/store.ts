@@ -114,6 +114,7 @@ const SCHEMA = `
     report       text NOT NULL,
     PRIMARY KEY (subject_id, year)
   );
+  ALTER TABLE reports DROP COLUMN IF EXISTS token_owner;
   CREATE INDEX IF NOT EXISTS reports_by_address ON reports (username_key, year);
   CREATE TABLE IF NOT EXISTS gathers (
     id           text NOT NULL PRIMARY KEY,

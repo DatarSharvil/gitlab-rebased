@@ -6,8 +6,9 @@ import { gather, type RunCost } from '~/cli/gather';
 import { setsMissingFrom } from '~/cli/published_data';
 import { type Sink, toMemory } from '~/cli/run/sink';
 import { EVERY_SET, whyItStopped } from '../gather/gathering';
+import type { StoppedWhile } from '../logging/events';
 import { theStoreHealth } from '../logging/health';
-import { log, SAYS_NOTHING } from '../logging/serviceLog';
+import { failureOf, log, SAYS_NOTHING } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
 import { savedSet, storedReport } from '../serving/provenance';
 import { publicReport } from '../serving/publicReport';
@@ -90,6 +91,7 @@ export const gatherOnServer = async (
   const { scope, failedIn } = noticing(asyncLocalScope(), meters);
   const census = new RequestCensus(scope);
   let run = queued ?? aRun(of, started);
+  let stage: StoppedWhile = 'gathering';
 
   const keep = async (next: GatherRun): Promise<GatherRun> => {
     run = next;
@@ -97,7 +99,7 @@ export const gatherOnServer = async (
     return next;
   };
 
-  const ended = async (at: number, over: Partial<GatherRun>): Promise<GatherRun> => {
+  const ended = async (at: number, over: Partial<GatherRun>, cause?: unknown): Promise<GatherRun> => {
     const kept = await keep({ ...run, ...over, endedAt: new Date(at).toISOString() });
     const outcome = kept.failure === undefined ? 'stored' : 'stopped';
 
@@ -108,6 +110,8 @@ export const gatherOnServer = async (
       run_id: kept.id,
       outcome,
       failed_in: failedIn(),
+      ...(outcome === 'stopped' && { stopped_while: stage }),
+      ...(outcome === 'stopped' && stage !== 'gathering' && failureOf(cause)),
       sets: kept.sets,
       requests: census.total,
       elapsed_s: (at - started) / MS,
@@ -140,17 +144,19 @@ export const gatherOnServer = async (
           into.saveSet(savedSet({ username: of.username, year: run.year }, set, records, started + SETS_LAST_MS)),
       },
     });
+    stage = 'building the report';
     const report = publicReport(collected.report(), 'a server run');
     const account = accountIn(report.user_info.id);
     const at = now();
 
     if (account === undefined) throw new Error('The instance named the subject by no account number');
+    stage = 'saving the report';
     await into.save(storedReport(report, { instanceUrl: of.instanceUrl, account, year: run.year, at: new Date(at) }));
     await into.dropSets(of.username, run.year).catch((cause: unknown) => theStoreHealth.failed(cause));
 
     return { run: await ended(at, {}), cost };
   } catch (cause) {
-    return { run: await ended(now(), { failure: whyItStopped(cause) }) };
+    return { run: await ended(now(), { failure: whyItStopped(cause) }, cause) };
   }
 };
 
