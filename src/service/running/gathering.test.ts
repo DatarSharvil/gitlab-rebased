@@ -207,11 +207,30 @@ describe('what a server run writes when it ends', () => {
         run_id: run.id,
         outcome: 'stopped',
         failed_in: 'run_capabilities',
+        stopped_while: 'gathering',
         sets: 0,
         requests: expect.any(Number),
       }),
     ]);
     expect(ended()[0].requests).toBeGreaterThan(0);
+    expect(ended()[0]).not.toHaveProperty('error_message');
+  });
+
+  it('says a run that gathered every set stopped saving the report, and what the store said', async () => {
+    const store = aStore();
+    const refused = new Error('null value in column "token_owner" of relation "reports" violates not-null constraint');
+    await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), { ...store, save: () => Promise.reject(refused) }, stepping()); // biome-ignore format: one run a line
+
+    expect(ended()).toEqual([
+      expect.objectContaining({
+        outcome: 'stopped',
+        sets: EVERY_SET,
+        stopped_while: 'saving the report',
+        error_type: 'Error',
+        error_message: refused.message,
+      }),
+    ]);
+    expect(ended()[0]).not.toHaveProperty('failed_in');
   });
 
   it('names nobody whose work it read, the row its run id points at being where that is', async () => {

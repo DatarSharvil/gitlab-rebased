@@ -23,6 +23,8 @@ export type Refusal =
   | 'no service account'
   | 'cooling down';
 
+export type StoppedWhile = 'gathering' | 'building the report' | 'saving the report';
+
 export interface Events {
   'Service started': {
     readonly sign_in: 'offered' | 'withheld';
@@ -50,10 +52,11 @@ export interface Events {
     readonly status: number;
     readonly stack?: string;
   };
-  'Gather ended': {
+  'Gather ended': Partial<Failure> & {
     readonly run_id: string;
     readonly outcome: 'stored' | 'stopped';
     readonly failed_in?: string;
+    readonly stopped_while?: StoppedWhile;
     readonly sets: number;
     readonly requests: number;
     readonly elapsed_s: number;
