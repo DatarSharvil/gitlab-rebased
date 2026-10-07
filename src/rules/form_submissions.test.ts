@@ -5,8 +5,9 @@ import { ROOT, sourcesOf } from './tree';
 
 const MIDDLEWARE = 'src/service/middleware.ts';
 
-/** The one route a browser posts a form to, and the only thing the gate is unlocked by. */
-const THE_GATE = 'src/service/pages/unlock.astro';
+const ASKING_THE_PASSWORD = ['src/service/operator/operating.ts', 'src/service/pages/unlock.astro'];
+
+const CHECKS_THE_PASSWORD = /\badmits\s*\(/;
 
 const CHECKS_THE_ORIGIN = /\bfromThisOrigin\s*\(/;
 
@@ -15,17 +16,23 @@ const READS_A_FORM = /\bformData\s*\(\s*\)/;
 
 const middleware = (): string => readFileSync(join(ROOT, MIDDLEWARE), 'utf8');
 
-const readingAForm = (): string[] =>
-  sourcesOf('service')
-    .filter(({ source }) => READS_A_FORM.test(source))
-    .map(({ name }) => name);
+const readingAForm = () => sourcesOf('service').filter(({ source }) => READS_A_FORM.test(source));
+
+const FORMS_ASK_THE_PASSWORD =
+  'The origin check in the middleware refuses a cross-origin write only where it carries a cookie, so any site can post a form to a route that acts without one. The gate’s and the operator’s ask for the gate’s password, checked with admits, which such a site would have to know already. A form route that asks for none: post it as JSON instead, which a browser will not send cross-site without a preflight this service answers nowhere.';
 
 describe('a form the service is posted', () => {
-  it('is the gate’s alone, the origin check refusing only a post that carries a cookie', () => {
+  it('asks for the gate’s password, the origin check refusing only a post that carries a cookie', () => {
     expect(
-      readingAForm(),
-      'The origin check in the middleware refuses a cross-origin write only where it carries a cookie, so any site can post a form to a route that acts without one. The gate’s asks for a password such a site would have to know already. A second form route has no such password: post it as JSON instead, which a browser will not send cross-site without a preflight this service answers nowhere.',
-    ).toEqual([THE_GATE]);
+      readingAForm().map(({ name }) => name),
+      FORMS_ASK_THE_PASSWORD,
+    ).toEqual(ASKING_THE_PASSWORD);
+    expect(
+      readingAForm()
+        .filter(({ source }) => !CHECKS_THE_PASSWORD.test(source))
+        .map(({ name }) => name),
+      FORMS_ASK_THE_PASSWORD,
+    ).toEqual([]);
   });
 
   it('is refused from another origin by the middleware, Astro’s own check being off', () => {
@@ -40,6 +47,8 @@ describe('a form the service is posted', () => {
     ['one read off a plain request', READS_A_FORM, 'const sent = await request.formData();', true],
     ['not a body built to be sent', READS_A_FORM, 'const body = new FormData();', false],
     ['not a name that merely ends in one', READS_A_FORM, 'const parsed = await readFormData();', false],
+    ['the password checked', CHECKS_THE_PASSWORD, 'if (await admits(password, given)) {', true],
+    ['not the check merely imported', CHECKS_THE_PASSWORD, "import { admits } from '../gating/gate';", false],
     ['the origin checked', CHECKS_THE_ORIGIN, '    if (!fromThisOrigin(request)) return refused(403);', true],
     [
       'not the check merely imported',

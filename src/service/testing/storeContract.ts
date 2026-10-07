@@ -462,6 +462,32 @@ export const theStoreContract = (holding: Holding): void => {
     });
   });
 
+  describe('wiping it', () => {
+    const NOW = 1_800_000_000_000;
+
+    it('empties the reports, runs, record sets and sessions, counting what each held', async () => {
+      const held = await kept(run(), run({ id: 'another' }));
+
+      await held.save(report());
+      await held.saveSet(savedSet({ username: 'alice', year: '2026' }, 'issues', { publicIssues: [] }, NOW + 1), NOW);
+      const reference = await held.open({ accessToken: 'a-token', expiresAt: NOW + 1 });
+
+      expect(await held.wipe()).toEqual({ reports: 1, gathers: 2, runSets: 1, sessions: 1 });
+      expect(await held.list()).toEqual([]);
+      expect(await held.runs()).toEqual([]);
+      expect(await held.setsOf('alice', '2026', NOW)).toEqual(new Map());
+      expect(await held.held(reference, NOW)).toBeUndefined();
+    });
+
+    it('counts nothing in one already empty, and still answers afterwards', async () => {
+      const held = await holding();
+
+      expect(await held.wipe()).toEqual({ reports: 0, gathers: 0, runSets: 0, sessions: 0 });
+      await held.save(report());
+      expect(await held.list()).toHaveLength(1);
+    });
+  });
+
   describe('whether it can be reached', () => {
     it('answers for one that is there, which is the whole of what a probe asks', async () => {
       await expect((await holding()).reachable()).resolves.toBeUndefined();

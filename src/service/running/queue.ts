@@ -5,7 +5,7 @@ import { EVERY_SET } from '../gather/gathering';
 import { theStoreHealth } from '../logging/health';
 import { type Meters, theMeters } from '../metrics/meters';
 import { theServiceAccount } from '../serving/serviceAccount';
-import { type GatherRun, type Store, theStore } from '../serving/store';
+import { type GatherRun, type Store, theStore, type Wiped } from '../serving/store';
 import { aRun, gatherOnServer, type RunOf } from './gathering';
 
 const AT_ONCE = 'REBASED_SERVER_RUNS_AT_ONCE';
@@ -19,9 +19,10 @@ export type RunState =
   | { readonly state: 'stopped' };
 
 export interface RunQueue {
-  ask(of: RunOf, by: string): Promise<RunState | { readonly state: 'cooling'; readonly until: number }>;
+  ask(of: RunOf, by?: string): Promise<RunState | { readonly state: 'cooling'; readonly until: number }>;
   stateOf(by: string): RunState | undefined;
   drop(of: Pick<RunOf, 'username' | 'year'>, whileHeld?: () => Promise<void>): Promise<void>;
+  wipe(): Promise<{ readonly wiped: Wiped; readonly dropped: number }>;
   stop(): Promise<void>;
   resume(): Promise<void>;
 }
@@ -35,6 +36,8 @@ interface Held {
 }
 
 const DROPPED = 'The year was taken down';
+
+const WIPED = 'The store was wiped';
 
 const NEITHER_RETRIED_NOR_REDACTED = 410;
 
@@ -107,6 +110,8 @@ export const aRunQueue = (
   const askedFor = new Map<string, string>();
   const waiting: Held[] = [];
   const dropping = new Map<string, Promise<unknown>>();
+  let wiping: Promise<unknown> | undefined;
+  let wipes = 0;
   let running = 0;
   let stopping = false;
 
@@ -182,6 +187,14 @@ export const aRunQueue = (
     return each;
   };
 
+  const dropFrom = (each: Held, why: string): void => {
+    if (!each.started && each.run.endedAt === undefined) meters.gathered('dropped');
+    each.dropped = true;
+    each.run = { ...each.run, endedAt: each.run.endedAt ?? new Date(now()).toISOString(), failure: why };
+    if (waiting.includes(each)) waiting.splice(waiting.indexOf(each), 1);
+    meters.queued(waiting.length, running);
+  };
+
   const unfinished = (): Held[] => [...held.values()].filter(({ run }) => run.endedAt === undefined);
 
   const ago = (at: string | undefined): number => (at === undefined ? 0 : now() - Date.parse(at));
@@ -199,6 +212,7 @@ export const aRunQueue = (
     ask: async (of, by) => {
       const key = keyOf(of);
 
+      if (wiping !== undefined) await wiping;
       if (dropping.has(key)) await dropping.get(key);
       if (stopping) return { state: 'stopped' };
       const { endedAt, failure } = held.get(key)?.run ?? {};
@@ -208,7 +222,7 @@ export const aRunQueue = (
       }
       for (const [at, { run }] of held) if (ago(run.endedAt) > SESSIONS_LAST_AT_MOST_MS) held.delete(at);
       for (const [who, at] of askedFor) if (!held.has(at)) askedFor.delete(who);
-      askedFor.set(by, key);
+      if (by !== undefined) askedFor.set(by, key);
 
       const going = held.get(key);
 
@@ -224,11 +238,7 @@ export const aRunQueue = (
       const each = held.get(key);
       const going = (async () => {
         if (each !== undefined && !each.dropped) {
-          if (!each.started && each.run.endedAt === undefined) meters.gathered('dropped');
-          each.dropped = true;
-          each.run = { ...each.run, endedAt: each.run.endedAt ?? new Date(now()).toISOString(), failure: DROPPED };
-          if (waiting.includes(each)) waiting.splice(waiting.indexOf(each), 1);
-          meters.queued(waiting.length, running);
+          dropFrom(each, DROPPED);
           await Promise.allSettled(each.writing);
         }
         await whileHeld();
@@ -240,6 +250,25 @@ export const aRunQueue = (
         await going;
       } finally {
         if (dropping.get(key) === settled) dropping.delete(key);
+      }
+    },
+    wipe: async () => {
+      const every = [...held.values()];
+      const dropped = unfinished().length;
+
+      wipes += 1;
+      for (const each of every) if (!each.dropped) dropFrom(each, WIPED);
+      held.clear();
+      askedFor.clear();
+
+      const wiped = Promise.allSettled(every.flatMap(({ writing }) => [...writing])).then(() => into.wipe());
+      const settled = Promise.allSettled([wiped]);
+
+      wiping = settled;
+      try {
+        return { wiped: await wiped, dropped };
+      } finally {
+        if (wiping === settled) wiping = undefined;
       }
     },
     stop: async () => {
@@ -259,8 +288,10 @@ export const aRunQueue = (
       );
     },
     resume: async () => {
+      if (wiping !== undefined) await wiping;
       if (stopping) return;
       const at = now();
+      const since = wipes;
 
       await into.beat(
         unfinished().map(({ run }) => run.id),
@@ -275,7 +306,7 @@ export const aRunQueue = (
       });
 
       for (const { username, instanceUrl, year } of claimed) {
-        if (held.has(keyOf({ username, year })) || stopping) continue;
+        if (held.has(keyOf({ username, year })) || stopping || since !== wipes) continue;
         await queued({ username, instanceUrl, year: Number(year) }).catch((cause: unknown) =>
           theStoreHealth.failed(cause),
         );

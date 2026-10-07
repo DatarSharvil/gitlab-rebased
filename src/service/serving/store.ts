@@ -1,4 +1,4 @@
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 import { usernameKey } from '~/shared/usernames';
 import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
@@ -63,6 +63,13 @@ export interface Sessions {
   lapse(now?: number): Promise<void>;
 }
 
+export interface Wiped {
+  readonly reports: number;
+  readonly gathers: number;
+  readonly runSets: number;
+  readonly sessions: number;
+}
+
 export interface Store extends ReportStore, Sessions {
   list(): Promise<ReportAddress[]>;
   addressesOf(subjectId: string): Promise<ReportAddress[]>;
@@ -77,6 +84,7 @@ export interface Store extends ReportStore, Sessions {
   setsOf(subject: string, year: string, now?: number): Promise<Map<string, unknown>>;
   dropSets(subject: string, year: string): Promise<void>;
   reachable(): Promise<void>;
+  wipe(): Promise<Wiped>;
 }
 
 const REBASED_DATABASE_URL = 'REBASED_DATABASE_URL';
@@ -239,6 +247,8 @@ const DROP_SETS = 'DELETE FROM run_sets WHERE username_key = $1 AND year = $2';
 
 const REACHABLE = 'SELECT 1';
 
+const WIPED = ['reports', 'gathers', 'run_sets', 'sessions'] as const;
+
 const RUNS = `
   SELECT id, username, year, instance_url, started_at, sets, ended_at, failure
   FROM gathers ORDER BY started_at DESC
@@ -309,14 +319,15 @@ const whyNot = (url: string, cause: unknown): Error => {
   return new Error(`No store at ${hostIn(url)}${code === undefined ? '' : `: ${code}`}`, { cause });
 };
 
-const schemaIn = async (pool: Pool): Promise<void> => {
+const inATransaction = async <T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T> => {
   const client = await pool.connect();
 
   try {
     await client.query('BEGIN');
-    await client.query(TAKE_THE_SCHEMA_LOCK);
-    await client.query(SCHEMA);
+    const done = await work(client);
+
     await client.query('COMMIT');
+    return done;
   } catch (cause) {
     await client.query('ROLLBACK').catch(() => undefined);
     throw cause;
@@ -324,6 +335,23 @@ const schemaIn = async (pool: Pool): Promise<void> => {
     client.release();
   }
 };
+
+const wipedIn = (pool: Pool): Promise<Wiped> =>
+  inATransaction(pool, async (client) => {
+    const counted: number[] = [];
+
+    for (const table of WIPED) counted.push((await client.query(`DELETE FROM ${table}`)).rowCount ?? 0);
+
+    const [reports, gathers, runSets, sessions] = counted;
+
+    return { reports, gathers, runSets, sessions };
+  });
+
+const schemaIn = (pool: Pool): Promise<void> =>
+  inATransaction(pool, async (client) => {
+    await client.query(TAKE_THE_SCHEMA_LOCK);
+    await client.query(SCHEMA);
+  });
 
 export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | undefined = theSealing): Store => {
   const pool = new Pool({ connectionString: url });
@@ -423,6 +451,10 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
     },
     lapse: async (now = Date.now()) => void (await asked(LAPSED, [now])),
     reachable: async () => void (await asked(REACHABLE)),
+    wipe: async () => {
+      await prepared();
+      return wipedIn(pool);
+    },
     close: () => pool.end(),
   };
 };
