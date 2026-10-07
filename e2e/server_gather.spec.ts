@@ -110,4 +110,18 @@ test.describe('a run a signed-in subject asks for', () => {
 
     await expect(page).toHaveTitle(`GitLab Rebased ${THIS_YEAR} - @${THE_SUBJECT.username}`);
   });
+
+  test('gathers again a year already held, picked from those since the account was created', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);
+    await page.goto('/');
+    await page.getByLabel('Year to gather').selectOption(YEAR);
+    await page.getByRole('button', { name: `Gather my ${YEAR} again` }).click();
+    await page.getByRole('link', { name: `Open my ${YEAR}` }).click({ timeout: 50_000 });
+
+    await expect(page).toHaveTitle(`GitLab Rebased ${YEAR} - @${THE_SUBJECT.username}`);
+  });
 });

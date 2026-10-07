@@ -18,6 +18,14 @@ export const yourYears = async (send: typeof fetch = fetch): Promise<YearHeld[]>
   return read.success ? read.data.years : [];
 };
 
+export const yearsToGather = (joinedAt: string, now: number): number[] => {
+  const thisYear = new Date(now).getUTCFullYear();
+  const joined = new Date(joinedAt).getUTCFullYear();
+  const first = Number.isNaN(joined) ? thisYear : Math.min(joined, thisYear);
+
+  return Array.from({ length: thisYear - first + 1 }, (_, back) => thisYear - back);
+};
+
 export const takeDownYourYear = async (year: string, send: typeof fetch = fetch): Promise<void> => {
   const answered = await send('/years', {
     method: 'DELETE',

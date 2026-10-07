@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { takeDownYourYear, yourYears } from './yourYears';
+import { takeDownYourYear, yearsToGather, yourYears } from './yourYears';
 
 const answering = (answer: { status?: number; body?: unknown } | Error) => {
   const asked: { url: string; init?: RequestInit }[] = [];
@@ -33,6 +33,21 @@ describe('the years a signed-in viewer holds', () => {
     ['it cannot be reached', new Error('offline')],
   ])('are none where %s, rather than a failure', async (_case, answer) => {
     expect(await yourYears(answering(answer).send)).toEqual([]);
+  });
+});
+
+describe('the years a viewer may ask to gather', () => {
+  const NOW = Date.parse('2026-10-07T12:00:00Z');
+
+  it('are every year from their account’s creation up to this one, newest first', () => {
+    expect(yearsToGather('2023-06-01T08:00:00Z', NOW)).toEqual([2026, 2025, 2024, 2023]);
+  });
+
+  it.each([
+    ['the instance gave no readable date for its creation', 'a while back'],
+    ['it was created after this one, by the instance’s clock', '2027-01-01T00:00:00Z'],
+  ])('are this one alone where %s', (_case, joinedAt) => {
+    expect(yearsToGather(joinedAt, NOW)).toEqual([2026]);
   });
 });
 
