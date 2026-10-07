@@ -63,6 +63,23 @@ export const aStore = (...reports: StoredReport[]): Store => {
     },
     list: async (): Promise<ReportAddress[]> =>
       [...held.values()].map(({ subjectId, username, year }) => ({ subjectId, username, year })).sort(byAddress),
+    addressesOf: async (subjectId) =>
+      [...held.values()]
+        .filter((stored) => stored.subjectId === subjectId)
+        .map(({ username, year }) => ({ subjectId, username, year }))
+        .sort((one, other) => byYearDescending(one.year, other.year)),
+    takeDown: async (address) => {
+      const { username, year } = address;
+
+      for (const key of sets.keys()) if (key.startsWith(setsAt(username, year))) sets.delete(key);
+      for (const [id, run] of kept) if (sameUsername(run.username, username) && run.year === year) kept.delete(id);
+      return held.delete(heldAt(address));
+    },
+    forgetRuns: async (endedBefore) => {
+      const cutoff = new Date(endedBefore).toISOString();
+
+      for (const [id, run] of kept) if ((run.endedAt ?? run.startedAt) < cutoff) kept.delete(id);
+    },
     keep: async (run) => {
       const startedAt = anInstant(run.startedAt, 'runs');
       const before = kept.get(run.id);

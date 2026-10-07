@@ -192,6 +192,93 @@ export const theStoreContract = (holding: Holding): void => {
     });
   });
 
+  describe('the years it holds of an account', () => {
+    it('names them newest first, under the name each was stored under, and none of another account’s', async () => {
+      const held = await holding(
+        report({ year: '2025', username: 'alice-before' }),
+        report({ year: '2026' }),
+        report({ subjectId: 'gid://gitlab/User/2', year: '2024' }),
+      );
+
+      expect(await held.addressesOf('gid://gitlab/User/1')).toEqual([
+        { subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' },
+        { subjectId: 'gid://gitlab/User/1', username: 'alice-before', year: '2025' },
+      ]);
+      expect(await held.addressesOf('gid://gitlab/User/3')).toEqual([]);
+    });
+  });
+
+  describe('a year taken down', () => {
+    const NOW = 1_800_000_000_000;
+    const aSet = (username: string, year = '2026') =>
+      savedSet({ username, year }, 'issues', { publicIssues: [] }, NOW + 1);
+
+    it('is gone with its run and its record sets, in any case, and nothing of another year or account goes with it', async () => {
+      const held = await kept(
+        run({ id: 'this-year', username: 'Alice' }),
+        run({ id: 'last-year', year: '2025' }),
+        run({ id: 'bobs', username: 'bob' }),
+      );
+
+      await held.save(report());
+      await held.save(report({ year: '2025' }));
+      await held.save(report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }));
+      for (const saved of [aSet('alice'), aSet('alice', '2025'), aSet('bob')]) await held.saveSet(saved, NOW);
+
+      expect(await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'ALICE', year: '2026' })).toBe(true);
+      expect(await held.find('alice', '2026')).toBeUndefined();
+      expect(await held.list()).toEqual([
+        { subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2025' },
+        { subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2026' },
+      ]);
+      expect((await held.runs()).map(({ id }) => id).sort()).toEqual(['bobs', 'last-year']);
+      expect((await held.setsOf('alice', '2026', NOW)).size).toBe(0);
+      expect((await held.setsOf('alice', '2025', NOW)).size).toBe(1);
+      expect((await held.setsOf('bob', '2026', NOW)).size).toBe(1);
+    });
+
+    it('takes the report a renamed subject stored under their earlier name, and leaves that name’s runs to whoever holds it now', async () => {
+      const held = await kept(run({ id: 'earlier-name', username: 'alice-before' }));
+
+      await held.save(report({ username: 'alice-before' }));
+
+      expect(await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' })).toBe(true);
+      expect(await held.list()).toEqual([]);
+      expect((await held.runs()).map(({ id }) => id)).toEqual(['earlier-name']);
+    });
+
+    it('leaves another account’s report under the same name', async () => {
+      const held = await holding(report({ subjectId: 'gid://gitlab/User/2' }));
+
+      expect(await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' })).toBe(false);
+      expect((await held.find('alice', '2026'))?.subjectId).toBe('gid://gitlab/User/2');
+    });
+
+    it('takes the runs of a year it holds no report of, saying no report went', async () => {
+      const held = await kept(run());
+
+      expect(await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' })).toBe(false);
+      expect(await held.runs()).toEqual([]);
+    });
+  });
+
+  describe('the runs it forgets', () => {
+    const CUTOFF = Date.parse('2027-02-01T00:00:00.000Z');
+
+    it('are those that ended before the cutoff, and those never ended that started before it', async () => {
+      const held = await kept(
+        run({ id: 'ended-before', endedAt: '2027-01-31T23:59:59.999Z' }),
+        run({ id: 'never-ended', startedAt: '2027-01-31T00:00:00.000Z' }),
+        run({ id: 'ended-at', startedAt: '2027-01-31T00:00:00.000Z', endedAt: '2027-02-01T00:00:00.000Z' }),
+        run({ id: 'started-at', startedAt: '2027-02-01T00:00:00.000Z' }),
+      );
+
+      await held.forgetRuns(CUTOFF);
+
+      expect((await held.runs()).map(({ id }) => id).sort()).toEqual(['ended-at', 'started-at']);
+    });
+  });
+
   describe('the runs it holds', () => {
     it('holds one per run rather than one per write, however often a run is kept', async () => {
       const held = await kept(run(), run({ sets: 4 }), run({ id: 'another', sets: 1 }));

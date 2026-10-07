@@ -3,12 +3,14 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROOT } from '~/rules/tree';
+import { runsForgotten } from '../running/forgetting';
 import { sessionsLapsed } from '../session/lapsing';
 import { A_SERVICE_ACCOUNT_TOKEN, instanceHolding, THE_INSTANCE_URL } from '../testing/serviceAccountDouble';
 import { writtenLines } from '../testing/stdout';
 import { serviceStarted } from './lifecycle';
 
 vi.mock('../session/lapsing', () => ({ sessionsLapsed: vi.fn(async () => undefined) }));
+vi.mock('../running/forgetting', () => ({ runsForgotten: vi.fn(async () => undefined) }));
 
 const startedWith = (env: Record<string, string>): string => `
   const { serviceStarted } = await import('./src/service/logging/lifecycle.ts');
@@ -192,6 +194,13 @@ describe('a service starting with a service account', () => {
     await serviceStarted(DEPLOYED, instanceHolding().send);
 
     expect(sessionsLapsed).toHaveBeenCalledOnce();
+  });
+
+  it('starts forgetting the server runs past how long one is kept', async () => {
+    vi.mocked(runsForgotten).mockClear();
+    await serviceStarted(DEPLOYED, instanceHolding().send);
+
+    expect(runsForgotten).toHaveBeenCalledOnce();
   });
 
   it('does not warn of a token that never expires', async () => {

@@ -100,8 +100,10 @@ const askedAgainAfterStoppingInTheGraph = async (laterMs: number) => {
   };
 };
 
+let written: Record<string, unknown>[] = [];
+
 beforeEach(() => {
-  writtenLines();
+  written = writtenLines();
 });
 
 describe('the run queue', () => {
@@ -294,6 +296,149 @@ describe('the run queue', () => {
     const { finished, again } = await askedAgainAfterStoppingInTheGraph(A_DAY_MS);
 
     expect([...again.values()]).toEqual([...finished.values()].map((requests) => String(2 * Number(requests))));
+  });
+
+  it('drops a queued run before it starts, telling whoever asked that it stopped, so nothing asks for it again', async () => {
+    const { open, transport } = held();
+    const store = aStore();
+    const queue = aRunQueue(transport, store, 1);
+
+    for (const { by, of } of YEARS.slice(0, 2)) await queue.ask(of, by);
+    await queue.drop(YEARS[1].of);
+    await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: OF.username, year: String(YEARS[1].of.year) });
+    open();
+
+    await vi.waitFor(() => expect(queue.stateOf(YEARS[0].by)).toMatchObject({ state: 'stored' }));
+    expect(queue.stateOf(YEARS[1].by)).toEqual({ state: 'stopped' });
+    expect((await store.runs()).map(({ year }) => year)).toEqual([String(YEARS[0].of.year)]);
+  });
+
+  it('counts a run dropped before it started as dropped, once, as a scrape reads it', async () => {
+    const counted = meters();
+    const queue = aRunQueue(held().transport, aStore(), 1, Date.now, counted);
+
+    for (const { by, of } of YEARS.slice(0, 2)) await queue.ask(of, by);
+    await queue.drop(YEARS[1].of);
+    await queue.drop(YEARS[1].of);
+
+    expect(await scraped(counted, 'rebased_gathers_total{outcome="dropped"}')).toBe(1);
+  });
+
+  it('ends a dropped run at its next request, retrying nothing and counting no processor as failed', async () => {
+    const { open, transport } = held();
+    const counted = meters();
+    const queue = aRunQueue(transport, aStore(), 1, Date.now, counted);
+
+    await queue.ask(OF, SESSIONS[0]);
+    await queue.drop(OF);
+    open();
+
+    await vi.waitFor(
+      () => expect(written).toContainEqual(expect.objectContaining({ message: 'Gather ended', outcome: 'dropped' })),
+      { timeout: 500 },
+    );
+    expect(await counted.exposition()).not.toMatch(/^rebased_gather_(retries|processor_failures)_total\{/m);
+  });
+
+  it('drops a running run, which asks the instance nothing more and writes nothing more', async () => {
+    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+    const { open, transport } = held();
+    let asked = 0;
+    const counting: GitLabTransport = {
+      gql: (q, v, s) => {
+        asked += 1;
+        return q.includes('query Users') ? transport.gql(q, v, s) : double.gql(q, v, s);
+      },
+      rest: double.rest,
+    };
+    const store = aStore();
+    const queue = aRunQueue(counting, store, 1);
+
+    await queue.ask(OF, SESSIONS[0]);
+    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ sets: EVERY_SET - 1 }));
+    await queue.drop(OF);
+    await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: OF.username, year: String(OF.year) });
+    const before = asked;
+    open();
+    await new Promise((settled) => setTimeout(settled, 100));
+
+    expect(asked).toBe(before);
+    expect(await store.runs()).toEqual([]);
+    expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
+    expect((await store.setsOf(OF.username, String(OF.year))).size).toBe(0);
+    await vi.waitFor(() =>
+      expect(written).toContainEqual(
+        expect.objectContaining({ message: 'Gather ended', outcome: 'dropped', severity: 'INFO' }),
+      ),
+    );
+  });
+
+  it('queues a year asked for while it is being taken down only once the store has let it go', async () => {
+    const store = aStore();
+    const queue = aRunQueue(held().transport, store, 2);
+    let removed = (): void => undefined;
+    const removing = new Promise<void>((done) => {
+      removed = done;
+    });
+    const address = { subjectId: 'gid://gitlab/User/1', username: OF.username, year: String(OF.year) };
+
+    await queue.ask(OF, SESSIONS[0]);
+    const dropping = queue.drop(OF, async () => {
+      await removing;
+      await store.takeDown(address);
+    });
+    const asking = queue.ask(OF, SESSIONS[1]);
+
+    await new Promise((settled) => setTimeout(settled, 50));
+    removed();
+    await dropping;
+
+    expect(await asking).toMatchObject({ state: 'running' });
+    expect(await store.runs()).toHaveLength(1);
+  });
+
+  it('drops a run only once the writes it had begun are done, so none lands after the year is taken down', async () => {
+    const store = aStore();
+    const { open, transport } = held();
+    let written = (): void => undefined;
+    const writing = new Promise<void>((done) => {
+      written = done;
+    });
+    const slow: Store = {
+      ...store,
+      keep: async (run) => {
+        await writing;
+        await store.keep(run);
+      },
+    };
+    const queue = aRunQueue(transport, slow, 1);
+    const asking = queue.ask(OF, SESSIONS[0]);
+    let dropped = false;
+
+    const dropping = queue.drop(OF).then(() => {
+      dropped = true;
+    });
+    await new Promise((settled) => setTimeout(settled, 50));
+    expect(dropped).toBe(false);
+    written();
+    open();
+    await dropping;
+    await asking.catch(() => undefined);
+    await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: OF.username, year: String(OF.year) });
+    await new Promise((settled) => setTimeout(settled, 50));
+
+    expect(await store.runs()).toEqual([]);
+  });
+
+  it('queues a year again straight after it was dropped, the cooldown going with it', async () => {
+    const store = aStore();
+    const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);
+
+    await queue.ask(OF, SESSIONS[0]);
+    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
+    await queue.drop(OF);
+
+    expect(await queue.ask(OF, SESSIONS[0])).not.toMatchObject({ state: 'cooling' });
   });
 
   it('records a run the instance refused as stopped', async () => {

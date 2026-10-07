@@ -65,6 +65,9 @@ export interface Sessions {
 
 export interface Store extends ReportStore, Sessions {
   list(): Promise<ReportAddress[]>;
+  addressesOf(subjectId: string): Promise<ReportAddress[]>;
+  takeDown(address: ReportAddress): Promise<boolean>;
+  forgetRuns(endedBefore: number): Promise<void>;
   keep(run: GatherRun): Promise<void>;
   runs(): Promise<GatherRun[]>;
   beat(runs: readonly string[], at: number): Promise<void>;
@@ -171,6 +174,18 @@ const FIND = `
 const LIST = 'SELECT subject_id, year, username FROM reports ORDER BY username_key, year';
 
 const YEARS = 'SELECT DISTINCT year FROM reports WHERE username_key = $1 ORDER BY year DESC';
+
+const ADDRESSES_OF = 'SELECT subject_id, year, username FROM reports WHERE subject_id = $1 ORDER BY year DESC';
+
+/** One statement, so Postgres takes every row or none. */
+const TAKE_DOWN = `
+  WITH taken AS (DELETE FROM reports WHERE subject_id = $1 AND year = $2 RETURNING 1),
+  sets AS (DELETE FROM run_sets WHERE username_key = $3 AND year = $2),
+  runs AS (DELETE FROM gathers WHERE lower(username) = $3 AND year = $2)
+  SELECT count(*) AS taken FROM taken
+`;
+
+const FORGET_RUNS = 'DELETE FROM gathers WHERE COALESCE(ended_at, started_at) < $1';
 
 const KEEP = `
   INSERT INTO gathers (id, username, year, instance_url, started_at, sets, ended_at, failure)
@@ -349,6 +364,13 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
     },
     list: async () => (await asked(LIST)).map(addressIn),
     yearsFor: async (subject) => (await asked(YEARS, [usernameKey(subject)])).map((row) => String(row.year)),
+    addressesOf: async (subjectId) => (await asked(ADDRESSES_OF, [subjectId])).map(addressIn),
+    takeDown: async ({ subjectId, username, year }) => {
+      const [row] = await asked(TAKE_DOWN, [subjectId, year, usernameKey(username)]);
+
+      return Number(row?.taken) > 0;
+    },
+    forgetRuns: async (endedBefore) => void (await asked(FORGET_RUNS, [new Date(endedBefore).toISOString()])),
     keep: async ({ id, username, year, instanceUrl, startedAt, sets, endedAt, failure }) => {
       await asked(KEEP, [
         id,

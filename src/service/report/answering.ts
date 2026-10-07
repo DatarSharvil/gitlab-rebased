@@ -1,7 +1,7 @@
 import { isYear } from '~/shared/years';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import { aPathHere } from '../authorising/authorisation';
-import { CACHING_FOR_NO_REPORT, reportFor, type Served } from '../serving/reports';
+import { CACHING, reportFor, type Served } from '../serving/reports';
 import { type ReportStore, theStore } from '../serving/store';
 
 export interface Asked {
@@ -18,11 +18,11 @@ export const askedFor = (rest: string | undefined, pages: readonly string[] = PA
   return { year, page };
 };
 
-const headersFor = (caching: string): Headers => {
+const headersFor = (): Headers => {
   const headers = new Headers();
 
   headers.set('vary', 'cookie');
-  headers.set('cache-control', caching);
+  headers.set('cache-control', CACHING);
   return headers;
 };
 
@@ -46,14 +46,13 @@ export type Answer =
 
 export interface Answering {
   readonly store?: ReportStore;
-  readonly now?: Date;
 }
 
 export const answerFor = async (
   url: URL,
   subject: string,
   rest: string | undefined,
-  { store = theStore(), now = new Date() }: Answering = {},
+  { store = theStore() }: Answering = {},
 ): Promise<Answer> => {
   const asked = askedFor(rest);
   const { origin, pathname } = url;
@@ -65,10 +64,10 @@ export const answerFor = async (
     return elsewhere(`/${encodeURIComponent(subject)}/${newest}`);
   }
 
-  const served = asked.year === undefined ? undefined : await reportFor({ subject, year: asked.year }, store, now);
+  const served = asked.year === undefined ? undefined : await reportFor({ subject, year: asked.year }, store);
 
   if (served === undefined) {
-    const headers = headersFor(CACHING_FOR_NO_REPORT);
+    const headers = headersFor();
 
     return { kind: 'nothing', subject, year: asked.year, years, headers };
   }
@@ -86,6 +85,6 @@ export const answerFor = async (
     base,
     served,
     years,
-    headers: headersFor(served.caching),
+    headers: headersFor(),
   };
 };

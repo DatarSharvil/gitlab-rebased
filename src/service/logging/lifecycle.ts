@@ -2,6 +2,7 @@ import { signInOffered } from '../authorising/registration';
 import { gateSet } from '../gating/gate';
 import { exposeMetrics } from '../metrics/exposing';
 import { publishesChecked } from '../publish/checking';
+import { runsForgotten } from '../running/forgetting';
 import { runsResumed, runsStopped } from '../running/queue';
 import { gathersInTheBrowser } from '../serving/mode';
 import { type ServiceAccount, serviceAccountIn, warnBeforeExpiry } from '../serving/serviceAccount';
@@ -46,5 +47,6 @@ export const serviceStarted = async (env?: Record<string, string | undefined>, s
   log.write('Service started', startedWith(account, env));
   warnBeforeExpiry(account);
   void sessionsLapsed();
+  void runsForgotten();
   await runsResumed();
 };

@@ -46,6 +46,7 @@ export interface Events {
   'Instance answering again': { readonly seconds_out: number };
   'Report accepted': { readonly year: string; readonly requests: number };
   'Report refused': { readonly reason: Refusal };
+  'Report taken down': { readonly year: string };
   'Request failed': Failure & {
     readonly route: string;
     readonly method: string;
@@ -54,7 +55,7 @@ export interface Events {
   };
   'Gather ended': Partial<Failure> & {
     readonly run_id: string;
-    readonly outcome: 'stored' | 'stopped';
+    readonly outcome: 'stored' | 'stopped' | 'dropped';
     readonly failed_in?: string;
     readonly stopped_while?: StoppedWhile;
     readonly sets: number;
@@ -79,8 +80,9 @@ export const SEVERITIES: { readonly [Name in EventName]: Severity | ((fields: Ev
   'Instance answering again': 'INFO',
   'Report accepted': 'INFO',
   'Report refused': 'INFO',
+  'Report taken down': 'INFO',
   'Request failed': 'ERROR',
-  'Gather ended': ({ outcome }) => (outcome === 'stored' ? 'INFO' : 'ERROR'),
+  'Gather ended': ({ outcome }) => (outcome === 'stopped' ? 'ERROR' : 'INFO'),
   'Stored the report': 'INFO',
   'The command stopped': 'ERROR',
   'Astro reported': ({ astro_level }) => (astro_level === 'warn' ? 'WARNING' : 'ERROR'),

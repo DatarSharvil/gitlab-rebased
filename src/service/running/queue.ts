@@ -21,6 +21,7 @@ export type RunState =
 export interface RunQueue {
   ask(of: RunOf, by: string): Promise<RunState | { readonly state: 'cooling'; readonly until: number }>;
   stateOf(by: string): RunState | undefined;
+  drop(of: Pick<RunOf, 'username' | 'year'>, whileHeld?: () => Promise<void>): Promise<void>;
   stop(): Promise<void>;
   resume(): Promise<void>;
 }
@@ -28,7 +29,14 @@ export interface RunQueue {
 interface Held {
   readonly of: RunOf;
   run: GatherRun;
+  dropped: boolean;
+  started: boolean;
+  readonly writing: Set<Promise<void>>;
 }
+
+const DROPPED = 'The year was taken down';
+
+const NEITHER_RETRIED_NOR_REDACTED = 410;
 
 const SESSIONS_LAST_AT_MOST_MS = 86_400_000;
 
@@ -98,27 +106,47 @@ export const aRunQueue = (
   const held = new Map<string, Held>();
   const askedFor = new Map<string, string>();
   const waiting: Held[] = [];
+  const dropping = new Map<string, Promise<unknown>>();
   let running = 0;
   let stopping = false;
+
+  const written = (each: Held, write: () => Promise<void>): Promise<void> => {
+    if (each.dropped) return Promise.resolve();
+    const going = write();
+
+    each.writing.add(going);
+    return going.finally(() => each.writing.delete(going));
+  };
 
   const start = (each: Held): void => {
     const watched: Store = {
       ...into,
-      keep: async (run) => {
-        if (stopping) return;
-        each.run = run;
-        await into.keep(run);
-      },
-      save: async (stored) => {
-        if (!stopping) await into.save(stored);
-      },
-      dropSets: async (subject, year) => {
-        if (!stopping) await into.dropSets(subject, year);
-      },
+      keep: (run) =>
+        written(each, async () => {
+          if (stopping) return;
+          each.run = run;
+          await into.keep(run);
+        }),
+      save: (stored) =>
+        written(each, async () => {
+          if (!stopping) await into.save(stored);
+        }),
+      dropSets: (subject, year) =>
+        written(each, async () => {
+          if (!stopping) await into.dropSets(subject, year);
+        }),
+      saveSet: (saved, at) => written(each, () => into.saveSet(saved, at)),
+    };
+    const unlessDropped = <T>(send: () => Promise<T>): Promise<T> =>
+      each.dropped ? Promise.reject(new ApiRequestError(DROPPED, { status: NEITHER_RETRIED_NOR_REDACTED })) : send();
+    const asking: GitLabTransport = {
+      gql: (query, variables, signal) => unlessDropped(() => through.gql(query, variables, signal)),
+      rest: (url, signal, auth) => unlessDropped(() => through.rest(url, signal, auth)),
     };
 
     running += 1;
-    gatherOnServer(each.of, through, watched, now, meters, each.run)
+    each.started = true;
+    gatherOnServer(each.of, asking, watched, now, meters, each.run, () => each.dropped)
       .catch((cause: unknown) => {
         each.run = { ...each.run, endedAt: new Date(now()).toISOString(), failure: 'The store did not answer' };
         theStoreHealth.failed(cause);
@@ -140,13 +168,14 @@ export const aRunQueue = (
   };
 
   const queued = async (of: RunOf): Promise<Held> => {
-    const each: Held = { of, run: aRun(of, now()) };
+    const each: Held = { of, run: aRun(of, now()), dropped: false, started: false, writing: new Set() };
 
     held.set(keyOf(of), each);
-    await into.keep(each.run).catch((cause: unknown) => {
+    await written(each, () => into.keep(each.run)).catch((cause: unknown) => {
       held.delete(keyOf(of));
       throw cause;
     });
+    if (each.dropped) return each;
     waiting.push(each);
     startWhatFits();
     await into.beat([each.run.id], now()).catch((cause: unknown) => theStoreHealth.failed(cause));
@@ -160,6 +189,7 @@ export const aRunQueue = (
   const stateIn = (each: Held): RunState => {
     const { run } = each;
 
+    if (each.dropped) return { state: 'stopped' };
     if (waiting.includes(each)) return { state: 'queued', position: waiting.indexOf(each) + 1 };
     if (run.endedAt === undefined) return { state: 'running', sets: run.sets, of: EVERY_SET };
     return run.failure === undefined ? { state: 'stored', at: `/${run.username}/${run.year}` } : { state: 'stopped' };
@@ -167,8 +197,10 @@ export const aRunQueue = (
 
   return {
     ask: async (of, by) => {
-      if (stopping) return { state: 'stopped' };
       const key = keyOf(of);
+
+      if (dropping.has(key)) await dropping.get(key);
+      if (stopping) return { state: 'stopped' };
       const { endedAt, failure } = held.get(key)?.run ?? {};
 
       if (endedAt !== undefined && failure === undefined && ago(endedAt) < COOLDOWN_MS) {
@@ -186,6 +218,29 @@ export const aRunQueue = (
       const each = held.get(askedFor.get(by) ?? '');
 
       return each === undefined ? undefined : stateIn(each);
+    },
+    drop: async (of, whileHeld = async () => undefined) => {
+      const key = keyOf(of);
+      const each = held.get(key);
+      const going = (async () => {
+        if (each !== undefined && !each.dropped) {
+          if (!each.started && each.run.endedAt === undefined) meters.gathered('dropped');
+          each.dropped = true;
+          each.run = { ...each.run, endedAt: each.run.endedAt ?? new Date(now()).toISOString(), failure: DROPPED };
+          if (waiting.includes(each)) waiting.splice(waiting.indexOf(each), 1);
+          meters.queued(waiting.length, running);
+          await Promise.allSettled(each.writing);
+        }
+        await whileHeld();
+      })();
+      const settled = Promise.allSettled([going]);
+
+      dropping.set(key, settled);
+      try {
+        await going;
+      } finally {
+        if (dropping.get(key) === settled) dropping.delete(key);
+      }
     },
     stop: async () => {
       stopping = true;

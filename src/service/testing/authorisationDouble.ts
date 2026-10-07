@@ -20,7 +20,7 @@ const A_TOKEN = {
   created_at: 1_800_000_000,
 };
 
-const A_USER = {
+export const A_USER = {
   id: 42,
   username: 'rebased-reviewer',
   name: 'A Reviewer',
