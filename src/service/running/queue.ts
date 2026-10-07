@@ -305,7 +305,8 @@ export const aRunQueue = (
         holding: [...held.values()].map(({ run }) => run.id),
       });
 
-      for (const { username, instanceUrl, year } of claimed) {
+      for (const { username, instanceUrl, year, failure } of claimed) {
+        if (failure === STOPPED_ANSWERING) meters.gathered('stopped');
         if (held.has(keyOf({ username, year })) || stopping || since !== wipes) continue;
         await queued({ username, instanceUrl, year: Number(year) }).catch((cause: unknown) =>
           theStoreHealth.failed(cause),
