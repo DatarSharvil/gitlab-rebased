@@ -187,7 +187,7 @@ tag, because Playground deletes a dashboard without it a week after its last edi
 ## Gathering in the browser
 
 Served only with `REBASED_BROWSER_GATHER=on`, for bursts the server run queue cannot absorb: `/`
-offers it while a run waits in the queue. Otherwise `/gather` answers 404.
+offers it while a run of this year waits in the queue. Otherwise `/gather` answers 404.
 
 `/gather` runs the same gather the command line runs without `--includePrivate`, in the tab, on a `read_api`
 grant the tab asks for apart from signing in, and which signing out revokes. None of these is a defect:
@@ -209,7 +209,8 @@ that stopped short offers nothing — the service takes every record set or none
 
 The same core again, public-only and as the service account, started one of two ways:
 
-- A signed-in subject asks for their own year on `/`, through `POST /runs`.
+- A signed-in subject picks any year of theirs on `/`, from their account's creation on, and asks
+  through `POST /runs`. A year already held is gathered again, replacing it.
 - An operator gathers anybody's: `pnpm store:gather -u <username> -y <year>`.
 
 Both read `REBASED_SERVICE_ACCOUNT_TOKEN` alone. Where the service account is withheld, `POST /runs`

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
-import GatherThisYear from './GatherThisYear.vue';
+import GatherAYear from './GatherAYear.vue';
 import YearsYouHold from './YearsYouHold.vue';
 import { type YearHeld, yourYears } from './yourYears';
 
@@ -22,9 +22,9 @@ watch(viewer, async (signedIn) => {
   years.value = signedIn === undefined ? undefined : await yourYears();
 });
 
-const year = new Date().getUTCFullYear();
-
-const holdsThisYear = computed(() => years.value?.some((held) => held.year === String(year)) ?? false);
+const stored = async (): Promise<void> => {
+  years.value = await yourYears();
+};
 
 const takenDown = (taken: string): void => {
   years.value = years.value?.filter((held) => held.year !== taken);
@@ -55,7 +55,7 @@ const takenDown = (taken: string): void => {
           There is no Rebased here for <strong>@{{ viewer.username }}</strong> yet.
         </div>
 
-        <GatherThisYear v-if="!holdsThisYear" :year="year" :offers-a-gather="offersAGather" />
+        <GatherAYear :joined-at="viewer.joinedAt" :years="years" :offers-a-gather="offersAGather" @stored="stored" />
       </template>
 
       <button
