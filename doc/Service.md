@@ -40,7 +40,7 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_SESSION_KEY`           | What a session's token is sealed under in the store: see **Signing in**                  |
 | `REBASED_DB_PORT`               | Where compose publishes the store. Defaults to `5432`                                    |
 | `REBASED_PORT`                  | Where compose publishes the service. Defaults to `4321`                                  |
-| `REBASED_GATE_PASSWORD`         | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
+| `REBASED_GATE_PASSWORD`         | Locks every route behind it, so a deployment is not open. Unset, no gate and no operator |
 | `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report, as the service account. Else, no call     |
 | `REBASED_BROWSER_GATHER`        | `on` serves `/gather` and `POST /publish`: see **Gathering in the browser**. Else, 404   |
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
@@ -159,6 +159,19 @@ readiness probes, the compose healthcheck and the pipeline's image smoke test al
 answers `200` without the store, for the liveness probe: a store outage takes the replica out of
 rotation rather than restarting it.
 
+## Operating the deployment
+
+`/operator` is served only where `REBASED_GATE_PASSWORD` is set, and answers 404 elsewhere. Each of its two
+actions asks for that password again:
+
+- **Queue runs** puts usernames × years, at most 1000 runs, on the queue `POST /runs` uses, under the same
+  `REBASED_SERVER_RUNS_AT_ONCE` and rate limit. A year stored in the last 10 minutes is skipped.
+- **Wipe the store** deletes every row of `reports`, `gathers`, `run_sets` and `sessions`, and drops every queued
+  and running run, none of which writes anything after. A run asked for during a wipe is queued once it is done.
+  Everybody is signed out, the operator included.
+
+The log writes `Store wiped` and `Runs queued`, with counts and no username.
+
 ## Metrics
 
 `GET /metrics` on `REBASED_METRICS_PORT`, in Prometheus text format. Both manifests have Runway's
@@ -211,9 +224,9 @@ The same core again, public-only and as the service account, started one of two 
 
 - A signed-in subject picks any year of theirs on `/`, from their account's creation on, and asks
   through `POST /runs`. A year already held is gathered again, replacing it.
-- An operator gathers anybody's: `pnpm store:gather -u <username> -y <year>`.
+- An operator gathers anybody's: `pnpm store:gather -u <username> -y <year>`, or on `/operator`.
 
-Both read `REBASED_SERVICE_ACCOUNT_TOKEN` alone. Where the service account is withheld, `POST /runs`
+All read `REBASED_SERVICE_ACCOUNT_TOKEN` alone. Where the service account is withheld, `POST /runs`
 answers that runs are unavailable, which `/` shows, and `pnpm store:gather` stops before reading
 anything.
 
@@ -238,7 +251,8 @@ time being up.
 A signed-in subject takes down one of their years on `/`. A run of that year still queued or going
 is dropped, its report and the runs and record sets under their current username are deleted
 together, and its address becomes a 404. A shared cache may serve the page for up to an hour after
-that. A report of an account GitLab no longer has stays until it is deleted by hand.
+that. A report of an account GitLab no longer has stays until it is deleted by hand. A wipe on
+`/operator` deletes every row of all four tables in the store.
 
 | Where                    | What                                                                                                                                                                                            | For how long                                                                                           |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |

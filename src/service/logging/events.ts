@@ -63,6 +63,19 @@ export interface Events {
     readonly elapsed_s: number;
   };
   'Stored the report': { readonly year: string };
+  'Store wiped': {
+    readonly reports: number;
+    readonly gathers: number;
+    readonly run_sets: number;
+    readonly sessions: number;
+    readonly runs_dropped: number;
+  };
+  'Runs queued': {
+    readonly accounts: number;
+    readonly years: number;
+    readonly queued: number;
+    readonly cooling: number;
+  };
   'The command stopped': Failure;
   'Astro reported': { readonly astro_level: 'warn' | 'error'; readonly astro_said: string };
 }
@@ -84,6 +97,8 @@ export const SEVERITIES: { readonly [Name in EventName]: Severity | ((fields: Ev
   'Request failed': 'ERROR',
   'Gather ended': ({ outcome }) => (outcome === 'stopped' ? 'ERROR' : 'INFO'),
   'Stored the report': 'INFO',
+  'Store wiped': 'INFO',
+  'Runs queued': 'INFO',
   'The command stopped': 'ERROR',
   'Astro reported': ({ astro_level }) => (astro_level === 'warn' ? 'WARNING' : 'ERROR'),
 };

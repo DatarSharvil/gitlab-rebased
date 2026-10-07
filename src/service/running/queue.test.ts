@@ -441,6 +441,95 @@ describe('the run queue', () => {
     expect(await queue.ask(OF, SESSIONS[0])).not.toMatchObject({ state: 'cooling' });
   });
 
+  it('wipes the store and drops every run queued and running, none of which writes to it again, and runs what is asked after', async () => {
+    const { open, transport } = held();
+    const store = aStore();
+    const counted = meters();
+    const queue = aRunQueue(transport, store, 1, Date.now, counted);
+    const now = async () => [await scraped(counted, 'rebased_server_runs{state="queued"}'), await scraped(counted, 'rebased_server_runs{state="running"}')]; // biome-ignore format: one scrape a line
+
+    for (const { by, of } of YEARS.slice(0, 2)) await queue.ask(of, by);
+    expect(await queue.wipe()).toEqual({ wiped: { reports: 0, gathers: 2, runSets: 0, sessions: 0 }, dropped: 2 });
+    open();
+    await vi.waitFor(async () => expect(await now()).toEqual([0, 0]));
+
+    expect(await store.runs()).toEqual([]);
+    expect(await store.list()).toEqual([]);
+    expect(await store.setsOf(OF.username, String(OF.year))).toEqual(new Map());
+    expect(YEARS.slice(0, 2).map(({ by }) => queue.stateOf(by))).toEqual([undefined, undefined]);
+
+    await queue.ask(OF, SESSIONS[0]);
+    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
+  });
+
+  it('wipes only once a write already under way has landed, so the wipe takes that too', async () => {
+    const store = aStore();
+    let landed = (): void => undefined;
+    const landing = new Promise<void>((done) => {
+      landed = done;
+    });
+    let saving = false;
+    const slow: Store = {
+      ...store,
+      save: async (stored) => {
+        saving = true;
+        await landing;
+        await store.save(stored);
+      },
+    };
+    const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), slow, 1);
+
+    await queue.ask(OF, SESSIONS[0]);
+    await vi.waitFor(() => expect(saving).toBe(true));
+    const wiping = queue.wipe();
+
+    await new Promise((settled) => setTimeout(settled, 50));
+    landed();
+    expect(await wiping).toMatchObject({ wiped: { reports: 1 } });
+    await new Promise((settled) => setTimeout(settled, 50));
+    expect(await store.list()).toEqual([]);
+    expect(await store.runs()).toEqual([]);
+  });
+
+  it('queues a run asked for while the store is being wiped only once the wipe is done, so the wipe leaves it', async () => {
+    const store = aStore();
+    let done = (): void => undefined;
+    const finishing = new Promise<void>((finished) => {
+      done = finished;
+    });
+    const slow: Store = {
+      ...store,
+      wipe: async () => {
+        await finishing;
+        return store.wipe();
+      },
+    };
+    const queue = aRunQueue(held().transport, slow, 1);
+    let asked = false;
+
+    const wiping = queue.wipe();
+    const asking = queue.ask(OF, SESSIONS[0]).then(() => {
+      asked = true;
+    });
+
+    await new Promise((settled) => setTimeout(settled, 50));
+    expect(asked).toBe(false);
+    done();
+    await wiping;
+    await asking;
+    expect(await store.runs()).toHaveLength(1);
+    expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'running' });
+  });
+
+  it('queues a run asked for by no session, which no session is then answered about', async () => {
+    const store = aStore();
+    const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);
+
+    expect(await queue.ask(OF)).toEqual({ state: 'running', sets: 0, of: EVERY_SET });
+    await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
+    expect(queue.stateOf('')).toBeUndefined();
+  });
+
   it('records a run the instance refused as stopped', async () => {
     const queue = aRunQueue({ gql: refused, rest: refused }, aStore(), 1);
 

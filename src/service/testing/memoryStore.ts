@@ -155,6 +155,13 @@ export const aStore = (...reports: StoredReport[]): Store => {
     },
     lapse: async (now = Date.now()) => lapse(now),
     reachable: async () => undefined,
+    wipe: async () => {
+      const wiped = { reports: held.size, gathers: kept.size, runSets: sets.size, sessions: sessions.size };
+
+      for (const each of [held, kept, sessions, beats, sets]) each.clear();
+      resumable.clear();
+      return wiped;
+    },
     close: async () => undefined,
   };
 };
