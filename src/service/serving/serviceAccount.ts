@@ -7,7 +7,8 @@ const TOKEN = 'REBASED_SERVICE_ACCOUNT_TOKEN';
 
 const SELF = '/api/v4/personal_access_tokens/self';
 
-const ASSOCIATIONS = `${SELF}/associations?per_page=1`;
+/** GitLab.com times out listing them unfiltered, and Guest is the lowest level it filters on. */
+const ASSOCIATIONS = `${SELF}/associations?per_page=1&min_access_level=10`;
 
 const ROTATE = `${SELF}/rotate`;
 
@@ -35,13 +36,17 @@ export type ServiceAccount =
       /** The day GitLab stops answering for the token, as it names it, or `null` for never. */
       readonly expiresAt: string | null;
     }
-  | { readonly withheld: Withheld };
+  | { readonly withheld: Withheld; readonly detail?: string };
 
 const selfSchema = z.object({ expires_at: z.iso.date().nullable() });
 
 const associationsSchema = z.object({ groups: z.array(z.unknown()), projects: z.array(z.unknown()) });
 
 class Refused extends Error {}
+
+class Unanswered extends Error {}
+
+const ASKED_ABOUT = { [SELF]: 'the token check', [ASSOCIATIONS]: 'the membership check' };
 
 const instanceOrNone = (env: Record<string, string | undefined>): string | undefined => {
   try {
@@ -61,13 +66,30 @@ export const serviceAccountIn = async (
   if (!token) return { withheld: 'no token' };
   if (instanceUrl === undefined) return { withheld: 'no instance' };
 
-  const deadline = AbortSignal.timeout(ASK_WITHIN_MS);
-  const ask = async <T>(path: string, schema: z.ZodType<T>): Promise<T> => {
-    const answer = await send(`${instanceUrl}${path}`, { headers: { 'PRIVATE-TOKEN': token }, signal: deadline });
+  const deadline = new AbortController();
+  const timer = setTimeout(() => deadline.abort(), ASK_WITHIN_MS);
+  const ask = async <T>(path: keyof typeof ASKED_ABOUT, schema: z.ZodType<T>): Promise<T> => {
+    const what = ASKED_ABOUT[path];
+    const unanswered = (otherwise: string): Unanswered =>
+      new Unanswered(deadline.signal.aborted ? `no answer within ${ASK_WITHIN_MS / 1000} s to ${what}` : otherwise);
+    const answer = await send(`${instanceUrl}${path}`, {
+      headers: { 'PRIVATE-TOKEN': token },
+      signal: deadline.signal,
+    }).catch(() => {
+      throw unanswered('no connection to the instance');
+    });
 
     if (REFUSING.has(answer.status)) throw new Refused();
-    if (!answer.ok) throw new Error(`GitLab answered ${answer.status}`);
-    return schema.parse(await answer.json());
+    if (!answer.ok) throw new Unanswered(`GitLab answered ${answer.status} to ${what}`);
+    const unread = `an answer to ${what} it could not read`;
+    const read = schema.safeParse(
+      await answer.json().catch(() => {
+        throw unanswered(unread);
+      }),
+    );
+
+    if (!read.success) throw new Unanswered(unread);
+    return read.data;
   };
 
   try {
@@ -78,7 +100,10 @@ export const serviceAccountIn = async (
     if (associations.projects.length > 0) return { withheld: 'member of a project' };
     return { transport: httpTransport(token, instanceUrl), instanceUrl, expiresAt: self.expires_at };
   } catch (cause) {
-    return { withheld: cause instanceof Refused ? 'refused' : 'unanswered' };
+    if (cause instanceof Refused) return { withheld: 'refused' };
+    return { withheld: 'unanswered', detail: cause instanceof Unanswered ? cause.message : undefined };
+  } finally {
+    clearTimeout(timer);
   }
 };
 

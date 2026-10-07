@@ -127,9 +127,11 @@ group and no project, so it reads only what anybody can. To make one, on the ins
    what rotating it takes.
 
 At start the service asks the instance which groups and projects the token is a member of. Where it
-is a member of any, or the token is unset or refused, the service account is withheld and
-`Service started` says why in `service_account_why_not`. Once the token has under 14 days left the
-service writes `Service account token expiring`, at start or on the day a running service reaches it.
+is a member of any, the token is unset or refused, or the instance does not answer, the service
+account is withheld and `Service started` says why in `service_account_why_not`, and for an instance
+that did not answer, what it did instead in `service_account_detail`. Once the token has under 14
+days left the service writes `Service account token expiring`, at start or on the day a running
+service reaches it.
 
 ### Rotating its token
 

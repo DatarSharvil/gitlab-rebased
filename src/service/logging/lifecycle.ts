@@ -31,6 +31,7 @@ const startedWith = (account: ServiceAccount, env?: Record<string, string | unde
     browser_gather: gathersInTheBrowser(env) ? 'on' : 'off',
     service_account: 'withheld' in account ? 'withheld' : 'offered',
     service_account_why_not: 'withheld' in account ? account.withheld : undefined,
+    service_account_detail: 'withheld' in account ? account.detail : undefined,
   };
 };
 

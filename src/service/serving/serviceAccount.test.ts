@@ -31,10 +31,47 @@ describe('the service account the service gathers with', () => {
       'refused',
     ],
     ['names no instance', { REBASED_SERVICE_ACCOUNT_TOKEN: A_SERVICE_ACCOUNT_TOKEN }, instanceHolding().send, 'no instance'], // biome-ignore format: one case a line
-    ['meets an instance that does not answer', DEPLOYED, () => Promise.reject(new TypeError('fetch failed')), 'unanswered'], // biome-ignore format: one case a line
-    ['expires on no day GitLab would name', DEPLOYED, instanceHolding({ expiresAt: 'soon' }).send, 'unanswered'],
   ])('is withheld where the token %s', async (_case, env, send, withheld) => {
     expect(await serviceAccountIn(env, send)).toEqual({ withheld });
+  });
+
+  const failingAt = (path: string, answer: () => Promise<Response>): typeof fetch => {
+    const { send } = instanceHolding();
+
+    return async (input, init) => (new URL(String(input)).pathname.endsWith(path) ? answer() : send(input, init));
+  };
+
+  it.each([
+    ['cannot be reached', () => Promise.reject(new TypeError('fetch failed')), 'no connection to the instance'],
+    ['answers 500 to the token check', failingAt('/self', async () => new Response(null, { status: 500 })), 'GitLab answered 500 to the token check'], // biome-ignore format: one case a line
+    ['answers 500 to the membership check', failingAt('/associations', async () => new Response(null, { status: 500 })), 'GitLab answered 500 to the membership check'], // biome-ignore format: one case a line
+    ['names the token\'s expiry as no day', instanceHolding({ expiresAt: 'soon' }).send, 'an answer to the token check it could not read'], // biome-ignore format: one case a line
+  ])('is withheld as unanswered where the instance %s, saying so', async (_case, send, detail) => {
+    expect(await serviceAccountIn(DEPLOYED, send)).toEqual({ withheld: 'unanswered', detail });
+  });
+
+  it('is withheld as unanswered where the instance says nothing within 10 seconds, saying so', async () => {
+    vi.useFakeTimers();
+    const asking = serviceAccountIn(DEPLOYED, (_input, init) => new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal?.reason)))); // biome-ignore format: one send a line
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+    expect(await asking).toEqual({ withheld: 'unanswered', detail: 'no answer within 10 s to the token check' });
+  });
+
+  it('is withheld as unanswered where the 10 seconds run out in the middle of an answer, saying so', async () => {
+    vi.useFakeTimers();
+    const asking = serviceAccountIn(DEPLOYED, async (_input, init) => {
+      const body = new ReadableStream({
+        start: (stream) => init?.signal?.addEventListener('abort', () => stream.error(init.signal?.reason)),
+      });
+
+      return new Response(body, { status: 200 });
+    });
+
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+    expect(await asking).toEqual({ withheld: 'unanswered', detail: 'no answer within 10 s to the token check' });
   });
 });
 
