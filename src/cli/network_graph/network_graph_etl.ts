@@ -82,6 +82,10 @@ type IssueWithEpic = IssueRecord & {
   groupVisibility: string;
 };
 
+/** `d3.forceSimulation` places a node that has no position by its index. */
+const inIdOrder = <Node extends { id: string }>(nodes: Iterable<Node>): Node[] =>
+  [...nodes].sort((one, other) => (one.id < other.id ? -1 : 1));
+
 export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer<typeof gitLabNetworkSchema>> {
   readonly #batchedIssueLinks: () => Promise<boolean>;
 
@@ -122,9 +126,15 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     this.logger.info(`Processed ${this.#epicMap.size} epics`);
 
     return {
-      epics: Array.from(this.#epicMap.values()),
-      issues: Array.from(this.#issueMap.values()),
-      mergeRequests: Array.from(this.#mergeRequestMap.values()),
+      epics: inIdOrder(this.#epicMap.values()),
+      issues: inIdOrder(this.#issueMap.values()).map((issue) => ({
+        ...issue,
+        linkedIssueIds: issue.linkedIssueIds?.slice().sort(),
+      })),
+      mergeRequests: inIdOrder(this.#mergeRequestMap.values()).map((mr) => ({
+        ...mr,
+        issueIds: [...mr.issueIds].sort(),
+      })),
     };
   }
 
