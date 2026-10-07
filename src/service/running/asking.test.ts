@@ -25,7 +25,7 @@ const asking = (through = NEVER_ANSWERING) => {
     rationing: aRationing(),
   };
   const aSession = async (): Promise<string> =>
-    `${SESSION}=${await store.open({ accessToken: 'an-access-token', expiresAt: NOW + AN_HOUR_MS }, NOW)}`;
+    `${SESSION}=${await store.open({ accessToken: 'an-access-token', expiresAt: NOW + AN_HOUR_MS })}`;
 
   return { store, deps, aSession };
 };

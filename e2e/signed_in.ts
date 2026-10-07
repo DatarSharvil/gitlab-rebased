@@ -1,7 +1,10 @@
 import type { BrowserContext } from '@playwright/test';
-import { openStore } from '~/service/serving/store';
+import { databaseUrl, openStore } from '~/service/serving/store';
 import { SESSION } from '~/service/session/jar';
+import { sealedUnder } from '~/service/testing/sealingDouble';
 import { accountToken } from './instance';
+
+export const THE_SESSION_KEY = Buffer.alloc(32, 'a-smoke-run').toString('base64');
 
 export interface Account {
   readonly account: number;
@@ -14,7 +17,7 @@ interface Session {
 }
 
 export const aSession = async ({ account, username }: Account, lifetimeMs: number): Promise<Session> => {
-  const store = openStore();
+  const store = openStore(databaseUrl(), sealedUnder(THE_SESSION_KEY));
   const authorisation = { accessToken: accountToken(account, username), expiresAt: Date.now() + lifetimeMs };
 
   try {

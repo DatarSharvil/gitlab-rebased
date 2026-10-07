@@ -119,26 +119,24 @@ export const aStore = (...reports: StoredReport[]): Store => {
     dropSets: async (subject, year) => {
       for (const key of sets.keys()) if (key.startsWith(setsAt(subject, year))) sets.delete(key);
     },
-    open: async (authorisation, now = Date.now()) => {
+    open: async (authorisation) => {
       const reference = aReference();
 
-      lapse(now);
       sessions.set(reference, { ...authorisation });
       return reference;
     },
     held: async (reference, now = Date.now()) => {
-      lapse(now);
       const found = sessions.get(reference);
 
       return found !== undefined && now < found.expiresAt ? { ...found } : undefined;
     },
     end: async (reference, now = Date.now()) => {
-      lapse(now);
       const found = sessions.get(reference);
 
       sessions.delete(reference);
-      return found;
+      return found !== undefined && now < found.expiresAt ? found : undefined;
     },
+    lapse: async (now = Date.now()) => lapse(now),
     reachable: async () => undefined,
     close: async () => undefined,
   };

@@ -5,6 +5,7 @@ import { publishesChecked } from '../publish/checking';
 import { runsResumed, runsStopped } from '../running/queue';
 import { gathersInTheBrowser } from '../serving/mode';
 import { type ServiceAccount, serviceAccountIn, warnBeforeExpiry } from '../serving/serviceAccount';
+import { sessionsLapsed } from '../session/lapsing';
 import type { Events } from './events';
 import { log } from './serviceLog';
 
@@ -43,5 +44,6 @@ export const serviceStarted = async (env?: Record<string, string | undefined>, s
 
   log.write('Service started', startedWith(account, env));
   warnBeforeExpiry(account);
+  void sessionsLapsed();
   await runsResumed();
 };

@@ -2,6 +2,7 @@ import { Pool } from 'pg';
 import { usernameKey } from '~/shared/usernames';
 import type { Authorisation } from '../authorising/authorisation';
 import { theStoreHealth } from '../logging/health';
+import { digestOf, SESSION_KEY, type Sealing, theSealing } from '../session/sealing';
 import { anInstant, aReference } from './holding';
 
 export interface Provenance {
@@ -56,9 +57,10 @@ export interface ReportStore {
 }
 
 export interface Sessions {
-  open(authorisation: Authorisation, now?: number): Promise<string>;
+  open(authorisation: Authorisation): Promise<string>;
   held(reference: string, now?: number): Promise<Authorisation | undefined>;
   end(reference: string, now?: number): Promise<Authorisation | undefined>;
+  lapse(now?: number): Promise<void>;
 }
 
 export interface Store extends ReportStore, Sessions {
@@ -134,10 +136,17 @@ const SCHEMA = `
     until        bigint NOT NULL,
     PRIMARY KEY (username_key, year, set_name)
   );
+  DO $$ BEGIN
+    IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = current_schema() AND table_name = 'sessions' AND column_name = 'access_token'
+    ) THEN DROP TABLE sessions;
+    END IF;
+  END $$;
   CREATE TABLE IF NOT EXISTS sessions (
-    reference    text NOT NULL PRIMARY KEY,
-    access_token text NOT NULL,
-    expires_at   bigint NOT NULL
+    reference_digest text NOT NULL PRIMARY KEY,
+    sealed_token     text NOT NULL,
+    expires_at       bigint NOT NULL
   );
 `;
 
@@ -171,13 +180,16 @@ const KEEP = `
     failure = excluded.failure
 `;
 
-const OPEN = 'INSERT INTO sessions (reference, access_token, expires_at) VALUES ($1, $2, $3)';
+const OPEN = 'INSERT INTO sessions (reference_digest, sealed_token, expires_at) VALUES ($1, $2, $3)';
 
 const LAPSED = 'DELETE FROM sessions WHERE expires_at <= $1';
 
-const HELD = 'SELECT access_token, expires_at FROM sessions WHERE reference = $1 AND expires_at > $2';
+const HELD = 'SELECT sealed_token, expires_at FROM sessions WHERE reference_digest = $1 AND expires_at > $2';
 
-const END = 'DELETE FROM sessions WHERE reference = $1 RETURNING access_token, expires_at';
+const END = `
+  WITH ended AS (DELETE FROM sessions WHERE reference_digest = $1 RETURNING sealed_token, expires_at)
+  SELECT sealed_token, expires_at FROM ended WHERE expires_at > $2
+`;
 
 const BEAT = 'UPDATE gathers SET beat_at = $2 WHERE id = ANY($1)';
 
@@ -253,10 +265,16 @@ const runIn = (row: Row): GatherRun => ({
   failure: row.failure === null ? undefined : String(row.failure),
 });
 
-const authorisationIn = (row: Row): Authorisation => ({
-  accessToken: String(row.access_token),
-  expiresAt: Number(row.expires_at),
-});
+const authorisationIn = (
+  row: Row | undefined,
+  digest: string,
+  sealing: Sealing | undefined,
+): Authorisation | undefined => {
+  if (row === undefined || sealing === undefined) return undefined;
+  const accessToken = sealing.opened(String(row.sealed_token), digest);
+
+  return accessToken === undefined ? undefined : { accessToken, expiresAt: Number(row.expires_at) };
+};
 
 /** Where it tried, and never the string it tried with: that one carries a password. */
 const hostIn = (url: string): string => {
@@ -291,7 +309,7 @@ const schemaIn = async (pool: Pool): Promise<void> => {
   }
 };
 
-export const openStore = (url: string = databaseUrl()): Store => {
+export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | undefined = theSealing): Store => {
   const pool = new Pool({ connectionString: url });
   // A Postgres restart drops every idle client, and an EventEmitter with no 'error' listener throws.
   pool.on('error', (cause) => theStoreHealth.failed(cause));
@@ -358,25 +376,29 @@ export const openStore = (url: string = databaseUrl()): Store => {
       return new Map(rows.map((row) => [String(row.set_name), JSON.parse(String(row.records))]));
     },
     dropSets: async (subject, year) => void (await asked(DROP_SETS, [usernameKey(subject), year])),
-    open: async ({ accessToken, expiresAt }, now = Date.now()) => {
-      const reference = aReference();
+    open: async ({ accessToken, expiresAt }) => {
+      const sealer = sealing();
 
-      await asked(LAPSED, [now]);
-      await asked(OPEN, [reference, accessToken, expiresAt]);
+      if (sealer === undefined) throw new Error(`No session is opened without ${SESSION_KEY} to seal it under`);
+      const reference = aReference();
+      const digest = digestOf(reference);
+
+      await asked(OPEN, [digest, sealer.seal(accessToken, digest), expiresAt]);
       return reference;
     },
     held: async (reference, now = Date.now()) => {
-      await asked(LAPSED, [now]);
-      const [row] = await asked(HELD, [reference, now]);
+      const digest = digestOf(reference);
+      const [row] = await asked(HELD, [digest, now]);
 
-      return row === undefined ? undefined : authorisationIn(row);
+      return authorisationIn(row, digest, sealing());
     },
     end: async (reference, now = Date.now()) => {
-      await asked(LAPSED, [now]);
-      const [row] = await asked(END, [reference]);
+      const digest = digestOf(reference);
+      const [row] = await asked(END, [digest, now]);
 
-      return row === undefined ? undefined : authorisationIn(row);
+      return authorisationIn(row, digest, sealing());
     },
+    lapse: async (now = Date.now()) => void (await asked(LAPSED, [now])),
     reachable: async () => void (await asked(REACHABLE)),
     close: () => pool.end(),
   };

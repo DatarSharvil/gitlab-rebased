@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROOT } from '~/rules/tree';
+import { aSessionKey } from '../testing/sealingDouble';
 import { writtenLines } from '../testing/stdout';
 import astroLog from './astroLog';
 
@@ -22,6 +23,7 @@ beforeEach(() => {
   }) as typeof process.on);
   vi.stubEnv('REBASED_INSTANCE_URL', '');
   vi.stubEnv('REBASED_OAUTH_CLIENT_ID', '');
+  vi.stubEnv('REBASED_SESSION_KEY', '');
   vi.stubEnv('REBASED_GATE_PASSWORD', '');
   vi.stubEnv('REBASED_METRICS_PORT', '0');
   vi.stubEnv('REBASED_PUBLISH_CHECK', '');
@@ -143,6 +145,7 @@ describe('the line saying the server is listening', () => {
   it('says sign-in is offered and the gate is on, where the deployment set both', async () => {
     vi.stubEnv('REBASED_INSTANCE_URL', 'https://gitlab.example.com');
     vi.stubEnv('REBASED_OAUTH_CLIENT_ID', 'an-application-id');
+    vi.stubEnv('REBASED_SESSION_KEY', aSessionKey());
     vi.stubEnv('REBASED_GATE_PASSWORD', 'a-password-long-enough-to-be-a-gate');
 
     expect(await startedOn(LISTENING)).toMatchObject({ sign_in: 'offered', gate: 'on' });
