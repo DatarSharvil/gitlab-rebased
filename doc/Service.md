@@ -37,6 +37,7 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_DATABASE_URL`          | The Postgres the store is. Required everywhere but a Runway deployment, which derives it |
 | `REBASED_INSTANCE_URL`          | The instance a viewer signs in to, which the application is on                           |
 | `REBASED_OAUTH_CLIENT_ID`       | That application's id, which is public — a browser holds no secret                       |
+| `REBASED_SESSION_KEY`           | What a session's token is sealed under in the store: see **Signing in**                  |
 | `REBASED_DB_PORT`               | Where compose publishes the store. Defaults to `5432`                                    |
 | `REBASED_PORT`                  | Where compose publishes the service. Defaults to `4321`                                  |
 | `REBASED_GATE_PASSWORD`         | Locks every route behind it, so a deployment is not open. Unset, no gate                 |
@@ -96,7 +97,12 @@ off**: the form and the API both default it on, and a public client left confide
 the token endpoint with `invalid_client`. Its scope is `read_user`, and `read_api` as well only where
 a browser gather is switched on. Its one redirect URI is `<origin>/authorised`, so
 `http://localhost:4321/authorised` for a checkout. Put the application id in `.env` as
-`REBASED_OAUTH_CLIENT_ID` and the instance as `REBASED_INSTANCE_URL`.
+`REBASED_OAUTH_CLIENT_ID`, the instance as `REBASED_INSTANCE_URL`, and as `REBASED_SESSION_KEY` a key
+`openssl rand -base64 32` makes. For a Runway deployment the key is a secret in Vault, beside the
+service account's token.
+
+To rotate the key, replace it and redeploy: everybody signed in under the old one is signed out, and
+their tokens are left to expire at the instance.
 
 `/` is where somebody who knows no username arrives. Signing in there routes them to the newest
 report this service holds of theirs; coming back to the card later offers the years instead,
@@ -106,8 +112,8 @@ A token presented to `/session` is asked about at most ten times a minute per cl
 across all. The client is the second address from the right in `X-Forwarded-For`, where Runway's
 proxy writes it: behind a proxy that does not, a client names its own.
 
-With either variable unset, or set to an unusable address, the service serves reports without
-sign-in and says in its startup log which variables sign-in needs, or why the address is unusable.
+With any of the three unset or unusable, the service serves reports without sign-in and says in its
+startup log which variable sign-in needs, or why the one set is unusable.
 
 ## The service account
 
@@ -221,16 +227,18 @@ the next run of that subject and year gathers only the rest.
 
 ## What the service writes down about a person
 
-A session ends when its viewer signs out or its lifetime runs out, and a run's record sets as the
-table says. Nothing else below expires on its own, and nothing but a hand-written `DELETE` removes
-one of its rows: the retention is agreed in #175 and is to be enforced in #190.
+A session is deleted when its viewer signs out, and otherwise within ten minutes of its lifetime
+running out, whether anybody signs in or not. A service that was down then deletes it within ten
+minutes of starting. A run's record sets go as the table says. Nothing else below expires on its
+own, and nothing but a hand-written `DELETE` removes one of its rows: the retention is agreed in #175
+and is to be enforced in #190.
 
 | Where                    | What                                                                                                                                                                                | For how long                                                                        |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                               | Until a later gather of the same year replaces it                                   |
 | The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                    | For good                                                                            |
 | The store, `run_sets`    | The record sets a server run finished, by username and year                                                                                                                         | Until the report is stored, or past 24 hours until the next server run              |
-| The store, `sessions`    | A signed-in viewer's token and when it expires, against a random reference. No username                                                                                             | Until the lifetime the instance issued, or until they sign out                      |
+| The store, `sessions`    | A signed-in viewer's token, sealed under `REBASED_SESSION_KEY`, and when it expires, against a digest of the reference their cookie holds. No username                              | Until they sign out, or ten minutes past the lifetime issued, at most a day         |
 | The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
 | The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                     | The lifetime the instance issued; until the tab closes; until the browser clears it |
 | Google, through the tags | Once a reader consents: a page by its route, `/:subject/:year`, `utm_` parameters and the site linking to it. Cookies `_ga`, `_ga_<id>`, `OptanonConsent`, `OptanonAlertBoxClosed`  | As long as the GA4 property keeps it, which Digital Experience sets                 |
@@ -257,7 +265,8 @@ docker run --rm -e REBASED_DATABASE_URL -e REBASED_INSTANCE_URL -e REBASED_SERVI
 
 `pnpm cli:run` and `pnpm store:load` run the same way. `cli:run` writes to
 `/app/tmp/published` and `/app/.env`, which go with the container, so chain the commands in one.
-Sign-in needs the two variables above passed as well; the image sets neither.
+Sign-in needs `REBASED_OAUTH_CLIENT_ID` and `REBASED_SESSION_KEY` passed as well; the image sets
+neither.
 
 The canonical pipeline builds the image, checks it answers a request, and on the default branch
 publishes `registry.gitlab.com/gitlab-org/gitlab-rebased:latest`. A fork builds none.

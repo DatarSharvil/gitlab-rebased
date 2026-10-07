@@ -1,4 +1,5 @@
 import { failureOf } from '../logging/serviceLog';
+import { sealingIn } from '../session/sealing';
 import type { Application } from './authorisation';
 
 const INSTANCE_URL = 'REBASED_INSTANCE_URL';
@@ -37,8 +38,10 @@ export type SignIn = { readonly application: Application } | { readonly whyNot: 
 export const signInOffered = (env: Record<string, string | undefined> = process.env): SignIn => {
   try {
     const application = applicationIn(env);
+    const sealing = sealingIn(env);
 
-    return application === undefined ? { whyNot: `Set ${INSTANCE_URL} and ${CLIENT_ID} for one.` } : { application };
+    if (application === undefined) return { whyNot: `Set ${INSTANCE_URL} and ${CLIENT_ID} for one.` };
+    return 'whyNot' in sealing ? sealing : { application };
   } catch (cause) {
     return { whyNot: failureOf(cause).error_message };
   }

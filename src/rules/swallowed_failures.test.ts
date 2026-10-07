@@ -47,6 +47,10 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   },
   'src/service/serving/theirReports.ts': { handlers: 2, why: `${IN_THE_TAB}; nothing readable is no years held` },
   'src/service/serving/viewing.ts': { handlers: 1, why: 'An address that is not one names no instance' },
+  'src/service/session/sealing.ts': {
+    handlers: 1,
+    why: 'A token that does not open under this key, as after rotating it, is no session',
+  },
 };
 
 const OPENINGS: readonly [RegExp, '{' | '(' | '='][] = [

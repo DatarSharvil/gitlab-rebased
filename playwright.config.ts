@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { config } from 'dotenv';
 import { GATE_PASSWORD, GATED_PORT } from './e2e/gated';
 import { INSTANCE_PORT, instanceUrl, SERVICE_ACCOUNT_TOKEN, THE_APPLICATION } from './e2e/instance';
+import { THE_SESSION_KEY } from './e2e/signed_in';
 import { databaseUrl } from './src/service/serving/store';
 
 config({ quiet: true });
@@ -14,6 +15,7 @@ const signingIn = {
   REBASED_DATABASE_URL: databaseUrl(),
   REBASED_INSTANCE_URL: instanceUrl(),
   REBASED_OAUTH_CLIENT_ID: THE_APPLICATION,
+  REBASED_SESSION_KEY: THE_SESSION_KEY,
   REBASED_SERVICE_ACCOUNT_TOKEN: SERVICE_ACCOUNT_TOKEN,
 };
 

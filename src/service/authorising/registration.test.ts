@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { aSessionKey } from '../testing/sealingDouble';
 import { writtenLines } from '../testing/stdout';
-import { applicationIn, applicationOffered } from './registration';
+import { applicationIn, applicationOffered, signInOffered } from './registration';
 
 const REGISTERED = {
   REBASED_INSTANCE_URL: 'https://gitlab.example.com',
@@ -43,6 +44,27 @@ describe('the application the deployment registered', () => {
     ['carries credentials, which would be sent to it on every request', 'https://user:pass@gitlab.example.com'],
   ])('fails, naming the variable, where the instance %s', (_case, instanceUrl) => {
     expect(() => applicationIn({ ...REGISTERED, REBASED_INSTANCE_URL: instanceUrl })).toThrow('REBASED_INSTANCE_URL');
+  });
+});
+
+describe('sign-in, as the service says at start whether it offers it', () => {
+  it('is offered with the application registered and a key to seal its sessions under', () => {
+    expect(signInOffered({ ...REGISTERED, REBASED_SESSION_KEY: aSessionKey() })).toEqual({
+      application: applicationIn(REGISTERED),
+    });
+  });
+
+  it.each([
+    ['no key is set', {}],
+    ['the key is no key', { REBASED_SESSION_KEY: 'a-password' }],
+  ])('is withheld where %s, naming the variable', (_case, key) => {
+    expect(signInOffered({ ...REGISTERED, ...key })).toEqual({
+      whyNot: expect.stringContaining('REBASED_SESSION_KEY'),
+    });
+  });
+
+  it('names the registration where neither it nor the key is set', () => {
+    expect(signInOffered({})).toEqual({ whyNot: expect.stringContaining('REBASED_OAUTH_CLIENT_ID') });
   });
 });
 

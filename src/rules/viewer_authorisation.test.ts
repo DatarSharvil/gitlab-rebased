@@ -39,6 +39,8 @@ const MODE = `${SERVICE}/serving/mode.ts`;
 
 const SERVER_START = `${SERVICE}/running/serve.ts`;
 
+const SEALING = `${SERVICE}/session/sealing.ts`;
+
 /** Runs before every route, on the server alone. */
 const MIDDLEWARE = `${SERVICE}/middleware.ts`;
 
@@ -204,6 +206,7 @@ describe('the authorisation a viewer gives the service', () => {
         STORE,
         RUN_QUEUE,
         SERVER_START,
+        SEALING,
       ].sort(),
     );
     expect(
@@ -237,7 +240,7 @@ describe('the authorisation a viewer gives the service', () => {
     ['the gather scope spelled out', THE_GATHER_SCOPE, "export const GATHER_SCOPE = 'read_api';", true],
     ['not the constant that names it', THE_GATHER_SCOPE, '<code>{{ GATHER_SCOPE }}</code>', false],
     ['a session opened by a page', OPENS_A_SESSION, 'await openSession(signInGrant);', true],
-    ['one opened by the server', OPENS_A_SESSION, 'await sessions.open({ ...presented, expiresAt }, now);', true],
+    ['one opened by the server', OPENS_A_SESSION, 'await sessions.open({ ...presented, expiresAt });', true],
     ['not the module that asks for it', OPENS_A_SESSION, 'export const openSession = async (', false],
     ['a person named', A_PERSON, 'username: who.username,', true],
     ['the type of one', A_PERSON, 'const viewer = ref<Viewer>();', true],
@@ -248,7 +251,7 @@ describe('the authorisation a viewer gives the service', () => {
     ['a session ended by a page', ENDS_IT, 'await endSession();', true],
     ['not the module that asks for it', ENDS_IT, 'export const endSession = async (', false],
     ['a session ended by the server', ENDS_A_SESSION, 'await sessions.end(reference);', true],
-    ['not a session opened', ENDS_A_SESSION, 'await sessions.open(authorisation, now);', false],
+    ['not a session opened', ENDS_A_SESSION, 'await sessions.open(authorisation);', false],
     ['one given back', GIVES_IT_BACK, 'await revokeAuthorisation(application, held);', true],
     ['the verifier kept', THE_VERIFIER, 'const pending = { verifier: secret(), state: secret() };', true],
     ['the verifier sent', THE_VERIFIER, 'code_verifier: pending.data.verifier,', true],

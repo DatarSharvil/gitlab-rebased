@@ -32,7 +32,7 @@ const wiredFor = (inTheBrowser: boolean, signedIn = THE_SUBJECT) => {
     rationing: aRationing(),
   });
   const held = { accessToken: 'the-subjects-token', expiresAt: NOW.getTime() + 60_000 };
-  const aSession = async () => `${SESSION}=${await store.open(held, NOW.getTime())}`;
+  const aSession = async () => `${SESSION}=${await store.open(held)}`;
 
   return { store, accepting, aSession };
 };

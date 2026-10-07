@@ -1,9 +1,13 @@
 import { Client } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
 import { failureOf } from '../logging/serviceLog';
+import { digestOf } from '../session/sealing';
+import { aSessionKey, sealedUnder } from '../testing/sealingDouble';
 import { theStoreContract } from '../testing/storeContract';
-import { GATHERED, onOneSchema, storing } from '../testing/storeDouble';
+import { GATHERED, onOneSchema, rowsOf, storing } from '../testing/storeDouble';
 import { databaseUrl, openStore, type Store, type StoredReport, theStore } from './store';
+
+const AUTHORISATION = { accessToken: 'a-token', expiresAt: Date.now() + 3_600_000 };
 
 const report = (over: Partial<StoredReport> = {}): StoredReport => ({
   subjectId: 'gid://gitlab/User/1',
@@ -93,16 +97,106 @@ describe('the store the service answers out of', () => {
 
   it('keeps a session through a deploy, the instance that answers for it being a new process', async () => {
     await onOneSchema(async (url) => {
-      const before = openStore(url);
-      const authorisation = { accessToken: 'a-token', expiresAt: Date.now() + 3_600_000 };
-      const reference = await before.open(authorisation);
+      const key = aSessionKey();
+      const before = openStore(url, sealedUnder(key));
+      const reference = await before.open(AUTHORISATION);
       await before.close();
 
-      const after = openStore(url);
+      const after = openStore(url, sealedUnder(key));
       try {
-        expect(await after.held(reference)).toEqual(authorisation);
+        expect(await after.held(reference)).toEqual(AUTHORISATION);
       } finally {
         await after.close();
+      }
+    });
+  });
+
+  it('holds no token, and no reference a browser could present, that a reader of its table could use', async () => {
+    await onOneSchema(async (url) => {
+      const store = openStore(url, sealedUnder());
+
+      try {
+        const reference = await store.open(AUTHORISATION);
+        const rows = JSON.stringify(await rowsOf(url, 'SELECT * FROM sessions'));
+
+        expect(rows).not.toContain(AUTHORISATION.accessToken);
+        expect(rows).not.toContain(reference);
+        expect(rows).toContain(String(AUTHORISATION.expiresAt));
+      } finally {
+        await store.close();
+      }
+    });
+  });
+
+  it('answers nothing for a session held under a key since rotated, and hands back no token to revoke', async () => {
+    await onOneSchema(async (url) => {
+      const before = openStore(url, sealedUnder());
+      const reference = await before.open(AUTHORISATION);
+      await before.close();
+
+      const rotated = openStore(url, sealedUnder());
+      try {
+        expect(await rotated.held(reference)).toBeUndefined();
+        expect(await rotated.end(reference)).toBeUndefined();
+      } finally {
+        await rotated.close();
+      }
+    });
+  });
+
+  it('answers nothing for a session whose sealed token was copied in from another row', async () => {
+    await onOneSchema(async (url) => {
+      const store = openStore(url, sealedUnder());
+
+      try {
+        const theirs = await store.open({ ...AUTHORISATION, accessToken: 'their-token' });
+        const mine = await store.open(AUTHORISATION);
+
+        await rowsOf(
+          url,
+          'UPDATE sessions SET sealed_token = (SELECT sealed_token FROM sessions WHERE reference_digest = $1) WHERE reference_digest = $2',
+          [digestOf(theirs), digestOf(mine)],
+        );
+        expect(await store.held(mine)).toBeUndefined();
+        expect(await store.held(theirs)).toEqual({ ...AUTHORISATION, accessToken: 'their-token' });
+      } finally {
+        await store.close();
+      }
+    });
+  });
+
+  it('drops a sessions table that held tokens in the clear, rows and all, the first time it is opened', async () => {
+    await onOneSchema(async (url) => {
+      await rowsOf(url, 'CREATE TABLE sessions (reference text PRIMARY KEY, access_token text NOT NULL, expires_at bigint NOT NULL)'); // biome-ignore format: one statement a line
+      await rowsOf(url, `INSERT INTO sessions VALUES ('a-reference', 'a-token', ${AUTHORISATION.expiresAt})`);
+      const store = openStore(url, sealedUnder());
+
+      try {
+        expect(await store.held('a-reference')).toBeUndefined();
+        expect(await rowsOf(url, 'SELECT * FROM sessions')).toEqual([]);
+        expect(
+          await rowsOf(url, "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'sessions' ORDER BY column_name"), // biome-ignore format: one statement a line
+        ).toEqual([
+          { column_name: 'expires_at' },
+          { column_name: 'reference_digest' },
+          { column_name: 'sealed_token' },
+        ]);
+      } finally {
+        await store.close();
+      }
+    });
+  });
+
+  it('opens no session without a key to seal it under, naming the variable, and holds none', async () => {
+    await onOneSchema(async (url) => {
+      const keyless = openStore(url, () => undefined);
+
+      try {
+        await expect(keyless.open(AUTHORISATION)).rejects.toThrow('REBASED_SESSION_KEY');
+        expect(await keyless.held('a-reference')).toBeUndefined();
+        expect(await keyless.end('a-reference')).toBeUndefined();
+      } finally {
+        await keyless.close();
       }
     });
   });

@@ -1,5 +1,6 @@
 import { Client } from 'pg';
 import { databaseUrl, openStore, type Provenance, type Store, type StoredReport } from '../serving/store';
+import { sealedUnder } from './sealingDouble';
 
 export const GATHERED: Provenance = {
   instanceUrl: 'https://gitlab.example.com',
@@ -11,16 +12,18 @@ const RUN = crypto.randomUUID().replaceAll('-', '');
 
 let made = 0;
 
-const onTheServer = async (statement: string): Promise<void> => {
-  const client = new Client({ connectionString: databaseUrl() });
+export const rowsOf = async (url: string, sql: string, values: unknown[] = []): Promise<unknown[]> => {
+  const client = new Client({ connectionString: url });
 
   await client.connect();
   try {
-    await client.query(statement);
+    return (await client.query(sql, values)).rows;
   } finally {
     await client.end();
   }
 };
+
+const onTheServer = async (statement: string): Promise<void> => void (await rowsOf(databaseUrl(), statement));
 
 interface OwnSchema {
   /** `options` is what libpq passes the server at startup, and `pg` reads it off the connection string. */
@@ -51,7 +54,7 @@ export const onOneSchema = async (assert: (url: string) => Promise<void>): Promi
 
 export const storing = async (...reports: StoredReport[]): Promise<Store> => {
   const schema = await ownSchema();
-  const store = openStore(schema.url);
+  const store = openStore(schema.url, sealedUnder());
   const closing = async (): Promise<void> => {
     await store.close();
     await schema.drop();

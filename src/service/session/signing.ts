@@ -63,7 +63,7 @@ export const signIn = async (request: Request, signing: Signing): Promise<Respon
   if (replaced !== undefined) await sessions.end(replaced, now);
 
   const expiresAt = now + expiresIn * SECONDS;
-  const reference = await sessions.open({ ...presented, expiresAt }, now);
+  const reference = await sessions.open({ ...presented, expiresAt });
   const seated: Seated = { viewer: looking.viewer, expiresIn };
 
   return Response.json(seated, {

@@ -3,9 +3,12 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ROOT } from '~/rules/tree';
+import { sessionsLapsed } from '../session/lapsing';
 import { A_SERVICE_ACCOUNT_TOKEN, instanceHolding, THE_INSTANCE_URL } from '../testing/serviceAccountDouble';
 import { writtenLines } from '../testing/stdout';
 import { serviceStarted } from './lifecycle';
+
+vi.mock('../session/lapsing', () => ({ sessionsLapsed: vi.fn(async () => undefined) }));
 
 const startedWith = (env: Record<string, string>): string => `
   const { serviceStarted } = await import('./src/service/logging/lifecycle.ts');
@@ -71,6 +74,14 @@ const aFreePort = async (): Promise<number> => {
   return port;
 };
 
+/** Node binds a host it was given by name, an address included, only after looking it up. */
+const scraped = async (url: string, tries = 50): Promise<Response> =>
+  fetch(url).catch(async (cause: unknown) => {
+    if (tries <= 1) throw cause;
+    await new Promise((later) => setTimeout(later, 20));
+    return scraped(url, tries - 1);
+  });
+
 describe('a service that has started', () => {
   it('answers a scrape on the port the deployment named', async () => {
     const port = await aFreePort();
@@ -80,7 +91,7 @@ describe('a service that has started', () => {
       await new Promise<void>((started) =>
         child.stdout?.on('data', (chunk) => String(chunk).includes('Service started') && started()),
       );
-      const answer = await fetch(`http://127.0.0.1:${port}/metrics`);
+      const answer = await scraped(`http://127.0.0.1:${port}/metrics`);
 
       expect(answer.status).toBe(200);
       expect(await answer.text()).toContain('# TYPE rebased_http_requests_total counter');
@@ -165,6 +176,13 @@ describe('a service starting with a service account', () => {
     vi.advanceTimersByTime(10 * DAY_MS);
 
     expect(expiring()).toHaveLength(1);
+  });
+
+  it('starts letting go of the sessions whose lifetime has passed', async () => {
+    vi.mocked(sessionsLapsed).mockClear();
+    await serviceStarted(DEPLOYED, instanceHolding().send);
+
+    expect(sessionsLapsed).toHaveBeenCalledOnce();
   });
 
   it('does not warn of a token that never expires', async () => {
