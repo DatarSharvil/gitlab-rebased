@@ -1,0 +1,33 @@
+import { z } from 'zod';
+
+const heldSchema = z.object({
+  years: z.array(z.object({ year: z.string(), at: z.string().regex(/^\/[^/]/) })),
+});
+
+const refusalSchema = z.object({ refused: z.string() });
+
+export type YearHeld = z.infer<typeof heldSchema>['years'][number];
+
+export const yourYears = async (send: typeof fetch = fetch): Promise<YearHeld[]> => {
+  const answered = await send('/years').catch(() => undefined);
+
+  if (answered === undefined || !answered.ok) return [];
+
+  const read = heldSchema.safeParse(await answered.json().catch(() => undefined));
+
+  return read.success ? read.data.years : [];
+};
+
+export const takeDownYourYear = async (year: string, send: typeof fetch = fetch): Promise<void> => {
+  const answered = await send('/years', {
+    method: 'DELETE',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ year: Number(year) }),
+  });
+
+  if (answered.ok) return;
+
+  const read = refusalSchema.safeParse(await answered.json().catch(() => undefined));
+
+  throw new Error(read.success ? read.data.refused : `The service answered ${answered.status}`);
+};

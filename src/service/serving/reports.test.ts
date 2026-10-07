@@ -24,9 +24,7 @@ const held = (over: Partial<StoredReport> = {}): StoredReport => ({
 describe('the report a URL asks for', () => {
   it('logs a stored report that fails its schemas without naming its subject', async () => {
     const wrong = aStore(held({ report: { ...publicCorpus, user_info: ['a-project-path'] } }));
-    const failed: unknown = await reportFor({ subject: SUBJECT, year: YEAR }, wrong, new Date()).catch(
-      (cause) => cause,
-    );
+    const failed: unknown = await reportFor({ subject: SUBJECT, year: YEAR }, wrong).catch((cause) => cause);
     const logged = JSON.stringify(failureOf(failed));
 
     expect(logged).toContain(`user_info.json`);
@@ -37,9 +35,7 @@ describe('the report a URL asks for', () => {
 
   it('serves no stored report carrying private work, naming where and nobody', async () => {
     const carrying = aStore(held({ report: publishedCorpus }));
-    const failed: unknown = await reportFor({ subject: SUBJECT, year: YEAR }, carrying, new Date()).catch(
-      (cause) => cause,
-    );
+    const failed: unknown = await reportFor({ subject: SUBJECT, year: YEAR }, carrying).catch((cause) => cause);
     const logged = JSON.stringify(failureOf(failed));
 
     expect(logged).toContain('issues.privateIssues');

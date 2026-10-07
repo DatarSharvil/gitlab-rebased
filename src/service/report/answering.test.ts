@@ -13,8 +13,6 @@ const SUBJECT = publicCorpus.user_info.username;
 const YEAR = String(CORPUS_YEAR);
 const A_FINISHED_YEAR = String(CORPUS_YEAR - 1);
 
-const NOW = new Date(`${CORPUS_YEAR}-06-01T00:00:00Z`);
-
 const GATHERED: Provenance = {
   instanceUrl: THE_INSTANCE.instanceUrl,
   gatheredAt: '2027-01-01T00:00:00.000Z',
@@ -35,7 +33,7 @@ const row = (username: string, year: string): StoredReport => ({
   report: reportOf(username),
 });
 
-const asAnyone = (store: Store): Answering => ({ store, now: NOW });
+const asAnyone = (store: Store): Answering => ({ store });
 
 const answering = (path: string, rest: string | undefined, deps: Answering) => {
   const [, subject] = path.split('/');
@@ -145,18 +143,14 @@ describe('what a cache may do with what the service answered', () => {
     expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie');
   });
 
-  it('keeps a finished year forever, that year being over rather than merely gathered', async () => {
-    const store = aStore(row(SUBJECT, A_FINISHED_YEAR));
-    const answer = await answering(`/${SUBJECT}/${A_FINISHED_YEAR}`, A_FINISHED_YEAR, asAnyone(store));
-
-    expect(directives(answer)).toContain('s-maxage=31536000');
-    expect(directives(answer)).toContain('max-age=0');
-  });
-
-  it('keeps the year still being gathered only briefly, the next run being what it waits for', async () => {
-    const answer = await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(aStore(row(SUBJECT, YEAR))));
+  it.each([
+    ['a finished year', A_FINISHED_YEAR],
+    ['the year still going', YEAR],
+  ])('keeps %s an hour at most, a year taken down being gone from a cache within one', async (_case, year) => {
+    const answer = await answering(`/${SUBJECT}/${year}`, year, asAnyone(aStore(row(SUBJECT, year))));
 
     expect(directives(answer)).toContain('s-maxage=3600');
+    expect(directives(answer)).toContain('max-age=0');
   });
 
   it('keeps a miss no longer than the year that is still going', async () => {

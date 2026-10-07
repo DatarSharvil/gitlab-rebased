@@ -1,10 +1,12 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { RETURN_PATH, SIGN_IN_SCOPE } from '~/service/authorising/authorisation';
 import { openStore } from '~/service/serving/store';
+import { accountIn } from '~/service/serving/viewing';
 import { SESSION } from '~/service/session/jar';
 import { LIFETIME_SECONDS } from '~/service/testing/authorisationDouble';
 import { expect, test } from './forwarded';
 import { accountToken, instanceUrl, REVOKED_PATH } from './instance';
+import { aSeededReport } from './stored_reports';
 
 const servedPage = async (): Promise<string> => {
   const store = openStore();
@@ -106,16 +108,17 @@ test.describe('signing in with GitLab', () => {
     await next.close();
   });
 
-  test('offers the reports it holds for somebody already signed in', async ({ page }) => {
-    const report = await servedPage();
-    const [subject, year] = report.split('/').slice(1);
-    await anInstance(page, { as: accountToken(A_VIEWER.id, subject) });
+  test('offers the reports its account holds for somebody already signed in', async ({ page }) => {
+    const { subjectId, username, year } = await aSeededReport();
+    const report = `/${username}/${year}`;
+    await anInstance(page, { as: accountToken(accountIn(subjectId) ?? 0, username) });
 
     await page.goto('/');
     await signInButton(page).click();
     await expect(page).toHaveURL(new RegExp(`${report}$`));
 
     await page.goto('/');
+    await page.getByText('My years').click();
 
     await expect(page.getByRole('link', { name: `Open my ${year}` })).toHaveAttribute('href', report);
     await expect(signOutButton(page)).toBeVisible();

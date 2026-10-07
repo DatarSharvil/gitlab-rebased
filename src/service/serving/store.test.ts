@@ -95,6 +95,21 @@ describe('the store the service answers out of', () => {
     });
   });
 
+  it('takes down a year whose stored row it could no longer read', async () => {
+    await onOneSchema(async (url) => {
+      const store = openStore(url);
+
+      await store.save(report());
+      await rowsOf(url, `UPDATE reports SET report = 'not a report' WHERE username = 'alice'`);
+      try {
+        await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' });
+        expect(await rowsOf(url, 'SELECT * FROM reports')).toEqual([]);
+      } finally {
+        await store.close();
+      }
+    });
+  });
+
   it('keeps a session through a deploy, the instance that answers for it being a new process', async () => {
     await onOneSchema(async (url) => {
       const key = aSessionKey();

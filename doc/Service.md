@@ -105,8 +105,8 @@ To rotate the key, replace it and redeploy: everybody signed in under the old on
 their tokens are left to expire at the instance.
 
 `/` is where somebody who knows no username arrives. Signing in there routes them to the newest
-report this service holds of theirs; coming back to the card later offers the years instead,
-because that visit is not a sign-in.
+report this service holds of theirs; coming back to the card later offers the years their account
+holds instead, because that visit is not a sign-in, and each can be taken down from there.
 
 A token presented to `/session` is asked about at most ten times a minute per client and two hundred
 across all. The client is the second address from the right in `X-Forwarded-For`, where Runway's
@@ -164,17 +164,17 @@ rotation rather than restarting it.
 `GET /metrics` on `REBASED_METRICS_PORT`, in Prometheus text format. Both manifests have Runway's
 collector scrape it into Mimir, under the service's `type` label.
 
-| Metric                                    | Labels                                                         |
-| ----------------------------------------- | -------------------------------------------------------------- |
-| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`)             |
-| `rebased_http_request_duration_seconds`   | `route`, `method`; up to the response's headers                |
-| `rebased_reports_sent_total`              | `outcome`: `accepted`, or the reason it was refused            |
-| `rebased_gathers_total`                   | `outcome`: `stored` or `stopped`                               |
-| `rebased_gather_requests_total`           | `processor`; every attempt, as the census charges it           |
-| `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it |
-| `rebased_gather_processor_failures_total` | `processor`                                                    |
-| `rebased_gather_rate_limited_total`       | None: a `429` that paused every run, and is not in the census  |
-| `rebased_server_runs`                     | `state`: `queued` or `running`, now                            |
+| Metric                                    | Labels                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------ |
+| `rebased_http_requests_total`             | `route` template, `method`, `status` class (`2xx`)                 |
+| `rebased_http_request_duration_seconds`   | `route`, `method`; up to the response's headers                    |
+| `rebased_reports_sent_total`              | `outcome`: `accepted`, or the reason it was refused                |
+| `rebased_gathers_total`                   | `outcome`: `stored`, `stopped`, or `dropped` for a year taken down |
+| `rebased_gather_requests_total`           | `processor`; every attempt, as the census charges it               |
+| `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it     |
+| `rebased_gather_processor_failures_total` | `processor`                                                        |
+| `rebased_gather_rate_limited_total`       | None: a `429` that paused every run, and is not in the census      |
+| `rebased_server_runs`                     | `state`: `queued` or `running`, now                                |
 
 The `rebased_gather*` counts are a server run's. Those of `pnpm store:gather`, a process of its own
 that nothing scrapes, never reach Mimir.
@@ -231,19 +231,23 @@ the next run of that subject and year gathers only the rest.
 
 A session is deleted when its viewer signs out, and otherwise within ten minutes of its lifetime
 running out, whether anybody signs in or not. A service that was down then deletes it within ten
-minutes of starting. A run's record sets go as the table says. Nothing else below expires on its
-own, and nothing but a hand-written `DELETE` removes one of its rows: the retention is agreed in #175
-and is to be enforced in #190.
+minutes of starting. Runs and their record sets go as the table says, a run within an hour of its
+time being up.
 
-| Where                    | What                                                                                                                                                                                | For how long                                                                        |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                               | Until a later gather of the same year replaces it                                   |
-| The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                    | For good                                                                            |
-| The store, `run_sets`    | The record sets a server run finished, by username and year                                                                                                                         | Until the report is stored, or past 24 hours until the next server run              |
-| The store, `sessions`    | A signed-in viewer's token, sealed under `REBASED_SESSION_KEY`, and when it expires, against a digest of the reference their cookie holds. No username                              | Until they sign out, or ten minutes past the lifetime issued, at most a day         |
-| The log                  | Events: a failed request's method, route pattern and status; a report accepted or refused; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets     |
-| The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                     | The lifetime the instance issued; until the tab closes; until the browser clears it |
-| Google, through the tags | Once a reader consents: a page by its route, `/:subject/:year`, `utm_` parameters and the site linking to it. Cookies `_ga`, `_ga_<id>`, `OptanonConsent`, `OptanonAlertBoxClosed`  | As long as the GA4 property keeps it, which Digital Experience sets                 |
+A signed-in subject takes down one of their years on `/`. A run of that year still queued or going
+is dropped, its report and the runs and record sets under their current username are deleted
+together, and its address becomes a 404. A shared cache may serve the page for up to an hour after
+that. A report of an account GitLab no longer has stays until it is deleted by hand.
+
+| Where                    | What                                                                                                                                                                                            | For how long                                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                                           | Until its subject takes the year down, or a later gather of it replaces it                             |
+| The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                                | Until its subject takes the year down, or 30 days after the run ended, or started where it never ended |
+| The store, `run_sets`    | The record sets a server run finished, by username and year                                                                                                                                     | Until the report is stored, or past 24 hours until the next server run                                 |
+| The store, `sessions`    | A signed-in viewer's token, sealed under `REBASED_SESSION_KEY`, and when it expires, against a digest of the reference their cookie holds. No username                                          | Until they sign out, or ten minutes past the lifetime issued, at most a day                            |
+| The log                  | Events: a failed request's method, route pattern and status; a report accepted, refused or taken down; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets                        |
+| The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                                 | The lifetime the instance issued; until the tab closes; until the browser clears it                    |
+| Google, through the tags | Once a reader consents: a page by its route, `/:subject/:year`, `utm_` parameters and the site linking to it. Cookies `_ga`, `_ga_<id>`, `OptanonConsent`, `OptanonAlertBoxClosed`              | As long as the GA4 property keeps it, which Digital Experience sets                                    |
 
 A log line's `correlation_id` is the request's `X-Request-ID` where one arrived. `pnpm store:gather`
 names its run by id, and the `gathers` row says whose it was.

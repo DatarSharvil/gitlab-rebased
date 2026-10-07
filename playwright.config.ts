@@ -39,6 +39,12 @@ export default defineConfig({
       use: { baseURL: `http://localhost:${servicePort}` },
     },
     {
+      name: 'taking down',
+      testMatch: /taking_down\.spec\.ts/,
+      dependencies: ['service'],
+      use: { baseURL: `http://localhost:${servicePort}` },
+    },
+    {
       name: 'browser gather',
       testMatch: /browser_gather\.spec\.ts/,
       dependencies: ['service'],

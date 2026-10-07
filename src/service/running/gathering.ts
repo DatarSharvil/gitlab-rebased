@@ -25,6 +25,7 @@ export interface Ran {
 const noticing = (
   scope: CallScope,
   meters: Meters,
+  dropped: () => boolean,
 ): { readonly scope: CallScope; readonly failedIn: () => string | undefined } => {
   let failedIn: string | undefined;
 
@@ -33,7 +34,7 @@ const noticing = (
       run: (processor, work) =>
         scope.run(processor, work).catch((cause: unknown) => {
           failedIn ??= processor;
-          meters.failedIn(processor);
+          if (!dropped()) meters.failedIn(processor);
           throw cause;
         }),
       current: () => scope.current(),
@@ -85,10 +86,11 @@ export const gatherOnServer = async (
   now: () => number = Date.now,
   meters: Meters = theMeters,
   queued?: GatherRun,
+  dropped: () => boolean = () => false,
 ): Promise<Ran> => {
   const collected = toMemory();
   const started = now();
-  const { scope, failedIn } = noticing(asyncLocalScope(), meters);
+  const { scope, failedIn } = noticing(asyncLocalScope(), meters, dropped);
   const census = new RequestCensus(scope);
   let run = queued ?? aRun(of, started);
   let stage: StoppedWhile = 'gathering';
@@ -101,7 +103,7 @@ export const gatherOnServer = async (
 
   const ended = async (at: number, over: Partial<GatherRun>, cause?: unknown): Promise<GatherRun> => {
     const kept = await keep({ ...run, ...over, endedAt: new Date(at).toISOString() });
-    const outcome = kept.failure === undefined ? 'stored' : 'stopped';
+    const outcome = dropped() ? 'dropped' : kept.failure === undefined ? 'stored' : 'stopped';
 
     meters.gathered(outcome);
     for (const { processor, requests } of census.byProcessor()) meters.requested(processor, requests);
