@@ -262,6 +262,36 @@ describe('the run queue', () => {
     expect((await store.runs()).at(-1)).toMatchObject({ failure: expect.stringContaining('stopped answering') });
   });
 
+  it('counts a run claimed from an instance that went quiet as stopped, once, on the instance that claims it', async () => {
+    const store = aStore();
+    const counted = meters();
+    let at = Date.parse('2027-01-02T03:04:05.000Z');
+    const crashed = aRunQueue(held().transport, store, 2, () => at, meters());
+    const after = aRunQueue(held().transport, store, 2, () => at, counted);
+
+    for (const { by, of } of YEARS.slice(0, 2)) await crashed.ask(of, by);
+    at += 3 * A_MINUTE_MS + 1;
+    await after.resume();
+    at += A_MINUTE_MS;
+    await after.resume();
+
+    expect(await scraped(counted, 'rebased_gathers_total{outcome="stopped"}')).toBe(2);
+  });
+
+  it('counts a run stopped at shutdown as stopped once, the instance that queues it again counting nothing more', async () => {
+    const store = aStore();
+    const [stopping, resuming] = [meters(), meters()];
+    const before = aRunQueue(held().transport, store, 1, Date.now, stopping);
+
+    for (const { by, of } of YEARS.slice(0, 2)) await before.ask(of, by);
+    await before.stop();
+    await aRunQueue(held().transport, store, 2, Date.now, resuming).resume();
+
+    expect(await store.runs()).toHaveLength(4);
+    expect(await scraped(stopping, 'rebased_gathers_total{outcome="stopped"}')).toBe(2);
+    expect(await scraped(resuming, 'rebased_gathers_total{outcome="stopped"}')).toBe(0);
+  });
+
   it('stores no report once shutdown began, the run queued again storing it from the sets it finished', async () => {
     const store = aStore();
     const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);

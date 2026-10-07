@@ -336,6 +336,21 @@ export const theStoreContract = (holding: Holding): void => {
       );
     });
 
+    it('hands each back saying why it stopped, the one it ended with why and the interrupted one with what it was', async () => {
+      const held = await kept(run({ id: 'shut' }), run({ id: 'quiet', username: 'bob' }));
+
+      await held.beat(['quiet'], NOW - A_MINUTE);
+      await held.interrupt(['shut'], NOW - A_MINUTE, 'shut down');
+      const claim = { at: NOW, staleBefore: NOW, since: NOW - 1440 * A_MINUTE, why: 'gone quiet', holding: [] };
+
+      expect(await held.claimInterrupted(claim)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: 'shut', failure: 'shut down' }),
+          expect.objectContaining({ id: 'quiet', failure: 'gone quiet' }),
+        ]),
+      );
+    });
+
     it('leaves one it is holding, one never beaten, one last heard of over a day ago, and one a later run or report replaced', async () => {
       const held = await kept(
         run({ id: 'holding' }),
