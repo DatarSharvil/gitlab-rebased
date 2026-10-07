@@ -18,7 +18,7 @@ import { CALIBRATED_WORLD, WORLD, type World, type WorldEpic } from '../testing/
 import { type gitLabNetworkSchema, NetworkGraphETLProcessor } from './network_graph_etl';
 import { epicHierarchyQuery, epicIssuesQuery } from './queries/epic_hierarchy';
 import { type IssueToMRsResponse, issueToMRsQuery } from './queries/issue_to_mrs';
-import { linkedWorkItemsQuery } from './queries/linked_issues';
+import { type LinkedWorkItemsResponse, linkedWorkItemsQuery } from './queries/linked_issues';
 
 class TestableNetworkGraphETLProcessor extends NetworkGraphETLProcessor {
   runValidate(data: z.infer<typeof gitLabNetworkSchema>) {
@@ -150,14 +150,15 @@ const reachedThroughAnIssue = (world: World): World => ({
   ),
 });
 
-const linkedInAChain = (world: World): World => {
+const linkedInAChain = (world: World, onward = 1): World => {
   const chain = world.issues.filter((issue) => issue.project.fullPath === world.openProject.fullPath);
+  const next = (at: number) => Array.from({ length: onward }, (_, step) => chain[(at + step + 1) % chain.length].gid);
 
   return {
     ...world,
     issues: world.issues.map((issue) => {
       const at = chain.indexOf(issue);
-      return at === -1 ? issue : { ...issue, links: [chain[(at + 1) % chain.length].gid] };
+      return at === -1 ? issue : { ...issue, links: next(at) };
     }),
   };
 };
@@ -227,6 +228,36 @@ const answeringWithout = (
   },
 });
 
+const answeringOutOfOrder =
+  (stride: number) =>
+  (transport: GitLabTransport): GitLabTransport => {
+    let asked = 0;
+    const late = async <T>(answer: () => Promise<T>): Promise<T> => {
+      asked += 1;
+      await new Promise((resolve) => setTimeout(resolve, (asked * stride) % 17));
+      return answer();
+    };
+
+    return {
+      gql: (document, variables, signal) => late(() => transport.gql(document, variables, signal)),
+      rest: (url, signal, auth) => late(() => transport.rest(url, signal, auth)),
+    };
+  };
+
+const listingLinksReversed = (transport: GitLabTransport): GitLabTransport => ({
+  ...transport,
+  gql: async <T>(document: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> => {
+    const answer = await transport.gql<T>(document, variables, signal);
+    for (const issue of document === linkedWorkItemsQuery
+      ? ((answer as LinkedWorkItemsResponse).project?.issues?.nodes ?? [])
+      : []) {
+      issue.linkedWorkItems?.nodes.reverse();
+    }
+
+    return answer;
+  },
+});
+
 const cleaning: string[] = [];
 
 afterEach(async () => {
@@ -266,10 +297,9 @@ const runOver = async (
     asyncLocalScope(),
   ).run();
 
-  const graph = JSON.parse(await readFile(join(outputPath, 'network_graph.json'), 'utf8')) as z.infer<
-    typeof gitLabNetworkSchema
-  >;
-  return { documents, urls, graph, printed };
+  const published = await readFile(join(outputPath, 'network_graph.json'), 'utf8');
+  const graph = JSON.parse(published) as z.infer<typeof gitLabNetworkSchema>;
+  return { documents, urls, graph, published, printed };
 };
 
 describe('the issues a merge request is drawn an edge to', () => {
@@ -486,6 +516,29 @@ const drawn = (graph: z.infer<typeof gitLabNetworkSchema>) =>
     .flat()
     .map((node) => JSON.stringify(node, (_key, value) => (Array.isArray(value) ? [...value].sort() : value)))
     .sort();
+
+describe('a graph gathered twice from the same data', () => {
+  it('is the same bytes, whatever order the instance answered in', async () => {
+    const world = withEpicsAndOthersMergeRequests(CALIBRATED_WORLD);
+    const [first, second] = await Promise.all([
+      runOver(world, {}, answeringOutOfOrder(5)),
+      runOver(world, {}, answeringOutOfOrder(11)),
+    ]);
+
+    expect(second.published).toBe(first.published);
+  });
+
+  it('is the same bytes, whatever order the instance lists an issue\u2019s links in', async () => {
+    const world = linkedInAChain(overOnePage(WORLD), 3);
+    const [asListed, reversed] = await Promise.all([runOver(world), runOver(world, {}, listingLinksReversed)]);
+
+    const linkedMoreThanOnce = asListed.graph.issues.filter(
+      (issue) => 'linkedIssueIds' in issue && (issue.linkedIssueIds?.length ?? 0) > 1,
+    );
+    expect(linkedMoreThanOnce.length).toBeGreaterThan(0);
+    expect(reversed.published).toBe(asListed.published);
+  });
+});
 
 describe('a public-only graph', () => {
   it('matches the graph a token that cannot see the private work draws', async () => {
