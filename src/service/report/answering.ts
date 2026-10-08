@@ -1,8 +1,9 @@
+import { createHash, randomUUID } from 'node:crypto';
 import { isYear } from '~/shared/years';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
 import { aPathHere } from '../authorising/authorisation';
 import { CACHING, reportFor, type Served } from '../serving/reports';
-import { type ReportStore, theStore } from '../serving/store';
+import { type ReportStore, type Stamp, theStore } from '../serving/store';
 
 export interface Asked {
   readonly year?: string;
@@ -18,16 +19,37 @@ export const askedFor = (rest: string | undefined, pages: readonly string[] = PA
   return { year, page };
 };
 
-const headersFor = (): Headers => {
+const headersFor = (etag?: string): Headers => {
   const headers = new Headers();
 
   headers.set('vary', 'cookie');
   headers.set('cache-control', CACHING);
+  if (etag !== undefined) headers.set('etag', etag);
   return headers;
+};
+
+/** A strong tag names one set of bytes, and each content coding of a page is another. */
+const tagOf = ({ gatheredAt, years }: Pick<Stamp, 'gatheredAt' | 'years'>, deploy: string | undefined) => {
+  if (deploy === undefined) return undefined;
+  const digest = createHash('sha256')
+    .update(JSON.stringify([gatheredAt, years, deploy]))
+    .digest('base64url');
+
+  return `W/"${digest.slice(0, 27)}"`;
+};
+
+const OPAQUE_TAG = /(?:W\/)?("[^"]*")/g;
+
+const carries = (ifNoneMatch: string | null, etag: string | undefined): boolean => {
+  if (ifNoneMatch === null || etag === undefined) return false;
+  const opaque = etag.replace(/^W\//, '');
+
+  return ifNoneMatch.trim() === '*' || [...ifNoneMatch.matchAll(OPAQUE_TAG)].some(([, held]) => held === opaque);
 };
 
 export type Answer =
   | { readonly kind: 'elsewhere'; readonly at: string }
+  | { readonly kind: 'unchanged'; readonly headers: Headers }
   | {
       readonly kind: 'nothing';
       readonly subject: string;
@@ -44,19 +66,38 @@ export type Answer =
       readonly headers: Headers;
     };
 
+export interface Arrived {
+  readonly url: URL;
+  readonly headers: Headers;
+}
+
+/** A page reads its environment as it renders, and a deployment changes that without a build. */
+const THIS_DEPLOY: string | undefined = import.meta.env.DEV ? undefined : randomUUID();
+
 export interface Answering {
   readonly store?: ReportStore;
+  readonly deploy?: string;
 }
 
 export const answerFor = async (
-  url: URL,
+  { url, headers }: Arrived,
   subject: string,
   rest: string | undefined,
-  { store = theStore() }: Answering = {},
+  { store = theStore(), deploy = THIS_DEPLOY }: Answering = {},
 ): Promise<Answer> => {
   const asked = askedFor(rest);
   const { origin, pathname } = url;
   const elsewhere = (at: string): Answer => ({ kind: 'elsewhere', at: aPathHere(at, origin) });
+  const ifNoneMatch = headers.get('if-none-match');
+
+  if (ifNoneMatch !== null && deploy !== undefined && asked.year !== undefined) {
+    const stamp = await store.stampOf(subject, asked.year);
+    const etag = stamp && tagOf(stamp, deploy);
+    const atItsAddress = stamp && pageHref(`/${stamp.username}/${asked.year}`, asked.page) === pathname;
+
+    if (atItsAddress && carries(ifNoneMatch, etag)) return { kind: 'unchanged', headers: headersFor(etag) };
+  }
+
   const years = await store.yearsFor(subject);
   const [newest] = years;
 
@@ -85,6 +126,6 @@ export const answerFor = async (
     base,
     served,
     years,
-    headers: headersFor(),
+    headers: headersFor(tagOf({ gatheredAt: served.provenance.gatheredAt, years }, deploy)),
   };
 };

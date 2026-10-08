@@ -22,6 +22,12 @@ export interface StoredReport extends ReportAddress {
   readonly report: unknown;
 }
 
+export interface Stamp {
+  readonly username: string;
+  readonly gatheredAt: string;
+  readonly years: readonly string[];
+}
+
 export interface GatherRun {
   readonly id: string;
   readonly username: string;
@@ -51,6 +57,7 @@ export interface Claim {
 
 export interface ReportStore {
   find(subject: string, year: string): Promise<StoredReport | undefined>;
+  stampOf(subject: string, year: string): Promise<Stamp | undefined>;
   save(stored: StoredReport): Promise<void>;
   yearsFor(subject: string): Promise<string[]>;
   close(): Promise<void>;
@@ -179,6 +186,13 @@ const FIND = `
   ORDER BY gathered_at DESC LIMIT 1
 `;
 
+const STAMP = `
+  SELECT username, gathered_at,
+    ARRAY(SELECT DISTINCT year FROM reports WHERE username_key = $1 ORDER BY year DESC) AS years
+  FROM reports WHERE username_key = $1 AND year = $2
+  ORDER BY gathered_at DESC LIMIT 1
+`;
+
 const LIST = 'SELECT subject_id, year, username FROM reports ORDER BY username_key, year';
 
 const YEARS = 'SELECT DISTINCT year FROM reports WHERE username_key = $1 ORDER BY year DESC';
@@ -278,6 +292,12 @@ const reportIn = (row: Row): StoredReport => ({
     gatheredAt: String(row.gathered_at),
   },
   report: parsedReport(row),
+});
+
+const stampIn = (row: Row): Stamp => ({
+  username: String(row.username),
+  gatheredAt: String(row.gathered_at),
+  years: (row.years as unknown[]).map(String),
 });
 
 const runIn = (row: Row): GatherRun => ({
@@ -389,6 +409,11 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
       const [row] = await asked(FIND, [usernameKey(subject), year]);
 
       return row === undefined ? undefined : reportIn(row);
+    },
+    stampOf: async (subject, year) => {
+      const [row] = await asked(STAMP, [usernameKey(subject), year]);
+
+      return row === undefined ? undefined : stampIn(row);
     },
     list: async () => (await asked(LIST)).map(addressIn),
     yearsFor: async (subject) => (await asked(YEARS, [usernameKey(subject)])).map((row) => String(row.year)),

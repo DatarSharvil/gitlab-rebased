@@ -45,22 +45,32 @@ export const aStore = (...reports: StoredReport[]): Store => {
 
   for (const report of reports) put(report);
 
+  const newestAt = (subject: string, year: string): StoredReport | undefined =>
+    [...held.values()].filter((stored) => addressedAt(stored) === askedAt(subject, year)).sort(byGatheredAt)[0];
+
+  const yearsOf = (subject: string): string[] => {
+    const years = [...held.values()]
+      .filter((stored) => usernameKey(stored.username) === usernameKey(subject))
+      .map(({ year }) => year);
+
+    return [...new Set(years)].sort(byYearDescending);
+  };
+
   return {
     save: (stored) => Promise.resolve(put(stored)),
     find: async (subject, year) => {
-      const [newest] = [...held.values()]
-        .filter((stored) => addressedAt(stored) === askedAt(subject, year))
-        .sort(byGatheredAt);
+      const newest = newestAt(subject, year);
 
       return newest === undefined ? undefined : { ...newest, report: asTheColumnHoldsIt(newest.report) };
     },
-    yearsFor: async (subject) => {
-      const years = [...held.values()]
-        .filter((stored) => usernameKey(stored.username) === usernameKey(subject))
-        .map(({ year }) => year);
+    stampOf: async (subject, year) => {
+      const newest = newestAt(subject, year);
 
-      return [...new Set(years)].sort(byYearDescending);
+      return newest === undefined
+        ? undefined
+        : { username: newest.username, gatheredAt: newest.provenance.gatheredAt, years: yearsOf(subject) };
     },
+    yearsFor: async (subject) => yearsOf(subject),
     list: async (): Promise<ReportAddress[]> =>
       [...held.values()].map(({ subjectId, username, year }) => ({ subjectId, username, year })).sort(byAddress),
     addressesOf: async (subjectId) =>

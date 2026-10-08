@@ -125,9 +125,9 @@ stopped. A row is keyed on the subject's account and the year, found by the user
 the database. It holds public work only: `storedReport` and `storedReportWith` refuse a report carrying any **private
 work**, whichever writer built it, and `savedSet` a record set carrying any.
 
-A route is typed against `ReportStore`: find a report, save one, name its years, close. `Store` adds what an operator
-needs — listing reports and runs, and whether the database is reachable — and what a subject needs to take a year down
-with its runs and record sets, and implements `Sessions`, which holds what a jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering through
+A route is typed against `ReportStore`: find a report or its stamp, save one, name its years, close. `Store` adds what
+an operator needs — listing reports and runs, and whether the database is reachable — and what a subject needs to take
+a year down with its runs and record sets, and implements `Sessions`, which holds what a jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering through
 `src/service/serving/holding.ts`; `theStoreContract` runs one suite against both.
 
 **Provenance** — what the run that wrote a report recorded about itself: the instance it read and when it read it.
@@ -210,11 +210,14 @@ a processor, never a subject or a path: the series budget is shared with every R
 `src/rules/runway_manifests.test.ts` holds the manifests to the port and path it serves.
 
 **Answer** — what the service answers at a subject's address, from `answerFor` in
-`src/service/report/answering.ts`: another address to go to, the years it holds and no report, or a page of one. It
-decides which, and a route applies it. The address a redirect names is a path on this origin, through `aPathHere`.
+`src/service/report/answering.ts`: another address to go to, the years it holds and no report, a page of one, or that
+the page the reader holds is unchanged. It decides which, and a route applies it. The address a redirect names is a
+path on this origin, through `aPathHere`.
 
 **Caching licence** — how long an answer at a subject's address may be kept: `CACHING` in
-`src/service/serving/reports.ts`, the same hour for every year and for a miss.
+`src/service/serving/reports.ts`, the same hour for every year and for a miss. A page's `ETag` is when its report was
+gathered, the years held of its subject and the process serving it; a reader holding it is answered 304 out of
+`stampOf`, which reads no report.
 
 ## A CI job log is published too
 

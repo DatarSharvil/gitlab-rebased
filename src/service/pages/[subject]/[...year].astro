@@ -26,11 +26,19 @@ const VIEWS: Record<string, typeof StoryView> = {
   impact: ImpactView,
 };
 
-const answer = await answerFor(Astro.url, Astro.params.subject ?? '', Astro.params.year);
+const answer = await answerFor(
+  { url: Astro.url, headers: Astro.request.headers },
+  Astro.params.subject ?? '',
+  Astro.params.year,
+);
 const application = applicationOffered();
 
 if (answer.kind === 'elsewhere') {
   return Astro.redirect(answer.at, 302);
+}
+
+if (answer.kind === 'unchanged') {
+  return new Response(null, { status: 304, headers: answer.headers });
 }
 
 for (const [name, value] of answer.headers) {

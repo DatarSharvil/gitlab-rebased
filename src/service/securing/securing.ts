@@ -9,8 +9,17 @@ const SECURITY_HEADERS = {
   'content-security-policy': "frame-ancestors 'none'",
 };
 
+const NOT_MODIFIED = 304;
+
 const stamp = (_request: IncomingMessage, response: ServerResponse): void => {
+  const writeHead = response.writeHead.bind(response) as (...args: unknown[]) => ServerResponse;
+
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.setHeader(name, value);
+  // A browser replaces the headers it stored with a 304's, and so would drop the policy the page came with.
+  response.writeHead = ((status: number, ...rest: unknown[]) => {
+    if (status === NOT_MODIFIED) response.removeHeader('content-security-policy');
+    return writeHead(status, ...rest);
+  }) as ServerResponse['writeHead'];
 };
 
 export const securing = (server: Server): Server => server.prependListener('request', stamp);

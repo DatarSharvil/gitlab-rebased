@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publicCorpus } from '~/cli/published_data_double';
+import { CACHING } from '../serving/reports';
 import type { Provenance, Store, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
@@ -35,10 +36,10 @@ const row = (username: string, year: string): StoredReport => ({
 
 const asAnyone = (store: Store): Answering => ({ store });
 
-const answering = (path: string, rest: string | undefined, deps: Answering) => {
+const answering = (path: string, rest: string | undefined, deps: Answering, headers = new Headers()) => {
   const [, subject] = path.split('/');
 
-  return answerFor(new URL(`https://rebased.example.com${path}`), subject ?? '', rest, deps);
+  return answerFor({ url: new URL(`https://rebased.example.com${path}`), headers }, subject ?? '', rest, deps);
 };
 
 describe('what the rest of an address asked for', () => {
@@ -158,5 +159,117 @@ describe('what a cache may do with what the service answered', () => {
 
     expect(directives(answer)).toContain('s-maxage=3600');
     expect(answer.kind !== 'elsewhere' && answer.headers.get('vary')).toBe('cookie');
+  });
+});
+
+describe('what a reader’s browser revalidates a page it holds against', () => {
+  const A_DEPLOY = 'a-deploy';
+  const PATH = `/${SUBJECT}/${YEAR}/code`;
+  const REST = `${YEAR}/code`;
+
+  const watched = (store: Store): { store: Store; asked: string[] } => {
+    const asked: string[] = [];
+    const calling =
+      (name: string, held: unknown) =>
+      (...args: unknown[]) => {
+        asked.push(name);
+        return Reflect.apply(held as (...args: unknown[]) => unknown, store, args);
+      };
+    const each = Object.entries(store).map(([name, held]) => [name, calling(name, held)]);
+
+    return { store: Object.fromEntries(each) as Store, asked };
+  };
+
+  const tagOf = async (store: Store, deploy = A_DEPLOY): Promise<string> => {
+    const answer = await answering(PATH, REST, { store, deploy });
+
+    if (answer.kind !== 'page') throw new Error(`the page was answered ${answer.kind}`);
+    return answer.headers.get('etag') ?? '';
+  };
+
+  const holding = (etag: string) => new Headers({ 'if-none-match': etag });
+
+  it('answers a page it carries the tag of as unchanged, asking the store one thing and never for the report', async () => {
+    const etag = await tagOf(aStore(row(SUBJECT, YEAR)));
+    const { store, asked } = watched(aStore(row(SUBJECT, YEAR)));
+    const answer = await answering(PATH, REST, { store, deploy: A_DEPLOY }, holding(etag));
+
+    expect(etag).toMatch(/^W\/"[^"]+"$/);
+    expect(answer.kind).toBe('unchanged');
+    expect(asked).toEqual(['stampOf']);
+    expect(answer.kind === 'unchanged' && Object.fromEntries(answer.headers)).toEqual({
+      etag,
+      'cache-control': CACHING,
+      vary: 'cookie',
+    });
+  });
+
+  it.each([
+    ['among others', (etag: string) => `"another", ${etag}`],
+    ['compared weakly, as the tag a compressed page came with', (etag: string) => etag.replace(/^W\//, '')],
+    ['as any tag at all', () => '*'],
+  ])('answers one held %s as unchanged', async (_case, held) => {
+    const store = aStore(row(SUBJECT, YEAR));
+
+    expect((await answering(PATH, REST, { store, deploy: A_DEPLOY }, holding(held(await tagOf(store))))).kind).toBe(
+      'unchanged',
+    );
+  });
+
+  it('tags it anew when the year is gathered again', async () => {
+    const store = aStore(row(SUBJECT, YEAR));
+    const before = await tagOf(store);
+
+    await store.save({ ...row(SUBJECT, YEAR), provenance: { ...GATHERED, gatheredAt: '2027-02-01T00:00:00.000Z' } });
+
+    expect(await tagOf(store)).not.toBe(before);
+    expect((await answering(PATH, REST, { store, deploy: A_DEPLOY }, holding(before))).kind).toBe('page');
+  });
+
+  it('tags it anew in another deploy, which may render it anew', async () => {
+    const store = aStore(row(SUBJECT, YEAR));
+    const before = await tagOf(store);
+
+    expect(await tagOf(store, 'the-next-deploy')).not.toBe(before);
+    expect((await answering(PATH, REST, { store, deploy: 'the-next-deploy' }, holding(before))).kind).toBe('page');
+  });
+
+  it('tags it anew when another year is held, the page offering every year held', async () => {
+    const store = aStore(row(SUBJECT, YEAR));
+    const before = await tagOf(store);
+
+    await store.save(row(SUBJECT, A_FINISHED_YEAR));
+
+    expect(await tagOf(store)).not.toBe(before);
+  });
+
+  it('answers a year taken down as nothing held, whatever tag the reader holds', async () => {
+    const store = aStore(row(SUBJECT, YEAR));
+    const etag = await tagOf(store);
+
+    await store.takeDown({ subjectId: row(SUBJECT, YEAR).subjectId, username: SUBJECT, year: YEAR });
+
+    expect((await answering(PATH, REST, { store, deploy: A_DEPLOY }, holding(etag))).kind).toBe('nothing');
+  });
+
+  it('sends an address that is not the page’s own to that address, whatever tag the reader holds', async () => {
+    const store = aStore(row(SUBJECT, YEAR));
+    const etag = await tagOf(store);
+    const answer = await answering(
+      `/${SUBJECT.toUpperCase()}/${REST}`,
+      REST,
+      { store, deploy: A_DEPLOY },
+      holding(etag),
+    );
+
+    expect(answer).toEqual({ kind: 'elsewhere', at: PATH });
+  });
+
+  it('tags nothing where no deploy is named, a server reloading its code in place', async () => {
+    const store = aStore(row(SUBJECT, YEAR));
+    const answer = await answering(PATH, REST, { store }, holding('*'));
+
+    expect(answer.kind).toBe('page');
+    expect(answer.kind === 'page' && answer.headers.has('etag')).toBe(false);
   });
 });

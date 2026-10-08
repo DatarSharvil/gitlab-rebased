@@ -23,6 +23,10 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     why: `${IN_THE_TAB}; an unreadable answer is thrown just after, and an unreachable service is not known`,
   },
   'src/service/authorising/useViewer.ts': { handlers: 1, why: IN_THE_TAB },
+  'src/service/compressing/compressing.ts': {
+    handlers: 1,
+    why: 'A body zlib could not encode is cut off, as one whose reader went away',
+  },
   'src/service/gather/GatherCard.vue': { handlers: 2, why: IN_THE_TAB },
   'src/service/gather/gathering.ts': { handlers: 1, why: `${IN_THE_TAB}; the run keeps why it stopped` },
   'src/service/gather/sending.ts': { handlers: 1, why: `${IN_THE_TAB}; an unreadable answer is thrown just after` },
