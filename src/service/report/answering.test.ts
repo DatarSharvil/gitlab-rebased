@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_YEAR, publicCorpus } from '~/cli/published_data_double';
-import { CACHING } from '../serving/reports';
+import { pageHref } from '~/web/components/sitePages';
+import { codeData } from '~/web/projections/codeSources';
+import { impactData } from '~/web/projections/impactSources';
+import { CACHING, pagesOf } from '../serving/reports';
 import type { Provenance, Store, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
-import { aStore } from '../testing/memoryStore';
-import { type Answering, answerFor, askedFor } from './answering';
+import { aStore, NO_PAGES } from '../testing/memoryStore';
+import { type Answer, type Answering, answerFor, askedFor } from './answering';
 
 const PAGES = ['', 'overview', 'stats', 'social', 'code', 'impact'];
 
@@ -35,6 +38,19 @@ const row = (username: string, year: string): StoredReport => ({
 });
 
 const asAnyone = (store: Store): Answering => ({ store });
+
+const watched = (store: Store): { store: Store; asked: string[] } => {
+  const asked: string[] = [];
+  const calling =
+    (name: string, held: unknown) =>
+    (...args: unknown[]) => {
+      asked.push(name);
+      return Reflect.apply(held as (...args: unknown[]) => unknown, store, args);
+    };
+  const each = Object.entries(store).map(([name, held]) => [name, calling(name, held)]);
+
+  return { store: Object.fromEntries(each) as Store, asked };
+};
 
 const answering = (path: string, rest: string | undefined, deps: Answering, headers = new Headers()) => {
   const [, subject] = path.split('/');
@@ -122,12 +138,78 @@ describe('what the service answers at a subject’s address', () => {
   });
 
   it('sends a reader to the year the store answered with, rather than the year they asked for', async () => {
-    const store: Store = { ...aStore(row(SUBJECT, YEAR)), find: async () => row(SUBJECT, YEAR) };
+    const store = aStore(row(SUBJECT, YEAR));
+    const answeringWith: Store = { ...store, pageOf: (_subject, _year, page) => store.pageOf(SUBJECT, YEAR, page) };
 
-    expect(await answering(`/${SUBJECT}/2019`, '2019', asAnyone(store))).toEqual({
+    expect(await answering(`/${SUBJECT}/2019`, '2019', asAnyone(answeringWith))).toEqual({
       kind: 'elsewhere',
       at: `/${SUBJECT}/${YEAR}`,
     });
+  });
+});
+
+describe('what a page of a report is answered out of', () => {
+  const PATH = `/${SUBJECT}/${YEAR}/code`;
+  const REST = `${YEAR}/code`;
+  const asTheForkComputesIt = codeData(reportOf(SUBJECT));
+  const served = (answer: Answer) => (answer.kind === 'page' ? answer.served : undefined);
+
+  it('is its own page data, as the fork computes it, and no report', async () => {
+    const store = aStore();
+
+    await store.save(row(SUBJECT, YEAR), await pagesOf(row(SUBJECT, YEAR)));
+    const { store: watching, asked } = watched(store);
+
+    expect(served(await answering(PATH, REST, asAnyone(watching)))?.data).toEqual(asTheForkComputesIt);
+    expect(asked).not.toContain('find');
+  });
+
+  it('is page data computed again where it was computed by another version, once, and read after', async () => {
+    const store = aStore();
+
+    await store.save(row(SUBJECT, YEAR), { ...(await pagesOf(row(SUBJECT, YEAR))), version: 'an-earlier-version' });
+    const first = watched(store);
+    const answered = served(await answering(PATH, REST, asAnyone(first.store)));
+    const after = watched(store);
+
+    await answering(`/${SUBJECT}/${YEAR}`, YEAR, asAnyone(after.store));
+
+    expect(answered?.data).toEqual(asTheForkComputesIt);
+    expect(first.asked.filter((name) => name === 'find')).toHaveLength(1);
+    expect(after.asked).not.toContain('find');
+  });
+
+  it('is computed again once however many of its pages are asked for before it is', async () => {
+    const { store, asked } = watched(aStore(row(SUBJECT, YEAR)));
+    const pages = ['', 'overview', 'code'].map((page) => [pageHref(`/${SUBJECT}/${YEAR}`, page), [YEAR, page].filter(Boolean).join('/')]); // biome-ignore format: one list a line
+
+    await Promise.all(pages.map(([path, rest]) => answering(path, rest, asAnyone(store))));
+
+    expect(asked.filter((name) => name === 'find')).toHaveLength(1);
+  });
+
+  it('is computed for a report stored before there was page data', async () => {
+    expect(served(await answering(PATH, REST, asAnyone(aStore(row(SUBJECT, YEAR)))))?.data).toEqual(asTheForkComputesIt); // biome-ignore format: one assertion a line
+  });
+
+  it('offers Impact without a graph what gathering one costs, and shows the graph once it lands', async () => {
+    const { network_graph: _, ...ungraphed } = reportOf(SUBJECT);
+    const stored = { ...row(SUBJECT, YEAR), report: ungraphed };
+    const graph = { gatheredAt: '2027-01-02T00:00:00.000Z', graph: publicCorpus.network_graph };
+    const store = aStore();
+    const impact = async () => served(await answering(`/${SUBJECT}/${YEAR}/impact`, `${YEAR}/impact`, asAnyone(store)));
+
+    await store.save(stored, await pagesOf(stored));
+    const before = await impact();
+    const saved = { subjectId: stored.subjectId, year: YEAR, reportGatheredAt: GATHERED.gatheredAt, ...graph };
+
+    await store.saveGraph(saved, await pagesOf({ ...stored, graph }));
+    const after = await impact();
+
+    expect(before?.requestsForAGraph).toBeGreaterThan(0);
+    expect(after?.requestsForAGraph).toBeUndefined();
+    expect(after?.graphAt).toBe(graph.gatheredAt);
+    expect(after?.data).toEqual(impactData(reportOf(SUBJECT)));
   });
 });
 
@@ -166,19 +248,6 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
   const A_DEPLOY = 'a-deploy';
   const PATH = `/${SUBJECT}/${YEAR}/code`;
   const REST = `${YEAR}/code`;
-
-  const watched = (store: Store): { store: Store; asked: string[] } => {
-    const asked: string[] = [];
-    const calling =
-      (name: string, held: unknown) =>
-      (...args: unknown[]) => {
-        asked.push(name);
-        return Reflect.apply(held as (...args: unknown[]) => unknown, store, args);
-      };
-    const each = Object.entries(store).map(([name, held]) => [name, calling(name, held)]);
-
-    return { store: Object.fromEntries(each) as Store, asked };
-  };
 
   const tagOf = async (store: Store, deploy = A_DEPLOY): Promise<string> => {
     const answer = await answering(PATH, REST, { store, deploy });
@@ -220,7 +289,10 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
     const store = aStore(row(SUBJECT, YEAR));
     const before = await tagOf(store);
 
-    await store.save({ ...row(SUBJECT, YEAR), provenance: { ...GATHERED, gatheredAt: '2027-02-01T00:00:00.000Z' } });
+    await store.save(
+      { ...row(SUBJECT, YEAR), provenance: { ...GATHERED, gatheredAt: '2027-02-01T00:00:00.000Z' } },
+      NO_PAGES,
+    );
 
     expect(await tagOf(store)).not.toBe(before);
     expect((await answering(PATH, REST, { store, deploy: A_DEPLOY }, holding(before))).kind).toBe('page');
@@ -238,7 +310,7 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
     const store = aStore(row(SUBJECT, YEAR));
     const before = await tagOf(store);
 
-    await store.save(row(SUBJECT, A_FINISHED_YEAR));
+    await store.save(row(SUBJECT, A_FINISHED_YEAR), NO_PAGES);
 
     expect(await tagOf(store)).not.toBe(before);
   });

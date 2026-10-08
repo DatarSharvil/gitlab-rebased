@@ -1,15 +1,8 @@
 ---
 import Footer from '../components/Footer.astro';
 import NavBar from '../components/NavBar.astro';
-import type { ReportView } from '../components/reportView';
-import {
-  issueEpicStatSources,
-  issueEpicTrendSources,
-  itemCycleTimeSources,
-  mergeRequestCycleTimeSources,
-  mergeRequestStatSources,
-  mergeRequestTrendSources,
-} from '../projections/statsSources';
+import type { PageView } from '../components/pageView';
+import type { statsData } from '../projections/statsSources';
 import IssueCycleTimeAnalytics from './IssueCycleTimeAnalytics.vue';
 import IssueEpicSpline from './IssueEpicSpline.vue';
 import IssueEpicStats from './IssueEpicStats.vue';
@@ -17,19 +10,9 @@ import MergeRequestCycleTimeAnalytics from './MergeRequestCycleTimeAnalytics.vue
 import MergeRequestSpline from './MergeRequestSpline.vue';
 import MergeRequestStats from './MergeRequestStats.vue';
 
-type Props = ReportView;
+type Props = PageView<typeof statsData>;
 
-const { report, year, instanceUrl, lastUpdated, base } = Astro.props;
-const capabilities = report.run_capabilities;
-
-const userInfo = report.user_info;
-
-const mergeRequestCycleTime = mergeRequestCycleTimeSources(report);
-const itemCycleTime = itemCycleTimeSources(report);
-const mergeRequestTrends = mergeRequestTrendSources(report);
-const mergeRequestStats = mergeRequestStatSources(report);
-const issueEpicTrends = issueEpicTrendSources(report);
-const issueEpicStats = issueEpicStatSources(report);
+const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
 ---
 
 <div id="container" class="min-h-screen">
@@ -66,32 +49,37 @@ const issueEpicStats = issueEpicStatSources(report);
       <MergeRequestStats
         client:only="vue"
         instanceUrl={instanceUrl}
-        currentUser={userInfo.username}
-        {...mergeRequestStats}
-        capabilities={capabilities}
+        currentUser={data.userInfo.username}
+        {...data.mergeRequestStats}
+        capabilities={data.capabilities}
       />
       <MergeRequestSpline
         client:only="vue"
         instanceUrl={instanceUrl}
-        {...mergeRequestTrends}
-        capabilities={capabilities}
+        {...data.mergeRequestTrends}
+        capabilities={data.capabilities}
       />
       <IssueEpicStats
-        capabilities={capabilities}
+        capabilities={data.capabilities}
         client:only="vue"
         instanceUrl={instanceUrl}
-        currentUser={userInfo.username}
-        {...issueEpicStats}
+        currentUser={data.userInfo.username}
+        {...data.issueEpicStats}
       />
-      <IssueEpicSpline client:only="vue" instanceUrl={instanceUrl} {...issueEpicTrends} capabilities={capabilities} />
+      <IssueEpicSpline
+        client:only="vue"
+        instanceUrl={instanceUrl}
+        {...data.issueEpicTrends}
+        capabilities={data.capabilities}
+      />
       <IssueCycleTimeAnalytics
         client:only="vue"
         instanceUrl={instanceUrl}
-        currentUser={userInfo.username}
-        {...itemCycleTime}
-        capabilities={capabilities}
+        currentUser={data.userInfo.username}
+        {...data.itemCycleTime}
+        capabilities={data.capabilities}
       />
-      <MergeRequestCycleTimeAnalytics client:only="vue" instanceUrl={instanceUrl} {...mergeRequestCycleTime} />
+      <MergeRequestCycleTimeAnalytics client:only="vue" instanceUrl={instanceUrl} {...data.mergeRequestCycleTime} />
     </div>
   </main>
 

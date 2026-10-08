@@ -135,11 +135,11 @@ On the reading end, a page takes `tmp/published/*.json` from `readPublishedData`
 it from. Importing one instead types it from the bytes on disk, and
 `src/rules/published_data_imports.test.ts` fails on that.
 
-A route under `src/service/` takes its report from `reportFor` in
-`src/service/serving/reports.ts` instead, which finds it in the store and parses it — see
-**Store** in [CONTEXT.md](CONTEXT.md). It goes through the same
-`readPublishedData`, handed a `PublishedSource` over the stored report, so there is one reader
-of what may be published. `src/rules/served_reports.test.ts` keeps that the one way in.
+A route under `src/service/` takes its **page data** from `pageFor` in
+`src/service/serving/reports.ts` instead, which finds it in the store, and computes it from the
+stored report where it has to — see **Store** in [CONTEXT.md](CONTEXT.md). That report goes
+through the same `readPublishedData`, handed a `PublishedSource` over the stored report, so there
+is one reader of what may be published. `src/rules/served_reports.test.ts` keeps that the one way in.
 
 ### The reference run
 

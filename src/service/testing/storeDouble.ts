@@ -1,5 +1,6 @@
 import { Client } from 'pg';
 import { databaseUrl, openStore, type Provenance, type Store, type StoredReport } from '../serving/store';
+import { NO_PAGES } from './memoryStore';
 import { sealedUnder } from './sealingDouble';
 
 export const GATHERED: Provenance = {
@@ -61,7 +62,7 @@ export const storing = async (...reports: StoredReport[]): Promise<Store> => {
   };
 
   try {
-    for (const report of reports) await store.save(report);
+    for (const report of reports) await store.save(report, NO_PAGES);
   } catch (cause) {
     await closing();
     throw cause;

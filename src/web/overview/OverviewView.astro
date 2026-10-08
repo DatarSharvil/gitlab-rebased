@@ -1,13 +1,8 @@
 ---
 import Footer from '../components/Footer.astro';
 import NavBar from '../components/NavBar.astro';
-import type { ReportView } from '../components/reportView';
-import {
-  activitySources,
-  collaborationSources,
-  languageSources,
-  mergeSpeedSources,
-} from '../projections/insightSources';
+import type { PageView } from '../components/pageView';
+import type { overviewData } from '../projections/insightSources';
 import CollaboratorRadar from './CollaboratorRadar.vue';
 import ContributionHeatmap from './ContributionHeatmap.vue';
 import LanguageTreemap from './LanguageTreemap.vue';
@@ -18,14 +13,9 @@ import ReviewSpeedGauge from './ReviewSpeedGauge.vue';
 import TimePatterns from './TimePatterns.vue';
 import WeekdayHeatmap from './WeekdayHeatmap.vue';
 
-type Props = ReportView;
+type Props = PageView<typeof overviewData>;
 
-const { report, year, lastUpdated, base } = Astro.props;
-const capabilities = report.run_capabilities;
-const activity = activitySources(report);
-const mergeSpeed = mergeSpeedSources(report);
-const collaboration = collaborationSources(report);
-const languages = languageSources(report);
+const { data, year, lastUpdated, base } = Astro.props;
 ---
 
 <div id="container" class="min-h-screen">
@@ -44,38 +34,38 @@ const languages = languageSources(report);
 
   <main class="pb-12 px-4 sm:px-6 lg:px-8 max-w-screen-2xl mx-auto space-y-8">
     <section class="insight-section">
-      <ContributionHeatmap capabilities={capabilities} client:only="vue" {...activity} gitlabYear={year} />
+      <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
     </section>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <section class="insight-section">
-        <ProductivityStreak client:only="vue" {...activity} gitlabYear={year} />
+        <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} />
       </section>
       <section class="insight-section">
-        <TimePatterns client:only="vue" {...activity} gitlabYear={year} />
-      </section>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <section class="insight-section">
-        <WeekdayHeatmap client:only="vue" {...activity} gitlabYear={year} />
-      </section>
-      <section class="insight-section">
-        <MonthlyMomentum client:only="vue" {...activity} gitlabYear={year} />
+        <TimePatterns client:only="vue" {...data.activity} gitlabYear={year} />
       </section>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <section class="insight-section">
-        <CollaboratorRadar client:only="vue" {...collaboration} />
+        <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
       </section>
       <section class="insight-section">
-        <LanguageTreemap client:only="vue" {...languages} capabilities={capabilities} />
+        <MonthlyMomentum client:only="vue" {...data.activity} gitlabYear={year} />
+      </section>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section class="insight-section">
+        <CollaboratorRadar client:only="vue" {...data.collaboration} />
+      </section>
+      <section class="insight-section">
+        <LanguageTreemap client:only="vue" {...data.languages} capabilities={data.capabilities} />
       </section>
     </div>
 
     <section class="insight-section">
-      <ReviewSpeedGauge client:only="vue" {...mergeSpeed} />
+      <ReviewSpeedGauge client:only="vue" {...data.mergeSpeed} />
     </section>
   </main>
 

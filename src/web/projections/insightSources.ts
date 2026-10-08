@@ -32,3 +32,12 @@ export const collaborationSources = (data: PublishedData) => ({
 export const languageSources = (data: PublishedData) => ({
   publicAuthoredMergeRequests: fields(itemised(data.authored_merge_requests), 'diffStats'),
 });
+
+export const overviewData = (report: PublishedData) => ({
+  userInfo: report.user_info,
+  capabilities: report.run_capabilities,
+  activity: activitySources(report),
+  mergeSpeed: mergeSpeedSources(report),
+  collaboration: collaborationSources(report),
+  languages: languageSources(report),
+});

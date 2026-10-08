@@ -1,3 +1,4 @@
+import { pagesOf } from '~/service/serving/reports';
 import { openStore, type Provenance, type StoredReport } from '~/service/serving/store';
 import { subject, year } from './served_pages';
 
@@ -49,13 +50,15 @@ export const storedAs = async (
     const subjectId = `gid://gitlab/User/${account}`;
 
     for (const year of years) {
-      await store.save({
+      const row: StoredReport = {
         subjectId,
         username,
         year,
         provenance: provenance ?? seeded.provenance,
         report: { ...report, user_info: { ...report.user_info, id: subjectId, username } },
-      });
+      };
+
+      await store.save(row, await pagesOf(row));
     }
   } finally {
     await store.close();
