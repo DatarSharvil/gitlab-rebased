@@ -19,6 +19,7 @@ export interface RecordKind {
 export interface RecordFacts {
   confidential: boolean;
   projectPath?: string | null;
+  projectId?: string | null;
   groupRef?: string | null;
 }
 
@@ -64,7 +65,7 @@ export const classify = async (
     if (!facts.projectPath) {
       return { isPrivate: true, reason: 'No project' };
     }
-    const project = await projectInfoClient.projectPublicSettings(facts.projectPath);
+    const project = await projectInfoClient.projectPublicSettings(facts.projectPath, facts.projectId ?? undefined);
     if (!project.projectPublic) {
       return { isPrivate: true, reason: 'Project is not public' };
     }

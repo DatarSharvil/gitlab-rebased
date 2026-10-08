@@ -95,6 +95,7 @@ const verdictFacts = (mr: MergeRequest): RecordFacts => ({
   // A merge request carries no confidentiality flag of its own.
   confidential: false,
   projectPath: mr.project.fullPath,
+  projectId: mr.project.id,
   groupRef: mr.project.group?.fullPath,
 });
 
@@ -191,6 +192,7 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   }
 
   async #attachActivity(mergeRequests: MergeRequest[]): Promise<void> {
+    await this.projectInfoClient.prefetchProjectsByProjectId(mergeRequests.map((mr) => mr.project.id));
     const classified = await Promise.all(
       mergeRequests.map(async (mr) => ({ mr, ...(await this.verdict(MERGE_REQUEST, verdictFacts(mr))) })),
     );

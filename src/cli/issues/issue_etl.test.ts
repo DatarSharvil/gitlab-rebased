@@ -518,12 +518,11 @@ describe('the project an issue is in', () => {
     return { published, documents, urls };
   };
 
-  it('is asked for once, not once to extract the issue and again to reach a verdict', async () => {
+  it("is asked for once, in one batch with the other issues' projects, and not again to reach a verdict", async () => {
     const { documents, urls } = await gather();
     const asProject = (label: string) => label.toLowerCase().includes('project');
 
     expect(documents.map((document) => requestLabel({ gql: document })).filter(asProject)).toEqual([
-      'GQL (projectDetailsGid)',
       'GQL (projectDetailsGid)',
     ]);
     expect(urls.map((url) => requestLabel({ rest: url })).filter(asProject)).toEqual([

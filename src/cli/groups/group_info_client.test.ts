@@ -186,3 +186,43 @@ describe('parent group visibility', () => {
     });
   });
 });
+
+describe('looking one group up', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('asks once about a group it could not read, however often it is asked', async () => {
+    const config = testConfig();
+    const logger = silentLogger();
+    const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+    const fetchRest = vi.spyOn(api, 'fetchRest').mockRejectedValue(
+      new Error('Failed to fetch REST /groups/:group after 1 attempts', {
+        cause: new ApiRequestError('403 Forbidden', { status: 403 }),
+      }),
+    );
+    const groupInfoClient = new GroupInfoClient(api, logger, config);
+
+    await groupInfoClient.isGroupVisible('ClearURLs', 'fullPath');
+    await groupInfoClient.isGroupVisible('ClearURLs', 'fullPath');
+
+    expect(fetchRest).toHaveBeenCalledOnce();
+  });
+
+  it('asks again after a lookup that failed, rather than holding the failure', async () => {
+    const config = testConfig();
+    const logger = silentLogger();
+    const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+    vi.spyOn(api, 'fetchRest')
+      .mockRejectedValueOnce(
+        new Error('Failed to fetch REST /groups/:group after 5 attempts', {
+          cause: new ApiRequestError('500 Internal Server Error', { status: 500 }),
+        }),
+      )
+      .mockResolvedValue(RESPONSES.free);
+    const groupInfoClient = new GroupInfoClient(api, logger, config);
+
+    await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).rejects.toThrow(/after 5 attempts/);
+    await expect(groupInfoClient.isGroupVisible('ClearURLs', 'fullPath')).resolves.toMatchObject({ isVisible: true });
+  });
+});

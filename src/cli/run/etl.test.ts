@@ -96,15 +96,17 @@ describe('a run that cannot read the projects it is not a member of', () => {
     expect(issues.privateIssues).toHaveLength(1);
   });
 
-  it('says in the log what each step could not read, and how much', async () => {
+  it('says in the log what each step could not read, and how much, and not again in a step that did not ask', async () => {
     const { warnings } = await run();
 
-    expect(warnings).toHaveLength(4);
-    expect(warnings.find((line) => line.includes('[Reviewed MRs]'))).toContain(
-      'Could not read 3 of the projects and groups this step asked for: 1 refused',
-    );
-    expect(warnings.find((line) => line.includes('[Reviewed MRs]'))).toContain('2 answered with no project or group');
+    expect(warnings).toHaveLength(3);
     expect(warnings.find((line) => line.includes('[Groups]'))).toContain('1 refused');
+    expect(warnings.find((line) => line.includes('[Issues]'))).toContain(
+      'Could not read 1 of the projects and groups this step asked for: 1 answered with no project or group',
+    );
+    expect(warnings.find((line) => line.includes('[Reviewed MRs]'))).toContain(
+      'Could not read 2 of the projects and groups this step asked for: 2 answered with no project or group',
+    );
   });
 
   it('says nothing of the kind when every project answers', async () => {

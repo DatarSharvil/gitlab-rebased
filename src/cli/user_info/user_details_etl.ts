@@ -151,6 +151,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
             const { isPrivate } = await this.verdict(PROJECT, {
               confidential: false,
               projectPath: project.fullPath,
+              projectId: project.id,
               groupRef: group?.fullPath,
             });
 

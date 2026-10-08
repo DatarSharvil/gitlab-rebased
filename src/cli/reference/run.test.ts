@@ -2,6 +2,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { projectDetailsFullPathQuery, projectDetailsGidQuery } from '../projects/project_info_fetch';
 import { errorChain } from '../run/logger';
 import type { DoubleOptions } from '../testing/gitlab_double';
 import { CALIBRATED_WORLD, type WorldProject } from '../testing/world';
@@ -15,6 +16,34 @@ import {
   requestChanges,
   requestsOf,
 } from './run';
+
+const namedBy =
+  (held: readonly { id: number; gid: string; fullPath: string }[]) =>
+  (ref: string): string =>
+    held.find(({ id, gid, fullPath }) => [String(id), gid, fullPath].includes(ref))?.fullPath ?? ref;
+
+const projectNamed = namedBy(CALIBRATED_WORLD.projects);
+const groupNamed = namedBy(CALIBRATED_WORLD.groups);
+
+const lookups = ({ documents, variables, urls }: ReferenceRun['asked']): string[] => [
+  ...documents.flatMap((document, at) => {
+    const { gid, fullPath } = variables[at] as { gid?: string[]; fullPath?: string };
+    if (document === projectDetailsGidQuery)
+      return (gid ?? []).map((one) => `project ${projectNamed(one)} over GraphQL`);
+    if (document === projectDetailsFullPathQuery) return [`project ${projectNamed(fullPath ?? '')} over GraphQL`];
+    return [];
+  }),
+  ...urls.flatMap((url) => {
+    const [, collection, ref] = /^\/api\/v4\/(projects|groups)\/([^/]+)$/.exec(new URL(url).pathname) ?? [];
+    if (ref === undefined) return [];
+    const named = collection === 'projects' ? projectNamed : groupNamed;
+    return [`${collection === 'projects' ? 'project' : 'group'} ${named(decodeURIComponent(ref))} over REST`];
+  }),
+];
+
+const repeated = (names: readonly string[]): string[] => [
+  ...new Set(names.filter((name, at) => names.indexOf(name) !== at)),
+];
 
 describe('the reference run', () => {
   let first: ReferenceRun;
@@ -48,6 +77,13 @@ describe('the reference run', () => {
     expect(
       requestChanges(recorded, requestsOf(first)),
       'The reference run no longer costs what src/cli/reference/census.json records. If that is intended — an optimisation that saves requests, or a feature worth what it spends — run `pnpm reference:capture`, and let the new figures be reviewed as part of this change.',
+    ).toEqual([]);
+  });
+
+  it('asks about each project and group once, whether by id, global id or path', () => {
+    expect(
+      repeated(lookups(first.asked)),
+      'The reference run asked about these more than once. ProjectInfoClient and GroupInfoClient answer every later ask out of the first.',
     ).toEqual([]);
   });
 });
