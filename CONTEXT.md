@@ -183,8 +183,8 @@ arrives, and it keeps what a gather collected and never what it read them with.
 **Server run** — a gather the service ran itself, in `gatherOnServer` in `src/service/running/gathering.ts`, started
 by a signed-in subject for themselves through `POST /runs`, or by an operator through `pnpm store:gather` or
 `/operator`. Always as the service account and public-only. It is written to the store from the moment it is
-queued, with why it stopped, which no route serves. While a `429` holds the account's one pause, from `aPause` in
-`src/cli/rate_limit.ts`, a run is waiting, and says until when.
+queued, with why it stopped, which only Recent runs on `/operator` serves. While a `429` holds the account's
+one pause, from `aPause` in `src/cli/rate_limit.ts`, a run is waiting, and says until when.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else. What a route

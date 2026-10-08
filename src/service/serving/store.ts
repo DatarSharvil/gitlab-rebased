@@ -76,7 +76,7 @@ export interface Store extends ReportStore, Sessions {
   takeDown(address: ReportAddress): Promise<boolean>;
   forgetRuns(endedBefore: number): Promise<void>;
   keep(run: GatherRun): Promise<void>;
-  runs(): Promise<GatherRun[]>;
+  runs(most?: number): Promise<GatherRun[]>;
   beat(runs: readonly string[], at: number): Promise<void>;
   interrupt(runs: readonly string[], at: number, why: string): Promise<void>;
   claimInterrupted(claim: Claim): Promise<GatherRun[]>;
@@ -251,7 +251,7 @@ const WIPED = ['reports', 'gathers', 'run_sets', 'sessions'] as const;
 
 const RUNS = `
   SELECT id, username, year, instance_url, started_at, sets, ended_at, failure
-  FROM gathers ORDER BY started_at DESC
+  FROM gathers ORDER BY started_at DESC LIMIT $1
 `;
 
 type Row = Record<string, unknown>;
@@ -411,7 +411,7 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
         failure ?? null,
       ]);
     },
-    runs: async () => (await asked(RUNS)).map(runIn),
+    runs: async (most) => (await asked(RUNS, [most ?? null])).map(runIn),
     beat: async (runs, at) => void (await asked(BEAT, [runs, at])),
     interrupt: async (runs, at, why) => void (await asked(INTERRUPT, [runs, new Date(at).toISOString(), why, at])),
     claimInterrupted: async ({ at, staleBefore, since, why, holding }) =>

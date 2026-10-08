@@ -198,7 +198,7 @@ describe('what a server run writes when it ends', () => {
     ]);
   });
 
-  it('is one line for a run that stopped, naming the processor it stopped in and how far it got', async () => {
+  it('is one line for a run that stopped, naming the processor it stopped in, how far it got and why', async () => {
     const { run } = await ran(OF, refusing());
 
     expect(ended()).toEqual([
@@ -210,10 +210,27 @@ describe('what a server run writes when it ends', () => {
         stopped_while: 'gathering',
         sets: 0,
         requests: expect.any(Number),
+        error_type: 'Error',
+        error_message: [
+          'Failed to process run_capabilities',
+          '  caused by: Failed to fetch GQL (ProbeIssueWeight) after 1 attempts',
+          `    caused by: ${REFUSED.message}`,
+        ].join('\n'),
       }),
     ]);
     expect(ended()[0].requests).toBeGreaterThan(0);
-    expect(ended()[0]).not.toHaveProperty('error_message');
+  });
+
+  it('says why a run stopped while gathering through the scrubbing every failure goes through', async () => {
+    const naming = new ApiRequestError(`GET ${WORLD.instanceUrl}/api/v4/users?username=${WORLD.username} failed`, {
+      status: 403,
+    });
+
+    await ran(OF, { gql: () => Promise.reject(naming), rest: () => Promise.reject(naming) });
+
+    expect(ended()[0]).toMatchObject({ outcome: 'stopped' });
+    expect(ended()[0].error_message).toContain(`caused by: GET ${WORLD.instanceUrl} failed`);
+    expect(JSON.stringify(ended())).not.toContain(WORLD.username);
   });
 
   it('says a run that gathered every set stopped saving the report, and what the store said', async () => {
@@ -231,6 +248,21 @@ describe('what a server run writes when it ends', () => {
       }),
     ]);
     expect(ended()[0]).not.toHaveProperty('failed_in');
+  });
+
+  it('names nobody whose work it read for a run that stopped at a project it had read, the run’s row saying why', async () => {
+    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+    const naming = (asked: string) => WORLD.projects.some(({ fullPath }) => asked.includes(fullPath) || asked.includes(encodeURIComponent(fullPath))); // biome-ignore format: one check a line
+    const failing = new ApiRequestError('400 Bad Request — 400 Bad request', { status: 400 });
+    const { run } = await ran(OF, {
+      gql: (query, variables, signal) => (naming(JSON.stringify(variables)) ? Promise.reject(failing) : double.gql(query, variables, signal)), // biome-ignore format: one double a line
+      rest: (url, signal, auth) => (naming(url) ? Promise.reject(failing) : double.rest(url, signal, auth)),
+    });
+
+    expect(ended()[0]).toMatchObject({ outcome: 'stopped', error_message: expect.stringContaining(failing.message) });
+    expect(run.failure).toBe(failing.message);
+    expect(JSON.stringify(written)).not.toContain(WORLD.username);
+    for (const { fullPath } of WORLD.projects) expect(JSON.stringify(written)).not.toContain(fullPath);
   });
 
   it('names nobody whose work it read, the row its run id points at being where that is', async () => {

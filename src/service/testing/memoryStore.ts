@@ -86,7 +86,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
 
       kept.set(run.id, { ...(before ?? { ...run, startedAt }), sets: run.sets, endedAt: run.endedAt, failure: run.failure }); // biome-ignore format: one row a line
     },
-    runs: async () => [...kept.values()].sort(byStartedAt),
+    runs: async (most) => [...kept.values()].sort(byStartedAt).slice(0, most),
     beat: async (runs, at) => {
       for (const id of runs) if (kept.has(id)) beats.set(id, at);
     },

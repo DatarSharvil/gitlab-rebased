@@ -30,7 +30,9 @@ const TAKES_THE_ACCEPTOR = /\bimport\s*\{[^}]*\bacceptedFrom\b[^}]*\}\s*from/;
 const OPENS_A_DATABASE = /\b(?:from|import)\s*\(?\s*['"]pg['"]/;
 
 /** The runs the store holds beside the reports, and the record sets they saved, as anything reading them asks. */
-const READS_A_RUN = /\.\s*(?:runs\s*\(\s*\)|setsOf\s*\()/;
+const READS_A_RUN = /\.\s*(?:runs|setsOf)\s*\(/;
+
+const OPERATING = `${SERVICE}/operator/operating.ts`;
 
 /** What a response says a cache may not ignore. */
 const SAYS_WHAT_IT_VARIES_BY = /\bheaders\s*\.\s*set\s*\(\s*['"]vary['"]/i;
@@ -191,10 +193,13 @@ describe('a report the service serves', () => {
     ).toEqual([]);
   });
 
-  it('is what a route reads out of the store, no route reaching the runs that wrote one or the sets they saved', () => {
+  it('is what a route reads out of the store, no route but the operator’s reaching the runs or the sets they saved', () => {
     const readers = reachedByRoutes().filter((name) => READS_A_RUN.test(sourceOf(name)));
 
-    expect(readers).toEqual([]);
+    expect(
+      readers,
+      `a run names whose year was gathered, which only an operator who gave the gate's password is shown: list runs through recentBy in ${OPERATING}.`,
+    ).toEqual([OPERATING]);
   });
 
   it('is what the layout names its subject, its year and its instance from', () => {
@@ -250,6 +255,7 @@ describe('a report the service serves', () => {
     ['one opened at runtime instead', OPENS_A_DATABASE, "const { Pool } = await import('pg');", true],
     ['not a package of nearly that name', OPENS_A_DATABASE, "import { parse } from 'pg-connection-string';", false], // biome-ignore format: one case a line
     ['the runs read out of a store', READS_A_RUN, 'const [latest] = store.runs();', true],
+    ['as many runs as asked for', READS_A_RUN, 'runs: await store().runs(MOST_RECENT),', true],
     ['the sets a run saved', READS_A_RUN, 'const held = await into.setsOf(of.username, year);', true],
     ['not the store answering with them', READS_A_RUN, 'runs: async () => (await asked(RUNS)).map(runIn),', false], // biome-ignore format: one case a line
     ['not one named in prose', OPENS_A_DATABASE, '// The store is the one that reaches pg.', false],
