@@ -16,3 +16,9 @@ export const storySources = (data: PublishedData): Omit<StorySources, 'username'
 
   return { authoredMergeRequests, reviewedMergeRequests, issues, epics };
 };
+
+export const storyData = (report: PublishedData) => ({
+  userInfo: report.user_info,
+  capabilities: report.run_capabilities,
+  story: storySources(report),
+});

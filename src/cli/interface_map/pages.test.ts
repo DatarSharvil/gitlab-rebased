@@ -5,10 +5,12 @@ const PAGE = 'src/web/pages/code.astro';
 
 const page = (frontmatter: string, body = ''): string => `---\n${frontmatter}\n---\n\n${body}\n`;
 
-const bound = (frontmatter: string) => Object.fromEntries(readPage(PAGE, page(frontmatter)).bindings);
+const NO_MODULES = () => undefined;
+
+const bound = (frontmatter: string) => Object.fromEntries(readPage(PAGE, page(frontmatter), NO_MODULES).bindings);
 
 const handedTo = (source: string, component: string) =>
-  readPage(PAGE, source).components.find((candidate) => candidate.component === component);
+  readPage(PAGE, source, NO_MODULES).components.find((candidate) => candidate.component === component);
 
 describe('reading a page', () => {
   describe('finds what it bound the published data to', () => {
@@ -33,17 +35,8 @@ describe('reading a page', () => {
       expect(bound(frontmatter)).toEqual(expected);
     });
 
-    it.each([
-      ['the report a page handed it', 'const { report } = Astro.props;', { report: { path: [] } }],
-      ['it under a name of its own', 'const { report: published } = Astro.props;', { published: { path: [] } }],
-      [
-        'it beside the rest of what it was handed',
-        'const { report, year, base } = Astro.props;',
-        { report: { path: [] } },
-      ],
-      ['nothing, where it was handed no report', 'const { year, base } = Astro.props;', {}],
-    ])('%s', (_case, frontmatter, expected) => {
-      expect(bound(frontmatter)).toEqual(expected);
+    it('nothing, where a view was handed no page data', () => {
+      expect(bound('const { year, base } = Astro.props;')).toEqual({});
     });
 
     it.each([
@@ -73,6 +66,52 @@ describe('reading a page', () => {
         projection: 'languageSources',
         module: 'src/web/projections/insightSources',
       });
+    });
+  });
+
+  describe('finds what the page data it renders from was computed off', () => {
+    const PAGE_DATA = 'src/web/projections/codeSources';
+    const DEFINED = [
+      "import type { PublishedData } from '~/cli/published_data';",
+      "import { ciSources } from './ciSources';",
+      'export const fileTypeSources = (data: PublishedData) => data.authored_merge_requests;',
+      'export const codeData = (report: PublishedData) => ({',
+      '  userInfo: report.user_info,',
+      '  ci: ciSources(report),',
+      '  fileTypes: fileTypeSources(report),',
+      '  odd: report.user_info.username.trim(),',
+      '});',
+    ].join('\n');
+    const modules = (module: string) => (module === PAGE_DATA ? DEFINED : undefined);
+    const entriesOf = (frontmatter: string) =>
+      Object.fromEntries((readPage(PAGE, page(frontmatter), modules).bindings.get('data') as { entries: Map<string, unknown> }).entries); // biome-ignore format: one read a line
+    const EVERY_ENTRY = {
+      userInfo: { path: ['user_info'] },
+      ci: { projection: 'ciSources', module: 'src/web/projections/ciSources' },
+      fileTypes: { projection: 'fileTypeSources', module: PAGE_DATA },
+    };
+
+    it('in a page that computes it off the reader', () => {
+      const frontmatter = "import { codeData } from '../projections/codeSources';\nconst data = codeData(await readPublishedData());"; // biome-ignore format: one page a line
+
+      expect(entriesOf(frontmatter)).toEqual(EVERY_ENTRY);
+    });
+
+    it('in a view it was handed to, which names the function its props are the output of', () => {
+      const frontmatter = [
+        "import type { codeData } from '../projections/codeSources';",
+        'type Props = PageView<typeof codeData>;',
+        'const { data, year, base } = Astro.props;',
+      ].join('\n');
+
+      expect(entriesOf(frontmatter)).toEqual(EVERY_ENTRY);
+    });
+
+    it('as a slice of one entry, handed to a component', () => {
+      const frontmatter = "import { codeData } from '../projections/codeSources';\nconst data = codeData(await readPublishedData());"; // biome-ignore format: one page a line
+      const read = readPage(PAGE, page(frontmatter, '<Panel client:only="vue" {...data.ci} />'), modules);
+
+      expect(read.components[0]?.handed).toEqual([{ binding: 'data', path: ['ci'] }]);
     });
   });
 
@@ -117,7 +156,7 @@ describe('reading a page', () => {
     it('says which file each component is, where the page named one', () => {
       const body = '<Panel client:only="vue" {...ci} />\n<Footer />';
       const named = `import Panel from '../code/Panel.vue';\nimport Footer from '../components/Footer.astro';\n${frontmatter}`;
-      const read = readPage(PAGE, page(named, body));
+      const read = readPage(PAGE, page(named, body), NO_MODULES);
 
       expect(read.components.map(({ component, module }) => [component, module])).toEqual([
         ['Panel', 'src/web/code/Panel.vue'],
@@ -127,7 +166,7 @@ describe('reading a page', () => {
 
     it('says which components Astro renders in the browser, because those are the ones that publish', () => {
       const body = '<Layout>\n<Panel client:only="vue" {...ci} />\n<Footer />\n</Layout>';
-      const read = readPage(PAGE, page(frontmatter, body));
+      const read = readPage(PAGE, page(frontmatter, body), NO_MODULES);
 
       expect(read.components.map(({ component, hydrated }) => [component, hydrated])).toEqual([
         ['Layout', false],
@@ -139,14 +178,16 @@ describe('reading a page', () => {
     it('takes the markup around them for markup', () => {
       const body = '<!-- Row 1 -->\n<section class="grid">\n<svg><path d="M10 20l4-16" /></svg>\n</section>';
 
-      expect(readPage(PAGE, page(frontmatter, body)).components).toEqual([]);
+      expect(readPage(PAGE, page(frontmatter, body), NO_MODULES).components).toEqual([]);
     });
 
     it('reads the body alone, so a component named in the fence is not one the page renders', () => {
       const body = '<Panel client:only="vue" {...ci} />';
       const named = `${frontmatter}\n// <Other capabilities={capabilities} />`;
 
-      expect(readPage(PAGE, page(named, body)).components.map(({ component }) => component)).toEqual(['Panel']);
+      expect(readPage(PAGE, page(named, body), NO_MODULES).components.map(({ component }) => component)).toEqual([
+        'Panel',
+      ]);
     });
   });
 });

@@ -4,14 +4,15 @@ import NavbarUserProfile from '../components/NavbarUserProfile.astro';
 import { theRun } from '../components/theRun';
 import StoryView from '../index/StoryView.astro';
 import Layout from '../layouts/Layout.astro';
+import { storyData } from '../projections/storySources';
 
-const published = await readPublishedData();
+const data = storyData(await readPublishedData());
 
 const { year, instanceUrl, lastUpdated, previewImage } = theRun;
 ---
 
-<Layout username={published.user_info.username} year={year} instanceUrl={instanceUrl} previewImage={previewImage}>
-  <StoryView report={published} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="">
-    <NavbarUserProfile slot="viewer" userInfo={published.user_info} />
+<Layout username={data.userInfo.username} year={year} instanceUrl={instanceUrl} previewImage={previewImage}>
+  <StoryView data={data} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="">
+    <NavbarUserProfile slot="viewer" userInfo={data.userInfo} />
   </StoryView>
 </Layout>

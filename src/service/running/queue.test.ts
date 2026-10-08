@@ -6,7 +6,7 @@ import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_
 import { WORLD } from '~/cli/testing/world';
 import { type Meters, meters } from '../metrics/meters';
 import type { Store } from '../serving/store';
-import { aStore } from '../testing/memoryStore';
+import { aStore, NO_PAGES } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { writtenLines } from '../testing/stdout';
 import { gatherOnServer } from './gathering';
@@ -565,7 +565,7 @@ describe('the run queue', () => {
       save: async (stored) => {
         saving = true;
         await landing;
-        await store.save(stored);
+        await store.save(stored, NO_PAGES);
       },
     };
     const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), slow, 1);

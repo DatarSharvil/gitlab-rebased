@@ -3,15 +3,16 @@ import { readPublishedData } from '~/cli/published_data';
 import NavbarUserProfile from '../components/NavbarUserProfile.astro';
 import { theRun } from '../components/theRun';
 import Layout from '../layouts/Layout.astro';
+import { statsData } from '../projections/statsSources';
 import StatsView from '../stats/StatsView.astro';
 
-const published = await readPublishedData();
+const data = statsData(await readPublishedData());
 
 const { year, instanceUrl, lastUpdated, previewImage } = theRun;
 ---
 
-<Layout username={published.user_info.username} year={year} instanceUrl={instanceUrl} previewImage={previewImage}>
-  <StatsView report={published} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="">
-    <NavbarUserProfile slot="viewer" userInfo={published.user_info} />
+<Layout username={data.userInfo.username} year={year} instanceUrl={instanceUrl} previewImage={previewImage}>
+  <StatsView data={data} year={year} instanceUrl={instanceUrl} lastUpdated={lastUpdated} base="">
+    <NavbarUserProfile slot="viewer" userInfo={data.userInfo} />
   </StatsView>
 </Layout>

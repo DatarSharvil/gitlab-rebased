@@ -69,3 +69,14 @@ export const itemCycleTimeSources = (data: PublishedData) => ({
     publicOnly: ['title', 'webUrl'],
   }),
 });
+
+export const statsData = (report: PublishedData) => ({
+  userInfo: report.user_info,
+  capabilities: report.run_capabilities,
+  mergeRequestCycleTime: mergeRequestCycleTimeSources(report),
+  itemCycleTime: itemCycleTimeSources(report),
+  mergeRequestTrends: mergeRequestTrendSources(report),
+  mergeRequestStats: mergeRequestStatSources(report),
+  issueEpicTrends: issueEpicTrendSources(report),
+  issueEpicStats: issueEpicStatSources(report),
+});

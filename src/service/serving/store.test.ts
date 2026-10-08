@@ -2,6 +2,7 @@ import { Client } from 'pg';
 import { afterEach, describe, expect, it } from 'vitest';
 import { failureOf } from '../logging/serviceLog';
 import { digestOf } from '../session/sealing';
+import { NO_PAGES } from '../testing/memoryStore';
 import { aSessionKey, sealedUnder } from '../testing/sealingDouble';
 import { theStoreContract } from '../testing/storeContract';
 import { GATHERED, onOneSchema, rowsOf, storing } from '../testing/storeDouble';
@@ -61,7 +62,7 @@ describe('the store the service answers out of', () => {
   it('keeps what it was given, so the process that loads a report is not the one that serves it', async () => {
     await onOneSchema(async (url) => {
       const writing = openStore(url);
-      await writing.save(report());
+      await writing.save(report(), NO_PAGES);
       await writing.close();
 
       const reading = openStore(url);
@@ -78,7 +79,7 @@ describe('the store the service answers out of', () => {
       const store = openStore(url);
       const writing = new Client({ connectionString: url });
 
-      await store.save(report());
+      await store.save(report(), NO_PAGES);
       await writing.connect();
       try {
         await writing.query(`UPDATE reports SET report = '{"bio": what alice wrote}' WHERE username = 'alice'`);
@@ -99,11 +100,43 @@ describe('the store the service answers out of', () => {
     await onOneSchema(async (url) => {
       const store = openStore(url);
 
-      await store.save(report());
+      await store.save(report(), NO_PAGES);
       await rowsOf(url, `UPDATE reports SET report = 'not a report' WHERE username = 'alice'`);
       try {
         await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' });
         expect(await rowsOf(url, 'SELECT * FROM reports')).toEqual([]);
+      } finally {
+        await store.close();
+      }
+    });
+  });
+
+  it('finds a page’s data without reading the report it was computed from', async () => {
+    await onOneSchema(async (url) => {
+      const store = openStore(url);
+
+      await store.save(report(), { version: 'v1', byPage: { code: { ci: [] } } });
+      await rowsOf(url, `UPDATE reports SET report = 'not a report' WHERE username = 'alice'`);
+      try {
+        expect((await store.pageOf('alice', '2026', 'code'))?.page).toEqual({ version: 'v1', computed: { ci: [] } });
+      } finally {
+        await store.close();
+      }
+    });
+  });
+
+  it('leaves no page data of a year taken down, nor of a store wiped', async () => {
+    await onOneSchema(async (url) => {
+      const store = openStore(url);
+      const PAGES = { version: 'v1', byPage: { code: { ci: [] } } };
+
+      await store.save(report(), PAGES);
+      await store.save(report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }), PAGES);
+      try {
+        await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' });
+        expect(await rowsOf(url, 'SELECT subject_id FROM pages')).toEqual([{ subject_id: 'gid://gitlab/User/2' }]);
+        await store.wipe();
+        expect(await rowsOf(url, 'SELECT * FROM pages')).toEqual([]);
       } finally {
         await store.close();
       }

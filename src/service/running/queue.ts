@@ -108,20 +108,20 @@ export const aRunQueue = (
           each.run = run;
           await into.keep(run);
         }),
-      save: (stored) =>
+      save: (stored, pages) =>
         written(each, async () => {
-          if (!stopping) await into.save(stored);
+          if (!stopping) await into.save(stored, pages);
         }),
       dropSets: (subject, year) =>
         written(each, async () => {
           if (!stopping) await into.dropSets(subject, year);
         }),
       saveSet: (saved, at) => written(each, () => into.saveSet(saved, at)),
-      saveGraph: async (graph) => {
+      saveGraph: async (graph, pages) => {
         let saved = false;
 
         await written(each, async () => {
-          if (!stopping) saved = await into.saveGraph(graph);
+          if (!stopping) saved = await into.saveGraph(graph, pages);
         });
         return saved;
       },

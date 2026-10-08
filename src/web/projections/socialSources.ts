@@ -36,3 +36,12 @@ export const reviewCollaborationSources = (data: PublishedData) => ({
     ...LISTED,
   ),
 });
+
+export const socialData = (report: PublishedData) => ({
+  userInfo: report.user_info,
+  capabilities: report.run_capabilities,
+  userDetails: report.user_details,
+  network: socialNetworkSources(report),
+  collaborators: mrCollaboratorSources(report),
+  reviewCollaborations: reviewCollaborationSources(report),
+});

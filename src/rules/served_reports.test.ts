@@ -25,7 +25,7 @@ const LAYOUT = 'src/web/layouts/Layout.astro';
 
 /** Taking the reader is what lets a file read a report; the module that exports it is not one. */
 const TAKES_THE_READER = /\bimport\s*\{[^}]*\breadPublishedData\b[^}]*\}\s*from/;
-const TAKES_THE_READING = /\bimport\s*\{[^}]*\breportFor\b[^}]*\}\s*from/;
+const TAKES_THE_READING = /\bimport\s*\{[^}]*\bpageFor\b[^}]*\}\s*from/;
 const TAKES_THE_ACCEPTOR = /\bimport\s*\{[^}]*\bacceptedFrom\b[^}]*\}\s*from/;
 const OPENS_A_DATABASE = /\b(?:from|import)\s*\(?\s*['"]pg['"]/;
 
@@ -57,8 +57,8 @@ const HANDED_OVER = ['username', 'year', 'instanceUrl'];
 /** The chrome a report is rendered under, as a route renders it. */
 const RENDERS_THE_LAYOUT = /<Layout\b[^>]*>/;
 
-/** The module that answers for a subject being called: today by `answerFor`, which calls `reportFor`. */
-const SERVES_A_REPORT = /\b(?:reportFor|answerFor)\s*\(/;
+/** The module that answers for a subject being called: today by `answerFor`, which calls `pageFor`. */
+const SERVES_A_REPORT = /\b(?:pageFor|answerFor)\s*\(/;
 
 /** Where the licence is decided, so the rules below name a module rather than a vacuous route. */
 const ANSWERS_FOR_A_SUBJECT = `${SERVICE}/report/answering.ts`;
@@ -238,7 +238,7 @@ describe('a report the service serves', () => {
     ['one taken beside a type', TAKES_THE_READER, "import { type PublishedData, readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
     ['not the type alone', TAKES_THE_READER, "import type { PublishedData } from '~/cli/published_data';", false],
     ['not the module that exports it', TAKES_THE_READER, 'export const readPublishedData = async (path) => {};', false], // biome-ignore format: one case a line
-    ['the reading taken by a module', TAKES_THE_READING, "import { type Asked, reportFor } from './reports';", true],
+    ['the reading taken by a module', TAKES_THE_READING, "import { type Asked, pageFor } from './reports';", true],
     ['not what it serves', TAKES_THE_READING, "import { CACHING_FOR_NO_REPORT, type Served } from './reports';", false], // biome-ignore format: one case a line
     ['the acceptor taken', TAKES_THE_ACCEPTOR, "import { type Accepting, acceptedFrom } from '../publish/accepting';", true], // biome-ignore format: one case a line
     ['not the mode read', TAKES_THE_ACCEPTOR, "import { theSending } from '../serving/mode';", false],
@@ -268,8 +268,8 @@ describe('a report the service serves', () => {
     ['not the key a loader reads out of a file', THE_RUNS_OWN, "instanceUrl: 'PUBLIC_GITLAB_INSTANCE_URL',", false],
     ['a layout rendered', RENDERS_THE_LAYOUT, '<Layout report={page.report} year={asked.year} instanceUrl={url}>', true], // biome-ignore format: one case a line
     ['not one named in prose', RENDERS_THE_LAYOUT, '// The chrome is Layout, which every route renders.', false],
-    ['a report served', SERVES_A_REPORT, 'const served = await reportFor(asked);', true],
-    ['not the module it is taken from', SERVES_A_REPORT, "import { reportFor } from '../../../reports';", false],
+    ['a report served', SERVES_A_REPORT, 'const served = await pageFor(asked);', true],
+    ['not the module it is taken from', SERVES_A_REPORT, "import { pageFor } from '../../../reports';", false],
   ])('finds %s', (_case, pattern, line, expected) => {
     expect(pattern.test(line)).toBe(expected);
   });

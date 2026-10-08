@@ -1,25 +1,17 @@
 ---
 import Footer from '../components/Footer.astro';
 import NavBar from '../components/NavBar.astro';
-import type { ReportView } from '../components/reportView';
-import { ciSources, codeTimelineSources, directorySources, fileTypeSources } from '../projections/codeSources';
+import type { PageView } from '../components/pageView';
+import type { codeData } from '../projections/codeSources';
 import DirectoryImpact from './DirectoryImpact.vue';
 import GitLabCIStats from './GitLabCIStats.vue';
 import GitLabCodeImpactTimeline from './GitLabCodeImpactTimeline.vue';
 import GitLabDiffAnalytics from './GitLabDiffAnalytics.vue';
 import LanguageBreakDown from './LanguageBreakDown.vue';
 
-type Props = ReportView;
+type Props = PageView<typeof codeData>;
 
-const { report, year, instanceUrl, lastUpdated, base } = Astro.props;
-const capabilities = report.run_capabilities;
-
-const userInfo = report.user_info;
-
-const fileTypes = fileTypeSources(report);
-const directories = directorySources(report);
-const timeline = codeTimelineSources(report);
-const ci = ciSources(report);
+const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
 ---
 
 <div id="container" class="min-h-screen">
@@ -50,17 +42,17 @@ const ci = ciSources(report);
       </p>
     </header>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <GitLabCIStats client:only="vue" {...ci} currentUser={userInfo.username} instanceUrl={instanceUrl} />
-      <GitLabDiffAnalytics client:only="vue" {...fileTypes} capabilities={capabilities} />
+      <GitLabCIStats client:only="vue" {...data.ci} currentUser={data.userInfo.username} instanceUrl={instanceUrl} />
+      <GitLabDiffAnalytics client:only="vue" {...data.fileTypes} capabilities={data.capabilities} />
       <LanguageBreakDown
         client:only="vue"
-        {...fileTypes}
-        currentUser={userInfo.username}
+        {...data.fileTypes}
+        currentUser={data.userInfo.username}
         instanceUrl={instanceUrl}
-        capabilities={capabilities}
+        capabilities={data.capabilities}
       />
-      <DirectoryImpact client:only="vue" {...directories} capabilities={capabilities} />
-      <GitLabCodeImpactTimeline client:only="vue" {...timeline} capabilities={capabilities} />
+      <DirectoryImpact client:only="vue" {...data.directories} capabilities={data.capabilities} />
+      <GitLabCodeImpactTimeline client:only="vue" {...data.timeline} capabilities={data.capabilities} />
     </div>
   </main>
 

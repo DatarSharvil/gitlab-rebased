@@ -12,7 +12,7 @@ import { failureOf, log, SAYS_NOTHING } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
 import { savedSet, storedGraph, storedReport } from '../serving/provenance';
 import { publicReport } from '../serving/publicReport';
-import { servedFrom } from '../serving/reports';
+import { pagesOf, readReport } from '../serving/reports';
 import type { ServiceAccount } from '../serving/serviceAccount';
 import type { GatherRun, Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
@@ -142,8 +142,8 @@ export const gatherOnServer = async (
     const stored = of.graph ? await into.find(of.username, run.year) : undefined;
 
     if (of.graph && stored === undefined) throw new Error(NO_REPORT_TO_GRAPH);
-    const served = stored && (await servedFrom(stored));
-    const graphing = served && new Map(WITHOUT_THE_GRAPH.map((set) => [set, served.report[set]]));
+    const read = stored && (await readReport(stored));
+    const graphing = read && new Map(WITHOUT_THE_GRAPH.map((set) => [set, read.report[set]]));
 
     for (const [set, records] of graphing ?? []) await collected.write(set, records);
     const cost = await gather({
@@ -168,12 +168,15 @@ export const gatherOnServer = async (
 
     if (account === undefined) throw new Error('The instance named the subject by no account number');
     stage = 'saving the report';
-    if (served !== undefined) {
-      const saved = storedGraph(account, run.year, served.provenance.gatheredAt, new Date(at), graph);
+    if (stored !== undefined) {
+      const saved = storedGraph(account, run.year, stored.provenance.gatheredAt, new Date(at), graph);
+      const pages = await pagesOf({ ...stored, graph: saved });
 
-      if (!(await into.saveGraph(saved))) throw new Error(REPORT_REPLACED);
+      if (!(await into.saveGraph(saved, pages))) throw new Error(REPORT_REPLACED);
     } else {
-      await into.save(storedReport(report, { instanceUrl: of.instanceUrl, account, year: run.year, at: new Date(at) }));
+      const row = storedReport(report, { instanceUrl: of.instanceUrl, account, year: run.year, at: new Date(at) });
+
+      await into.save(row, await pagesOf(row));
       await into.dropSets(of.username, run.year).catch((cause: unknown) => theStoreHealth.failed(cause));
     }
 

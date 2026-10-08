@@ -1,6 +1,11 @@
 import { dirname, join } from 'node:path/posix';
 
-export type Bound = { readonly path: readonly string[] } | { readonly projection: string; readonly module: string };
+export type Bound =
+  | { readonly path: readonly string[] }
+  | { readonly projection: string; readonly module: string }
+  | { readonly entries: ReadonlyMap<string, Bound> };
+
+export type ModuleSources = (module: string) => string | undefined;
 
 interface Handed {
   readonly binding: string;
@@ -27,7 +32,7 @@ const split = (source: string): [string, string] => {
   return fence ? [fence[1], source.slice(fence.index + fence[0].length)] : ['', source];
 };
 
-const IMPORT = /\bimport\s*\{([\s\S]*?)\}\s*from\s*['"]([^'"]+)['"]/g;
+const IMPORT = /\bimport\s*(?:type\s*)?\{([\s\S]*?)\}\s*from\s*['"]([^'"]+)['"]/g;
 
 const DEFAULT_IMPORT = /\bimport\s+(\w+)\s+from\s*['"]([^'"]+)['"]/g;
 
@@ -57,14 +62,57 @@ const READER = /^await\s+readPublishedData\(\s*\)$/;
 
 const HANDED_OVER = /^Astro\.props$/;
 
-const THE_REPORT = 'report';
+const THE_PAGE_DATA = 'data';
+
+const ITS_PAGE_DATA = /\btype\s+Props\s*=\s*PageView<\s*typeof\s+(\w+)\s*>/;
 
 const DESTRUCTURED = /^(\w+)(?:\s*:\s*(\w+))?$/;
 
 const CALL = /^(\w+)\s*\(\s*([\s\S]+?)\s*\)$/;
 
-const bindingsIn = (modules: ReadonlyMap<string, string>, frontmatter: string): Map<string, Bound> => {
+const PAGE_DATA_FUNCTION =
+  /\bexport\s+const\s+(\w+)\s*=\s*\(\s*(\w+)\s*:\s*PublishedData\s*\)\s*=>\s*\(\{([^}]*)\}\);/g;
+
+const ENTRY = /^(\w+)\s*:\s*(.+)$/;
+
+const exports = (source: string, name: string): boolean => new RegExp(`\\bexport\\s+const\\s+${name}\\b`).test(source);
+
+const entriesIn = (module: string, source: string, name: string): Map<string, Bound> | undefined => {
+  const modules = imported(module, source);
+  const defined = [...source.matchAll(PAGE_DATA_FUNCTION)].find(([, called]) => called === name);
+
+  if (defined === undefined) return undefined;
+  const [, , report, body] = defined;
+  const entries = new Map<string, Bound>();
+
+  for (const entry of body.split(',')) {
+    const [, key, value] = ENTRY.exec(entry.trim()) ?? [];
+
+    if (key === undefined) continue;
+    const path = new RegExp(`^${report}((?:\\.\\w+)+)$`).exec(value);
+    const call = CALL.exec(value);
+
+    if (path) entries.set(key, { path: path[1].split('.').slice(1) });
+    else if (call && call[2] === report && (modules.has(call[1]) || exports(source, call[1]))) {
+      entries.set(key, { projection: call[1], module: modules.get(call[1]) ?? module });
+    }
+  }
+  return entries;
+};
+
+const bindingsIn = (
+  modules: ReadonlyMap<string, string>,
+  frontmatter: string,
+  sources: ModuleSources,
+): Map<string, Bound> => {
   const bindings = new Map<string, Bound>();
+  const pageData = (name: string | undefined): Bound | undefined => {
+    const module = name === undefined ? undefined : modules.get(name);
+    const source = module === undefined ? undefined : sources(module);
+    const entries = source === undefined ? undefined : entriesIn(module as string, source, name as string);
+
+    return entries && { entries };
+  };
 
   const isReader = (expression: string): boolean => {
     const bound = bindings.get(expression.trim());
@@ -82,9 +130,11 @@ const bindingsIn = (modules: ReadonlyMap<string, string>, frontmatter: string): 
         if (taken) bindings.set(taken[2] ?? taken[1], { path: [taken[1]] });
       }
     } else if (target.startsWith('{') && HANDED_OVER.test(expression.trim())) {
+      const handed = pageData(ITS_PAGE_DATA.exec(frontmatter)?.[1]);
+
       for (const entry of target.slice(1, -1).split(',')) {
         const taken = DESTRUCTURED.exec(entry.trim());
-        if (taken?.[1] === THE_REPORT) bindings.set(taken[2] ?? taken[1], { path: [] });
+        if (taken?.[1] === THE_PAGE_DATA && handed) bindings.set(taken[2] ?? taken[1], handed);
       }
     } else if (target.startsWith('{')) {
     } else if (isReader(expression)) {
@@ -92,7 +142,7 @@ const bindingsIn = (modules: ReadonlyMap<string, string>, frontmatter: string): 
     } else if (off && isReader(off[1])) {
       bindings.set(target, { path: [off[2]] });
     } else if (call && modules.has(call[1]) && isReader(call[2])) {
-      bindings.set(target, { projection: call[1], module: modules.get(call[1]) as string });
+      bindings.set(target, pageData(call[1]) ?? { projection: call[1], module: modules.get(call[1]) as string });
     }
   }
 
@@ -145,10 +195,10 @@ const componentsIn = (
     };
   });
 
-export const readPage = (page: string, source: string): PageWiring => {
+export const readPage = (page: string, source: string, sources: ModuleSources): PageWiring => {
   const [frontmatter, body] = split(source);
   const modules = imported(page, frontmatter);
-  const bindings = bindingsIn(modules, frontmatter);
+  const bindings = bindingsIn(modules, frontmatter, sources);
 
   return { bindings, components: componentsIn(body, bindings, modules) };
 };

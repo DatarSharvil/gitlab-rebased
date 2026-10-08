@@ -22,3 +22,12 @@ export const ciSources = (data: PublishedData) => ({
   authoredMRs: ciFields(data.authored_merge_requests),
   reviewedMRs: ciFields(data.reviewed_merge_requests),
 });
+
+export const codeData = (report: PublishedData) => ({
+  userInfo: report.user_info,
+  capabilities: report.run_capabilities,
+  fileTypes: fileTypeSources(report),
+  directories: directorySources(report),
+  timeline: codeTimelineSources(report),
+  ci: ciSources(report),
+});

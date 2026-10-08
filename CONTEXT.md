@@ -100,6 +100,12 @@ a page — it publishes both buckets either way.
 **View** — the body of one page, in that page's own directory and named for it: `OverviewView.astro` is `/overview`.
 The fork's route and the service's render the same one, held by `site_pages.test.ts`.
 
+**Page data** — what one page's islands are handed, computed off a report by that page's function beside its
+projections: `codeData` in `src/web/projections/codeSources.ts` is `/code`'s. A view takes it and no report, and the
+fork's route computes it at build time. The service computes every page's when a report or its graph is stored, keeps it
+per report and page with the `PAGES_VERSION` that computed it, and computes it again from the stored report the first
+time a page of another version is asked for.
+
 **Chrome** — what is drawn around a view: the layout, the navbar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
@@ -125,9 +131,10 @@ stopped. A row is keyed on the subject's account and the year, found by the user
 the database. It holds public work only: `storedReport` and `storedReportWith` refuse a report carrying any **private
 work**, whichever writer built it, and `savedSet` a record set carrying any.
 
-A route is typed against `ReportStore`: find a report or its stamp, save one, name its years, close. `Store` adds what
-an operator needs — listing reports and runs, and whether the database is reachable — and what a subject needs to take
-a year down with its runs and record sets, and implements `Sessions`, which holds what a jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering through
+A route is typed against `ReportStore`: find a report, a page of one or its stamp, save one or its page data, name its
+years, close. `Store` adds what an operator needs — listing reports and runs, and whether the database is reachable —
+and what a subject needs to take a year down with its runs and record sets, and implements `Sessions`, which holds what
+a jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering through
 `src/service/serving/holding.ts`; `theStoreContract` runs one suite against both.
 
 **Provenance** — what the run that wrote a report recorded about itself: the instance it read and when it read it.
