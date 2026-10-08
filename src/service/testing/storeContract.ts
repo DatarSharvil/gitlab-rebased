@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
 import type { PublishedData } from '~/cli/published_data';
 import { publicCorpus, publishedCorpus } from '~/cli/published_data_double';
-import { savedSet, storedReportWith } from '../serving/provenance';
+import { savedSet, storedGraph, storedReportWith } from '../serving/provenance';
 import type { PublicReport } from '../serving/publicReport';
-import type { GatherRun, Store, StoredReport } from '../serving/store';
+import type { GatherRun, SavedGraph, Store, StoredReport } from '../serving/store';
 import { GATHERED } from './storeDouble';
 
 type Holding = (...reports: StoredReport[]) => Promise<Store>;
@@ -158,6 +158,46 @@ export const theStoreContract = (holding: Holding): void => {
 
       await expect(async () => held.save(storedReportWith(smuggled, '2026', GATHERED))).rejects.toThrow(where);
       expect(await held.list()).toEqual([]);
+    });
+  });
+
+  describe('the graph it holds beside a report', () => {
+    const LATER = '2027-01-02T04:04:05.000Z';
+    const GRAPH = { epics: [], issues: [], mergeRequests: [] };
+    const graphOf = (over: Partial<SavedGraph> = {}): SavedGraph => ({ subjectId: 'gid://gitlab/User/1', year: '2026', reportGatheredAt: GATHERED.gatheredAt, gatheredAt: LATER, graph: GRAPH, ...over }); // biome-ignore format: one graph a line
+
+    it('finds the report with the graph gathered of it, and says when that was without reading either', async () => {
+      const held = await holding(report(), report({ year: '2025' }));
+
+      expect(await held.saveGraph(graphOf())).toBe(true);
+      expect(await held.find('ALICE', '2026')).toEqual({ ...report(), graph: { gatheredAt: LATER, graph: GRAPH } });
+      expect((await held.stampOf('alice', '2026'))?.graphAt).toBe(LATER);
+      expect((await held.find('alice', '2025'))?.graph).toBeUndefined();
+      expect((await held.stampOf('alice', '2025'))?.graphAt).toBeUndefined();
+    });
+
+    it.each([
+      ['no report of the year', [], graphOf()],
+      ['a report gathered at another time', [report()], graphOf({ reportGatheredAt: LATER })],
+      ['another account’s report', [report()], graphOf({ subjectId: 'gid://gitlab/User/2' })],
+    ])('saves none where it holds %s, saying so', async (_case, reports, graph) => {
+      const held = await holding(...reports);
+
+      expect(await held.saveGraph(graph)).toBe(false);
+      expect((await held.find('alice', '2026'))?.graph).toBeUndefined();
+    });
+
+    it('lets go of the graph when a report of the year is stored again, a graph describing one report', async () => {
+      const held = await holding(report());
+
+      await held.saveGraph(graphOf());
+      await held.save(report({ provenance: { ...GATHERED, gatheredAt: LATER } }));
+
+      expect((await held.find('alice', '2026'))?.graph).toBeUndefined();
+    });
+
+    it('refuses a graph carrying private work, naming where', () => {
+      expect(() => storedGraph(1, '2026', LATER, new Date(LATER), { ...GRAPH, issues: [{ isPrivate: true }] })).toThrow('network_graph.issues'); // biome-ignore format: one case a line
     });
   });
 
@@ -318,6 +358,18 @@ export const theStoreContract = (holding: Holding): void => {
       const held = await kept(run(), run({ sets: 4 }), run({ id: 'another', sets: 1 }));
 
       expect(await held.runs()).toEqual([run({ sets: 4 }), run({ id: 'another', sets: 1 })]);
+    });
+
+    it('keeps which runs gathered a graph alone, and hands one back to be queued again as one', async () => {
+      const held = await kept(run({ id: 'graphed', graph: true }), run({ id: 'first', username: 'bob' }));
+
+      await held.interrupt(['graphed'], 2, 'shut down');
+      await held.beat(['graphed'], 2);
+
+      expect((await held.runs()).map(({ id, graph }) => [id, graph]).sort()).toEqual([['first', undefined], ['graphed', true]]); // biome-ignore format: one assertion a line
+      expect(await held.claimInterrupted({ at: 3, staleBefore: 0, since: 1, why: 'gone quiet', holding: [] })).toEqual([
+        expect.objectContaining({ id: 'graphed', graph: true }),
+      ]);
     });
 
     it('keeps how a run ended, and says nothing of either for one still going', async () => {

@@ -13,9 +13,12 @@ import CookiePreferences from '../../measuring/CookiePreferences.astro';
 import MeasurementTags from '../../measuring/MeasurementTags.astro';
 import { measured } from '../../measuring/measurement';
 import { answerFor } from '../../report/answering';
+import { requestsForAGraph } from '../../report/estimating';
+import GetGraph from '../../report/GetGraph.vue';
 import NoReport from '../../report/NoReport.astro';
 import ViewerMenu from '../../report/ViewerMenu.vue';
 import YearsHeld from '../../report/YearsHeld.astro';
+import { accountIn } from '../../serving/viewing';
 
 const VIEWS: Record<string, typeof StoryView> = {
   '': StoryView,
@@ -56,6 +59,8 @@ if (answer.kind === 'page') {
 }
 
 const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
+
+const ungraphed = answer.kind === 'page' && answer.page === 'impact' && !answer.served.graphed;
 ---
 
 {
@@ -87,6 +92,16 @@ const View = VIEWS[answer.kind === 'page' ? answer.page : ''];
             page={answer.page}
           />
         </div>
+        {ungraphed && (
+          <GetGraph
+            slot="no-graph"
+            client:only="vue"
+            application={application}
+            account={accountIn(answer.served.report.user_info.id)}
+            year={answer.served.year}
+            requests={requestsForAGraph(answer.served.report)}
+          />
+        )}
         {application ? (
           <ViewerMenu slot="viewer" client:only="vue" application={application} />
         ) : (

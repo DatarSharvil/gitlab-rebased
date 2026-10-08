@@ -10,6 +10,7 @@ import { MergeRequestETLProcessor } from '../merge_request/merge_request_etl';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import { NetworkGraphETLProcessor } from '../network_graph/network_graph_etl';
 import { ProjectInfoClient } from '../projects/project_info_client';
+import type { PublishedFile } from '../published_files';
 import { UserDetailsETLProcessor } from '../user_info/user_details_etl';
 import { UserETLProcessor } from '../user_info/user_etl';
 import type { ETLProcessorOptions, Runnable } from './etl_processor';
@@ -26,6 +27,7 @@ export class GitLabETL {
     private readonly sink: Sink,
     private readonly scope: CallScope,
     private readonly resuming?: Resuming,
+    private readonly gathering?: readonly PublishedFile[],
   ) {}
 
   async run(): Promise<void> {
@@ -49,7 +51,9 @@ export class GitLabETL {
       groupInfoClient,
     };
 
-    for (const processor of inRunOrder(processorsFor(dependencies, this.logger), new Set(this.resuming?.held.keys()))) {
+    const held = new Set(this.resuming?.held.keys());
+
+    for (const processor of inRunOrder(processorsFor(dependencies, this.logger), held, this.gathering)) {
       await processor.process();
       await this.resuming?.finished(processor.gathers.set, gathered.take(processor.gathers.set));
     }

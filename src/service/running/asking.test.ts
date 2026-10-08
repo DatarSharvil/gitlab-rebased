@@ -19,6 +19,7 @@ const asking = (through = NEVER_ANSWERING) => {
   const deps: Asking = {
     application: THE_INSTANCE,
     sessions: store,
+    reports: store,
     queue: aRunQueue(through, store, 1, () => NOW),
     send: anInstance().send,
     now: NOW,

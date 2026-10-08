@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
-import { EVERY_SET } from '../gather/gathering';
+import { setsFor } from '../gather/gathering';
 import { aRunQueue, type RunQueue } from '../running/queue';
 import type { GatherRun, StoredReport } from '../serving/store';
 import { aStore } from '../testing/memoryStore';
@@ -244,7 +244,7 @@ describe('the operator page', () => {
     it('lists the last 100 runs, newest first, each with whose and which year it was, and how far it got', async () => {
       const { runs, of } = await listed(...Array.from({ length: 101 }, (_, hoursAgo) => aRunOf(`user${hoursAgo}`, hoursAgo))); // biome-ignore format: one call a line
 
-      expect(of).toBe(EVERY_SET);
+      expect(of).toBe(setsFor({}));
       expect(runs).toHaveLength(100);
       expect(runs.map(({ username }) => username).slice(0, 3)).toEqual(['user0', 'user1', 'user2']);
       expect(runs.at(-1)).toEqual(aRunOf('user99', 99));

@@ -2,7 +2,7 @@ import type { GitLabTransport } from '~/cli/client';
 import { aPause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { usernameKey } from '~/shared/usernames';
-import { EVERY_SET } from '../gather/gathering';
+import { setsFor } from '../gather/gathering';
 import { theStoreHealth } from '../logging/health';
 import { type Meters, theMeters } from '../metrics/meters';
 import { theServiceAccount } from '../serving/serviceAccount';
@@ -22,7 +22,7 @@ export type RunState =
 
 export interface RunQueue {
   ask(of: RunOf, by?: string): Promise<RunState | { readonly state: 'cooling'; readonly until: number }>;
-  stateOf(by: string): RunState | undefined;
+  stateOf(by: string, graphOf?: string): RunState | undefined;
   drop(of: Pick<RunOf, 'username' | 'year'>, whileHeld?: () => Promise<void>): Promise<void>;
   wipe(): Promise<{ readonly wiped: Wiped; readonly dropped: number }>;
   stop(): Promise<void>;
@@ -58,8 +58,15 @@ const QUIET_FOR_MS = 3 * RESUMES_EVERY_MS;
 
 const RESUMES_WITHIN_MS = 86_400_000;
 
-const keyOf = ({ username, year }: { readonly username: string; readonly year: string | number }): string =>
-  `${usernameKey(username)}/${year}`;
+interface Keyed {
+  readonly username: string;
+  readonly year: string | number;
+  readonly graph?: boolean;
+}
+
+const keyOf = ({ username, year, graph }: Keyed): string => `${usernameKey(username)}/${year}${graph ? '/graph' : ''}`;
+
+const askedBy = (by: string, graphOf?: string): string => (graphOf === undefined ? by : `${by}\u0000${graphOf}`);
 
 export const runsAtOnce = (env: Record<string, string | undefined> = process.env): number => {
   const set = Number(env[AT_ONCE]);
@@ -110,6 +117,14 @@ export const aRunQueue = (
           if (!stopping) await into.dropSets(subject, year);
         }),
       saveSet: (saved, at) => written(each, () => into.saveSet(saved, at)),
+      saveGraph: async (graph) => {
+        let saved = false;
+
+        await written(each, async () => {
+          if (!stopping) saved = await into.saveGraph(graph);
+        });
+        return saved;
+      },
     };
     const unlessDropped = <T>(send: () => Promise<T>): Promise<T> =>
       each.dropped ? Promise.reject(new ApiRequestError(DROPPED, { status: NEITHER_RETRIED_NOR_REDACTED })) : send();
@@ -188,45 +203,45 @@ export const aRunQueue = (
       const until = pause.until();
 
       return until === undefined
-        ? { state: 'running', sets: run.sets, of: EVERY_SET }
-        : { state: 'waiting', until: new Date(until).toISOString(), sets: run.sets, of: EVERY_SET };
+        ? { state: 'running', sets: run.sets, of: setsFor(run) }
+        : { state: 'waiting', until: new Date(until).toISOString(), sets: run.sets, of: setsFor(run) };
     }
-    return run.failure === undefined ? { state: 'stored', at: `/${run.username}/${run.year}` } : { state: 'stopped' };
+    if (run.failure !== undefined) return { state: 'stopped' };
+    return { state: 'stored', at: `/${run.username}/${run.year}${run.graph ? '/impact' : ''}` };
   };
 
   return {
     ask: async (of, by) => {
       const key = keyOf(of);
+      const year = keyOf({ ...of, graph: false });
 
       if (wiping !== undefined) await wiping;
-      if (dropping.has(key)) await dropping.get(key);
+      if (dropping.has(year)) await dropping.get(year);
       if (stopping) return { state: 'stopped' };
       const { endedAt, failure } = held.get(key)?.run ?? {};
 
-      if (endedAt !== undefined && failure === undefined && ago(endedAt) < COOLDOWN_MS) {
+      if (!of.graph && endedAt !== undefined && failure === undefined && ago(endedAt) < COOLDOWN_MS) {
         return { state: 'cooling', until: Date.parse(endedAt) + COOLDOWN_MS };
       }
       for (const [at, { run }] of held) if (ago(run.endedAt) > SESSIONS_LAST_AT_MOST_MS) held.delete(at);
       for (const [who, at] of askedFor) if (!held.has(at)) askedFor.delete(who);
-      if (by !== undefined) askedFor.set(by, key);
+      if (by !== undefined) askedFor.set(askedBy(by, of.graph && String(of.year)), key);
 
       const going = held.get(key);
 
       return stateIn(going !== undefined && going.run.endedAt === undefined ? going : await queued(of));
     },
-    stateOf: (by) => {
-      const each = held.get(askedFor.get(by) ?? '');
+    stateOf: (by, graphOf) => {
+      const each = held.get(askedFor.get(askedBy(by, graphOf)) ?? '');
 
       return each === undefined ? undefined : stateIn(each);
     },
     drop: async (of, whileHeld = async () => undefined) => {
-      const key = keyOf(of);
-      const each = held.get(key);
+      const key = keyOf({ ...of, graph: false });
+      const each = [held.get(key), held.get(keyOf({ ...of, graph: true }))].filter((one) => one !== undefined);
       const going = (async () => {
-        if (each !== undefined && !each.dropped) {
-          dropFrom(each, DROPPED);
-          await Promise.allSettled(each.writing);
-        }
+        for (const one of each) if (!one.dropped) dropFrom(one, DROPPED);
+        await Promise.allSettled(each.flatMap(({ writing }) => [...writing]));
         await whileHeld();
       })();
       const settled = Promise.allSettled([going]);
@@ -291,10 +306,10 @@ export const aRunQueue = (
         holding: [...held.values()].map(({ run }) => run.id),
       });
 
-      for (const { username, instanceUrl, year, failure } of claimed) {
+      for (const { username, instanceUrl, year, failure, graph } of claimed) {
         if (failure === STOPPED_ANSWERING) meters.gathered('stopped');
-        if (held.has(keyOf({ username, year })) || stopping || since !== wipes) continue;
-        await queued({ username, instanceUrl, year: Number(year) }).catch((cause: unknown) =>
+        if (held.has(keyOf({ username, year, graph })) || stopping || since !== wipes) continue;
+        await queued({ username, instanceUrl, year: Number(year), graph }).catch((cause: unknown) =>
           theStoreHealth.failed(cause),
         );
       }

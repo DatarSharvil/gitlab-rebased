@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
-import { PUBLISHED_FILES } from '~/cli/published_data';
+import { WITHOUT_THE_GRAPH } from '~/cli/published_files';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE, THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
-import { EVERY_SET, gatherInBrowser } from '../gather/gathering';
+import { gatherInBrowser } from '../gather/gathering';
 import { reportIn } from '../gather/sending';
 import type { Whose } from '../gather/shelf';
 import { meters } from '../metrics/meters';
+import { reportFor } from '../serving/reports';
 import type { ServiceAccount } from '../serving/serviceAccount';
 import { type GatherRun, openStore, type Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
@@ -16,9 +17,11 @@ import { scraped } from '../testing/scraped';
 import { aShelf } from '../testing/shelfDouble';
 import { writtenLines } from '../testing/stdout';
 import { onOneSchema } from '../testing/storeDouble';
-import { gatherAsAsked, gatherOnServer, type RunOf } from './gathering';
+import { gatherAsAsked, gatherOnServer, NO_REPORT_TO_GRAPH, REPORT_REPLACED, type RunOf } from './gathering';
 
 const OF: RunOf = { instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year };
+
+const GRAPH_OF: RunOf = { ...OF, graph: true };
 
 const YEAR = String(WORLD.year);
 
@@ -81,12 +84,13 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('a gather run on the server', () => {
-  it('stores the report it collected, at the account the instance answered for and the year it was told', async () => {
-    const { store } = await ran();
+  it('stores the report it collected but the graph, at the account the instance answered for and the year it was told', async () => {
+    const { store, cost } = await ran();
     const held = await store.find(WORLD.username, YEAR);
 
     expect(held?.subjectId).toBe(THE_SUBJECT_ID);
-    expect(Object.keys(held?.report as object).sort()).toEqual([...PUBLISHED_FILES].sort());
+    expect(Object.keys(held?.report as object).sort()).toEqual([...WITHOUT_THE_GRAPH].sort());
+    expect(cost?.requests.map(({ processor }) => processor)).not.toContain('network_graph');
   });
 
   it('records what the run recorded about itself, the report carrying none of it', async () => {
@@ -100,9 +104,9 @@ describe('a gather run on the server', () => {
 
   it('keeps the run as each record set arrives, so what is watching it sees it fill', async () => {
     const { kept, run } = await ran();
-    const arriving = PUBLISHED_FILES.map((_file, set) => set + 1);
+    const arriving = WITHOUT_THE_GRAPH.map((_file, set) => set + 1);
 
-    expect(kept.map(({ sets }) => sets)).toEqual([0, ...arriving, EVERY_SET]);
+    expect(kept.map(({ sets }) => sets)).toEqual([0, ...arriving, WITHOUT_THE_GRAPH.length]);
     expect(kept.every(({ id }) => id === run.id)).toBe(true);
     expect(kept.filter(({ endedAt }) => endedAt !== undefined)).toHaveLength(1);
   });
@@ -127,8 +131,8 @@ describe('a gather run on the server', () => {
         );
 
         expect(Math.max(...seen)).toBeGreaterThan(0);
-        expect(Math.max(...seen)).toBeLessThan(EVERY_SET);
-        expect((await watching.runs())[0]).toMatchObject({ sets: EVERY_SET });
+        expect(Math.max(...seen)).toBeLessThan(WITHOUT_THE_GRAPH.length);
+        expect((await watching.runs())[0]).toMatchObject({ sets: WITHOUT_THE_GRAPH.length });
       } finally {
         await watching.close();
         await gathering.close();
@@ -191,7 +195,7 @@ describe('what a server run writes when it ends', () => {
         correlation_id: expect.any(String),
         run_id: run.id,
         outcome: 'stored',
-        sets: EVERY_SET,
+        sets: WITHOUT_THE_GRAPH.length,
         requests: cost?.totalRequests,
         elapsed_s: STEP_MS / 1000,
       },
@@ -241,7 +245,7 @@ describe('what a server run writes when it ends', () => {
     expect(ended()).toEqual([
       expect.objectContaining({
         outcome: 'stopped',
-        sets: EVERY_SET,
+        sets: WITHOUT_THE_GRAPH.length,
         stopped_while: 'saving the report',
         error_type: 'Error',
         error_message: refused.message,
@@ -296,11 +300,11 @@ describe('what a server run counts', () => {
 
   it('counts a run whose report it stored as stored, and each processor’s requests as the census charged them', async () => {
     const { cost, read } = await counting();
-    const graph = cost?.requests.find(({ processor }) => processor === 'network_graph')?.requests;
+    const issues = cost?.requests.find(({ processor }) => processor === 'issues')?.requests;
 
     expect(await read('rebased_gathers_total{outcome="stored"}')).toBe(1);
-    expect(graph).toBeGreaterThan(0);
-    expect(await read('rebased_gather_requests_total{processor="network_graph"}')).toBe(graph);
+    expect(issues).toBeGreaterThan(0);
+    expect(await read('rebased_gather_requests_total{processor="issues"}')).toBe(issues);
   });
 
   it('counts a run that stopped as stopped, the processor it failed in, and what it spent before it did', async () => {
@@ -397,11 +401,70 @@ describe('a server run and a browser run of one subject', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
-  it('collect the same report, set for set and record for record', async () => {
+  it('collect the same report, set for set and record for record, once the server has gathered the graph', async () => {
     const { store } = await ran();
+
+    await gatherOnServer(GRAPH_OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, stepping());
     const collected = reportIn(await inABrowser());
 
     expect(collected).toBeDefined();
-    expect((await store.find(WORLD.username, YEAR))?.report).toEqual(JSON.parse(JSON.stringify(collected)));
+    expect((await reportFor({ subject: WORLD.username, year: YEAR }, store))?.report).toEqual(
+      JSON.parse(JSON.stringify(collected)),
+    );
+  });
+});
+
+describe('a graph run on the server', () => {
+  const firstRun = async () => {
+    const store = aStore();
+
+    await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, stepping());
+    return store;
+  };
+
+  it('asks for the graph alone and stores it beside the report, with when it was gathered, leaving the report be', async () => {
+    const store = await firstRun();
+    const before = await store.find(WORLD.username, YEAR);
+    const { run, cost } = await gatherOnServer(GRAPH_OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, stepping());
+    const after = await store.find(WORLD.username, YEAR);
+
+    expect(cost?.requests.map(({ processor }) => processor)).toEqual(['network_graph']);
+    expect(run.failure).toBeUndefined();
+    expect(run.sets).toBe(1);
+    expect(after?.report).toEqual(before?.report);
+    expect(after?.provenance).toEqual(before?.provenance);
+    expect(after?.graph?.gatheredAt).toBe(run.endedAt);
+  });
+
+  it('stops where the store holds no report of the year, gathering nothing', async () => {
+    const store = aStore();
+    const { run, cost } = await gatherOnServer(GRAPH_OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, stepping());
+
+    expect(run.failure).toBe(NO_REPORT_TO_GRAPH);
+    expect(cost).toBeUndefined();
+    expect(await store.find(WORLD.username, YEAR)).toBeUndefined();
+  });
+
+  it('stores no graph over a report of the year gathered again while it ran', async () => {
+    const store = await firstRun();
+    const stored = await store.find(WORLD.username, YEAR);
+    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+    let replaced = false;
+    const replacing = async <T>(send: () => Promise<T>): Promise<T> => {
+      if (!replaced && stored !== undefined) {
+        replaced = true;
+        await store.save({ ...stored, provenance: { ...stored.provenance, gatheredAt: new Date(AT + 60_000).toISOString() } }); // biome-ignore format: one report a line
+      }
+      return send();
+    };
+    const { run } = await gatherOnServer(
+      GRAPH_OF,
+      { gql: (q, v, s) => replacing(() => double.gql(q, v, s)), rest: (u, s, a) => replacing(() => double.rest(u, s, a)) }, // biome-ignore format: one double a line
+      store,
+      stepping(),
+    );
+
+    expect(run.failure).toBe(REPORT_REPLACED);
+    expect((await store.find(WORLD.username, YEAR))?.graph).toBeUndefined();
   });
 });

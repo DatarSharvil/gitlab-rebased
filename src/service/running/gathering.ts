@@ -3,15 +3,16 @@ import { type CallScope, RequestCensus, UNATTRIBUTED } from '~/cli/census';
 import { type GitLabTransport, isRetryable, type TokenAuth } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
-import { setsMissingFrom } from '~/cli/published_data';
+import { NO_GRAPH, THE_GRAPH, WITHOUT_THE_GRAPH } from '~/cli/published_files';
 import { type Sink, toMemory } from '~/cli/run/sink';
-import { EVERY_SET, whyItStopped } from '../gather/gathering';
+import { whyItStopped } from '../gather/gathering';
 import type { StoppedWhile } from '../logging/events';
 import { theStoreHealth } from '../logging/health';
 import { failureOf, log, SAYS_NOTHING } from '../logging/serviceLog';
 import { type Meters, theMeters } from '../metrics/meters';
-import { savedSet, storedReport } from '../serving/provenance';
+import { savedSet, storedGraph, storedReport } from '../serving/provenance';
 import { publicReport } from '../serving/publicReport';
+import { servedFrom } from '../serving/reports';
 import type { ServiceAccount } from '../serving/serviceAccount';
 import type { GatherRun, Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
@@ -68,7 +69,11 @@ const MS = 1000;
 
 const SETS_LAST_MS = 86_400_000;
 
-export type RunOf = Pick<ETLConfig, 'username' | 'instanceUrl' | 'year'>;
+export type RunOf = Pick<ETLConfig, 'username' | 'instanceUrl' | 'year'> & { readonly graph?: true };
+
+export const NO_REPORT_TO_GRAPH = 'The store holds no report of this year to gather a graph of';
+
+export const REPORT_REPLACED = 'The year was gathered again while its graph was';
 
 export const aRun = (of: RunOf, at: number): GatherRun => ({
   id: crypto.randomUUID(),
@@ -77,6 +82,7 @@ export const aRun = (of: RunOf, at: number): GatherRun => ({
   instanceUrl: of.instanceUrl,
   startedAt: new Date(at).toISOString(),
   sets: 0,
+  ...(of.graph && { graph: true }),
 });
 
 export const gatherOnServer = async (
@@ -120,11 +126,6 @@ export const gatherOnServer = async (
     return kept;
   };
 
-  const held = await into.setsOf(of.username, run.year, started);
-
-  for (const [set, records] of held) await collected.write(set, records);
-  await keep({ ...run, sets: EVERY_SET - setsMissingFrom(held).length });
-
   const sink: Sink = {
     write: async (name, records) => {
       await collected.write(name, records);
@@ -132,7 +133,19 @@ export const gatherOnServer = async (
     },
   };
 
+  const held = of.graph ? new Map<string, unknown>() : await into.setsOf(of.username, run.year, started);
+
+  for (const [set, records] of held) await collected.write(set, records);
+  await keep({ ...run, sets: WITHOUT_THE_GRAPH.filter((set) => held.has(set)).length });
+
   try {
+    const stored = of.graph ? await into.find(of.username, run.year) : undefined;
+
+    if (of.graph && stored === undefined) throw new Error(NO_REPORT_TO_GRAPH);
+    const served = stored && (await servedFrom(stored));
+    const graphing = served && new Map(WITHOUT_THE_GRAPH.map((set) => [set, served.report[set]]));
+
+    for (const [set, records] of graphing ?? []) await collected.write(set, records);
     const cost = await gather({
       transport: census.counting(countingRetries(through, scope, meters)),
       config: { ...of, publicOnly: true },
@@ -140,20 +153,29 @@ export const gatherOnServer = async (
       logger: SAYS_NOTHING,
       scope,
       resuming: {
-        held,
-        finished: (set, records) =>
-          into.saveSet(savedSet({ username: of.username, year: run.year }, set, records, started + SETS_LAST_MS)),
+        held: graphing ?? held,
+        finished: async (set, records) => {
+          if (!of.graph) await into.saveSet(savedSet({ username: of.username, year: run.year }, set, records, started + SETS_LAST_MS)); // biome-ignore format: one save a line
+        },
       },
+      gathering: of.graph ? [THE_GRAPH] : WITHOUT_THE_GRAPH,
     });
+    if (!of.graph) await collected.write(THE_GRAPH, NO_GRAPH);
     stage = 'building the report';
-    const report = publicReport(collected.report(), 'a server run');
+    const { [THE_GRAPH]: graph, ...report } = publicReport(collected.report(), 'a server run');
     const account = accountIn(report.user_info.id);
     const at = now();
 
     if (account === undefined) throw new Error('The instance named the subject by no account number');
     stage = 'saving the report';
-    await into.save(storedReport(report, { instanceUrl: of.instanceUrl, account, year: run.year, at: new Date(at) }));
-    await into.dropSets(of.username, run.year).catch((cause: unknown) => theStoreHealth.failed(cause));
+    if (served !== undefined) {
+      const saved = storedGraph(account, run.year, served.provenance.gatheredAt, new Date(at), graph);
+
+      if (!(await into.saveGraph(saved))) throw new Error(REPORT_REPLACED);
+    } else {
+      await into.save(storedReport(report, { instanceUrl: of.instanceUrl, account, year: run.year, at: new Date(at) }));
+      await into.dropSets(of.username, run.year).catch((cause: unknown) => theStoreHealth.failed(cause));
+    }
 
     return { run: await ended(at, {}), cost };
   } catch (cause) {

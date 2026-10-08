@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
+import { WITHOUT_THE_GRAPH } from '~/cli/published_files';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
-import { EVERY_SET } from '../gather/gathering';
 import { type Meters, meters } from '../metrics/meters';
 import type { Store } from '../serving/store';
 import { aStore } from '../testing/memoryStore';
@@ -44,7 +44,7 @@ const requestsBefore = async (counted: Meters, set: string): Promise<Map<string,
   const by = new Map<string, string>();
 
   for (const [, processor, requests] of (await counted.exposition()).matchAll(REQUESTS)) {
-    if (processor !== set && processor !== 'user_details') by.set(processor, requests);
+    if (processor !== set) by.set(processor, requests);
   }
   return by;
 };
@@ -53,19 +53,19 @@ const A_DAY_MS = 86_400_000;
 
 const A_MINUTE_MS = 60_000;
 
-const askedAgainAfterStoppingInTheGraph = async (laterMs: number) => {
+const askedAgainAfterStoppingInTheLastSet = async (laterMs: number) => {
   const store = aStore();
   const counted = meters();
   const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
   let failing = true;
   let at = Date.parse('2027-01-02T03:04:05.000Z');
   const gql: GitLabTransport['gql'] = (q, v, s) =>
-    failing && q.includes('IssueToMRs') ? refused() : double.gql(q, v, s);
+    failing && q.includes('query Users') ? refused() : double.gql(q, v, s);
   const queue = aRunQueue({ gql, rest: double.rest }, store, 1, () => at, counted);
 
   await queue.ask(OF, SESSIONS[0]);
   await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toEqual({ state: 'stopped' }));
-  const finished = await requestsBefore(counted, 'network_graph');
+  const finished = await requestsBefore(counted, 'user_details');
 
   failing = false;
   at += laterMs;
@@ -74,7 +74,7 @@ const askedAgainAfterStoppingInTheGraph = async (laterMs: number) => {
 
   return {
     finished,
-    again: await requestsBefore(counted, 'network_graph'),
+    again: await requestsBefore(counted, 'user_details'),
     report: (await store.find(OF.username, String(OF.year)))?.report,
     saved: await store.setsOf(OF.username, String(OF.year), at),
   };
@@ -95,8 +95,8 @@ describe('the run queue', () => {
     for (const { by, of } of YEARS) await queue.ask(of, by);
 
     expect(SESSIONS.map((by) => queue.stateOf(by))).toEqual([
-      { state: 'running', sets: 0, of: EVERY_SET },
-      { state: 'running', sets: 0, of: EVERY_SET },
+      { state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length },
+      { state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length },
       { state: 'queued', position: 1 },
     ]);
     expect(await store.runs()).toHaveLength(SESSIONS.length);
@@ -134,7 +134,7 @@ describe('the run queue', () => {
 
     await queue.ask(OF, SESSIONS[0]);
 
-    expect(await queue.ask(OF, SESSIONS[1])).toEqual({ state: 'running', sets: 0, of: EVERY_SET });
+    expect(await queue.ask(OF, SESSIONS[1])).toEqual({ state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length });
     expect(await store.runs()).toHaveLength(1);
   });
 
@@ -215,7 +215,11 @@ describe('the run queue', () => {
       const before = sent.length;
 
       for (const { by } of YEARS.slice(0, 2)) {
-        expect(queue.stateOf(by)).toMatchObject({ state: 'waiting', until: '2027-01-02T04:04:05.000Z', of: EVERY_SET });
+        expect(queue.stateOf(by)).toMatchObject({
+          state: 'waiting',
+          until: '2027-01-02T04:04:05.000Z',
+          of: WITHOUT_THE_GRAPH.length,
+        });
       }
       expect(sent.every((at) => at === FROM)).toBe(true);
       await vi.advanceTimersByTimeAsync(1);
@@ -357,10 +361,10 @@ describe('the run queue', () => {
     const counted = meters();
 
     await before.ask(OF, SESSIONS[0]);
-    await vi.waitFor(() => expect(before.stateOf(SESSIONS[0])).toMatchObject({ sets: EVERY_SET - 1 }));
+    await vi.waitFor(() => expect(before.stateOf(SESSIONS[0])).toMatchObject({ sets: WITHOUT_THE_GRAPH.length - 1 }));
     await before.stop();
     open();
-    await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year))).toHaveProperty('size', EVERY_SET + 1)); // biome-ignore format: one wait a line
+    await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year))).toHaveProperty('size', WITHOUT_THE_GRAPH.length + 1)); // biome-ignore format: one wait a line
     expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
 
     await aRunQueue(double, store, 1, Date.now, counted).resume();
@@ -368,8 +372,8 @@ describe('the run queue', () => {
     expect(await counted.exposition()).not.toMatch(/^rebased_gather_requests_total/m);
   });
 
-  it('resumes a run that stopped in the network graph, asking nothing for the sets it finished, and stores the whole report', async () => {
-    const { finished, again, report, saved } = await askedAgainAfterStoppingInTheGraph(0);
+  it('resumes a run that stopped in its last set, asking nothing for the sets it finished, and stores the whole report', async () => {
+    const { finished, again, report, saved } = await askedAgainAfterStoppingInTheLastSet(0);
     const whole = aStore();
 
     await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), whole);
@@ -380,7 +384,7 @@ describe('the run queue', () => {
   });
 
   it('gathers every set again where those a stopped run saved are a day old', async () => {
-    const { finished, again } = await askedAgainAfterStoppingInTheGraph(A_DAY_MS);
+    const { finished, again } = await askedAgainAfterStoppingInTheLastSet(A_DAY_MS);
 
     expect([...again.values()]).toEqual([...finished.values()].map((requests) => String(2 * Number(requests))));
   });
@@ -442,7 +446,7 @@ describe('the run queue', () => {
     const queue = aRunQueue(counting, store, 1);
 
     await queue.ask(OF, SESSIONS[0]);
-    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ sets: EVERY_SET - 1 }));
+    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ sets: WITHOUT_THE_GRAPH.length - 1 }));
     await queue.drop(OF);
     await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: OF.username, year: String(OF.year) });
     const before = asked;
@@ -612,7 +616,7 @@ describe('the run queue', () => {
     const store = aStore();
     const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);
 
-    expect(await queue.ask(OF)).toEqual({ state: 'running', sets: 0, of: EVERY_SET });
+    expect(await queue.ask(OF)).toEqual({ state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length });
     await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
     expect(queue.stateOf('')).toBeUndefined();
   });

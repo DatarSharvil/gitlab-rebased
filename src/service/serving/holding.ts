@@ -11,7 +11,8 @@ export const anInstant = (at: string, ordering: string): string => {
   return read.toISOString();
 };
 
-export const heldAt = ({ subjectId, year }: ReportAddress): string => `${subjectId}\u0000${year}`;
+export const heldAt = ({ subjectId, year }: Pick<ReportAddress, 'subjectId' | 'year'>): string =>
+  `${subjectId}\u0000${year}`;
 
 export const askedAt = (subject: string, year: string): string => `${usernameKey(subject)}\u0000${year}`;
 

@@ -17,14 +17,25 @@ export interface ReportAddress {
   readonly year: string;
 }
 
+export interface StoredGraph {
+  readonly gatheredAt: string;
+  readonly graph: unknown;
+}
+
 export interface StoredReport extends ReportAddress {
   readonly provenance: Provenance;
   readonly report: unknown;
+  readonly graph?: StoredGraph;
+}
+
+export interface SavedGraph extends StoredGraph, Pick<ReportAddress, 'subjectId' | 'year'> {
+  readonly reportGatheredAt: string;
 }
 
 export interface Stamp {
   readonly username: string;
   readonly gatheredAt: string;
+  readonly graphAt?: string;
   readonly years: readonly string[];
 }
 
@@ -37,6 +48,7 @@ export interface GatherRun {
   readonly sets: number;
   readonly endedAt?: string;
   readonly failure?: string;
+  readonly graph?: true;
 }
 
 export interface SavedSet {
@@ -81,6 +93,7 @@ export interface Store extends ReportStore, Sessions {
   list(): Promise<ReportAddress[]>;
   addressesOf(subjectId: string): Promise<ReportAddress[]>;
   takeDown(address: ReportAddress): Promise<boolean>;
+  saveGraph(saved: SavedGraph): Promise<boolean>;
   forgetRuns(endedBefore: number): Promise<void>;
   keep(run: GatherRun): Promise<void>;
   runs(most?: number): Promise<GatherRun[]>;
@@ -133,6 +146,8 @@ const SCHEMA = `
     PRIMARY KEY (subject_id, year)
   );
   ALTER TABLE reports DROP COLUMN IF EXISTS token_owner;
+  ALTER TABLE reports ADD COLUMN IF NOT EXISTS graph text;
+  ALTER TABLE reports ADD COLUMN IF NOT EXISTS graph_gathered_at text;
   CREATE INDEX IF NOT EXISTS reports_by_address ON reports (username_key, year);
   CREATE TABLE IF NOT EXISTS gathers (
     id           text NOT NULL PRIMARY KEY,
@@ -146,6 +161,7 @@ const SCHEMA = `
   );
   ALTER TABLE gathers ADD COLUMN IF NOT EXISTS beat_at bigint;
   ALTER TABLE gathers ADD COLUMN IF NOT EXISTS resume boolean NOT NULL DEFAULT false;
+  ALTER TABLE gathers ADD COLUMN IF NOT EXISTS graph boolean NOT NULL DEFAULT false;
   CREATE INDEX IF NOT EXISTS gathers_to_resume ON gathers (beat_at) WHERE resume OR ended_at IS NULL;
   CREATE TABLE IF NOT EXISTS run_sets (
     username_key text NOT NULL,
@@ -177,17 +193,24 @@ const SAVE = `
     username_key = excluded.username_key,
     instance_url = excluded.instance_url,
     gathered_at = excluded.gathered_at,
-    report = excluded.report
+    report = excluded.report,
+    graph = NULL,
+    graph_gathered_at = NULL
+`;
+
+const SAVE_GRAPH = `
+  UPDATE reports SET graph = $4, graph_gathered_at = $5 WHERE subject_id = $1 AND year = $2 AND gathered_at = $3
+  RETURNING 1
 `;
 
 const FIND = `
-  SELECT subject_id, year, username, instance_url, gathered_at, report
+  SELECT subject_id, year, username, instance_url, gathered_at, report, graph, graph_gathered_at
   FROM reports WHERE username_key = $1 AND year = $2
   ORDER BY gathered_at DESC LIMIT 1
 `;
 
 const STAMP = `
-  SELECT username, gathered_at,
+  SELECT username, gathered_at, graph_gathered_at,
     ARRAY(SELECT DISTINCT year FROM reports WHERE username_key = $1 ORDER BY year DESC) AS years
   FROM reports WHERE username_key = $1 AND year = $2
   ORDER BY gathered_at DESC LIMIT 1
@@ -210,8 +233,8 @@ const TAKE_DOWN = `
 const FORGET_RUNS = 'DELETE FROM gathers WHERE COALESCE(ended_at, started_at) < $1';
 
 const KEEP = `
-  INSERT INTO gathers (id, username, year, instance_url, started_at, sets, ended_at, failure)
-  VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+  INSERT INTO gathers (id, username, year, instance_url, started_at, sets, ended_at, failure, graph)
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
   ON CONFLICT (id) DO UPDATE SET
     sets = excluded.sets,
     ended_at = excluded.ended_at,
@@ -240,12 +263,13 @@ const CLAIM = `
   UPDATE gathers g SET resume = false, ended_at = COALESCE(g.ended_at, $1), failure = COALESCE(g.failure, $2)
   WHERE g.beat_at > $3 AND (g.resume OR (g.ended_at IS NULL AND g.beat_at < $4)) AND NOT g.id = ANY($5)
     AND NOT EXISTS (
-      SELECT 1 FROM gathers n WHERE lower(n.username) = lower(g.username) AND n.year = g.year AND n.started_at > g.started_at
+      SELECT 1 FROM gathers n
+      WHERE lower(n.username) = lower(g.username) AND n.year = g.year AND n.graph = g.graph AND n.started_at > g.started_at
     )
     AND NOT EXISTS (
       SELECT 1 FROM reports r WHERE r.username_key = lower(g.username) AND r.year = g.year AND r.gathered_at > g.started_at
     )
-  RETURNING g.id, g.username, g.year, g.instance_url, g.started_at, g.sets, g.ended_at, g.failure
+  RETURNING g.id, g.username, g.year, g.instance_url, g.started_at, g.sets, g.ended_at, g.failure, g.graph
 `;
 
 const SAVE_SET = `
@@ -264,7 +288,7 @@ const REACHABLE = 'SELECT 1';
 const WIPED = ['reports', 'gathers', 'run_sets', 'sessions'] as const;
 
 const RUNS = `
-  SELECT id, username, year, instance_url, started_at, sets, ended_at, failure
+  SELECT id, username, year, instance_url, started_at, sets, ended_at, failure, graph
   FROM gathers ORDER BY started_at DESC LIMIT $1
 `;
 
@@ -277,11 +301,11 @@ const addressIn = (row: Row): ReportAddress => ({
 });
 
 /** V8 quotes the text it failed on in a `SyntaxError`. */
-const parsedReport = (row: Row): unknown => {
+const parsed = (held: unknown, what: string): unknown => {
   try {
-    return JSON.parse(String(row.report));
+    return JSON.parse(String(held));
   } catch {
-    throw new Error('A stored report is not JSON');
+    throw new Error(`A stored ${what} is not JSON`);
   }
 };
 
@@ -291,12 +315,16 @@ const reportIn = (row: Row): StoredReport => ({
     instanceUrl: String(row.instance_url),
     gatheredAt: String(row.gathered_at),
   },
-  report: parsedReport(row),
+  report: parsed(row.report, 'report'),
+  ...(row.graph !== null && {
+    graph: { gatheredAt: String(row.graph_gathered_at), graph: parsed(row.graph, 'graph') },
+  }),
 });
 
 const stampIn = (row: Row): Stamp => ({
   username: String(row.username),
   gatheredAt: String(row.gathered_at),
+  ...(row.graph_gathered_at !== null && { graphAt: String(row.graph_gathered_at) }),
   years: (row.years as unknown[]).map(String),
 });
 
@@ -309,6 +337,7 @@ const runIn = (row: Row): GatherRun => ({
   sets: Number(row.sets),
   endedAt: row.ended_at === null ? undefined : String(row.ended_at),
   failure: row.failure === null ? undefined : String(row.failure),
+  ...(row.graph === true && { graph: true }),
 });
 
 const authorisationIn = (
@@ -423,8 +452,14 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
 
       return Number(row?.taken) > 0;
     },
+    saveGraph: async ({ subjectId, year, reportGatheredAt, gatheredAt, graph }) => {
+      const of = anInstant(reportGatheredAt, 'reports');
+      const at = anInstant(gatheredAt, 'graphs');
+
+      return (await asked(SAVE_GRAPH, [subjectId, year, of, JSON.stringify(graph), at])).length > 0;
+    },
     forgetRuns: async (endedBefore) => void (await asked(FORGET_RUNS, [new Date(endedBefore).toISOString()])),
-    keep: async ({ id, username, year, instanceUrl, startedAt, sets, endedAt, failure }) => {
+    keep: async ({ id, username, year, instanceUrl, startedAt, sets, endedAt, failure, graph }) => {
       await asked(KEEP, [
         id,
         username,
@@ -434,6 +469,7 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
         sets,
         endedAt ?? null,
         failure ?? null,
+        graph ?? false,
       ]);
     },
     runs: async (most) => (await asked(RUNS, [most ?? null])).map(runIn),
