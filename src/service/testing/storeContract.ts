@@ -305,6 +305,16 @@ export const theStoreContract = (holding: Holding): void => {
       expect((await held.runs()).map(({ id }) => id)).toEqual(['later', 'earlier']);
     });
 
+    it('names as many as it is asked for, the most recently started', async () => {
+      const held = await kept(
+        run({ id: 'first', startedAt: '2027-01-01T00:00:00.000Z' }),
+        run({ id: 'third', startedAt: '2027-01-03T00:00:00.000Z' }),
+        run({ id: 'second', startedAt: '2027-01-02T00:00:00.000Z' }),
+      );
+
+      expect((await held.runs(2)).map(({ id }) => id)).toEqual(['third', 'second']);
+    });
+
     it('refuses a started-at it could not have ordered them by, rather than keeping one', async () => {
       await expect(kept(run({ startedAt: 'last tuesday' }))).rejects.toThrow('not a timestamp');
     });

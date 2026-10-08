@@ -2,13 +2,31 @@
 import ThemeClass from '~/web/components/ThemeClass.astro';
 import '~/web/styles/theme.css';
 import { PASSWORD_FIELD, passwordHeld } from '../../gating/gate';
-import { MOST_RUNS, pageAt, RUNS_PATH, USERNAMES_FIELD, WIPE_PATH, YEARS_FIELD } from '../../operator/operating';
+import {
+  MOST_RECENT,
+  MOST_RUNS,
+  OPERATOR_PATH,
+  pageAt,
+  RUNS_PATH,
+  recentBy,
+  USERNAMES_FIELD,
+  WIPE_PATH,
+  YEARS_FIELD,
+} from '../../operator/operating';
+import { theStore } from '../../serving/store';
 
-const page = pageAt(Astro.url, passwordHeld());
+const password = passwordHeld();
+const page =
+  Astro.request.method === 'POST'
+    ? await recentBy(Astro.request, { password, store: theStore })
+    : pageAt(Astro.url, password);
 
 if (page instanceof Response) return page;
 
-const { outcome } = page;
+const outcome = 'outcome' in page ? page.outcome : undefined;
+const recent = 'runs' in page ? page : undefined;
+
+for (const [name, value] of Object.entries(recent?.headers ?? {})) Astro.response.headers.set(name, value);
 
 const card =
   'w-full rounded-2xl border border-neutral-200 bg-white p-6 text-left shadow-xl dark:border-neutral-800 dark:bg-neutral-950';
@@ -16,6 +34,7 @@ const label = 'mt-4 block text-sm font-medium text-neutral-700 dark:text-neutral
 const input =
   'mt-2 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-orange-600 focus:outline-none dark:border-neutral-700 dark:bg-neutral-900 dark:text-white';
 const said = 'text-sm text-neutral-700 dark:text-neutral-200';
+const cell = 'px-2 py-1.5 align-top';
 ---
 
 <!doctype html>
@@ -79,6 +98,71 @@ const said = 'text-sm text-neutral-700 dark:text-neutral-200';
         >
           Queue
         </button>
+      </form>
+
+      <form method="POST" action={OPERATOR_PATH} class={card}>
+        <h2 class="text-xl font-semibold text-neutral-900 dark:text-white">Recent runs</h2>
+        <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
+          The last {MOST_RECENT} runs in the store, newest first, and why each stopped.
+        </p>
+        <label class={label} for="recent-password">Password</label>
+        <input
+          id="recent-password"
+          name={PASSWORD_FIELD}
+          type="password"
+          autocomplete="current-password"
+          required
+          class={input}
+        />
+        <button
+          type="submit"
+          class="mt-5 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"
+        >
+          List
+        </button>
+        {
+          recent !== undefined && recent.runs.length === 0 && (
+            <p role="status" class:list={['mt-5', said]}>
+              The store holds no runs.
+            </p>
+          )
+        }
+        {
+          recent !== undefined && recent.runs.length > 0 && (
+            <div class="mt-5 overflow-x-auto">
+              <table class="w-full text-left text-xs text-neutral-700 dark:text-neutral-200">
+                <thead class="font-medium text-neutral-900 dark:text-white">
+                  <tr>
+                    <th class={cell}>Username</th>
+                    <th class={cell}>Year</th>
+                    <th class={cell}>Asked for</th>
+                    <th class={cell}>Ended</th>
+                    <th class={cell}>Sets</th>
+                    <th class={cell}>Why it stopped</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recent.runs.map((run) => (
+                    <tr class="border-t border-neutral-200 dark:border-neutral-800">
+                      <td class={cell}>{run.username}</td>
+                      <td class={cell}>{run.year}</td>
+                      <td class={cell}>
+                        <time datetime={run.startedAt}>{run.startedAt}</time>
+                      </td>
+                      <td class={cell}>
+                        {run.endedAt === undefined ? 'Not yet' : <time datetime={run.endedAt}>{run.endedAt}</time>}
+                      </td>
+                      <td class={cell}>
+                        {run.sets} of {recent.of}
+                      </td>
+                      <td class:list={[cell, 'whitespace-pre-wrap break-words']}>{run.failure}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
       </form>
 
       <form method="POST" action={WIPE_PATH} class={card}>

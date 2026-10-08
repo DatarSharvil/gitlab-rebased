@@ -161,7 +161,7 @@ rotation rather than restarting it.
 
 ## Operating the deployment
 
-`/operator` is served only where `REBASED_GATE_PASSWORD` is set, and answers 404 elsewhere. Each of its two
+`/operator` is served only where `REBASED_GATE_PASSWORD` is set, and answers 404 elsewhere. Each of its three
 actions asks for that password again:
 
 - **Queue runs** puts usernames × years, at most 1000 runs, on the queue `POST /runs` uses, under the same
@@ -169,6 +169,8 @@ actions asks for that password again:
 - **Wipe the store** deletes every row of `reports`, `gathers`, `run_sets` and `sessions`, and drops every queued
   and running run, none of which writes anything after. A run asked for during a wipe is queued once it is done.
   Everybody is signed out, the operator included.
+- **Recent runs** lists the last 100 runs in the store, newest first: the username, the year, when each was asked
+  for and ended, the record sets it reached, and why it stopped.
 
 The log writes `Store wiped` and `Runs queued`, with counts and no username.
 
@@ -255,15 +257,15 @@ together, and its address becomes a 404. A shared cache may serve the page for u
 that. A report of an account GitLab no longer has stays until it is deleted by hand. A wipe on
 `/operator` deletes every row of all four tables in the store.
 
-| Where                    | What                                                                                                                                                                                            | For how long                                                                                           |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                                           | Until its subject takes the year down, or a later gather of it replaces it                             |
-| The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                                | Until its subject takes the year down, or 30 days after the run ended, or started where it never ended |
-| The store, `run_sets`    | The record sets a server run finished, by username and year                                                                                                                                     | Until the report is stored, or past 24 hours until the next server run                                 |
-| The store, `sessions`    | A signed-in viewer's token, sealed under `REBASED_SESSION_KEY`, and when it expires, against a digest of the reference their cookie holds. No username                                          | Until they sign out, or ten minutes past the lifetime issued, at most a day                            |
-| The log                  | Events: a failed request's method, route pattern and status; a report accepted, refused or taken down; a gather ended, by run id. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets                        |
-| The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                                 | The lifetime the instance issued; until the tab closes; until the browser clears it                    |
-| Google, through the tags | Once a reader consents: a page by its route, `/:subject/:year`, `utm_` parameters and the site linking to it. Cookies `_ga`, `_ga_<id>`, `OptanonConsent`, `OptanonAlertBoxClosed`              | As long as the GA4 property keeps it, which Digital Experience sets                                    |
+| Where                    | What                                                                                                                                                                                                                           | For how long                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                                                                          | Until its subject takes the year down, or a later gather of it replaces it                             |
+| The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                                                               | Until its subject takes the year down, or 30 days after the run ended, or started where it never ended |
+| The store, `run_sets`    | The record sets a server run finished, by username and year                                                                                                                                                                    | Until the report is stored, or past 24 hours until the next server run                                 |
+| The store, `sessions`    | A signed-in viewer's token, sealed under `REBASED_SESSION_KEY`, and when it expires, against a digest of the reference their cookie holds. No username                                                                         | Until they sign out, or ten minutes past the lifetime issued, at most a day                            |
+| The log                  | Events: a failed request's method, route pattern and status; a report accepted, refused or taken down; a gather ended, by run id, and why a stopped one stopped. No username, no query string, and no identifier a gather read | As long as Cloud Logging and Runway's pipeline keep it, which nothing here sets                        |
+| The viewer's own browser | A reference to a session, in a cookie; a gather grant, in the tab that asked for it; a gather run, in IndexedDB                                                                                                                | The lifetime the instance issued; until the tab closes; until the browser clears it                    |
+| Google, through the tags | Once a reader consents: a page by its route, `/:subject/:year`, `utm_` parameters and the site linking to it. Cookies `_ga`, `_ga_<id>`, `OptanonConsent`, `OptanonAlertBoxClosed`                                             | As long as the GA4 property keeps it, which Digital Experience sets                                    |
 
 A log line's `correlation_id` is the request's `X-Request-ID` where one arrived. `pnpm store:gather`
 names its run by id, and the `gathers` row says whose it was.

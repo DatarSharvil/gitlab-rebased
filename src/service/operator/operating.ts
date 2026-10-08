@@ -1,9 +1,10 @@
 import { usernameKey } from '~/shared/usernames';
 import { isYear } from '~/shared/years';
+import { EVERY_SET } from '../gather/gathering';
 import { admits, PASSWORD_FIELD } from '../gating/gate';
 import { log } from '../logging/serviceLog';
 import type { RunQueue } from '../running/queue';
-import type { Store, Wiped } from '../serving/store';
+import type { GatherRun, Store, Wiped } from '../serving/store';
 import { A_BATCH, refusedUnread } from '../writing/admitting';
 
 export const OPERATOR_PATH = '/operator';
@@ -17,6 +18,8 @@ export const USERNAMES_FIELD = 'usernames';
 export const YEARS_FIELD = 'years';
 
 export const MOST_RUNS = 1000;
+
+export const MOST_RECENT = 100;
 
 /** GitLab's own rule for a username, less what it refuses at the end of one. */
 const A_USERNAME = /^[A-Za-z0-9_.][A-Za-z0-9_.-]{0,254}$/;
@@ -53,6 +56,17 @@ export interface Queueing {
   readonly now?: number;
 }
 
+export interface Listing {
+  readonly password: string | undefined;
+  readonly store: () => Pick<Store, 'runs'>;
+}
+
+export interface Recent {
+  readonly runs: readonly GatherRun[];
+  readonly of: number;
+  readonly headers: Readonly<Record<string, string>>;
+}
+
 export type Outcome =
   | { readonly refused: string }
   | { readonly wiped: Wiped; readonly dropped: number }
@@ -60,12 +74,14 @@ export type Outcome =
 
 const NOT_FOUND = (): Response => new Response(null, { status: 404 });
 
+const NOT_KEPT = { 'cache-control': 'no-store' } as const;
+
 const back = (said: Record<string, string | number>): Response =>
   new Response(null, {
     status: 303,
     headers: {
       location: `${OPERATOR_PATH}?${new URLSearchParams(Object.entries(said).map(([name, value]) => [name, String(value)]))}`,
-      'cache-control': 'no-store',
+      ...NOT_KEPT,
     },
   });
 
@@ -149,6 +165,14 @@ export const queuedBy = async (
     log.write('Runs queued', { accounts: usernames.length, years: years.length, queued, cooling });
   }
   return back({ asked: usernames.length * years.length, queued, cooling });
+};
+
+export const recentBy = async (request: Request, { password, store }: Listing): Promise<Response | Recent> => {
+  const sent = await admitted(request, password);
+
+  if (sent instanceof Response) return sent;
+
+  return { runs: await store().runs(MOST_RECENT), of: EVERY_SET, headers: NOT_KEPT };
 };
 
 const countsIn = <Name extends string>(

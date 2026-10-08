@@ -2,12 +2,25 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
+import { EVERY_SET } from '../gather/gathering';
 import { aRunQueue, type RunQueue } from '../running/queue';
-import type { StoredReport } from '../serving/store';
+import type { GatherRun, StoredReport } from '../serving/store';
 import { aStore } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
 import { GATHERED } from '../testing/storeDouble';
-import { pageAt, type Queueing, queuedBy, RUNS_PATH, WIPE_PATH, type Wiping, wipedBy } from './operating';
+import {
+  type Listing,
+  OPERATOR_PATH,
+  pageAt,
+  type Queueing,
+  queuedBy,
+  type Recent,
+  RUNS_PATH,
+  recentBy,
+  WIPE_PATH,
+  type Wiping,
+  wipedBy,
+} from './operating';
 
 const PASSWORD = 'a-gate-password-long-enough-to-hold';
 
@@ -39,7 +52,9 @@ const operating = (gated = true) => {
     ...over,
   });
 
-  return { store, queue, wiping, queueing };
+  const listing: Listing = { password, store: () => store };
+
+  return { store, queue, wiping, queueing, listing };
 };
 
 const posting = (path: string, fields: Record<string, string>): Request => {
@@ -64,6 +79,18 @@ const shown = (answer: Response) => {
 
   expect(back.origin).toBe(ORIGIN);
   return pageAt(back, PASSWORD);
+};
+
+const askingForRecent = (password = PASSWORD): Request => posting(OPERATOR_PATH, { password });
+
+const aResponse = (answer: Response | Recent): Response => {
+  if (!(answer instanceof Response)) throw new Error('Listed runs where it should have answered without');
+  return answer;
+};
+
+const aList = (answer: Response | Recent): Recent => {
+  if (answer instanceof Response) throw new Error(`Answered ${answer.status} where it should have listed runs`);
+  return answer;
 };
 
 const asked = (queue: RunQueue, username: string, by?: string) =>
@@ -94,6 +121,10 @@ describe('the operator page', () => {
   it.each([
     ['to wipe the store', (deps: ReturnType<typeof operating>) => wipedBy(wiping(), deps.wiping)],
     ['to queue runs', (deps: ReturnType<typeof operating>) => queuedBy(queueing('bob', '2026'), deps.queueing())],
+    [
+      'for recent runs',
+      (deps: ReturnType<typeof operating>) => recentBy(askingForRecent(), deps.listing).then(aResponse),
+    ],
   ])('answers 404 when asked %s where no gate is set, and changes nothing', async (_case, asking) => {
     const deps = operating(false);
 
@@ -107,12 +138,22 @@ describe('the operator page', () => {
 
     expect((await wipedBy(wiping(), { password: undefined, holding: unreachable })).status).toBe(404);
     expect((await queuedBy(queueing('bob', '2026'), { password: undefined, running: unreachable })).status).toBe(404);
+    expect(
+      await recentBy(askingForRecent(), {
+        password: undefined,
+        store: () => {
+          throw new Error('reached');
+        },
+      }),
+    ).toMatchObject({ status: 404 });
   });
 
   it.each([
     ['a wipe without the password', (deps: ReturnType<typeof operating>) => wipedBy(posting(WIPE_PATH, {}), deps.wiping)], // biome-ignore format: one case a line
     ['a wipe with the wrong one', (deps: ReturnType<typeof operating>) => wipedBy(wiping(`${PASSWORD}!`), deps.wiping)], // biome-ignore format: one case a line
     ['runs queued with the wrong one', (deps: ReturnType<typeof operating>) => queuedBy(queueing('bob', '2026', 'guess'), deps.queueing())], // biome-ignore format: one case a line
+    ['recent runs without the password', (deps: ReturnType<typeof operating>) => recentBy(posting(OPERATOR_PATH, {}), deps.listing).then(aResponse)], // biome-ignore format: one case a line
+    ['recent runs with the wrong one', (deps: ReturnType<typeof operating>) => recentBy(askingForRecent('guess'), deps.listing).then(aResponse)], // biome-ignore format: one case a line
   ])('refuses %s, and changes nothing', async (_case, asking) => {
     const deps = operating();
     const reference = await deps.store.open({ accessToken: 'a-token', expiresAt: NOW + 1 });
@@ -177,6 +218,50 @@ describe('the operator page', () => {
         outcome: { dropped: 0 },
       });
       expect(await deps.store.list()).toEqual([]);
+    });
+  });
+
+  describe('listing recent runs', () => {
+    const AN_HOUR = 3_600_000;
+    const startedHoursAgo = (hours: number): string => new Date(NOW - hours * AN_HOUR).toISOString();
+    const aRunOf = (username: string, hoursAgo: number, over: Partial<GatherRun> = {}): GatherRun => ({
+      id: `${username}-${hoursAgo}`,
+      username,
+      year: '2026',
+      instanceUrl: INSTANCE_URL,
+      startedAt: startedHoursAgo(hoursAgo),
+      sets: 0,
+      ...over,
+    });
+
+    const listed = async (...runs: GatherRun[]) => {
+      const deps = operating();
+
+      for (const run of runs) await deps.store.keep(run);
+      return aList(await recentBy(askingForRecent(), deps.listing));
+    };
+
+    it('lists the last 100 runs, newest first, each with whose and which year it was, and how far it got', async () => {
+      const { runs, of } = await listed(...Array.from({ length: 101 }, (_, hoursAgo) => aRunOf(`user${hoursAgo}`, hoursAgo))); // biome-ignore format: one call a line
+
+      expect(of).toBe(EVERY_SET);
+      expect(runs).toHaveLength(100);
+      expect(runs.map(({ username }) => username).slice(0, 3)).toEqual(['user0', 'user1', 'user2']);
+      expect(runs.at(-1)).toEqual(aRunOf('user99', 99));
+    });
+
+    it('lists a run that stopped with when it ended, how many sets it reached and why it stopped', async () => {
+      const stopped = aRunOf('bob', 2, {
+        sets: 4,
+        endedAt: startedHoursAgo(1),
+        failure: 'Timeout on Project.mergeRequests',
+      });
+
+      expect(await listed(aRunOf('carol', 0), stopped)).toMatchObject({ runs: [aRunOf('carol', 0), stopped] });
+    });
+
+    it('is answered for no cache to keep, the list naming who gathered what', async () => {
+      expect(await listed(aRunOf('bob', 0))).toMatchObject({ headers: { 'cache-control': 'no-store' } });
     });
   });
 
