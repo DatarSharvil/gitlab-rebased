@@ -603,6 +603,26 @@ describe('a report checked against the instance', () => {
     expect(await publishedIn(store)).toEqual(gathered);
   });
 
+  it('is stored as gathered, where the instance times out on any batch of more than one record', async () => {
+    const store = holding();
+    const instance = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, timesOutOver: 1 }, THE_WORLD);
+    let refused = 0;
+    const through: GitLabTransport = {
+      ...instance,
+      gql: <T>(query: string, variables: Record<string, unknown>, signal: AbortSignal) =>
+        instance.gql<T>(query, variables, signal).catch((error: unknown) => {
+          refused++;
+          throw error;
+        }),
+    };
+
+    const answer = await checked(gathered, { through, store });
+
+    expect(refused).toBeGreaterThan(0);
+    expect(answer.status).toBe(200);
+    expect(await publishedIn(store)).toEqual(gathered);
+  });
+
   it('refuses a report carrying private work, naming where, without asking the instance about it', async () => {
     const { asked, through } = watching();
     const store = holding();

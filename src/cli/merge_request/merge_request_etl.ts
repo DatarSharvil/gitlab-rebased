@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { A_FIELD, count, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { theYear } from '~/shared/years';
-import type { Connection } from '../client';
+import { CONNECTION_PAGE, type Connection, PAGE_AFTER_A_TIMEOUT, wholeConnection } from '../client';
 import type { Bucketing } from '../publishability/buckets';
 import { MERGE_REQUEST, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
@@ -16,6 +16,7 @@ import type {
   FetchedMergeRequest,
   GitLabMRs,
   MergeRequest,
+  MergeRequestActivity,
   MergeRequestActivityResponse,
 } from './merge_request_fetch';
 import {
@@ -168,12 +169,15 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     await Promise.all(
       batchedByProject(mergeRequests, (mr) => mr.project.fullPath, LABEL_BATCH).map(
         async ({ projectFullPath, batch }) => {
-          const response = await this.client.fetchGql<AdditionalMRInfoResponse>(additionalMRInfoQuery, {
-            fullPath: projectFullPath,
-            iids: batch.map((mr) => mr.iid),
+          const answers = await this.client.askInHalves(batch, async (part) => {
+            const response = await this.client.fetchGql<AdditionalMRInfoResponse>(additionalMRInfoQuery, {
+              fullPath: projectFullPath,
+              iids: part.map((mr) => mr.iid),
+            });
+            return this.reachable(response.project)?.mergeRequests.nodes ?? [];
           });
 
-          for (const node of this.reachable(response.project)?.mergeRequests.nodes ?? []) {
+          for (const node of answers.flat()) {
             additionalInfo.set(`${projectFullPath}:${node.iid}`, {
               labels: node.labels,
               milestone: node.milestone,
@@ -212,31 +216,63 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   async #fetchActivity({ projectPath, isPrivate, records }: ActivityBatch): Promise<void> {
     this.logger.safe(`Fetching comments, commits and pipelines for ${records.length} MRs in ${projectPath}`);
 
-    const response = await this.client.fetchGql<MergeRequestActivityResponse>(mergeRequestActivityQuery, {
-      fullPath: projectPath,
-      iids: records.map((mr) => mr.iid),
-      withNotes: !isPrivate,
-      withCommits: !isPrivate,
-    });
-    const project = this.reachable(response.project);
-    const answered = new Map((project?.mergeRequests.nodes ?? []).map((node) => [node.iid, node]));
+    const answers = await this.client.askInHalves(
+      records,
+      async (part) => {
+        const response = await this.client.fetchGql<MergeRequestActivityResponse>(mergeRequestActivityQuery, {
+          fullPath: projectPath,
+          iids: part.map((mr) => mr.iid),
+          withNotes: !isPrivate,
+          withCommits: !isPrivate,
+        });
+        return this.reachable(response.project)?.mergeRequests.nodes;
+      },
+      async (mr) => [await this.#pagedActivity(projectPath, isPrivate, mr)],
+    );
+    const reached = answers.every((nodes) => nodes !== undefined);
+    const answered = new Map(answers.flatMap((nodes) => nodes ?? []).map((node) => [node.iid, node]));
 
     await Promise.all(
       records.map(async (mr) => {
-        const found = project === undefined ? undefined : this.reachable(answered.get(mr.iid));
+        const found = reached ? this.reachable(answered.get(mr.iid)) : undefined;
         const complete = <TResponse, TNode>(
           first: Connection<TNode> | undefined,
           leg: ActivityLeg<TResponse, TNode>,
         ): Promise<TNode[]> =>
           first === undefined
             ? Promise.resolve([])
-            : this.client.completeConnection(first, leg.query, { fullPath: projectPath, iid: mr.iid }, leg.select);
+            : this.client.completeConnection(
+                first,
+                leg.query,
+                { fullPath: projectPath, iid: mr.iid },
+                leg.select,
+                CONNECTION_PAGE,
+              );
 
         mr.notes = { nodes: await complete(found?.notes, MERGE_REQUEST_ACTIVITY.notes) };
         mr.commits = { nodes: await complete(found?.commits, MERGE_REQUEST_ACTIVITY.commits) };
         mr.pipelines = { nodes: await complete(found?.pipelines, MERGE_REQUEST_ACTIVITY.pipelines) };
       }),
     );
+  }
+
+  async #pagedActivity(projectPath: string, isPrivate: boolean, mr: MergeRequest): Promise<MergeRequestActivity> {
+    const paged = async <TResponse, TNode>(leg: ActivityLeg<TResponse, TNode>): Promise<Connection<TNode>> =>
+      wholeConnection(
+        await this.client.drainConnection(
+          leg.query,
+          { fullPath: projectPath, iid: mr.iid },
+          leg.select,
+          PAGE_AFTER_A_TIMEOUT,
+        ),
+      );
+
+    return {
+      iid: mr.iid,
+      notes: isPrivate ? undefined : await paged(MERGE_REQUEST_ACTIVITY.notes),
+      commits: isPrivate ? undefined : await paged(MERGE_REQUEST_ACTIVITY.commits),
+      pipelines: await paged(MERGE_REQUEST_ACTIVITY.pipelines),
+    };
   }
 
   #bucketing(

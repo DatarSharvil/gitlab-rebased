@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { A_FIELD, listOf, text, UNBOUNDED_TEXT } from '~/shared/bounds';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { theYear } from '~/shared/years';
+import { CONNECTION_PAGE, PAGE_AFTER_A_TIMEOUT, wholeConnection } from '../client';
 import type { ProjectInfo } from '../projects/project_info';
 import type { Bucketing } from '../publishability/buckets';
 import { ISSUE } from '../publishability/privacy';
@@ -230,18 +231,25 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
         async ({ projectFullPath, batch }) => {
           this.logger.info(`Fetching comments for ${batch.length} issues in ${this.logger.ref(projectFullPath)}`);
 
-          const response = await this.client.fetchGql<IssueNotesResponse>(issueNotesQuery, {
-            fullPath: projectFullPath,
-            iids: batch.map((issue) => issue.iid),
-          } satisfies IssueNotesQuery);
-          const project = this.reachable(response.project);
-          if (!project) {
+          const parts = await this.client.askInHalves(
+            batch,
+            async (part) => {
+              const response = await this.client.fetchGql<IssueNotesResponse>(issueNotesQuery, {
+                fullPath: projectFullPath,
+                iids: part.map((issue) => issue.iid),
+              } satisfies IssueNotesQuery);
+              const project = this.reachable(response.project);
+              return project && (project.issues?.nodes ?? []);
+            },
+            async (issue) => [await this.#pagedComments(issue)],
+          );
+          if (parts.some((nodes) => nodes === undefined)) {
             this.logger.info(
               `Skipping the comments of ${batch.length} issues: project ${this.logger.ref(projectFullPath)} answered with no project`,
             );
             return [];
           }
-          const answered = new Map((project.issues?.nodes ?? []).map((node) => [node.iid, node]));
+          const answered = new Map(parts.flatMap((nodes) => nodes ?? []).map((node) => [node.iid, node]));
 
           return Promise.all(batch.map((issue) => this.#commentsOf(issue, answered)));
         },
@@ -249,6 +257,17 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     );
 
     return new Map(answers.flat().filter((entry): entry is [string, IssueNote[]] => entry !== undefined));
+  }
+
+  async #pagedComments(issue: IssueInProject): Promise<IssueComments> {
+    const nodes = await this.client.drainConnection<IssueCommentsResponse, IssueNote>(
+      issueCommentsQuery,
+      { fullPath: issue.projectFullPath, iid: issue.iid } satisfies IssueCommentsQuery,
+      (response) => response.project?.issue?.notes,
+      PAGE_AFTER_A_TIMEOUT,
+    );
+
+    return { iid: issue.iid, notes: wholeConnection(nodes) };
   }
 
   async #commentsOf(
@@ -267,6 +286,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
         issueCommentsQuery,
         { fullPath: issue.projectFullPath, iid: issue.iid } satisfies IssueCommentsQuery,
         (response) => response.project?.issue?.notes,
+        CONNECTION_PAGE,
       ),
     ];
   }

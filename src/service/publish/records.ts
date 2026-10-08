@@ -265,15 +265,19 @@ const askedAbout = async <Data>(
 
   await Promise.all(
     batchedByProject(distinct.values(), ({ path }) => path, kind.atOnce).map(async ({ projectFullPath, batch }) => {
-      const { query, variables } = kind.ask(
-        projectFullPath,
-        batch.map(({ iid }) => iid),
-      );
-      const answer = kind.read(await client.fetchGql<Data>(query, variables));
+      const answers = await client.askInHalves(batch, async (part) => {
+        const { query, variables } = kind.ask(
+          projectFullPath,
+          part.map(({ iid }) => iid),
+        );
+        return kind.read(await client.fetchGql<Data>(query, variables));
+      });
 
-      if (answer === null) return;
-      ids.set(projectFullPath, answer.id);
-      for (const record of answer.records) returned.set(keyOf({ path: projectFullPath, iid: record.iid }), record);
+      for (const answer of answers) {
+        if (answer === null) continue;
+        ids.set(projectFullPath, answer.id);
+        for (const record of answer.records) returned.set(keyOf({ path: projectFullPath, iid: record.iid }), record);
+      }
     }),
   );
 

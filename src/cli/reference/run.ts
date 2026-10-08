@@ -8,7 +8,7 @@ import { gather, type RunCost } from '../gather';
 import type { PublishedFile } from '../published_data';
 import { ConsoleLogger, commandLineReader } from '../run/logger';
 import { toDirectory } from '../run/sink';
-import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
+import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
 import { CALIBRATED_WORLD } from '../testing/world';
 
 const REFERENCE_DIR = dirname(fileURLToPath(import.meta.url));
@@ -21,7 +21,9 @@ export interface ReferenceRun extends RunCost {
   readonly published: ReadonlyMap<PublishedFile, string>;
 }
 
-export const referenceRun = async (): Promise<ReferenceRun> => {
+export const referenceRun = async (
+  timingOut: Pick<DoubleOptions, 'timesOutOver' | 'slowConnections'> = {},
+): Promise<ReferenceRun> => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-reference-'));
   const logger = new ConsoleLogger(commandLineReader());
   const config = {
@@ -33,7 +35,7 @@ export const referenceRun = async (): Promise<ReferenceRun> => {
 
   try {
     const cost = await gather({
-      transport: gitlabDouble(NOTHING_FOREIGN_IS_READABLE, CALIBRATED_WORLD),
+      transport: gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, ...timingOut }, CALIBRATED_WORLD),
       config,
       sink: toDirectory(outputPath),
       logger,
@@ -66,6 +68,31 @@ const readCaptured = (path: string): Promise<string> =>
     throw new Error(`${basename(path)} has no committed reference census — run \`pnpm reference:capture\`.`, {
       cause: error,
     });
+  });
+
+export const capturedFiles = async (): Promise<ReadonlyMap<string, string>> => {
+  const names = (await readdir(EXPECTED_DIR)).filter((name) => name.endsWith('.json')).sort();
+
+  return new Map(
+    await Promise.all(
+      names.map(
+        async (name) => [name.replace(/\.json$/, ''), await readFile(join(EXPECTED_DIR, name), 'utf8')] as const,
+      ),
+    ),
+  );
+};
+
+export const publishedChanges = (
+  captured: ReadonlyMap<string, string>,
+  published: ReadonlyMap<string, string>,
+): string[] =>
+  [...new Set([...captured.keys(), ...published.keys()])].sort().flatMap((file) => {
+    const was = captured.get(file);
+    const is = published.get(file);
+    if (was === is) return [];
+    if (was === undefined) return [`${file}.json is published and has no capture.`];
+    if (is === undefined) return [`${file}.json is captured and no longer published.`];
+    return [`${file}.json differs from its capture.`];
   });
 
 export interface RequestCounts {

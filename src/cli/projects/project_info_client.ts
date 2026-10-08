@@ -79,11 +79,14 @@ export class ProjectInfoClient {
 
   async #prefetchBatch(gids: string[]): Promise<void> {
     this.logger.safe(`Fetching project info for ${gids.length} projects`);
-    const fetchedProjectInfo = await this.client.fetchGql<ProjectDetailsGidResponse>(projectDetailsGidQuery, {
-      gid: gids,
-    } satisfies projectDetailsGidQueryVariables);
+    const parts = await this.client.askInHalves(gids, async (part) => {
+      const fetchedProjectInfo = await this.client.fetchGql<ProjectDetailsGidResponse>(projectDetailsGidQuery, {
+        gid: [...part],
+      } satisfies projectDetailsGidQueryVariables);
+      return fetchedProjectInfo.projects?.nodes ?? [];
+    });
 
-    const nodes = fetchedProjectInfo.projects?.nodes ?? [];
+    const nodes = parts.flat();
     const details = await Promise.all(nodes.map((node) => this.fetchProjectDetails(node.id, 'gid')));
 
     nodes.forEach((node, index) => {

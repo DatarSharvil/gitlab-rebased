@@ -117,10 +117,10 @@ export const issueNotesQuery = gql`
 export const issueCommentsQuery = gql`
   ${COMMENTED_BY}
 
-  query IssueComments($fullPath: ID!, $iid: String!, $after: String) {
+  query IssueComments($fullPath: ID!, $iid: String!, $first: Int!, $after: String) {
     project(fullPath: $fullPath) {
       issue(iid: $iid) {
-        notes(filter: ONLY_COMMENTS, first: ${CONNECTION_PAGE}, after: $after) {
+        notes(filter: ONLY_COMMENTS, first: $first, after: $after) {
           pageInfo {
             hasNextPage
             endCursor

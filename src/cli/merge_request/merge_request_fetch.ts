@@ -148,10 +148,10 @@ export const mergeRequestActivityQuery = gql`
 const mergeRequestCommentsQuery = gql`
   ${COMMENTED_BY}
 
-  query MRComments($fullPath: ID!, $iid: String!, $after: String) {
+  query MRComments($fullPath: ID!, $iid: String!, $first: Int!, $after: String) {
     project(fullPath: $fullPath) {
       mergeRequest(iid: $iid) {
-        notes(filter: ONLY_COMMENTS, first: ${CONNECTION_PAGE}, after: $after) {
+        notes(filter: ONLY_COMMENTS, first: $first, after: $after) {
           pageInfo {
             hasNextPage
             endCursor
@@ -168,10 +168,10 @@ const mergeRequestCommentsQuery = gql`
 const mergeRequestCommitsQuery = gql`
   ${COMMITTED_BY}
 
-  query MRCommits($fullPath: ID!, $iid: String!, $after: String) {
+  query MRCommits($fullPath: ID!, $iid: String!, $first: Int!, $after: String) {
     project(fullPath: $fullPath) {
       mergeRequest(iid: $iid) {
-        commits(first: ${CONNECTION_PAGE}, after: $after) {
+        commits(first: $first, after: $after) {
           pageInfo {
             hasNextPage
             endCursor
@@ -188,10 +188,10 @@ const mergeRequestCommitsQuery = gql`
 const mergeRequestPipelinesQuery = gql`
   ${PIPELINE_TOTALS}
 
-  query MRPipelines($fullPath: ID!, $iid: String!, $after: String) {
+  query MRPipelines($fullPath: ID!, $iid: String!, $first: Int!, $after: String) {
     project(fullPath: $fullPath) {
       mergeRequest(iid: $iid) {
-        pipelines(first: ${CONNECTION_PAGE}, after: $after) {
+        pipelines(first: $first, after: $after) {
           pageInfo {
             hasNextPage
             endCursor
@@ -322,7 +322,7 @@ export interface MergeRequest extends FetchedMergeRequest {
 }
 
 /** Optional because `@include(if: false)` leaves the field off, which is what tells narrowed from empty. */
-interface MergeRequestActivity {
+export interface MergeRequestActivity {
   iid: string;
   notes?: Connection<MRNote>;
   commits?: Connection<MRCommit>;

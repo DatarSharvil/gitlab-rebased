@@ -104,12 +104,15 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     const responses = await Promise.all(
       inBatches(Array.from(uniqueUsernames).sort(), 10).map((batch) => {
         this.logger.safe(`Fetching user details for batch: ${batch.join(', ')}`);
-        return this.client.fetchGql<UserDetailsResponse>(userDetailsQuery, { usernames: batch, after: null });
+        return this.client.askInHalves(batch, (part) =>
+          this.client.fetchGql<UserDetailsResponse>(userDetailsQuery, { usernames: part, after: null }),
+        );
       }),
     );
 
     const collaborators = await Promise.all(
       responses
+        .flat()
         .flatMap((response) => response.users.nodes)
         .map(async (user) => ({
           ...user,

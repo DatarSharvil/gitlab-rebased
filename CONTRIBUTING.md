@@ -146,8 +146,8 @@ of what may be published. `src/rules/served_reports.test.ts` keeps that the one 
 `src/cli/reference/expected/` holds, committed, the output of a run against the synthetic GitLab
 the test double answers for. `pnpm reference:capture` rewrites those files, so a change to what is
 published arrives as a diff — review it as published data, because it is what a real run would put
-on a public site. `pnpm test` checks only that two runs publish the same bytes, not that they match
-these files.
+on a public site. `pnpm test` fails where a run publishes anything but these files, byte for byte,
+and where a run against a double that times out publishes anything else.
 
 The world that run is driven through is calibrated: every volume in
 `src/cli/testing/world.ts` — merge requests per project, pipelines per merge request, jobs
