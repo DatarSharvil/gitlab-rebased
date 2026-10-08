@@ -1,24 +1,16 @@
 ---
 import Footer from '../components/Footer.astro';
 import NavBar from '../components/NavBar.astro';
-import type { ReportView } from '../components/reportView';
-import { mrCollaboratorSources, reviewCollaborationSources, socialNetworkSources } from '../projections/socialSources';
+import type { PageView } from '../components/pageView';
+import type { socialData } from '../projections/socialSources';
 import GitLabMRCollaborators from './GitLabMRCollaborators.vue';
 import GitLabMRReviewCollaborations from './GitLabMRReviewCollaborations.vue';
 import GitLabSocialNetwork from './GitLabSocialNetwork.vue';
 import GitLabStarredProjectsNetwork from './GitLabStarredProjectsNetwork.vue';
 
-type Props = ReportView;
+type Props = PageView<typeof socialData>;
 
-const { report, year, instanceUrl, lastUpdated, base } = Astro.props;
-const capabilities = report.run_capabilities;
-const userDetails = report.user_details;
-
-const userInfo = report.user_info;
-
-const network = socialNetworkSources(report);
-const collaborators = mrCollaboratorSources(report);
-const reviewCollaborations = reviewCollaborationSources(report);
+const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
 ---
 
 <div id="container" class="min-h-screen">
@@ -56,32 +48,32 @@ const reviewCollaborations = reviewCollaborationSources(report);
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <GitLabSocialNetwork
         client:only="vue"
-        currentUser={userInfo.username}
+        currentUser={data.userInfo.username}
         instanceUrl={instanceUrl}
-        {...network}
-        capabilities={capabilities}
-        userDetails={userDetails}
+        {...data.network}
+        capabilities={data.capabilities}
+        userDetails={data.userDetails}
       />
       <GitLabStarredProjectsNetwork
         client:only="vue"
-        currentUser={userInfo.username}
+        currentUser={data.userInfo.username}
         instanceUrl={instanceUrl}
-        userDetails={userDetails}
+        userDetails={data.userDetails}
       />
       <GitLabMRCollaborators
         client:only="vue"
-        currentUser={userInfo.username}
+        currentUser={data.userInfo.username}
         instanceUrl={instanceUrl}
-        {...collaborators}
-        userDetails={userDetails}
-        capabilities={capabilities}
+        {...data.collaborators}
+        userDetails={data.userDetails}
+        capabilities={data.capabilities}
       />
       <GitLabMRReviewCollaborations
         client:only="vue"
-        currentUser={userInfo.username}
+        currentUser={data.userInfo.username}
         instanceUrl={instanceUrl}
-        {...reviewCollaborations}
-        capabilities={capabilities}
+        {...data.reviewCollaborations}
+        capabilities={data.capabilities}
       />
     </div>
   </main>

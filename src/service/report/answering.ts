@@ -1,13 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { isYear } from '~/shared/years';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
+import type { PagePath } from '~/web/projections/pageData';
 import { aPathHere } from '../authorising/authorisation';
-import { CACHING, reportFor, type Served } from '../serving/reports';
+import { CACHING, pageFor, type Served } from '../serving/reports';
 import { type ReportStore, type Stamp, theStore } from '../serving/store';
 
 export interface Asked {
   readonly year?: string;
-  readonly page: string;
+  readonly page: PagePath;
 }
 
 const PAGE_PATHS: readonly string[] = SITE_PAGES.map(({ path }) => path);
@@ -16,7 +17,7 @@ export const askedFor = (rest: string | undefined, pages: readonly string[] = PA
   const [year, page = '', ...beyond] = (rest ?? '').replace(/\/$/, '').split('/');
 
   if (beyond.length > 0 || !isYear(year) || !pages.includes(page)) return { page: '' };
-  return { year, page };
+  return { year, page: page as PagePath };
 };
 
 const headersFor = (etag?: string): Headers => {
@@ -59,7 +60,7 @@ export type Answer =
     }
   | {
       readonly kind: 'page';
-      readonly page: string;
+      readonly page: PagePath;
       readonly base: string;
       readonly served: Served;
       readonly years: readonly string[];
@@ -105,7 +106,7 @@ export const answerFor = async (
     return elsewhere(`/${encodeURIComponent(subject)}/${newest}`);
   }
 
-  const served = asked.year === undefined ? undefined : await reportFor({ subject, year: asked.year }, store);
+  const served = asked.year === undefined ? undefined : await pageFor({ ...asked, year: asked.year, subject }, store);
 
   if (served === undefined) {
     const headers = headersFor();
@@ -113,7 +114,7 @@ export const answerFor = async (
     return { kind: 'nothing', subject, year: asked.year, years, headers };
   }
 
-  const base = `/${served.report.user_info.username}/${served.year}`;
+  const base = `/${served.data.userInfo.username}/${served.year}`;
   const itsAddress = pageHref(base, asked.page);
 
   if (itsAddress !== pathname) {

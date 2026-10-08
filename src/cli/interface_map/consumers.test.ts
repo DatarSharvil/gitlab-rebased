@@ -128,18 +128,30 @@ describe('what the pages hand their islands', () => {
         path: '',
         name: 'src/web/pages/code.astro',
         source:
-          "---\nimport CodeView from '../code/CodeView.astro';\nconst published = await readPublishedData();\n---\n<CodeView report={published} />\n",
+          "---\nimport CodeView from '../code/CodeView.astro';\nimport { codeData } from '../projections/codeSources';\nconst data = codeData(await readPublishedData());\n---\n<CodeView data={data} />\n",
       };
       const view: SourceFile = {
         path: '',
         name: 'src/web/code/CodeView.astro',
-        source: "---\nimport { ciSources } from '../projections/codeSources';\nconst { report } = Astro.props;\nconst ci = ciSources(report);\n---\n<Panel client:only=\"vue\" {...ci} />\n", // biome-ignore format: one page source a line
+        source: "---\nimport type { codeData } from '../projections/codeSources';\ntype Props = PageView<typeof codeData>;\nconst { data } = Astro.props;\n---\n<Panel client:only=\"vue\" {...data.ci} />\n", // biome-ignore format: one page source a line
       };
       const { islands, unfollowed } = await consumption([shell, view]);
 
       expect(unfollowed).toEqual([]);
       expect(islands.map(({ island }) => island)).toEqual(['Panel']);
       expect(islands[0].handed[0].projection).toBe('ciSources');
+    });
+
+    it('reports a slice of page data that is no entry of it, rather than crediting it with nothing', async () => {
+      const view: SourceFile = {
+        path: '',
+        name: 'src/web/code/CodeView.astro',
+        source: "---\nimport type { codeData } from '../projections/codeSources';\ntype Props = PageView<typeof codeData>;\nconst { data } = Astro.props;\n---\n<Panel client:only=\"vue\" {...data.elsewhere} />\n", // biome-ignore format: one page source a line
+      };
+
+      expect((await consumption([view])).unfollowed).toEqual([
+        'src/web/code/CodeView.astro → Panel: `data.elsewhere` is no entry of its page data',
+      ]);
     });
   });
 });

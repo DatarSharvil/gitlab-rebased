@@ -1,8 +1,8 @@
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ROOT, type SourceFile } from '~/rules/tree';
+import { ROOT, type SourceFile, sourcesOf } from '~/rules/tree';
 import type { PublishedData, PublishedFile } from '../published_data';
-import { type Bound, readPage } from './pages';
+import { type Bound, type ModuleSources, readPage } from './pages';
 import { fieldKey, publishedRecords } from './published_fields';
 
 interface Handover {
@@ -94,6 +94,19 @@ const projectionAt = async (module: string, name: string): Promise<Projection> =
 const valueAt = (value: unknown, path: readonly string[]): unknown =>
   path.reduce<unknown>((reached, key) => (reached as Record<string, unknown>)?.[key], value);
 
+type Followed = { readonly bound: Exclude<Bound, { entries: unknown }>; readonly path: readonly string[] };
+
+const throughPageData = (bound: Bound, path: readonly string[]): Followed | undefined => {
+  if (!('entries' in bound)) return { bound, path };
+  const [entry, ...rest] = path;
+  const held = entry === undefined ? undefined : bound.entries.get(entry);
+
+  return held && throughPageData(held, rest);
+};
+
+const compiledSources: ModuleSources = (module) =>
+  sourcesOf('compiled').find(({ name }) => name === `${module}.ts`)?.source;
+
 export const consumption = async (pages: readonly SourceFile[]): Promise<Consumption> => {
   const { corpus, asked } = markerCorpus();
   const islands: IslandFields[] = [];
@@ -101,13 +114,13 @@ export const consumption = async (pages: readonly SourceFile[]): Promise<Consump
   const projections = new Set<string>();
   const walked = new Set(pages.map(({ name }) => name));
 
-  const resolve = async (bound: Bound, path: readonly string[]): Promise<unknown> =>
+  const resolve = async ({ bound, path }: Followed): Promise<unknown> =>
     'path' in bound
       ? valueAt(corpus, [...bound.path, ...path])
       : valueAt(await (await projectionAt(bound.module, bound.projection))(corpus), path);
 
   for (const { name, source } of pages) {
-    const { bindings, components } = readPage(name, source);
+    const { bindings, components } = readPage(name, source, compiledSources);
     const reached = new Set<string>();
 
     for (const { component, module, hydrated, handed, unfollowed: unread } of components) {
@@ -121,8 +134,14 @@ export const consumption = async (pages: readonly SourceFile[]): Promise<Consump
 
       const props: Handover[] = [];
       for (const { binding, path } of handed) {
-        const bound = bindings.get(binding) as Bound;
-        const fields = [...carried(await resolve(bound, path))];
+        const followed = throughPageData(bindings.get(binding) as Bound, path);
+
+        if (followed === undefined) {
+          unfollowed.push(`${name} → ${component}: \`${[binding, ...path].join('.')}\` is no entry of its page data`);
+          continue;
+        }
+        const { bound } = followed;
+        const fields = [...carried(await resolve(followed))];
 
         if ('projection' in bound) projections.add(bound.projection);
         props.push('projection' in bound ? { projection: bound.projection, fields } : { fields });

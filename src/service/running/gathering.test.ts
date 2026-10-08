@@ -8,11 +8,11 @@ import { gatherInBrowser } from '../gather/gathering';
 import { reportIn } from '../gather/sending';
 import type { Whose } from '../gather/shelf';
 import { meters } from '../metrics/meters';
-import { reportFor } from '../serving/reports';
+import { PAGES_VERSION, readReport } from '../serving/reports';
 import type { ServiceAccount } from '../serving/serviceAccount';
 import { type GatherRun, openStore, type Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
-import { aStore } from '../testing/memoryStore';
+import { aStore, NO_PAGES } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { aShelf } from '../testing/shelfDouble';
 import { writtenLines } from '../testing/stdout';
@@ -407,10 +407,10 @@ describe('a server run and a browser run of one subject', () => {
     await gatherOnServer(GRAPH_OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, stepping());
     const collected = reportIn(await inABrowser());
 
+    const stored = await store.find(WORLD.username, YEAR);
+
     expect(collected).toBeDefined();
-    expect((await reportFor({ subject: WORLD.username, year: YEAR }, store))?.report).toEqual(
-      JSON.parse(JSON.stringify(collected)),
-    );
+    expect(stored && (await readReport(stored)).report).toEqual(JSON.parse(JSON.stringify(collected)));
   });
 });
 
@@ -436,6 +436,19 @@ describe('a graph run on the server', () => {
     expect(after?.graph?.gatheredAt).toBe(run.endedAt);
   });
 
+  it('stores the data of every page with the report, and Impact’s again with the graph', async () => {
+    const store = await firstRun();
+    const impact = async () => (await store.pageOf(WORLD.username, YEAR, 'impact'))?.page;
+    const before = await impact();
+
+    await gatherOnServer(GRAPH_OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, stepping());
+    const graph = (await store.find(WORLD.username, YEAR))?.graph?.graph;
+
+    expect((await store.pageOf(WORLD.username, YEAR, 'code'))?.page?.version).toBe(PAGES_VERSION);
+    expect(before).toEqual(expect.objectContaining({ version: PAGES_VERSION, computed: expect.objectContaining({ requestsForAGraph: expect.any(Number) }) })); // biome-ignore format: one assertion a line
+    expect(await impact()).toEqual({ version: PAGES_VERSION, computed: { data: expect.objectContaining({ networkGraph: graph }) } }); // biome-ignore format: one assertion a line
+  });
+
   it('stops where the store holds no report of the year, gathering nothing', async () => {
     const store = aStore();
     const { run, cost } = await gatherOnServer(GRAPH_OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, stepping());
@@ -453,7 +466,7 @@ describe('a graph run on the server', () => {
     const replacing = async <T>(send: () => Promise<T>): Promise<T> => {
       if (!replaced && stored !== undefined) {
         replaced = true;
-        await store.save({ ...stored, provenance: { ...stored.provenance, gatheredAt: new Date(AT + 60_000).toISOString() } }); // biome-ignore format: one report a line
+        await store.save({ ...stored, provenance: { ...stored.provenance, gatheredAt: new Date(AT + 60_000).toISOString() } }, NO_PAGES); // biome-ignore format: one report a line
       }
       return send();
     };

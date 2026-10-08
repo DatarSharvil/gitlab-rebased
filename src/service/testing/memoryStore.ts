@@ -11,12 +11,15 @@ import {
   byYearDescending,
   heldAt,
 } from '../serving/holding';
-import type { GatherRun, ReportAddress, SavedSet, Store, StoredReport } from '../serving/store';
+import type { GatherRun, Pages, PagesOf, ReportAddress, SavedSet, Store, StoredReport } from '../serving/store';
+
+export const NO_PAGES: Pages = { version: 'none', byPage: {} };
 
 const asTheColumnHoldsIt = (report: unknown): unknown => JSON.parse(JSON.stringify(report));
 
 export const aStore = (...reports: StoredReport[]): Store => {
   const held = new Map<string, StoredReport>();
+  const paged = new Map<string, PagesOf & { readonly computed: Pages }>();
   const kept = new Map<string, GatherRun>();
   const sessions = new Map<string, Authorisation>();
   const beats = new Map<string, number>();
@@ -30,6 +33,18 @@ export const aStore = (...reports: StoredReport[]): Store => {
   const lapse = (now: number): void => {
     for (const [lapsed, { expiresAt }] of sessions) if (expiresAt <= now) sessions.delete(lapsed);
   };
+
+  const asItStands = (stored: StoredReport): PagesOf => ({
+    subjectId: stored.subjectId,
+    year: stored.year,
+    gatheredAt: stored.provenance.gatheredAt,
+    ...(stored.graph && { graphAt: stored.graph.gatheredAt }),
+  });
+  const standsAt = (stored: StoredReport | undefined, { gatheredAt, graphAt }: PagesOf): boolean =>
+    stored?.provenance.gatheredAt === anInstant(gatheredAt, 'reports') &&
+    stored.graph?.gatheredAt === (graphAt && anInstant(graphAt, 'graphs'));
+  const keepPages = (of: PagesOf, pages: Pages): void =>
+    void paged.set(heldAt(of), { ...of, computed: asTheColumnHoldsIt(pages) as Pages });
 
   const put = ({ subjectId, username, year, provenance, report }: Omit<StoredReport, 'graph'>): void => {
     const stored: StoredReport = {
@@ -57,7 +72,33 @@ export const aStore = (...reports: StoredReport[]): Store => {
   };
 
   return {
-    save: (stored) => Promise.resolve(put(stored)),
+    save: async (stored, pages) => {
+      put(stored);
+      keepPages(asItStands(held.get(heldAt(stored)) as StoredReport), pages);
+    },
+    savePages: async (of, pages) => {
+      if (!standsAt(held.get(heldAt(of)), of)) return false;
+      keepPages(of, pages);
+      return true;
+    },
+    pageOf: async (subject, year, asked) => {
+      const newest = newestAt(subject, year);
+
+      if (newest === undefined) return undefined;
+      const { subjectId, username, provenance, graph } = newest;
+      const kept = paged.get(heldAt(newest));
+      const computed = kept && standsAt(newest, kept) ? kept.computed.byPage[asked] : undefined;
+      const version = kept?.computed.version ?? '';
+
+      return {
+        subjectId,
+        username,
+        year,
+        provenance,
+        ...(graph && { graphAt: graph.gatheredAt }),
+        page: computed === undefined ? undefined : { version, computed: asTheColumnHoldsIt(computed) },
+      };
+    },
     find: async (subject, year) => {
       const newest = newestAt(subject, year);
 
@@ -88,13 +129,15 @@ export const aStore = (...reports: StoredReport[]): Store => {
 
       for (const key of sets.keys()) if (key.startsWith(setsAt(username, year))) sets.delete(key);
       for (const [id, run] of kept) if (sameUsername(run.username, username) && run.year === year) kept.delete(id);
+      paged.delete(heldAt(address));
       return held.delete(heldAt(address));
     },
-    saveGraph: async ({ subjectId, year, reportGatheredAt, gatheredAt, graph }) => {
+    saveGraph: async ({ subjectId, year, reportGatheredAt, gatheredAt, graph }, pages) => {
       const of = held.get(heldAt({ subjectId, year }));
 
       if (of?.provenance.gatheredAt !== anInstant(reportGatheredAt, 'reports')) return false;
       held.set(heldAt(of), { ...of, graph: { gatheredAt: anInstant(gatheredAt, 'graphs'), graph: asTheColumnHoldsIt(graph) } }); // biome-ignore format: one graph a line
+      keepPages(asItStands(held.get(heldAt(of)) as StoredReport), pages);
       return true;
     },
     forgetRuns: async (endedBefore) => {
@@ -180,7 +223,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
     wipe: async () => {
       const wiped = { reports: held.size, gathers: kept.size, runSets: sets.size, sessions: sessions.size };
 
-      for (const each of [held, kept, sessions, beats, sets]) each.clear();
+      for (const each of [held, paged, kept, sessions, beats, sets]) each.clear();
       resumable.clear();
       return wiped;
     },

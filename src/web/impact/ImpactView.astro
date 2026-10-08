@@ -1,13 +1,12 @@
 ---
 import NavBar from '../components/NavBar.astro';
-import type { ReportView } from '../components/reportView';
+import type { PageView } from '../components/pageView';
+import type { impactData } from '../projections/impactSources';
 import GitLabNetworkGraphFilters from './GitLabNetworkGraphFilters.vue';
 
-type Props = ReportView;
+type Props = PageView<typeof impactData>;
 
-const { report, year, base } = Astro.props;
-const networkGraph = report.network_graph;
-const capabilities = report.run_capabilities;
+const { data, year, base } = Astro.props;
 ---
 
 <div id="container" class="min-h-screen">
@@ -23,10 +22,10 @@ const capabilities = report.run_capabilities;
         ) : (
           <GitLabNetworkGraphFilters
             client:only="vue"
-            mergeRequests={networkGraph.mergeRequests}
-            epics={networkGraph.epics}
-            capabilities={capabilities}
-            issues={networkGraph.issues}
+            mergeRequests={data.networkGraph.mergeRequests}
+            epics={data.networkGraph.epics}
+            capabilities={data.capabilities}
+            issues={data.networkGraph.issues}
             gitlabYear={year}
           />
         )

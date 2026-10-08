@@ -170,9 +170,9 @@ actions asks for that password again:
 
 - **Queue runs** puts usernames × years, at most 1000 runs, on the queue `POST /runs` uses, under the same
   `REBASED_SERVER_RUNS_AT_ONCE` and rate limit. A year stored in the last 10 minutes is skipped.
-- **Wipe the store** deletes every row of `reports`, `gathers`, `run_sets` and `sessions`, and drops every queued
-  and running run, none of which writes anything after. A run asked for during a wipe is queued once it is done.
-  Everybody is signed out, the operator included.
+- **Wipe the store** deletes every row of `reports`, `pages`, `gathers`, `run_sets` and `sessions`, and drops every
+  queued and running run, none of which writes anything after. A run asked for during a wipe is queued once it is
+  done. Everybody is signed out, the operator included.
 - **Recent runs** lists the last 100 runs in the store, newest first: the username, the year, when each was asked
   for and ended, the record sets it reached, and why it stopped.
 
@@ -262,12 +262,13 @@ A signed-in subject takes down one of their years on `/`. A run of that year sti
 is dropped, its report and the runs and record sets under their current username are deleted
 together, and its address becomes a 404. A shared cache may serve the page for up to an hour after
 that. A report of an account GitLab no longer has stays until it is deleted by hand. A wipe on
-`/operator` deletes every row of all four tables in the store.
+`/operator` deletes every row of all five tables in the store.
 
 | Where                    | What                                                                                                                                                                                                                           | For how long                                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
 | The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                                                                          | Until its subject takes the year down, or a later gather of it replaces it                             |
 | The store, `reports`     | A report's network graph, which a graph run gathered of it, and when                                                                                                                                                           | Until its subject takes the year down, or a later gather of the year replaces the report               |
+| The store, `pages`       | Each page's data, computed from a report when it or its graph is stored, and the version of the code that computed it                                                                                                          | As long as its report                                                                                  |
 | The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                                                               | Until its subject takes the year down, or 30 days after the run ended, or started where it never ended |
 | The store, `run_sets`    | The record sets a server run finished, by username and year                                                                                                                                                                    | Until the report is stored, or past 24 hours until the next server run                                 |
 | The store, `sessions`    | A signed-in viewer's token, sealed under `REBASED_SESSION_KEY`, and when it expires, against a digest of the reference their cookie holds. No username                                                                         | Until they sign out, or ten minutes past the lifetime issued, at most a day                            |

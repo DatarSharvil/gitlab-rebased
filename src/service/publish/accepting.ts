@@ -8,6 +8,7 @@ import { theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
 import { isPublic, type PublicReport, privateWorkIn } from '../serving/publicReport';
 import { RATIONED, type Rationing, theRationing } from '../serving/rationing';
+import { pagesOf } from '../serving/reports';
 import type { ReportStore, Store } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
 import { type Signing, sessionOf } from '../session/signing';
@@ -150,9 +151,10 @@ const judged = async (
     requests = checked.requests;
   }
 
-  await store.save(
-    storedReport(vouched, { instanceUrl: sender.instanceUrl, account: sender.viewer.id, year, at: new Date(now) }),
-  );
+  const at = new Date(now);
+  const stored = storedReport(vouched, { instanceUrl: sender.instanceUrl, account: sender.viewer.id, year, at });
+
+  await store.save(stored, await pagesOf(stored));
   log.write('Report accepted', { year, requests });
   theMeters.sent('accepted');
 
