@@ -109,7 +109,14 @@ test.describe('the graph of a year gathered on the server', () => {
     await expect(page.getByText(/It takes about \d+ requests to GitLab/)).toBeVisible();
     await page.getByRole('button', { name: 'Get Graph' }).click();
 
-    await expect.poll(async () => (await page.content()).includes('GitLabNetworkGraphFilters'), { timeout: 50_000 }).toBe(true); // biome-ignore format: one poll a line
+    await expect(page.locator('astro-island[opts*="GitLabNetworkGraphFilters"]')).toHaveCount(1, { timeout: 50_000 });
+  });
+
+  test('is shown to anybody once stored', async ({ page }) => {
+    await page.goto(impact);
+
+    await expect(page.locator('astro-island[opts*="GitLabNetworkGraphFilters"]')).toHaveCount(1);
+    await expect(page.getByText('No graph was gathered yet.')).toHaveCount(0);
   });
 });
 

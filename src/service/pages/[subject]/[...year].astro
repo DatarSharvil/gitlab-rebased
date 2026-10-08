@@ -84,6 +84,7 @@ const requestsForAGraph = answer.kind === 'page' ? answer.served.requestsForAGra
         instanceUrl={answer.served.provenance.instanceUrl}
         lastUpdated={answer.served.provenance.gatheredAt}
         base={answer.base}
+        withoutGraph={requestsForAGraph !== undefined}
       >
         <div slot="controls" class="flex items-center gap-2">
           <YearsHeld
