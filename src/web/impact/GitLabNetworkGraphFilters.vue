@@ -45,7 +45,7 @@ let hash = `${isDark.value ? 'dark' : 'light'}-${crypto.randomUUID()}`;
 const computedGraphData = computed(() => {
   hash = crypto.randomUUID();
   // eslint-disable-next-line vue/no-side-effects-in-computed-properties -- rewriting this needs the graph exercised by hand
-  isGraphLoading.value = true;
+  layoutState.value = 'laying-out';
 
   const filteredData = getFilteredData(props.epics, props.issues, props.mergeRequests, initialGraphData.value, {
     selectedMrTypes: selectedMrTypes.value,
@@ -60,11 +60,7 @@ const computedGraphData = computed(() => {
   return Graph.computeGraphData(filteredData);
 });
 
-const isGraphLoading = ref(true);
-
-const onGraphReady = () => {
-  isGraphLoading.value = false;
-};
+const layoutState = ref<'laying-out' | 'shown' | 'failed'>('laying-out');
 
 const handleFilterUpdate = (filters: FilterState) => {
   selectedMrTypes.value = filters.selectedMrTypes;
@@ -84,7 +80,8 @@ const handleFilterUpdate = (filters: FilterState) => {
       :key="hash"
       :computed-graph-data="computedGraphData"
       :is-dark="isDark"
-      @graph-ready="onGraphReady"
+      @graph-ready="layoutState = 'shown'"
+      @layout-failed="layoutState = 'failed'"
     />
     <GitLabNetworkGraphLegend
       :selected-mr-types="selectedMrTypes"
@@ -93,12 +90,17 @@ const handleFilterUpdate = (filters: FilterState) => {
       :capabilities="props.capabilities"
     />
     <div
-      v-if="isGraphLoading"
+      v-if="layoutState !== 'shown'"
       class="absolute inset-0 bg-white/80 dark:bg-neutral-900/80 z-50 flex items-center justify-center"
     >
-      <div class="flex flex-col items-center gap-4">
-        <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"></div>
-        <div class="text-neutral-700 dark:text-neutral-300">Loading graph...</div>
+      <div role="status" class="flex flex-col items-center gap-4">
+        <template v-if="layoutState === 'laying-out'">
+          <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"></div>
+          <div class="text-neutral-700 dark:text-neutral-300">Laying out the graph…</div>
+        </template>
+        <div v-else class="text-neutral-700 dark:text-neutral-300">
+          The graph could not be laid out. Reload to try again.
+        </div>
       </div>
     </div>
 
