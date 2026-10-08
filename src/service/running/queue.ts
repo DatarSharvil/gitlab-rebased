@@ -1,4 +1,5 @@
-import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
+import type { GitLabTransport } from '~/cli/client';
+import { aPause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { usernameKey } from '~/shared/usernames';
 import { EVERY_SET } from '../gather/gathering';
@@ -10,11 +11,12 @@ import { aRun, gatherOnServer, type RunOf } from './gathering';
 
 const AT_ONCE = 'REBASED_SERVER_RUNS_AT_ONCE';
 
-const DEFAULT_AT_ONCE = 10;
+const DEFAULT_AT_ONCE = 3;
 
 export type RunState =
   | { readonly state: 'queued'; readonly position: number }
   | { readonly state: 'running'; readonly sets: number; readonly of: number }
+  | { readonly state: 'waiting'; readonly until: string; readonly sets: number; readonly of: number }
   | { readonly state: 'stored'; readonly at: string }
   | { readonly state: 'stopped' };
 
@@ -31,6 +33,7 @@ interface Held {
   readonly of: RunOf;
   run: GatherRun;
   dropped: boolean;
+  readonly abandoned: AbortController;
   started: boolean;
   readonly writing: Set<Promise<void>>;
 }
@@ -64,40 +67,6 @@ export const runsAtOnce = (env: Record<string, string | undefined> = process.env
   return Number.isInteger(set) && set > 0 ? set : DEFAULT_AT_ONCE;
 };
 
-const MOST_PAUSES = 20;
-
-const isALimit = (cause: unknown): cause is ApiRequestError & { retryAfterMs: number } =>
-  cause instanceof ApiRequestError && cause.status === 429 && cause.retryAfterMs !== undefined;
-
-/** A 429 is sent again here rather than handed to the client, whose few attempts a burst would use up. */
-const pausedOnALimit = (transport: GitLabTransport, meters: Meters): GitLabTransport => {
-  let until = 0;
-
-  const sending = async <T>(signal: AbortSignal, send: (signal: AbortSignal) => Promise<T>): Promise<T> => {
-    for (let paused = 0; ; paused += 1) {
-      let waited = false;
-
-      for (let left = until - Date.now(); left > 0; left = until - Date.now()) {
-        waited = true;
-        await new Promise((resume) => setTimeout(resume, left));
-      }
-      try {
-        return await send(waited ? AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS) : signal);
-      } catch (cause) {
-        if (!isALimit(cause)) throw cause;
-        meters.limited();
-        until = Math.max(until, Date.now() + cause.retryAfterMs);
-        if (paused === MOST_PAUSES) throw cause;
-      }
-    }
-  };
-
-  return {
-    gql: (query, variables, signal) => sending(signal, (sent) => transport.gql(query, variables, sent)),
-    rest: (url, signal, auth) => sending(signal, (sent) => transport.rest(url, sent, auth)),
-  };
-};
-
 export const aRunQueue = (
   instance: GitLabTransport,
   into: Store,
@@ -105,7 +74,7 @@ export const aRunQueue = (
   now: () => number = Date.now,
   meters: Meters = theMeters,
 ): RunQueue => {
-  const through = pausedOnALimit(instance, meters);
+  const pause = aPause({ limited: () => meters.limited() });
   const held = new Map<string, Held>();
   const askedFor = new Map<string, string>();
   const waiting: Held[] = [];
@@ -144,10 +113,13 @@ export const aRunQueue = (
     };
     const unlessDropped = <T>(send: () => Promise<T>): Promise<T> =>
       each.dropped ? Promise.reject(new ApiRequestError(DROPPED, { status: NEITHER_RETRIED_NOR_REDACTED })) : send();
-    const asking: GitLabTransport = {
-      gql: (query, variables, signal) => unlessDropped(() => through.gql(query, variables, signal)),
-      rest: (url, signal, auth) => unlessDropped(() => through.rest(url, signal, auth)),
-    };
+    const asking = pause.through(
+      {
+        gql: (query, variables, signal) => unlessDropped(() => instance.gql(query, variables, signal)),
+        rest: (url, signal, auth) => unlessDropped(() => instance.rest(url, signal, auth)),
+      },
+      each.abandoned.signal,
+    );
 
     running += 1;
     each.started = true;
@@ -173,7 +145,14 @@ export const aRunQueue = (
   };
 
   const queued = async (of: RunOf): Promise<Held> => {
-    const each: Held = { of, run: aRun(of, now()), dropped: false, started: false, writing: new Set() };
+    const each: Held = {
+      of,
+      run: aRun(of, now()),
+      dropped: false,
+      abandoned: new AbortController(),
+      started: false,
+      writing: new Set(),
+    };
 
     held.set(keyOf(of), each);
     await written(each, () => into.keep(each.run)).catch((cause: unknown) => {
@@ -190,6 +169,7 @@ export const aRunQueue = (
   const dropFrom = (each: Held, why: string): void => {
     if (!each.started && each.run.endedAt === undefined) meters.gathered('dropped');
     each.dropped = true;
+    each.abandoned.abort();
     each.run = { ...each.run, endedAt: each.run.endedAt ?? new Date(now()).toISOString(), failure: why };
     if (waiting.includes(each)) waiting.splice(waiting.indexOf(each), 1);
     meters.queued(waiting.length, running);
@@ -204,7 +184,13 @@ export const aRunQueue = (
 
     if (each.dropped) return { state: 'stopped' };
     if (waiting.includes(each)) return { state: 'queued', position: waiting.indexOf(each) + 1 };
-    if (run.endedAt === undefined) return { state: 'running', sets: run.sets, of: EVERY_SET };
+    if (run.endedAt === undefined) {
+      const until = pause.until();
+
+      return until === undefined
+        ? { state: 'running', sets: run.sets, of: EVERY_SET }
+        : { state: 'waiting', until: new Date(until).toISOString(), sets: run.sets, of: EVERY_SET };
+    }
     return run.failure === undefined ? { state: 'stored', at: `/${run.username}/${run.year}` } : { state: 'stopped' };
   };
 

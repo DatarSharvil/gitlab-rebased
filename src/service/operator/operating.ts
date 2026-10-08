@@ -142,7 +142,7 @@ export const queuedBy = async (
         const { state } = await onto.queue.ask({ username, instanceUrl: onto.instanceUrl, year: Number(year) });
 
         if (state === 'cooling') cooling += 1;
-        if (state === 'queued' || state === 'running') queued += 1;
+        if (state === 'queued' || state === 'running' || state === 'waiting') queued += 1;
       }
     }
   } finally {

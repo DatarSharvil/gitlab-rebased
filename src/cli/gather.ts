@@ -1,6 +1,7 @@
 import { type CallScope, type ProcessorRequests, RequestCensus } from './census';
 import { GitLabApiClient, type GitLabTransport, type Occupancy } from './client';
 import type { ETLConfig } from './config';
+import { aPause } from './rate_limit';
 import { GitLabETL } from './run/etl';
 import type { Resuming } from './run/gathered';
 import type { Logger } from './run/logger';
@@ -21,9 +22,17 @@ export interface RunCost {
   readonly occupancy: Occupancy;
 }
 
+const MS = 1000;
+
 export const gather = async ({ transport, config, sink, logger, scope, resuming }: GatherRequest): Promise<RunCost> => {
   const census = new RequestCensus(scope);
-  const client = new GitLabApiClient('', config.instanceUrl, logger, census.counting(transport));
+  const pause = aPause({
+    waiting: (until) =>
+      logger.warning(
+        `Waiting ${Math.round((until - Date.now()) / MS)}s for GitLab's rate limit, until ${new Date(until).toISOString().slice(11, 19)} UTC`,
+      ),
+  });
+  const client = new GitLabApiClient('', config.instanceUrl, logger, census.counting(pause.through(transport)));
 
   await new GitLabETL(client, logger, { ...config, token: '' }, sink, scope, resuming).run();
 

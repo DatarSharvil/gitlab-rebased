@@ -1,7 +1,7 @@
 import { analyzeDocument } from 'graphql-request';
 import { CONNECTION_PAGE, type GitLabTransport, type TokenAuth } from '../client';
 import { MERGE_REQUEST_BATCH } from '../run/batching';
-import { ApiRequestError, requestLabel } from '../run/request_failure';
+import { ApiRequestError, requestFailure, requestLabel } from '../run/request_failure';
 import { boundedTo, PAGE_SIZE, pageFrom, withinBound } from './connections';
 import { timeoutErrors } from './graphql_responses';
 import { NOT_A_PERSONAL_ACCESS_TOKEN, NOT_AN_OAUTH_TOKEN, OAUTH_TOKEN_INFO } from './token_endpoints';
@@ -18,6 +18,11 @@ export interface DoubleOptions {
   oauthToken?: boolean;
   timesOutOver?: number;
   slowConnections?: readonly SlowConnection[];
+  rateLimited?: {
+    readonly every: number;
+    readonly times: number;
+    readonly headers: (at: number) => Record<string, string>;
+  };
 }
 
 export interface SlowConnection {
@@ -236,6 +241,7 @@ export const gitlabDouble = (
     oauthToken = false,
     timesOutOver,
     slowConnections = [],
+    rateLimited,
   }: DoubleOptions = {},
   world: World = WORLD,
 ): GitLabTransport => {
@@ -906,7 +912,21 @@ export const gitlabDouble = (
     throw new Error(`The GitLab double has no answer for ${pathname}`);
   };
 
-  return { gql, rest };
+  let asked = 0;
+  let limited = 0;
+  const unlessLimited = async <T>(answer: () => Promise<T>): Promise<T> => {
+    asked += 1;
+    if (rateLimited === undefined || asked % rateLimited.every !== 0 || limited >= rateLimited.times) return answer();
+    limited += 1;
+    const headers = rateLimited.headers(Date.now());
+
+    throw await requestFailure({ rest: new Response('Retry later\n', { status: 429, statusText: 'Too Many Requests', headers }) }); // biome-ignore format: one response a line
+  };
+
+  return {
+    gql: (document, variables) => unlessLimited(() => gql(document, variables)),
+    rest: (url, signal, auth) => unlessLimited(() => rest(url, signal, auth)),
+  };
 };
 
 export const NOTHING_FOREIGN_IS_READABLE: DoubleOptions = {
