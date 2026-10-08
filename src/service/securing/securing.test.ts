@@ -1,5 +1,5 @@
 import { once } from 'node:events';
-import { createServer, type RequestListener, type Server } from 'node:http';
+import { createServer, type RequestListener, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { securing } from './securing';
@@ -63,4 +63,18 @@ describe('what the server answers every request with', () => {
 
     expect(page.headers.get('content-security-policy')).toBe(PAGE_POLICY);
   });
+
+  it.each([
+    ['written with headers of its own, as Astro writes one', (response: ServerResponse) => response.writeHead(304, { etag: 'W/"held"' }).end()], // biome-ignore format: one case a line
+    ['written without, as a file is', (response: ServerResponse) => Object.assign(response, { statusCode: 304 }).end()],
+  ])(
+    'sends no policy with an answer that what the browser holds is unchanged, %s, which keeps its own',
+    async (_case, answering) => {
+      const unchanged = await answeredBy((_request, response) => answering(response));
+      const { 'content-security-policy': _policy, ...theRest } = SECURITY_HEADERS;
+
+      expect(unchanged.status).toBe(304);
+      expect(carried(unchanged)).toEqual({ ...theRest, 'content-security-policy': null });
+    },
+  );
 });

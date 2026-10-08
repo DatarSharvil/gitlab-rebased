@@ -78,6 +78,10 @@ private work, so a CLI run for the store leaves out `--includePrivate`.
 An address naming nobody the store holds, or a year it holds none of, is a 404 offering the years
 that subject does have. `/<subject>` redirects to the newest.
 
+A build compresses every text answer, `br` or `gzip` as the request accepts, and tags a page: a
+browser that holds it is answered 304 until the year is gathered again, a year is added or taken
+down, or the service restarts. `pnpm service:dev` does neither.
+
 ## Sending a report
 
 Served only with `REBASED_BROWSER_GATHER=on`; otherwise `POST /publish` answers 404.

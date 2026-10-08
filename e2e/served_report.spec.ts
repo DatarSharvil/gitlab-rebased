@@ -162,6 +162,18 @@ test.describe('a report served at a URL', () => {
     }
   });
 
+  test('answers a page compressed, and a reader holding it with 304 and no body', async ({ request }) => {
+    const at = await servedPage();
+    const page = await request.get(at, { headers: { 'accept-encoding': 'br' } });
+    const etag = page.headers().etag ?? '';
+    const unchanged = await request.get(at, { headers: { 'if-none-match': etag } });
+
+    expect(page.headers()['content-encoding']).toBe('br');
+    expect(etag).toMatch(/^W\/"[^"]+"$/);
+    expect(unchanged.status()).toBe(304);
+    expect((await unchanged.body()).length).toBe(0);
+  });
+
   test('answers for nobody else with a page saying so, rather than with somebody else’s', async ({ request }) => {
     const asked = `not-${await subject()}`;
     const response = await request.get(`/${asked}/${year()}`);

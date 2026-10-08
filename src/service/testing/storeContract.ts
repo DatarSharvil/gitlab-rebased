@@ -192,6 +192,40 @@ export const theStoreContract = (holding: Holding): void => {
     });
   });
 
+  describe('what it says of a year’s report without reading it', () => {
+    it('names the account’s spelling, when the report was gathered and every year held of the subject', async () => {
+      const held = await holding(report({ username: 'Alice' }), report({ year: '2025' }));
+
+      expect(await held.stampOf('ALICE', '2026')).toEqual({
+        username: 'Alice',
+        gatheredAt: GATHERED.gatheredAt,
+        years: ['2026', '2025'],
+      });
+    });
+
+    it('answers for the report gathered most recently under a released username, as finding one does', async () => {
+      const later = { ...GATHERED, gatheredAt: '2027-06-01T00:00:00.000Z' };
+      const held = await holding(report({ subjectId: 'gid://gitlab/User/2', provenance: later }), report());
+
+      expect((await held.stampOf('alice', '2026'))?.gatheredAt).toBe(later.gatheredAt);
+    });
+
+    it.each([
+      ['a subject it holds no report for', 'carol', '2026'],
+      ['a year it holds none of', 'alice', '2025'],
+    ])('says nothing of %s', async (_case, subject, year) => {
+      expect(await (await holding(report())).stampOf(subject, year)).toBeUndefined();
+    });
+
+    it('says nothing of a year taken down', async () => {
+      const held = await holding(report());
+
+      await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' });
+
+      expect(await held.stampOf('alice', '2026')).toBeUndefined();
+    });
+  });
+
   describe('the years it holds of an account', () => {
     it('names them newest first, under the name each was stored under, and none of another account’s', async () => {
       const held = await holding(
