@@ -44,7 +44,7 @@ reads none of it. `pnpm cli:run` and `pnpm fixtures:generate` add the keys a run
 | `REBASED_PUBLISH_CHECK`         | `on` asks the instance about each sent report, as the service account. Else, no call     |
 | `REBASED_BROWSER_GATHER`        | `on` serves `/gather` and `POST /publish`: see **Gathering in the browser**. Else, 404   |
 | `REBASED_SERVICE_ACCOUNT_TOKEN` | The service account's token, on `REBASED_INSTANCE_URL`: see **The service account**      |
-| `REBASED_SERVER_RUNS_AT_ONCE`   | How many server runs go at once, on that account's one rate limit. Defaults to `10`      |
+| `REBASED_SERVER_RUNS_AT_ONCE`   | How many server runs go at once, on that account's one rate limit. Defaults to `3`       |
 | `REBASED_GTM_CONTAINER_ID`      | The Tag Manager container a page loads once its reader consents. Unset, no tag loads     |
 | `REBASED_ONETRUST_DOMAIN_ID`    | The OneTrust domain script that asks for that consent. Unset, no tag loads               |
 | `GITLAB_TOKEN`                  | The token `cli:run` reads, from the shell only                                           |
@@ -186,7 +186,7 @@ collector scrape it into Mimir, under the service's `type` label.
 | `rebased_gather_requests_total`           | `processor`; every attempt, as the census charges it               |
 | `rebased_gather_retries_total`            | `processor`; a request sent again after the instance failed it     |
 | `rebased_gather_processor_failures_total` | `processor`                                                        |
-| `rebased_gather_rate_limited_total`       | None: a `429` that paused every run, and is not in the census      |
+| `rebased_gather_rate_limited_total`       | None: every `429`, each pausing every run, and none in the census  |
 | `rebased_server_runs`                     | `state`: `queued` or `running`, now                                |
 
 The `rebased_gather*` counts are a server run's. Those of `pnpm store:gather`, a process of its own
@@ -233,7 +233,8 @@ anything.
 A run writes the report straight into the store the routes answer out of, and itself down beside
 it from the moment it is queued. Every run spends the service account's one rate limit, so tune
 `REBASED_SERVER_RUNS_AT_ONCE` against it: a `429` to any run pauses them all for its `Retry-After`,
-and the request is sent again after it.
+else until its `RateLimit-ResetTime`, else until the next minute, and `/` shows until when. A run
+that would wait longer than an hour stops instead.
 
 Asking for a year already queued or running hands back that run, and asking within 10 minutes of a
 stored run is answered `429`. A run unfinished at shutdown is recorded as stopped, and one whose

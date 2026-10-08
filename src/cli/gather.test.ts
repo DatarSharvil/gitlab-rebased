@@ -1,14 +1,16 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { asyncLocalScope } from './async_scope';
 import { GitLabApiClient, type GitLabTransport } from './client';
 import { describeRun, gather, type RunCost } from './gather';
 import { PUBLISHED_FILES } from './published_data';
 import { ConsoleLogger } from './run/logger';
+import { ApiRequestError } from './run/request_failure';
 import { toDirectory, toMemory } from './run/sink';
-import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
+import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
+import { silentLogger } from './testing/silent_logger';
 import { WORLD } from './testing/world';
 
 const configFor = (publicOnly = false) => ({
@@ -132,6 +134,77 @@ describe('a gather told to collect public work alone', () => {
 
     const published = RECORD_FAMILIES.reduce((count, family) => count + bucketsOf(ordinary[family]).open.length, 0);
     expect(published).toBeGreaterThan(0);
+  });
+});
+
+const LIMITED_FROM = Date.parse('2027-01-02T03:04:05.000Z');
+
+const AN_HOUR_MS = 3_600_000;
+
+describe('a gather GitLab answers 429s to', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: LIMITED_FROM });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const run = async (limits?: DoubleOptions['rateLimited']) => {
+    const double = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: limits });
+    const happened: { readonly what: 'sent' | 'limited'; readonly at: number }[] = [];
+    const watching = <T>(send: () => Promise<T>): Promise<T> => {
+      happened.push({ what: 'sent', at: Date.now() });
+      return send().catch((cause: unknown) => {
+        if (cause instanceof ApiRequestError && cause.status === 429)
+          happened.push({ what: 'limited', at: Date.now() });
+        throw cause;
+      });
+    };
+    const sink = toMemory();
+    const logger = silentLogger();
+    let done = false;
+    const running = gather({
+      transport: {
+        gql: (query, variables, signal) => watching(() => double.gql(query, variables, signal)),
+        rest: (url, signal, auth) => watching(() => double.rest(url, signal, auth)),
+      },
+      config: configFor(),
+      sink,
+      logger,
+      scope: asyncLocalScope(),
+    }).finally(() => {
+      done = true;
+    });
+
+    while (!done) await vi.advanceTimersToNextTimerAsync();
+    const cost = await running;
+
+    return { report: sink.report(), requests: cost.totalRequests, happened, warnings: logger.warnings };
+  };
+
+  it.each([
+    ['an hour of Retry-After', () => ({ 'retry-after': '3600' })],
+    ['RateLimit-ResetTime alone', (at: number) => ({ 'ratelimit-resettime': new Date(at + 90_000).toUTCString() })],
+    ['no header at all', () => ({})],
+  ])('publishes what a gather it answers none to publishes, given %s, and costs the same', async (_case, headers) => {
+    const unlimited = await run();
+    const limited = await run({ every: 10, times: 3, headers });
+
+    expect(limited.happened.filter(({ what }) => what === 'limited')).toHaveLength(3);
+    expect(limited.report).toEqual(unlimited.report);
+    expect(limited.requests).toBe(unlimited.requests);
+  });
+
+  it('sends no request while a 429 to any of them holds, and says until when it waits', async () => {
+    const { happened, warnings } = await run({ every: 10, times: 3, headers: () => ({ 'retry-after': '3600' }) });
+    let holdsUntil = 0;
+
+    for (const { what, at } of happened) {
+      if (what === 'limited') holdsUntil = Math.max(holdsUntil, at + AN_HOUR_MS);
+      else expect(at).toBeGreaterThanOrEqual(holdsUntil);
+    }
+    expect(warnings).toContain("Waiting 3600s for GitLab's rate limit, until 04:04:05 UTC");
   });
 });
 

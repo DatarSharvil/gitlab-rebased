@@ -44,8 +44,9 @@ also run the gather itself — see
 
 The CLI does not model
 [GitLab.com's rate limits](https://docs.gitlab.com/ee/user/gitlab_com/index.html#gitlabcom-specific-rate-limits),
-it reacts to them: a `429` is retried after the `Retry-After` the server asks for. What it keeps in
-flight and how long it waits are `CONCURRENCY` and `REQUEST_TIMEOUT_MS` in `src/cli/client.ts`.
+it reacts to them: a `429` holds every request of the run for as long as GitLab asks, up to an
+hour, and the run logs how long it waits. A longer wait stops the run. What it keeps in flight and
+how long it waits for an answer are `CONCURRENCY` and `REQUEST_TIMEOUT_MS` in `src/cli/client.ts`.
 A query GitLab answers `Timeout on …` is asked again for half as many records, or half a page, down
 to one; only a timeout at one stops the run.
 

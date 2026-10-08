@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type Connection, GitLabApiClient, type GitLabTransport, httpTransport, timedOut } from './client';
 import { errorChain } from './run/logger';
-import { ApiRequestError, requestFailure } from './run/request_failure';
+import { ApiRequestError, LimitTooLong, requestFailure } from './run/request_failure';
 import { collectStrings } from './testing/collect_strings';
 import { withoutRetryBackoff } from './testing/etl_harness';
 import {
@@ -376,6 +376,10 @@ describe('retry classification', () => {
     expect(await attemptsRejecting(statusError(status))).toBe(1);
   });
 
+  it('gives up after one attempt on a rate limit that asks for longer than a run waits', async () => {
+    expect(await attemptsRejecting(new LimitTooLong(2 * 3_600_000, 3_600_000))).toBe(1);
+  });
+
   // All arrive as the bare `fetch failed`, reason only on `cause.code`.
   const transportFailure = (code: string): TypeError =>
     Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error(code), { code }) });
@@ -408,7 +412,7 @@ describe('retry classification', () => {
       await vi.advanceTimersByTimeAsync(elapsedMs);
       const withinWindow = attempts;
 
-      await vi.advanceTimersByTimeAsync(GitLabApiClient.MAX_DELAY_MS * GitLabApiClient.MAX_ATTEMPTS);
+      await vi.advanceTimersByTimeAsync(GitLabApiClient.MAX_RETRY_AFTER_MS * GitLabApiClient.MAX_ATTEMPTS);
       await running;
       return withinWindow;
     } finally {
@@ -450,6 +454,12 @@ describe('retry classification', () => {
 
     expect(await attemptsWithin(statusError(500), step)).toBe(2);
     expect(await attemptsWithin(statusError(429), step)).toBe(1);
+  });
+
+  it('retries a failure whose Retry-After asks for an hour within a minute, the hour being a pause’s to wait', async () => {
+    const unavailable = new ApiRequestError('503 Service Unavailable', { status: 503, retryAfterMs: 3_600_000 });
+
+    expect(await attemptsWithin(unavailable, GitLabApiClient.MAX_RETRY_AFTER_MS)).toBe(2);
   });
 });
 

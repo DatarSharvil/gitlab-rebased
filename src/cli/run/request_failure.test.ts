@@ -1,4 +1,4 @@
-import { analyzeDocument } from 'graphql-request';
+import { analyzeDocument, ClientError, type GraphQLResponse } from 'graphql-request';
 import { describe, expect, it } from 'vitest';
 import { sourcesOf } from '~/rules/tree';
 import { EVERY_CAPABILITY, type RunCapabilities } from '~/shared/capabilities';
@@ -220,6 +220,39 @@ describe('describing a GraphQL failure', () => {
     expect(errorChain(error)).toHaveLength(1);
 
     expect(error.graphQLErrors[0].extensions.code).toBe('undefined\u001b[31mField');
+  });
+});
+
+describe('reading how long a 429 asks to wait', () => {
+  const RESETS = 'Tue, 05 Jan 2027 03:05:00 GMT';
+
+  const restLimit = async (headers: Record<string, string>): Promise<ApiRequestError> =>
+    asApiRequestError(
+      await requestFailure({ rest: new Response('Retry later\n', { status: 429, statusText: 'Too Many Requests', headers }) }), // biome-ignore format: one response a line
+    );
+
+  it('reads an hour of Retry-After as an hour, cutting nothing', async () => {
+    expect((await restLimit({ 'retry-after': '3600' })).retryAfterMs).toBe(3_600_000);
+  });
+
+  it('reads when RateLimit-ResetTime says the limit resets', async () => {
+    expect(await restLimit({ 'ratelimit-resettime': RESETS })).toMatchObject({
+      retryAfterMs: undefined,
+      resetsAt: Date.parse('2027-01-05T03:05:00.000Z'),
+    });
+  });
+
+  it('reads neither from a 429 that carries no header, as the Projects, Groups and Users APIs send', async () => {
+    expect(await restLimit({})).toMatchObject({ status: 429, retryAfterMs: undefined, resetsAt: undefined });
+  });
+
+  it('reads both off a GraphQL answer alike', async () => {
+    const headers = new Headers({ 'retry-after': '120', 'ratelimit-resettime': RESETS });
+    const limit = asApiRequestError(
+      await requestFailure({ gql: new ClientError({ status: 429, headers, body: 'Retry later\n' } as unknown as GraphQLResponse, { query: '' }) }), // biome-ignore format: one response a line
+    );
+
+    expect(limit).toMatchObject({ retryAfterMs: 120_000, resetsAt: Date.parse('2027-01-05T03:05:00.000Z') });
   });
 });
 

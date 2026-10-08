@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
-import { type YearHeld, yearsToGather } from './yourYears';
+import { waitingOnGitLab, type YearHeld, yearsToGather } from './yourYears';
 
 interface Props {
   joinedAt: string;
@@ -53,7 +53,7 @@ const askTheQueue = async (year: number, init?: RequestInit): Promise<void> => {
     unanswered = 0;
     asked.value = year;
     run.value = read as RunState;
-    if (run.value.state === 'queued' || run.value.state === 'running') {
+    if (run.value.state === 'queued' || run.value.state === 'running' || run.value.state === 'waiting') {
       polling = setTimeout(() => void askTheQueue(year), ASK_EVERY_MS);
     }
     if (run.value.state === 'stored') emit('stored');
@@ -92,7 +92,10 @@ const invitation = computed(() => {
         Gather in browser
       </a>
     </p>
-    <p v-else-if="run?.state === 'running'">Gathering your {{ asked }}: {{ run.sets }} of {{ run.of }} record sets.</p>
+    <p v-else-if="run?.state === 'running' || run?.state === 'waiting'">
+      Gathering your {{ asked }}: {{ run.sets }} of {{ run.of }} record sets.
+      <template v-if="run.state === 'waiting'">{{ waitingOnGitLab(run.until) }}.</template>
+    </p>
     <template v-else>
       <a
         v-if="run?.state === 'stored'"

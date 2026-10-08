@@ -9,29 +9,47 @@ interface GraphQLErrorDetail {
 export class ApiRequestError extends Error {
   readonly status: number | undefined;
   readonly retryAfterMs: number | undefined;
+  readonly resetsAt: number | undefined;
   readonly graphQLErrors: GraphQLErrorDetail[];
 
   constructor(
     message: string,
-    options: { status?: number; retryAfterMs?: number; graphQLErrors?: GraphQLErrorDetail[] } = {},
+    options: { status?: number; retryAfterMs?: number; resetsAt?: number; graphQLErrors?: GraphQLErrorDetail[] } = {},
   ) {
     super(message);
     this.name = 'ApiRequestError';
     this.status = options.status;
     this.retryAfterMs = options.retryAfterMs;
+    this.resetsAt = options.resetsAt;
     this.graphQLErrors = options.graphQLErrors ?? [];
   }
 }
 
-// GitLab.com's rate-limit window is 60 seconds, so a longer Retry-After is not the server asking.
-const RETRY_AFTER_CAP_MS = 60_000;
+const A_MINUTE_MS = 60_000;
+
+export class LimitTooLong extends Error {
+  constructor(waitMs: number, mostMs: number) {
+    const minutes = (ms: number): number => Math.ceil(ms / A_MINUTE_MS);
+
+    super(
+      `GitLab's rate limit asked for a wait of ${minutes(waitMs)} minutes, over the ${minutes(mostMs)} a run waits`,
+    );
+    this.name = 'LimitTooLong';
+  }
+}
 
 const retryAfterMs = (headers: Headers): number | undefined => {
   const seconds = Number(headers.get('retry-after'));
   if (!Number.isFinite(seconds) || seconds <= 0) {
     return undefined;
   }
-  return Math.min(seconds * 1000, RETRY_AFTER_CAP_MS);
+  return seconds * 1000;
+};
+
+const resetsAt = (headers: Headers): number | undefined => {
+  const at = Date.parse(headers.get('ratelimit-resettime') ?? '');
+
+  return Number.isNaN(at) ? undefined : at;
 };
 
 /** C0, DEL and C1: a newline forges an `errorChain` line, and C1's `\u009b` opens an escape with no `ESC`. */
@@ -68,6 +86,7 @@ const graphQLFailure = (error: unknown): unknown => {
   return new ApiRequestError(graphQLErrorMessage(graphQLErrors, error.response.status), {
     status: error.response.status,
     retryAfterMs: retryAfterMs(error.response.headers),
+    resetsAt: resetsAt(error.response.headers),
     graphQLErrors,
   });
 };
@@ -112,6 +131,7 @@ const restFailure = async (response: Response): Promise<ApiRequestError> => {
   return new ApiRequestError(`${status}${detail === '' ? '' : ` — ${detail}`}`, {
     status: response.status,
     retryAfterMs: retryAfterMs(response.headers),
+    resetsAt: resetsAt(response.headers),
   });
 };
 

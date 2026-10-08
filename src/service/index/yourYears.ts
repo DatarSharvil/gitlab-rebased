@@ -39,3 +39,6 @@ export const takeDownYourYear = async (year: string, send: typeof fetch = fetch)
 
   throw new Error(read.success ? read.data.refused : `The service answered ${answered.status}`);
 };
+
+export const waitingOnGitLab = (until: string, timeZone?: string): string =>
+  `Waiting for GitLab's rate limit until ${new Date(until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone })}`;

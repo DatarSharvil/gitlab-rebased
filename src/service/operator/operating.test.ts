@@ -231,6 +231,20 @@ describe('the operator page', () => {
       expect(lines).toEqual([expect.objectContaining({ message: 'Runs queued', accounts: 2, queued: 1 })]);
     });
 
+    it('counts a run that starts waiting on GitLab’s rate limit as queued', async () => {
+      const limited = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: { every: 1, times: 1, headers: () => ({ 'retry-after': '3600' }) } }); // biome-ignore format: one double a line
+      const queue = aRunQueue(limited, aStore(), 2);
+      const running = async () => ({ queue, instanceUrl: WORLD.instanceUrl });
+
+      await asked(queue, 'carol', 'carol’s-session');
+      await vi.waitFor(() => expect(queue.stateOf('carol’s-session')).toMatchObject({ state: 'waiting' }));
+
+      expect(shown(await queuedBy(queueing('bob', '2026'), { password: PASSWORD, running, now: NOW }))).toEqual({
+        outcome: { asked: 1, queued: 1, cooling: 0 },
+      });
+      await queue.stop();
+    });
+
     it('counts a year stored within the cooldown as cooling, not queued', async () => {
       const store = aStore();
       const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), store, 1);

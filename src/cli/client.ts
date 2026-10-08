@@ -1,7 +1,7 @@
 import { GraphQLClient } from 'graphql-request';
 import { z } from 'zod';
 import type { Logger } from './run/logger';
-import { ApiRequestError, requestFailure, requestLabel } from './run/request_failure';
+import { ApiRequestError, LimitTooLong, requestFailure, requestLabel } from './run/request_failure';
 import { TruncationTally, truncationsIn } from './run/truncation';
 import { UnreachableTally, unreachableStatus } from './unreachable';
 
@@ -83,8 +83,9 @@ export class TimedOut extends Error {
 export const timedOut = (error: unknown): boolean => error instanceof TimedOut;
 
 export const isRetryable = (error: unknown): boolean =>
+  !(error instanceof LimitTooLong) &&
   // RFC 9110 §9.2.2 permits repeating a request that got no response, whatever its method.
-  !(error instanceof ApiRequestError) || error.status === undefined || statusIsRetryable(error.status);
+  (!(error instanceof ApiRequestError) || error.status === undefined || statusIsRetryable(error.status));
 
 const tokenHeader = (token: string, auth: TokenAuth): Record<string, string> =>
   auth === 'bearer' ? { Authorization: `Bearer ${token}` } : { 'PRIVATE-TOKEN': token };
@@ -186,6 +187,7 @@ export class GitLabApiClient {
   static readonly MAX_ATTEMPTS = 5;
   static readonly BASE_DELAY_MS = 1000;
   static readonly MAX_DELAY_MS = 30000;
+  static readonly MAX_RETRY_AFTER_MS = 60_000;
   static readonly MAX_PAGES = 1000;
 
   constructor(token: string, instanceUrl: string, logger: Logger, transport?: GitLabTransport) {
@@ -406,7 +408,7 @@ export class GitLabApiClient {
 
   #retryDelay(error: unknown, attempt: number): number {
     if (error instanceof ApiRequestError && error.retryAfterMs !== undefined) {
-      return error.retryAfterMs;
+      return Math.min(error.retryAfterMs, GitLabApiClient.MAX_RETRY_AFTER_MS);
     }
 
     const baseDelay =
