@@ -1,13 +1,13 @@
 {
-  "total": 580,
+  "total": 526,
   "byProcessor": {
-    "assigned_merge_requests": 22,
-    "authored_merge_requests": 17,
+    "assigned_merge_requests": 20,
+    "authored_merge_requests": 15,
     "epics": 28,
     "groups": 13,
-    "issues": 45,
-    "network_graph": 415,
-    "reviewed_merge_requests": 27,
+    "issues": 29,
+    "network_graph": 383,
+    "reviewed_merge_requests": 25,
     "run_capabilities": 6,
     "user_details": 6,
     "user_info": 1

@@ -129,8 +129,7 @@ describe('looking a whole set of projects up at once', () => {
     expect(requests.documents).toEqual([]);
   });
 
-  /** `projects(ids:)` drops a project the token may not read, so a batch cannot say which of its ids failed closed. */
-  it('leaves a project it could not read to the single lookup that fails closed', async () => {
+  it('remembers a project the batch could not read, and fails it closed without asking again', async () => {
     const projects = someProjects(PROJECT_BATCH);
     const withheld = projects[0];
     const { projectInfoClient, requests } = clientOver(projects, [
@@ -144,14 +143,14 @@ describe('looking a whole set of projects up at once', () => {
 
     requests.documents.length = 0;
     requests.urls.length = 0;
-    await expect(projectInfoClient.projectPublicSettings(withheld.fullPath)).resolves.toMatchObject({
+    await expect(projectInfoClient.getProjectInfoByProjectId(withheld.id)).resolves.toBeUndefined();
+    await expect(projectInfoClient.projectPublicSettings(withheld.fullPath, withheld.gid)).resolves.toMatchObject({
       projectPublic: false,
     });
-    expect(requests.documents).toHaveLength(1);
-    expect(requests.urls).toHaveLength(1);
+    expect([...requests.documents, ...requests.urls]).toEqual([]);
   });
 
-  it('pays the REST half twice for a project GraphQL could read and REST could not', async () => {
+  it('asks nothing more by path for a project GraphQL could read and REST could not', async () => {
     const projects = someProjects(PROJECT_BATCH);
     const refused = projects[0];
     const { projectInfoClient, requests } = clientOver(projects, [], refused);
@@ -165,6 +164,57 @@ describe('looking a whole set of projects up at once', () => {
     await expect(projectInfoClient.projectPublicSettings(refused.fullPath)).resolves.toMatchObject({
       projectPublic: false,
     });
+    expect([...requests.documents, ...requests.urls]).toEqual([]);
+  });
+});
+
+describe('looking one project up', () => {
+  const withheld = openProjects(1, 'withheld')[0];
+  const unreadable = [`project:${withheld.fullPath}`, `project:${withheld.id}`];
+
+  it('asks once about a project it could not read, however often and by whichever of id or path', async () => {
+    const { projectInfoClient, requests } = clientOver([withheld], unreadable);
+
+    await expect(projectInfoClient.getProjectInfoByProjectId(withheld.gid)).resolves.toBeUndefined();
+    await expect(projectInfoClient.getProjectInfoByProjectId(withheld.id)).resolves.toBeUndefined();
+    await expect(projectInfoClient.projectPublicSettings(withheld.fullPath, withheld.gid)).resolves.toMatchObject({
+      projectPublic: false,
+    });
+
+    expect(requests.documents).toHaveLength(1);
+    expect(requests.urls).toHaveLength(1);
+  });
+
+  it('asks once about a project asked for by id and by path at the same time', async () => {
+    const [project] = someProjects(1);
+    const { projectInfoClient, requests } = clientOver([project]);
+
+    await Promise.all([
+      projectInfoClient.getProjectInfoByProjectId(project.gid),
+      projectInfoClient.projectPublicSettings(project.fullPath, project.gid),
+    ]);
+
+    expect(requests.documents).toHaveLength(1);
+    expect(requests.urls).toHaveLength(1);
+  });
+
+  it('fails closed where the project held for an id is at another path than the one asked about', async () => {
+    const [held, elsewhere] = someProjects(2);
+    const { projectInfoClient } = clientOver([held, elsewhere]);
+
+    await projectInfoClient.getProjectInfoByProjectId(held.gid);
+
+    await expect(projectInfoClient.projectPublicSettings(elsewhere.fullPath, held.gid)).resolves.toMatchObject({
+      projectPublic: false,
+    });
+  });
+
+  it('asks once about a project it could not read by path alone', async () => {
+    const { projectInfoClient, requests } = clientOver([withheld], unreadable);
+
+    await projectInfoClient.projectPublicSettings(withheld.fullPath);
+    await projectInfoClient.projectPublicSettings(withheld.fullPath);
+
     expect(requests.documents).toHaveLength(1);
     expect(requests.urls).toHaveLength(1);
   });

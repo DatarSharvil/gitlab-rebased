@@ -1,7 +1,7 @@
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import type { Logger } from '../run/logger';
-import { singleFlight } from '../run/single_flight';
+import { type LookedUp, oncePerRecord } from '../run/once_per_record';
 import { type GroupDetails, GroupInfo, groupDetailsSchema, handleGroupGid, toGroupInfoArgs } from './group_info';
 
 /** GitLab lists every project in a group unless told not to: 716 KB and 7.6 s for gitlab-org on 2026-09-29. */
@@ -15,10 +15,7 @@ const jsonType = (value: unknown): string => {
 };
 
 export class GroupInfoClient {
-  #fetching = singleFlight<GroupInfo | undefined>();
-
-  #groupIdToGroupInfo: Map<string, GroupInfo> = new Map();
-  #groupFullPathToGroupInfo: Map<string, GroupInfo> = new Map();
+  #groups = oncePerRecord<GroupInfo>();
 
   constructor(
     private readonly client: GitLabApiClient,
@@ -29,42 +26,31 @@ export class GroupInfoClient {
   async getGroupInfoByGroupId(groupId: string | number): Promise<GroupInfo | undefined> {
     const [gid] = handleGroupGid(groupId);
 
-    const groupInfo = this.#groupIdToGroupInfo.get(gid);
-    if (groupInfo) {
-      return groupInfo;
-    }
-
-    return this.#fetching(gid, () => this.#fetchGroupInfo(gid, 'gid'));
+    return this.#groups.lookUp(gid, () => this.#fetchGroupInfo(gid, 'gid'));
   }
 
   async getGroupInfoByFullPath(fullPath: string): Promise<GroupInfo | undefined> {
-    const groupInfo = this.#groupFullPathToGroupInfo.get(fullPath);
-    if (groupInfo) {
-      return groupInfo;
-    }
-
-    return this.#fetching(fullPath, () => this.#fetchGroupInfo(fullPath, 'fullPath'));
+    return this.#groups.lookUp(fullPath, () => this.#fetchGroupInfo(fullPath, 'fullPath'));
   }
 
-  async #fetchGroupInfo(input: string, type: 'fullPath' | 'gid'): Promise<GroupInfo | undefined> {
+  async #fetchGroupInfo(input: string, type: 'fullPath' | 'gid'): Promise<LookedUp<GroupInfo>> {
     this.logger.safe(`Fetching group info for ${input}`);
     const groupDetails = await this.fetchGroupDetails(input, type);
 
     if (!groupDetails) {
       this.logger.error(`Group not found: ${this.logger.ref(input)}`);
-      return undefined;
+      return { found: undefined, knownAs: [] };
     }
-
-    const newInfo = new GroupInfo(toGroupInfoArgs(groupDetails));
-    this.#groupIdToGroupInfo.set(handleGroupGid(groupDetails.id)[0], newInfo);
-    this.#groupFullPathToGroupInfo.set(groupDetails.full_path, newInfo);
 
     if (groupDetails.parent_id) {
       if (type === 'fullPath') this.logger.safe(`Fetching parent group info for ${groupDetails.parent_id}`);
       await this.getGroupInfoByGroupId(groupDetails.parent_id);
     }
 
-    return newInfo;
+    return {
+      found: new GroupInfo(toGroupInfoArgs(groupDetails)),
+      knownAs: [handleGroupGid(groupDetails.id)[0], groupDetails.full_path],
+    };
   }
 
   /** REST for `ip_restriction_ranges` alone: GraphQL spells it nowhere, on `Group` or any type (2026-09-14). */

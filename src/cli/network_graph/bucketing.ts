@@ -75,6 +75,7 @@ export const ISSUE_NODES: Bucketing<
   facts: (issue) => ({
     confidential: issue.confidential,
     projectPath: issue.projectFullPath,
+    projectId: issue.projectGid,
     groupRef: issue.projectGroupFullPath,
   }),
   subject: (issue, ref) => `Issue ${ref(issue.projectFullPath)}/${issue.iid}`,
@@ -113,6 +114,7 @@ const MR_NODES: Bucketing<
   facts: (mr) => ({
     confidential: false,
     projectPath: mr.projectFullPath,
+    projectId: mr.projectGid,
     groupRef: mr.projectGroupFullPath,
   }),
   subject: (mr, ref) => `MR ${ref(mr.projectFullPath)}/${mr.id}`,

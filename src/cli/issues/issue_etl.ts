@@ -122,6 +122,7 @@ const ISSUES: Bucketing<UniqueIssue, z.infer<typeof publicIssueSchema>, z.infer<
   facts: (issue) => ({
     confidential: issue.confidential,
     projectPath: issue.project?.fullPath,
+    projectId: issue.project?.id,
     groupRef: issue.project?.group?.fullPath,
   }),
   subject: (issue, ref) => `issue ${ref(issue.project?.fullPath)} ${issue.id}`,
@@ -170,7 +171,11 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
   #issueDetails = oncePerKey<Issue>();
 
   protected async extract(): Promise<IssueWithType[]> {
-    await Promise.all([this.#fetchIssues('Authored'), this.#fetchIssues('Assigned')]);
+    const [authored, assigned] = await Promise.all([this.#walk('Authored'), this.#walk('Assigned')]);
+    await this.projectInfoClient.prefetchProjectsByProjectId(
+      [...authored, ...assigned].map((issue) => issue.projectId),
+    );
+    await Promise.all([this.#collect(authored, 'Authored'), this.#collect(assigned, 'Assigned')]);
 
     const reached = [...this.#allAuthoredIssues.values(), ...this.#allAssignedIssues.values()];
     const comments = await this.#commentsByProject(reached);
@@ -178,7 +183,7 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     return reached.map((issue) => ({ ...issue, notes: { nodes: comments.get(issue.id) ?? [] } }));
   }
 
-  async #fetchIssues(type: 'Authored' | 'Assigned') {
+  async #walk(type: 'Authored' | 'Assigned'): Promise<Issue[]> {
     const query = (type === 'Authored' ? issueAuthoredQuery : issueAssignedQuery)(this.take('run_capabilities'));
 
     const { startDate, endDate } = theYear(this.config.year);
@@ -189,13 +194,16 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
       (response) => response.issues,
     );
 
-    const processing: Promise<IssueWithType>[] = [];
+    const walked: Issue[] = [];
     for await (const issue of issues) {
-      processing.push(this.#processIssue(issue, type));
+      walked.push(issue);
     }
+    return walked;
+  }
 
+  async #collect(issues: Issue[], type: 'Authored' | 'Assigned'): Promise<void> {
     const collected = type === 'Authored' ? this.#allAuthoredIssues : this.#allAssignedIssues;
-    for (const issue of await Promise.all(processing)) {
+    for (const issue of await Promise.all(issues.map((issue) => this.#processIssue(issue, type)))) {
       collected.set(issue.id, issue);
     }
   }

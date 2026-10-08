@@ -153,8 +153,24 @@ describe('bucketGraph', () => {
 
     expect(asked).toEqual([
       ['Epic', { confidential: false, groupRef: 'gid://gitlab/Group/1' }],
-      ['Issue', { confidential: false, projectPath: 'open-group/open-project', groupRef: 'open-group' }],
-      ['MR', { confidential: false, projectPath: 'open-group/open-project', groupRef: 'open-group' }],
+      [
+        'Issue',
+        {
+          confidential: false,
+          projectPath: 'open-group/open-project',
+          projectId: 'gid://gitlab/Project/1',
+          groupRef: 'open-group',
+        },
+      ],
+      [
+        'MR',
+        {
+          confidential: false,
+          projectPath: 'open-group/open-project',
+          projectId: 'gid://gitlab/Project/1',
+          groupRef: 'open-group',
+        },
+      ],
     ]);
   });
 

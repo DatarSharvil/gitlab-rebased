@@ -299,6 +299,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const projects: ProjectIssueEpicProject[] = [];
     let issueCount = 0;
 
+    await this.projectInfoClient.prefetchProjectsByProjectId([...byProjectGid.keys()]);
     const batches: { projectGID: string; projectFullPath: string; issueBatch: GitLabRelatedIssue[] }[] = [];
     for (const [projectGID, issues] of byProjectGid) {
       const project = await this.projectInfoClient.getProjectInfoByProjectId(projectGID);
@@ -416,6 +417,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   async #getMRsForIssues(issuesFromEpics: (EpicIssueFields & { epicId: string })[]) {
     const uniqueIssues = new Map<string, IssueToAsk>();
 
+    await this.projectInfoClient.prefetchProjectsByProjectId(issuesFromEpics.map((issue) => issue.projectId));
     for (const issue of issuesFromEpics) {
       const projectGid = handleProjectGid(issue.projectId)[0];
       const projectInfo = await this.projectInfoClient.getProjectInfoByProjectId(projectGid);

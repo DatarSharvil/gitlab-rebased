@@ -8,6 +8,7 @@ import { gather, type RunCost } from '../gather';
 import type { PublishedFile } from '../published_data';
 import { ConsoleLogger, commandLineReader } from '../run/logger';
 import { toDirectory } from '../run/sink';
+import { type AskedFor, askedFor } from '../testing/asked_for';
 import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
 import { CALIBRATED_WORLD } from '../testing/world';
 
@@ -19,6 +20,7 @@ export const CENSUS_FILE = join(REFERENCE_DIR, 'census.json');
 
 export interface ReferenceRun extends RunCost {
   readonly published: ReadonlyMap<PublishedFile, string>;
+  readonly asked: Omit<AskedFor, 'transport'>;
 }
 
 export const referenceRun = async (
@@ -33,9 +35,13 @@ export const referenceRun = async (
     publicOnly: false,
   };
 
+  const { transport, ...asked } = askedFor(
+    gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, ...timingOut }, CALIBRATED_WORLD),
+  );
+
   try {
     const cost = await gather({
-      transport: gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, ...timingOut }, CALIBRATED_WORLD),
+      transport,
       config,
       sink: toDirectory(outputPath),
       logger,
@@ -52,7 +58,7 @@ export const referenceRun = async (
       ),
     );
 
-    return { ...cost, published };
+    return { ...cost, published, asked };
   } finally {
     await rm(outputPath, { recursive: true, force: true });
   }
