@@ -2,7 +2,8 @@ import { analyzeDocument } from 'graphql-request';
 import { CONNECTION_PAGE, type GitLabTransport, type TokenAuth } from '../client';
 import { MERGE_REQUEST_BATCH } from '../run/batching';
 import { ApiRequestError, requestLabel } from '../run/request_failure';
-import { boundedTo, pageFrom, withinBound } from './connections';
+import { boundedTo, PAGE_SIZE, pageFrom, withinBound } from './connections';
+import { timeoutErrors } from './graphql_responses';
 import { NOT_A_PERSONAL_ACCESS_TOKEN, NOT_AN_OAUTH_TOKEN, OAUTH_TOKEN_INFO } from './token_endpoints';
 import type { World, WorldEpic, WorldGroup, WorldIssue, WorldMergeRequest, WorldProject } from './world';
 import { WORLD } from './world';
@@ -15,7 +16,73 @@ export interface DoubleOptions {
   granularToken?: boolean;
   /** Described by Doorkeeper's route alone: the personal access token route is for a token of another class. */
   oauthToken?: boolean;
+  timesOutOver?: number;
+  slowConnections?: readonly SlowConnection[];
 }
+
+export interface SlowConnection {
+  readonly record: string;
+  readonly connection: 'notes' | 'commits' | 'pipelines';
+  readonly timesOutOver: number;
+}
+
+const TIMED_OUT = (field: string): ApiRequestError => {
+  const errors = timeoutErrors(field).map(({ message }) => ({ message, extensions: {} }));
+  return new ApiRequestError(errors.map(({ message }) => message).join('; '), { status: 200, graphQLErrors: errors });
+};
+
+const BATCHED = /(\w+)\((?:iids|ids|usernames): \$|(epic)\(iid: \$/;
+
+const BATCHED_ON: Readonly<Record<string, string>> = {
+  issues: 'Project',
+  mergeRequests: 'Project',
+  epic: 'Group',
+  projects: 'Query',
+  users: 'Query',
+};
+
+const askedAtOnce = (document: string, variables: Record<string, unknown>): number =>
+  Math.max(
+    [...document.matchAll(/: epic\(iid: \$/g)].length,
+    ...Object.values(variables).map((value) => (Array.isArray(value) ? value.length : 0)),
+  );
+
+const batchTimedOut = (document: string, variables: Record<string, unknown>, over: number | undefined) => {
+  if (over === undefined || askedAtOnce(document, variables) <= over) {
+    return undefined;
+  }
+
+  const [, field = 'nodes', epic] = BATCHED.exec(document) ?? [];
+  const named = epic ?? field;
+  return TIMED_OUT(`${BATCHED_ON[named] ?? 'Query'}.${named}`);
+};
+
+const pageAsked = (variables: Record<string, unknown>): number =>
+  typeof variables.first === 'number' ? variables.first : PAGE_SIZE;
+
+const CONNECTIONS_ASKED: Readonly<
+  Record<
+    string,
+    {
+      readonly of: 'MergeRequest' | 'Issue';
+      readonly asks: (variables: Record<string, unknown>) => [SlowConnection['connection'], number][];
+    }
+  >
+> = {
+  GetMRActivity: {
+    of: 'MergeRequest',
+    asks: (variables) => [
+      ...(variables.withNotes === true ? [['notes', CONNECTION_PAGE] as ['notes', number]] : []),
+      ...(variables.withCommits === true ? [['commits', CONNECTION_PAGE] as ['commits', number]] : []),
+      ['pipelines', CONNECTION_PAGE],
+    ],
+  },
+  MRComments: { of: 'MergeRequest', asks: (variables) => [['notes', pageAsked(variables)]] },
+  MRCommits: { of: 'MergeRequest', asks: (variables) => [['commits', pageAsked(variables)]] },
+  MRPipelines: { of: 'MergeRequest', asks: (variables) => [['pipelines', pageAsked(variables)]] },
+  IssueNotes: { of: 'Issue', asks: () => [['notes', CONNECTION_PAGE]] },
+  IssueComments: { of: 'Issue', asks: (variables) => [['notes', pageAsked(variables)]] },
+};
 
 const REFUSED = (route: string): ApiRequestError =>
   new ApiRequestError(`403 Forbidden — insufficient_granular_scope [insufficient_granular_scope] (${route})`, {
@@ -167,6 +234,8 @@ export const gitlabDouble = (
     refusedRoutes = [],
     granularToken = false,
     oauthToken = false,
+    timesOutOver,
+    slowConnections = [],
   }: DoubleOptions = {},
   world: World = WORLD,
 ): GitLabTransport => {
@@ -175,6 +244,25 @@ export const gitlabDouble = (
     ref !== undefined && (unreachableRefs.has(ref) || unreachableRefs.has(gidTail(ref)));
 
   const held = indexed(world);
+
+  const connectionTimedOut = (name: string, variables: Record<string, unknown>): ApiRequestError | undefined => {
+    const asked = CONNECTIONS_ASKED[name];
+    if (asked === undefined) {
+      return undefined;
+    }
+
+    const path = String(variables.fullPath ?? '');
+    const within = asked.of === 'MergeRequest' ? held.mergeRequestsIn.get(path) : held.issuesIn.get(path);
+    const iids = (variables.iids as string[] | undefined) ?? [String(variables.iid)];
+    const records = new Set(iids.map((iid) => within?.get(iid)?.gid));
+    const pages = asked.asks(variables);
+    const slow = slowConnections.find(
+      ({ record, connection, timesOutOver: largest }) =>
+        records.has(record) && pages.some(([asking, page]) => asking === connection && page > largest),
+    );
+
+    return slow && TIMED_OUT(`${asked.of}.${slow.connection}`);
+  };
 
   const subjectProfile = () => ({
     id: THE_SUBJECT_ID,
@@ -360,6 +448,11 @@ export const gitlabDouble = (
       return Promise.reject(refused);
     }
 
+    const tooSlow = batchTimedOut(document, variables, timesOutOver) ?? connectionTimedOut(name, variables);
+    if (tooSlow) {
+      return Promise.reject(tooSlow);
+    }
+
     const path = (variables.fullPath ?? variables.projectFullPath ?? variables.groupPath) as string | undefined;
     const ids = (variables.ids ?? variables.gid) as string[] | undefined;
     const nulled = nullRoots.includes(name);
@@ -466,7 +559,7 @@ export const gitlabDouble = (
           if (withheld || !issue) {
             return { project: null };
           }
-          return { project: { issue: { notes: pageFrom(noteNodes(issue.noteAuthors), after) } } };
+          return { project: { issue: { notes: pageFrom(noteNodes(issue.noteAuthors), after, variables.first) } } };
         }
         // `projects(ids:)` filters an unreadable project out of the connection rather than nulling it.
         case 'ProjectDetails':
@@ -516,19 +609,19 @@ export const gitlabDouble = (
           const found = mergeRequest();
           return withheld || !found
             ? { project: null }
-            : { project: { mergeRequest: { notes: pageFrom(noteNodes(found.noteAuthors), after) } } };
+            : { project: { mergeRequest: { notes: pageFrom(noteNodes(found.noteAuthors), after, variables.first) } } };
         }
         case 'MRCommits': {
           const found = mergeRequest();
           return withheld || !found
             ? { project: null }
-            : { project: { mergeRequest: { commits: pageFrom(commitNodes(found), after) } } };
+            : { project: { mergeRequest: { commits: pageFrom(commitNodes(found), after, variables.first) } } };
         }
         case 'MRPipelines': {
           const found = mergeRequest();
           return withheld || !found
             ? { project: null }
-            : { project: { mergeRequest: { pipelines: pageFrom(pipelineNodes(found), after) } } };
+            : { project: { mergeRequest: { pipelines: pageFrom(pipelineNodes(found), after, variables.first) } } };
         }
         case 'GetMRDetails': {
           if (withheld || !project) {

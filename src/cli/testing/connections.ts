@@ -28,9 +28,9 @@ export const boundedTo = <TNode>(size: number, nodes: TNode[]): Bounded<TNode> =
 /** Also what GitLab gives a connection that asks for no page size. */
 export const PAGE_SIZE = CONNECTION_PAGE;
 
-export const pageFrom = <TNode>(nodes: readonly TNode[], after: unknown): Connection<TNode> => {
+export const pageFrom = <TNode>(nodes: readonly TNode[], after: unknown, first?: unknown): Connection<TNode> => {
   const from = typeof after === 'string' ? Number(after.slice('cursor-'.length)) : 0;
-  const to = from + PAGE_SIZE;
+  const to = from + (typeof first === 'number' ? first : PAGE_SIZE);
 
   return {
     nodes: nodes.slice(from, to),

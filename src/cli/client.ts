@@ -8,6 +8,13 @@ import { UnreachableTally, unreachableStatus } from './unreachable';
 /** A batch of ids longer than a page comes back a page short, so whatever sizes a batch reads this too. */
 export const CONNECTION_PAGE = 100;
 
+export const PAGE_AFTER_A_TIMEOUT = CONNECTION_PAGE / 2;
+
+export const wholeConnection = <TNode>(nodes: TNode[]): Connection<TNode> => ({
+  nodes,
+  pageInfo: { hasNextPage: false, endCursor: null },
+});
+
 export interface Connection<TNode> {
   nodes: TNode[];
   pageInfo: {
@@ -60,6 +67,20 @@ export const responseStatus = (error: unknown): number | undefined => {
 
 /** The range, not a list: one statement timeout arrives as `503` or `500`. `501` is permanent, RFC 9110 §15.6.2. */
 const statusIsRetryable = (status: number): boolean => status === 429 || (status >= 500 && status !== 501);
+
+// graphql-ruby's `Schema::Timeout`, which GitLab answers inside a `200` where a query asks for too much at once.
+const TIMEOUT = /^Timeout on /;
+
+const ranOutOfTime = (error: unknown): boolean =>
+  error instanceof ApiRequestError &&
+  error.graphQLErrors.length > 0 &&
+  error.graphQLErrors.every(({ message }) => TIMEOUT.test(message));
+
+export class TimedOut extends Error {
+  override readonly name = 'TimedOut';
+}
+
+export const timedOut = (error: unknown): boolean => error instanceof TimedOut;
 
 export const isRetryable = (error: unknown): boolean =>
   // RFC 9110 §9.2.2 permits repeating a request that got no response, whatever its method.
@@ -210,12 +231,62 @@ export class GitLabApiClient {
     }
   }
 
+  async askInHalves<TRecord, TAnswer>(
+    batch: readonly TRecord[],
+    ask: (part: readonly TRecord[]) => Promise<TAnswer>,
+    whenOneTimesOut?: (record: TRecord) => Promise<TAnswer>,
+  ): Promise<TAnswer[]> {
+    try {
+      return [await ask(batch)];
+    } catch (error) {
+      const [record] = batch;
+      if (!timedOut(error) || record === undefined) {
+        throw error;
+      }
+
+      if (batch.length > 1) {
+        const middle = Math.ceil(batch.length / 2);
+        this.#logger.warning(`${errorMessage(error)} for ${batch.length} records; asking for ${middle} at a time`);
+        const halves = await Promise.all([
+          this.askInHalves(batch.slice(0, middle), ask, whenOneTimesOut),
+          this.askInHalves(batch.slice(middle), ask, whenOneTimesOut),
+        ]);
+        return halves.flat();
+      }
+
+      if (whenOneTimesOut === undefined) {
+        throw error;
+      }
+      this.#logger.warning(`${errorMessage(error)} for one record; paging what it holds`);
+      return [await whenOneTimesOut(record)];
+    }
+  }
+
   walkConnection<TResponse, TNode>(
     graphqlQuery: string,
     variables: Record<string, unknown>,
     selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
+    pageSize?: number,
   ): AsyncGenerator<TNode> {
-    return this.#walk(null, graphqlQuery, variables, selectConnection);
+    return this.#walk(null, graphqlQuery, variables, selectConnection, pageSize);
+  }
+
+  async #pageAt<TResponse>(
+    graphqlQuery: string,
+    variables: Record<string, unknown>,
+    pageSize: number | undefined,
+  ): Promise<{ response: TResponse; pageSize: number | undefined }> {
+    for (let size = pageSize; ; size = size === undefined ? size : Math.floor(size / 2)) {
+      try {
+        const asked = size === undefined ? variables : { ...variables, first: size };
+        return { response: await this.fetchGql<TResponse>(graphqlQuery, asked), pageSize: size };
+      } catch (error) {
+        if (size === undefined || size <= 1 || !timedOut(error)) {
+          throw error;
+        }
+        this.#logger.warning(`${errorMessage(error)} at a page of ${size}; asking for ${Math.floor(size / 2)}`);
+      }
+    }
   }
 
   async *#walk<TResponse, TNode>(
@@ -223,8 +294,10 @@ export class GitLabApiClient {
     graphqlQuery: string,
     variables: Record<string, unknown>,
     selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
+    pageSize?: number,
   ): AsyncGenerator<TNode> {
     let cursor: string | null = from;
+    let size = pageSize;
     const firstPage = from === null ? 1 : 2;
 
     for (let page = firstPage; ; page++) {
@@ -232,8 +305,9 @@ export class GitLabApiClient {
         throw noEndInSight();
       }
 
-      const response = await this.fetchGql<TResponse>(graphqlQuery, { ...variables, after: cursor });
-      const connection = selectConnection(response);
+      const answered = await this.#pageAt<TResponse>(graphqlQuery, { ...variables, after: cursor }, size);
+      size = answered.pageSize;
+      const connection = selectConnection(answered.response);
       if (!connection) {
         if (page > 1) {
           throw vanished(page);
@@ -259,9 +333,11 @@ export class GitLabApiClient {
     graphqlQuery: string,
     variables: Record<string, unknown>,
     selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
+    pageSize?: number,
   ): Promise<TNode[]> {
     const nodes: TNode[] = [];
-    for await (const node of this.walkConnection<TResponse, TNode>(graphqlQuery, variables, selectConnection)) {
+    const walk = this.walkConnection<TResponse, TNode>(graphqlQuery, variables, selectConnection, pageSize);
+    for await (const node of walk) {
       nodes.push(node);
     }
     return nodes;
@@ -272,6 +348,7 @@ export class GitLabApiClient {
     graphqlQuery: string,
     variables: Record<string, unknown>,
     selectConnection: (response: TResponse) => Connection<TNode> | null | undefined,
+    pageSize?: number,
   ): Promise<TNode[]> {
     const { hasNextPage, endCursor } = pageInfoOf(first);
     if (!hasNextPage) {
@@ -282,7 +359,8 @@ export class GitLabApiClient {
     }
 
     const nodes = [...first.nodes];
-    for await (const node of this.#walk<TResponse, TNode>(endCursor, graphqlQuery, variables, selectConnection)) {
+    const walk = this.#walk<TResponse, TNode>(endCursor, graphqlQuery, variables, selectConnection, pageSize);
+    for await (const node of walk) {
       nodes.push(node);
     }
     return nodes;
@@ -296,6 +374,11 @@ export class GitLabApiClient {
       try {
         return await this.#semaphore.run(() => request(AbortSignal.timeout(GitLabApiClient.REQUEST_TIMEOUT_MS)));
       } catch (error) {
+        // Asked again as it was, GitLab times out again: only asking for less is answered.
+        if (ranOutOfTime(error)) {
+          throw new TimedOut(`GitLab timed out answering ${label}`, { cause: error });
+        }
+
         attempts++;
         lastError = error;
 

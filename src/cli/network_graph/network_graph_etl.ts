@@ -313,20 +313,22 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
 
     await Promise.all(
       batches.map(async ({ projectGID, projectFullPath, issueBatch }) => {
-        const data = await this.client.fetchGql<ProjectIssueEpicResponse>(
-          projectIssueEpicQuery(this.take('run_capabilities')),
-          {
-            projectFullPath,
-            iids: issueBatch.map((issue) => issue.iid.toString()),
-          } satisfies ProjectIssueEpicQuery,
-        );
-        const project = this.reachable(data.project);
-        if (!project) {
+        const parts = await this.client.askInHalves(issueBatch, async (part) => {
+          const data = await this.client.fetchGql<ProjectIssueEpicResponse>(
+            projectIssueEpicQuery(this.take('run_capabilities')),
+            {
+              projectFullPath,
+              iids: part.map((issue) => issue.iid.toString()),
+            } satisfies ProjectIssueEpicQuery,
+          );
+          return this.reachable(data.project);
+        });
+        if (parts.some((project) => project === undefined)) {
           this.logger.info(`Skipping ${issueBatch.length} issues: project ${projectGID} answered with no project`);
           return;
         }
         this.logger.info(`Fetched ${issueBatch.length} issues for project ${projectGID}`);
-        projects.push(project);
+        projects.push(...parts.filter((project) => project !== undefined));
         issueCount += issueBatch.length;
       }),
     );
@@ -582,18 +584,21 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     const answers = await Promise.all(
       batchedByProject(issues, (issue) => issue.projectFullPath, ISSUE_BATCH).map(
         async ({ projectFullPath, batch }) => {
-          const response = await this.client.fetchGql<LinkedWorkItemsResponse>(linkedWorkItemsQuery, {
-            projectFullPath,
-            iids: batch.map((issue) => issue.iid),
-          } satisfies LinkedWorkItemsQuery);
-          const project = this.reachable(response.project);
-          if (!project) {
+          const parts = await this.client.askInHalves(batch, async (part) => {
+            const response = await this.client.fetchGql<LinkedWorkItemsResponse>(linkedWorkItemsQuery, {
+              projectFullPath,
+              iids: part.map((issue) => issue.iid),
+            } satisfies LinkedWorkItemsQuery);
+            const project = this.reachable(response.project);
+            return project && (project.issues?.nodes ?? []);
+          });
+          if (parts.some((nodes) => nodes === undefined)) {
             this.logger.info(
               `Skipping the links of ${batch.length} issues: project ${this.logger.ref(projectFullPath)} answered with no project`,
             );
             return [];
           }
-          return project.issues?.nodes ?? [];
+          return parts.flatMap((nodes) => nodes ?? []);
         },
       ),
     );

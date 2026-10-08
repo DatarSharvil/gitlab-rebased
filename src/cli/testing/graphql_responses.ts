@@ -68,6 +68,16 @@ export const partialResolutionResponse = (title: string): CapturedResponse => {
   return { status: 200, data, errors, body: JSON.stringify({ data, errors }) };
 };
 
+// graphql-ruby's `Schema::Timeout` raises `Timeout on <Type>.<field>` per field it stopped, inside a 200.
+export const timeoutErrors = (...fields: string[]): { message: string }[] =>
+  fields.map((field) => ({ message: `Timeout on ${field}` }));
+
+export const timeoutResponse = (...fields: string[]): CapturedResponse => {
+  const errors = timeoutErrors(...fields);
+
+  return { status: 200, errors, body: JSON.stringify({ errors }) };
+};
+
 // Not GraphQL JSON, so `runRequest` builds the error from status and body alone: no `errors` array to report from.
 export const proxyFailureResponse: CapturedResponse = {
   status: 502,

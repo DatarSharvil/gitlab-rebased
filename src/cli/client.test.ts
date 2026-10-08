@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { type Connection, GitLabApiClient, type GitLabTransport, httpTransport } from './client';
+import { type Connection, GitLabApiClient, type GitLabTransport, httpTransport, timedOut } from './client';
 import { errorChain } from './run/logger';
 import { ApiRequestError, requestFailure } from './run/request_failure';
 import { collectStrings } from './testing/collect_strings';
 import { withoutRetryBackoff } from './testing/etl_harness';
-import { type CapturedResponse, clientErrorFrom, partialResolutionResponse } from './testing/graphql_responses';
+import {
+  type CapturedResponse,
+  clientErrorFrom,
+  partialResolutionResponse,
+  timeoutErrors,
+  timeoutResponse,
+} from './testing/graphql_responses';
 import { silentLogger } from './testing/silent_logger';
 
 const unusedRest = () => Promise.reject(new Error('no REST call expected'));
@@ -215,6 +221,53 @@ describe('walkConnection', () => {
       collect(client.walkConnection<NumberedResponse, Numbered>('query {}', {}, (r) => r.things)),
     ).rejects.toThrow(/cannot advance/);
   });
+
+  const timingOutOver = (largest: number, total: number) => {
+    const asked: { first: unknown; after: unknown }[] = [];
+    const client = clientWith(<T>(_query: string, variables: Record<string, unknown>): Promise<T> => {
+      const first = Number(variables.first);
+      asked.push({ first: variables.first, after: variables.after });
+      if (first > largest) {
+        return requestFailure({ gql: clientErrorFrom(timeoutResponse('MergeRequest.pipelines')) }).then((failure) =>
+          Promise.reject(failure),
+        );
+      }
+      const from = typeof variables.after === 'string' ? Number(variables.after) : 0;
+      const to = Math.min(from + first, total);
+      return Promise.resolve({ things: page(range(from + 1, to - from), to < total, String(to)) } as T);
+    });
+
+    return { client, asked };
+  };
+
+  it('asks again at half the page where GitLab times out, and walks on at the page it was answered at', async () => {
+    const { client, asked } = timingOutOver(30, 70);
+
+    const nodes = await collect(
+      client.walkConnection<NumberedResponse, Numbered>('query MRPipelines { x }', {}, (r) => r.things, 100),
+    );
+
+    expect(nodes.map((node) => node.id)).toEqual(range(1, 70));
+    expect(asked).toEqual([
+      { first: 100, after: null },
+      { first: 50, after: null },
+      { first: 25, after: null },
+      { first: 25, after: '25' },
+      { first: 25, after: '50' },
+    ]);
+  });
+
+  it('stops, naming the query, where GitLab times out on a page of one', async () => {
+    const { client, asked } = timingOutOver(0, 70);
+
+    const thrown: unknown = await collect(
+      client.walkConnection<NumberedResponse, Numbered>('query MRPipelines { x }', {}, (r) => r.things, 4),
+    ).catch((error) => error);
+
+    expect(asked.map(({ first }) => first)).toEqual([4, 2, 1]);
+    expect(timedOut(thrown)).toBe(true);
+    expect(errorChain(thrown)[0]).toBe('GitLab timed out answering GQL (MRPipelines)');
+  });
 });
 
 describe('completeConnection', () => {
@@ -362,6 +415,35 @@ describe('retry classification', () => {
       vi.useRealTimers();
     }
   };
+
+  it('takes an answer GitLab ran out of time on for a timeout, asked once, and not for a refusal', async () => {
+    const failure = await requestFailure({
+      gql: clientErrorFrom(timeoutResponse('MergeRequest.pipelines', 'MergeRequest.pipelines')),
+    });
+    let attempts = 0;
+    const client = clientWith(() => {
+      attempts++;
+      return Promise.reject(failure);
+    });
+
+    const thrown: unknown = await client.fetchGql('query GetMRActivity { __typename }', {}).catch((error) => error);
+
+    expect(timedOut(thrown)).toBe(true);
+    expect(attempts).toBe(1);
+    expect(errorChain(thrown)[0]).toBe('GitLab timed out answering GQL (GetMRActivity)');
+  });
+
+  it('takes an answer carrying any error beside its timeouts for a refusal', async () => {
+    const { errors = [] } = partialResolutionResponse('Newest twenty issues');
+    const failure = await requestFailure({
+      gql: clientErrorFrom({ status: 200, body: '', errors: [...timeoutErrors('MergeRequest.pipelines'), ...errors] }),
+    });
+    const client = clientWith(() => Promise.reject(failure));
+
+    const thrown: unknown = await client.fetchGql('query GetMRActivity { __typename }', {}).catch((error) => error);
+
+    expect(timedOut(thrown)).toBe(false);
+  });
 
   it('waits five times as long before retrying the status that means slow down', async () => {
     const step = GitLabApiClient.BASE_DELAY_MS * 2;
