@@ -184,7 +184,12 @@ arrives, and it keeps what a gather collected and never what it read them with.
 by a signed-in subject for themselves through `POST /runs`, or by an operator through `pnpm store:gather` or
 `/operator`. Always as the service account and public-only. It is written to the store from the moment it is
 queued, with why it stopped, which only Recent runs on `/operator` serves. While a `429` holds the account's
-one pause, from `aPause` in `src/cli/rate_limit.ts`, a run is waiting, and says until when.
+one pause, from `aPause` in `src/cli/rate_limit.ts`, a run is waiting, and says until when. It gathers every set
+but `network_graph`, which only a graph run gathers.
+
+**Graph run** — a server run of the network graph alone, taking every other set from the stored report. Only that
+report's signed-in subject asks for one, with **Get Graph** on Impact. The graph is stored in the report's row with
+when it was gathered, and a new report of the year drops it. A fork's build still requires a graph.
 
 **Service** — the routes in `src/service/pages/`, built by `astro.config.service.ts` and rendered per request;
 `doc/Service.md` is how one is run. A route comes by an answer through `answerFor`, and by nothing else. What a route
@@ -215,7 +220,7 @@ the page the reader holds is unchanged. It decides which, and a route applies it
 path on this origin, through `aPathHere`.
 
 **Caching licence** — how long an answer at a subject's address may be kept: `CACHING` in
-`src/service/serving/reports.ts`, the same hour for every year and for a miss. A page's `ETag` is when its report was
+`src/service/serving/reports.ts`, the same hour for every year and for a miss. A page's `ETag` is when its report and graph were
 gathered, the years held of its subject and the process serving it; a reader holding it is answered 304 out of
 `stampOf`, which reads no report.
 

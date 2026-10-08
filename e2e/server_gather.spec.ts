@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import { Pool } from 'pg';
-import { PUBLISHED_FILES } from '~/cli/published_files';
+import { WITHOUT_THE_GRAPH } from '~/cli/published_files';
 import { THE_SUBJECT_ID } from '~/cli/testing/gitlab_double';
 import { CALIBRATED_WORLD } from '~/cli/testing/world';
 import { ROOT } from '~/rules/tree';
@@ -16,6 +16,8 @@ const run = promisify(execFile);
 const THE_SUBJECT = { account: accountIn(THE_SUBJECT_ID) ?? 0, username: CALIBRATED_WORLD.username };
 
 const YEAR = String(new Date().getFullYear() - 1);
+
+const AN_HOUR_MS = 60 * 60 * 1000;
 
 test.describe.configure({ mode: 'serial' });
 
@@ -63,7 +65,7 @@ test.describe('a gather run on the server', () => {
       expect(ran).toMatchObject({
         username: THE_SUBJECT.username,
         instanceUrl: instanceUrl(),
-        sets: PUBLISHED_FILES.length,
+        sets: WITHOUT_THE_GRAPH.length,
       });
       expect(ran?.endedAt).toBeDefined();
       expect(ran?.failure).toBeUndefined();
@@ -74,7 +76,7 @@ test.describe('a gather run on the server', () => {
 
   test('says what it cost as fields, and nothing about whose work it read, nor whose year it was', () => {
     expect(ended).toMatchObject({
-      sets: PUBLISHED_FILES.length,
+      sets: WITHOUT_THE_GRAPH.length,
       requests: expect.any(Number),
       elapsed_s: expect.any(Number),
     });
@@ -87,10 +89,32 @@ test.describe('a gather run on the server', () => {
   });
 });
 
+test.describe('the graph of a year gathered on the server', () => {
+  const impact = `/${THE_SUBJECT.username}/${YEAR}/impact`;
+
+  test('was not gathered with the year, which a reader is told', async ({ page }) => {
+    await page.goto(impact);
+
+    await expect(page.getByText('No graph was gathered yet.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Get Graph' })).toHaveCount(0);
+  });
+
+  test('is gathered when its subject asks, saying roughly what it costs, and shown once stored', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await signedIn(context, baseURL ?? '', THE_SUBJECT, AN_HOUR_MS);
+    await page.goto(impact);
+    await expect(page.getByText(/It takes about \d+ requests to GitLab/)).toBeVisible();
+    await page.getByRole('button', { name: 'Get Graph' }).click();
+
+    await expect.poll(async () => (await page.content()).includes('GitLabNetworkGraphFilters'), { timeout: 50_000 }).toBe(true); // biome-ignore format: one poll a line
+  });
+});
+
 test.describe('a run a signed-in subject asks for', () => {
   const THIS_YEAR = String(new Date().getUTCFullYear());
-
-  const AN_HOUR_MS = 60 * 60 * 1000;
 
   test.beforeEach(async () => {
     const pool = new Pool({ connectionString: databaseUrl() });

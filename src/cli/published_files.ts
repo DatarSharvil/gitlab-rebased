@@ -39,3 +39,9 @@ export const setsMissingFrom = (sets: Iterable<readonly [string, unknown]>): Pub
 
   return PUBLISHED_FILES.filter((file) => !held.has(file));
 };
+
+export const THE_GRAPH = 'network_graph' satisfies PublishedFile;
+
+export const WITHOUT_THE_GRAPH = PUBLISHED_FILES.filter((file) => file !== THE_GRAPH);
+
+export const NO_GRAPH: PublishedData[typeof THE_GRAPH] = { epics: [], issues: [], mergeRequests: [] };

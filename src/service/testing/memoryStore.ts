@@ -31,7 +31,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
     for (const [lapsed, { expiresAt }] of sessions) if (expiresAt <= now) sessions.delete(lapsed);
   };
 
-  const put = ({ subjectId, username, year, provenance, report }: StoredReport): void => {
+  const put = ({ subjectId, username, year, provenance, report }: Omit<StoredReport, 'graph'>): void => {
     const stored: StoredReport = {
       subjectId,
       username,
@@ -68,7 +68,12 @@ export const aStore = (...reports: StoredReport[]): Store => {
 
       return newest === undefined
         ? undefined
-        : { username: newest.username, gatheredAt: newest.provenance.gatheredAt, years: yearsOf(subject) };
+        : {
+            username: newest.username,
+            gatheredAt: newest.provenance.gatheredAt,
+            ...(newest.graph && { graphAt: newest.graph.gatheredAt }),
+            years: yearsOf(subject),
+          };
     },
     yearsFor: async (subject) => yearsOf(subject),
     list: async (): Promise<ReportAddress[]> =>
@@ -84,6 +89,13 @@ export const aStore = (...reports: StoredReport[]): Store => {
       for (const key of sets.keys()) if (key.startsWith(setsAt(username, year))) sets.delete(key);
       for (const [id, run] of kept) if (sameUsername(run.username, username) && run.year === year) kept.delete(id);
       return held.delete(heldAt(address));
+    },
+    saveGraph: async ({ subjectId, year, reportGatheredAt, gatheredAt, graph }) => {
+      const of = held.get(heldAt({ subjectId, year }));
+
+      if (of?.provenance.gatheredAt !== anInstant(reportGatheredAt, 'reports')) return false;
+      held.set(heldAt(of), { ...of, graph: { gatheredAt: anInstant(gatheredAt, 'graphs'), graph: asTheColumnHoldsIt(graph) } }); // biome-ignore format: one graph a line
+      return true;
     },
     forgetRuns: async (endedBefore) => {
       const cutoff = new Date(endedBefore).toISOString();
@@ -114,7 +126,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
         sameUsername(username, run.username) && year === run.year && at > run.startedAt;
       const replaced = (run: GatherRun) =>
         [...held.values()].some((stored) => later(run, stored, stored.provenance.gatheredAt)) ||
-        runs.some((other) => later(run, other, other.startedAt));
+        runs.some((other) => other.graph === run.graph && later(run, other, other.startedAt));
       const claimed = runs.filter((run) => {
         const beaten = beats.get(run.id) ?? Number.NEGATIVE_INFINITY;
         const quiet = run.endedAt === undefined && beaten < staleBefore;

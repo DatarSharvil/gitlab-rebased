@@ -79,7 +79,7 @@ An address naming nobody the store holds, or a year it holds none of, is a 404 o
 that subject does have. `/<subject>` redirects to the newest.
 
 A build compresses every text answer, `br` or `gzip` as the request accepts, and tags a page: a
-browser that holds it is answered 304 until the year is gathered again, a year is added or taken
+browser that holds it is answered 304 until the year or its graph is gathered again, a year is added or taken
 down, or the service restarts. `pnpm service:dev` does neither.
 
 ## Sending a report
@@ -232,6 +232,9 @@ The same core again, public-only and as the service account, started one of two 
   through `POST /runs`. A year already held is gathered again, replacing it.
 - An operator gathers anybody's: `pnpm store:gather -u <username> -y <year>`, or on `/operator`.
 
+Each gathers every set but the network graph. On Impact the report's signed-in subject asks for it with
+**Get Graph**, which says roughly how many requests it takes; anybody else reads that none was gathered yet.
+
 All read `REBASED_SERVICE_ACCOUNT_TOKEN` alone. Where the service account is withheld, `POST /runs`
 answers that runs are unavailable, which `/` shows, and `pnpm store:gather` stops before reading
 anything.
@@ -264,6 +267,7 @@ that. A report of an account GitLab no longer has stays until it is deleted by h
 | Where                    | What                                                                                                                                                                                                                           | For how long                                                                                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
 | The store, `reports`     | A subject's public published files, their account id and username, the instance, and when it was read                                                                                                                          | Until its subject takes the year down, or a later gather of it replaces it                             |
+| The store, `reports`     | A report's network graph, which a graph run gathered of it, and when                                                                                                                                                           | Until its subject takes the year down, or a later gather of the year replaces the report               |
 | The store, `gathers`     | A server run, from when it is queued: the username it was asked for, the year, the instance, when it was asked for and ended, and why it stopped                                                                               | Until its subject takes the year down, or 30 days after the run ended, or started where it never ended |
 | The store, `run_sets`    | The record sets a server run finished, by username and year                                                                                                                                                                    | Until the report is stored, or past 24 hours until the next server run                                 |
 | The store, `sessions`    | A signed-in viewer's token, sealed under `REBASED_SESSION_KEY`, and when it expires, against a digest of the reference their cookie holds. No username                                                                         | Until they sign out, or ten minutes past the lifetime issued, at most a day                            |

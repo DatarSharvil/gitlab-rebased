@@ -145,7 +145,7 @@ const cell = 'px-2 py-1.5 align-top';
                   {recent.runs.map((run) => (
                     <tr class="border-t border-neutral-200 dark:border-neutral-800">
                       <td class={cell}>{run.username}</td>
-                      <td class={cell}>{run.year}</td>
+                      <td class={cell}>{run.graph ? `${run.year}, its graph` : run.year}</td>
                       <td class={cell}>
                         <time datetime={run.startedAt}>{run.startedAt}</time>
                       </td>
@@ -153,7 +153,7 @@ const cell = 'px-2 py-1.5 align-top';
                         {run.endedAt === undefined ? 'Not yet' : <time datetime={run.endedAt}>{run.endedAt}</time>}
                       </td>
                       <td class={cell}>
-                        {run.sets} of {recent.of}
+                        {run.sets} of {run.graph ? 1 : recent.of}
                       </td>
                       <td class:list={[cell, 'whitespace-pre-wrap break-words']}>{run.failure}</td>
                     </tr>

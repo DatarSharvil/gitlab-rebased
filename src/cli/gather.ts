@@ -1,6 +1,7 @@
 import { type CallScope, type ProcessorRequests, RequestCensus } from './census';
 import { GitLabApiClient, type GitLabTransport, type Occupancy } from './client';
 import type { ETLConfig } from './config';
+import type { PublishedFile } from './published_files';
 import { aPause } from './rate_limit';
 import { GitLabETL } from './run/etl';
 import type { Resuming } from './run/gathered';
@@ -14,6 +15,7 @@ export interface GatherRequest {
   readonly logger: Logger;
   readonly scope: CallScope;
   readonly resuming?: Resuming;
+  readonly gathering?: readonly PublishedFile[];
 }
 
 export interface RunCost {
@@ -24,7 +26,8 @@ export interface RunCost {
 
 const MS = 1000;
 
-export const gather = async ({ transport, config, sink, logger, scope, resuming }: GatherRequest): Promise<RunCost> => {
+export const gather = async (request: GatherRequest): Promise<RunCost> => {
+  const { transport, config, sink, logger, scope, resuming, gathering } = request;
   const census = new RequestCensus(scope);
   const pause = aPause({
     waiting: (until) =>
@@ -34,7 +37,7 @@ export const gather = async ({ transport, config, sink, logger, scope, resuming 
   });
   const client = new GitLabApiClient('', config.instanceUrl, logger, census.counting(pause.through(transport)));
 
-  await new GitLabETL(client, logger, { ...config, token: '' }, sink, scope, resuming).run();
+  await new GitLabETL(client, logger, { ...config, token: '' }, sink, scope, resuming, gathering).run();
 
   return { requests: census.byProcessor(), totalRequests: census.total, occupancy: client.occupancy };
 };

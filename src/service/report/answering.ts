@@ -29,10 +29,10 @@ const headersFor = (etag?: string): Headers => {
 };
 
 /** A strong tag names one set of bytes, and each content coding of a page is another. */
-const tagOf = ({ gatheredAt, years }: Pick<Stamp, 'gatheredAt' | 'years'>, deploy: string | undefined) => {
+const tagOf = ({ gatheredAt, graphAt, years }: Omit<Stamp, 'username'>, deploy: string | undefined) => {
   if (deploy === undefined) return undefined;
   const digest = createHash('sha256')
-    .update(JSON.stringify([gatheredAt, years, deploy]))
+    .update(JSON.stringify([gatheredAt, graphAt ?? null, years, deploy]))
     .digest('base64url');
 
   return `W/"${digest.slice(0, 27)}"`;
@@ -126,6 +126,6 @@ export const answerFor = async (
     base,
     served,
     years,
-    headers: headersFor(tagOf({ gatheredAt: served.provenance.gatheredAt, years }, deploy)),
+    headers: headersFor(tagOf({ gatheredAt: served.provenance.gatheredAt, graphAt: served.graphAt, years }, deploy)),
   };
 };

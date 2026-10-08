@@ -17,14 +17,20 @@ const capabilities = report.run_capabilities;
   </NavBar>
   <main class="pt-20 pb-8 px-4 sm:px-6 lg:px-8">
     <div class="w-full h-[calc(100vh-8rem)] flex items-center justify-center">
-      <GitLabNetworkGraphFilters
-        client:only="vue"
-        mergeRequests={networkGraph.mergeRequests}
-        epics={networkGraph.epics}
-        capabilities={capabilities}
-        issues={networkGraph.issues}
-        gitlabYear={year}
-      />
+      {
+        Astro.slots.has('no-graph') ? (
+          <slot name="no-graph" />
+        ) : (
+          <GitLabNetworkGraphFilters
+            client:only="vue"
+            mergeRequests={networkGraph.mergeRequests}
+            epics={networkGraph.epics}
+            capabilities={capabilities}
+            issues={networkGraph.issues}
+            gitlabYear={year}
+          />
+        )
+      }
     </div>
   </main>
 </div>
