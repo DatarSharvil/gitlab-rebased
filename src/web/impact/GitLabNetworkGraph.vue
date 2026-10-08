@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { defineConfigs, type Edge, type EventHandlers, type Node, VNetworkGraph } from 'v-network-graph';
-import { computed, markRaw, onMounted, reactive, ref, shallowRef } from 'vue';
+import { defineConfigs, type Edge, type EventHandlers, type Layouts, type Node, VNetworkGraph } from 'v-network-graph';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
 import 'v-network-graph/lib/style.css';
-import { type ForceEdgeDatum, ForceLayout, type ForceNodeDatum } from 'v-network-graph/lib/force-layout';
 import { icons } from './data';
 import * as Graph from './graph';
+import { layOutInWorker } from './layOutInWorker';
 
 const props = defineProps<Props>();
 
-const emit = defineEmits<(e: 'graph-ready') => void>();
+const emit = defineEmits<{ 'graph-ready': []; 'layout-failed': [] }>();
 
 interface Props {
   computedGraphData: Graph.GraphData;
@@ -120,61 +120,6 @@ const initialConfigs = defineConfigs({
     minZoomLevel: 0.05,
     maxZoomLevel: 10,
     scalingObjects: true,
-    layoutHandler: new ForceLayout({
-      positionFixedByDrag: false,
-      positionFixedByClickWithAltKey: true,
-      noAutoRestartSimulation: true,
-      createSimulation: (d3, nodes, edges) => {
-        const forceLink = d3
-          .forceLink<ForceNodeDatum, ForceEdgeDatum>(edges)
-          .id((d: { id: string }) => d.id)
-          .distance((node: Node) => {
-            const sourceType = props.computedGraphData.nodes[node.source.id].data.type;
-            const targetType = props.computedGraphData.nodes[node.target.id].data.type;
-
-            const baseDistance = 80;
-
-            if (sourceType === 'epic' && targetType === 'issue') return baseDistance + 50;
-            if (sourceType === 'issue' && targetType === 'mr') return baseDistance + 50;
-
-            return baseDistance;
-          })
-          .strength(0.3);
-
-        const forceSimulation = d3
-          .forceSimulation(nodes)
-          .force('edge', forceLink)
-          .force(
-            'charge',
-            d3
-              .forceManyBody()
-              .strength((node: Node) => {
-                const nodeEdges = edges.filter(
-                  (e) =>
-                    (e.source as unknown as { id: string }).id === node.id ||
-                    (e.target as unknown as { id: string }).id === node.id,
-                );
-                const isDisconnected = nodeEdges.length === 0;
-                const nodeData = props.computedGraphData.nodes[node.id];
-                return nodeData?.data?.type === 'epic' ? (isDisconnected ? -1000 : -700) : isDisconnected ? -500 : -300;
-              })
-              .distanceMax(1000),
-          )
-          .force(
-            'collide',
-            d3
-              .forceCollide()
-              .radius((node: Node) => {
-                return node?.data?.type === 'epic' ? 300 : 100;
-              })
-              .strength(1),
-          )
-          .force('center', d3.forceCenter().strength(0.03))
-          .stop()
-          .tick(300);
-        return forceSimulation;
-      },
-    }),
   },
   node: {
     selectable: true,
@@ -251,30 +196,33 @@ const getNodeColor = (nodeId: string) => colorOf(props.computedGraphData.nodes[n
 
 const isTreeVisible = ref(true);
 
-const NetworkGraphComponent = shallowRef<typeof VNetworkGraph | null>(null);
+const layouts = shallowRef<Layouts | null>(null);
+const unmounting = new AbortController();
 
-onMounted(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 200));
-
-  NetworkGraphComponent.value = markRaw(VNetworkGraph);
-
-  requestAnimationFrame(() => {
-    emit('graph-ready');
-  });
+onMounted(() => {
+  layOutInWorker(props.computedGraphData, unmounting.signal).then(
+    (nodes) => {
+      layouts.value = { nodes };
+      requestAnimationFrame(() => emit('graph-ready'));
+    },
+    () => emit('layout-failed'),
+  );
 });
+
+onBeforeUnmount(() => unmounting.abort());
 </script>
 
 <template>
   <div class="h-full w-full relative">
-    <component
-      :is="NetworkGraphComponent"
-      v-if="NetworkGraphComponent"
+    <VNetworkGraph
+      v-if="layouts"
       v-model:selected-nodes="selectedNodes"
       v-model:selected-edges="selectedEdges"
       v-model:zoom-level="zoomLevel"
       class="h-full w-full"
       :nodes="computedGraphData.nodes"
       :edges="computedGraphData.edges"
+      :layouts="layouts"
       :configs="configs"
       :event-handlers="eventHandlers"
     >
@@ -314,7 +262,7 @@ onMounted(async () => {
           </div>
         </foreignObject>
       </template>
-    </component>
+    </VNetworkGraph>
 
     <div
       v-if="tooltipVisible && tooltipNode"

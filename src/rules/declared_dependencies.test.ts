@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { ROOT, sourcesOf } from './tree';
 
 const DECLARED_FOR: Record<string, string> = {
-  'd3-force': 'v-network-graph',
   graphql: 'graphql-request',
   'tippy.js': 'vue3-calendar-heatmap',
 };
