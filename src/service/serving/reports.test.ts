@@ -6,7 +6,7 @@ import type { PagePath } from '~/web/projections/pageData';
 import { failureOf } from '../logging/serviceLog';
 import { aStore } from '../testing/memoryStore';
 import { GATHERED, onOneSchema, rowsOf } from '../testing/storeDouble';
-import { PAGES_VERSION, pageFor, pagesOf } from './reports';
+import { PAGES_VERSION, pageFor, pagesOf, save } from './reports';
 import { openStore, type StoredReport } from './store';
 import { accountIn } from './viewing';
 
@@ -22,6 +22,23 @@ const held = (over: Partial<StoredReport> = {}): StoredReport => ({
   provenance: GATHERED,
   report: publicCorpus,
   ...over,
+});
+
+describe('a report saved', () => {
+  it('is refused carrying private work, naming where, and nothing is written', async () => {
+    const store = aStore();
+
+    await expect(save(store, held({ report: publishedCorpus }))).rejects.toThrow('issues.privateIssues');
+    expect(await store.list()).toEqual([]);
+  });
+});
+
+describe('the page data of a graph saved', () => {
+  it('is refused where the graph carries private work, naming where', async () => {
+    const graph = { gatheredAt: GATHERED.gatheredAt, graph: publishedCorpus.network_graph };
+
+    await expect(pagesOf(held({ graph }))).rejects.toThrow('network_graph.issues');
+  });
 });
 
 describe('the report a URL asks for', () => {
@@ -67,7 +84,7 @@ describe('the page data of a large report', () => {
       const store = openStore(url);
 
       try {
-        await store.save(stored, pages);
+        await store.write(stored, pages);
         await rowsOf(url, `UPDATE reports SET report = 'not a report'`);
         for (const { path } of SITE_PAGES) {
           const served = await pageFor({ subject: SUBJECT, year: YEAR, page: path as PagePath }, store);

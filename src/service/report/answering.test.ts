@@ -4,7 +4,7 @@ import { CORPUS_YEAR, publicCorpus } from '~/cli/published_data_double';
 import { pageHref } from '~/web/components/sitePages';
 import { codeData } from '~/web/projections/codeSources';
 import { impactData } from '~/web/projections/impactSources';
-import { CACHING, pagesOf } from '../serving/reports';
+import { CACHING, pagesOf, save } from '../serving/reports';
 import type { Provenance, Store, StoredReport } from '../serving/store';
 import { accountIn } from '../serving/viewing';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
@@ -157,7 +157,7 @@ describe('what a page of a report is answered out of', () => {
   it('is its own page data, as the fork computes it, and no report', async () => {
     const store = aStore();
 
-    await store.save(row(SUBJECT, YEAR), await pagesOf(row(SUBJECT, YEAR)));
+    await save(store, row(SUBJECT, YEAR));
     const { store: watching, asked } = watched(store);
 
     expect(served(await answering(PATH, REST, asAnyone(watching)))?.data).toEqual(asTheForkComputesIt);
@@ -167,7 +167,7 @@ describe('what a page of a report is answered out of', () => {
   it('is page data computed again where it was computed by another version, once, and read after', async () => {
     const store = aStore();
 
-    await store.save(row(SUBJECT, YEAR), { ...(await pagesOf(row(SUBJECT, YEAR))), version: 'an-earlier-version' });
+    await store.write(row(SUBJECT, YEAR), { ...(await pagesOf(row(SUBJECT, YEAR))), version: 'an-earlier-version' });
     const first = watched(store);
     const answered = served(await answering(PATH, REST, asAnyone(first.store)));
     const after = watched(store);
@@ -199,7 +199,7 @@ describe('what a page of a report is answered out of', () => {
     const store = aStore();
     const impact = async () => served(await answering(`/${SUBJECT}/${YEAR}/impact`, `${YEAR}/impact`, asAnyone(store)));
 
-    await store.save(stored, await pagesOf(stored));
+    await save(store, stored);
     const before = await impact();
     const saved = { subjectId: stored.subjectId, year: YEAR, reportGatheredAt: GATHERED.gatheredAt, ...graph };
 
@@ -289,7 +289,7 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
     const store = aStore(row(SUBJECT, YEAR));
     const before = await tagOf(store);
 
-    await store.save(
+    await store.write(
       { ...row(SUBJECT, YEAR), provenance: { ...GATHERED, gatheredAt: '2027-02-01T00:00:00.000Z' } },
       NO_PAGES,
     );
@@ -310,7 +310,7 @@ describe('what a reader’s browser revalidates a page it holds against', () => 
     const store = aStore(row(SUBJECT, YEAR));
     const before = await tagOf(store);
 
-    await store.save(row(SUBJECT, A_FINISHED_YEAR), NO_PAGES);
+    await store.write(row(SUBJECT, A_FINISHED_YEAR), NO_PAGES);
 
     expect(await tagOf(store)).not.toBe(before);
   });

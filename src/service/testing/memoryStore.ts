@@ -72,7 +72,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
   };
 
   return {
-    save: async (stored, pages) => {
+    write: async (stored, pages) => {
       put(stored);
       keepPages(asItStands(held.get(heldAt(stored)) as StoredReport), pages);
     },

@@ -6,9 +6,9 @@ import type { Refusal } from '../logging/events';
 import { log } from '../logging/serviceLog';
 import { theMeters } from '../metrics/meters';
 import { storedReport } from '../serving/provenance';
-import { isPublic, type PublicReport, privateWorkIn } from '../serving/publicReport';
+import { isPublic, type PublicReport, privateWorkIn, privateWorkRefused } from '../serving/publicReport';
 import { RATIONED, type Rationing, theRationing } from '../serving/rationing';
-import { pagesOf } from '../serving/reports';
+import { save } from '../serving/reports';
 import type { ReportStore, Store } from '../serving/store';
 import { accountIn, sameInstance, type Viewing } from '../serving/viewing';
 import { type Signing, sessionOf } from '../session/signing';
@@ -120,7 +120,7 @@ const judged = async (
     return refusing(
       'private work',
       422,
-      `This service publishes public work only, and that report carries private work, in ${privateWorkIn(parse.data).join(', ')}. Gather your public work alone, and send that.`,
+      `${privateWorkRefused('that report', privateWorkIn(parse.data))} Gather your public work alone, and send that.`,
     );
   }
 
@@ -154,7 +154,7 @@ const judged = async (
   const at = new Date(now);
   const stored = storedReport(vouched, { instanceUrl: sender.instanceUrl, account: sender.viewer.id, year, at });
 
-  await store.save(stored, await pagesOf(stored));
+  await save(store, stored);
   log.write('Report accepted', { year, requests });
   theMeters.sent('accepted');
 

@@ -133,7 +133,7 @@ describe('the store a load is given', () => {
   });
 
   it('is closed even where the row would not go in, a connection outliving the script being the worse end', async () => {
-    const { counted, open } = opening({ save: () => Promise.reject(new Error('the column would not take it')) });
+    const { counted, open } = opening({ write: () => Promise.reject(new Error('the column would not take it')) });
 
     await expect(loadReport({ env: recording(A_RUN) }, REPORT, open)).rejects.toThrow('would not take it');
     expect(counted.closed).toBe(1);

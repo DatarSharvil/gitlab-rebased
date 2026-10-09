@@ -62,7 +62,7 @@ export const storing = async (...reports: StoredReport[]): Promise<Store> => {
   };
 
   try {
-    for (const report of reports) await store.save(report, NO_PAGES);
+    for (const report of reports) await store.write(report, NO_PAGES);
   } catch (cause) {
     await closing();
     throw cause;

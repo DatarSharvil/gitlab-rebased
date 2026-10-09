@@ -108,9 +108,9 @@ export const aRunQueue = (
           each.run = run;
           await into.keep(run);
         }),
-      save: (stored, pages) =>
+      write: (stored, pages) =>
         written(each, async () => {
-          if (!stopping) await into.save(stored, pages);
+          if (!stopping) await into.write(stored, pages);
         }),
       dropSets: (subject, year) =>
         written(each, async () => {

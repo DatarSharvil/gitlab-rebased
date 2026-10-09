@@ -562,10 +562,10 @@ describe('the run queue', () => {
     let saving = false;
     const slow: Store = {
       ...store,
-      save: async (stored) => {
+      write: async (stored) => {
         saving = true;
         await landing;
-        await store.save(stored, NO_PAGES);
+        await store.write(stored, NO_PAGES);
       },
     };
     const queue = aRunQueue(gitlabDouble(NOTHING_FOREIGN_IS_READABLE), slow, 1);

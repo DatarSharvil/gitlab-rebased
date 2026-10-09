@@ -38,10 +38,17 @@ export const privateWorkIn = (held: unknown): string[] => privateIn(held, '');
 export const isPublic = (report: PublishedData): report is PublishedData & PublicReport =>
   privateWorkIn(report).length === 0;
 
+export const privateWorkRefused = (what: string, found: readonly string[]): string =>
+  `The service holds public work only, and ${what} carries private work, in ${found.join(', ')}.`;
+
+export const refusingPrivateWork = <Held>(held: Held, what: string): Held => {
+  const found = privateWorkIn(held);
+
+  if (found.length === 0) return held;
+  throw new Error(privateWorkRefused(what, found));
+};
+
 export const publicReport = (report: PublishedData, what: string): PublicReport => {
   if (isPublic(report)) return report;
-
-  throw new Error(
-    `The service holds public work only, and ${what} carries private work, in ${privateWorkIn(report).join(', ')}`,
-  );
+  throw new Error(privateWorkRefused(what, privateWorkIn(report)));
 };

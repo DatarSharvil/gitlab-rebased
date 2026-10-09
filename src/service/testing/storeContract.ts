@@ -1,42 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
-import type { PublishedData } from '~/cli/published_data';
-import { publicCorpus, publishedCorpus } from '~/cli/published_data_double';
-import { savedSet, storedGraph, storedReportWith } from '../serving/provenance';
-import type { PublicReport } from '../serving/publicReport';
+import { savedSet } from '../serving/provenance';
 import type { GatherRun, Pages, SavedGraph, Store, StoredReport } from '../serving/store';
 import { NO_PAGES } from './memoryStore';
 import { GATHERED } from './storeDouble';
 
 type Holding = (...reports: StoredReport[]) => Promise<Store>;
-
-type Sets = Record<string, Record<string, unknown>>;
-
-const carrying = (file: string, set: string, held: unknown): [string, PublishedData] => {
-  const sets = publicCorpus as unknown as Sets;
-
-  return [`${file}.${set}`, { ...sets, [file]: { ...sets[file], [set]: held } } as unknown as PublishedData];
-};
-
-const fromThePrivateCorpus = (file: string, set: string): [string, PublishedData] =>
-  carrying(file, set, (publishedCorpus as unknown as Sets)[file][set]);
-
-const CARRYING_PRIVATE_WORK: [string, PublishedData][] = [
-  carrying('run_capabilities', 'privateWork', true),
-  fromThePrivateCorpus('issues', 'privateIssues'),
-  fromThePrivateCorpus('epics', 'privateEpics'),
-  ...MERGE_REQUEST_VARIANTS.map(({ file }) => fromThePrivateCorpus(file, 'privateMergeRequests')),
-  fromThePrivateCorpus('network_graph', 'issues'),
-  fromThePrivateCorpus('network_graph', 'mergeRequests'),
-  fromThePrivateCorpus('network_graph', 'epics'),
-  carrying('user_details', 'privateRecordsAddedLater', [{}]),
-  [
-    'network_graph.issues.privateRecordsAddedLater',
-    carrying('network_graph', 'issues', [
-      { ...publicCorpus.network_graph.issues[0], privateRecordsAddedLater: [{}] },
-    ])[1],
-  ],
-];
 
 const report = (over: Partial<StoredReport> = {}): StoredReport => ({
   subjectId: 'gid://gitlab/User/1',
@@ -151,17 +119,6 @@ export const theStoreContract = (holding: Holding): void => {
         { subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2025' },
       ]);
     });
-
-    it.each(CARRYING_PRIVATE_WORK)('refuses a report carrying private work in %s, naming it', async (where, sent) => {
-      const held = await holding();
-
-      const smuggled = sent as unknown as PublicReport;
-
-      await expect(async () => held.save(storedReportWith(smuggled, '2026', GATHERED), NO_PAGES)).rejects.toThrow(
-        where,
-      );
-      expect(await held.list()).toEqual([]);
-    });
   });
 
   describe('the graph it holds beside a report', () => {
@@ -194,13 +151,9 @@ export const theStoreContract = (holding: Holding): void => {
       const held = await holding(report());
 
       await held.saveGraph(graphOf(), NO_PAGES);
-      await held.save(report({ provenance: { ...GATHERED, gatheredAt: LATER } }), NO_PAGES);
+      await held.write(report({ provenance: { ...GATHERED, gatheredAt: LATER } }), NO_PAGES);
 
       expect((await held.find('alice', '2026'))?.graph).toBeUndefined();
-    });
-
-    it('refuses a graph carrying private work, naming where', () => {
-      expect(() => storedGraph(1, '2026', LATER, new Date(LATER), { ...GRAPH, issues: [{ isPrivate: true }] })).toThrow('network_graph.issues'); // biome-ignore format: one case a line
     });
   });
 
@@ -215,7 +168,7 @@ export const theStoreContract = (holding: Holding): void => {
     it('finds one page’s data with the report it was computed from, and the version that computed it', async () => {
       const held = await holding();
 
-      await held.save(report(), PAGES);
+      await held.write(report(), PAGES);
 
       expect(await held.pageOf('alice', '2026', 'code')).toEqual({
         subjectId: 'gid://gitlab/User/1',
@@ -232,7 +185,7 @@ export const theStoreContract = (holding: Holding): void => {
     ])('finds nothing of %s', async (_case, subject, year) => {
       const held = await holding();
 
-      await held.save(report(), PAGES);
+      await held.write(report(), PAGES);
 
       expect(await held.pageOf(subject, year, 'code')).toBeUndefined();
     });
@@ -246,8 +199,8 @@ export const theStoreContract = (holding: Holding): void => {
     it('lets go of every page’s data when the report is stored again, the new one bringing its own', async () => {
       const held = await holding();
 
-      await held.save(report(), PAGES);
-      await held.save(report({ provenance: { ...GATHERED, gatheredAt: LATER } }), AGAIN);
+      await held.write(report(), PAGES);
+      await held.write(report({ provenance: { ...GATHERED, gatheredAt: LATER } }), AGAIN);
 
       expect(await pageOf(held, '')).toEqual({ version: 'v2', computed: { story: [3] } });
       expect(await pageOf(held, 'code')).toBeUndefined();
@@ -267,7 +220,7 @@ export const theStoreContract = (holding: Holding): void => {
     it('takes the page data computed with a graph as the graph lands, and none computed without it after', async () => {
       const held = await holding();
 
-      await held.save(report(), PAGES);
+      await held.write(report(), PAGES);
 
       expect(await held.saveGraph(graph, AGAIN)).toBe(true);
       expect(await held.pageOf('alice', '2026', '')).toEqual(expect.objectContaining({ graphAt: LATER, page: { version: 'v2', computed: { story: [3] } } })); // biome-ignore format: one assertion a line
@@ -278,7 +231,7 @@ export const theStoreContract = (holding: Holding): void => {
     it('keeps a report’s page data where its graph is refused', async () => {
       const held = await holding();
 
-      await held.save(report(), PAGES);
+      await held.write(report(), PAGES);
 
       expect(await held.saveGraph({ ...graph, reportGatheredAt: LATER }, AGAIN)).toBe(false);
       expect(await pageOf(held, 'code')).toEqual({ version: 'v1', computed: { ci: [2] } });
@@ -378,9 +331,9 @@ export const theStoreContract = (holding: Holding): void => {
         run({ id: 'bobs', username: 'bob' }),
       );
 
-      await held.save(report(), NO_PAGES);
-      await held.save(report({ year: '2025' }), NO_PAGES);
-      await held.save(report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }), NO_PAGES);
+      await held.write(report(), NO_PAGES);
+      await held.write(report({ year: '2025' }), NO_PAGES);
+      await held.write(report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }), NO_PAGES);
       for (const saved of [aSet('alice'), aSet('alice', '2025'), aSet('bob')]) await held.saveSet(saved, NOW);
 
       expect(await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'ALICE', year: '2026' })).toBe(true);
@@ -398,7 +351,7 @@ export const theStoreContract = (holding: Holding): void => {
     it('takes the report a renamed subject stored under their earlier name, and leaves that name’s runs to whoever holds it now', async () => {
       const held = await kept(run({ id: 'earlier-name', username: 'alice-before' }));
 
-      await held.save(report({ username: 'alice-before' }), NO_PAGES);
+      await held.write(report({ username: 'alice-before' }), NO_PAGES);
 
       expect(await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' })).toBe(true);
       expect(await held.list()).toEqual([]);
@@ -541,7 +494,7 @@ export const theStoreContract = (holding: Holding): void => {
         run({ id: 'reported', username: 'erin' }),
       );
 
-      await held.save(report({ subjectId: 'gid://gitlab/User/5', username: 'Erin', provenance: { ...GATHERED, gatheredAt: '2027-01-02T03:05:00.000Z' } }), NO_PAGES); // biome-ignore format: one report a line
+      await held.write(report({ subjectId: 'gid://gitlab/User/5', username: 'Erin', provenance: { ...GATHERED, gatheredAt: '2027-01-02T03:05:00.000Z' } }), NO_PAGES); // biome-ignore format: one report a line
       await held.beat(['long-ago'], NOW - 1441 * A_MINUTE);
       await held.interrupt(['holding', 'replaced', 'reported'], NOW - A_MINUTE, 'shut down');
 
@@ -663,7 +616,7 @@ export const theStoreContract = (holding: Holding): void => {
     it('empties the reports, runs, record sets and sessions, counting what each held', async () => {
       const held = await kept(run(), run({ id: 'another' }));
 
-      await held.save(report(), NO_PAGES);
+      await held.write(report(), NO_PAGES);
       await held.saveSet(savedSet({ username: 'alice', year: '2026' }, 'issues', { publicIssues: [] }, NOW + 1), NOW);
       const reference = await held.open({ accessToken: 'a-token', expiresAt: NOW + 1 });
 
@@ -678,7 +631,7 @@ export const theStoreContract = (holding: Holding): void => {
       const held = await holding();
 
       expect(await held.wipe()).toEqual({ reports: 0, gathers: 0, runSets: 0, sessions: 0 });
-      await held.save(report(), NO_PAGES);
+      await held.write(report(), NO_PAGES);
       expect(await held.list()).toHaveLength(1);
     });
   });

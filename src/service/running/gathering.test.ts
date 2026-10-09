@@ -240,7 +240,7 @@ describe('what a server run writes when it ends', () => {
   it('says a run that gathered every set stopped saving the report, and what the store said', async () => {
     const store = aStore();
     const refused = new Error('null value in column "token_owner" of relation "reports" violates not-null constraint');
-    await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), { ...store, save: () => Promise.reject(refused) }, stepping()); // biome-ignore format: one run a line
+    await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), { ...store, write: () => Promise.reject(refused) }, stepping()); // biome-ignore format: one run a line
 
     expect(ended()).toEqual([
       expect.objectContaining({
@@ -466,7 +466,7 @@ describe('a graph run on the server', () => {
     const replacing = async <T>(send: () => Promise<T>): Promise<T> => {
       if (!replaced && stored !== undefined) {
         replaced = true;
-        await store.save({ ...stored, provenance: { ...stored.provenance, gatheredAt: new Date(AT + 60_000).toISOString() } }, NO_PAGES); // biome-ignore format: one report a line
+        await store.write({ ...stored, provenance: { ...stored.provenance, gatheredAt: new Date(AT + 60_000).toISOString() } }, NO_PAGES); // biome-ignore format: one report a line
       }
       return send();
     };
