@@ -1,3 +1,5 @@
+import { sumBy } from '../figures/sums';
+
 export const formatNumber = (num: number): string => {
   if (num >= 1000000) {
     return `${(num / 1000000).toFixed(1)}M`;
@@ -17,8 +19,7 @@ const elide = (fullPath: string): string => {
 export const projectLabels = (fullPaths: readonly string[]): Map<string, string> => {
   const labels = new Map(fullPaths.map((fullPath) => [fullPath, elide(fullPath)]));
 
-  const claims = new Map<string, number>();
-  for (const label of labels.values()) claims.set(label, (claims.get(label) ?? 0) + 1);
+  const claims = sumBy(labels.values(), (label) => label);
 
   for (const [fullPath, label] of labels) {
     if ((claims.get(label) ?? 0) > 1) labels.set(fullPath, fullPath);

@@ -26,6 +26,8 @@ import {
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { useShowing } from '../components/composables/useShowing';
 import MergeRequestList from '../components/MergeRequestList.vue';
+import SegmentedControl from '../components/SegmentedControl.vue';
+import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { busiestMilestone } from '../figures/milestones';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
 import { largestMergeRequest, milestoneTotals, monthlyTotals, type TrendMergeRequest } from './mergeRequestTrends';
@@ -48,12 +50,27 @@ type PublicMergeRequest = Milestoned & Listed;
 type MergeRequests = MergeRequestBuckets<PublicMergeRequest, Milestoned>;
 type MergeRequest = Milestoned;
 
+const VIEW_MODES = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'milestone', label: 'By Milestone' },
+] as const;
+
+const SORT_MODES = [
+  { value: 'merged', label: 'Merged Date' },
+  { value: 'created', label: 'Created Date' },
+] as const;
+
 const viewMode = ref<'monthly' | 'milestone'>('monthly');
 const metricMode = ref<'count' | 'lines'>('count');
 const showDataLabels = ref(false);
 const showMRsWithoutMilestone = ref(false);
 const sortMode = ref<'merged' | 'created'>('merged');
 const showOpenMRs = ref(false);
+
+const metricModes = computed(() => [
+  { value: 'count' as const, label: 'MR Count' },
+  ...(props.capabilities.diffStats ? [{ value: 'lines' as const, label: 'Lines Changed' }] : []),
+]);
 
 const showing = useShowing();
 const { includePrivate } = showing;
@@ -187,111 +204,15 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
     <div class="flex flex-col gap-4 mb-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">Merge Request Trends</h2>
       <div class="flex flex-wrap gap-4">
-        <div class="flex gap-2">
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              viewMode === 'monthly'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="viewMode = 'monthly'"
-          >
-            Monthly
-          </button>
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              viewMode === 'milestone'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="viewMode = 'milestone'"
-          >
-            By Milestone
-          </button>
-        </div>
+        <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
-        <div class="flex gap-2">
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              metricMode === 'count'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="metricMode = 'count'"
-          >
-            MR Count
-          </button>
-          <button
-            v-if="capabilities.diffStats"
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              metricMode === 'lines'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="metricMode = 'lines'"
-          >
-            Lines Changed
-          </button>
-        </div>
+        <SegmentedControl v-model="metricMode" :options="metricModes" />
 
-        <div class="flex gap-2">
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              sortMode === 'merged'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="sortMode = 'merged'"
-          >
-            Merged Date
-          </button>
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              sortMode === 'created'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="sortMode = 'created'"
-          >
-            Created Date
-          </button>
-        </div>
+        <SegmentedControl v-model="sortMode" :options="SORT_MODES" />
 
-        <div class="flex items-center">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Show Labels</span
-            >
-          </label>
-        </div>
+        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
 
-        <div v-if="hasPrivateMRs" class="flex items-center">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Include Private</span
-            >
-          </label>
-        </div>
+        <ToggleSwitch v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
       </div>
     </div>
 

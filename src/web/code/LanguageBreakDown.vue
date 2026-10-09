@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { formatNumber } from '../components/utils';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
-import { EVERY_PROJECT, inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
+import type { ProjectPathRecord } from './projectFilter';
+import RoleProjectFilter from './RoleProjectFilter.vue';
+import { useRoleAndProject } from './useRoleAndProject';
 
 const props = defineProps<{
   publicAssignedMergeRequests: (FileTypeSource & ProjectPathRecord)[];
@@ -16,21 +18,11 @@ const props = defineProps<{
   capabilities: RunCapabilities;
 }>();
 
-const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
-const selectedProject = ref<string>(EVERY_PROJECT);
-
-const currentMergeRequests = computed(() => {
-  const byType = {
-    assigned: props.publicAssignedMergeRequests,
-    reviewed: props.publicReviewedMergeRequests,
-    authored: props.publicAuthoredMergeRequests,
-  };
-  return byType[selectedType.value];
-});
-
-const mergeRequests = computed(() => inProject(currentMergeRequests.value, selectedProject.value));
-
-const projectOptions = computed(() => projectFilterOptions(currentMergeRequests.value));
+const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
+  assigned: props.publicAssignedMergeRequests,
+  reviewed: props.publicReviewedMergeRequests,
+  authored: props.publicAuthoredMergeRequests,
+}));
 
 const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 </script>
@@ -41,23 +33,8 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
       <UserTitle title="Top Languages" :current-user="currentUser" :instance-url="instanceUrl" />
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
       <template v-else>
-        <div class="flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
-          <select
-            v-model="selectedType"
-            class="w-full sm:w-auto sm:max-w-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
-          >
-            <option value="authored">Authored MRs</option>
-            <option value="reviewed">Reviewed MRs</option>
-            <option value="assigned">Assigned MRs</option>
-          </select>
-          <select
-            v-model="selectedProject"
-            class="w-full sm:w-auto sm:max-w-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
-          >
-            <option v-for="option in projectOptions" :key="option.value" :value="option.value">
-              {{ option.label }}
-            </option>
-          </select>
+        <div class="flex flex-wrap gap-4 items-center">
+          <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
           <div

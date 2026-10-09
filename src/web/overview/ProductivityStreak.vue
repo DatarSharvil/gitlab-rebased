@@ -2,10 +2,11 @@
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import { type ActivitySources, streakFigures } from '../figures/activity';
+import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
-const containerRef = ref<HTMLElement | null>(null);
+useFadeIn('container', 0.1);
 const animatedStreak = ref(0);
 const animatedCurrent = ref(0);
 
@@ -20,14 +21,6 @@ const formatDate = (day: string) =>
     : '';
 
 onMounted(() => {
-  if (containerRef.value) {
-    gsap.fromTo(
-      containerRef.value,
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.1 },
-    );
-  }
-
   gsap.to(animatedStreak, {
     value: figures.value.longest.days,
     duration: 2,
@@ -50,7 +43,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="containerRef" class="p-6 h-full">
+  <div ref="container" class="p-6 h-full">
     <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Productivity Streak</h2>
     <p class="text-sm text-neutral-500 dark:text-neutral-400 mb-6">Your longest consecutive contribution days</p>
 

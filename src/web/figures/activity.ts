@@ -1,5 +1,6 @@
 import type { Capability } from '~/shared/capabilities';
 import { type EpicBuckets, type IssueBuckets, type MergeRequestBuckets, population } from '../projections/population';
+import { sumBy } from './sums';
 
 export interface ActivitySources {
   authoredMergeRequests: MergeRequestBuckets<{ createdAt: string; mergedAt?: string | null }>;
@@ -69,19 +70,10 @@ const moments = (sources: ActivitySources, year: string | number): Moment[] => {
   return found;
 };
 
-const weighed = <Key>(events: Moment[], keyOf: (moment: Moment) => Key): Map<Key, number> => {
-  const buckets = new Map<Key, number>();
+const weighed = <Key>(events: Moment[], keyOf: (moment: Moment) => Key): Map<Key, number> =>
+  sumBy(events, keyOf, (moment) => WEIGHT[moment.event].weight);
 
-  for (const moment of events) {
-    const key = keyOf(moment);
-    buckets.set(key, (buckets.get(key) ?? 0) + WEIGHT[moment.event].weight);
-  }
-
-  return buckets;
-};
-
-const counted = <Key>(keys: Key[]): Map<Key, number> =>
-  keys.reduce((buckets, key) => buckets.set(key, (buckets.get(key) ?? 0) + 1), new Map<Key, number>());
+const counted = <Key>(keys: Key[]): Map<Key, number> => sumBy(keys, (key) => key);
 
 const along = (slots: number, buckets: Map<number, number>): number[] =>
   Array.from({ length: slots }, (_, slot) => buckets.get(slot) ?? 0);

@@ -1,4 +1,5 @@
 import { byMilestoneName } from '../figures/milestones';
+import { sumBy } from '../figures/sums';
 
 export type ItemMetric = 'count' | 'comments';
 
@@ -29,32 +30,26 @@ export const monthlyItemTotals = (items: TrendItem[], metric: ItemMetric): numbe
 export const milestoneItemTotals = (
   items: (TrendItem & { milestone?: string | null })[],
   metric: ItemMetric,
-): [string, number][] => {
-  const milestones = new Map<string, number>();
-
-  for (const item of items) {
-    if (item.milestone) {
-      milestones.set(item.milestone, (milestones.get(item.milestone) ?? 0) + weigh(item, metric));
-    }
-  }
-
-  return [...milestones.entries()].sort(([a], [b]) => byMilestoneName(a, b));
-};
+): [string, number][] =>
+  [
+    ...sumBy(
+      items,
+      (item) => item.milestone || null,
+      (item) => weigh(item, metric),
+    ),
+  ].sort(([a], [b]) => byMilestoneName(a, b));
 
 export const weightItemTotals = (
   items: (TrendItem & { weight?: number | null })[],
   metric: ItemMetric,
-): [number, number][] => {
-  const weights = new Map<number, number>();
-
-  for (const item of items) {
-    if (item.weight !== null && item.weight !== undefined) {
-      weights.set(item.weight, (weights.get(item.weight) ?? 0) + weigh(item, metric));
-    }
-  }
-
-  return [...weights.entries()].sort(([a], [b]) => a - b);
-};
+): [number, number][] =>
+  [
+    ...sumBy(
+      items,
+      (item) => item.weight,
+      (item) => weigh(item, metric),
+    ),
+  ].sort(([a], [b]) => a - b);
 
 export const mostCommented = <Item extends { commentCount: number }>(items: Item[]): [Item | undefined, number] =>
   items.reduce<[Item | undefined, number]>(

@@ -6,6 +6,8 @@ import { useIsMobile } from '../components/composables/useIsMobile';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
+import SegmentedControl from '../components/SegmentedControl.vue';
+import ToggleSwitch from '../components/ToggleSwitch.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
 import type { MergeRequestBuckets } from '../projections/population';
@@ -32,6 +34,17 @@ const props = defineProps<{
 }>();
 
 type MRType = 'assigned' | 'reviewed' | 'authored';
+
+const TIME_METRICS = [
+  { value: 'median', label: 'Median' },
+  { value: 'average', label: 'Average' },
+] as const;
+
+const ROLES = [
+  { value: 'authored', label: 'Authored' },
+  { value: 'assigned', label: 'Assigned' },
+  { value: 'reviewed', label: 'Reviewed' },
+] as const;
 
 const selectedType = ref<MRType>('authored');
 const timeMetric = ref<'median' | 'average'>('median');
@@ -83,22 +96,12 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
     <div class="flex flex-col gap-4">
       <UserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
       <div class="flex flex-col sm:flex-row flex-wrap gap-3 items-start sm:items-center">
-        <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1 w-full sm:w-auto overflow-x-auto">
-          <button
-            v-for="type in ['authored', 'assigned', 'reviewed']"
-            :key="type"
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap flex-1 sm:flex-auto focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              selectedType === type
-                ? 'bg-blue-500 text-white shadow-sm'
-                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="selectedType = type as MRType"
-          >
-            {{ type.charAt(0).toUpperCase() + type.slice(1) }}
-          </button>
-        </div>
+        <SegmentedControl
+          v-model="selectedType"
+          :options="ROLES"
+          look="joined"
+          class="w-full sm:w-auto overflow-x-auto"
+        />
 
         <div class="flex flex-wrap gap-2 w-full sm:w-auto">
           <select
@@ -119,17 +122,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           </select>
         </div>
 
-        <div v-if="hasPrivateMRs" class="flex items-center w-full sm:w-auto">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 whitespace-nowrap"
-              >Include Private</span
-            >
-          </label>
-        </div>
+        <ToggleSwitch v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" class="w-full sm:w-auto" />
       </div>
     </div>
 
@@ -159,22 +152,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           </template>
           <span v-else class="text-neutral-500">N/A</span>
         </p>
-        <div class="flex justify-center mt-2 gap-1">
-          <button
-            v-for="metric in ['median', 'average']"
-            :key="metric"
-            type="button"
-            :class="[
-              'px-2 py-1 text-xs font-medium rounded-md transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              timeMetric === metric
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-300 dark:hover:bg-neutral-700',
-            ]"
-            @click="timeMetric = metric as 'median' | 'average'"
-          >
-            {{ metric.charAt(0).toUpperCase() + metric.slice(1) }}
-          </button>
-        </div>
+        <SegmentedControl v-model="timeMetric" :options="TIME_METRICS" look="compact" class="justify-center mt-2" />
       </div>
       <div
         class="stat-card p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"

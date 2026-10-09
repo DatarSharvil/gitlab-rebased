@@ -33,15 +33,6 @@ describe('projectLabels', () => {
     },
   );
 
-  it('falls back to the full path when eliding would render two projects alike', () => {
-    const left = 'group-a/team-x/sub/service';
-    const right = 'group-a/team-y/sub/service';
-    const labels = projectLabels([left, right]);
-
-    expect(labels.get(left)).toBe(left);
-    expect(labels.get(right)).toBe(right);
-  });
-
   it('elides the one that is unambiguous even when another in the list collides', () => {
     const left = 'group-a/team-x/sub/service';
     const right = 'group-a/team-y/sub/service';

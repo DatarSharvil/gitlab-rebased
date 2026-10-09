@@ -1,6 +1,7 @@
 import { activeDayCount, daysInYear } from '../figures/activity';
 import { mean, recomputedDurationsInHours } from '../figures/mergeRequestDurations';
 import { isCollaborator } from '../figures/people';
+import { sumBy } from '../figures/sums';
 import {
   type EpicBuckets,
   type IssueBuckets,
@@ -64,17 +65,6 @@ const TOP_LANGUAGES = 6;
 
 const ranked = (counts: Map<string, number>): [string, number][] => [...counts.entries()].sort((a, b) => b[1] - a[1]);
 
-const tally = <T>(records: T[], key: (record: T) => string | null | undefined): Map<string, number> => {
-  const counts = new Map<string, number>();
-  for (const record of records) {
-    const name = key(record);
-    if (name) {
-      counts.set(name, (counts.get(name) ?? 0) + 1);
-    }
-  }
-  return counts;
-};
-
 const monthName = (month: string): string =>
   new Date(`${month}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
@@ -87,16 +77,12 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
   const publicReviewed = itemised(reviewedMergeRequests);
 
   const collaborators = new Set<string>();
-  const languages = new Map<string, number>();
   for (const mr of publicAuthored) {
     for (const reviewer of mr.reviewerUsernames) {
       collaborators.add(reviewer);
     }
     for (const commit of mr.commitCounts) {
       collaborators.add(commit.author);
-    }
-    for (const fileType of mr.fileTypeCounts) {
-      languages.set(fileType.extension, (languages.get(fileType.extension) ?? 0) + fileType.count);
     }
   }
   let totalComments = 0;
@@ -108,8 +94,13 @@ export const storyFigures = (sources: StorySources, year: string | number): Stor
       }
     }
   }
-  const [busiest] = ranked(tally(authored, (mr) => mr.mergedAt?.substring(0, 7)));
-  const [leadingProject] = ranked(tally(publicAuthored, (mr) => mr.projectName));
+  const languages = sumBy(
+    publicAuthored.flatMap((mr) => mr.fileTypeCounts),
+    (fileType) => fileType.extension,
+    (fileType) => fileType.count,
+  );
+  const [busiest] = ranked(sumBy(authored, (mr) => mr.mergedAt?.substring(0, 7) || null));
+  const [leadingProject] = ranked(sumBy(publicAuthored, (mr) => mr.projectName || null));
   const cycleTimes = recomputedDurationsInHours(authoredMergeRequests);
   const activeDays = activeDayCount(sources, year);
 

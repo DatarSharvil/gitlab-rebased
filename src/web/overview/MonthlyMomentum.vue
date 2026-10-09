@@ -3,18 +3,18 @@ import { LineChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
 import { foreground, legend, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { type ActivitySources, type MonthlyFigures, monthlyFigures } from '../figures/activity';
+import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
 use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
-const containerRef = ref<HTMLElement | null>(null);
+useFadeIn('container', 0.4);
 const isDark = useDarkMode();
 const isLoading = ref(true);
 
@@ -147,14 +147,6 @@ const chartOption = computed(() => {
 });
 
 onMounted(() => {
-  if (containerRef.value) {
-    gsap.fromTo(
-      containerRef.value,
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.4 },
-    );
-  }
-
   setTimeout(() => {
     isLoading.value = false;
   }, 100);
@@ -162,7 +154,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="containerRef" class="p-6 h-full flex flex-col">
+  <div ref="container" class="p-6 h-full flex flex-col">
     <div class="flex items-start justify-between mb-4">
       <div>
         <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Monthly Momentum</h2>

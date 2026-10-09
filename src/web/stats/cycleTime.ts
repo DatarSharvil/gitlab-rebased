@@ -1,5 +1,5 @@
 import type { EChartsOption } from 'echarts';
-import { computed, type Ref, ref, shallowRef } from 'vue';
+import { computed, type MaybeRefOrGetter, type Ref, ref, shallowRef, toValue } from 'vue';
 import { spanSeconds } from '~/shared/recordSpan';
 import { foreground, legend, toolbox } from '../components/charts';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../components/tooltip';
@@ -50,14 +50,17 @@ export type CycleTimeMergeRequest = PublicCycleTimeMergeRequest | PrivateCycleTi
 
 export type CycleTimeMergeRequests = MergeRequestBuckets<PublicCycleTimeMergeRequest, PrivateCycleTimeMergeRequest>;
 
-export type MergeRequestCycleTimeMetadata = {
+export type CycleTimeMetadata = {
   title: string;
   url?: string;
   createdAt: string;
-  mergedAt: string;
+  endedAt: string;
   state: string;
   isPrivate: boolean;
   projectName?: string;
+};
+
+export type MergeRequestCycleTimeMetadata = CycleTimeMetadata & {
   authorUsername?: string;
   reviewerUsernames?: string[];
   labels?: string[] | null;
@@ -82,7 +85,7 @@ export const mergeRequestCycleTimePoints = (
             title: item.private ? 'Private MR' : item.title,
             url: item.private ? undefined : item.webUrl,
             createdAt: new Date(item.createdAt).toLocaleDateString(),
-            mergedAt: new Date(item.mergedAt ?? '').toLocaleDateString(),
+            endedAt: new Date(item.mergedAt ?? '').toLocaleDateString(),
             state: 'merged',
             isPrivate: item.private,
             ...(item.private
@@ -112,15 +115,8 @@ export type CycleTimeItem = PublicCycleTimeIssue | PrivateCycleTimeIssue | Publi
 export type CycleTimeIssues = IssueBuckets<PublicCycleTimeIssue, PrivateCycleTimeIssue>;
 export type CycleTimeEpics = EpicBuckets<PublicCycleTimeEpic, PrivateCycleTimeEpic>;
 
-export type ItemCycleTimeMetadata = {
-  title: string;
-  url?: string;
-  createdAt: string;
-  closedAt: string;
-  state: string;
-  isPrivate: boolean;
+export type ItemCycleTimeMetadata = CycleTimeMetadata & {
   weight?: number | null;
-  projectName?: string;
   hasEpic?: boolean;
 };
 
@@ -143,7 +139,7 @@ export const itemCycleTimePoints = (
             title: item.private ? 'Private Item' : item.title,
             url: item.private ? undefined : item.webUrl,
             createdAt: new Date(item.createdAt).toLocaleDateString(),
-            closedAt: new Date(item.closedAt ?? '').toLocaleDateString(),
+            endedAt: new Date(item.closedAt ?? '').toLocaleDateString(),
             state: item.state,
             isPrivate: item.private,
             ...('hasEpic' in item
@@ -311,7 +307,7 @@ export const useCycleTimeChart = <Meta extends { title: string }>({
   chart,
 }: {
   collect: (unit: CycleTimeUnit) => CycleTimePoint<Meta>[];
-  chrome: CycleTimeChrome;
+  chrome: MaybeRefOrGetter<CycleTimeChrome>;
   isDark: Readonly<Ref<boolean>>;
   chart: Readonly<Ref<PixelReader | null>>;
 }) => {
@@ -361,7 +357,7 @@ export const useCycleTimeChart = <Meta extends { title: string }>({
       cycleTimeChartOption({
         points: points.value,
         averages: averages.value,
-        chrome,
+        chrome: toValue(chrome),
         unit: timeUnit.value,
         isDark: isDark.value,
         showLabels: showDataLabels.value,

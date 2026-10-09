@@ -1,4 +1,5 @@
 import { isCollaborator } from '../figures/people';
+import { sumBy } from '../figures/sums';
 
 interface CommentCount {
   author: string;
@@ -69,20 +70,15 @@ export const interactions = (
   filter: InteractionFilter,
   reader: string,
 ): Interaction[] => {
-  const counts = new Map<string, number>();
   const under = (path: string) => filter.path === EVERYTHING || filter.path === path;
-  const credit = (username: string, count: number) => {
-    if (isCollaborator(username, reader)) {
-      counts.set(username, (counts.get(username) ?? 0) + count);
-    }
-  };
+  const credits: Interaction[] = [];
 
   if (activity === 'comments') {
     for (const { commentCounts, path } of commentedOn(sources, filter.dimension)) {
       if (under(path)) {
-        for (const comment of commentCounts) {
-          credit(comment.author, comment.numberOfComments);
-        }
+        credits.push(
+          ...commentCounts.map((comment) => ({ username: comment.author, count: comment.numberOfComments })),
+        );
       }
     }
   }
@@ -90,9 +86,7 @@ export const interactions = (
   if (activity === 'reviews_received') {
     for (const mr of sources.publicAuthoredMergeRequests) {
       if (under(mr.projectFullPath)) {
-        for (const reviewer of mr.reviewerUsernames) {
-          credit(reviewer, 1);
-        }
+        credits.push(...mr.reviewerUsernames.map((username) => ({ username, count: 1 })));
       }
     }
   }
@@ -100,10 +94,16 @@ export const interactions = (
   if (activity === 'reviews_given') {
     for (const mr of sources.publicReviewedMergeRequests) {
       if (under(mr.projectFullPath)) {
-        credit(mr.authorUsername, 1);
+        credits.push({ username: mr.authorUsername, count: 1 });
       }
     }
   }
 
-  return [...counts.entries()].sort(([, a], [, b]) => b - a).map(([username, count]) => ({ username, count }));
+  const counts = sumBy(
+    credits.filter(({ username }) => isCollaborator(username, reader)),
+    ({ username }) => username,
+    ({ count }) => count,
+  );
+
+  return [...counts].sort(([, a], [, b]) => b - a).map(([username, count]) => ({ username, count }));
 };

@@ -3,13 +3,13 @@ import { BarChart, PieChart } from 'echarts/charts';
 import { GridComponent, LegendComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { gsap } from 'gsap';
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import { foreground, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { html } from '../components/tooltip';
 import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../figures/activity';
+import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
@@ -17,7 +17,7 @@ use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, Legen
 
 type AxisTooltipParams = { dataIndex: number; value: number }[];
 
-const containerRef = ref<HTMLElement | null>(null);
+useFadeIn('container', 0.2);
 const isDark = useDarkMode();
 
 const figures = computed(() => timeOfDayFigures(props, props.gitlabYear));
@@ -100,20 +100,10 @@ const chartOption = computed(() => ({
     },
   ],
 }));
-
-onMounted(() => {
-  if (containerRef.value) {
-    gsap.fromTo(
-      containerRef.value,
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.2 },
-    );
-  }
-});
 </script>
 
 <template>
-  <div ref="containerRef" class="p-6 h-full flex flex-col">
+  <div ref="container" class="p-6 h-full flex flex-col">
     <div class="mb-4">
       <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Peak Hours</h2>
       <p class="text-sm text-neutral-500 dark:text-neutral-400">When you're most productive, in UTC</p>

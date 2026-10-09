@@ -4,7 +4,7 @@ import { TreemapChart } from 'echarts/charts';
 import { TitleComponent, ToolboxComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
@@ -14,7 +14,9 @@ import { useIsMobile } from '../components/composables/useIsMobile';
 import { html } from '../components/tooltip';
 import { formatNumber } from '../components/utils';
 import { type DirectorySource, directoryImpact } from './directoryImpact';
-import { EVERY_PROJECT, inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
+import type { ProjectPathRecord } from './projectFilter';
+import RoleProjectFilter from './RoleProjectFilter.vue';
+import { useRoleAndProject } from './useRoleAndProject';
 
 const props = defineProps<{
   publicAssignedMergeRequests: (DirectorySource & ProjectPathRecord)[];
@@ -28,21 +30,11 @@ use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComp
 const isDark = useDarkMode();
 const isMobile = useIsMobile();
 
-const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
-const selectedProject = ref<string>(EVERY_PROJECT);
-
-const currentMergeRequests = computed(() => {
-  const byType = {
-    assigned: props.publicAssignedMergeRequests,
-    reviewed: props.publicReviewedMergeRequests,
-    authored: props.publicAuthoredMergeRequests,
-  };
-  return byType[selectedType.value];
-});
-
-const projectOptions = computed(() => projectFilterOptions(currentMergeRequests.value));
-
-const mergeRequests = computed(() => inProject(currentMergeRequests.value, selectedProject.value));
+const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
+  assigned: props.publicAssignedMergeRequests,
+  reviewed: props.publicReviewedMergeRequests,
+  authored: props.publicAuthoredMergeRequests,
+}));
 
 const impact = computed(() => directoryImpact(mergeRequests.value));
 
@@ -106,23 +98,8 @@ const directoryChartOption = computed<EChartsOption>(() => ({
     <h3 class="text-base sm:text-lg font-semibold mb-4 text-neutral-900 dark:text-white">Directory Impact</h3>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
-      <div class="mb-4 flex flex-col sm:flex-row gap-2 sm:gap-4 sm:items-center">
-        <select
-          v-model="selectedType"
-          class="w-full sm:w-auto sm:max-w-xs bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
-        >
-          <option value="authored">Authored MRs</option>
-          <option value="reviewed">Reviewed MRs</option>
-          <option value="assigned">Assigned MRs</option>
-        </select>
-        <select
-          v-model="selectedProject"
-          class="w-full sm:w-auto sm:max-w-sm bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-md px-3 py-2 text-sm"
-        >
-          <option v-for="option in projectOptions" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
+      <div class="mb-4 flex flex-wrap gap-4 items-center">
+        <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
       </div>
       <div :class="isMobile ? 'h-[250px]' : 'h-[350px]'">
         <VChart :option="directoryChartOption" autoresize class="w-full h-full" />

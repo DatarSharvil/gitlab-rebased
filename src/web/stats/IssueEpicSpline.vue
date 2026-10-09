@@ -26,6 +26,8 @@ import {
 } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { useShowing } from '../components/composables/useShowing';
+import SegmentedControl from '../components/SegmentedControl.vue';
+import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { busiestMilestone } from '../figures/milestones';
 import { type EpicBuckets, type IssueBuckets, itemised, population } from '../projections/population';
 import IssueList from './IssueList.vue';
@@ -68,6 +70,22 @@ type PrivateEpic = Counted & { epicTypes: Assignment[] };
 type Issues = IssueBuckets<PublicIssue, PrivateIssue>;
 type Epics = EpicBuckets<PublicEpic, PrivateEpic>;
 type Item = PublicIssue | PrivateIssue | PublicEpic | PrivateEpic;
+
+const ITEM_TYPES = [
+  { value: 'issues', label: 'Issues' },
+  { value: 'epics', label: 'Epics' },
+] as const;
+
+const VIEW_MODES = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'milestone', label: 'By Milestone' },
+  { value: 'weight', label: 'By Weight' },
+] as const;
+
+const METRIC_MODES = [
+  { value: 'count', label: 'Item Count' },
+  { value: 'comments', label: 'Comment Count' },
+] as const;
 
 const viewMode = ref<'monthly' | 'milestone' | 'weight'>('monthly');
 const unavailable = computed<keyof RunCapabilities | null>(() => {
@@ -278,122 +296,15 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
         {{ itemType === 'issues' ? 'Issue' : 'Epic' }} Trends
       </h2>
       <div class="flex flex-wrap gap-4">
-        <div class="flex gap-2">
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              itemType === 'issues'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="itemType = 'issues'"
-          >
-            Issues
-          </button>
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              itemType === 'epics'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="itemType = 'epics'"
-          >
-            Epics
-          </button>
-        </div>
+        <SegmentedControl v-model="itemType" :options="ITEM_TYPES" />
 
-        <div class="flex gap-2">
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              viewMode === 'monthly'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="viewMode = 'monthly'"
-          >
-            Monthly
-          </button>
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              viewMode === 'milestone'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="viewMode = 'milestone'"
-          >
-            By Milestone
-          </button>
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              viewMode === 'weight'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="viewMode = 'weight'"
-          >
-            By Weight
-          </button>
-        </div>
+        <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
-        <div class="flex gap-2">
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              metricMode === 'count'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="metricMode = 'count'"
-          >
-            Item Count
-          </button>
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              metricMode === 'comments'
-                ? 'bg-blue-500 text-white'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="metricMode = 'comments'"
-          >
-            Comment Count
-          </button>
-        </div>
+        <SegmentedControl v-model="metricMode" :options="METRIC_MODES" />
 
-        <div class="flex items-center">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Show Labels</span
-            >
-          </label>
-        </div>
+        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
 
-        <div v-if="hasPrivateItems" class="flex items-center">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Include Private</span
-            >
-          </label>
-        </div>
+        <ToggleSwitch v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
       </div>
     </div>
 

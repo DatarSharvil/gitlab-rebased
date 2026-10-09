@@ -25,8 +25,12 @@ import {
   tooltipShell,
 } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
+import SegmentedControl from '../components/SegmentedControl.vue';
+import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from './codeTimeline';
-import { EVERY_PROJECT, inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
+import type { ProjectPathRecord } from './projectFilter';
+import RoleProjectFilter from './RoleProjectFilter.vue';
+import { useRoleAndProject } from './useRoleAndProject';
 
 const props = defineProps<{
   publicAuthoredMergeRequests: (TimelineMergeRequest & ProjectPathRecord)[];
@@ -41,23 +45,19 @@ type ChartValue = number | [string | number, number];
 
 const isDark = useDarkMode();
 
+const VIEW_MODES = [
+  { value: 'daily', label: 'Daily' },
+  { value: 'milestone', label: 'By Milestone' },
+] as const;
+
 const viewMode = ref<'daily' | 'milestone'>('daily');
 const showDataLabels = ref(false);
-const selectedProject = ref<string>(EVERY_PROJECT);
-const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
 
-const currentMRs = computed(() => {
-  const byType = {
-    assigned: props.publicAssignedMergeRequests,
-    reviewed: props.publicReviewedMergeRequests,
-    authored: props.publicAuthoredMergeRequests,
-  };
-  return byType[selectedType.value];
-});
-
-const projectOptions = computed(() => projectFilterOptions(currentMRs.value));
-
-const mergeRequests = computed(() => inProject(currentMRs.value, selectedProject.value));
+const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
+  assigned: props.publicAssignedMergeRequests,
+  reviewed: props.publicReviewedMergeRequests,
+  authored: props.publicAuthoredMergeRequests,
+}));
 
 const dailyData = computed(() => dailyLines(mergeRequests.value));
 const milestoneData = computed(() => milestoneLines(mergeRequests.value));
@@ -153,70 +153,11 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
     <div class="flex flex-col gap-4 mb-6">
       <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">Code Impact Timeline</h2>
       <div v-if="capabilities.diffStats" class="flex flex-wrap gap-4 items-center">
-        <select
-          v-model="selectedProject"
-          class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[120px] max-w-full sm:max-w-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
-        >
-          <option v-for="option in projectOptions" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
+        <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
-        <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
-          <button
-            v-for="type in ['authored', 'reviewed', 'assigned']"
-            :key="type"
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              selectedType === type
-                ? 'bg-blue-500 text-white shadow-sm'
-                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="selectedType = type as 'authored' | 'reviewed' | 'assigned'"
-          >
-            {{ type.charAt(0).toUpperCase() + type.slice(1) }}
-          </button>
-        </div>
+        <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
-        <div class="flex gap-2">
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              viewMode === 'daily'
-                ? 'bg-blue-500 text-white shadow-sm'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="viewMode = 'daily'"
-          >
-            Daily
-          </button>
-          <button
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              viewMode === 'milestone'
-                ? 'bg-blue-500 text-white shadow-sm'
-                : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="viewMode = 'milestone'"
-          >
-            By Milestone
-          </button>
-        </div>
-
-        <div class="flex items-center">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Show Labels</span
-            >
-          </label>
-        </div>
+        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
       </div>
     </div>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />

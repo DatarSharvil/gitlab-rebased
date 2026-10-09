@@ -1,4 +1,5 @@
 import { isCollaborator } from '../figures/people';
+import { sumBy } from '../figures/sums';
 
 export interface CommittedMergeRequest {
   authorUsername: string;
@@ -16,24 +17,21 @@ export interface CommitCollaborator<MergeRequest> {
 export const RANKED_COLLABORATORS = 10;
 
 const creditedBy = (mr: CommittedMergeRequest, reader: string, role: MergeRequestRole): Map<string, number> => {
-  const credited = new Map<string, number>();
-
   if (role === 'reviewed') {
-    if (isCollaborator(mr.authorUsername, reader)) {
-      const ownCommits = mr.commitCounts
-        .filter((commit) => commit.author === mr.authorUsername)
-        .reduce((total, commit) => total + commit.numberOfCommits, 0);
-      credited.set(mr.authorUsername, ownCommits);
+    if (!isCollaborator(mr.authorUsername, reader)) {
+      return new Map();
     }
-    return credited;
+    const ownCommits = mr.commitCounts
+      .filter((commit) => commit.author === mr.authorUsername)
+      .reduce((total, commit) => total + commit.numberOfCommits, 0);
+    return new Map([[mr.authorUsername, ownCommits]]);
   }
 
-  for (const commit of mr.commitCounts) {
-    if (commit.author !== mr.authorUsername && isCollaborator(commit.author, reader)) {
-      credited.set(commit.author, (credited.get(commit.author) ?? 0) + commit.numberOfCommits);
-    }
-  }
-  return credited;
+  return sumBy(
+    mr.commitCounts.filter((commit) => commit.author !== mr.authorUsername && isCollaborator(commit.author, reader)),
+    (commit) => commit.author,
+    (commit) => commit.numberOfCommits,
+  );
 };
 
 export const commitCollaborators = <MergeRequest extends CommittedMergeRequest>(
