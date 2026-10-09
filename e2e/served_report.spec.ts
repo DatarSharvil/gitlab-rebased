@@ -42,7 +42,9 @@ const meta = (source: string, attribute: string, name: string): string | undefin
   new RegExp(`<meta ${attribute}="${name}" content="([^"]*)"`).exec(source)?.[1];
 
 const navbar = (source: string): string =>
-  source.slice(source.indexOf('<nav id="main-navbar"'), source.indexOf('<main'));
+  source
+    .slice(source.indexOf('<nav id="main-navbar"'), source.indexOf('<main'))
+    .replaceAll(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
 
 test.describe('a report served at a URL', () => {
   test('names its subject in the first response, before a crawler has run anything', async ({ request }) => {
