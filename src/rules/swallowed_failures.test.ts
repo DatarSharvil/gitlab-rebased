@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourcesOf } from './tree';
+import { sourcesOf, tally } from './tree';
 
 const THE_CATALOGUE = 'src/service/logging/events.ts';
 
@@ -100,11 +100,9 @@ const swallowing = (source: string): number =>
 
 describe('a failure the service handles', () => {
   it('is rethrown or written as an event, or is one of the handlers that fail to an answer by design', () => {
-    const found = Object.fromEntries(
-      sourcesOf('service')
-        .filter(({ name }) => !name.startsWith(DOUBLES))
-        .map(({ name, source }) => [name, swallowing(source)] as const)
-        .filter(([, count]) => count > 0),
+    const found = tally(
+      sourcesOf('service').filter(({ name }) => !name.startsWith(DOUBLES)),
+      ({ source }) => swallowing(source),
     );
     const tallied = Object.fromEntries(
       Object.entries(FAILING_TO_AN_ANSWER).map(([name, { handlers }]) => [name, handlers]),

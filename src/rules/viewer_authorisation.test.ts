@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type SourceFile, sourcesOf } from './tree';
+import { filesImportedBy, type SourceFile, sourcesOf } from './tree';
 
 const SERVICE = 'src/service';
 
@@ -91,11 +91,11 @@ const TAKES_A_SIGN_IN_GRANT = /\bopenSession = async \(\s*\w+: SignInGrant\b/;
 /** An environment, which a server has and a browser does not. */
 const READS_THE_ENVIRONMENT = /\bprocess\s*\.\s*env\b/;
 
-/** The registration taken by a file, whichever depth under `pages/` it is taken from. */
-const TAKES_THE_REGISTRATION = /\b(?:from|import)\s*\(?\s*['"][^'"]*\bregistration['"]/;
+const takesTheRegistration = (file: Pick<SourceFile, 'name' | 'source'>): boolean =>
+  filesImportedBy(file).includes(REGISTRATION);
 
 /** A route: a page or an endpoint. Both run on the server alone; everything else here is an island. */
-const isRoute = (name: string): boolean => name.startsWith(`${SERVICE}/pages/`);
+const isRoute = (name: string): boolean => sourcesOf('routes').some((route) => route.name === name);
 
 /** Who an authorisation belongs to, and the only thing that can answer it. */
 const A_PERSON = /\b(?:Viewer|username)\b/;
@@ -210,9 +210,10 @@ describe('the authorisation a viewer gives the service', () => {
       ].sort(),
     );
     expect(
-      naming(TAKES_THE_REGISTRATION, [REGISTRATION, LIFECYCLE, MIDDLEWARE, SERVICE_ACCOUNT, MODE]).filter(
-        (name) => !isRoute(name),
-      ),
+      serviceSources()
+        .filter((file) => takesTheRegistration(file) && !isRoute(file.name))
+        .map(({ name }) => name)
+        .filter((name) => ![LIFECYCLE, MIDDLEWARE, SERVICE_ACCOUNT, MODE].includes(name)),
       'an island taking the registration reads a server\u2019s environment in a browser: let a route hand it what it needs.',
     ).toEqual([]);
   });
@@ -258,11 +259,14 @@ describe('the authorisation a viewer gives the service', () => {
     ['not a word containing it', THE_VERIFIER, 'const verifiers = [];', false],
     ['an environment read', READS_THE_ENVIRONMENT, 'env: Record<string, string | undefined> = process.env', true],
     ['not a variable named in prose', READS_THE_ENVIRONMENT, '// REBASED_INSTANCE_URL is not a process.', false],
-    ['the registration taken by a route', TAKES_THE_REGISTRATION, "import { applicationOffered } from '../registration';", true], // biome-ignore format: one case a line
-    ['one taken from further down', TAKES_THE_REGISTRATION, "import { applicationOffered } from '../../../registration';", true], // biome-ignore format: one case a line
-    ['not the card, which takes no registration of its own', TAKES_THE_REGISTRATION, "import SignInCard from '../SignInCard.vue';", false], // biome-ignore format: one case a line
-    ['not a path named outside an import', TAKES_THE_REGISTRATION, "const where = './registration';", false],
   ])('finds %s', (_case, pattern, line, expected) => {
     expect(pattern.test(line)).toBe(expected);
+  });
+
+  it.each([
+    ['the registration taken by a route', 'src/service/pages/authorised.astro', "import { applicationOffered } from '../authorising/registration';", true], // biome-ignore format: one case a line
+    ['not its types alone, which the compiler erases', 'src/service/gather/a.ts', "import type { Registration } from '~/service/authorising/registration';", false], // biome-ignore format: one case a line
+  ])('finds %s', (_case, name, source, expected) => {
+    expect(takesTheRegistration({ name, source })).toBe(expected);
   });
 });

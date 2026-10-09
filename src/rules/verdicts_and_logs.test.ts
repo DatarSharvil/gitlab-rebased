@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourcesOf } from './tree';
-
-const tally = (count: (source: string, name: string) => number): Record<string, number> =>
-  Object.fromEntries(
-    sourcesOf('cli')
-      .map(({ name, source }) => [name, count(source, name)] as const)
-      .filter(([, found]) => found > 0),
-  );
+import { sourcesOf, tally } from './tree';
 
 const RAW_VISIBILITY = /\.visibility\b/g;
 const CONSOLE = /\bconsole\s*\.\s*\w+/g;
@@ -25,7 +18,7 @@ const identifying = (source: string): string[] =>
 
 describe('the CLI source', () => {
   it('reads a raw visibility field only where a verdict is computed, narrowed, carried or answered', () => {
-    expect(tally((source) => [...source.matchAll(RAW_VISIBILITY)].length)).toEqual({
+    expect(tally(sourcesOf('cli'), RAW_VISIBILITY)).toEqual({
       'src/cli/epics/epics_etl.ts': 2,
       'src/cli/groups/group_etl.ts': 2,
       'src/cli/groups/group_info.ts': 2,
@@ -43,14 +36,13 @@ describe('the CLI source', () => {
   // A banner and a missing-token message, both before there is anything privileged to say.
   it('prints through the Logger, which is what knows who reads it', () => {
     expect(sourcesOf('cli').length).toBeGreaterThan(40);
-    const outsideTheLogger = (source: string, name: string) =>
-      name === 'src/cli/run/logger.ts' ? 0 : [...source.matchAll(CONSOLE)].length;
+    const outsideTheLogger = sourcesOf('cli').filter(({ name }) => name !== 'src/cli/run/logger.ts');
 
-    expect(tally(outsideTheLogger)).toEqual({ 'src/cli/main.ts': 2 });
+    expect(tally(outsideTheLogger, CONSOLE)).toEqual({ 'src/cli/main.ts': 2 });
   });
 
   it('names a path, a title or an identity outside logger.ref only where the log is not the leak', () => {
-    expect(tally((source) => identifying(source).length)).toEqual({
+    expect(tally(sourcesOf('cli'), ({ source }) => identifying(source).length)).toEqual({
       'src/cli/fixtures/generate.ts': 3,
       'src/cli/main.ts': 1,
       'src/cli/token.ts': 1,

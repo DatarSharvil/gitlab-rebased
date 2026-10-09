@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ROOT, sourcesOf } from './tree';
+import { importsOf, packageOf, ROOT, sourcesOf } from './tree';
 
 const DECLARED_FOR: Record<string, string> = {
   graphql: 'graphql-request',
@@ -15,23 +15,14 @@ interface Manifest {
 
 const readManifest = (...path: string[]): Manifest => JSON.parse(readFileSync(join(...path), 'utf8'));
 
-// A static import, a re-export, a dynamic import and the CSS `@import` that reaches Tailwind.
-const SPECIFIER = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
 // How a stylesheet reaches a font file inside a package.
 const CSS_URL = /\burl\(\s*['"]?([^'")]+)/g;
 
-const packageOf = (specifier: string): string | null => {
-  if (/^[./~]/.test(specifier) || specifier.includes(':')) return null;
-
-  const parts = specifier.split('/');
-
-  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
-};
-
-const packagesIn = (source: string): string[] =>
-  [SPECIFIER, CSS_URL]
-    .flatMap((pattern) => [...source.matchAll(pattern)].map(([, specifier]) => packageOf(specifier)))
-    .filter((name): name is string => name !== null);
+const packagesIn = (source: string): (string | undefined)[] =>
+  [
+    ...importsOf(source).map(({ specifier }) => specifier),
+    ...[...source.matchAll(CSS_URL)].map(([, address]) => address),
+  ].map(packageOf);
 
 const unreached = (): string[] => {
   const reached = new Set(sourcesOf('compiled').flatMap(({ source }) => packagesIn(source)));

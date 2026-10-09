@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PUBLISHED_DATA_DIR, PUBLISHED_FILES } from '~/cli/published_data';
-import { sourcesOf } from './tree';
-
-const SPECIFIER = /\b(?:from|import(?:\.meta\.glob)?)\s*\(?\s*(['"`])([^'"`]+)\1/g;
+import { importsOf, sourcesOf, tally } from './tree';
 
 const isPublished = (specifier: string): boolean => {
   const path = specifier.split(/[?#]/)[0];
@@ -11,19 +9,14 @@ const isPublished = (specifier: string): boolean => {
 };
 
 const directImports = (source: string): string[] =>
-  [...source.matchAll(SPECIFIER)].map(([, , specifier]) => specifier).filter(isPublished);
-
-const tally = (): Record<string, number> =>
-  Object.fromEntries(
-    sourcesOf('compiled')
-      .map(({ name, source }) => [name, directImports(source).length] as const)
-      .filter(([, found]) => found > 0),
-  );
+  importsOf(source)
+    .map(({ specifier }) => specifier)
+    .filter(isPublished);
 
 describe('the source tree', () => {
   it('imports a published file nowhere, so `readPublishedData` is the only way one reaches a page', () => {
     expect(sourcesOf('compiled').length).toBeGreaterThan(100);
-    expect(tally()).toEqual({});
+    expect(tally(sourcesOf('compiled'), ({ source }) => directImports(source).length)).toEqual({});
   });
 
   const published = (file: string) => `../../${PUBLISHED_DATA_DIR}/${file}.json`;

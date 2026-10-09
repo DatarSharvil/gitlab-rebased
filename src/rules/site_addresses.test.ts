@@ -1,22 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { SITE_PAGES } from '~/web/components/sitePages';
-import { sourcesOf } from './tree';
+import { importsOf, sourcesOf } from './tree';
 
 /** The one module that spells where a page of a site is, which is the only place that may. */
 const SITE_PAGES_MODULE = 'src/web/components/sitePages.ts';
 
 /** An address spelled against whatever document the browser is showing, at whatever depth that is. */
-const AGAINST_THE_DOCUMENT = /(\bfrom\s*|\bimport\s*\(?\s*|@[a-z-]+\s+(?:url\(\s*)?)?(?:["'`])(\.{1,2}\/[^"'`]*)/g;
+const AGAINST_THE_DOCUMENT = /["'`](\.{1,2}\/[^"'`]*)/dg;
 
 /** A page of the site written into an address by hand rather than asked of `pageHref`. */
 const AN_ADDRESS = /\b(?:href|src)=\{?(?:["'`])([^"'`{}]*)/g;
 
 const PAGES_OF_THE_SITE = new Set(SITE_PAGES.map(({ path }) => path).filter((path) => path !== ''));
 
-const documentRelative = (source: string): string[] =>
-  [...source.matchAll(AGAINST_THE_DOCUMENT)].flatMap(([, resolvedByTheBuild, address]) =>
-    resolvedByTheBuild === undefined ? [address] : [],
+/** An import is resolved by the build, wherever the page that takes it is served from. */
+const documentRelative = (source: string): string[] => {
+  const imported = new Set(importsOf(source).map(({ start }) => start));
+
+  return [...source.matchAll(AGAINST_THE_DOCUMENT)].flatMap((found) =>
+    imported.has(found.indices?.[1]?.[0] ?? -1) ? [] : [found[1]],
   );
+};
 
 const spelledByHand = (source: string): string[] =>
   [...source.matchAll(AN_ADDRESS)]

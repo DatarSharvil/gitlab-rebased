@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { measured, type PagePolicy } from '~/service/measuring/measurement';
 import service from '../../astro.config.service';
-import { ROOT, sourcesOf } from './tree';
+import { ROOT, scripts, sourcesOf } from './tree';
 
 const CONFIG = 'astro.config.service.ts';
 
@@ -42,9 +42,6 @@ const csp = () => {
 
   return typeof policy === 'object' ? policy : undefined;
 };
-
-const scripts = (): Record<string, string> =>
-  JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts ?? {};
 
 const dockerfile = (): string => readFileSync(join(ROOT, 'Dockerfile'), 'utf8');
 

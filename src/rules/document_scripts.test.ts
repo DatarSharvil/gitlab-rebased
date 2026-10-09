@@ -1,7 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { documents, ROOT } from './tree';
+import { documents, scripts } from './tree';
 
 const FENCE = /^```(\S*)/;
 const A_SHELL = ['', 'sh', 'bash'];
@@ -9,9 +7,6 @@ const A_SHELL = ['', 'sh', 'bash'];
 const A_COMMAND = /^pnpm\s+(\S+)(?:\s+(\S+))?/;
 
 const BUILT_IN = ['install', 'exec', 'add', 'remove', 'dlx', 'vitest', 'astro', 'run'];
-
-const scripts = (): Set<string> =>
-  new Set(Object.keys(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts ?? {}));
 
 const namedIn = (source: string): { line: number; script: string }[] => {
   const found: { line: number; script: string }[] = [];
@@ -39,7 +34,7 @@ const namedIn = (source: string): { line: number; script: string }[] => {
 };
 
 const missing = (): string[] => {
-  const declared = scripts();
+  const declared = new Set(Object.keys(scripts()));
 
   return documents().flatMap(({ name, source }) =>
     namedIn(source)

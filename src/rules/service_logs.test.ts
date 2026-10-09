@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ROOT, type SourceFile, sourcesOf } from './tree';
+import { importsOf, ROOT, resolve, type SourceFile, sourcesOf } from './tree';
 
 const THE_LOG = 'src/service/logging/serviceLog.ts';
 const THE_CATALOGUE = 'src/service/logging/events.ts';
@@ -19,9 +19,17 @@ const IN_THE_BROWSER = ['src/service/gather/GatherCard.vue', 'src/service/gather
 
 const CONSOLE = /\bconsole\s*\.\s*\w+/;
 const A_STREAM = /\bprocess\s*\.\s*std(out|err)\b/;
-const THE_TERMINAL_LOGGER = /import\s*\{[^}]*\blogger\b[^}]*\}\s*from\s*'~\/cli\/run\/logger'/;
 
 const DOUBLES = 'src/service/testing/';
+
+const THE_TERMINAL_LOGGER = 'src/cli/run/logger.ts';
+
+const takesTheTerminalLogger = ({ name, source }: Pick<SourceFile, 'name' | 'source'>): boolean =>
+  importsOf(source).some(
+    ({ specifier, bindings }) =>
+      bindings.some(({ imported, typeOnly }) => imported === 'logger' && !typeOnly) &&
+      resolve(name, specifier) === THE_TERMINAL_LOGGER,
+  );
 
 const A_FIELD = /\breadonly\s+([a-z][a-z_]*)\??:/g;
 const NAMING_A_SUBJECT = new Set(['user', 'username', 'name', 'path', 'title', 'url', 'subject', 'email', 'query']);
@@ -48,7 +56,12 @@ describe('what the service writes to its log', () => {
   });
 
   it("is never the command line's logger, which draws for a terminal and says what a server withholds", () => {
-    expect(naming(THE_TERMINAL_LOGGER), CONTRACT).toEqual([]);
+    expect(
+      sourcesOf('service')
+        .filter((file) => !file.name.startsWith(DOUBLES) && takesTheTerminalLogger(file))
+        .map(({ name }) => name),
+      CONTRACT,
+    ).toEqual([]);
   });
 
   it('is an event whose fields name no subject', () => {
@@ -58,12 +71,15 @@ describe('what the service writes to its log', () => {
     expect(fields.filter(namingASubject), CONTRACT).toEqual([]);
   });
 
+  it('finds a write to a stream', () => {
+    expect(A_STREAM.test('process.stdout.write(line);')).toBe(true);
+  });
+
   it.each([
-    ['the terminal logger', THE_TERMINAL_LOGGER, "import { errorChain, logger } from '~/cli/run/logger';", true],
-    ['its type alone', THE_TERMINAL_LOGGER, "import type { Logger } from '~/cli/run/logger';", false],
-    ['a write to a stream', A_STREAM, 'process.stdout.write(line);', true],
-  ])('finds %s', (_case, pattern, line, found) => {
-    expect(pattern.test(line)).toBe(found);
+    ['the terminal logger', 'src/service/a.ts', "import { errorChain, logger } from '~/cli/run/logger';", true],
+    ['its type alone', 'src/service/a.ts', "import type { Logger } from '~/cli/run/logger';", false],
+  ])('finds %s', (_case, name, source, found) => {
+    expect(takesTheTerminalLogger({ name, source })).toBe(found);
   });
 
   it.each([

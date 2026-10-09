@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ROOT, type SourceFile, sourcesOf } from './tree';
+import { filesImportedBy, ROOT, reachedFrom, type SourceFile, scripts, sourcesOf } from './tree';
 
 const FORK = 'astro.config.ts';
 const SERVICE = 'astro.config.service.ts';
@@ -10,13 +10,8 @@ const SERVICE = 'astro.config.service.ts';
 /** The directory each config hands Astro, whose `pages/` is the whole of what that build routes. */
 const FORK_SRC = 'src/web';
 const SERVICE_SRC = 'src/service';
-const FORK_ROUTES = `${FORK_SRC}/pages`;
-const SERVICE_ROUTES = `${SERVICE_SRC}/pages`;
 
 const config = (name: string): string => readFileSync(join(ROOT, name), 'utf8');
-
-const scripts = (): Record<string, string> =>
-  JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts ?? {};
 
 /** A build that answers a request rather than writing a file: the adapter is what makes one. */
 const NAMES_AN_ADAPTER = /\badapter\s*:/;
@@ -27,11 +22,11 @@ const SRC_DIR = /\bsrcDir\s*[:=]\s*'([^']+)'/;
 /** A route Astro renders on demand rather than at build time. */
 const ON_DEMAND = /\bexport\s+const\s+prerender\s*=\s*false/;
 
-/** A module under the service, named by a file elsewhere: on the alias, or relative to wherever it sits. */
-const REACHES_THE_SERVICE = /\b(?:from|import)\s*\(?\s*['"](?:~\/|(?:\.\.?\/)+)service\//;
+const reachesTheService = (file: Pick<SourceFile, 'name' | 'source'>): boolean =>
+  filesImportedBy(file).some((name) => name.startsWith(`${SERVICE_SRC}/`));
 
-const routesIn = (dir: string): SourceFile[] =>
-  sourcesOf('browser').filter(({ name }) => name.startsWith(`${dir}/`) && name.endsWith('.astro'));
+const routesIn = (part: 'pages' | 'routes'): SourceFile[] =>
+  sourcesOf(part).filter(({ name }) => name.endsWith('.astro'));
 
 /** The step of the `pages` job, the only build a fork ever runs, that runs `pnpm <script>`. */
 const pagesJobStep = (script: string): string => {
@@ -55,14 +50,14 @@ describe('the build a fork runs', () => {
   });
 
   it('prerenders every route it has, there being no server in a fork to render one later', () => {
-    const onDemand = routesIn(FORK_ROUTES).filter(({ source }) => ON_DEMAND.test(source));
+    const onDemand = routesIn('pages').filter(({ source }) => ON_DEMAND.test(source));
 
     expect(onDemand.map(({ name }) => name)).toEqual([]);
   });
 
   it('never sees the service’s routes, they being under a directory it does not route', () => {
     expect(SRC_DIR.exec(config(FORK))?.[1]).toBe(`./${FORK_SRC}`);
-    expect(routesIn(SERVICE_ROUTES).map(({ name }) => name)).not.toEqual([]);
+    expect(routesIn('routes').map(({ name }) => name)).not.toEqual([]);
   });
 
   it('is the one the pipeline builds, with no other config named', () => {
@@ -78,12 +73,12 @@ describe('the build a fork runs', () => {
   });
 
   it('reaches nothing under the service, there being no server in a fork to answer for one', () => {
-    const reaching = sourcesOf('compiled')
-      .filter(({ name, source }) => !name.startsWith(`${SERVICE_SRC}/`) && REACHES_THE_SERVICE.test(source))
-      .map(({ name }) => name);
+    const built = reachedFrom([FORK, ...sourcesOf('web').map(({ name }) => name)]);
+    const reaching = built.filter((file) => !file.name.startsWith(`${SERVICE_SRC}/`) && reachesTheService(file));
 
+    expect(built.length).toBeGreaterThan(100);
     expect(
-      reaching,
+      reaching.map(({ name }) => name),
       'GitLab Pages runs nothing, so one import into src/service/ puts the store and the database behind it in a build that can only be served as files.',
     ).toEqual([]);
   });
@@ -102,11 +97,14 @@ describe('the build a fork runs', () => {
     ['one bound to a constant first', SRC_DIR, "const srcDir = './src/web';", true],
     ['a route rendered on demand', ON_DEMAND, 'export const prerender = false;', true],
     ['one prerendered by saying so', ON_DEMAND, 'export const prerender = true;', false],
-    ['the service reached on the alias', REACHES_THE_SERVICE, "import { openStore } from '~/service/store';", true],
-    ['one reached relatively', REACHES_THE_SERVICE, "import { reportFor } from '../../../service/reports';", true],
-    ['not a service of somebody else’s', REACHES_THE_SERVICE, "import { track } from 'analytics-service/browser';", false], // biome-ignore format: one case a line
-    ['not one named outside an import', REACHES_THE_SERVICE, "const where = '~/service/store';", false],
   ])('finds %s', (_case, pattern, line, expected) => {
     expect(pattern.test(line)).toBe(expected);
+  });
+
+  it.each([
+    ['the service reached on the alias', 'src/web/a.ts', "import { theStore } from '~/service/serving/store';", true],
+    ['not one reached for types alone, which the compiler erases', 'src/web/a.ts', "import type { Served } from '~/service/serving/reports';", false], // biome-ignore format: one case a line
+  ])('finds %s', (_case, name, source, expected) => {
+    expect(reachesTheService({ name, source })).toBe(expected);
   });
 });

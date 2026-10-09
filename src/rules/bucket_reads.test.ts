@@ -1,17 +1,10 @@
 import { dirname } from 'node:path/posix';
 import { describe, expect, it } from 'vitest';
-import { type SourceFile, sourcesOf } from './tree';
+import { type SourceFile, sourcesOf, tally } from './tree';
 
 const PROJECTIONS = 'src/web/projections';
 
 const sources = (): SourceFile[] => sourcesOf('browser').filter(({ name }) => dirname(name) !== PROJECTIONS);
-
-const tally = (pattern: RegExp): Record<string, number> =>
-  Object.fromEntries(
-    sources()
-      .map(({ name, source }) => [name, [...source.matchAll(pattern)].length] as const)
-      .filter(([, found]) => found > 0),
-  );
 
 const PUBLIC_BUCKET = /\.public(MergeRequests|Issues|Epics)\b/g;
 const PRIVATE_SPREAD = /\.\.\.[^,;)\]]*\.private(MergeRequests|Issues|Epics)\b/g;
@@ -34,14 +27,14 @@ describe('browser-facing source', () => {
   it('takes the public bucket from `itemised`, so nothing reaches past the module for one', () => {
     expect(sources().length).toBeGreaterThan(50);
     expect(
-      tally(PUBLIC_BUCKET),
+      tally(sources(), PUBLIC_BUCKET),
       'the public bucket is the only bucket content may be read from, and `itemised` is where that is decided: reaching past it is how a private record reaches a page.',
     ).toEqual({});
   });
 
   it('leaves the merge to `population`, so a private record is never spread in by hand', () => {
     expect(
-      tally(PRIVATE_SPREAD),
+      tally(sources(), PRIVATE_SPREAD),
       'a control that merges nothing moves no figure a reader can see: bind one and the population it includes them in comes from `population`.',
     ).toEqual({});
   });
@@ -68,7 +61,7 @@ describe('browser-facing source', () => {
   });
 
   it('leaves the person test to `people`, so no island answers it for itself', () => {
-    expect(Object.keys(tally(NAMES_A_NON_PERSON))).toEqual(['src/web/figures/people.ts']);
+    expect(Object.keys(tally(sources(), NAMES_A_NON_PERSON))).toEqual(['src/web/figures/people.ts']);
   });
 
   it.each([
