@@ -1,7 +1,6 @@
-import { dirname, join } from 'node:path/posix';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { filesOf, type SourceFile, sourcesOf } from './tree';
+import { filesOf, importsOf, resolve, type SourceFile, sourcesOf } from './tree';
 
 const webAndService = (): readonly SourceFile[] => [...sourcesOf('web'), ...sourcesOf('service')];
 
@@ -33,27 +32,12 @@ const scriptsIn = ({ name, source }: Pick<SourceFile, 'name' | 'source'>): strin
   return name.endsWith('.ts') ? [source] : [];
 };
 
-const moduleAt = (specifier: string, from: string): string => {
-  if (specifier.startsWith('~/')) return `src/${specifier.slice(2)}.ts`;
-  return specifier.startsWith('.') ? `${join(dirname(from), specifier)}.ts` : specifier;
-};
-
-const escapingIn = (file: ts.SourceFile, name: string): Set<string> => {
-  const found = new Set<string>();
-
-  for (const statement of file.statements) {
-    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
-    const bindings = statement.importClause?.namedBindings;
-
-    if (bindings === undefined || !ts.isNamedImports(bindings)) continue;
-    for (const { name: local, propertyName } of bindings.elements) {
-      const imported = propertyName?.getText(file) ?? local.text;
-
-      if (ESCAPING[imported] === moduleAt(statement.moduleSpecifier.text, name)) found.add(local.text);
-    }
-  }
-  return found;
-};
+const escapingIn = (script: string, name: string): Set<string> =>
+  new Set(
+    importsOf(script).flatMap(({ specifier, bindings }) =>
+      bindings.filter(({ imported }) => ESCAPING[imported] === resolve(name, specifier)).map(({ local }) => local),
+    ),
+  );
 
 type AFunction = ts.ArrowFunction | ts.FunctionExpression | ts.MethodDeclaration;
 
@@ -109,7 +93,7 @@ interface Formatter {
 const tooltipFormattersIn = (given: Pick<SourceFile, 'name' | 'source'>): Formatter[] =>
   scriptsIn(given).flatMap((script) => {
     const file = ts.createSourceFile(given.name, script, ts.ScriptTarget.Latest, true);
-    const escaping = escapingIn(file, given.name);
+    const escaping = escapingIn(script, given.name);
     const found: Formatter[] = [];
     const visit = (node: ts.Node): void => {
       if (ts.isPropertyAssignment(node) && named(node, 'tooltip') && ts.isObjectLiteralExpression(node.initializer)) {

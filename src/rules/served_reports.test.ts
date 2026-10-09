@@ -1,9 +1,7 @@
-import { dirname, join } from 'node:path/posix';
 import { describe, expect, it } from 'vitest';
-import { type SourceFile, sourcesOf } from './tree';
+import { importsOf, packageOf, reachedFrom, type SourceFile, sourcesOf } from './tree';
 
 const SERVICE = 'src/service';
-const ROUTES = `${SERVICE}/pages`;
 
 /** The one module that answers for a subject, and so the only one that may read a report at all. */
 const REPORTS = `${SERVICE}/serving/reports.ts`;
@@ -23,11 +21,19 @@ const STANDING_IN = `${SERVICE}/testing/`;
 /** The chrome a report is rendered under, which is handed what it names rather than reading any of it. */
 const LAYOUT = 'src/web/layouts/Layout.astro';
 
-/** Taking the reader is what lets a file read a report; the module that exports it is not one. */
-const TAKES_THE_READER = /\bimport\s*\{[^}]*\breadPublishedData\b[^}]*\}\s*from/;
-const TAKES_THE_READING = /\bimport\s*\{[^}]*\bpageFor\b[^}]*\}\s*from/;
-const TAKES_THE_ACCEPTOR = /\bimport\s*\{[^}]*\bacceptedFrom\b[^}]*\}\s*from/;
-const OPENS_A_DATABASE = /\b(?:from|import)\s*\(?\s*['"]pg['"]/;
+const takes =
+  (value: string) =>
+  (source: string): boolean =>
+    importsOf(source).some(({ bindings }) =>
+      bindings.some(({ imported, typeOnly }) => imported === value && !typeOnly),
+    );
+
+const takesTheReader = takes('readPublishedData');
+const takesTheReading = takes('pageFor');
+const takesTheAcceptor = takes('acceptedFrom');
+
+const opensADatabase = (source: string): boolean =>
+  importsOf(source).some(({ specifier, typeOnly }) => !typeOnly && packageOf(specifier) === 'pg');
 
 /** The runs the store holds beside the reports, and the record sets they saved, as anything reading them asks. */
 const READS_A_RUN = /\.\s*(?:runs|setsOf)\s*\(/;
@@ -75,52 +81,19 @@ const sourceOf = (name: string): string => {
   return source;
 };
 
-/** A static import, a re-export and a dynamic import, which is every way one file here names another. */
-const SPECIFIER = /\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g;
+const routes = (): SourceFile[] => sourcesOf('routes').filter(({ name }) => name.endsWith('.astro'));
 
-/** TypeScript erases an import of types alone, so it reaches nothing at runtime. */
-const ONLY_TYPES = /\bimport\s+type\s*\{[^}]*\}\s*from\s*['"][^'"]+['"]/g;
-
-/** A module of ours, on the alias or relative, under whichever extension it is written in. */
-const target = (from: string, specifier: string): string | undefined => {
-  const path = specifier.split(/[?#]/)[0];
-  if (!/^[.~]/.test(path)) return undefined;
-
-  const base = path.startsWith('~/') ? join('src', path.slice(2)) : join(dirname(from), path);
-
-  return [base, `${base}.ts`, `${base}.vue`, `${base}.astro`].find((candidate) => COMPILED.has(candidate));
-};
-
-/** Every file a route pulls in, through however many other files it takes to get there. */
-const reachedBy = (route: string, seen = new Set<string>()): Set<string> => {
-  if (seen.has(route)) return seen;
-  seen.add(route);
-
-  for (const [, specifier] of sourceOf(route).replace(ONLY_TYPES, '').matchAll(SPECIFIER)) {
-    const reached = target(route, specifier);
-    if (reached !== undefined) reachedBy(reached, seen);
-  }
-  return seen;
-};
-
-const routes = (): SourceFile[] =>
-  sourcesOf('browser').filter(({ name }) => name.startsWith(`${ROUTES}/`) && name.endsWith('.astro'));
+const reachedByRoutes = (): string[] => reachedFrom(routes().map(({ name }) => name)).map(({ name }) => name);
 
 /** An endpoint is a route as much as a page is, and answers a write a page never takes. */
-const everyRoute = (): string[] =>
-  sourcesOf('browser')
-    .map(({ name }) => name)
-    .filter((name) => name.startsWith(`${ROUTES}/`) && /\.(?:astro|ts)$/.test(name) && !name.endsWith('.test.ts'));
-
-const reachedByRoutes = (): string[] => [...new Set(routes().flatMap(({ name }) => [...reachedBy(name)]))].sort();
-
-const reachedByEveryRoute = (): string[] => [...new Set(everyRoute().flatMap((name) => [...reachedBy(name)]))].sort();
+const reachedByEveryRoute = (): string[] =>
+  reachedFrom(sourcesOf('routes').map(({ name }) => name)).map(({ name }) => name);
 
 describe('a report the service serves', () => {
   it('is put through the gate by the module that answers for a subject, and by nothing else a route reaches', () => {
     expect(reachedByRoutes().length).toBeGreaterThan(20);
 
-    const readers = reachedByRoutes().filter((name) => TAKES_THE_READER.test(sourceOf(name)));
+    const readers = reachedByRoutes().filter((name) => takesTheReader(sourceOf(name)));
 
     expect(
       readers,
@@ -129,7 +102,7 @@ describe('a report the service serves', () => {
   });
 
   it('is read by the module that answers for a subject, and by nothing else a route reaches', () => {
-    const takers = reachedByEveryRoute().filter((name) => TAKES_THE_READING.test(sourceOf(name)));
+    const takers = reachedByEveryRoute().filter((name) => takesTheReading(sourceOf(name)));
 
     expect(
       takers,
@@ -138,7 +111,7 @@ describe('a report the service serves', () => {
   });
 
   it('is accepted through the module that reads the mode, and through nothing else a route reaches', () => {
-    const takers = reachedByEveryRoute().filter((name) => TAKES_THE_ACCEPTOR.test(sourceOf(name)));
+    const takers = reachedByEveryRoute().filter((name) => takesTheAcceptor(sourceOf(name)));
 
     expect(
       takers,
@@ -177,7 +150,7 @@ describe('a report the service serves', () => {
 
   // A second opener a route could reach is a second answer to whose reports there are.
   it('is found in one store, which is the one module a route reaches that opens a database', () => {
-    const openers = sourcesOf('compiled').filter(({ source }) => OPENS_A_DATABASE.test(source));
+    const openers = sourcesOf('compiled').filter(({ source }) => opensADatabase(source));
 
     expect(openers.map(({ name }) => name)).toEqual([STORE, A_STORE_DOUBLE]);
     expect(reachedByRoutes()).not.toContain(A_STORE_DOUBLE);
@@ -234,14 +207,6 @@ describe('a report the service serves', () => {
   });
 
   it.each([
-    ['the reader taken by a module', TAKES_THE_READER, "import { readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
-    ['one taken beside a type', TAKES_THE_READER, "import { type PublishedData, readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
-    ['not the type alone', TAKES_THE_READER, "import type { PublishedData } from '~/cli/published_data';", false],
-    ['not the module that exports it', TAKES_THE_READER, 'export const readPublishedData = async (path) => {};', false], // biome-ignore format: one case a line
-    ['the reading taken by a module', TAKES_THE_READING, "import { type Asked, pageFor } from './reports';", true],
-    ['not what it serves', TAKES_THE_READING, "import { CACHING_FOR_NO_REPORT, type Served } from './reports';", false], // biome-ignore format: one case a line
-    ['the acceptor taken', TAKES_THE_ACCEPTOR, "import { type Accepting, acceptedFrom } from '../publish/accepting';", true], // biome-ignore format: one case a line
-    ['not the mode read', TAKES_THE_ACCEPTOR, "import { theSending } from '../serving/mode';", false],
     ['what a response varies by', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('vary', 'cookie');", true],
     ['not another header set', SAYS_WHAT_IT_VARIES_BY, "Astro.response.headers.set('cache-control', 'private');", false], // biome-ignore format: one case a line
     ['what a cache may keep', SAYS_WHAT_A_CACHE_MAY_KEEP, "'cache-control': cachingFor(served),", false],
@@ -251,14 +216,10 @@ describe('a report the service serves', () => {
     ['not one it was handed', NAMES_A_HEADER_OF_ITS_OWN, 'Astro.response.headers.set(name, value);', false],
     ['a header taken off an answer', APPLIES_WHAT_IT_WAS_HANDED, 'Astro.response.headers.set(name, value);', true],
     ['not one spelled in place', APPLIES_WHAT_IT_WAS_HANDED, "Astro.response.headers.set('vary', 'cookie');", false],
-    ['a database opened', OPENS_A_DATABASE, "import { Pool } from 'pg';", true],
-    ['one opened at runtime instead', OPENS_A_DATABASE, "const { Pool } = await import('pg');", true],
-    ['not a package of nearly that name', OPENS_A_DATABASE, "import { parse } from 'pg-connection-string';", false], // biome-ignore format: one case a line
     ['the runs read out of a store', READS_A_RUN, 'const [latest] = store.runs();', true],
     ['as many runs as asked for', READS_A_RUN, 'runs: await store().runs(MOST_RECENT),', true],
     ['the sets a run saved', READS_A_RUN, 'const held = await into.setsOf(of.username, year);', true],
     ['not the store answering with them', READS_A_RUN, 'runs: async () => (await asked(RUNS)).map(runIn),', false], // biome-ignore format: one case a line
-    ['not one named in prose', OPENS_A_DATABASE, '// The store is the one that reaches pg.', false],
     ['the run’s subject', THE_RUNS_SUBJECT, 'const username = import.meta.env.PUBLIC_GITLAB_USERNAME;', true],
     ['not the report’s', THE_RUNS_SUBJECT, 'const { username } = Astro.props;', false],
     ['the run’s year', THE_RUNS_OWN, 'const year = import.meta.env.PUBLIC_GITLAB_YEAR;', true],
@@ -274,14 +235,20 @@ describe('a report the service serves', () => {
     expect(pattern.test(line)).toBe(expected);
   });
 
-  // A walk that followed no specifier reaches one file and reads as a route with nothing behind it.
   it.each([
-    ['a neighbour', MODE, './store', STORE],
-    ['one on the alias', REPORTS, '~/cli/published_data', 'src/cli/published_data.ts'],
-    ['a component, written in another extension', REPORTS, '~/web/layouts/Layout.astro', LAYOUT],
-    ['one named without its extension', REPORTS, '~/web/layouts/Layout', LAYOUT],
-    ['a package, which names no file here', REPORTS, 'zod', undefined],
-  ])('follows %s', (_case, from, specifier, expected) => {
-    expect(target(from, specifier)).toBe(expected);
+    ['the reader taken by a module', takesTheReader, "import { readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
+    ['one taken beside a type', takesTheReader, "import { type PublishedData, readPublishedData } from '~/cli/published_data';", true], // biome-ignore format: one case a line
+    ['not the type alone', takesTheReader, "import type { PublishedData } from '~/cli/published_data';", false],
+    ['not the module that exports it', takesTheReader, 'export const readPublishedData = async (path) => {};', false], // biome-ignore format: one case a line
+    ['the reading taken by a module', takesTheReading, "import { type Asked, pageFor } from './reports';", true],
+    ['not what it serves', takesTheReading, "import { CACHING_FOR_NO_REPORT, type Served } from './reports';", false], // biome-ignore format: one case a line
+    ['the acceptor taken', takesTheAcceptor, "import { type Accepting, acceptedFrom } from '../publish/accepting';", true], // biome-ignore format: one case a line
+    ['not the mode read', takesTheAcceptor, "import { theSending } from '../serving/mode';", false],
+    ['a database opened', opensADatabase, "import { Pool } from 'pg';", true],
+    ['one opened at runtime instead', opensADatabase, "const { Pool } = await import('pg');", true],
+    ['not its types alone', opensADatabase, "import type { Pool } from 'pg';", false],
+    ['not a package of nearly that name', opensADatabase, "import { parse } from 'pg-connection-string';", false], // biome-ignore format: one case a line
+  ])('finds %s', (_case, holds, line, expected) => {
+    expect(holds(line)).toBe(expected);
   });
 });

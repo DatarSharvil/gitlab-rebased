@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { builtinModules } from 'node:module';
+import { dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
@@ -20,7 +21,8 @@ const PARTS = {
 
 export type Part = keyof typeof PARTS;
 
-const SOURCE_FILE = /\.(astro|vue|css|html|ts|js|mjs)$/;
+const EXTENSIONS = ['ts', 'vue', 'astro', 'js', 'mjs', 'css', 'html'];
+const SOURCE_FILE = new RegExp(`\\.(${EXTENSIONS.join('|')})$`);
 const A_TEST = /\.test\.ts$/;
 
 export interface SourceFile {
@@ -106,3 +108,171 @@ export const directoriesIn = (name: string): string[] =>
 export const SPLIT = directoriesIn('src');
 
 export const partOf = (name: string): string | undefined => SPLIT.find((part) => name.startsWith(`${part}/`));
+
+export const tally = (
+  files: readonly SourceFile[],
+  count: RegExp | ((file: SourceFile) => number),
+): Record<string, number> =>
+  Object.fromEntries(
+    files
+      .map(
+        (file) => [file.name, count instanceof RegExp ? [...file.source.matchAll(count)].length : count(file)] as const,
+      )
+      .filter(([, found]) => found > 0),
+  );
+
+export const scripts = (): Readonly<Record<string, string>> =>
+  JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts ?? {};
+
+export interface Binding {
+  readonly imported: string;
+  readonly local: string;
+  readonly typeOnly: boolean;
+}
+
+export interface Import {
+  readonly specifier: string;
+  /** `verbatimModuleSyntax` keeps a clause of inline types, so only `import type` is erased. */
+  readonly typeOnly: boolean;
+  readonly bindings: readonly Binding[];
+  readonly start: number;
+  readonly glob: boolean;
+}
+
+const FROM =
+  /\b(?<keyword>import|export)\s+(?<type>type\s+(?!from\s*['"])(?=[\w$*{]))?(?<clause>[\w$\s,*{}]*?)\s*\bfrom\s*(?<quote>['"])(?<specifier>[^'"]+)\k<quote>/dg;
+
+const WITHOUT_A_CLAUSE: readonly (readonly [RegExp, boolean])[] = [
+  [/(?<![\w$.])import\s*(['"])(?<specifier>[^'"]+)\1/dg, false],
+  [/(?<![\w$.])import\s*\(\s*(['"`])(?<specifier>[^'"`]+)\1/dg, false],
+  [/\bimport\.meta\.glob\s*\(\s*(['"`])(?<specifier>[^'"`]+)\1/dg, true],
+  [/@(?:import|reference)\s+url\(\s*(['"]?)(?<specifier>[^'")\s]+)\1\s*\)/dg, false],
+  [/@reference\s*(['"])(?<specifier>[^'"]+)\1/dg, false],
+];
+
+const NAMED = /^(type\s+)?([\w$]+)(?:\s+as\s+([\w$]+))?$/;
+const NAMESPACE = /\*\s*as\s+([\w$]+)/;
+const DEFAULT = /^\s*([\w$]+)\s*(?:,|$)/;
+
+const bindingsIn = (clause: string, typeOnly: boolean): Binding[] => {
+  const named = (/\{([^}]*)\}/.exec(clause)?.[1] ?? '')
+    .split(',')
+    .map((entry) => NAMED.exec(entry.trim()))
+    .filter((found) => found !== null)
+    .map(([, type, imported, local]) => ({
+      imported,
+      local: local ?? imported,
+      typeOnly: typeOnly || type !== undefined,
+    }));
+  const namespace = NAMESPACE.exec(clause)?.[1];
+  const byDefault = DEFAULT.exec(clause)?.[1];
+
+  return [
+    ...(byDefault === undefined ? [] : [{ imported: 'default', local: byDefault, typeOnly }]),
+    ...(namespace === undefined ? [] : [{ imported: '*', local: namespace, typeOnly }]),
+    ...named,
+  ];
+};
+
+const startOf = (found: RegExpExecArray): number => found.indices?.groups?.specifier?.[0] ?? found.index;
+
+export const importsOf = (source: string): readonly Import[] =>
+  [
+    ...[...source.matchAll(FROM)].map((found) => {
+      const { keyword, type, clause = '', specifier = '' } = found.groups ?? {};
+
+      return {
+        specifier,
+        typeOnly: type !== undefined,
+        bindings: keyword === 'import' ? bindingsIn(clause, type !== undefined) : [],
+        start: startOf(found),
+        glob: false,
+      };
+    }),
+    ...WITHOUT_A_CLAUSE.flatMap(([pattern, glob]) =>
+      [...source.matchAll(pattern)].map((found) => {
+        const specifier = found.groups?.specifier ?? '';
+
+        return {
+          specifier,
+          typeOnly: false,
+          bindings: [],
+          start: startOf(found),
+          glob: glob || specifier.includes('${'),
+        };
+      }),
+    ),
+  ].sort((one, other) => one.start - other.start);
+
+const OURS = /^(?:\.|~\/)/;
+
+const aFile = (name: string): boolean => {
+  const path = join(ROOT, name);
+
+  return existsSync(path) && statSync(path).isFile();
+};
+
+export const resolve = (from: string, specifier: string): string | undefined => {
+  const path = specifier.split(/[?#]/)[0];
+  if (!OURS.test(path)) return undefined;
+
+  const base = path.startsWith('~/') ? posix.join('src', path.slice(2)) : posix.join(posix.dirname(from), path);
+  const found = [base, ...EXTENSIONS.map((extension) => `${base}.${extension}`)].find(aFile);
+
+  if (found === undefined) {
+    throw new Error(
+      `${from} names ${specifier}, which is no file: point it at one, or teach resolve in tree.ts its spelling`,
+    );
+  }
+  return found;
+};
+
+/** Both spellings of every builtin: biome only warns on a bare `fs`, and `biome check` exits zero on a warning. */
+const BUILTINS = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
+
+export const builtinOf = (specifier: string): string | undefined =>
+  [specifier, specifier.split('/')[0]].find((name) => BUILTINS.has(name));
+
+export const packageOf = (specifier: string): string | undefined => {
+  if (/^[./~]/.test(specifier) || specifier.includes(':') || builtinOf(specifier) !== undefined) return undefined;
+
+  const parts = specifier.split('/');
+
+  return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
+};
+
+let compiled: ReadonlyMap<string, SourceFile> | undefined;
+
+const compiledByName = (): ReadonlyMap<string, SourceFile> => {
+  compiled ??= new Map(sourcesOf('compiled').map((file) => [file.name, file]));
+
+  return compiled;
+};
+
+export const filesImportedBy = ({ name, source }: Pick<SourceFile, 'name' | 'source'>): string[] =>
+  importsOf(source)
+    .filter(({ typeOnly, glob }) => !typeOnly && !glob)
+    .map(({ specifier }) => resolve(name, specifier))
+    .filter((target) => target !== undefined);
+
+export const reachedFrom = (entries: readonly string[]): readonly SourceFile[] => {
+  const sources = compiledByName();
+  const reached = new Map<string, SourceFile>();
+  const walk = (file: SourceFile): void => {
+    if (reached.has(file.name)) return;
+    reached.set(file.name, file);
+
+    for (const target of filesImportedBy(file)) {
+      const next = sources.get(target);
+      if (next !== undefined) walk(next);
+    }
+  };
+
+  for (const entry of entries) {
+    const file = sources.get(entry);
+
+    if (file === undefined) throw new Error(`${entry} is not a compiled source file: name the file it moved to`);
+    walk(file);
+  }
+  return [...reached.values()].sort((one, other) => (one.name < other.name ? -1 : 1));
+};

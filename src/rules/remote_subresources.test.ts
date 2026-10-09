@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { type Part, sourcesOf } from './tree';
+import { importsOf, type Part, sourcesOf } from './tree';
 
 // A remote subresource anywhere a browser reaches is published. The CLI renders no markup.
 const SCRIPT_TAG = /<script\b[^>]*>/gi;
 const LINK_TAG = /<link\b[^>]*>/gi;
-const REMOTE_IMPORT = /@import\s+(?:url\()?["']?(?:https?:)?\/\/[^"')\s]+/gi;
 const FETCHING_REL = /\brel=["'](?:stylesheet|preload|modulepreload|prefetch)["']/i;
 const CONNECTING_REL = /\brel=["'](?:preconnect|dns-prefetch)["']/i;
 const RUNTIME_SCRIPT = /\bcreateElement\s*\(\s*[`'"]script[`'"]/g;
@@ -27,8 +26,8 @@ function remoteSubresources(contents: string): string[] {
   for (const [tag] of contents.matchAll(LINK_TAG)) {
     if (FETCHING_REL.test(tag) && isRemote(attribute(tag, 'href'))) found.push(tag);
   }
-  for (const [statement] of contents.matchAll(REMOTE_IMPORT)) {
-    found.push(statement);
+  for (const { specifier } of importsOf(contents)) {
+    if (isRemote(specifier)) found.push(specifier);
   }
 
   return found;
@@ -71,6 +70,7 @@ describe('browser-facing source', () => {
     ['preloaded module', hint('modulepreload', 'https://cdn.example.com/chart.js')],
     ['prefetched page', hint('prefetch', 'https://cdn.example.com/next.html')],
     ['stylesheet pulled in from CSS', "@import url('https://fonts.example.com/sans.css');"],
+    ['module', "import { chart } from 'https://cdn.example.com/chart.js';"],
   ])('would notice a remote %s', (_name, markup) => {
     expect(remoteSubresources(markup)).toHaveLength(1);
   });
