@@ -387,6 +387,23 @@ describe('a gather the command line asked for', () => {
     expect(counted.closed).toBe(1);
   });
 
+  it('waits out a 429 with no queue to pause it, and stores the year', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: AT });
+    const limited = { every: 5, times: 1, headers: () => ({ 'retry-after': '60' }) };
+    const store = aStore();
+    const transport = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: limited });
+
+    try {
+      const running = gatherAsAsked(AS_ASKED, { ...theServiceAccount, transport }, opening(store).open);
+
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect((await running).run.failure).toBeUndefined();
+      expect(await store.find(WORLD.username, YEAR)).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('fails saying why where the service account is withheld, and opens no store', async () => {
     const { counted, open } = opening();
 

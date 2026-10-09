@@ -1,5 +1,5 @@
-import type { GitLabTransport } from '~/cli/client';
-import { aPause } from '~/cli/rate_limit';
+import { around, type GitLabTransport } from '~/cli/client';
+import { aPause, type Pause } from '~/cli/rate_limit';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { usernameKey } from '~/shared/usernames';
 import { setsFor } from '../gather/gathering';
@@ -126,19 +126,19 @@ export const aRunQueue = (
         return saved;
       },
     };
-    const unlessDropped = <T>(send: () => Promise<T>): Promise<T> =>
-      each.dropped ? Promise.reject(new ApiRequestError(DROPPED, { status: NEITHER_RETRIED_NOR_REDACTED })) : send();
-    const asking = pause.through(
-      {
-        gql: (query, variables, signal) => unlessDropped(() => instance.gql(query, variables, signal)),
-        rest: (url, signal, auth) => unlessDropped(() => instance.rest(url, signal, auth)),
-      },
-      each.abandoned.signal,
+    const unlessDropped = around(instance, (send, signal) =>
+      each.dropped
+        ? Promise.reject(new ApiRequestError(DROPPED, { status: NEITHER_RETRIED_NOR_REDACTED }))
+        : send(signal),
     );
+    const pausing: Pause = {
+      through: (transport) => pause.through(transport, each.abandoned.signal),
+      until: pause.until,
+    };
 
     running += 1;
     each.started = true;
-    gatherOnServer(each.of, asking, watched, now, meters, each.run, () => each.dropped)
+    gatherOnServer(each.of, unlessDropped, watched, now, meters, each.run, () => each.dropped, pausing)
       .catch((cause: unknown) => {
         each.run = { ...each.run, endedAt: new Date(now()).toISOString(), failure: 'The store did not answer' };
         theStoreHealth.failed(cause);

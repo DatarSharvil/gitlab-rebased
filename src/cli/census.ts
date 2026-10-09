@@ -1,4 +1,4 @@
-import type { GitLabTransport, TokenAuth } from './client';
+import { around, type GitLabTransport } from './client';
 
 export const UNATTRIBUTED = '(outside any processor)';
 
@@ -31,16 +31,10 @@ export class RequestCensus {
   }
 
   counting(transport: GitLabTransport): GitLabTransport {
-    return {
-      gql: <T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> => {
-        this.#charge();
-        return transport.gql<T>(query, variables, signal);
-      },
-      rest: <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> => {
-        this.#charge();
-        return transport.rest<T>(url, signal, auth);
-      },
-    };
+    return around(transport, (send, signal) => {
+      this.#charge();
+      return send(signal);
+    });
   }
 
   byProcessor(): ProcessorRequests[] {

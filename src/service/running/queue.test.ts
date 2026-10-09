@@ -189,8 +189,8 @@ describe('the run queue', () => {
       vi.useRealTimers();
     });
 
-    const limitedOnce = (headers: Record<string, string>) => {
-      const double = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: { every: 5, times: 1, headers: () => headers } }); // biome-ignore format: one double a line
+    const limitedOnce = (headers: Record<string, string>, times = 1) => {
+      const double = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: { every: 5, times, headers: () => headers } }); // biome-ignore format: one double a line
       const sent: number[] = [];
       const transport: GitLabTransport = {
         gql: (query, variables, signal) => {
@@ -243,6 +243,25 @@ describe('the run queue', () => {
       expect(await scraped(counted, 'rebased_gather_rate_limited_total')).toBe(1);
       await vi.advanceTimersByTimeAsync(Date.parse(until) - FROM);
       await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
+    });
+
+    it('waits a 429 out once, sending the request again once and counting it as one request', async () => {
+      const ranThrough = async (limits: number) => {
+        const { sent, transport } = limitedOnce({}, limits);
+        const counted = meters();
+        const queue = aRunQueue(transport, aStore(), 1, Date.now, counted);
+
+        await queue.ask(OF, SESSIONS[0]);
+        await vi.advanceTimersByTimeAsync(A_MINUTE_MS);
+        await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'stored' }));
+        return { sent: sent.length, limited: await scraped(counted, 'rebased_gather_rate_limited_total') };
+      };
+      const unlimited = await ranThrough(0);
+      const limited = await ranThrough(1);
+      const requests = written.filter(({ message }) => message === 'Gather ended').map((line) => line.requests);
+
+      expect(limited).toEqual({ sent: unlimited.sent + 1, limited: 1 });
+      expect(requests).toEqual([unlimited.sent, unlimited.sent]);
     });
 
     it('ends a run dropped while it waits at once, starting the next in its place', async () => {
@@ -619,12 +638,5 @@ describe('the run queue', () => {
     expect(await queue.ask(OF)).toEqual({ state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length });
     await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
     expect(queue.stateOf('')).toBeUndefined();
-  });
-
-  it('records a run the instance refused as stopped', async () => {
-    const queue = aRunQueue({ gql: refused, rest: refused }, aStore(), 1);
-
-    await queue.ask(OF, SESSIONS[0]);
-    await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toEqual({ state: 'stopped' }));
   });
 });

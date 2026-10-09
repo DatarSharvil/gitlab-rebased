@@ -1,4 +1,4 @@
-import type { GitLabTransport, TokenAuth } from '../client';
+import { around, type GitLabTransport } from '../client';
 
 export interface AskedFor {
   readonly transport: GitLabTransport;
@@ -9,23 +9,21 @@ export interface AskedFor {
 
 export const askedFor = (transport: GitLabTransport): AskedFor => {
   const documents: string[] = [];
-  const variablesAsked: Record<string, unknown>[] = [];
+  const variables: Record<string, unknown>[] = [];
   const urls: string[] = [];
 
   return {
     documents,
-    variables: variablesAsked,
+    variables,
     urls,
-    transport: {
-      gql: <T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> => {
-        documents.push(query);
-        variablesAsked.push(variables);
-        return transport.gql<T>(query, variables, signal);
-      },
-      rest: <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> => {
-        urls.push(url);
-        return transport.rest<T>(url, signal, auth);
-      },
-    },
+    transport: around(transport, (send, signal, request) => {
+      if ('gql' in request) {
+        documents.push(request.gql);
+        variables.push(request.variables);
+      } else {
+        urls.push(request.rest);
+      }
+      return send(signal);
+    }),
   };
 };

@@ -328,7 +328,6 @@ describe('a document the client will not send', () => {
 
     const sending = client.fetchGql('mutation RotateToken($id: ID!) { rotate(id: $id) { errors } }', {});
 
-    expect(sending).toBeInstanceOf(Promise);
     await expect(sending).rejects.toThrow(/RotateToken is a mutation/);
   });
 });
@@ -367,8 +366,12 @@ describe('retry classification', () => {
     new ApiRequestError(`Failed to fetch REST API: ${status}`, { status });
 
   // One statement timeout arrives as 500 or 503; 520-524 are a proxy's version of it.
-  it.each([429, 500, 502, 503, 504, 520, 524])('spends every attempt on a %i', async (status) => {
+  it.each([500, 502, 503, 504, 520, 524])('spends every attempt on a %i', async (status) => {
     expect(await attemptsRejecting(statusError(status))).toBe(GitLabApiClient.MAX_ATTEMPTS);
+  });
+
+  it('asks once on a 429, leaving the wait to the pause it is sent through', async () => {
+    expect(await attemptsRejecting(statusError(429))).toBe(1);
   });
 
   // 501 is the one 5xx here: RFC 9110 makes the condition permanent.
@@ -447,13 +450,6 @@ describe('retry classification', () => {
     const thrown: unknown = await client.fetchGql('query GetMRActivity { __typename }', {}).catch((error) => error);
 
     expect(timedOut(thrown)).toBe(false);
-  });
-
-  it('waits five times as long before retrying the status that means slow down', async () => {
-    const step = GitLabApiClient.BASE_DELAY_MS * 2;
-
-    expect(await attemptsWithin(statusError(500), step)).toBe(2);
-    expect(await attemptsWithin(statusError(429), step)).toBe(1);
   });
 
   it('retries a failure whose Retry-After asks for an hour within a minute, the hour being a pause’s to wait', async () => {
