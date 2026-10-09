@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
+import ToggleSwitch from '../components/ToggleSwitch.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { percentageOf } from '../figures/percentage';
 import { itemised, type MergeRequestBuckets } from '../projections/population';
 import { ciTotals, type PipelineRecord } from './ciStats';
-import { EVERY_PROJECT, inProject, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
+import { EVERY_PROJECT, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
+import RoleProjectFilter from './RoleProjectFilter.vue';
+import { useRoleAndProject } from './useRoleAndProject';
 
 type CIMergeRequests = MergeRequestBuckets<PipelineRecord & ProjectPathRecord, PipelineRecord>;
 
@@ -18,34 +21,36 @@ const props = defineProps<{
   instanceUrl: string;
 }>();
 
-const selectedType = ref<'authored' | 'reviewed' | 'assigned'>('authored');
-const selectedProject = ref<string>(EVERY_PROJECT);
-
 const showing = useShowing();
 const { includePrivate } = showing;
+
+const byRole = computed(() => ({
+  assigned: props.assignedMRs,
+  reviewed: props.reviewedMRs,
+  authored: props.authoredMRs,
+}));
+
+const {
+  role,
+  project,
+  mergeRequests: inChosenProject,
+} = useRoleAndProject(() => ({
+  assigned: itemised(byRole.value.assigned),
+  reviewed: itemised(byRole.value.reviewed),
+  authored: itemised(byRole.value.authored),
+}));
 
 const projectOptions = computed(() =>
   projectFilterOptions(itemised(props.assignedMRs), itemised(props.authoredMRs), itemised(props.reviewedMRs)),
 );
 
-const currentStats = computed(() => {
-  const statsMap = {
-    assigned: props.assignedMRs,
-    reviewed: props.reviewedMRs,
-    authored: props.authoredMRs,
-  };
-  return statsMap[selectedType.value];
-});
+const currentStats = computed(() => byRole.value[role.value]);
 
-const aProjectChosen = computed(() => selectedProject.value !== EVERY_PROJECT);
+const aProjectChosen = computed(() => project.value !== EVERY_PROJECT);
 
 const hasPrivateMRs = computed(() => !aProjectChosen.value && showing.offered(currentStats.value));
 
-const mergeRequests = computed(() =>
-  aProjectChosen.value
-    ? inProject(itemised(currentStats.value), selectedProject.value)
-    : showing.of(currentStats.value),
-);
+const mergeRequests = computed(() => (aProjectChosen.value ? inChosenProject.value : showing.of(currentStats.value)));
 
 const ciStats = computed(() => ciTotals(mergeRequests.value));
 
@@ -70,43 +75,9 @@ const statusLabel = (status: string): string => {
     <div class="flex flex-col gap-4 mb-6">
       <UserTitle :current-user="props.currentUser" title="CI/CD Impact" :instance-url="props.instanceUrl" />
       <div class="flex flex-wrap gap-4 items-center">
-        <select
-          v-model="selectedProject"
-          class="bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm min-w-[150px] max-w-[300px] flex-shrink border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
-        >
-          <option v-for="option in projectOptions" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
+        <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
-        <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
-          <button
-            v-for="type in ['authored', 'reviewed', 'assigned']"
-            :key="type"
-            type="button"
-            :class="[
-              'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-              selectedType === type
-                ? 'bg-blue-500 text-white shadow-sm'
-                : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
-            ]"
-            @click="selectedType = type as 'authored' | 'reviewed' | 'assigned'"
-          >
-            {{ type.charAt(0).toUpperCase() + type.slice(1) }}
-          </button>
-        </div>
-
-        <div v-if="hasPrivateMRs" class="flex items-center">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Include Private</span
-            >
-          </label>
-        </div>
+        <ToggleSwitch v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
       </div>
     </div>
 

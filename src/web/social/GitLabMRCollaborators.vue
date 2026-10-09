@@ -13,6 +13,8 @@ import { asAxisRows, foreground, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { useIsMobile } from '../components/composables/useIsMobile';
 import MergeRequestList from '../components/MergeRequestList.vue';
+import SegmentedControl from '../components/SegmentedControl.vue';
+import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
 import UserTitle from '../components/UserTitle.vue';
@@ -47,6 +49,12 @@ interface Props {
   userDetails: z.infer<typeof userDetailsOutputSchema>;
   capabilities: RunCapabilities;
 }
+
+const ROLES = [
+  { value: 'authored', label: 'Your MRs' },
+  { value: 'reviewed', label: 'Reviewed MRs' },
+  { value: 'assigned', label: 'Assigned MRs' },
+] as const;
 
 const selectedType = ref<MergeRequestRole>('authored');
 const showDataLabels = ref(false);
@@ -173,36 +181,14 @@ const userDetailsMap = computed(() => {
       <UserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
 
       <div class="flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-center">
-        <div class="flex items-center w-full sm:w-auto">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Show Labels</span
-            >
-          </label>
-        </div>
+        <ToggleSwitch v-model="showDataLabels" label="Show Labels" class="w-full sm:w-auto" />
       </div>
-      <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1 w-full sm:w-auto overflow-x-auto">
-        <button
-          v-for="type in ['authored', 'reviewed', 'assigned']"
-          :key="type"
-          type="button"
-          :class="[
-            'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap flex-1 sm:flex-auto focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-            selectedType === type
-              ? 'bg-blue-500 text-white'
-              : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
-          ]"
-          @click="selectedType = type as MergeRequestRole"
-        >
-          <span v-if="type === 'authored'">Your MRs</span>
-          <span v-else-if="type === 'reviewed'">Reviewed MRs</span>
-          <span v-else>Assigned MRs</span>
-        </button>
-      </div>
+      <SegmentedControl
+        v-model="selectedType"
+        :options="ROLES"
+        look="joined"
+        class="w-full sm:w-auto overflow-x-auto"
+      />
     </div>
 
     <div

@@ -1,4 +1,5 @@
 import { percentageOf } from '../figures/percentage';
+import { sumBy } from '../figures/sums';
 
 export interface PipelineRecord {
   pipelineCount: number;
@@ -14,14 +15,12 @@ export const ciTotals = (mergeRequests: PipelineRecord[]) => {
   const totalJobs = mergeRequests.reduce((acc, mr) => acc + mr.jobCount, 0);
   const totalFailedJobs = mergeRequests.reduce((acc, mr) => acc + mr.failedJobCount, 0);
 
-  const pipelineStatusCounts = mergeRequests.reduce(
-    (acc, mr) => {
-      for (const { status, count } of mr.pipelineStatusCounts) {
-        acc[status] = (acc[status] || 0) + count;
-      }
-      return acc;
-    },
-    {} as Record<string, number>,
+  const pipelineStatusCounts = Object.fromEntries(
+    sumBy(
+      mergeRequests.flatMap((mr) => mr.pipelineStatusCounts),
+      ({ status }) => status,
+      ({ count }) => count,
+    ),
   );
 
   return {

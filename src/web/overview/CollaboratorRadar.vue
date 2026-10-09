@@ -3,12 +3,12 @@ import { RadarChart } from 'echarts/charts';
 import { LegendComponent, RadarComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { gsap } from 'gsap';
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import { foreground, legend, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { type AuthoredCollaboration, topCollaborators } from './collaboratorScores';
+import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<{
   publicAuthoredMergeRequests: AuthoredCollaboration[];
@@ -18,7 +18,7 @@ const props = defineProps<{
 
 use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
 
-const containerRef = ref<HTMLElement | null>(null);
+useFadeIn('container', 0.5);
 const isDark = useDarkMode();
 
 const collaborators = computed(() =>
@@ -104,20 +104,10 @@ const radarOption = computed(() => {
     color: ['#fc6d26', '#fca326', '#6b4fbb', '#e24329', '#db3b21'],
   };
 });
-
-onMounted(() => {
-  if (containerRef.value) {
-    gsap.fromTo(
-      containerRef.value,
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.5 },
-    );
-  }
-});
 </script>
 
 <template>
-  <div ref="containerRef" class="p-6 h-full flex flex-col">
+  <div ref="container" class="p-6 h-full flex flex-col">
     <div class="mb-4">
       <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Top Collaborators</h2>
       <p class="text-sm text-neutral-500 dark:text-neutral-400">People you work with most</p>

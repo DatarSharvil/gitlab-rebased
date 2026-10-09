@@ -3,13 +3,13 @@ import { HeatmapChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent, VisualMapComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { gsap } from 'gsap';
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import { foreground, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { html } from '../components/tooltip';
 import { type ActivitySources, weekdayFigures } from '../figures/activity';
+import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
@@ -17,7 +17,7 @@ use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridCompone
 
 type HeatmapCellParams = { value: [number, number, number] };
 
-const containerRef = ref<HTMLElement | null>(null);
+useFadeIn('container', 0.3);
 const isDark = useDarkMode();
 
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -103,20 +103,10 @@ const chartOption = computed(() => ({
     },
   ],
 }));
-
-onMounted(() => {
-  if (containerRef.value) {
-    gsap.fromTo(
-      containerRef.value,
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.3 },
-    );
-  }
-});
 </script>
 
 <template>
-  <div ref="containerRef" class="p-6 h-full flex flex-col">
+  <div ref="container" class="p-6 h-full flex flex-col">
     <div class="flex items-start justify-between mb-4">
       <div>
         <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Weekly Activity Pattern</h2>

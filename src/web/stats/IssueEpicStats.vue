@@ -4,6 +4,8 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
+import SegmentedControl from '../components/SegmentedControl.vue';
+import ToggleSwitch from '../components/ToggleSwitch.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { type EpicBuckets, type IssueBuckets, withheld } from '../projections/population';
 import {
@@ -34,6 +36,16 @@ const props = defineProps<{
 }>();
 
 const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'Authored' };
+
+const ITEM_TYPES = [
+  { value: 'issues', label: 'Issues' },
+  { value: 'epics', label: 'Epics' },
+] as const;
+
+const ROLES = [
+  { value: 'authored', label: 'Authored' },
+  { value: 'assigned', label: 'Assigned' },
+] as const;
 
 const selectedType = ref<IssueType>('authored');
 const selectedItemType = ref<'issues' | 'epics'>('issues');
@@ -86,39 +98,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
       <div class="flex flex-col gap-4">
         <UserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
         <div class="flex flex-wrap gap-3 items-center">
-          <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
-            <button
-              v-for="type in ['issues', 'epics']"
-              :key="type"
-              type="button"
-              :class="[
-                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-                selectedItemType === type
-                  ? 'bg-blue-500 text-white shadow-sm'
-                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
-              ]"
-              @click="selectedItemType = type as 'issues' | 'epics'"
-            >
-              {{ type.charAt(0).toUpperCase() + type.slice(1) }}
-            </button>
-          </div>
+          <SegmentedControl v-model="selectedItemType" :options="ITEM_TYPES" look="joined" />
 
-          <div class="flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1">
-            <button
-              v-for="type in ['authored', 'assigned']"
-              :key="type"
-              type="button"
-              :class="[
-                'px-4 py-2 text-sm font-medium rounded-md transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
-                selectedType === type
-                  ? 'bg-blue-500 text-white shadow-sm'
-                  : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
-              ]"
-              @click="selectedType = type as IssueType"
-            >
-              {{ type.charAt(0).toUpperCase() + type.slice(1) }}
-            </button>
-          </div>
+          <SegmentedControl v-model="selectedType" :options="ROLES" look="joined" />
 
           <div class="flex flex-wrap gap-2">
             <select
@@ -141,17 +123,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             </select>
           </div>
 
-          <div v-if="hasPrivateItems" class="flex items-center">
-            <label class="relative inline-flex items-center cursor-pointer">
-              <input v-model="includePrivate" type="checkbox" class="sr-only peer" />
-              <div
-                class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-              ></div>
-              <span class="ms-3 text-sm font-medium text-neutral-700 dark:text-neutral-300 whitespace-nowrap"
-                >Include Private</span
-              >
-            </label>
-          </div>
+          <ToggleSwitch v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
         </div>
       </div>
 

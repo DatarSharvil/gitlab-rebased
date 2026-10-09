@@ -240,7 +240,7 @@ describe('streakFigures', () => {
     const figures = streakFigures(runOfDays, 2026, new Date('2026-12-31T00:00:00Z'));
 
     expect(figures.activeDays).toBe(4);
-    expect(figures.consistencyPercent).toBe(Math.round((4 / 365) * 100));
+    expect(figures.consistencyPercent).toBe(1);
   });
 
   it('names the month the most days were active in', () => {

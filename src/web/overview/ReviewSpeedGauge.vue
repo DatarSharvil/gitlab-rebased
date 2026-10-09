@@ -3,8 +3,7 @@ import { BarChart, GaugeChart } from 'echarts/charts';
 import { GridComponent, TitleComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { gsap } from 'gsap';
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import { foreground, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
@@ -15,6 +14,7 @@ import {
   median,
   recomputedDurationsInHours,
 } from '../figures/mergeRequestDurations';
+import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<{
   authoredMergeRequests: MergeRequestDurationSource;
@@ -26,7 +26,7 @@ use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, Gri
 type AxisTooltipParams = { name: string; value: number }[];
 type BarLabelParams = { value: number };
 
-const containerRef = ref<HTMLElement | null>(null);
+useFadeIn('container', 0.6);
 const isDark = useDarkMode();
 
 const mergeTimeStats = computed(() => {
@@ -181,20 +181,10 @@ const breakdownOption = computed(() => ({
     },
   ],
 }));
-
-onMounted(() => {
-  if (containerRef.value) {
-    gsap.fromTo(
-      containerRef.value,
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.6 },
-    );
-  }
-});
 </script>
 
 <template>
-  <div ref="containerRef" class="p-6 h-full">
+  <div ref="container" class="p-6 h-full">
     <div class="mb-4">
       <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Merge Speed</h2>
       <p class="text-sm text-neutral-500 dark:text-neutral-400">How fast your MRs get merged</p>

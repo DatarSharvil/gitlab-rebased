@@ -13,6 +13,7 @@ import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, foreground, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { useIsMobile } from '../components/composables/useIsMobile';
+import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
 import UserTitle from '../components/UserTitle.vue';
@@ -243,17 +244,7 @@ const groupedInteractions = computed(() => {
           </option>
         </select>
 
-        <div class="flex items-center w-full sm:w-auto">
-          <label class="relative inline-flex items-center cursor-pointer">
-            <input v-model="showDataLabels" type="checkbox" class="sr-only peer" />
-            <div
-              class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
-            ></div>
-            <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap"
-              >Show Labels</span
-            >
-          </label>
-        </div>
+        <ToggleSwitch v-model="showDataLabels" label="Show Labels" class="w-full sm:w-auto" />
       </div>
     </div>
 

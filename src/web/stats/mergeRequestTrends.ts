@@ -1,4 +1,5 @@
 import { byMilestoneName } from '../figures/milestones';
+import { sumBy } from '../figures/sums';
 
 export type TrendMetric = 'count' | 'lines';
 export type TrendSort = 'merged' | 'created';
@@ -31,23 +32,14 @@ export const milestoneTotals = (
   mergeRequests: (TrendMergeRequest & { milestone?: string | null })[],
   metric: TrendMetric,
   sortBy: TrendSort,
-): [string, number][] => {
-  const milestones = new Map<string, number>();
-
-  for (const mergeRequest of mergeRequests) {
-    if (sortBy === 'merged' && !mergeRequest.mergedAt) {
-      continue;
-    }
-    if (mergeRequest.milestone) {
-      milestones.set(
-        mergeRequest.milestone,
-        (milestones.get(mergeRequest.milestone) ?? 0) + weigh(mergeRequest, metric),
-      );
-    }
-  }
-
-  return [...milestones.entries()].sort(([a], [b]) => byMilestoneName(a, b));
-};
+): [string, number][] =>
+  [
+    ...sumBy(
+      mergeRequests.filter((mergeRequest) => sortBy !== 'merged' || mergeRequest.mergedAt),
+      (mergeRequest) => mergeRequest.milestone || null,
+      (mergeRequest) => weigh(mergeRequest, metric),
+    ),
+  ].sort(([a], [b]) => byMilestoneName(a, b));
 
 export const largestMergeRequest = <MergeRequest extends { totalLinesAdded: number; totalLinesDeleted: number }>(
   mergeRequests: MergeRequest[],

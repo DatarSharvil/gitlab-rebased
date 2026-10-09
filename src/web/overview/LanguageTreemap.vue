@@ -3,8 +3,7 @@ import { TreemapChart } from 'echarts/charts';
 import { TitleComponent, TooltipComponent } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { gsap } from 'gsap';
-import { computed, onMounted, ref } from 'vue';
+import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
@@ -12,6 +11,7 @@ import { tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { html } from '../components/tooltip';
 import { type LanguageSource, languageTally } from './languageTally';
+import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<{
   publicAuthoredMergeRequests: LanguageSource[];
@@ -22,7 +22,7 @@ use([CanvasRenderer, TreemapChart, TitleComponent, TooltipComponent]);
 
 type TreemapTooltipParams = { name: string; value: number; data: { lines: number } };
 
-const containerRef = ref<HTMLElement | null>(null);
+useFadeIn('container', 0.5);
 const isDark = useDarkMode();
 
 const languageData = computed(() => languageTally(props.publicAuthoredMergeRequests));
@@ -98,20 +98,10 @@ const chartOption = computed(() => {
     ],
   };
 });
-
-onMounted(() => {
-  if (containerRef.value) {
-    gsap.fromTo(
-      containerRef.value,
-      { opacity: 0, y: 30 },
-      { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out', delay: 0.5 },
-    );
-  }
-});
 </script>
 
 <template>
-  <div ref="containerRef" class="p-6 h-full flex flex-col">
+  <div ref="container" class="p-6 h-full flex flex-col">
     <div class="flex items-start justify-between mb-4">
       <div>
         <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Languages Used</h2>

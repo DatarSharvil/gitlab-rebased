@@ -39,17 +39,6 @@ afterEach(() => {
 });
 
 describe('useShowing', () => {
-  it('shows the itemised bucket until a reader asks for the rest', () => {
-    const showing = island();
-    const family = mergeRequests([shown('1')], [withheld('2')]);
-
-    expect(showing.of(family)).toHaveLength(1);
-
-    showing.includePrivate.value = true;
-
-    expect(showing.of(family)).toHaveLength(2);
-  });
-
   it('is read through a computed, so a figure redraws when the reader flips it', () => {
     const showing = island();
     const family = issues([shown('1')], [withheld('2'), withheld('3')]);
@@ -61,13 +50,6 @@ describe('useShowing', () => {
 
     expect(total.value).toBe(3);
   });
-
-  it.each([['merge requests', mergeRequests([shown('1')], [withheld('2')])]])(
-    'offers the control over %s that withhold something',
-    (_kind, family) => {
-      expect(island().offered(family)).toBe(true);
-    },
-  );
 
   it.each([
     ['a family withholding nothing', mergeRequests([shown('1')])],

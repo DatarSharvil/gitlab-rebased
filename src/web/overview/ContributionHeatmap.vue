@@ -2,14 +2,14 @@
 import { computed, onMounted, ref } from 'vue';
 import { CalendarHeatmap } from 'vue3-calendar-heatmap';
 import 'vue3-calendar-heatmap/dist/style.css';
-import { gsap } from 'gsap';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { type ActivitySources, activityDays, CONTRIBUTION_WEIGHTS } from '../figures/activity';
+import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<ActivitySources & { gitlabYear: string; capabilities: RunCapabilities }>();
 
-const containerRef = ref<HTMLElement | null>(null);
+useFadeIn('container');
 const isVisible = ref(false);
 const isDark = useDarkMode();
 
@@ -38,9 +38,6 @@ const colorRange = computed(() => {
 });
 
 onMounted(() => {
-  if (containerRef.value) {
-    gsap.fromTo(containerRef.value, { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.8, ease: 'power2.out' });
-  }
   setTimeout(() => {
     isVisible.value = true;
   }, 100);
@@ -48,7 +45,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="containerRef" class="p-6">
+  <div ref="container" class="p-6">
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6">
       <div>
         <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Contribution Activity</h2>

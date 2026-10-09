@@ -1,3 +1,4 @@
+import { sumBy } from '../figures/sums';
 import { monthNameOf, monthsInOrder } from './months';
 
 type Counted = {
@@ -79,27 +80,15 @@ export const itemTotals = (items: StatsItem[]) => ({
   totalItems: items.length,
   totalComments: items.reduce((total, item) => total + item.commentCount, 0),
   totalWeight: items.reduce((total, item) => total + (isIssue(item) ? (item.weight ?? 0) : 0), 0),
-  stateCount: items.reduce<Record<string, number>>((states, item) => {
-    states[item.state] = (states[item.state] ?? 0) + 1;
-    return states;
-  }, {}),
+  stateCount: Object.fromEntries(sumBy(items, (item) => item.state)),
   blockingIssuesCount: items.filter((item) => isIssue(item) && item.hasBlockingIssues).length,
   projectCount: new Set(items.map((item) => (isIssue(item) ? item.projectId : item.groupId))).size,
 });
 
 export const topLabels = (items: StatsItem[]): [string, number][] => {
-  const tally = new Map<string, number>();
+  const labels = items.flatMap((item) => (item.private ? [] : item.labels));
 
-  for (const item of items) {
-    if (item.private) {
-      continue;
-    }
-    for (const label of item.labels) {
-      tally.set(label, (tally.get(label) ?? 0) + 1);
-    }
-  }
-
-  return [...tally.entries()].sort(([, a], [, b]) => b - a).slice(0, 5);
+  return [...sumBy(labels, (label) => label)].sort(([, a], [, b]) => b - a).slice(0, 5);
 };
 
 export const byPath = (items: StatsItem[]): Map<string, ListedStatsItem[]> => {
