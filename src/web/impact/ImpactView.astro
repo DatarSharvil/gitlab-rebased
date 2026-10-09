@@ -4,9 +4,9 @@ import type { PageView } from '../components/pageView';
 import type { impactData } from '../projections/impactSources';
 import GitLabNetworkGraphFilters from './GitLabNetworkGraphFilters.vue';
 
-type Props = PageView<typeof impactData>;
+type Props = PageView<typeof impactData> & { readonly withoutGraph?: boolean };
 
-const { data, year, base } = Astro.props;
+const { data, year, base, withoutGraph = false } = Astro.props;
 ---
 
 <div id="container" class="min-h-screen">
@@ -17,7 +17,7 @@ const { data, year, base } = Astro.props;
   <main class="pt-20 pb-8 px-4 sm:px-6 lg:px-8">
     <div class="w-full h-[calc(100vh-8rem)] flex items-center justify-center">
       {
-        Astro.slots.has('no-graph') ? (
+        withoutGraph ? (
           <slot name="no-graph" />
         ) : (
           <GitLabNetworkGraphFilters
