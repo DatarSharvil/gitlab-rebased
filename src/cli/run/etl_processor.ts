@@ -8,6 +8,7 @@ import { type Bucketing, type Buckets, bucket, type Redaction } from '../publish
 import { classify, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
 import { stripMarkupOpeners } from '../publishability/strip_markup';
 import { describeUnreachable } from '../unreachable';
+import type { Asking } from './batching';
 import type { Gathered, GatheredRecords } from './gathered';
 import type { Logger } from './logger';
 import type { Sink } from './sink';
@@ -117,6 +118,10 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     for (const { subject, reason } of redactions) {
       this.logger.safe(`Marking ${subject} as private: ${reason}`);
     }
+  }
+
+  protected get asking(): Asking {
+    return { client: this.client, logger: this.logger };
   }
 
   protected reachable<T>(value: T | null | undefined): T | undefined {

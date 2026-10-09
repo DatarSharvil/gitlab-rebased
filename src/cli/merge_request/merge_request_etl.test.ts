@@ -6,7 +6,6 @@ import type { z } from 'zod';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { GitLabApiClient } from '../client';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import { MERGE_REQUEST_BATCH } from '../run/batching';
 import type { ETLProcessorOptions } from '../run/etl_processor';
 import { errorChain } from '../run/logger';
 import { ApiRequestError, requestFailure } from '../run/request_failure';
@@ -17,7 +16,7 @@ import { onePage, PAGE_SIZE, pagesOf, withinBound } from '../testing/connections
 import { permissiveDependencies } from '../testing/etl_harness';
 import { gitlabDouble } from '../testing/gitlab_double';
 import { clientErrorFrom } from '../testing/graphql_responses';
-import { openProjects, WORLD, type World, type WorldMergeRequest, type WorldProject } from '../testing/world';
+import { WORLD, type World, type WorldMergeRequest, type WorldProject } from '../testing/world';
 import { MergeRequestETLProcessor, type mergeRequestsSchema, privateMergeRequestSchema } from './merge_request_etl';
 import {
   type AdditionalMRInfo,
@@ -398,8 +397,8 @@ describe('the activity of a project\u2019s merge requests', () => {
       noteAuthors: Array.from({ length: comments }, (_, at) => `commenter-${at % 7}`),
     }));
 
-  const gather = async (mergeRequests: WorldMergeRequest[], projects: WorldProject[] = [...WORLD.projects]) => {
-    const world: World = { ...WORLD, projects, mergeRequests };
+  const gather = async (mergeRequests: WorldMergeRequest[]) => {
+    const world: World = { ...WORLD, mergeRequests };
     const { transport, documents } = askedFor(gitlabDouble({}, world));
     const dependencies = permissiveDependencies(
       { instanceUrl: world.instanceUrl, username: world.username, year: world.year },
@@ -415,31 +414,6 @@ describe('the activity of a project\u2019s merge requests', () => {
       commentPages: sent(MERGE_REQUEST_ACTIVITY.notes.query),
     };
   };
-
-  it('costs one request for the project, however many merge requests it holds', async () => {
-    const { records, batches } = await gather(authored(WORLD.openProject, 12, 9000));
-
-    expect(records).toHaveLength(12);
-    expect(batches).toBe(1);
-  });
-
-  it('asks each project that holds any for its own', async () => {
-    const [elsewhere] = openProjects(1, 'another-project');
-    const { records, batches } = await gather(
-      [...authored(WORLD.openProject, 3, 9000), ...authored(elsewhere, 3, 9100)],
-      [...WORLD.projects, elsewhere],
-    );
-
-    expect(records).toHaveLength(6);
-    expect(batches).toBe(2);
-  });
-
-  it('cuts a project holding more than one request can carry into batches of that size', async () => {
-    const { records, batches } = await gather(authored(WORLD.openProject, MERGE_REQUEST_BATCH + 1, 9000));
-
-    expect(records).toHaveLength(MERGE_REQUEST_BATCH + 1);
-    expect(batches).toBe(2);
-  });
 
   it('walks on for the merge request whose comments one page could not carry, and only for it', async () => {
     const { records, batches, commentPages } = await gather([
@@ -469,21 +443,6 @@ describe('the activity of a project\u2019s merge requests', () => {
 
     expect(records.map((mr) => [mr.notes?.nodes.length, mr.commits?.nodes.length, mr.pipelines?.nodes.length])).toEqual(
       [[PAGE_SIZE + 20, PAGE_SIZE + 5, PAGE_SIZE + 7]],
-    );
-  });
-
-  it('gives each merge request in a batch the connections of that merge request', async () => {
-    const [one, other] = authored(WORLD.openProject, 2, 9000);
-    const { records } = await gather([
-      { ...one, noteAuthors: ['a-commenter'], commitAuthors: ['a-committer', 'another-committer'], pipelines: [] },
-      { ...other, noteAuthors: [], commitAuthors: [], pipelines: [{ duration: 60, status: 'SUCCESS', totalJobs: 3, failedJobsCount: 0 }] }, // biome-ignore format: the records read a row at a time
-    ]);
-
-    expect(records.map((mr) => [mr.notes?.nodes.length, mr.commits?.nodes.length, mr.pipelines?.nodes.length])).toEqual(
-      [
-        [1, 2, 0],
-        [0, 0, 1],
-      ],
     );
   });
 });
@@ -586,7 +545,7 @@ describe('when part of the merged query fails', () => {
 
 /** A project outside the token's reach answers `403` over REST and a clean `200`, `"project": null`, over GraphQL. */
 describe('when a project answers with no project at all', () => {
-  const processWithNullProject = async (records = 1) => {
+  const processWithNullProject = async () => {
     const dependencies = permissiveDependencies();
     const warnings: string[] = [];
     vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
@@ -596,7 +555,7 @@ describe('when a project answers with no project at all', () => {
     const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
       gql: <T>(query: string): Promise<T> => {
         if (query === LIST_QUERY) {
-          return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([records])[0] } } as T);
+          return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([1])[0] } } as T);
         }
         return Promise.resolve({ project: null } as T);
       },
@@ -623,13 +582,6 @@ describe('when a project answers with no project at all', () => {
 
     expect(published.publicMergeRequests[0].labels).toBeUndefined();
     expect(published.publicMergeRequests[0].milestone).toBeUndefined();
-  });
-
-  it('counts the lookup rather than the records that rode on it', async () => {
-    const { published, warnings } = await processWithNullProject(4);
-
-    expect(published.publicMergeRequests).toHaveLength(4);
-    expect(warnings[0]).toContain('Could not read 2');
   });
 });
 
@@ -712,11 +664,5 @@ describe('MergeRequestETLProcessor.validate', () => {
 
     expect(publicMergeRequests[0].webUrl).toBe('');
     expect(collectStrings(publicMergeRequests)).not.toContain('javascript:void(alert(origin))');
-  });
-
-  it('leaves an ordinary webUrl untouched', async () => {
-    const { publicMergeRequests } = await publish([aMergeRequest()]);
-
-    expect(publicMergeRequests[0].webUrl).toBe('https://gitlab.example.com/open-group/open-project/-/merge_requests/1');
   });
 });

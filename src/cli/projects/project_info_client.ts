@@ -1,6 +1,6 @@
 import type { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
-import { inBatches } from '../run/batching';
+import { askedInBatches, type BatchQuery } from '../run/batching';
 import type { Logger } from '../run/logger';
 import { type LookedUp, oncePerRecord } from '../run/once_per_record';
 import { handleProjectGid, ProjectInfo } from './project_info';
@@ -29,6 +29,12 @@ type ProjectDetails = {
 };
 
 const NOT_FOUND: LookedUp<ProjectInfo> = { found: undefined, knownAs: [] };
+
+const PROJECTS: BatchQuery<string, ProjectDetailsGidResponse, ProjectNode> = {
+  atOnce: PROJECT_BATCH,
+  ask: (gid) => ({ query: projectDetailsGidQuery, variables: { gid } satisfies projectDetailsGidQueryVariables }),
+  read: ({ projects }) => projects?.nodes ?? [],
+};
 
 export class ProjectInfoClient {
   #projects = oncePerRecord<ProjectInfo>();
@@ -62,26 +68,15 @@ export class ProjectInfoClient {
       (gid) => !this.#projects.has(gid),
     );
 
+    const answered = this.#fetchAll(wanted);
     await Promise.all(
-      inBatches(wanted, PROJECT_BATCH).flatMap((gids) => {
-        const answered = this.#fetchBatch(gids);
-        return gids.map((gid) =>
-          this.#projects.lookUp(gid, async () => (await answered).get(gid) ?? this.#absent(gid)),
-        );
-      }),
+      wanted.map((gid) => this.#projects.lookUp(gid, async () => (await answered).get(gid) ?? this.#absent(gid))),
     );
   }
 
-  async #fetchBatch(gids: string[]): Promise<Map<string, LookedUp<ProjectInfo>>> {
+  async #fetchAll(gids: string[]): Promise<Map<string, LookedUp<ProjectInfo>>> {
     this.logger.safe(`Fetching project info for ${gids.length} projects`);
-    const parts = await this.client.askInHalves(gids, async (part) => {
-      const fetchedProjectInfo = await this.client.fetchGql<ProjectDetailsGidResponse>(projectDetailsGidQuery, {
-        gid: [...part],
-      } satisfies projectDetailsGidQueryVariables);
-      return fetchedProjectInfo.projects?.nodes ?? [];
-    });
-
-    const nodes = parts.flat();
+    const nodes = await askedInBatches({ client: this.client, logger: this.logger }, PROJECTS, gids);
     const details = await Promise.all(nodes.map((node) => this.fetchProjectDetails(node.id, 'gid')));
 
     return new Map(

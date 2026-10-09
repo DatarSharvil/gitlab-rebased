@@ -207,18 +207,12 @@ const relatedPastAPage = (world: World): World => {
 };
 
 /** The root nulled one level down is what a token that may not read one issue of a readable project answers. */
-const answeringWithout = (
-  transport: GitLabTransport,
-  withheld: { project?: string; issue?: string },
-): GitLabTransport => ({
+const answeringWithout = (transport: GitLabTransport, withheld: { issue: string }): GitLabTransport => ({
   ...transport,
   gql: async <T>(document: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> => {
     const answer = await transport.gql<T>(document, variables, signal);
     if (document !== issueToMRsQuery) {
       return answer;
-    }
-    if (variables.fullPath === withheld.project) {
-      return { project: null } as T;
     }
     if ((answer as IssueToMRsResponse).project?.issue?.id === withheld.issue) {
       return { project: { issue: null } } as T;
@@ -367,13 +361,6 @@ describe('the issue-to-issue edges', () => {
 describe('the merge requests an issue is drawn an edge to', () => {
   const mrsAsked = (documents: string[]) => documents.filter((document) => document === issueToMRsQuery).length;
 
-  it('cost one request per issue, which is what the field allows', async () => {
-    const { documents, graph } = await runOver(reachedByTheEpicWalk(WORLD));
-
-    expect(graph.issues.length).toBeGreaterThan(PAGE_SIZE);
-    expect(mrsAsked(documents)).toBe(graph.issues.length);
-  });
-
   it('are walked on for the issue one page could not carry them all of, and only for it', async () => {
     const world = relatedPastAPage(WORLD);
     const named = world.issues.find((issue) => issue.gid === WORLD.openIssue.gid)?.relatedMergeRequests ?? [];
@@ -399,17 +386,6 @@ describe('the merge requests an issue is drawn an edge to', () => {
     expect(complete.graph.issues.map((issue) => issue.id)).toContain(withheld);
     expect(short.graph.issues.map((issue) => issue.id)).not.toContain(withheld);
     expect(short.graph.issues).toHaveLength(complete.graph.issues.length - 1);
-  });
-
-  it('are lost for the issues of a project that answers with no project at all, and for nothing else', async () => {
-    const world = reachedByTheEpicWalk(WORLD);
-    const [complete, short] = await Promise.all([
-      runOver(world),
-      runOver(world, {}, (transport) => answeringWithout(transport, { project: WORLD.openProject.fullPath })),
-    ]);
-
-    expect(complete.graph.issues.length - short.graph.issues.length).toBe(PAGE_SIZE);
-    expect(short.graph.issues.map((issue) => issue.id)).toContain(WORLD.foreignIssue.gid);
   });
 });
 

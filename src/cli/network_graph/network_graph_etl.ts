@@ -6,7 +6,7 @@ import type { publicMergeRequestSchema } from '../merge_request/merge_request_et
 import { ASSIGNED_MRS, AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { handleProjectGid } from '../projects/project_info';
 import type { Bucketing } from '../publishability/buckets';
-import { batchedByProject, ISSUE_BATCH, inBatches } from '../run/batching';
+import { askedByProject, BY_IID, ISSUE_BATCH, type ProjectQuery } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
 import { singleFlight } from '../run/single_flight';
 import {
@@ -34,8 +34,14 @@ import {
   issueToMRsQuery,
   type RelatedMergeRequest,
 } from './queries/issue_to_mrs';
-import { type LinkedWorkItemsQuery, type LinkedWorkItemsResponse, linkedWorkItemsQuery } from './queries/linked_issues';
 import {
+  type IssueLinkedWorkItems,
+  type LinkedWorkItemsQuery,
+  type LinkedWorkItemsResponse,
+  linkedWorkItemsQuery,
+} from './queries/linked_issues';
+import {
+  type IssueAndEpic,
   type ProjectIssueEpicProject,
   type ProjectIssueEpicQuery,
   type ProjectIssueEpicResponse,
@@ -74,6 +80,35 @@ type AnsweredIssue = {
   issue: IssueRelatedMergeRequests;
   mergeRequests: RelatedMergeRequest[];
   group: GroupInfo | undefined;
+};
+
+type RelatedIssueToAsk = {
+  iid: string;
+  projectFullPath: string;
+};
+
+type IssueInItsProject = {
+  issue: IssueAndEpic;
+  project: ProjectIssueEpicProject;
+};
+
+const RELATED_MERGE_REQUESTS: ProjectQuery<IssueToAsk, IssueToMRsResponse, IssueRelatedMergeRequests> = {
+  atOnce: 1,
+  projectOf: ({ fullPath }) => fullPath,
+  ask: (fullPath, [iid]) => ({ query: issueToMRsQuery, variables: { fullPath, iid } }),
+  read: ({ project }) => project && (project.issue ? [project.issue] : []),
+  matchedBy: BY_IID,
+};
+
+const LINKED_WORK_ITEMS: ProjectQuery<IssueRecord, LinkedWorkItemsResponse, IssueLinkedWorkItems> = {
+  atOnce: ISSUE_BATCH,
+  projectOf: ({ projectFullPath }) => projectFullPath,
+  ask: (projectFullPath, iids) => ({
+    query: linkedWorkItemsQuery,
+    variables: { projectFullPath, iids } satisfies LinkedWorkItemsQuery,
+  }),
+  read: ({ project }) => project && (project.issues?.nodes ?? []),
+  matchedBy: { record: ({ id }) => id, node: ({ id }) => id },
 };
 
 type IssueWithEpic = IssueRecord & {
@@ -240,39 +275,37 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
     return [...reviewedMRResults, ...authoredMRResults, ...assignedMRResults];
   }
 
-  async #saveInitialIssuesAndEpics(projects: ProjectIssueEpicProject[]): Promise<IssueWithEpic[]> {
+  async #saveInitialIssuesAndEpics(found: IssueInItsProject[]): Promise<IssueWithEpic[]> {
     const issuesWithEpics: IssueWithEpic[] = [];
-    for (const project of projects) {
-      for (const issue of project.issues?.nodes ?? []) {
-        const issueMapItem = this.#issueMap.get(issue.id);
-        if (!issueMapItem) {
-          const baseProperties = {
-            id: issue.id,
-            iid: issue.iid,
-            title: issue.title,
-            webUrl: issue.webUrl,
-            projectGid: project.id,
-            projectFullPath: project.fullPath,
-            epicId: issue.epic?.id,
-            confidential: issue.confidential,
-            isDirectlyRelatedToUser: true,
-            projectGroupFullPath: project.group?.fullPath,
-            linkedIssueIds: [],
-            issueType: ['NA'],
-          } satisfies IssueRecord;
-          if (!(await this.#admits(baseProperties, ISSUE_NODES))) {
-            continue;
-          }
+    for (const { issue, project } of found) {
+      const issueMapItem = this.#issueMap.get(issue.id);
+      if (!issueMapItem) {
+        const baseProperties = {
+          id: issue.id,
+          iid: issue.iid,
+          title: issue.title,
+          webUrl: issue.webUrl,
+          projectGid: project.id,
+          projectFullPath: project.fullPath,
+          epicId: issue.epic?.id,
+          confidential: issue.confidential,
+          isDirectlyRelatedToUser: true,
+          projectGroupFullPath: project.group?.fullPath,
+          linkedIssueIds: [],
+          issueType: ['NA'],
+        } satisfies IssueRecord;
+        if (!(await this.#admits(baseProperties, ISSUE_NODES))) {
+          continue;
+        }
 
-          this.#issueMap.set(issue.id, baseProperties);
-          if (issue.epic?.group?.fullPath && issue.epic?.iid) {
-            issuesWithEpics.push({
-              ...baseProperties,
-              epicGroupFullPath: issue.epic.group.fullPath,
-              epicIid: issue.epic.iid,
-              groupVisibility: issue.epic.group.visibility,
-            });
-          }
+        this.#issueMap.set(issue.id, baseProperties);
+        if (issue.epic?.group?.fullPath && issue.epic?.iid) {
+          issuesWithEpics.push({
+            ...baseProperties,
+            epicGroupFullPath: issue.epic.group.fullPath,
+            epicIid: issue.epic.iid,
+            groupVisibility: issue.epic.group.visibility,
+          });
         }
       }
     }
@@ -296,46 +329,34 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
       this.logger.safe(`Skipping related issue ${issue.id}: no project id in the API response`);
     }
 
-    const projects: ProjectIssueEpicProject[] = [];
-    let issueCount = 0;
-
     await this.projectInfoClient.prefetchProjectsByProjectId([...byProjectGid.keys()]);
-    const batches: { projectGID: string; projectFullPath: string; issueBatch: GitLabRelatedIssue[] }[] = [];
+    const asked: RelatedIssueToAsk[] = [];
     for (const [projectGID, issues] of byProjectGid) {
       const project = await this.projectInfoClient.getProjectInfoByProjectId(projectGID);
       if (!project?.fullPath) {
         this.logger.info(`Skipping project ${projectGID} because it does not exist`);
         continue;
       }
-      for (const issueBatch of inBatches(issues, ISSUE_BATCH)) {
-        batches.push({ projectGID, projectFullPath: project.fullPath, issueBatch });
-      }
+      asked.push(...issues.map((issue) => ({ iid: String(issue.iid), projectFullPath: project.fullPath })));
     }
 
-    await Promise.all(
-      batches.map(async ({ projectGID, projectFullPath, issueBatch }) => {
-        const parts = await this.client.askInHalves(issueBatch, async (part) => {
-          const data = await this.client.fetchGql<ProjectIssueEpicResponse>(
-            projectIssueEpicQuery(this.take('run_capabilities')),
-            {
-              projectFullPath,
-              iids: part.map((issue) => issue.iid.toString()),
-            } satisfies ProjectIssueEpicQuery,
-          );
-          return this.reachable(data.project);
-        });
-        if (parts.some((project) => project === undefined)) {
-          this.logger.info(`Skipping ${issueBatch.length} issues: project ${projectGID} answered with no project`);
-          return;
-        }
-        this.logger.info(`Fetched ${issueBatch.length} issues for project ${projectGID}`);
-        projects.push(...parts.filter((project) => project !== undefined));
-        issueCount += issueBatch.length;
-      }),
-    );
+    const answered = await askedByProject(this.asking, this.#issuesAndEpics(), asked);
+    const found = [...answered.values()].filter((issue) => issue !== undefined);
 
-    this.logger.info(`Found ${issueCount} issues in ${projects.length} projects`);
-    return projects;
+    this.logger.info(`Found ${found.length} of the ${asked.length} issues asked for`);
+    return found;
+  }
+
+  #issuesAndEpics(): ProjectQuery<RelatedIssueToAsk, ProjectIssueEpicResponse, IssueInItsProject> {
+    const query = projectIssueEpicQuery(this.take('run_capabilities'));
+
+    return {
+      atOnce: ISSUE_BATCH,
+      projectOf: ({ projectFullPath }) => projectFullPath,
+      ask: (projectFullPath, iids) => ({ query, variables: { projectFullPath, iids } satisfies ProjectIssueEpicQuery }),
+      read: ({ project }) => project && (project.issues?.nodes ?? []).map((issue) => ({ issue, project })),
+      matchedBy: { record: ({ iid }) => iid, node: ({ issue }) => issue.iid },
+    };
   }
 
   async #getInitialEpicsAndParents(
@@ -502,30 +523,15 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   }
 
   async #mergeRequestsByIssue(issues: Iterable<IssueToAsk>): Promise<Map<string, AnsweredIssue>> {
-    const answers = await Promise.all(
-      [...issues].map(async (issueInfo) => {
-        const response = await this.client.fetchGql<IssueToMRsResponse>(issueToMRsQuery, {
-          fullPath: issueInfo.fullPath,
-          iid: issueInfo.iid,
-        } satisfies IssueToMRsQuery);
-        const project = this.reachable(response.project);
-        if (!project) {
-          this.logger.info(
-            `Skipping the merge requests of issue ${issueInfo.iid}: project ${this.logger.ref(issueInfo.fullPath)} answered with no project`,
-          );
-          return undefined;
-        }
-
-        return this.#answerFor(issueInfo, project.issue);
-      }),
-    );
+    const answered = await askedByProject(this.asking, RELATED_MERGE_REQUESTS, issues);
+    const answers = await Promise.all([...answered].map(([issueInfo, issue]) => this.#answerFor(issueInfo, issue)));
 
     return new Map(answers.filter((entry): entry is [string, AnsweredIssue] => entry !== undefined));
   }
 
   async #answerFor(
     issueInfo: IssueToAsk,
-    answered: IssueRelatedMergeRequests | null | undefined,
+    answered: IssueRelatedMergeRequests | undefined,
   ): Promise<[string, AnsweredIssue] | undefined> {
     const issue = this.reachable(answered);
     if (!issue) {
@@ -583,34 +589,16 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   }
 
   async #linksByProject(issues: IssueRecord[]): Promise<Map<string, LinkedIssue[]>> {
-    const answers = await Promise.all(
-      batchedByProject(issues, (issue) => issue.projectFullPath, ISSUE_BATCH).map(
-        async ({ projectFullPath, batch }) => {
-          const parts = await this.client.askInHalves(batch, async (part) => {
-            const response = await this.client.fetchGql<LinkedWorkItemsResponse>(linkedWorkItemsQuery, {
-              projectFullPath,
-              iids: part.map((issue) => issue.iid),
-            } satisfies LinkedWorkItemsQuery);
-            const project = this.reachable(response.project);
-            return project && (project.issues?.nodes ?? []);
-          });
-          if (parts.some((nodes) => nodes === undefined)) {
-            this.logger.info(
-              `Skipping the links of ${batch.length} issues: project ${this.logger.ref(projectFullPath)} answered with no project`,
-            );
-            return [];
-          }
-          return parts.flatMap((nodes) => nodes ?? []);
-        },
-      ),
-    );
+    const answered = await askedByProject(this.asking, LINKED_WORK_ITEMS, issues);
 
     const found = new Map<string, LinkedIssue[]>();
-    for (const node of answers.flat()) {
-      found.set(
-        node.id,
-        (node.linkedWorkItems?.nodes ?? []).map(linkFromWorkItem).filter((link) => link !== undefined),
-      );
+    for (const [issue, node] of answered) {
+      if (node !== undefined) {
+        found.set(
+          issue.id,
+          (node.linkedWorkItems?.nodes ?? []).map(linkFromWorkItem).filter((link) => link !== undefined),
+        );
+      }
     }
     return found;
   }

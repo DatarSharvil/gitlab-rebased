@@ -1,10 +1,10 @@
 import { gql } from 'graphql-request';
-import { CONNECTION_PAGE, type GitLabApiClient } from '~/cli/client';
+import { CONNECTION_PAGE } from '~/cli/client';
 import type { GroupInfoClient } from '~/cli/groups/group_info_client';
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
 import type { ProjectInfoClient } from '~/cli/projects/project_info_client';
 import { classify, EPIC } from '~/cli/publishability/privacy';
-import { batchedByProject } from '~/cli/run/batching';
+import { type Asked, type Asking, askedByProject, BY_IID, type ProjectQuery } from '~/cli/run/batching';
 import { itemised } from '~/web/projections/population';
 import type { PublicReport } from '../serving/publicReport';
 
@@ -98,20 +98,12 @@ interface People {
 
 interface Returned {
   readonly iid: string;
+  readonly holderId: string;
   readonly confidential: boolean;
   readonly people: People;
 }
 
-interface Asked {
-  readonly query: string;
-  readonly variables: Record<string, unknown>;
-}
-
-interface Kind<Data> {
-  readonly atOnce: number;
-  readonly ask: (fullPath: string, iids: readonly string[]) => Asked;
-  readonly read: (data: Data) => { readonly id: string; readonly records: readonly Returned[] } | null;
-}
+type Kind<Data> = Omit<ProjectQuery<Claim, Data, Returned>, 'projectOf' | 'matchedBy'>;
 
 const peopleOf = (author: Named | null, others: readonly Named[]): People => ({
   author: author?.username,
@@ -133,14 +125,12 @@ const ISSUES: Kind<{ project: { id: string; issues: Nodes<IssueNode> } | null }>
   atOnce: CONNECTION_PAGE,
   ask: inOneList(issuesQuery),
   read: ({ project }) =>
-    project && {
-      id: project.id,
-      records: project.issues.nodes.map(({ iid, confidential, author, assignees }) => ({
-        iid,
-        confidential,
-        people: peopleOf(author, assignees.nodes),
-      })),
-    },
+    project?.issues.nodes.map(({ iid, confidential, author, assignees }) => ({
+      iid,
+      holderId: project.id,
+      confidential,
+      people: peopleOf(author, assignees.nodes),
+    })),
 };
 
 interface MergeRequestNode {
@@ -153,14 +143,12 @@ const MERGE_REQUESTS: Kind<{ project: { id: string; mergeRequests: Nodes<MergeRe
   atOnce: CONNECTION_PAGE,
   ask: inOneList(mergeRequestsQuery),
   read: ({ project }) =>
-    project && {
-      id: project.id,
-      records: project.mergeRequests.nodes.map(({ iid, author, reviewers }) => ({
-        iid,
-        confidential: false,
-        people: peopleOf(author, reviewers.nodes),
-      })),
-    },
+    project?.mergeRequests.nodes.map(({ iid, author, reviewers }) => ({
+      iid,
+      holderId: project.id,
+      confidential: false,
+      people: peopleOf(author, reviewers.nodes),
+    })),
 };
 
 interface EpicNode {
@@ -177,16 +165,15 @@ const EPICS: Kind<{ group: ({ id: string } & Record<`epic${number}`, EpicNode | 
     variables: { fullPath, ...Object.fromEntries(iids.map((iid, at) => [`iid${at}`, iid])) },
   }),
   read: ({ group }) =>
-    group && {
-      id: group.id,
-      records: Object.entries(group)
-        .filter((field): field is [string, EpicNode] => AN_ASKED_EPIC.test(field[0]) && field[1] !== null)
-        .map(([, { iid, confidential, author, participants }]) => ({
-          iid,
-          confidential,
-          people: peopleOf(author, participants.nodes),
-        })),
-    },
+    group &&
+    Object.entries(group)
+      .filter((field): field is [string, EpicNode] => AN_ASKED_EPIC.test(field[0]) && field[1] !== null)
+      .map(([, { iid, confidential, author, participants }]) => ({
+        iid,
+        holderId: group.id,
+        confidential,
+        people: peopleOf(author, participants.nodes),
+      })),
 };
 
 interface Claim {
@@ -254,32 +241,21 @@ interface Answers {
   readonly holds: (claim: Claim) => boolean;
 }
 
-const askedAbout = async <Data>(
-  client: GitLabApiClient,
-  kind: Kind<Data>,
-  claims: readonly Claim[],
-): Promise<Answers> => {
+const askedAbout = async <Data>(asking: Asking, kind: Kind<Data>, claims: readonly Claim[]): Promise<Answers> => {
   const distinct = new Map(claims.map((claim) => [keyOf(claim), claim]));
+  const answered = await askedByProject(
+    asking,
+    { ...kind, projectOf: ({ path }) => path, matchedBy: BY_IID },
+    distinct.values(),
+  );
+
   const ids = new Map<string, string>();
   const returned = new Map<string, Returned>();
-
-  await Promise.all(
-    batchedByProject(distinct.values(), ({ path }) => path, kind.atOnce).map(async ({ projectFullPath, batch }) => {
-      const answers = await client.askInHalves(batch, async (part) => {
-        const { query, variables } = kind.ask(
-          projectFullPath,
-          part.map(({ iid }) => iid),
-        );
-        return kind.read(await client.fetchGql<Data>(query, variables));
-      });
-
-      for (const answer of answers) {
-        if (answer === null) continue;
-        ids.set(projectFullPath, answer.id);
-        for (const record of answer.records) returned.set(keyOf({ path: projectFullPath, iid: record.iid }), record);
-      }
-    }),
-  );
+  for (const [claim, record] of answered) {
+    if (record === undefined) continue;
+    ids.set(claim.path, record.holderId);
+    returned.set(keyOf(claim), record);
+  }
 
   // GraphQL answers alike for a record that does not exist and one the sender cannot read: both are refused.
   const holds = (claim: Claim): boolean => {
@@ -296,16 +272,16 @@ const askedAbout = async <Data>(
 export const recordsReturned = async (
   report: PublicReport,
   instance: string,
-  { client, projects, groups }: { client: GitLabApiClient; projects: ProjectInfoClient; groups: GroupInfoClient },
+  { asking, projects, groups }: { asking: Asking; projects: ProjectInfoClient; groups: GroupInfoClient },
 ): Promise<boolean> => {
   const issues = issueClaims(report);
   const mergeRequests = mergeRequestClaims(report);
   const epics = epicClaims(report, instance);
 
   const [issuesFound, mergeRequestsFound, epicsFound] = await Promise.all([
-    askedAbout(client, ISSUES, issues),
-    askedAbout(client, MERGE_REQUESTS, mergeRequests),
-    askedAbout(client, EPICS, epics),
+    askedAbout(asking, ISSUES, issues),
+    askedAbout(asking, MERGE_REQUESTS, mergeRequests),
+    askedAbout(asking, EPICS, epics),
   ]);
 
   if (!issues.every(issuesFound.holds) || !mergeRequests.every(mergeRequestsFound.holds)) return false;

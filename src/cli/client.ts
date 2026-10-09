@@ -172,7 +172,7 @@ class Semaphore {
   }
 }
 
-const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+export const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 export class GitLabApiClient {
   readonly #logger: Logger;
@@ -230,37 +230,6 @@ export class GitLabApiClient {
       }
       this.unreachable.record(kind);
       return undefined;
-    }
-  }
-
-  async askInHalves<TRecord, TAnswer>(
-    batch: readonly TRecord[],
-    ask: (part: readonly TRecord[]) => Promise<TAnswer>,
-    whenOneTimesOut?: (record: TRecord) => Promise<TAnswer>,
-  ): Promise<TAnswer[]> {
-    try {
-      return [await ask(batch)];
-    } catch (error) {
-      const [record] = batch;
-      if (!timedOut(error) || record === undefined) {
-        throw error;
-      }
-
-      if (batch.length > 1) {
-        const middle = Math.ceil(batch.length / 2);
-        this.#logger.warning(`${errorMessage(error)} for ${batch.length} records; asking for ${middle} at a time`);
-        const halves = await Promise.all([
-          this.askInHalves(batch.slice(0, middle), ask, whenOneTimesOut),
-          this.askInHalves(batch.slice(middle), ask, whenOneTimesOut),
-        ]);
-        return halves.flat();
-      }
-
-      if (whenOneTimesOut === undefined) {
-        throw error;
-      }
-      this.#logger.warning(`${errorMessage(error)} for one record; paging what it holds`);
-      return [await whenOneTimesOut(record)];
     }
   }
 

@@ -13,7 +13,7 @@ export interface LinkedWorkItemNode {
   workItem: { id: string; workItemType: { name: string } } | null;
 }
 
-interface IssueLinkedWorkItems {
+export interface IssueLinkedWorkItems {
   id: string;
   linkedWorkItems: Bounded<LinkedWorkItemNode | null> | null;
 }

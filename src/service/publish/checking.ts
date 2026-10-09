@@ -111,7 +111,11 @@ const checking = async (
   const distinct = new Map(claims.map((claim) => [`${claim[0]} ${claim[1].noun}`, claim])).values();
   const [classified, returned] = await Promise.all([
     Promise.all([...distinct].map(returnedAsPublic)),
-    recordsReturned(report, anAddress(instanceUrl) ?? '', { client, projects, groups }),
+    recordsReturned(report, anAddress(instanceUrl) ?? '', {
+      asking: { client, logger: SAYS_NOTHING },
+      projects,
+      groups,
+    }),
   ]);
 
   if (!classified.every(Boolean) || !returned) return DISAGREES;
