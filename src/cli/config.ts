@@ -1,5 +1,4 @@
 export interface ETLConfig {
-  token: string;
   instanceUrl: string;
   username: string;
   year: number;

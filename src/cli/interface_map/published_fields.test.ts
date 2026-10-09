@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { PUBLISHED_FILES } from '../published_data';
 import { type PublishedRecords, publishedRecords } from './published_fields';
 
 const forFile = (file: string) => publishedRecords().filter((records) => records.file === file);
@@ -11,10 +10,6 @@ const fieldsOf = (file: string, bucket: string): readonly string[] =>
   forFile(file).find((candidate) => label(candidate) === bucket)?.fields ?? [];
 
 describe('the published fields', () => {
-  it('covers every published file, and nothing that is not one', () => {
-    expect([...new Set(publishedRecords().map(({ file }) => file))]).toEqual(PUBLISHED_FILES);
-  });
-
   it('splits a record family into the two buckets its schema names', () => {
     expect(forFile('issues').map(label)).toEqual(['issues (public)', 'issues (private)']);
     expect(fieldsOf('issues', 'issues (private)')).toContain('issueId');

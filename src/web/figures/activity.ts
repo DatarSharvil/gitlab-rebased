@@ -114,7 +114,7 @@ export type DayPart = (typeof DAY_PARTS)[number]['part'];
 export const dayPartOf = (hour: number): DayPart =>
   [...DAY_PARTS].reverse().find(({ from }) => hour >= from)?.part ?? 'night';
 
-export interface TimeOfDayFigures {
+interface TimeOfDayFigures {
   hourly: number[];
   peakHour: { hour: number; contributions: number };
   parts: { part: DayPart; contributions: number }[];
@@ -160,7 +160,7 @@ const busiestWeekdayOf = (events: Moment[]): BusiestWeekday => {
 const SLOT_HOURS = 3;
 const SLOTS = 24 / SLOT_HOURS;
 
-export interface WeekdayFigures {
+interface WeekdayFigures {
   cells: { weekday: number; slot: number; contributions: number }[];
   peakCell: number;
   busiestWeekday: BusiestWeekday;
@@ -191,7 +191,7 @@ interface Streak {
 
 const NO_STREAK: Streak = { days: 0, from: '', to: '' };
 
-export interface StreakFigures {
+interface StreakFigures {
   activeDays: number;
   consistencyPercent: number;
   longest: Streak;

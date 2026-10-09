@@ -24,7 +24,7 @@ const projectIsPublic = {
 const clientWhoseRestFails = (status: number) => {
   const config = testConfig();
   const logger = silentLogger();
-  const api = new GitLabApiClient(config.token, config.instanceUrl, logger, {
+  const api = new GitLabApiClient(logger, {
     gql: <T>(): Promise<T> => Promise.resolve(projectIsPublic as T),
     rest: () => Promise.reject(new ApiRequestError(`Failed to fetch REST API: ${status}`, { status })),
   });
@@ -78,11 +78,7 @@ const clientOver = (projects: WorldProject[], unreachable: string[] = [], refuse
   });
 
   return {
-    projectInfoClient: new ProjectInfoClient(
-      new GitLabApiClient(config.token, config.instanceUrl, logger, requests.transport),
-      logger,
-      config,
-    ),
+    projectInfoClient: new ProjectInfoClient(new GitLabApiClient(logger, requests.transport), logger, config),
     requests,
   };
 };

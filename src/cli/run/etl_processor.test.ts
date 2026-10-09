@@ -1,7 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { asyncLocalScope } from '../async_scope';
 import { RequestCensus } from '../census';
@@ -16,7 +13,6 @@ import { ETLProcessor } from './etl_processor';
 import { Gathered } from './gathered';
 import { errorChain } from './logger';
 import { ApiRequestError } from './request_failure';
-import { toDirectory, toMemory } from './sink';
 
 const scope = asyncLocalScope();
 
@@ -50,12 +46,9 @@ class CountingProcessor extends ETLProcessor<string[], z.infer<typeof recordsSch
 const RESOLVE_BEFORE_FAILING = 3;
 
 describe('a processor whose fetch fails part-way through', () => {
-  let outputPath: string;
-
   const build = (options: { failAfter: number }) => {
     const logger = silentLogger();
     const config: ETLConfig = {
-      token: 'test-token',
       instanceUrl: 'https://gitlab.example.com',
       username: 'test-user',
       year: 2026,
@@ -63,7 +56,7 @@ describe('a processor whose fetch fails part-way through', () => {
     };
 
     let calls = 0;
-    const client = new GitLabApiClient('test-token', config.instanceUrl, logger, {
+    const client = new GitLabApiClient(logger, {
       gql: <T>(): Promise<T> => {
         calls++;
         if (calls > options.failAfter) {
@@ -81,7 +74,6 @@ describe('a processor whose fetch fails part-way through', () => {
         client,
         logger,
         config,
-        sink: toDirectory(outputPath),
         gathered: new Gathered(),
         projectInfoClient: new ProjectInfoClient(client, logger, config),
         groupInfoClient: new GroupInfoClient(client, logger, config),
@@ -90,14 +82,6 @@ describe('a processor whose fetch fails part-way through', () => {
       RESOLVE_BEFORE_FAILING + 5,
     );
   };
-
-  beforeEach(async () => {
-    outputPath = await mkdtemp(path.join(tmpdir(), 'rebased-etl-'));
-  });
-
-  afterEach(async () => {
-    await rm(outputPath, { recursive: true, force: true });
-  });
 
   it('names the processor that failed, and chains to what the server said', async () => {
     const error = await withoutRetryBackoff(() =>
@@ -109,16 +93,6 @@ describe('a processor whose fetch fails part-way through', () => {
     expect(errorChain(error).join('\n')).toMatch(/Failed to process user_info/);
     expect(errorChain(error).join('\n')).toMatch(/Request timed out/);
   });
-
-  it('writes no output file, so a later build cannot read a short dataset as a complete one', async () => {
-    await withoutRetryBackoff(() =>
-      build({ failAfter: RESOLVE_BEFORE_FAILING })
-        .process()
-        .catch(() => undefined),
-    );
-
-    expect(await readdir(outputPath)).toEqual([]);
-  });
 });
 
 describe('the processor a request is charged to', () => {
@@ -128,15 +102,12 @@ describe('the processor a request is charged to', () => {
     const census = new RequestCensus(scope);
     const logger = silentLogger();
     const config: ETLConfig = {
-      token: 'test-token',
       instanceUrl: 'https://gitlab.example.com',
       username: 'test-user',
       year: 2026,
       publicOnly: false,
     };
     const client = new GitLabApiClient(
-      'test-token',
-      config.instanceUrl,
       logger,
       census.counting({
         gql: <T>(): Promise<T> => Promise.resolve('a record' as T),
@@ -149,7 +120,6 @@ describe('the processor a request is charged to', () => {
         client,
         logger,
         config,
-        sink: toMemory(),
         gathered: new Gathered(),
         projectInfoClient: new ProjectInfoClient(client, logger, config),
         groupInfoClient: new GroupInfoClient(client, logger, config),
@@ -166,7 +136,7 @@ describe('a processor whose bounded connection came back over its bound', () => 
   class OneRequestProcessor extends ETLProcessor<unknown, Record<string, never>> {
     readonly takes = [] as const;
 
-    readonly gathers = { set: 'groups', schema: z.object({}), published: false } as const;
+    readonly gathers = { set: 'groups', schema: z.object({}) } as const;
 
     protected extract(): Promise<unknown> {
       return this.client.fetchGql('query {}', {});
@@ -180,13 +150,12 @@ describe('a processor whose bounded connection came back over its bound', () => 
   const runOver = async (answer: unknown) => {
     const logger = silentLogger();
     const config: ETLConfig = {
-      token: 'test-token',
       instanceUrl: 'https://gitlab.example.com',
       username: 'test-user',
       year: 2026,
       publicOnly: false,
     };
-    const client = new GitLabApiClient('test-token', config.instanceUrl, logger, {
+    const client = new GitLabApiClient(logger, {
       gql: <T>(): Promise<T> => Promise.resolve(answer as T),
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
@@ -195,7 +164,6 @@ describe('a processor whose bounded connection came back over its bound', () => 
       client,
       logger,
       config,
-      sink: toMemory(),
       gathered: new Gathered(),
       projectInfoClient: new ProjectInfoClient(client, logger, config),
       groupInfoClient: new GroupInfoClient(client, logger, config),
@@ -242,30 +210,30 @@ class LabelProcessor extends ETLProcessor<string[], z.infer<typeof labelsSchema>
 }
 
 describe('a processor handed a value a third party chose', () => {
-  let outputPath: string;
   let logger: SilentLogger;
+  let gathered: Gathered;
 
   const build = (texts: string[]) => {
     logger = silentLogger();
     const config: ETLConfig = {
-      token: 'test-token',
       instanceUrl: 'https://gitlab.example.com',
       username: 'test-user',
       year: 2026,
       publicOnly: false,
     };
-    const client = new GitLabApiClient('test-token', config.instanceUrl, logger, {
+    const client = new GitLabApiClient(logger, {
       gql: () => Promise.reject(new Error('no GraphQL call expected')),
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
+
+    gathered = new Gathered();
 
     return new LabelProcessor(
       {
         client,
         logger,
         config,
-        sink: toDirectory(outputPath),
-        gathered: new Gathered(),
+        gathered,
         projectInfoClient: new ProjectInfoClient(client, logger, config),
         groupInfoClient: new GroupInfoClient(client, logger, config),
         scope,
@@ -274,26 +242,11 @@ describe('a processor handed a value a third party chose', () => {
     );
   };
 
-  beforeEach(async () => {
-    outputPath = await mkdtemp(path.join(tmpdir(), 'rebased-etl-'));
-  });
-
-  afterEach(async () => {
-    await rm(outputPath, { recursive: true, force: true });
-  });
-
-  const writtenFile = () => readFile(path.join(outputPath, 'epics.json'), 'utf-8');
-
-  it('writes no opener to disk', async () => {
-    await build([injection]).process();
-
-    expect(await writtenFile()).not.toContain('<');
-  });
-
-  it('returns the same value it wrote, so an in-memory consumer sees the stripped copy too', async () => {
+  it('gathers and returns the copy with no opener', async () => {
     const returned = await build([injection]).process();
 
-    expect(JSON.parse(await writtenFile())).toEqual(returned);
+    expect(JSON.stringify(gathered.take('epics'))).not.toContain('<');
+    expect(returned).toEqual(gathered.take('epics'));
   });
 
   it('says which processor and which field, once', async () => {
@@ -318,10 +271,10 @@ describe('a processor handed a value a third party chose', () => {
   });
 
   // A Date has no own enumerable keys, so the walk rebuilds it as {}.
-  it('refuses a value the schema cannot describe, and writes nothing', async () => {
+  it('refuses a value the schema cannot describe, and gathers nothing', async () => {
     const processor = build([new Date('2026-01-02T03:04:05Z') as unknown as string]);
 
     await expect(processor.process()).rejects.toThrow(/Failed to process epics/);
-    expect(await readdir(outputPath)).toEqual([]);
+    expect(() => gathered.take('epics')).toThrow(/has not gathered epics/);
   });
 });

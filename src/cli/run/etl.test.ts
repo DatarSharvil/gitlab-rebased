@@ -3,14 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { asyncLocalScope } from '../async_scope';
-import { GitLabApiClient } from '../client';
+import { GitLabApiClient, type GitLabTransport } from '../client';
 import { checkPublishedData, fromDirectory, PUBLISHED_FILES } from '../published_data';
 import { testConfig } from '../testing/etl_harness';
 import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '../testing/gitlab_double';
+import { silentLogger } from '../testing/silent_logger';
 import { WORLD } from '../testing/world';
 import { GitLabETL } from './etl';
 import { ConsoleLogger } from './logger';
-import { toDirectory } from './sink';
+import { ApiRequestError } from './request_failure';
+import { type Sink, toDirectory } from './sink';
 
 const runAgainst = async (options: DoubleOptions) => {
   const outputPath = await mkdtemp(join(tmpdir(), 'rebased-etl-'));
@@ -27,7 +29,7 @@ const runAgainst = async (options: DoubleOptions) => {
     year: WORLD.year,
   });
   const logger = new ConsoleLogger();
-  const client = new GitLabApiClient(config.token, config.instanceUrl, logger, gitlabDouble(options));
+  const client = new GitLabApiClient(logger, gitlabDouble(options));
 
   await new GitLabETL(client, logger, config, toDirectory(outputPath), asyncLocalScope()).run();
 
@@ -154,5 +156,28 @@ describe('a run that cannot read the projects it is not a member of', () => {
 
     expect(files).toHaveLength(PUBLISHED_FILES.length);
     await expect(gateFailures(outputPath)).resolves.toEqual([]);
+  });
+});
+
+describe('a run whose processor fails', () => {
+  it('writes none of that set, so a later build cannot read a short one as whole', async () => {
+    const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+    const failing: GitLabTransport = {
+      ...double,
+      gql: (query, variables, signal) =>
+        query.includes('query IssuesAsAuthor')
+          ? Promise.reject(new ApiRequestError('400 Bad Request', { status: 400 }))
+          : double.gql(query, variables, signal),
+    };
+    const written: string[] = [];
+    const sink: Sink = { write: async (name) => void written.push(name) };
+    const config = testConfig({ instanceUrl: WORLD.instanceUrl, username: WORLD.username, year: WORLD.year });
+    const logger = silentLogger();
+
+    await expect(
+      new GitLabETL(new GitLabApiClient(logger, failing), logger, config, sink, asyncLocalScope()).run(),
+    ).rejects.toThrow(/Failed to process issues/);
+    expect(written).toContain('epics');
+    expect(written).not.toContain('issues');
   });
 });

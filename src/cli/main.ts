@@ -31,9 +31,10 @@ const programOptions = {
   INSTANCE: 'instanceUrl',
   YEAR: 'year',
   TOKEN: 'token',
-} as const satisfies Record<string, keyof ETLConfig>;
+} as const satisfies Record<string, keyof ETLConfig | 'token'>;
 
-type CommandLineOptions = Pick<ETLConfig, (typeof programOptions)[keyof typeof programOptions]> & {
+type CommandLineOptions = Pick<ETLConfig, Exclude<(typeof programOptions)[keyof typeof programOptions], 'token'>> & {
+  readonly token: string;
   readonly [INCLUDE_PRIVATE_OPTION]: boolean;
 };
 
@@ -58,10 +59,10 @@ program
 
 program.parse();
 
-const { [INCLUDE_PRIVATE_OPTION]: includePrivate, ...given } = program.opts<CommandLineOptions>();
+const { [INCLUDE_PRIVATE_OPTION]: includePrivate, token, ...given } = program.opts<CommandLineOptions>();
 const options: ETLConfig = { ...given, publicOnly: !includePrivate };
 
-if (!options.token) {
+if (!token) {
   console.error('Error: GitLab API token is required. Set GITLAB_TOKEN environment variable or use --token option.');
   process.exit(1);
 }
@@ -74,14 +75,14 @@ logger.info(
 
 logger.info(`Output is saved to ${chalk.green(PUBLISHED_DATA_DIR)}`);
 
-logger.info(`Using token starting with ${chalk.green(options.token.slice(0, 5))}...`);
+logger.info(`Using token starting with ${chalk.green(token.slice(0, 5))}...`);
 
-const transport = httpTransport(options.token, options.instanceUrl);
+const transport = httpTransport(token, options.instanceUrl);
 
 const pause = aPauseSaying(logger);
 
 try {
-  const client = new GitLabApiClient(options.token, options.instanceUrl, logger, pause.through(transport));
+  const client = new GitLabApiClient(logger, pause.through(transport));
 
   await verifyToken(client, options, logger);
 } catch (error) {

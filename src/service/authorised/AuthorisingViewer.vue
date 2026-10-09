@@ -9,7 +9,7 @@ import {
 } from '../authorising/authorisation';
 import { browser } from '../authorising/browser';
 import { openSession } from '../authorising/session';
-import { theirLatestReport } from '../serving/theirReports';
+import { yourYears } from '../serving/yourYears';
 
 interface Props {
   application: Application;
@@ -25,9 +25,7 @@ onMounted(async () => {
     const { returnTo, signInGrant } = await completeAuthorisation(props.application, returned, browser());
     const viewer = signInGrant === undefined ? undefined : (await openSession(signInGrant)).viewer;
     const onward =
-      viewer !== undefined && returnTo === LANDING_PATH
-        ? ((await theirLatestReport(viewer.username)) ?? returnTo)
-        : returnTo;
+      viewer !== undefined && returnTo === LANDING_PATH ? ((await yourYears())[0]?.at ?? returnTo) : returnTo;
 
     // Replaced rather than assigned: the code in this address is spent, and Back onto it fails.
     location.replace(aPathHere(onward, location.origin));

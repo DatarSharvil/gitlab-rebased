@@ -118,7 +118,7 @@ const foregrounds = {
 export const foreground = (role: keyof typeof foregrounds, isDark: boolean): string =>
   foregrounds[role][isDark ? 'dark' : 'light'];
 
-export type AxisTooltipRow = { axisValueLabel?: string; seriesName?: string; value?: unknown };
+type AxisTooltipRow = { axisValueLabel?: string; seriesName?: string; value?: unknown };
 
 export const asAxisRows = (params: unknown): AxisTooltipRow[] =>
   (Array.isArray(params) ? params : [params]) as AxisTooltipRow[];

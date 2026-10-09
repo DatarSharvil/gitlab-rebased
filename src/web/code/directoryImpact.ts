@@ -10,7 +10,7 @@ interface DirectoryTotals {
   impact: number;
 }
 
-export interface DirectoryImpact {
+interface DirectoryImpact {
   directories: DirectoryTotals[];
   root: DirectoryTotals;
 }

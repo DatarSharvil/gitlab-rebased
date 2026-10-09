@@ -50,8 +50,8 @@ describe('the service, with the browser gather off', () => {
 });
 
 describe('the service, with the browser gather on', () => {
-  const posting = (sent: unknown, cookie?: string): Request => {
-    const body = JSON.stringify(sent);
+  const sending = (report: unknown, cookie?: string): Request => {
+    const body = JSON.stringify({ instanceUrl: CORPUS_INSTANCE, year, report });
 
     return new Request('https://rebased.example.com/publish', {
       method: 'POST',
@@ -59,9 +59,6 @@ describe('the service, with the browser gather on', () => {
       body,
     });
   };
-
-  const sending = (report: unknown, cookie?: string): Request =>
-    posting({ instanceUrl: CORPUS_INSTANCE, year, report }, cookie);
 
   it('accepts a public report from the session of its subject', async () => {
     const { accepting, store, aSession } = wiredFor(true);
@@ -82,15 +79,5 @@ describe('the service, with the browser gather on', () => {
     const answer = await accepting.accept(sending(report, signedIn && (await aSession())));
 
     expect(answer.status).toBe(status);
-  });
-
-  it('refuses private work sent apart from a report, as it refuses any body it cannot read', async () => {
-    const { accepting, store, aSession } = wiredFor(true);
-    const part = { kind: 'private part', year, account: THE_SUBJECT.id, part: { issues: {} } };
-
-    const answer = await accepting.accept(posting(part, await aSession()));
-
-    expect(answer.status).toBe(400);
-    expect((await store.find(username, year))?.provenance).toEqual(GATHERED);
   });
 });

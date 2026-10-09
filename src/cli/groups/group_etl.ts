@@ -24,7 +24,7 @@ interface GroupData {
 export class GroupETLProcessor extends ETLProcessor<GroupData, z.infer<typeof groupsSchema>> {
   readonly takes = [] as const;
 
-  readonly gathers = { set: 'groups', schema: groupsSchema, published: false } as const;
+  readonly gathers = { set: 'groups', schema: groupsSchema } as const;
 
   #convertVisibility(visibility: 'public' | 'private' | 'internal'): 'public' | 'private' {
     return visibility === 'internal' ? 'private' : visibility;

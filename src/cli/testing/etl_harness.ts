@@ -7,7 +7,6 @@ import { GroupInfoClient } from '../groups/group_info_client';
 import { ProjectInfoClient } from '../projects/project_info_client';
 import { Gathered } from '../run/gathered';
 import type { Logger } from '../run/logger';
-import { type CollectedSink, toMemory } from '../run/sink';
 import { silentLogger } from './silent_logger';
 
 export const NO_CAPABILITY: RunCapabilities = {
@@ -20,7 +19,6 @@ export const NO_CAPABILITY: RunCapabilities = {
 };
 
 export const testConfig = (overrides: Partial<ETLConfig> = {}): ETLConfig => ({
-  token: 'test-token',
   instanceUrl: 'https://gitlab.example.com',
   username: 'test-user',
   year: 2026,
@@ -32,7 +30,6 @@ export interface ETLDependencies {
   client: GitLabApiClient;
   logger: Logger;
   config: ETLConfig;
-  sink: CollectedSink;
   gathered: Gathered;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
@@ -41,13 +38,18 @@ export interface ETLDependencies {
   batchedIssueLinks: () => Promise<boolean>;
 }
 
+export const ASKS_NOTHING: GitLabTransport = {
+  gql: () => Promise.reject(new Error('unexpected GraphQL call')),
+  rest: () => Promise.reject(new Error('unexpected REST call')),
+};
+
 export const liveDependencies = (
   transport: GitLabTransport | undefined,
   overrides: Partial<ETLConfig> = {},
 ): ETLDependencies => {
   const config = testConfig(overrides);
   const logger = silentLogger();
-  const client = new GitLabApiClient(config.token, config.instanceUrl, logger, transport);
+  const client = new GitLabApiClient(logger, transport ?? ASKS_NOTHING);
   const gathered = new Gathered();
 
   gathered.add('run_capabilities', EVERY_CAPABILITY);
@@ -61,7 +63,6 @@ export const liveDependencies = (
     client,
     logger,
     config,
-    sink: toMemory(),
     gathered,
     projectInfoClient: new ProjectInfoClient(client, logger, config),
     groupInfoClient: new GroupInfoClient(client, logger, config),

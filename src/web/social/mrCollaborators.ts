@@ -8,7 +8,7 @@ export interface CommittedMergeRequest {
 
 export type MergeRequestRole = 'assigned' | 'authored' | 'reviewed';
 
-export interface CommitCollaborator<MergeRequest> {
+interface CommitCollaborator<MergeRequest> {
   username: string;
   commitCount: number;
   mergeRequests: MergeRequest[];

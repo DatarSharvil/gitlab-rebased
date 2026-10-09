@@ -1,4 +1,4 @@
-export interface SitePage {
+interface SitePage {
   readonly path: string;
   readonly label: string;
   readonly icon: string;

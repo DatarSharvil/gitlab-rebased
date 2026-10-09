@@ -9,9 +9,9 @@ export type CycleTimeUnit = 'days' | 'weeks' | 'months';
 
 export type CycleTimePoint<Meta> = { date: Date; cycleTime: number; metadata: Meta };
 
-export type CycleTimeAverage<Meta> = { date: Date; cycleTime: number; items: CycleTimePoint<Meta>[] };
+type CycleTimeAverage<Meta> = { date: Date; cycleTime: number; items: CycleTimePoint<Meta>[] };
 
-export type CycleTimeSelection<Meta> =
+type CycleTimeSelection<Meta> =
   | { type: 'individual'; data: CycleTimePoint<Meta>; seriesIndex: number; dataPointIndex: number }
   | {
       type: 'average';
@@ -60,7 +60,7 @@ export type CycleTimeMetadata = {
   projectName?: string;
 };
 
-export type MergeRequestCycleTimeMetadata = CycleTimeMetadata & {
+type MergeRequestCycleTimeMetadata = CycleTimeMetadata & {
   authorUsername?: string;
   reviewerUsernames?: string[];
   labels?: string[] | null;
@@ -115,7 +115,7 @@ export type CycleTimeItem = PublicCycleTimeIssue | PrivateCycleTimeIssue | Publi
 export type CycleTimeIssues = IssueBuckets<PublicCycleTimeIssue, PrivateCycleTimeIssue>;
 export type CycleTimeEpics = EpicBuckets<PublicCycleTimeEpic, PrivateCycleTimeEpic>;
 
-export type ItemCycleTimeMetadata = CycleTimeMetadata & {
+type ItemCycleTimeMetadata = CycleTimeMetadata & {
   weight?: number | null;
   hasEpic?: boolean;
 };

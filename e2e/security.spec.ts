@@ -22,7 +22,6 @@ const EVERY_ROUTE: readonly Asked[] = [
   { of: 'a report', method: 'GET', path: (at) => `/${at}/${year()}`, status: 200 },
   { of: 'a report spelled another way', method: 'GET', path: (at) => `/${at.toUpperCase()}/${year()}`, status: 302 },
   { of: 'nobody’s report', method: 'GET', path: (at) => `/not-${at}/${year()}`, status: 404 },
-  { of: 'the years a subject has', method: 'GET', path: (at) => `/reports/${at}`, status: 200 },
   { of: 'a session nobody holds', method: 'GET', path: () => '/session', status: 204 },
   { of: 'a session opened with no credential', method: 'POST', path: () => '/session', status: 401 },
   { of: 'a session ended that was never held', method: 'DELETE', path: () => '/session', status: 204 },

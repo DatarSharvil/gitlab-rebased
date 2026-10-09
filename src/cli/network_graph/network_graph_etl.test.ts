@@ -284,7 +284,7 @@ const runOver = async (
   const logger = new ConsoleLogger();
 
   await new GitLabETL(
-    new GitLabApiClient(config.token, config.instanceUrl, logger, transport),
+    new GitLabApiClient(logger, transport),
     logger,
     config,
     toDirectory(outputPath),

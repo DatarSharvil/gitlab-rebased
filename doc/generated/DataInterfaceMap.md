@@ -71,7 +71,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `closedAt` | public, private | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `activitySources`, `itemCycleTimeSources`, `storySources` | `ContributionHeatmap`, `GitLabRebasedStory`, `IssueCycleTimeAnalytics`, `MonthlyMomentum`, `ProductivityStreak`, `TimePatterns`, `WeekdayHeatmap` |
 | `state` | public, private | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | `issueEpicStatSources`, `itemCycleTimeSources` | `IssueCycleTimeAnalytics`, `IssueEpicStats` |
 | `commentCount` | public, private | A walk over the epic’s comments | per record, paged | `issueEpicStatSources`, `issueEpicTrendSources` | `IssueEpicSpline`, `IssueEpicStats` |
-| `commentCounts` | public | A walk over the epic’s comments | per record, paged | `issueEpicStatSources`, `socialNetworkSources` | `GitLabSocialNetwork`, `IssueEpicStats` |
+| `commentCounts` | public | A walk over the epic’s comments | per record, paged | `socialNetworkSources` | `GitLabSocialNetwork` |
 | `confidential` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | read back by `network_graph` | — |
 | `ancestors` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | read back by `network_graph` | — |
 | `participantUsernames` | public | A details query per epic the group walks found, which is where an epic’s every fact comes from | per record | read back by `user_details` | — |
@@ -95,7 +95,7 @@ Where a field arrives by more than one route, the class is the dearest of them.
 | `hasBlockingIssues` | public, private | Whether the issue has one, off a selection on that same walk | free | `issueEpicStatSources` | `IssueEpicStats` |
 | `hasEpic` | public, private | Whether the issue has one, off a selection on that same walk | free | `itemCycleTimeSources` | `IssueCycleTimeAnalytics` |
 | `commentCount` | public, private | One request for a page of the comments of a hundred of a project’s issues, and a walk on for an issue whose page promised more | batched | `issueEpicStatSources`, `issueEpicTrendSources` | `IssueEpicSpline`, `IssueEpicStats` |
-| `commentCounts` | public | One request for a page of the comments of a hundred of a project’s issues, and a walk on for an issue whose page promised more | batched | `issueEpicStatSources`, `issueEpicTrendSources`, `socialNetworkSources` | `GitLabSocialNetwork`, `IssueEpicSpline`, `IssueEpicStats` |
+| `commentCounts` | public | One request for a page of the comments of a hundred of a project’s issues, and a walk on for an issue whose page promised more | batched | `socialNetworkSources` | `GitLabSocialNetwork` |
 | `milestone` | public, private | The issues connection on the user, walked once as author and once as assignee | free | `issueEpicStatSources`, `issueEpicTrendSources` | `IssueEpicSpline`, `IssueEpicStats` |
 | `confidential` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `network_graph` | — |
 | `iid` | public | The issues connection on the user, walked once as author and once as assignee | free | read back by `network_graph` | — |
@@ -323,8 +323,8 @@ so a lookup the cut one paid for is made by whichever processor next needs it.
 | `GitLabMRReviewCollaborations` | social | browser | `reviewCollaborationSources`, handed whole | `reviewed_merge_requests`, `run_capabilities`, `user_info` | 17 | 32 |
 | `MergeRequestStats` | stats | browser | `mergeRequestStatSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities`, `user_info` | 43 | 67 |
 | `MergeRequestSpline` | stats | browser | `mergeRequestTrendSources`, handed whole | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests`, `run_capabilities` | 30 | 66 |
-| `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities`, `user_info` | 35 | 64 |
-| `IssueEpicSpline` | stats | browser | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 20 | 63 |
+| `IssueEpicStats` | stats | browser | `issueEpicStatSources`, handed whole | `epics`, `issues`, `run_capabilities`, `user_info` | 33 | 64 |
+| `IssueEpicSpline` | stats | browser | `issueEpicTrendSources`, handed whole | `epics`, `issues`, `run_capabilities` | 19 | 63 |
 | `IssueCycleTimeAnalytics` | stats | browser | `itemCycleTimeSources`, handed whole | `epics`, `issues`, `run_capabilities`, `user_info` | 22 | 64 |
 | `MergeRequestCycleTimeAnalytics` | stats | browser | `mergeRequestCycleTimeSources` | `assigned_merge_requests`, `authored_merge_requests`, `reviewed_merge_requests` | 27 | 60 |
 

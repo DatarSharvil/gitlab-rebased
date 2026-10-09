@@ -133,8 +133,8 @@ the database. It holds public work only: every writer stores a report through `s
 computes its page data; `pagesOf` refuses a graph carrying any, and `savedSet` a record set.
 
 A route is typed against `ReportStore`: find a report, a page of one or its stamp, write one with its page data or the
-page data alone, name its years, close. `Store` adds what an operator needs — listing reports and runs, and whether the
-database is reachable — and what a subject needs to take a year down with its runs and record sets, and implements
+page data alone, name its years. `Store` adds what an operator needs — listing reports and runs, whether the database
+is reachable, closing it — and what a subject needs to take a year down with its runs and record sets, and implements
 `Sessions`, which holds what a jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering
 through `src/service/serving/holding.ts`; `theStoreContract` runs one suite against both.
 

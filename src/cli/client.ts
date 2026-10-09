@@ -206,9 +206,9 @@ export class GitLabApiClient {
   static readonly MAX_RETRY_AFTER_MS = 60_000;
   static readonly MAX_PAGES = 1000;
 
-  constructor(token: string, instanceUrl: string, logger: Logger, transport?: GitLabTransport) {
+  constructor(logger: Logger, transport: GitLabTransport) {
     this.#logger = logger;
-    this.#transport = transport ?? httpTransport(token, instanceUrl);
+    this.#transport = transport;
     this.#semaphore = new Semaphore(GitLabApiClient.CONCURRENCY);
   }
 

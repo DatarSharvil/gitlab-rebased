@@ -2,7 +2,7 @@
 import { computed, onUnmounted, ref } from 'vue';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
-import { waitingOnGitLab, type YearHeld, yearsToGather } from './yourYears';
+import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';
 
 interface Props {
   joinedAt: string;

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { failureIn } from '../authorising/authorisation';
-import { takeDownYourYear, type YearHeld } from './yourYears';
+import { takeDownYourYear, type YearHeld } from '../serving/yourYears';
 
 interface Props {
   years: readonly YearHeld[];

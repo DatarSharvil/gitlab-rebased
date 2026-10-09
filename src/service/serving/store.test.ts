@@ -152,7 +152,7 @@ describe('the store the service answers out of', () => {
 
       const after = openStore(url, sealedUnder(key));
       try {
-        expect(await after.held(reference)).toEqual(AUTHORISATION);
+        expect(await after.held(reference, Date.now())).toEqual(AUTHORISATION);
       } finally {
         await after.close();
       }
@@ -184,8 +184,8 @@ describe('the store the service answers out of', () => {
 
       const rotated = openStore(url, sealedUnder());
       try {
-        expect(await rotated.held(reference)).toBeUndefined();
-        expect(await rotated.end(reference)).toBeUndefined();
+        expect(await rotated.held(reference, Date.now())).toBeUndefined();
+        expect(await rotated.end(reference, Date.now())).toBeUndefined();
       } finally {
         await rotated.close();
       }
@@ -205,8 +205,8 @@ describe('the store the service answers out of', () => {
           'UPDATE sessions SET sealed_token = (SELECT sealed_token FROM sessions WHERE reference_digest = $1) WHERE reference_digest = $2',
           [digestOf(theirs), digestOf(mine)],
         );
-        expect(await store.held(mine)).toBeUndefined();
-        expect(await store.held(theirs)).toEqual({ ...AUTHORISATION, accessToken: 'their-token' });
+        expect(await store.held(mine, Date.now())).toBeUndefined();
+        expect(await store.held(theirs, Date.now())).toEqual({ ...AUTHORISATION, accessToken: 'their-token' });
       } finally {
         await store.close();
       }
@@ -220,7 +220,7 @@ describe('the store the service answers out of', () => {
       const store = openStore(url, sealedUnder());
 
       try {
-        expect(await store.held('a-reference')).toBeUndefined();
+        expect(await store.held('a-reference', Date.now())).toBeUndefined();
         expect(await rowsOf(url, 'SELECT * FROM sessions')).toEqual([]);
         expect(
           await rowsOf(url, "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'sessions' ORDER BY column_name"), // biome-ignore format: one statement a line
@@ -241,8 +241,8 @@ describe('the store the service answers out of', () => {
 
       try {
         await expect(keyless.open(AUTHORISATION)).rejects.toThrow('REBASED_SESSION_KEY');
-        expect(await keyless.held('a-reference')).toBeUndefined();
-        expect(await keyless.end('a-reference')).toBeUndefined();
+        expect(await keyless.held('a-reference', Date.now())).toBeUndefined();
+        expect(await keyless.end('a-reference', Date.now())).toBeUndefined();
       } finally {
         await keyless.close();
       }

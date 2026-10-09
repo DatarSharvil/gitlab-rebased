@@ -15,7 +15,7 @@ const AN_HOUR_IN_SECONDS = 3_600;
 
 export const CACHING = `public, max-age=0, s-maxage=${AN_HOUR_IN_SECONDS}`;
 
-export const PAGES_VERSION = 'Cb0y3sdP31_0nWTl';
+export const PAGES_VERSION = 'H2Zsd2IyXK4yvHSO';
 
 interface Read {
   readonly report: PublicReport;

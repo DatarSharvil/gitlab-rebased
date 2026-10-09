@@ -5,7 +5,7 @@ import { aRationing } from '../serving/rationing';
 import type { StoredReport } from '../serving/store';
 import { SESSION } from '../session/jar';
 import { A_USER, anInstance, THE_INSTANCE } from '../testing/authorisationDouble';
-import { aStore } from '../testing/memoryStore';
+import { aStore, EVERY_RUN } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
 import { GATHERED } from '../testing/storeDouble';
 import { type TakingDown, takeDownAYear, yearsYouHold } from './takingDown';
@@ -99,7 +99,7 @@ describe('a year taken down', () => {
 
     expect(answer.status).toBe(204);
     expect(await store.list()).toEqual([{ subjectId: YOURS, username: A_USER.username, year: '2025' }]);
-    expect(await store.runs()).toEqual([]);
+    expect(await store.runs(EVERY_RUN)).toEqual([]);
     expect(deps.queue?.stateOf(session)).toEqual({ state: 'stopped' });
     expect(written).toEqual([
       expect.objectContaining({ severity: 'INFO', message: 'Report taken down', year: '2026' }),

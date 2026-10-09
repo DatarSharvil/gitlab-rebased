@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GatherRun, Store } from '../serving/store';
-import { aStore } from '../testing/memoryStore';
+import { aStore, EVERY_RUN } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
 import { FORGETS_EVERY_MS, KEPT_FOR_MS, runsForgotten } from './forgetting';
 
@@ -38,7 +38,7 @@ describe('server runs past how long one is kept', () => {
     await runsForgotten(() => store);
 
     expect(KEPT_FOR_MS).toBe(30 * 86_400_000);
-    expect((await store.runs()).map(({ id }) => id)).toEqual(['kept']);
+    expect((await store.runs(EVERY_RUN)).map(({ id }) => id)).toEqual(['kept']);
   });
 
   it('are forgotten within an hour of turning 30 days old, however long the service has run', async () => {
@@ -49,7 +49,7 @@ describe('server runs past how long one is kept', () => {
     await vi.advanceTimersByTimeAsync(FORGETS_EVERY_MS);
 
     expect(FORGETS_EVERY_MS).toBe(3_600_000);
-    expect(await store.runs()).toEqual([]);
+    expect(await store.runs(EVERY_RUN)).toEqual([]);
   });
 
   it('are asked about again an hour after the store failed, which is written once', async () => {

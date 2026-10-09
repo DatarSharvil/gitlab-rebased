@@ -292,7 +292,7 @@ describe('when a group answers with no group at all', () => {
       warnings.push(message);
     });
 
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+    const client = new GitLabApiClient(dependencies.logger, {
       gql,
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
@@ -352,7 +352,7 @@ describe('an epic reached as both author and assignee', () => {
       },
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, transport);
+    const client = new GitLabApiClient(dependencies.logger, transport);
 
     dependencies.gathered.add('groups', GROUPS);
 

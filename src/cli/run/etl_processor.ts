@@ -11,13 +11,11 @@ import { describeUnreachable } from '../unreachable';
 import type { Asking } from './batching';
 import type { Gathered, GatheredRecords } from './gathered';
 import type { Logger } from './logger';
-import type { Sink } from './sink';
 import { describeTruncated } from './truncation';
 
 export interface Gathers {
   readonly set: keyof GatheredRecords;
   readonly schema: z.ZodObject;
-  readonly published?: false;
 }
 
 export interface Runnable {
@@ -30,7 +28,6 @@ export interface ETLProcessorOptions {
   client: GitLabApiClient;
   logger: Logger;
   config: ETLConfig;
-  sink: Sink;
   gathered: Gathered;
   projectInfoClient: ProjectInfoClient;
   groupInfoClient: GroupInfoClient;
@@ -41,7 +38,6 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
   protected readonly client: GitLabApiClient;
   protected readonly logger: Logger;
   protected readonly config: ETLConfig;
-  protected readonly sink: Sink;
   protected readonly projectInfoClient: ProjectInfoClient;
   protected readonly groupInfoClient: GroupInfoClient;
   readonly #gathered: Gathered;
@@ -50,7 +46,6 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     this.client = options.client;
     this.logger = options.logger;
     this.config = options.config;
-    this.sink = options.sink;
     this.#gathered = options.gathered;
     this.projectInfoClient = options.projectInfoClient;
     this.groupInfoClient = options.groupInfoClient;
@@ -74,7 +69,7 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
 
     try {
       const validatedData = this.validate(this.#strip(await this.transform(await this.extract())));
-      await this.load(validatedData);
+      this.#gathered.add(this.gathers.set, validatedData);
       this.#reportLosses();
       return validatedData;
     } catch (error) {
@@ -151,14 +146,5 @@ export abstract class ETLProcessor<TRawData, TProcessedData> {
     }
     this.logger.success(`Validation passed for ${this.gathers.set} data`);
     return result.data as TProcessedData;
-  }
-
-  protected async load(data: TProcessedData): Promise<void> {
-    this.#gathered.add(this.gathers.set, data);
-
-    if (this.gathers.published ?? true) {
-      await this.sink.write(this.gathers.set, data);
-      this.logger.success(`Saved ${this.gathers.set} data`);
-    }
   }
 }

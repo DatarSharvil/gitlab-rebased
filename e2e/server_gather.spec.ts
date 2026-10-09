@@ -9,6 +9,7 @@ import { ROOT } from '~/rules/tree';
 import type { RunState } from '~/service/running/queue';
 import { databaseUrl, openStore } from '~/service/serving/store';
 import { accountIn } from '~/service/serving/viewing';
+import { EVERY_RUN } from '~/service/testing/memoryStore';
 import { instanceUrl, SERVICE_ACCOUNT_TOKEN } from './instance';
 import { signedIn } from './signed_in';
 
@@ -67,7 +68,7 @@ test.describe('a gather run on the server', () => {
     const store = openStore();
 
     try {
-      const ran = (await store.runs()).find(({ id }) => id === ended?.run_id);
+      const ran = (await store.runs(EVERY_RUN)).find(({ id }) => id === ended?.run_id);
 
       expect(ran).toMatchObject({
         username: THE_SUBJECT.username,

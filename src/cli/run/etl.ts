@@ -10,7 +10,7 @@ import { MergeRequestETLProcessor } from '../merge_request/merge_request_etl';
 import { MERGE_REQUEST_VARIANTS } from '../merge_request/merge_request_variants';
 import { NetworkGraphETLProcessor } from '../network_graph/network_graph_etl';
 import { ProjectInfoClient } from '../projects/project_info_client';
-import type { PublishedFile } from '../published_files';
+import { PUBLISHED_FILES, type PublishedFile } from '../published_files';
 import { UserDetailsETLProcessor } from '../user_info/user_details_etl';
 import { UserETLProcessor } from '../user_info/user_etl';
 import type { ETLProcessorOptions, Runnable } from './etl_processor';
@@ -44,7 +44,6 @@ export class GitLabETL {
     const dependencies = {
       client: this.client,
       config: this.config,
-      sink: this.sink,
       scope: this.scope,
       gathered,
       projectInfoClient,
@@ -55,7 +54,14 @@ export class GitLabETL {
 
     for (const processor of inRunOrder(processorsFor(dependencies, this.logger), held, this.gathering)) {
       await processor.process();
-      await this.resuming?.finished(processor.gathers.set, gathered.take(processor.gathers.set));
+      const { set } = processor.gathers;
+      const records = gathered.take(set);
+
+      if (PUBLISHED_FILES.includes(set as PublishedFile)) {
+        await this.sink.write(set, records);
+        this.logger.success(`Saved ${set} data`);
+      }
+      await this.resuming?.finished(set, records);
     }
 
     this.logger.success('ETL pipeline completed successfully');

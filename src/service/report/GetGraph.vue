@@ -2,8 +2,8 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
 import { type Application, failureIn } from '../authorising/authorisation';
 import { useViewer } from '../authorising/useViewer';
-import { waitingOnGitLab } from '../index/yourYears';
 import type { RunState } from '../running/queue';
+import { waitingOnGitLab } from '../serving/yourYears';
 
 interface Props {
   application?: Application;

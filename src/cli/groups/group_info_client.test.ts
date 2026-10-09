@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GitLabApiClient } from '../client';
 import type { ETLConfig } from '../config';
 import { ApiRequestError } from '../run/request_failure';
-import { testConfig } from '../testing/etl_harness';
+import { ASKS_NOTHING, testConfig } from '../testing/etl_harness';
 import { silentLogger } from '../testing/silent_logger';
 import { GroupInfoClient } from './group_info_client';
 
@@ -35,7 +35,7 @@ const RESTRICTED = { ...RESPONSES.premium, ip_restriction_ranges: '192.168.0.0/2
 const clientFor = (response: unknown, overrides: Partial<ETLConfig> = {}) => {
   const config = testConfig(overrides);
   const logger = silentLogger();
-  const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+  const api = new GitLabApiClient(logger, ASKS_NOTHING);
   const fetchRest = vi.spyOn(api, 'fetchRest').mockResolvedValue(response as never);
   return { groupInfoClient: new GroupInfoClient(api, logger, config), logger, fetchRest };
 };
@@ -85,7 +85,7 @@ describe('isGroupVisible', () => {
   const clientRejecting = (error: unknown) => {
     const config = testConfig();
     const logger = silentLogger();
-    const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+    const api = new GitLabApiClient(logger, ASKS_NOTHING);
     vi.spyOn(api, 'fetchRest').mockRejectedValue(error);
     return { groupInfoClient: new GroupInfoClient(api, logger, config), api };
   };
@@ -157,7 +157,7 @@ describe('parent group visibility', () => {
   it('redacts a public subgroup whose parent restricts access by IP range', async () => {
     const config = testConfig();
     const logger = silentLogger();
-    const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+    const api = new GitLabApiClient(logger, ASKS_NOTHING);
     vi.spyOn(api, 'fetchRest').mockImplementation(async (url: string) =>
       new URL(url).pathname.endsWith('/9970')
         ? RESTRICTED
@@ -173,7 +173,7 @@ describe('parent group visibility', () => {
   it('publishes a public subgroup on a Free parent, where neither reports a restriction', async () => {
     const config = testConfig();
     const logger = silentLogger();
-    const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+    const api = new GitLabApiClient(logger, ASKS_NOTHING);
     vi.spyOn(api, 'fetchRest').mockImplementation(async (url: string) =>
       new URL(url).pathname.endsWith('/8943985')
         ? RESPONSES.free
@@ -195,7 +195,7 @@ describe('looking one group up', () => {
   it('asks once about a group it could not read, however often it is asked', async () => {
     const config = testConfig();
     const logger = silentLogger();
-    const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+    const api = new GitLabApiClient(logger, ASKS_NOTHING);
     const fetchRest = vi.spyOn(api, 'fetchRest').mockRejectedValue(
       new Error('Failed to fetch REST /groups/:group after 1 attempts', {
         cause: new ApiRequestError('403 Forbidden', { status: 403 }),
@@ -212,7 +212,7 @@ describe('looking one group up', () => {
   it('asks again after a lookup that failed, rather than holding the failure', async () => {
     const config = testConfig();
     const logger = silentLogger();
-    const api = new GitLabApiClient(config.token, config.instanceUrl, logger);
+    const api = new GitLabApiClient(logger, ASKS_NOTHING);
     vi.spyOn(api, 'fetchRest')
       .mockRejectedValueOnce(
         new Error('Failed to fetch REST /groups/:group after 5 attempts', {

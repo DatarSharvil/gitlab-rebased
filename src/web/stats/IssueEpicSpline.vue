@@ -61,7 +61,6 @@ type PublicIssue = Counted &
     milestone: string | null;
     weight: number | null;
     authorUsername: string;
-    commentCounts: { numberOfComments: number }[];
   };
 type PrivateIssue = Counted & { issueTypes: Assignment[]; milestone: string | null; weight: number | null };
 type PublicEpic = Counted & Listed & { epicTypes: Assignment[] };

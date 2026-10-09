@@ -67,7 +67,7 @@ const runProbes = async (
   overrides: Partial<ETLConfig> = {},
 ): Promise<{ capabilities: RunCapabilities; processor: CapabilityETLProcessor }> => {
   const dependencies = permissiveDependencies(overrides);
-  const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+  const client = new GitLabApiClient(dependencies.logger, {
     gql,
     rest,
   });
@@ -129,7 +129,7 @@ describe('asking the run what it was told to gather', () => {
   it('promises no notice of the private work a public-only run leaves out', async () => {
     const dependencies = permissiveDependencies({ publicOnly: true });
     const logger = silentLogger();
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', logger, {
+    const client = new GitLabApiClient(logger, {
       gql: communityEdition,
       rest: legacyToken,
     });

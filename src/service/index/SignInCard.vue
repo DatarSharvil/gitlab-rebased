@@ -3,9 +3,9 @@ import { ref, watch } from 'vue';
 import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
+import { type YearHeld, yourYears } from '../serving/yourYears';
 import GatherAYear from './GatherAYear.vue';
 import YearsYouHold from './YearsYouHold.vue';
-import { type YearHeld, yourYears } from './yourYears';
 
 interface Props {
   application?: Application;
