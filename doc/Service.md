@@ -195,8 +195,9 @@ collector scrape it into Mimir, under the service's `type` label.
 | `rebased_gather_rate_limited_total`       | None: every `429`, each pausing every run, and none in the census  |
 | `rebased_server_runs`                     | `state`: `queued` or `running`, now                                |
 
-The `rebased_gather*` counts are a server run's. Those of `pnpm store:gather`, a process of its own
-that nothing scrapes, never reach Mimir.
+Every gather outcome, processor and run state is scraped at 0 from an instance's start, so
+`increase()` counts its first run. The `rebased_gather*` counts are a server run's. Those of
+`pnpm store:gather`, a process of its own that nothing scrapes, never reach Mimir.
 
 [`doc/grafana/rebased.dashboard.json`](grafana/rebased.dashboard.json) is a dashboard of them for
 dashboards.gitlab.net, which only team members can open. To import it: Dashboards → New → Import, paste

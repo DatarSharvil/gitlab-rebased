@@ -327,7 +327,7 @@ describe('what a server run counts', () => {
 
     await gatherOnServer(OF, gitlabDouble(NOTHING_FOREIGN_IS_READABLE), aStore(), stepping(), counted);
 
-    expect(await counted.exposition()).not.toMatch(/^rebased_gather_retries_total\{/m);
+    expect(await counted.exposition()).not.toMatch(/^rebased_gather_retries_total\{.*\} [1-9]/m);
   });
 });
 

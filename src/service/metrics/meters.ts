@@ -1,4 +1,6 @@
 import { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
+import { UNATTRIBUTED } from '~/cli/census';
+import type { GatheredRecords } from '~/cli/run/gathered';
 import type { Events, Refusal } from '../logging/events';
 
 /** The series budget is shared by every Runway service, so no label names a subject or a path. */
@@ -20,6 +22,23 @@ const METHODS = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIO
 const methodOf = (method: string): string => (METHODS.has(method) ? method : 'other');
 
 const classOf = (status: number): string => `${Math.floor(status / 100)}xx`;
+
+const OUTCOMES: Record<Events['Gather ended']['outcome'], true> = { stored: true, stopped: true, dropped: true };
+
+const SETS: Record<keyof GatheredRecords, true> = {
+  run_capabilities: true,
+  user_info: true,
+  groups: true,
+  epics: true,
+  issues: true,
+  assigned_merge_requests: true,
+  reviewed_merge_requests: true,
+  authored_merge_requests: true,
+  network_graph: true,
+  user_details: true,
+};
+
+const PROCESSORS = [...Object.keys(SETS), UNATTRIBUTED];
 
 export const meters = (registry: Registry = new Registry()): Meters => {
   const registers = [registry];
@@ -76,6 +95,13 @@ export const meters = (registry: Registry = new Registry()): Meters => {
     labelNames: ['state'],
     registers,
   });
+
+  for (const outcome of Object.keys(OUTCOMES)) gathers.inc({ outcome }, 0);
+  for (const processor of PROCESSORS) {
+    for (const counter of [gatherRequests, retries, failures]) counter.inc({ processor }, 0);
+  }
+  runs.set({ state: 'queued' }, 0);
+  runs.set({ state: 'running' }, 0);
 
   return {
     contentType: registry.contentType,

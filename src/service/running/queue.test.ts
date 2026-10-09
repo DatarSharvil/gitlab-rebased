@@ -369,7 +369,7 @@ describe('the run queue', () => {
 
     await aRunQueue(double, store, 1, Date.now, counted).resume();
     await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
-    expect(await counted.exposition()).not.toMatch(/^rebased_gather_requests_total/m);
+    expect(await counted.exposition()).not.toMatch(/^rebased_gather_requests_total\{.*\} [1-9]/m);
   });
 
   it('resumes a run that stopped in its last set, asking nothing for the sets it finished, and stores the whole report', async () => {
@@ -428,7 +428,7 @@ describe('the run queue', () => {
       () => expect(written).toContainEqual(expect.objectContaining({ message: 'Gather ended', outcome: 'dropped' })),
       { timeout: 500 },
     );
-    expect(await counted.exposition()).not.toMatch(/^rebased_gather_(retries|processor_failures)_total\{/m);
+    expect(await counted.exposition()).not.toMatch(/^rebased_gather_(retries|processor_failures)_total\{.*\} [1-9]/m);
   });
 
   it('drops a running run, which asks the instance nothing more and writes nothing more', async () => {
