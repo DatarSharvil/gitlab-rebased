@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TokenAuth } from './client';
 import { INCLUDE_PRIVATE_OPTION } from './config';
 import { ConsoleLogger } from './run/logger';
-import { ApiRequestError } from './run/request_failure';
+import { ApiRequestError, LimitTooLong } from './run/request_failure';
 import {
   type Answer,
   describing,
@@ -185,5 +185,16 @@ describe('verifyToken', () => {
     const attempt = verifyToken(client, reportOn('alice'), logger);
     await expect(attempt).rejects.toThrow(/expired, revoked, or issued by a different instance/);
     await expect(attempt).rejects.not.toThrow(/read_api/);
+  });
+
+  it('stops on a rate limit asking for a longer wait than a run makes, saying so rather than blaming the token', async () => {
+    const tooLong = new LimitTooLong(2 * 3_600_000, 3_600_000);
+    const client = {
+      async fetchRest<T>(): Promise<T> {
+        throw tooLong;
+      },
+    };
+
+    await expect(verifyToken(client, reportOn('alice'), logger)).rejects.toBe(tooLong);
   });
 });
