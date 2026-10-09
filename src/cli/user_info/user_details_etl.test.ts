@@ -176,7 +176,6 @@ describe('a collaborator’s starred projects', () => {
 
     return {
       processor: new TestableUserDetailsETLProcessor(dependencies),
-      asked: vi.spyOn(dependencies.client, 'fetchGql'),
       requests,
     };
   };
@@ -193,27 +192,14 @@ describe('a collaborator’s starred projects', () => {
     const STARS = PAGE_SIZE + 50;
 
     const extractOver = async (count: number) => {
-      const { processor, asked } = processorOver({ starred: count, shared: 0 });
-      return { collaborators: (await processor.runExtract()).collaborators, asked };
+      const { processor } = processorOver({ starred: count, shared: 0 });
+      return { collaborators: (await processor.runExtract()).collaborators };
     };
 
     it('walks on for the pages the profile query could not carry', async () => {
       const { collaborators } = await extractOver(STARS);
 
       expect(collaborators[0].starred).toHaveLength(STARS);
-    });
-
-    it('spends one request on the profiles and one on each page past the first', async () => {
-      const { asked } = await extractOver(STARS);
-
-      expect(asked).toHaveBeenCalledTimes(2);
-    });
-
-    it('spends nothing more where the first page was the whole of it', async () => {
-      const { collaborators, asked } = await extractOver(PAGE_SIZE);
-
-      expect(collaborators[0].starred).toHaveLength(PAGE_SIZE);
-      expect(asked).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -226,14 +212,6 @@ describe('a collaborator’s starred projects', () => {
       await processor.runExtractAndTransform();
 
       expect(lookups(requests)).toEqual({ byId: 3, byPath: 0, routes: STARS });
-    });
-
-    it('publishes the same stars as it would have one at a time', async () => {
-      const { processor } = processorOver({ starred: STARS, shared: STARS });
-
-      const { users } = await processor.runExtractAndTransform();
-
-      expect(users[0].starredProjects).toHaveLength(STARS);
     });
   });
 

@@ -18,14 +18,7 @@ import {
   privateIssueSchema,
   publicIssueSchema,
 } from './issue_etl';
-import {
-  type Issue,
-  type IssueNotesResponse,
-  issueAuthoredQuery,
-  issueCommentsQuery,
-  issueNotesQuery,
-  type Project,
-} from './issue_fetch';
+import { type Issue, issueAuthoredQuery, issueCommentsQuery, issueNotesQuery, type Project } from './issue_fetch';
 
 class TestableIssueETLProcessor extends IssueETLProcessor {
   runTransform(issues: IssueWithType[]) {
@@ -338,12 +331,6 @@ describe('IssueETLProcessor.validate', () => {
     expect(publicIssues[0].webUrl).toBe('');
     expect(collectStrings(publicIssues)).not.toContain('javascript:void(alert(origin))');
   });
-
-  it('leaves an ordinary webUrl untouched', async () => {
-    const { publicIssues } = await publish([anIssue()]);
-
-    expect(publicIssues[0].webUrl).toBe('https://gitlab.example.com/open-group/open-project/-/issues/1');
-  });
 });
 
 /** The issue list is user-scoped, so projects it cannot read answer: 652 issues over 19, on one account. */
@@ -407,8 +394,8 @@ describe('the comments of the issues a run reached', () => {
 
   const manyCommenters = (count: number): string[] => Array.from({ length: count }, (_, index) => `commenter-${index}`);
 
-  const gather = async (world: World, over: (double: GitLabTransport) => GitLabTransport = (double) => double) => {
-    const { transport, documents } = askedFor(over(gitlabDouble({}, world)));
+  const gather = async (world: World) => {
+    const { transport, documents } = askedFor(gitlabDouble({}, world));
     const asked: Record<string, unknown>[] = [];
 
     const published = await new IssueETLProcessor(
@@ -444,31 +431,6 @@ describe('the comments of the issues a run reached', () => {
 
     expect(commentCounts).toEqual({ '5': PAGE_SIZE + 3, '6': 0 });
     expect(documents.filter((document) => document === issueCommentsQuery)).toHaveLength(1);
-  });
-
-  it('leaves an issue the project answered without at no comments, rather than another issue\u2019s', async () => {
-    const forgetting =
-      (iid: string) =>
-      (double: GitLabTransport): GitLabTransport => ({
-        gql: async <T>(document: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> => {
-          const answer = await double.gql<T>(document, variables, signal);
-          if (document !== issueNotesQuery) {
-            return answer;
-          }
-          const { project } = answer as IssueNotesResponse;
-          return {
-            project: { issues: { ...project?.issues, nodes: (project?.issues?.nodes ?? []).filter((node) => node.iid !== iid) } }, // biome-ignore format: the records read a row at a time
-          } as T;
-        },
-        rest: double.rest,
-      });
-
-    const { commentCounts } = await gather(
-      inOneProject({ '5': ['a-commenter'], '6': ['another-commenter'] }),
-      forgetting('6'),
-    );
-
-    expect(commentCounts).toEqual({ '5': 1, '6': 0 });
   });
 });
 

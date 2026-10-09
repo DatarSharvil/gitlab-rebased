@@ -7,7 +7,7 @@ import type { ProjectInfo } from '../projects/project_info';
 import type { Bucketing } from '../publishability/buckets';
 import { ISSUE } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import { batchedByProject, ISSUE_BATCH } from '../run/batching';
+import { askedByProject, BY_IID, ISSUE_BATCH, type ProjectQuery } from '../run/batching';
 import {
   commentAggregateStatisticsSchema,
   commentItemisedStatisticsSchema,
@@ -225,6 +225,15 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
     return { ...issue, project: project && projectOf(project) };
   }
 
+  readonly #comments: ProjectQuery<IssueInProject, IssueNotesResponse, IssueComments> = {
+    atOnce: ISSUE_BATCH,
+    projectOf: ({ projectFullPath }) => projectFullPath,
+    ask: (fullPath, iids) => ({ query: issueNotesQuery, variables: { fullPath, iids } satisfies IssueNotesQuery }),
+    read: ({ project }) => project && (project.issues?.nodes ?? []),
+    matchedBy: BY_IID,
+    pageAfterATimeout: (fullPath, iid) => this.#pagedComments(fullPath, iid),
+  };
+
   async #commentsByProject(issues: IssueWithType[]): Promise<Map<string, IssueNote[]>> {
     const asked = new Map<string, IssueInProject>();
     for (const issue of issues) {
@@ -234,55 +243,28 @@ export class IssueETLProcessor extends ETLProcessor<IssueWithType[], z.infer<typ
       }
     }
 
-    const answers = await Promise.all(
-      batchedByProject(asked.values(), (issue) => issue.projectFullPath, ISSUE_BATCH).map(
-        async ({ projectFullPath, batch }) => {
-          this.logger.info(`Fetching comments for ${batch.length} issues in ${this.logger.ref(projectFullPath)}`);
+    const answered = await askedByProject(this.asking, this.#comments, asked.values());
+    const comments = await Promise.all([...answered].map(([issue, found]) => this.#commentsOf(issue, found)));
 
-          const parts = await this.client.askInHalves(
-            batch,
-            async (part) => {
-              const response = await this.client.fetchGql<IssueNotesResponse>(issueNotesQuery, {
-                fullPath: projectFullPath,
-                iids: part.map((issue) => issue.iid),
-              } satisfies IssueNotesQuery);
-              const project = this.reachable(response.project);
-              return project && (project.issues?.nodes ?? []);
-            },
-            async (issue) => [await this.#pagedComments(issue)],
-          );
-          if (parts.some((nodes) => nodes === undefined)) {
-            this.logger.info(
-              `Skipping the comments of ${batch.length} issues: project ${this.logger.ref(projectFullPath)} answered with no project`,
-            );
-            return [];
-          }
-          const answered = new Map(parts.flatMap((nodes) => nodes ?? []).map((node) => [node.iid, node]));
-
-          return Promise.all(batch.map((issue) => this.#commentsOf(issue, answered)));
-        },
-      ),
-    );
-
-    return new Map(answers.flat().filter((entry): entry is [string, IssueNote[]] => entry !== undefined));
+    return new Map(comments.filter((entry): entry is [string, IssueNote[]] => entry !== undefined));
   }
 
-  async #pagedComments(issue: IssueInProject): Promise<IssueComments> {
+  async #pagedComments(fullPath: string, iid: string): Promise<IssueComments> {
     const nodes = await this.client.drainConnection<IssueCommentsResponse, IssueNote>(
       issueCommentsQuery,
-      { fullPath: issue.projectFullPath, iid: issue.iid } satisfies IssueCommentsQuery,
+      { fullPath, iid } satisfies IssueCommentsQuery,
       (response) => response.project?.issue?.notes,
       PAGE_AFTER_A_TIMEOUT,
     );
 
-    return { iid: issue.iid, notes: wholeConnection(nodes) };
+    return { iid, notes: wholeConnection(nodes) };
   }
 
   async #commentsOf(
     issue: IssueInProject,
-    answered: ReadonlyMap<string, IssueComments>,
+    answered: IssueComments | undefined,
   ): Promise<[string, IssueNote[]] | undefined> {
-    const found = this.reachable(answered.get(issue.iid));
+    const found = this.reachable(answered);
     if (!found) {
       return undefined;
     }

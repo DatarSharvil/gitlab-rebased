@@ -4,7 +4,7 @@ import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
 import type { mergeRequestsSchema } from '../merge_request/merge_request_etl';
 import { AUTHORED_MRS, REVIEWED_MRS } from '../merge_request/merge_request_variants';
 import { PROJECT } from '../publishability/privacy';
-import { inBatches } from '../run/batching';
+import { askedInBatches, type BatchQuery } from '../run/batching';
 import { ETLProcessor } from '../run/etl_processor';
 import { type StarredProject, type UserDetailsResponse, userDetailsQuery } from './user_details_fetch';
 
@@ -34,8 +34,16 @@ export const userDetailsOutputSchema = z
   })
   .strict();
 
-type Collaborator = UserDetailsResponse['users']['nodes'][number] & {
+type Profile = UserDetailsResponse['users']['nodes'][number];
+
+type Collaborator = Profile & {
   starred: StarredProject[];
+};
+
+const PROFILES: BatchQuery<string, UserDetailsResponse, Profile> = {
+  atOnce: 10,
+  ask: (usernames) => ({ query: userDetailsQuery, variables: { usernames, after: null } }),
+  read: ({ users }) => users.nodes,
 };
 
 type UserDetailsData = {
@@ -101,28 +109,18 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
     const uniqueUsernames = this.#collectUniqueUsernames();
     this.logger.info(`Found ${uniqueUsernames.size} unique usernames`);
 
-    const responses = await Promise.all(
-      inBatches(Array.from(uniqueUsernames).sort(), 10).map((batch) => {
-        this.logger.safe(`Fetching user details for batch: ${batch.join(', ')}`);
-        return this.client.askInHalves(batch, (part) =>
-          this.client.fetchGql<UserDetailsResponse>(userDetailsQuery, { usernames: part, after: null }),
-        );
-      }),
-    );
+    const profiles = await askedInBatches(this.asking, PROFILES, Array.from(uniqueUsernames).sort());
 
     const collaborators = await Promise.all(
-      responses
-        .flat()
-        .flatMap((response) => response.users.nodes)
-        .map(async (user) => ({
-          ...user,
-          starred: await this.client.completeConnection<UserDetailsResponse, StarredProject>(
-            user.starredProjects,
-            userDetailsQuery,
-            { usernames: [user.username] },
-            (response) => response.users.nodes[0]?.starredProjects,
-          ),
-        })),
+      profiles.map(async (user) => ({
+        ...user,
+        starred: await this.client.completeConnection<UserDetailsResponse, StarredProject>(
+          user.starredProjects,
+          userDetailsQuery,
+          { usernames: [user.username] },
+          (response) => response.users.nodes[0]?.starredProjects,
+        ),
+      })),
     );
 
     return { usernames: uniqueUsernames, collaborators };

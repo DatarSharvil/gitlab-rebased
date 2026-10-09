@@ -8,7 +8,7 @@ export type ProjectIssueEpicQuery = {
   iids: string[];
 };
 
-type IssueAndEpic = {
+export type IssueAndEpic = {
   confidential: boolean;
   id: string;
   iid: string;

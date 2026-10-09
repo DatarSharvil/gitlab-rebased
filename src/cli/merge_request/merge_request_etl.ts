@@ -6,7 +6,7 @@ import { CONNECTION_PAGE, type Connection, PAGE_AFTER_A_TIMEOUT, wholeConnection
 import type { Bucketing } from '../publishability/buckets';
 import { MERGE_REQUEST, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
-import { batchedByProject, inBatches, MERGE_REQUEST_BATCH } from '../run/batching';
+import { askedByProject, BY_IID, MERGE_REQUEST_BATCH, type ProjectQuery } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions, type Gathers } from '../run/etl_processor';
 import type {
   ActivityLeg,
@@ -99,11 +99,13 @@ const verdictFacts = (mr: MergeRequest): RecordFacts => ({
   groupRef: mr.project.group?.fullPath,
 });
 
-interface ActivityBatch {
-  projectPath: string;
-  isPrivate: boolean;
-  records: MergeRequest[];
-}
+const ADDITIONAL_INFO: ProjectQuery<MergeRequest, AdditionalMRInfoResponse, AdditionalMRInfo & { iid: string }> = {
+  atOnce: LABEL_BATCH,
+  projectOf: (mr) => mr.project.fullPath,
+  ask: (fullPath, iids) => ({ query: additionalMRInfoQuery, variables: { fullPath, iids } }),
+  read: ({ project }) => project?.mergeRequests.nodes,
+  matchedBy: BY_IID,
+};
 
 export class MergeRequestETLProcessor extends ETLProcessor<
   { mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> },
@@ -166,28 +168,14 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   }
 
   async #fetchAdditionalInfo(mergeRequests: MergeRequest[]): Promise<Map<string, AdditionalMRInfo>> {
+    const answered = await askedByProject(this.asking, ADDITIONAL_INFO, mergeRequests);
+
     const additionalInfo = new Map<string, AdditionalMRInfo>();
-    await Promise.all(
-      batchedByProject(mergeRequests, (mr) => mr.project.fullPath, LABEL_BATCH).map(
-        async ({ projectFullPath, batch }) => {
-          const answers = await this.client.askInHalves(batch, async (part) => {
-            const response = await this.client.fetchGql<AdditionalMRInfoResponse>(additionalMRInfoQuery, {
-              fullPath: projectFullPath,
-              iids: part.map((mr) => mr.iid),
-            });
-            return this.reachable(response.project)?.mergeRequests.nodes ?? [];
-          });
-
-          for (const node of answers.flat()) {
-            additionalInfo.set(`${projectFullPath}:${node.iid}`, {
-              labels: node.labels,
-              milestone: node.milestone,
-            });
-          }
-        },
-      ),
-    );
-
+    for (const [mr, node] of answered) {
+      if (node !== undefined) {
+        additionalInfo.set(`${mr.project.fullPath}:${node.iid}`, { labels: node.labels, milestone: node.milestone });
+      }
+    }
     return additionalInfo;
   }
 
@@ -197,46 +185,37 @@ export class MergeRequestETLProcessor extends ETLProcessor<
       mergeRequests.map(async (mr) => ({ mr, ...(await this.verdict(MERGE_REQUEST, verdictFacts(mr))) })),
     );
 
-    const grouped = new Map<string, ActivityBatch>();
-    for (const { mr, isPrivate } of classified) {
-      const projectPath = mr.project.fullPath;
-      const key = `${isPrivate} ${projectPath}`;
-      const group = grouped.get(key) ?? { projectPath, isPrivate, records: [] };
-      group.records.push(mr);
-      grouped.set(key, group);
-    }
-
     await Promise.all(
-      [...grouped.values()].flatMap(({ projectPath, isPrivate, records }) =>
-        inBatches(records, MERGE_REQUEST_BATCH).map((batch) =>
-          this.#fetchActivity({ projectPath, isPrivate, records: batch }),
+      [false, true].map((isPrivate) =>
+        this.#fetchActivity(
+          isPrivate,
+          classified.filter((verdict) => verdict.isPrivate === isPrivate).map(({ mr }) => mr),
         ),
       ),
     );
   }
 
-  async #fetchActivity({ projectPath, isPrivate, records }: ActivityBatch): Promise<void> {
-    this.logger.safe(`Fetching comments, commits and pipelines for ${records.length} MRs in ${projectPath}`);
+  #activity(isPrivate: boolean): ProjectQuery<MergeRequest, MergeRequestActivityResponse, MergeRequestActivity> {
+    return {
+      atOnce: MERGE_REQUEST_BATCH,
+      projectOf: (mr) => mr.project.fullPath,
+      ask: (fullPath, iids) => ({
+        query: mergeRequestActivityQuery,
+        variables: { fullPath, iids, withNotes: !isPrivate, withCommits: !isPrivate },
+      }),
+      read: ({ project }) => project?.mergeRequests.nodes,
+      matchedBy: BY_IID,
+      pageAfterATimeout: (fullPath, iid) => this.#pagedActivity(fullPath, isPrivate, iid),
+    };
+  }
 
-    const answers = await this.client.askInHalves(
-      records,
-      async (part) => {
-        const response = await this.client.fetchGql<MergeRequestActivityResponse>(mergeRequestActivityQuery, {
-          fullPath: projectPath,
-          iids: part.map((mr) => mr.iid),
-          withNotes: !isPrivate,
-          withCommits: !isPrivate,
-        });
-        return this.reachable(response.project)?.mergeRequests.nodes;
-      },
-      async (mr) => [await this.#pagedActivity(projectPath, isPrivate, mr)],
-    );
-    const reached = answers.every((nodes) => nodes !== undefined);
-    const answered = new Map(answers.flatMap((nodes) => nodes ?? []).map((node) => [node.iid, node]));
+  async #fetchActivity(isPrivate: boolean, records: MergeRequest[]): Promise<void> {
+    const answered = await askedByProject(this.asking, this.#activity(isPrivate), records);
 
     await Promise.all(
       records.map(async (mr) => {
-        const found = reached ? this.reachable(answered.get(mr.iid)) : undefined;
+        const projectPath = mr.project.fullPath;
+        const found = answered.has(mr) ? this.reachable(answered.get(mr)) : undefined;
         const complete = <TResponse, TNode>(
           first: Connection<TNode> | undefined,
           leg: ActivityLeg<TResponse, TNode>,
@@ -258,19 +237,14 @@ export class MergeRequestETLProcessor extends ETLProcessor<
     );
   }
 
-  async #pagedActivity(projectPath: string, isPrivate: boolean, mr: MergeRequest): Promise<MergeRequestActivity> {
+  async #pagedActivity(fullPath: string, isPrivate: boolean, iid: string): Promise<MergeRequestActivity> {
     const paged = async <TResponse, TNode>(leg: ActivityLeg<TResponse, TNode>): Promise<Connection<TNode>> =>
       wholeConnection(
-        await this.client.drainConnection(
-          leg.query,
-          { fullPath: projectPath, iid: mr.iid },
-          leg.select,
-          PAGE_AFTER_A_TIMEOUT,
-        ),
+        await this.client.drainConnection(leg.query, { fullPath, iid }, leg.select, PAGE_AFTER_A_TIMEOUT),
       );
 
     return {
-      iid: mr.iid,
+      iid,
       notes: isPrivate ? undefined : await paged(MERGE_REQUEST_ACTIVITY.notes),
       commits: isPrivate ? undefined : await paged(MERGE_REQUEST_ACTIVITY.commits),
       pipelines: await paged(MERGE_REQUEST_ACTIVITY.pipelines),
