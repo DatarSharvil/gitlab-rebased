@@ -1,7 +1,4 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import { GitLabApiClient } from '../client';
@@ -9,7 +6,6 @@ import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import type { ETLProcessorOptions } from '../run/etl_processor';
 import { errorChain } from '../run/logger';
 import { ApiRequestError, requestFailure } from '../run/request_failure';
-import { toDirectory } from '../run/sink';
 import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, PAGE_SIZE, pagesOf, withinBound } from '../testing/connections';
@@ -289,7 +285,7 @@ const extractWith = (sizes: number[], activityFailure?: unknown) => {
   const dependencies = permissiveDependencies();
   let listRequests = 0;
 
-  const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+  const client = new GitLabApiClient(dependencies.logger, {
     gql: <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
       if (query === LIST_QUERY) {
         return Promise.resolve({ user: { authoredMergeRequests: pages[listRequests++] } } as T);
@@ -319,7 +315,7 @@ const activityRequestsWhen = async (
   });
 
   const activity: { query: string; variables: Record<string, unknown> }[] = [];
-  const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+  const client = new GitLabApiClient(dependencies.logger, {
     gql: <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
       if (query === LIST_QUERY) {
         return Promise.resolve({ user: { authoredMergeRequests: onePage(records) } } as T);
@@ -448,20 +444,11 @@ describe('the activity of a project\u2019s merge requests', () => {
 });
 
 describe('each merge request variant', () => {
-  const cleaning: string[] = [];
-
-  afterEach(async () => {
-    await Promise.all(cleaning.splice(0).map((path) => rm(path, { recursive: true, force: true })));
-  });
-
-  const publishVariant = async (variant: MergeRequestVariant) => {
-    const outputPath = await mkdtemp(join(tmpdir(), 'rebased-mrs-'));
-    cleaning.push(outputPath);
-
+  const gatheredBy = async (variant: MergeRequestVariant) => {
     const dependencies = permissiveDependencies();
     const listQuery = mergeRequestsQuery(variant, dependencies.capabilities);
 
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+    const client = new GitLabApiClient(dependencies.logger, {
       gql: <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
         if (query === listQuery) {
           return Promise.resolve({ user: { [variant.connection]: mergeRequestPages([1])[0] } } as T);
@@ -474,21 +461,15 @@ describe('each merge request variant', () => {
       rest: () => Promise.reject(new Error('no REST call expected')),
     });
 
-    const published = await new MergeRequestETLProcessor({
-      ...dependencies,
-      client,
-      sink: toDirectory(outputPath),
-      variant,
-    }).process();
+    await new MergeRequestETLProcessor({ ...dependencies, client, variant }).process();
 
-    return { published, files: await readdir(outputPath) };
+    return dependencies.gathered.take(variant.file);
   };
 
-  it.each(MERGE_REQUEST_VARIANTS)('publishes $file from $connection, stamped $mrType', async (variant) => {
-    const { published, files } = await publishVariant(variant);
+  it.each(MERGE_REQUEST_VARIANTS)('gathers $file from $connection, stamped $mrType', async (variant) => {
+    const gathered = await gatheredBy(variant);
 
-    expect(files).toEqual([`${variant.file}.json`]);
-    expect(published.publicMergeRequests.map((mr) => mr.mrType)).toEqual([variant.mrType]);
+    expect(gathered.publicMergeRequests.map((mr) => mr.mrType)).toEqual([variant.mrType]);
   });
 });
 
@@ -552,7 +533,7 @@ describe('when a project answers with no project at all', () => {
       warnings.push(message);
     });
 
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+    const client = new GitLabApiClient(dependencies.logger, {
       gql: <T>(query: string): Promise<T> => {
         if (query === LIST_QUERY) {
           return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([1])[0] } } as T);
@@ -593,7 +574,7 @@ describe('when a project answers without a merge request it was asked about', ()
       warnings.push(message);
     });
 
-    const client = new GitLabApiClient('test-token', 'https://gitlab.example.com', dependencies.logger, {
+    const client = new GitLabApiClient(dependencies.logger, {
       gql: <T>(query: string): Promise<T> => {
         if (query === LIST_QUERY) {
           return Promise.resolve({ user: { authoredMergeRequests: mergeRequestPages([2])[0] } } as T);

@@ -33,10 +33,6 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
   'src/service/gather/shelf.ts': { handlers: 1, why: `${IN_THE_TAB}; rejects the opening, under the name \`refuse\`` },
   'src/service/index/GatherAYear.vue': { handlers: 1, why: `${IN_THE_TAB}, and offers to ask again` },
   'src/service/index/YearsYouHold.vue': { handlers: 1, why: `${IN_THE_TAB}, and offers to take it down again` },
-  'src/service/index/yourYears.ts': {
-    handlers: 3,
-    why: `${IN_THE_TAB}; nothing readable is no years held, and an unreadable refusal names the status`,
-  },
   'src/service/publish/accepting.ts': {
     handlers: 2,
     why: 'An unreadable body, or an instance that did not answer for a report, is a refusal, and `Report refused` says so',
@@ -55,8 +51,11 @@ const FAILING_TO_AN_ANSWER: Record<string, { readonly handlers: number; readonly
     handlers: 2,
     why: 'A host named in words where the address is unreadable; a rollback after a failure that is rethrown',
   },
-  'src/service/serving/theirReports.ts': { handlers: 2, why: `${IN_THE_TAB}; nothing readable is no years held` },
   'src/service/serving/viewing.ts': { handlers: 1, why: 'An address that is not one names no instance' },
+  'src/service/serving/yourYears.ts': {
+    handlers: 3,
+    why: `${IN_THE_TAB}; nothing readable is no years held, and an unreadable refusal names the status`,
+  },
   'src/service/session/sealing.ts': {
     handlers: 1,
     why: 'A token that does not open under this key, as after rotating it, is no session',

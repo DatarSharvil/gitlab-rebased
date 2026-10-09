@@ -4,7 +4,7 @@ import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { theYear } from '~/shared/years';
 import { CONNECTION_PAGE, type Connection, PAGE_AFTER_A_TIMEOUT, wholeConnection } from '../client';
 import type { Bucketing } from '../publishability/buckets';
-import { MERGE_REQUEST, type RecordFacts, type RecordKind, type Verdict } from '../publishability/privacy';
+import { MERGE_REQUEST, type RecordFacts } from '../publishability/privacy';
 import { PRIVATE_MILESTONE } from '../publishability/redaction';
 import { askedByProject, BY_IID, MERGE_REQUEST_BATCH, type ProjectQuery } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions, type Gathers } from '../run/etl_processor';
@@ -122,15 +122,6 @@ export class MergeRequestETLProcessor extends ETLProcessor<
   readonly takes = ['run_capabilities'] as const;
 
   readonly gathers: Gathers;
-
-  readonly #reached = new Map<string, Promise<Verdict>>();
-
-  protected override verdict(kind: RecordKind, facts: RecordFacts): Promise<Verdict> {
-    const key = JSON.stringify([kind.noun, Object.entries(facts).sort()]);
-    const reached = this.#reached.get(key) ?? super.verdict(kind, facts);
-    this.#reached.set(key, reached);
-    return reached;
-  }
 
   protected async extract(): Promise<{ mergeRequests: MergeRequest[]; additionalInfo: Map<string, AdditionalMRInfo> }> {
     const { startDate, endDate } = theYear(this.config.year);

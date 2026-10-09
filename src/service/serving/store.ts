@@ -90,14 +90,13 @@ export interface ReportStore {
   write(stored: StoredReport, pages: Pages): Promise<void>;
   savePages(of: PagesOf, pages: Pages): Promise<boolean>;
   yearsFor(subject: string): Promise<string[]>;
-  close(): Promise<void>;
 }
 
 export interface Sessions {
   open(authorisation: Authorisation): Promise<string>;
-  held(reference: string, now?: number): Promise<Authorisation | undefined>;
-  end(reference: string, now?: number): Promise<Authorisation | undefined>;
-  lapse(now?: number): Promise<void>;
+  held(reference: string, now: number): Promise<Authorisation | undefined>;
+  end(reference: string, now: number): Promise<Authorisation | undefined>;
+  lapse(now: number): Promise<void>;
 }
 
 export interface Wiped {
@@ -114,15 +113,16 @@ export interface Store extends ReportStore, Sessions {
   saveGraph(saved: SavedGraph, pages: Pages): Promise<boolean>;
   forgetRuns(endedBefore: number): Promise<void>;
   keep(run: GatherRun): Promise<void>;
-  runs(most?: number): Promise<GatherRun[]>;
+  runs(most: number): Promise<GatherRun[]>;
   beat(runs: readonly string[], at: number): Promise<void>;
   interrupt(runs: readonly string[], at: number, why: string): Promise<void>;
   claimInterrupted(claim: Claim): Promise<GatherRun[]>;
   saveSet(saved: SavedSet, now?: number): Promise<void>;
-  setsOf(subject: string, year: string, now?: number): Promise<Map<string, unknown>>;
+  setsOf(subject: string, year: string, now: number): Promise<Map<string, unknown>>;
   dropSets(subject: string, year: string): Promise<void>;
   reachable(): Promise<void>;
   wipe(): Promise<Wiped>;
+  close(): Promise<void>;
 }
 
 const REBASED_DATABASE_URL = 'REBASED_DATABASE_URL';
@@ -570,7 +570,7 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
         graph ?? false,
       ]);
     },
-    runs: async (most) => (await asked(RUNS, [most ?? null])).map(runIn),
+    runs: async (most) => (await asked(RUNS, [most])).map(runIn),
     beat: async (runs, at) => void (await asked(BEAT, [runs, at])),
     interrupt: async (runs, at, why) => void (await asked(INTERRUPT, [runs, new Date(at).toISOString(), why, at])),
     claimInterrupted: async ({ at, staleBefore, since, why, holding }) =>
@@ -579,7 +579,7 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
       await asked(LAPSED_SETS, [now]);
       await asked(SAVE_SET, [usernameKey(username), year, set, JSON.stringify(records), until]);
     },
-    setsOf: async (subject, year, now = Date.now()) => {
+    setsOf: async (subject, year, now) => {
       await asked(LAPSED_SETS, [now]);
       const rows = await asked(SETS_OF, [usernameKey(subject), year]);
 
@@ -596,19 +596,19 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
       await asked(OPEN, [digest, sealer.seal(accessToken, digest), expiresAt]);
       return reference;
     },
-    held: async (reference, now = Date.now()) => {
+    held: async (reference, now) => {
       const digest = digestOf(reference);
       const [row] = await asked(HELD, [digest, now]);
 
       return authorisationIn(row, digest, sealing());
     },
-    end: async (reference, now = Date.now()) => {
+    end: async (reference, now) => {
       const digest = digestOf(reference);
       const [row] = await asked(END, [digest, now]);
 
       return authorisationIn(row, digest, sealing());
     },
-    lapse: async (now = Date.now()) => void (await asked(LAPSED, [now])),
+    lapse: async (now) => void (await asked(LAPSED, [now])),
     reachable: async () => void (await asked(REACHABLE)),
     wipe: async () => {
       await prepared();

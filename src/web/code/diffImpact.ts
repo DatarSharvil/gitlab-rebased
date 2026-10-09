@@ -1,11 +1,11 @@
 import { percentageOf } from '../figures/percentage';
 import type { FileTypeTally } from './fileTypeTally';
 
-export interface DiffSource {
+interface DiffSource {
   diffStats: { additions: number; deletions: number }[];
 }
 
-export interface DiffImpact {
+interface DiffImpact {
   additions: number;
   deletions: number;
   total: number;
@@ -28,7 +28,7 @@ export const diffImpact = (mergeRequests: readonly DiffSource[]): DiffImpact => 
   return { additions, deletions, total, additionShare: percentageOf(additions, total) };
 };
 
-export interface LanguageBand {
+interface LanguageBand {
   language: string;
   color: string;
   share: number;

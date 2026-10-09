@@ -40,7 +40,7 @@ export const mergeRequestTrendSources = (data: PublishedData) => ({
 export const issueEpicTrendSources = (data: PublishedData) => ({
   issues: issueFields(data.issues, {
     shared: ['issueTypes', 'createdAt', 'commentCount', 'milestone', 'weight'],
-    publicOnly: ['title', 'webUrl', 'authorUsername', 'commentCounts'],
+    publicOnly: ['title', 'webUrl', 'authorUsername'],
   }),
   epics: epicFields(data.epics, {
     shared: ['epicTypes', 'createdAt', 'commentCount'],
@@ -51,11 +51,11 @@ export const issueEpicTrendSources = (data: PublishedData) => ({
 export const issueEpicStatSources = (data: PublishedData) => ({
   issues: issueFields(data.issues, {
     shared: ['issueTypes', 'private', 'createdAt', 'weight', 'milestone', 'commentCount', 'state', 'hasBlockingIssues', 'projectId'], // biome-ignore format: the field list reads as one list
-    publicOnly: ['projectFullPath', 'labels', 'id', 'title', 'webUrl', 'commentCounts', 'authorUsername'],
+    publicOnly: ['projectFullPath', 'labels', 'id', 'title', 'webUrl', 'authorUsername'],
   }),
   epics: epicFields(data.epics, {
     shared: ['epicTypes', 'private', 'createdAt', 'commentCount', 'state', 'groupId'],
-    publicOnly: ['groupFullPath', 'labels', 'title', 'webUrl', 'commentCounts', 'id'],
+    publicOnly: ['groupFullPath', 'labels', 'title', 'webUrl', 'id'],
   }),
 });
 

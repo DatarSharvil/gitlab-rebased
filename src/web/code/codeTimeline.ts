@@ -7,7 +7,7 @@ export interface TimelineMergeRequest {
   totalLinesDeleted: number;
 }
 
-export interface LinePoint {
+interface LinePoint {
   label: string;
   additions: number;
   deletions: number;

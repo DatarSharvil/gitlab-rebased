@@ -55,7 +55,7 @@ const askingAbout = async (
   const { transport, variables } = askedFor(gitlabDouble(options, world));
   const said: string[] = [];
   const logger = { ...silentLogger(), info: (message: string) => said.push(message) };
-  const client = new GitLabApiClient('', world.instanceUrl, logger, transport);
+  const client = new GitLabApiClient(logger, transport);
   const records = [...issues.map(recordOf), ...beside];
 
   const answered = await askedByProject({ client, logger }, query(client), records);
@@ -183,7 +183,7 @@ describe('askedInBatches', () => {
   const profilesOf = async (usernames: readonly string[]) => {
     const { transport, variables } = askedFor(gitlabDouble({}, WORLD));
     const logger = silentLogger();
-    const client = new GitLabApiClient('', WORLD.instanceUrl, logger, transport);
+    const client = new GitLabApiClient(logger, transport);
 
     const nodes = await askedInBatches({ client, logger }, PROFILES, usernames);
 

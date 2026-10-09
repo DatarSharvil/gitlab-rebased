@@ -6,7 +6,7 @@ export interface AuthoredCollaboration {
   commentCounts: { author: string; numberOfComments: number }[];
 }
 
-export interface CollaboratorScore {
+interface CollaboratorScore {
   username: string;
   reviews: number;
   coauthored: number;

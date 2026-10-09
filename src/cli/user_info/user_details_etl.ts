@@ -47,7 +47,6 @@ const PROFILES: BatchQuery<string, UserDetailsResponse, Profile> = {
 };
 
 type UserDetailsData = {
-  usernames: Set<string>;
   collaborators: Collaborator[];
 };
 
@@ -123,7 +122,7 @@ export class UserDetailsETLProcessor extends ETLProcessor<UserDetailsData, z.inf
       })),
     );
 
-    return { usernames: uniqueUsernames, collaborators };
+    return { collaborators };
   }
 
   protected async transform(data: UserDetailsData): Promise<z.infer<typeof userDetailsOutputSchema>> {

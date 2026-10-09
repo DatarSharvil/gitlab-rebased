@@ -5,12 +5,12 @@ export type ItemMetric = 'count' | 'comments';
 
 export type Assignment = 'Assigned' | 'Authored';
 
-export interface TrendItem {
+interface TrendItem {
   createdAt: string;
   commentCount: number;
 }
 
-export type Assigned = { issueTypes: Assignment[] } | { epicTypes: Assignment[] };
+type Assigned = { issueTypes: Assignment[] } | { epicTypes: Assignment[] };
 
 export const assignedTo = <Item extends Assigned>(items: Item[], assignment: Assignment): Item[] =>
   items.filter((item) => ('issueTypes' in item ? item.issueTypes : item.epicTypes).includes(assignment));

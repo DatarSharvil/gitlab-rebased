@@ -13,7 +13,6 @@ type UserNode = UserDetailsResponse['users']['nodes'][number];
 class TestableUserDetailsETLProcessor extends UserDetailsETLProcessor {
   runTransform(nodes: UserNode[]) {
     return this.transform({
-      usernames: new Set(nodes.map((node) => node.username)),
       collaborators: nodes.map((node) => ({ ...node, starred: node.starredProjects.nodes })),
     });
   }
@@ -183,9 +182,9 @@ describe('a collaborator’s starred projects', () => {
   it('asks for the reader’s own profile, which no record it reads need name', async () => {
     const { processor } = processorOver({ starred: 1, shared: 1 });
 
-    const { usernames } = await processor.runExtract();
+    const { collaborators } = await processor.runExtract();
 
-    expect([...usernames]).toContain(WORLD.username);
+    expect(collaborators.map(({ username }) => username)).toContain(WORLD.username);
   });
 
   describe('one who stars more than a page holds', () => {

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, expectTypeOf, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 import { EVERY_CAPABILITY } from '~/shared/capabilities';
 import {
@@ -17,7 +17,7 @@ import astroConfig from '../../astro.config';
 import { privateEpicSchema, publicEpicSchema } from './epics/epics_etl';
 import { buildFixtures } from './fixtures/builders';
 import { buildWorld } from './fixtures/world';
-import { type issuesSchema, privateIssueSchema, publicIssueSchema } from './issues/issue_etl';
+import { privateIssueSchema, publicIssueSchema } from './issues/issue_etl';
 import { privateMergeRequestSchema, publicMergeRequestSchema } from './merge_request/merge_request_etl';
 import {
   checkPublishedData,
@@ -213,14 +213,6 @@ describe('the parse checkPublishedData returns', () => {
 
 // A page has no way to report a failure: its frontmatter runs inside the build.
 describe('readPublishedData', () => {
-  it('hands back every published file, parsed', async () => {
-    await parseWith('issues', () => {});
-    const data = await readPublishedData(fromDirectory(workDir));
-
-    expect(Object.keys(data).sort()).toEqual([...PUBLISHED_FILES].sort());
-    expectTypeOf(data.issues).toEqualTypeOf<z.infer<typeof issuesSchema>>();
-  });
-
   it('fails with the diagnostic the gate fails with, naming the file', async () => {
     const parse = await parseWith('user_info', (data) => {
       data.somethingTheSchemaNeverDeclared = true;

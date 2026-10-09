@@ -10,7 +10,6 @@ import { stripMarkupOpeners } from '~/cli/publishability/strip_markup';
 import { aPause } from '~/cli/rate_limit';
 import { Gathered } from '~/cli/run/gathered';
 import { ApiRequestError } from '~/cli/run/request_failure';
-import { toMemory } from '~/cli/run/sink';
 import { UserDetailsETLProcessor } from '~/cli/user_info/user_details_etl';
 import { userInfoSchema } from '~/cli/user_info/user_etl';
 import { instanceAvatarUrl } from '~/shared/handleAvatarUrl';
@@ -67,8 +66,8 @@ const checking = async (
   year: number,
 ): Promise<{ readonly report: PublicReport } | typeof DISAGREES> => {
   const { instanceUrl } = sender;
-  const config: ETLConfig = { token: '', instanceUrl, username: sender.viewer.username, year, publicOnly: true };
-  const client = new GitLabApiClient('', instanceUrl, SAYS_NOTHING, instance);
+  const config: ETLConfig = { instanceUrl, username: sender.viewer.username, year, publicOnly: true };
+  const client = new GitLabApiClient(SAYS_NOTHING, instance);
   const projects = new ProjectInfoClient(client, SAYS_NOTHING, config);
   const groups = new GroupInfoClient(client, SAYS_NOTHING, config);
   const claims = claimsIn(report);
@@ -111,7 +110,6 @@ const checking = async (
     client,
     logger: SAYS_NOTHING,
     config,
-    sink: toMemory(),
     gathered,
     projectInfoClient: projects,
     groupInfoClient: groups,

@@ -2,10 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GitLabTransport } from '~/cli/client';
 import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_double';
 import { WORLD } from '~/cli/testing/world';
-import { setsFor } from '../gather/gathering';
 import { aRunQueue, type RunQueue } from '../running/queue';
 import type { GatherRun, StoredReport } from '../serving/store';
-import { aStore } from '../testing/memoryStore';
+import { aStore, EVERY_RUN } from '../testing/memoryStore';
 import { writtenLines } from '../testing/stdout';
 import { GATHERED } from '../testing/storeDouble';
 import {
@@ -130,7 +129,7 @@ describe('the operator page', () => {
 
     expect((await asking(deps)).status).toBe(404);
     expect(await deps.store.list()).toHaveLength(1);
-    expect(await deps.store.runs()).toEqual([]);
+    expect(await deps.store.runs(EVERY_RUN)).toEqual([]);
   });
 
   it('reaches neither the store nor the queue where no gate is set', async () => {
@@ -162,7 +161,7 @@ describe('the operator page', () => {
 
     expect(shown(await asking(deps))).toEqual({ outcome: { refused: 'That is not the password.' } });
     expect(await deps.store.list()).toHaveLength(1);
-    expect(await deps.store.runs()).toHaveLength(1);
+    expect(await deps.store.runs(EVERY_RUN)).toHaveLength(1);
     expect(await deps.store.held(reference, NOW)).toBeDefined();
     expect(deps.queue.stateOf(reference)).toMatchObject({ state: 'running' });
     expect(lines).toEqual([]);
@@ -193,7 +192,7 @@ describe('the operator page', () => {
         outcome: { wiped: { reports: 1, gathers: 2, runSets: 0, sessions: 1 }, dropped: 2 },
       });
       expect(await deps.store.list()).toEqual([]);
-      expect(await deps.store.runs()).toEqual([]);
+      expect(await deps.store.runs(EVERY_RUN)).toEqual([]);
       expect(await deps.store.held(reference, NOW)).toBeUndefined();
       expect(deps.queue.stateOf(reference)).toBeUndefined();
       expect(lines).toEqual([
@@ -242,9 +241,8 @@ describe('the operator page', () => {
     };
 
     it('lists the last 100 runs, newest first, each with whose and which year it was, and how far it got', async () => {
-      const { runs, of } = await listed(...Array.from({ length: 101 }, (_, hoursAgo) => aRunOf(`user${hoursAgo}`, hoursAgo))); // biome-ignore format: one call a line
+      const { runs } = await listed(...Array.from({ length: 101 }, (_, hoursAgo) => aRunOf(`user${hoursAgo}`, hoursAgo))); // biome-ignore format: one call a line
 
-      expect(of).toBe(setsFor({}));
       expect(runs).toHaveLength(100);
       expect(runs.map(({ username }) => username).slice(0, 3)).toEqual(['user0', 'user1', 'user2']);
       expect(runs.at(-1)).toEqual(aRunOf('user99', 99));
@@ -272,7 +270,7 @@ describe('the operator page', () => {
       expect(shown(await queuedBy(queueing('bob, carol\nCarol  dave', '2025 2026,2025'), deps.queueing()))).toEqual({
         outcome: { asked: 6, queued: 6, cooling: 0 },
       });
-      expect((await deps.store.runs()).map(({ username, year }) => `${username}/${year}`).sort()).toEqual([
+      expect((await deps.store.runs(EVERY_RUN)).map(({ username, year }) => `${username}/${year}`).sort()).toEqual([
         'bob/2025',
         'bob/2026',
         'carol/2025',
@@ -299,7 +297,7 @@ describe('the operator page', () => {
       await queuedBy(queueing('bob', '2026'), deps.queueing());
 
       expect(await asked(deps.queue, 'bob', 'bob’s-session')).toMatchObject({ state: 'running' });
-      expect(await deps.store.runs()).toHaveLength(1);
+      expect(await deps.store.runs(EVERY_RUN)).toHaveLength(1);
     });
 
     it('logs what it queued before the store stopped answering, as well as failing', async () => {
@@ -356,7 +354,7 @@ describe('the operator page', () => {
       expect(shown(await queuedBy(queueing(usernames, years), deps.queueing()))).toEqual({
         outcome: { refused: expect.stringContaining(said) },
       });
-      expect(await deps.store.runs()).toEqual([]);
+      expect(await deps.store.runs(EVERY_RUN)).toEqual([]);
       expect(lines).toEqual([]);
     });
 

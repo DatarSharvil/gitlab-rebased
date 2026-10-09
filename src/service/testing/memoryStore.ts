@@ -13,6 +13,8 @@ import {
 } from '../serving/holding';
 import type { GatherRun, Pages, PagesOf, ReportAddress, SavedSet, Store, StoredReport } from '../serving/store';
 
+export const EVERY_RUN = 1_000;
+
 export const NO_PAGES: Pages = { version: 'none', byPage: {} };
 
 const asTheColumnHoldsIt = (report: unknown): unknown => JSON.parse(JSON.stringify(report));
@@ -190,7 +192,7 @@ export const aStore = (...reports: StoredReport[]): Store => {
         records: asTheColumnHoldsIt(saved.records),
       });
     },
-    setsOf: async (subject, year, now = Date.now()) => {
+    setsOf: async (subject, year, now) => {
       lapseSets(now);
       return new Map(
         [...sets]
@@ -207,18 +209,18 @@ export const aStore = (...reports: StoredReport[]): Store => {
       sessions.set(reference, { ...authorisation });
       return reference;
     },
-    held: async (reference, now = Date.now()) => {
+    held: async (reference, now) => {
       const found = sessions.get(reference);
 
       return found !== undefined && now < found.expiresAt ? { ...found } : undefined;
     },
-    end: async (reference, now = Date.now()) => {
+    end: async (reference, now) => {
       const found = sessions.get(reference);
 
       sessions.delete(reference);
       return found !== undefined && now < found.expiresAt ? found : undefined;
     },
-    lapse: async (now = Date.now()) => lapse(now),
+    lapse: async (now) => lapse(now),
     reachable: async () => undefined,
     wipe: async () => {
       const wiped = { reports: held.size, gathers: kept.size, runSets: sets.size, sessions: sessions.size };

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { savedSet } from '../serving/provenance';
 import type { GatherRun, Pages, SavedGraph, Store, StoredReport } from '../serving/store';
-import { NO_PAGES } from './memoryStore';
+import { EVERY_RUN, NO_PAGES } from './memoryStore';
 import { GATHERED } from './storeDouble';
 
 type Holding = (...reports: StoredReport[]) => Promise<Store>;
@@ -342,7 +342,7 @@ export const theStoreContract = (holding: Holding): void => {
         { subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2025' },
         { subjectId: 'gid://gitlab/User/2', username: 'bob', year: '2026' },
       ]);
-      expect((await held.runs()).map(({ id }) => id).sort()).toEqual(['bobs', 'last-year']);
+      expect((await held.runs(EVERY_RUN)).map(({ id }) => id).sort()).toEqual(['bobs', 'last-year']);
       expect((await held.setsOf('alice', '2026', NOW)).size).toBe(0);
       expect((await held.setsOf('alice', '2025', NOW)).size).toBe(1);
       expect((await held.setsOf('bob', '2026', NOW)).size).toBe(1);
@@ -355,7 +355,7 @@ export const theStoreContract = (holding: Holding): void => {
 
       expect(await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' })).toBe(true);
       expect(await held.list()).toEqual([]);
-      expect((await held.runs()).map(({ id }) => id)).toEqual(['earlier-name']);
+      expect((await held.runs(EVERY_RUN)).map(({ id }) => id)).toEqual(['earlier-name']);
     });
 
     it('leaves another account’s report under the same name', async () => {
@@ -369,7 +369,7 @@ export const theStoreContract = (holding: Holding): void => {
       const held = await kept(run());
 
       expect(await held.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' })).toBe(false);
-      expect(await held.runs()).toEqual([]);
+      expect(await held.runs(EVERY_RUN)).toEqual([]);
     });
   });
 
@@ -386,7 +386,7 @@ export const theStoreContract = (holding: Holding): void => {
 
       await held.forgetRuns(CUTOFF);
 
-      expect((await held.runs()).map(({ id }) => id).sort()).toEqual(['ended-at', 'started-at']);
+      expect((await held.runs(EVERY_RUN)).map(({ id }) => id).sort()).toEqual(['ended-at', 'started-at']);
     });
   });
 
@@ -394,7 +394,7 @@ export const theStoreContract = (holding: Holding): void => {
     it('holds one per run rather than one per write, however often a run is kept', async () => {
       const held = await kept(run(), run({ sets: 4 }), run({ id: 'another', sets: 1 }));
 
-      expect(await held.runs()).toEqual([run({ sets: 4 }), run({ id: 'another', sets: 1 })]);
+      expect(await held.runs(EVERY_RUN)).toEqual([run({ sets: 4 }), run({ id: 'another', sets: 1 })]);
     });
 
     it('keeps which runs gathered a graph alone, and hands one back to be queued again as one', async () => {
@@ -403,7 +403,7 @@ export const theStoreContract = (holding: Holding): void => {
       await held.interrupt(['graphed'], 2, 'shut down');
       await held.beat(['graphed'], 2);
 
-      expect((await held.runs()).map(({ id, graph }) => [id, graph]).sort()).toEqual([['first', undefined], ['graphed', true]]); // biome-ignore format: one assertion a line
+      expect((await held.runs(EVERY_RUN)).map(({ id, graph }) => [id, graph]).sort()).toEqual([['first', undefined], ['graphed', true]]); // biome-ignore format: one assertion a line
       expect(await held.claimInterrupted({ at: 3, staleBefore: 0, since: 1, why: 'gone quiet', holding: [] })).toEqual([
         expect.objectContaining({ id: 'graphed', graph: true }),
       ]);
@@ -414,9 +414,9 @@ export const theStoreContract = (holding: Holding): void => {
       const held = await kept(run(ended));
       const going = await kept(run());
 
-      expect((await held.runs())[0]).toEqual(run(ended));
-      expect((await going.runs())[0]?.endedAt).toBeUndefined();
-      expect((await going.runs())[0]?.failure).toBeUndefined();
+      expect((await held.runs(EVERY_RUN))[0]).toEqual(run(ended));
+      expect((await going.runs(EVERY_RUN))[0]?.endedAt).toBeUndefined();
+      expect((await going.runs(EVERY_RUN))[0]?.failure).toBeUndefined();
     });
 
     it('names them most recently started first, whatever shape the timestamp arrived in', async () => {
@@ -425,7 +425,7 @@ export const theStoreContract = (holding: Holding): void => {
         run({ id: 'later', startedAt: 'Fri, 31 Dec 2027 12:00:00 GMT' }),
       );
 
-      expect((await held.runs()).map(({ id }) => id)).toEqual(['later', 'earlier']);
+      expect((await held.runs(EVERY_RUN)).map(({ id }) => id)).toEqual(['later', 'earlier']);
     });
 
     it('names as many as it is asked for, the most recently started', async () => {
@@ -461,7 +461,7 @@ export const theStoreContract = (holding: Holding): void => {
 
       expect(await claimed(held)).toEqual(['quiet', 'shut']);
       expect(await claimed(held)).toEqual([]);
-      expect(await held.runs()).toEqual(
+      expect(await held.runs(EVERY_RUN)).toEqual(
         expect.arrayContaining([
           run({ id: 'shut', endedAt: new Date(NOW - A_MINUTE).toISOString(), failure: 'shut down' }),
           run({ id: 'quiet', username: 'bob', endedAt: new Date(NOW).toISOString(), failure: 'gone quiet' }),
@@ -508,7 +508,7 @@ export const theStoreContract = (holding: Holding): void => {
       await held.interrupt([ended.id], NOW, 'shut down');
 
       expect(await claimed(held)).toEqual([]);
-      expect(await held.runs()).toEqual([ended]);
+      expect(await held.runs(EVERY_RUN)).toEqual([ended]);
     });
   });
 
@@ -576,7 +576,7 @@ export const theStoreContract = (holding: Holding): void => {
 
       await held.open(lasting(AN_HOUR));
       expect(await held.held('anything-at-all', NOW)).toBeUndefined();
-      expect(await held.end('anything-at-all')).toBeUndefined();
+      expect(await held.end('anything-at-all', NOW)).toBeUndefined();
     });
 
     it('ends one, handing back what it held so the instance can be given it back, and ends it once', async () => {
@@ -584,9 +584,9 @@ export const theStoreContract = (holding: Holding): void => {
       const reference = await held.open(lasting(AN_HOUR));
       const kept = await held.open(lasting(AN_HOUR, 'another-token'));
 
-      expect(await held.end(reference)).toEqual(lasting(AN_HOUR));
+      expect(await held.end(reference, NOW)).toEqual(lasting(AN_HOUR));
       expect(await held.held(reference, NOW)).toBeUndefined();
-      expect(await held.end(reference)).toBeUndefined();
+      expect(await held.end(reference, NOW)).toBeUndefined();
       expect(await held.held(kept, NOW)).toEqual(lasting(AN_HOUR, 'another-token'));
     });
 
@@ -604,8 +604,8 @@ export const theStoreContract = (holding: Holding): void => {
       const kept = await held.open(lasting(AN_HOUR));
 
       await held.lapse(NOW + 2);
-      expect(await held.end(lapsed)).toBeUndefined();
-      expect(await held.end(alsoLapsed)).toBeUndefined();
+      expect(await held.end(lapsed, NOW)).toBeUndefined();
+      expect(await held.end(alsoLapsed, NOW)).toBeUndefined();
       expect(await held.held(kept, NOW + 2)).toEqual(lasting(AN_HOUR));
     });
   });
@@ -622,7 +622,7 @@ export const theStoreContract = (holding: Holding): void => {
 
       expect(await held.wipe()).toEqual({ reports: 1, gathers: 2, runSets: 1, sessions: 1 });
       expect(await held.list()).toEqual([]);
-      expect(await held.runs()).toEqual([]);
+      expect(await held.runs(EVERY_RUN)).toEqual([]);
       expect(await held.setsOf('alice', '2026', NOW)).toEqual(new Map());
       expect(await held.held(reference, NOW)).toBeUndefined();
     });

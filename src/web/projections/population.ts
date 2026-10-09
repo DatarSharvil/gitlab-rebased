@@ -43,12 +43,7 @@ export const withheld = <Public, Private>(
   return privateRecords.filter(keep).length;
 };
 
-export type FamilyReading<
-  Public,
-  Private,
-  Shared extends keyof Public & keyof Private,
-  PublicOnly extends keyof Public,
-> = {
+type FamilyReading<Public, Private, Shared extends keyof Public & keyof Private, PublicOnly extends keyof Public> = {
   shared: Shared[];
   publicOnly?: PublicOnly[];
 };

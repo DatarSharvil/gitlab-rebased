@@ -21,12 +21,12 @@ export type InteractionDimension = 'all' | 'merge_requests' | 'issues' | 'epics'
 
 export type InteractionActivity = 'comments' | 'reviews_received' | 'reviews_given';
 
-export interface InteractionFilter {
+interface InteractionFilter {
   dimension: InteractionDimension;
   path: string;
 }
 
-export interface Interaction {
+interface Interaction {
   username: string;
   count: number;
 }

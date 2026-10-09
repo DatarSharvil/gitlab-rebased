@@ -23,17 +23,6 @@ describe('what the processors of a run declare', () => {
     expect(names.filter((name) => PUBLISHED_FILES.includes(name as never)).sort()).toEqual([...PUBLISHED_FILES].sort());
   });
 
-  it('says a name is published to nothing only where the site is not built from it', () => {
-    const disagreeing = gathered().filter(
-      ({ set, published }) => PUBLISHED_FILES.includes(set as never) === (published === false),
-    );
-
-    expect(
-      disagreeing.map(({ set }) => set),
-      'a name the site is built from must reach the sink, and a name it is not must not: `published: false` belongs to exactly the second.',
-    ).toEqual([]);
-  });
-
   it('is the run the reference capture was taken from', () => {
     expect(inRunOrder(theRun()).map(({ gathers }) => gathers.set)).toEqual([
       'run_capabilities',

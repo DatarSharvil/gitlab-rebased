@@ -8,7 +8,7 @@ import { handleProjectGid } from '../projects/project_info';
 import type { Bucketing } from '../publishability/buckets';
 import { askedByProject, BY_IID, ISSUE_BATCH, type ProjectQuery } from '../run/batching';
 import { ETLProcessor, type ETLProcessorOptions } from '../run/etl_processor';
-import { singleFlight } from '../run/single_flight';
+import { oncePerKey } from '../run/once_per_key';
 import {
   bucketGraph,
   EPIC_NODES,
@@ -364,7 +364,7 @@ export class NetworkGraphETLProcessor extends ETLProcessor<GraphRecords, z.infer
   ): Promise<(EpicIssueFields & { epicId: string })[]> {
     const processedEpics = new Set<string>();
     const epicIssuesMap = new Map<string, EpicIssueFields & { epicId: string }>();
-    const walking = singleFlight<void>();
+    const walking = oncePerKey<void>();
 
     const walkFrom = async (groupPath: string, epicIid: string) => {
       const epicData = await this.client.fetchGql<EpicHierarchyResponse>(epicHierarchyQuery, {

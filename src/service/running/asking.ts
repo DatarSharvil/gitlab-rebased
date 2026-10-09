@@ -52,7 +52,7 @@ export const askForARun = async (request: Request, asking: Asking): Promise<Resp
   return Response.json(state, { status: 202, headers: NO_STORE });
 };
 
-export const runAsked = async (request: Request, { queue, sessions, now }: Asking): Promise<Response> => {
+export const runAsked = async (request: Request, { queue, sessions, now = Date.now() }: Asking): Promise<Response> => {
   const reference = referenceSent(request.headers);
 
   if (reference === undefined || (await sessions.held(reference, now)) === undefined) {

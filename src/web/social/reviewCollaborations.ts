@@ -58,7 +58,7 @@ export const projectCollaborations = <MergeRequest extends ReviewedCollaboration
 const collaborationsIn = <MergeRequest>(projects: ProjectCollaboration<MergeRequest>[]) =>
   projects.flatMap((project) => project.mergeRequests);
 
-export interface CollaborationTotals {
+interface CollaborationTotals {
   mergeRequests: number;
   collaborators: number;
   collaboratorsPerMergeRequest: number;

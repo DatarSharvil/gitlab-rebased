@@ -189,8 +189,6 @@ describe('an authorisation a gather reads with', () => {
 
   it('stops the run it is refusing, rather than being tried again until the attempts run out', async () => {
     const client = new GitLabApiClient(
-      '',
-      THE_INSTANCE.instanceUrl,
       silentLogger(),
       readingAs(THE_INSTANCE, AUTHORISED, () => AUTHORISED.expiresAt),
     );

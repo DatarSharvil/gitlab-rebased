@@ -6,7 +6,7 @@ import { gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from '~/cli/testing/gitlab_
 import { WORLD } from '~/cli/testing/world';
 import { type Meters, meters } from '../metrics/meters';
 import type { Store } from '../serving/store';
-import { aStore, NO_PAGES } from '../testing/memoryStore';
+import { aStore, EVERY_RUN, NO_PAGES } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { writtenLines } from '../testing/stdout';
 import { gatherOnServer } from './gathering';
@@ -99,7 +99,7 @@ describe('the run queue', () => {
       { state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length },
       { state: 'queued', position: 1 },
     ]);
-    expect(await store.runs()).toHaveLength(SESSIONS.length);
+    expect(await store.runs(EVERY_RUN)).toHaveLength(SESSIONS.length);
     open();
     for (const { by, of } of YEARS) {
       await vi.waitFor(() => expect(queue.stateOf(by)).toEqual({ state: 'stored', at: `/${of.username}/${of.year}` }));
@@ -135,7 +135,7 @@ describe('the run queue', () => {
     await queue.ask(OF, SESSIONS[0]);
 
     expect(await queue.ask(OF, SESSIONS[1])).toEqual({ state: 'running', sets: 0, of: WITHOUT_THE_GRAPH.length });
-    expect(await store.runs()).toHaveLength(1);
+    expect(await store.runs(EVERY_RUN)).toHaveLength(1);
   });
 
   it('starts a run only once it is written down, so a late first write never undoes how it ended', async () => {
@@ -166,7 +166,7 @@ describe('the run queue', () => {
     await new Promise((settled) => setTimeout(settled, 100));
     written();
     await asking;
-    await vi.waitFor(async () => expect((await store.runs()).map(({ endedAt }) => endedAt !== undefined)).toEqual([true, true])); // biome-ignore format: one wait a line
+    await vi.waitFor(async () => expect((await store.runs(EVERY_RUN)).map(({ endedAt }) => endedAt !== undefined)).toEqual([true, true])); // biome-ignore format: one wait a line
   });
 
   it('starts no run the store would not write down, and says so to whoever asked', async () => {
@@ -284,7 +284,7 @@ describe('the run queue', () => {
       await queue.ask(OF, SESSIONS[0]);
 
       await vi.waitFor(() => expect(queue.stateOf(SESSIONS[0])).toEqual({ state: 'stopped' }));
-      expect(await store.runs()).toEqual([
+      expect(await store.runs(EVERY_RUN)).toEqual([
         expect.objectContaining({
           failure: "GitLab's rate limit asked for a wait of 61 minutes, over the 60 a run waits",
         }),
@@ -315,7 +315,7 @@ describe('the run queue', () => {
     for (const { by, of } of YEARS.slice(0, 2)) await before.ask(of, by);
     await before.stop();
 
-    expect(await store.runs()).toEqual([
+    expect(await store.runs(EVERY_RUN)).toEqual([
       expect.objectContaining({ endedAt: expect.any(String), failure: expect.stringContaining('shut down') }),
       expect.objectContaining({ endedAt: expect.any(String), failure: expect.stringContaining('shut down') }),
     ]);
@@ -334,12 +334,14 @@ describe('the run queue', () => {
     await crashed.ask(OF, SESSIONS[0]);
     at += 2 * A_MINUTE_MS;
     await after.resume();
-    expect(await store.runs()).toHaveLength(1);
+    expect(await store.runs(EVERY_RUN)).toHaveLength(1);
 
     at += A_MINUTE_MS + 1;
     await after.resume();
     await vi.waitFor(async () => expect(await store.find(OF.username, String(OF.year))).toBeDefined());
-    expect((await store.runs()).at(-1)).toMatchObject({ failure: expect.stringContaining('stopped answering') });
+    expect((await store.runs(EVERY_RUN)).at(-1)).toMatchObject({
+      failure: expect.stringContaining('stopped answering'),
+    });
   });
 
   it('counts a run claimed from an instance that went quiet as stopped, once, on the instance that claims it', async () => {
@@ -367,7 +369,7 @@ describe('the run queue', () => {
     await before.stop();
     await aRunQueue(held().transport, store, 2, Date.now, resuming).resume();
 
-    expect(await store.runs()).toHaveLength(4);
+    expect(await store.runs(EVERY_RUN)).toHaveLength(4);
     expect(await scraped(stopping, 'rebased_gathers_total{outcome="stopped"}')).toBe(2);
     expect(await scraped(resuming, 'rebased_gathers_total{outcome="stopped"}')).toBe(0);
   });
@@ -383,7 +385,7 @@ describe('the run queue', () => {
     await vi.waitFor(() => expect(before.stateOf(SESSIONS[0])).toMatchObject({ sets: WITHOUT_THE_GRAPH.length - 1 }));
     await before.stop();
     open();
-    await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year))).toHaveProperty('size', WITHOUT_THE_GRAPH.length + 1)); // biome-ignore format: one wait a line
+    await vi.waitFor(async () => expect(await store.setsOf(OF.username, String(OF.year), Date.now())).toHaveProperty('size', WITHOUT_THE_GRAPH.length + 1)); // biome-ignore format: one wait a line
     expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
 
     await aRunQueue(double, store, 1, Date.now, counted).resume();
@@ -420,7 +422,7 @@ describe('the run queue', () => {
 
     await vi.waitFor(() => expect(queue.stateOf(YEARS[0].by)).toMatchObject({ state: 'stored' }));
     expect(queue.stateOf(YEARS[1].by)).toEqual({ state: 'stopped' });
-    expect((await store.runs()).map(({ year }) => year)).toEqual([String(YEARS[0].of.year)]);
+    expect((await store.runs(EVERY_RUN)).map(({ year }) => year)).toEqual([String(YEARS[0].of.year)]);
   });
 
   it('counts a run dropped before it started as dropped, once, as a scrape reads it', async () => {
@@ -473,9 +475,9 @@ describe('the run queue', () => {
     await new Promise((settled) => setTimeout(settled, 100));
 
     expect(asked).toBe(before);
-    expect(await store.runs()).toEqual([]);
+    expect(await store.runs(EVERY_RUN)).toEqual([]);
     expect(await store.find(OF.username, String(OF.year))).toBeUndefined();
-    expect((await store.setsOf(OF.username, String(OF.year))).size).toBe(0);
+    expect((await store.setsOf(OF.username, String(OF.year), Date.now())).size).toBe(0);
     await vi.waitFor(() =>
       expect(written).toContainEqual(
         expect.objectContaining({ message: 'Gather ended', outcome: 'dropped', severity: 'INFO' }),
@@ -504,7 +506,7 @@ describe('the run queue', () => {
     await dropping;
 
     expect(await asking).toMatchObject({ state: 'running' });
-    expect(await store.runs()).toHaveLength(1);
+    expect(await store.runs(EVERY_RUN)).toHaveLength(1);
   });
 
   it('drops a run only once the writes it had begun are done, so none lands after the year is taken down', async () => {
@@ -537,7 +539,7 @@ describe('the run queue', () => {
     await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: OF.username, year: String(OF.year) });
     await new Promise((settled) => setTimeout(settled, 50));
 
-    expect(await store.runs()).toEqual([]);
+    expect(await store.runs(EVERY_RUN)).toEqual([]);
   });
 
   it('queues a year again straight after it was dropped, the cooldown going with it', async () => {
@@ -563,9 +565,9 @@ describe('the run queue', () => {
     open();
     await vi.waitFor(async () => expect(await now()).toEqual([0, 0]));
 
-    expect(await store.runs()).toEqual([]);
+    expect(await store.runs(EVERY_RUN)).toEqual([]);
     expect(await store.list()).toEqual([]);
-    expect(await store.setsOf(OF.username, String(OF.year))).toEqual(new Map());
+    expect(await store.setsOf(OF.username, String(OF.year), Date.now())).toEqual(new Map());
     expect(YEARS.slice(0, 2).map(({ by }) => queue.stateOf(by))).toEqual([undefined, undefined]);
 
     await queue.ask(OF, SESSIONS[0]);
@@ -598,7 +600,7 @@ describe('the run queue', () => {
     expect(await wiping).toMatchObject({ wiped: { reports: 1 } });
     await new Promise((settled) => setTimeout(settled, 50));
     expect(await store.list()).toEqual([]);
-    expect(await store.runs()).toEqual([]);
+    expect(await store.runs(EVERY_RUN)).toEqual([]);
   });
 
   it('queues a run asked for while the store is being wiped only once the wipe is done, so the wipe leaves it', async () => {
@@ -627,7 +629,7 @@ describe('the run queue', () => {
     done();
     await wiping;
     await asking;
-    expect(await store.runs()).toHaveLength(1);
+    expect(await store.runs(EVERY_RUN)).toHaveLength(1);
     expect(queue.stateOf(SESSIONS[0])).toMatchObject({ state: 'running' });
   });
 

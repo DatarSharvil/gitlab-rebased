@@ -226,7 +226,7 @@ describe('a gather GitLab answers 429s to', () => {
     };
     const logger = silentLogger();
     const pause = aPauseSaying(logger);
-    const checking = verifyToken(new GitLabApiClient('a-token', WORLD.instanceUrl, logger, pause.through(checked)), configFor(), logger); // biome-ignore format: one check a line
+    const checking = verifyToken(new GitLabApiClient(logger, pause.through(checked)), configFor(), logger); // biome-ignore format: one check a line
 
     await vi.advanceTimersByTimeAsync(0);
     const gathering = gather({

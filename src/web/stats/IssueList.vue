@@ -6,7 +6,7 @@ interface ListedIssue {
   title: string;
   authorUsername: string;
   createdAt: string;
-  commentCounts: { numberOfComments: number }[];
+  commentCount: number;
   weight: number | null;
 }
 
@@ -32,7 +32,7 @@ defineProps<{
       <span>{{ new Date(issue.createdAt).toLocaleDateString() }}</span>
       <span>•</span>
       <span class="flex items-center gap-1">
-        {{ issue.commentCounts.reduce((sum, count) => sum + count.numberOfComments, 0) }}
+        {{ issue.commentCount }}
         comments
       </span>
       <span v-if="issue.weight !== null">•</span>

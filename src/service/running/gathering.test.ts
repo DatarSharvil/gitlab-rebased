@@ -12,7 +12,7 @@ import { PAGES_VERSION, readReport } from '../serving/reports';
 import type { ServiceAccount } from '../serving/serviceAccount';
 import { type GatherRun, openStore, type Store } from '../serving/store';
 import { accountIn } from '../serving/viewing';
-import { aStore, NO_PAGES } from '../testing/memoryStore';
+import { aStore, EVERY_RUN, NO_PAGES } from '../testing/memoryStore';
 import { scraped } from '../testing/scraped';
 import { aShelf } from '../testing/shelfDouble';
 import { writtenLines } from '../testing/stdout';
@@ -118,7 +118,7 @@ describe('a gather run on the server', () => {
       const seen: number[] = [];
       const double = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
       const reading = async <T>(send: () => Promise<T>): Promise<T> => {
-        seen.push((await watching.runs())[0]?.sets ?? -1);
+        seen.push((await watching.runs(EVERY_RUN))[0]?.sets ?? -1);
         return send();
       };
 
@@ -132,7 +132,7 @@ describe('a gather run on the server', () => {
 
         expect(Math.max(...seen)).toBeGreaterThan(0);
         expect(Math.max(...seen)).toBeLessThan(WITHOUT_THE_GRAPH.length);
-        expect((await watching.runs())[0]).toMatchObject({ sets: WITHOUT_THE_GRAPH.length });
+        expect((await watching.runs(EVERY_RUN))[0]).toMatchObject({ sets: WITHOUT_THE_GRAPH.length });
       } finally {
         await watching.close();
         await gathering.close();
@@ -148,7 +148,7 @@ describe('a gather run on the server', () => {
       new Date(AT + 2 * STEP_MS).toISOString(),
     ]);
     expect(run.failure).toBeUndefined();
-    expect(await store.runs()).toEqual([run]);
+    expect(await store.runs(EVERY_RUN)).toEqual([run]);
     expect(cost?.totalRequests).toBeGreaterThan(0);
   });
 
@@ -171,7 +171,7 @@ describe('a gather run on the server', () => {
     expect(run.failure).toBe(REFUSED.message);
     expect(run.endedAt).toBeDefined();
     expect(cost).toBeUndefined();
-    expect(await store.runs()).toEqual([run]);
+    expect(await store.runs(EVERY_RUN)).toEqual([run]);
   });
 
   it('stores no report for one that stopped, a page being better absent than a record set short', async () => {
@@ -380,7 +380,7 @@ describe('a gather the command line asked for', () => {
     const { counted, open } = opening(store);
     const { run } = await gatherAsAsked(AS_ASKED, theServiceAccount, open);
 
-    expect(await store.runs()).toEqual([expect.objectContaining({ ...AS_ASKED, year: YEAR, id: run.id })]);
+    expect(await store.runs(EVERY_RUN)).toEqual([expect.objectContaining({ ...AS_ASKED, year: YEAR, id: run.id })]);
     expect((await store.find(WORLD.username, YEAR))?.report).toMatchObject({
       run_capabilities: { privateWork: false },
     });

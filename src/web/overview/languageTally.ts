@@ -5,7 +5,7 @@ export interface LanguageSource {
   diffStats: { path: string; additions: number; deletions: number }[];
 }
 
-export interface LanguageTally extends Language {
+interface LanguageTally extends Language {
   files: number;
   lines: number;
 }

@@ -10,7 +10,7 @@ import type { Sink } from './run/sink';
 
 export interface GatherRequest {
   readonly transport: GitLabTransport;
-  readonly config: Omit<ETLConfig, 'token'>;
+  readonly config: ETLConfig;
   readonly sink: Sink;
   readonly logger: Logger;
   readonly scope: CallScope;
@@ -29,9 +29,9 @@ export interface RunCost {
 export const gather = async (request: GatherRequest): Promise<RunCost> => {
   const { transport, config, sink, logger, scope, resuming, gathering } = request;
   const { pause = aPauseSaying(logger), census = new RequestCensus(scope) } = request;
-  const client = new GitLabApiClient('', config.instanceUrl, logger, census.counting(pause.through(transport)));
+  const client = new GitLabApiClient(logger, census.counting(pause.through(transport)));
 
-  await new GitLabETL(client, logger, { ...config, token: '' }, sink, scope, resuming, gathering).run();
+  await new GitLabETL(client, logger, config, sink, scope, resuming, gathering).run();
 
   return { requests: census.byProcessor(), totalRequests: census.total, occupancy: client.occupancy };
 };

@@ -5,7 +5,7 @@ export type PersonalityFigures = Pick<
   'totalAuthoredMRs' | 'totalReviewedMRs' | 'totalLinesAdded' | 'totalLinesDeleted'
 >;
 
-export interface CodePersonality {
+interface CodePersonality {
   title: string;
   emoji: string;
   desc: string;

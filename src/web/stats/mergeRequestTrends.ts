@@ -1,8 +1,8 @@
 import { byMilestoneName } from '../figures/milestones';
 import { sumBy } from '../figures/sums';
 
-export type TrendMetric = 'count' | 'lines';
-export type TrendSort = 'merged' | 'created';
+type TrendMetric = 'count' | 'lines';
+type TrendSort = 'merged' | 'created';
 
 export interface TrendMergeRequest {
   createdAt: string;

@@ -50,7 +50,7 @@ const gathering = async (groups: Record<string, GroupInfo>, ...belongs: string[]
   answering(groups, dependencies);
   const gathered = await new GroupETLProcessor(dependencies).process();
 
-  return { gathered, sink: dependencies.sink };
+  return { gathered };
 };
 
 describe('the groups a run gathers', () => {

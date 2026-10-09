@@ -7,7 +7,7 @@ import type { StoredReport } from '../serving/store';
 import { subjectIdOf } from '../serving/viewing';
 import { SESSION } from '../session/jar';
 import { A_USER, anInstance, THE_INSTANCE } from '../testing/authorisationDouble';
-import { aStore, NO_PAGES } from '../testing/memoryStore';
+import { aStore, EVERY_RUN, NO_PAGES } from '../testing/memoryStore';
 import { GATHERED } from '../testing/storeDouble';
 import { type Asking, askForARun, runAsked } from './asking';
 import { aRunQueue } from './queue';
@@ -54,7 +54,7 @@ describe('asking for a run', () => {
     const answer = await askForARun(posting({ year: 2026 }), deps);
 
     expect(answer.status).toBe(401);
-    expect(await store.runs()).toEqual([]);
+    expect(await store.runs(EVERY_RUN)).toEqual([]);
   });
 
   it('says runs are unavailable where the service account is withheld', async () => {
@@ -71,7 +71,7 @@ describe('asking for a run', () => {
     const answer = await askForARun(posting(body, await aSession()), deps);
 
     expect(answer.status).toBe(202);
-    expect(await store.runs()).toEqual([
+    expect(await store.runs(EVERY_RUN)).toEqual([
       expect.objectContaining({ username: 'rebased-reviewer', instanceUrl: THE_INSTANCE.instanceUrl, year: '2026' }),
     ]);
   });
@@ -106,7 +106,7 @@ describe('asking for the graph of a report', () => {
     const answer = await askForARun(posting({ year: 2026, graph: true }, await aSession()), deps);
 
     expect(answer.status).toBe(202);
-    expect(await store.runs()).toEqual([expect.objectContaining({ username: A_USER.username, graph: true })]);
+    expect(await store.runs(EVERY_RUN)).toEqual([expect.objectContaining({ username: A_USER.username, graph: true })]);
   });
 
   it.each([
@@ -119,7 +119,7 @@ describe('asking for the graph of a report', () => {
     const answer = await askForARun(posting({ year: 2026, graph: true }, await aSession()), deps);
 
     expect(answer.status).toBe(404);
-    expect(await store.runs()).toEqual([]);
+    expect(await store.runs(EVERY_RUN)).toEqual([]);
   });
 });
 

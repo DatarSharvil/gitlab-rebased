@@ -29,7 +29,6 @@ const listedIssue = (over: Partial<Extract<StatsIssue, { private: false }>> = {}
   id: 'issue/1',
   title: 'An issue',
   webUrl: 'https://gitlab.example/issue/1',
-  commentCounts: [],
   authorUsername: 'someone',
   ...over,
 });
@@ -56,7 +55,6 @@ const listedEpic = (over: Partial<Extract<StatsEpic, { private: false }>> = {}):
   id: 'epic/1',
   title: 'An epic',
   webUrl: 'https://gitlab.example/epic/1',
-  commentCounts: [],
   ...over,
 });
 

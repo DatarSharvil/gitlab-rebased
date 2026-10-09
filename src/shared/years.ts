@@ -3,7 +3,7 @@ const A_YEAR = /^[1-9]\d{3}$/;
 
 export const isYear = (value: string): boolean => A_YEAR.test(value);
 
-export interface YearWindow {
+interface YearWindow {
   readonly startDate: string;
   readonly endDate: string;
 }

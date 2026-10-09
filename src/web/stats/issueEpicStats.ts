@@ -14,7 +14,6 @@ type Listed = {
   id: string;
   title: string;
   webUrl: string;
-  commentCounts: { numberOfComments: number }[];
 };
 
 type CountedIssue = Counted & {
@@ -37,7 +36,7 @@ export type PrivateStatsEpic = CountedEpic & { private: true };
 export type StatsEpic = PublicStatsEpic | PrivateStatsEpic;
 
 export type StatsItem = StatsIssue | StatsEpic;
-export type ListedStatsItem = PublicStatsIssue | PublicStatsEpic;
+type ListedStatsItem = PublicStatsIssue | PublicStatsEpic;
 
 export type FilterType = 'month' | 'milestone' | 'weight';
 

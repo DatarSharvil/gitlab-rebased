@@ -4,7 +4,7 @@ const MUSIC_TIME_KEY = 'gitlab-rebased-track-time';
 
 const VOLUME = 0.3;
 
-export interface HeldPlayback {
+interface HeldPlayback {
   readonly trackIndex: number;
   readonly time: number;
 }
