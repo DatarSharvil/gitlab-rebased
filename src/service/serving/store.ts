@@ -87,7 +87,7 @@ export interface ReportStore {
   find(subject: string, year: string): Promise<StoredReport | undefined>;
   pageOf(subject: string, year: string, page: string): Promise<StoredPage | undefined>;
   stampOf(subject: string, year: string): Promise<Stamp | undefined>;
-  save(stored: StoredReport, pages: Pages): Promise<void>;
+  write(stored: StoredReport, pages: Pages): Promise<void>;
   savePages(of: PagesOf, pages: Pages): Promise<boolean>;
   yearsFor(subject: string): Promise<string[]>;
   close(): Promise<void>;
@@ -507,7 +507,7 @@ export const openStore = (url: string = databaseUrl(), sealing: () => Sealing | 
   };
 
   return {
-    save: ({ subjectId, year, username, provenance, report }, pages) =>
+    write: ({ subjectId, year, username, provenance, report }, pages) =>
       transacted(async (client) => {
         const gatheredAt = anInstant(provenance.gatheredAt, 'reports');
         const values = [subjectId, year, username, usernameKey(username), provenance.instanceUrl, gatheredAt];

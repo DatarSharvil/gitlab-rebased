@@ -62,7 +62,7 @@ describe('the store the service answers out of', () => {
   it('keeps what it was given, so the process that loads a report is not the one that serves it', async () => {
     await onOneSchema(async (url) => {
       const writing = openStore(url);
-      await writing.save(report(), NO_PAGES);
+      await writing.write(report(), NO_PAGES);
       await writing.close();
 
       const reading = openStore(url);
@@ -79,7 +79,7 @@ describe('the store the service answers out of', () => {
       const store = openStore(url);
       const writing = new Client({ connectionString: url });
 
-      await store.save(report(), NO_PAGES);
+      await store.write(report(), NO_PAGES);
       await writing.connect();
       try {
         await writing.query(`UPDATE reports SET report = '{"bio": what alice wrote}' WHERE username = 'alice'`);
@@ -100,7 +100,7 @@ describe('the store the service answers out of', () => {
     await onOneSchema(async (url) => {
       const store = openStore(url);
 
-      await store.save(report(), NO_PAGES);
+      await store.write(report(), NO_PAGES);
       await rowsOf(url, `UPDATE reports SET report = 'not a report' WHERE username = 'alice'`);
       try {
         await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' });
@@ -115,7 +115,7 @@ describe('the store the service answers out of', () => {
     await onOneSchema(async (url) => {
       const store = openStore(url);
 
-      await store.save(report(), { version: 'v1', byPage: { code: { ci: [] } } });
+      await store.write(report(), { version: 'v1', byPage: { code: { ci: [] } } });
       await rowsOf(url, `UPDATE reports SET report = 'not a report' WHERE username = 'alice'`);
       try {
         expect((await store.pageOf('alice', '2026', 'code'))?.page).toEqual({ version: 'v1', computed: { ci: [] } });
@@ -130,8 +130,8 @@ describe('the store the service answers out of', () => {
       const store = openStore(url);
       const PAGES = { version: 'v1', byPage: { code: { ci: [] } } };
 
-      await store.save(report(), PAGES);
-      await store.save(report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }), PAGES);
+      await store.write(report(), PAGES);
+      await store.write(report({ subjectId: 'gid://gitlab/User/2', username: 'bob' }), PAGES);
       try {
         await store.takeDown({ subjectId: 'gid://gitlab/User/1', username: 'alice', year: '2026' });
         expect(await rowsOf(url, 'SELECT subject_id FROM pages')).toEqual([{ subject_id: 'gid://gitlab/User/2' }]);

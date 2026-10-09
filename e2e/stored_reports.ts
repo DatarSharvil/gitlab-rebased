@@ -1,4 +1,4 @@
-import { pagesOf } from '~/service/serving/reports';
+import { save } from '~/service/serving/reports';
 import { openStore, type Provenance, type StoredReport } from '~/service/serving/store';
 import { subject, year } from './served_pages';
 
@@ -58,7 +58,7 @@ export const storedAs = async (
         report: { ...report, user_info: { ...report.user_info, id: subjectId, username } },
       };
 
-      await store.save(row, await pagesOf(row));
+      await save(store, row);
     }
   } finally {
     await store.close();

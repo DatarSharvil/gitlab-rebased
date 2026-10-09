@@ -22,8 +22,7 @@ interface Read {
   readonly graphed: boolean;
 }
 
-export const readReport = async (stored: StoredReport): Promise<Read> => {
-  const at = `a stored report of ${stored.year}`;
+export const readReport = async (stored: StoredReport, at = `a stored report of ${stored.year}`): Promise<Read> => {
   const held = Object(stored.report) as object;
   const graphed = stored.graph !== undefined || THE_GRAPH in held;
   const report = { [THE_GRAPH]: NO_GRAPH, ...held, ...(stored.graph && { [THE_GRAPH]: stored.graph.graph }) };
@@ -36,8 +35,8 @@ interface Page {
   readonly requestsForAGraph?: number;
 }
 
-export const pagesOf = async (stored: StoredReport): Promise<Pages> => {
-  const { report, graphed } = await readReport(stored);
+export const pagesOf = async (stored: StoredReport, at?: string): Promise<Pages> => {
+  const { report, graphed } = await readReport(stored, at);
   const byPage: Record<string, Page> = Object.fromEntries(
     Object.entries(PAGE_DATA).map(([path, compute]) => [path, { data: compute(report) }]),
   );
@@ -45,6 +44,9 @@ export const pagesOf = async (stored: StoredReport): Promise<Pages> => {
   if (!graphed) byPage.impact = { ...byPage.impact, requestsForAGraph: requestsForAGraph(report) };
   return { version: PAGES_VERSION, byPage };
 };
+
+export const save = async (into: ReportStore, row: StoredReport): Promise<void> =>
+  into.write(row, await pagesOf(row, `a report of ${row.year} to store`));
 
 export interface Served extends Page {
   readonly year: string;

@@ -128,14 +128,15 @@ every way in: a sent report, a server run, a load, and a stored row read back.
 **Store** — where the reports are: one Postgres database, one row each, reached through one connection pool by
 `src/service/serving/store.ts`, and beside them the server runs that wrote some and the record sets of one that
 stopped. A row is keyed on the subject's account and the year, found by the username, and `REBASED_DATABASE_URL` names
-the database. It holds public work only: `storedReport` and `storedReportWith` refuse a report carrying any **private
-work**, whichever writer built it, and `savedSet` a record set carrying any.
+the database. It holds public work only: every writer stores a report through `save` in
+`src/service/serving/reports.ts`, which refuses one carrying any **private work**, whichever writer built it, and
+computes its page data; `pagesOf` refuses a graph carrying any, and `savedSet` a record set.
 
-A route is typed against `ReportStore`: find a report, a page of one or its stamp, save one or its page data, name its
-years, close. `Store` adds what an operator needs — listing reports and runs, and whether the database is reachable —
-and what a subject needs to take a year down with its runs and record sets, and implements `Sessions`, which holds what
-a jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering through
-`src/service/serving/holding.ts`; `theStoreContract` runs one suite against both.
+A route is typed against `ReportStore`: find a report, a page of one or its stamp, write one with its page data or the
+page data alone, name its years, close. `Store` adds what an operator needs — listing reports and runs, and whether the
+database is reachable — and what a subject needs to take a year down with its runs and record sets, and implements
+`Sessions`, which holds what a jar refers to. The in-memory store the tests use mirrors the SQL's folding and ordering
+through `src/service/serving/holding.ts`; `theStoreContract` runs one suite against both.
 
 **Provenance** — what the run that wrote a report recorded about itself: the instance it read and when it read it.
 No published file carries either, so the store's row must.

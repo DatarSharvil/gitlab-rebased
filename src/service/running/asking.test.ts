@@ -102,7 +102,7 @@ describe('asking for the graph of a report', () => {
   it('queues a graph run of the report of the session’s subject', async () => {
     const { store, deps, aSession } = asking();
 
-    await store.save(reportOf(subjectIdOf(A_USER.id)), NO_PAGES);
+    await store.write(reportOf(subjectIdOf(A_USER.id)), NO_PAGES);
     const answer = await askForARun(posting({ year: 2026, graph: true }, await aSession()), deps);
 
     expect(answer.status).toBe(202);
@@ -115,7 +115,7 @@ describe('asking for the graph of a report', () => {
   ])('refuses one where the service holds %s, queuing nothing', async (_case, reports) => {
     const { store, deps, aSession } = asking();
 
-    for (const held of reports) await store.save(held, NO_PAGES);
+    for (const held of reports) await store.write(held, NO_PAGES);
     const answer = await askForARun(posting({ year: 2026, graph: true }, await aSession()), deps);
 
     expect(answer.status).toBe(404);
