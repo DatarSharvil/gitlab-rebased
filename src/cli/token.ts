@@ -3,6 +3,7 @@ import { sameUsername } from '~/shared/usernames';
 import { type GitLabApiClient, responseStatus } from './client';
 import { type ETLConfig, INCLUDE_PRIVATE_OPTION } from './config';
 import type { Logger } from './run/logger';
+import { LimitTooLong } from './run/request_failure';
 
 type TokenApiClient = Pick<GitLabApiClient, 'fetchRest'>;
 
@@ -74,6 +75,7 @@ export async function verifyToken(client: TokenApiClient, run: VerifiedRun, logg
   try {
     response = await client.fetchRest<unknown>(`${instanceUrl}/api/v4/user`);
   } catch (error) {
+    if (error instanceof LimitTooLong) throw error;
     // Every live token of either class answers this, so naming a scope would name the wrong cause.
     throw new Error(
       `Could not authenticate with ${instanceUrl}. The token may be expired, revoked, or issued by a different instance.`,

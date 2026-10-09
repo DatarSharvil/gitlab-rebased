@@ -9,6 +9,7 @@ import { type ETLConfig, INCLUDE_PRIVATE_OPTION } from './config';
 import { saveToDotEnv } from './dot_env';
 import { gather } from './gather';
 import { PUBLISHED_DATA_DIR } from './published_data';
+import { aPauseSaying } from './rate_limit';
 import { errorChain, logger } from './run/logger';
 import { toDirectory } from './run/sink';
 import { verifyToken } from './token';
@@ -77,8 +78,12 @@ logger.info(`Using token starting with ${chalk.green(options.token.slice(0, 5))}
 
 const transport = httpTransport(options.token, options.instanceUrl);
 
+const pause = aPauseSaying(logger);
+
 try {
-  await verifyToken(new GitLabApiClient(options.token, options.instanceUrl, logger, transport), options, logger);
+  const client = new GitLabApiClient(options.token, options.instanceUrl, logger, pause.through(transport));
+
+  await verifyToken(client, options, logger);
 } catch (error) {
   logger.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
@@ -89,6 +94,7 @@ await saveToDotEnv(options, logger);
 try {
   await gather({
     transport,
+    pause,
     config: options,
     sink: toDirectory(PUBLISHED_DATA_DIR),
     logger,

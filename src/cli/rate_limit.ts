@@ -1,4 +1,5 @@
 import { GitLabApiClient, type GitLabTransport } from './client';
+import type { Logger } from './run/logger';
 import { ApiRequestError, LimitTooLong } from './run/request_failure';
 
 const WAITS_AT_MOST_MS = 3_600_000;
@@ -76,3 +77,13 @@ export const aPause = ({ limited = () => undefined, waiting = () => undefined }:
     until: () => (until > Date.now() ? until : undefined),
   };
 };
+
+const MS = 1000;
+
+export const aPauseSaying = (logger: Logger): Pause =>
+  aPause({
+    waiting: (until) =>
+      logger.warning(
+        `Waiting ${Math.round((until - Date.now()) / MS)}s for GitLab's rate limit, until ${new Date(until).toISOString().slice(11, 19)} UTC`,
+      ),
+  });

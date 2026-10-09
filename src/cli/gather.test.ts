@@ -6,12 +6,14 @@ import { asyncLocalScope } from './async_scope';
 import { GitLabApiClient, type GitLabTransport } from './client';
 import { describeRun, gather, type RunCost } from './gather';
 import { PUBLISHED_FILES } from './published_data';
+import { aPauseSaying } from './rate_limit';
 import { ConsoleLogger } from './run/logger';
 import { ApiRequestError } from './run/request_failure';
 import { toDirectory, toMemory } from './run/sink';
 import { type DoubleOptions, gitlabDouble, NOTHING_FOREIGN_IS_READABLE } from './testing/gitlab_double';
 import { silentLogger } from './testing/silent_logger';
 import { WORLD } from './testing/world';
+import { verifyToken } from './token';
 
 const configFor = (publicOnly = false) => ({
   instanceUrl: WORLD.instanceUrl,
@@ -150,6 +152,16 @@ describe('a gather GitLab answers 429s to', () => {
     vi.useRealTimers();
   });
 
+  const settled = async <T>(running: Promise<T>): Promise<T> => {
+    let done = false;
+    const watched = running.finally(() => {
+      done = true;
+    });
+
+    while (!done) await vi.advanceTimersToNextTimerAsync();
+    return watched;
+  };
+
   const run = async (limits?: DoubleOptions['rateLimited']) => {
     const double = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: limits });
     const happened: { readonly what: 'sent' | 'limited'; readonly at: number }[] = [];
@@ -163,22 +175,18 @@ describe('a gather GitLab answers 429s to', () => {
     };
     const sink = toMemory();
     const logger = silentLogger();
-    let done = false;
-    const running = gather({
-      transport: {
-        gql: (query, variables, signal) => watching(() => double.gql(query, variables, signal)),
-        rest: (url, signal, auth) => watching(() => double.rest(url, signal, auth)),
-      },
-      config: configFor(),
-      sink,
-      logger,
-      scope: asyncLocalScope(),
-    }).finally(() => {
-      done = true;
-    });
-
-    while (!done) await vi.advanceTimersToNextTimerAsync();
-    const cost = await running;
+    const cost = await settled(
+      gather({
+        transport: {
+          gql: (query, variables, signal) => watching(() => double.gql(query, variables, signal)),
+          rest: (url, signal, auth) => watching(() => double.rest(url, signal, auth)),
+        },
+        config: configFor(),
+        sink,
+        logger,
+        scope: asyncLocalScope(),
+      }),
+    );
 
     return { report: sink.report(), requests: cost.totalRequests, happened, warnings: logger.warnings };
   };
@@ -205,6 +213,41 @@ describe('a gather GitLab answers 429s to', () => {
       else expect(at).toBeGreaterThanOrEqual(holdsUntil);
     }
     expect(warnings).toContain("Waiting 3600s for GitLab's rate limit, until 04:04:05 UTC");
+  });
+
+  it('waits out a 429 to the token check, holding the gather it hands its pause to as long', async () => {
+    const limitedOnce = { every: 1, times: 1, headers: () => ({ 'retry-after': '3600' }) };
+    const checked = gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: limitedOnce });
+    const gathered = gitlabDouble(NOTHING_FOREIGN_IS_READABLE);
+    const sent: number[] = [];
+    const sending = <T>(send: () => Promise<T>): Promise<T> => {
+      sent.push(Date.now());
+      return send();
+    };
+    const logger = silentLogger();
+    const pause = aPauseSaying(logger);
+    const checking = verifyToken(new GitLabApiClient('a-token', WORLD.instanceUrl, logger, pause.through(checked)), configFor(), logger); // biome-ignore format: one check a line
+
+    await vi.advanceTimersByTimeAsync(0);
+    const gathering = gather({
+      transport: {
+        gql: (query, variables, signal) => sending(() => gathered.gql(query, variables, signal)),
+        rest: (url, signal, auth) => sending(() => gathered.rest(url, signal, auth)),
+      },
+      pause,
+      config: configFor(),
+      sink: toMemory(),
+      logger,
+      scope: asyncLocalScope(),
+    });
+
+    const [owner] = await settled(Promise.all([checking, gathering]));
+
+    expect(owner).toBe(WORLD.username);
+    expect(Math.min(...sent)).toBeGreaterThanOrEqual(LIMITED_FROM + AN_HOUR_MS);
+    expect(logger.warnings.filter((said) => said.startsWith('Waiting'))).toEqual([
+      "Waiting 3600s for GitLab's rate limit, until 04:04:05 UTC",
+    ]);
   });
 });
 
