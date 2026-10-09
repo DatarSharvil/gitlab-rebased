@@ -1,4 +1,4 @@
-import { GitLabApiClient, type GitLabTransport } from './client';
+import { around, GitLabApiClient, type GitLabTransport } from './client';
 import type { Logger } from './run/logger';
 import { ApiRequestError, LimitTooLong } from './run/request_failure';
 
@@ -70,10 +70,7 @@ export const aPause = ({ limited = () => undefined, waiting = () => undefined }:
   };
 
   return {
-    through: (transport, abandoned) => ({
-      gql: (query, variables, signal) => sending(signal, (sent) => transport.gql(query, variables, sent), abandoned),
-      rest: (url, signal, auth) => sending(signal, (sent) => transport.rest(url, sent, auth), abandoned),
-    }),
+    through: (transport, abandoned) => around(transport, (send, signal) => sending(signal, send, abandoned)),
     until: () => (until > Date.now() ? until : undefined),
   };
 };

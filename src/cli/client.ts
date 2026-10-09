@@ -60,13 +60,29 @@ export interface GitLabTransport {
   rest<T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T>;
 }
 
+export type GitLabRequest =
+  | { readonly gql: string; readonly variables: Record<string, unknown> }
+  | { readonly rest: string; readonly auth: TokenAuth };
+
+export type Around = <T>(
+  send: (signal: AbortSignal) => Promise<T>,
+  signal: AbortSignal,
+  request: GitLabRequest,
+) => Promise<T>;
+
+export const around = (transport: GitLabTransport, each: Around): GitLabTransport => ({
+  gql: (query, variables, signal) =>
+    each((sent) => transport.gql(query, variables, sent), signal, { gql: query, variables }),
+  rest: (url, signal, auth) => each((sent) => transport.rest(url, sent, auth), signal, { rest: url, auth }),
+});
+
 export const responseStatus = (error: unknown): number | undefined => {
   const cause = error instanceof Error ? error.cause : undefined;
   return cause instanceof ApiRequestError ? cause.status : undefined;
 };
 
 /** The range, not a list: one statement timeout arrives as `503` or `500`. `501` is permanent, RFC 9110 §15.6.2. */
-const statusIsRetryable = (status: number): boolean => status === 429 || (status >= 500 && status !== 501);
+const statusIsRetryable = (status: number): boolean => status >= 500 && status !== 501;
 
 // graphql-ruby's `Schema::Timeout`, which GitLab answers inside a `200` where a query asks for too much at once.
 const TIMEOUT = /^Timeout on /;
@@ -380,11 +396,7 @@ export class GitLabApiClient {
       return Math.min(error.retryAfterMs, GitLabApiClient.MAX_RETRY_AFTER_MS);
     }
 
-    const baseDelay =
-      error instanceof ApiRequestError && error.status === 429
-        ? GitLabApiClient.BASE_DELAY_MS * 5
-        : GitLabApiClient.BASE_DELAY_MS;
-    const exponentialDelay = Math.min(baseDelay * 2 ** attempt, GitLabApiClient.MAX_DELAY_MS);
+    const exponentialDelay = Math.min(GitLabApiClient.BASE_DELAY_MS * 2 ** attempt, GitLabApiClient.MAX_DELAY_MS);
 
     return exponentialDelay + Math.random() * 1000;
   }

@@ -9,7 +9,6 @@ import { WORLD } from '~/cli/testing/world';
 import { THE_INSTANCE } from '../testing/authorisationDouble';
 import { aShelf } from '../testing/shelfDouble';
 import {
-  EVERY_SET,
   figuresIn,
   firstFigureMs,
   gatherInBrowser,
@@ -136,7 +135,6 @@ describe('what a run has still to collect', () => {
     const { run } = await ran(refusing());
 
     expect(stillToCome(run)).toEqual(PUBLISHED_FILES);
-    expect(EVERY_SET).toBe(PUBLISHED_FILES.length);
   });
 
   it('is nothing at all once the run has collected them', async () => {

@@ -1,12 +1,13 @@
 import { z } from 'zod';
-import { UNSCOPED } from '~/cli/census';
-import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
+import { RequestCensus, UNSCOPED } from '~/cli/census';
+import { around, GitLabApiClient, type GitLabTransport } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { GroupInfoClient } from '~/cli/groups/group_info_client';
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
 import { ProjectInfoClient } from '~/cli/projects/project_info_client';
 import { classify, ISSUE, MERGE_REQUEST, type RecordKind } from '~/cli/publishability/privacy';
 import { stripMarkupOpeners } from '~/cli/publishability/strip_markup';
+import { aPause } from '~/cli/rate_limit';
 import { Gathered } from '~/cli/run/gathered';
 import { ApiRequestError } from '~/cli/run/request_failure';
 import { toMemory } from '~/cli/run/sink';
@@ -29,34 +30,10 @@ export const CHECK_WITHIN_MS = 30_000;
 
 const PAST_THE_DEADLINE = new ApiRequestError('The publish check ran out of time', { status: 408 });
 
-const until = (instance: GitLabTransport, deadline: AbortSignal): GitLabTransport => ({
-  gql: (query, variables, signal) =>
-    deadline.aborted
-      ? Promise.reject(PAST_THE_DEADLINE)
-      : instance.gql(query, variables, AbortSignal.any([signal, deadline])),
-  rest: (url, signal, auth) =>
-    deadline.aborted
-      ? Promise.reject(PAST_THE_DEADLINE)
-      : instance.rest(url, AbortSignal.any([signal, deadline]), auth),
-});
-
-const counted = (instance: GitLabTransport): { readonly through: GitLabTransport; readonly requests: () => number } => {
-  let requests = 0;
-
-  return {
-    through: {
-      gql: (query, variables, signal) => {
-        requests += 1;
-        return instance.gql(query, variables, signal);
-      },
-      rest: (url, signal, auth) => {
-        requests += 1;
-        return instance.rest(url, signal, auth);
-      },
-    },
-    requests: () => requests,
-  };
-};
+const until = (instance: GitLabTransport, deadline: AbortSignal): GitLabTransport =>
+  around(instance, (send, signal) =>
+    deadline.aborted ? Promise.reject(PAST_THE_DEADLINE) : send(AbortSignal.any([signal, deadline])),
+  );
 
 const A_PROJECT = /^gid:\/\/gitlab\/Project\/\d+$/;
 
@@ -168,12 +145,13 @@ export const checkedAgainst = async (
     deadline.signal.addEventListener('abort', () => reject(PAST_THE_DEADLINE), { once: true });
   });
 
-  const asking = counted(until(instance, deadline.signal));
+  const census = new RequestCensus(UNSCOPED);
+  const asking = census.counting(aPause().through(until(instance, deadline.signal), deadline.signal));
 
   try {
-    const checked = await Promise.race([checking(asking.through, sender, report, year), late]);
+    const checked = await Promise.race([checking(asking, sender, report, year), late]);
 
-    return 'refused' in checked ? checked : { ...checked, requests: asking.requests() };
+    return 'refused' in checked ? checked : { ...checked, requests: census.total };
   } finally {
     clearTimeout(timer);
   }

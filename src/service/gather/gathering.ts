@@ -1,5 +1,5 @@
 import { UNSCOPED } from '~/cli/census';
-import { type GitLabTransport, httpTransport } from '~/cli/client';
+import { around, type GitLabTransport, httpTransport } from '~/cli/client';
 import { gather } from '~/cli/gather';
 import { loggableRef } from '~/cli/publishability/loggable_ref';
 import { PUBLISHED_FILES, WITHOUT_THE_GRAPH } from '~/cli/published_files';
@@ -15,16 +15,10 @@ export const readingAs = (
   application: Application,
   authorisation: Authorisation,
   now: () => number = Date.now,
-): GitLabTransport => {
-  const sending = httpTransport(authorisation.accessToken, application.instanceUrl, 'bearer');
-  const stillOne = <T>(send: () => Promise<T>): Promise<T> =>
-    now() < authorisation.expiresAt ? send() : Promise.reject(new ApiRequestError(RAN_OUT, { status: 401 }));
-
-  return {
-    gql: (query, variables, signal) => stillOne(() => sending.gql(query, variables, signal)),
-    rest: (url, signal, auth) => stillOne(() => sending.rest(url, signal, auth)),
-  };
-};
+): GitLabTransport =>
+  around(httpTransport(authorisation.accessToken, application.instanceUrl, 'bearer'), (send, signal) =>
+    now() < authorisation.expiresAt ? send(signal) : Promise.reject(new ApiRequestError(RAN_OUT, { status: 401 })),
+  );
 
 export interface Tally {
   readonly label: string;

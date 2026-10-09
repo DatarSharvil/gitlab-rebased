@@ -1,5 +1,5 @@
 import { analyzeDocument } from 'graphql-request';
-import { CONNECTION_PAGE, type GitLabTransport, type TokenAuth } from '../client';
+import { around, CONNECTION_PAGE, type GitLabTransport, type TokenAuth } from '../client';
 import { MERGE_REQUEST_BATCH } from '../run/batching';
 import { ApiRequestError, requestFailure, requestLabel } from '../run/request_failure';
 import { boundedTo, PAGE_SIZE, pageFrom, withinBound } from './connections';
@@ -923,10 +923,7 @@ export const gitlabDouble = (
     throw await requestFailure({ rest: new Response('Retry later\n', { status: 429, statusText: 'Too Many Requests', headers }) }); // biome-ignore format: one response a line
   };
 
-  return {
-    gql: (document, variables) => unlessLimited(() => gql(document, variables)),
-    rest: (url, signal, auth) => unlessLimited(() => rest(url, signal, auth)),
-  };
+  return around({ gql, rest }, (send, signal) => unlessLimited(() => send(signal)));
 };
 
 export const NOTHING_FOREIGN_IS_READABLE: DoubleOptions = {

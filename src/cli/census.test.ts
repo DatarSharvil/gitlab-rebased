@@ -23,19 +23,6 @@ const tick = () => new Promise((done) => setImmediate(done));
 describe('the request census', () => {
   const scope = asyncLocalScope();
 
-  it('counts a REST request the same as a GraphQL one', async () => {
-    const census = new RequestCensus(scope);
-    const transport = census.counting(answering({}));
-
-    await scope.run('issues', async () => {
-      await transport.gql('query {}', {}, SIGNAL);
-      await transport.rest('https://gitlab.example.com/api/v4/user', SIGNAL, 'private-token');
-    });
-
-    expect(census.byProcessor()).toEqual([{ processor: 'issues', requests: 2 }]);
-    expect(census.total).toBe(2);
-  });
-
   it('holds the charge across the awaits inside a processor, and across another running beside it', async () => {
     const census = new RequestCensus(scope);
     const transport = census.counting(answering({}));

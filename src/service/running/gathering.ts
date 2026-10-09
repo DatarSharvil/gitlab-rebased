@@ -1,9 +1,10 @@
 import { asyncLocalScope } from '~/cli/async_scope';
 import { type CallScope, RequestCensus, UNATTRIBUTED } from '~/cli/census';
-import { type GitLabTransport, isRetryable, type TokenAuth } from '~/cli/client';
+import { around, type GitLabTransport, isRetryable } from '~/cli/client';
 import type { ETLConfig } from '~/cli/config';
 import { gather, type RunCost } from '~/cli/gather';
 import { NO_GRAPH, THE_GRAPH, WITHOUT_THE_GRAPH } from '~/cli/published_files';
+import type { Pause } from '~/cli/rate_limit';
 import { type Sink, toMemory } from '~/cli/run/sink';
 import { whyItStopped } from '../gather/gathering';
 import type { StoppedWhile } from '../logging/events';
@@ -47,22 +48,17 @@ const noticing = (
 const countingRetries = (transport: GitLabTransport, scope: CallScope, meters: Meters): GitLabTransport => {
   const retrying = new Set<string>();
 
-  const sending = async <T>(request: string, send: () => Promise<T>): Promise<T> => {
-    if (retrying.delete(request)) meters.resent(scope.current() ?? UNATTRIBUTED);
+  return around(transport, async (send, signal, request) => {
+    const asked = 'gql' in request ? `${request.gql}${JSON.stringify(request.variables)}` : request.rest;
+
+    if (retrying.delete(asked)) meters.resent(scope.current() ?? UNATTRIBUTED);
     try {
-      return await send();
+      return await send(signal);
     } catch (cause) {
-      if (isRetryable(cause)) retrying.add(request);
+      if (isRetryable(cause)) retrying.add(asked);
       throw cause;
     }
-  };
-
-  return {
-    gql: <T>(query: string, variables: Record<string, unknown>, signal: AbortSignal): Promise<T> =>
-      sending(`${query}${JSON.stringify(variables)}`, () => transport.gql<T>(query, variables, signal)),
-    rest: <T>(url: string, signal: AbortSignal, auth: TokenAuth): Promise<T> =>
-      sending(url, () => transport.rest<T>(url, signal, auth)),
-  };
+  });
 };
 
 const MS = 1000;
@@ -93,6 +89,7 @@ export const gatherOnServer = async (
   meters: Meters = theMeters,
   queued?: GatherRun,
   dropped: () => boolean = () => false,
+  pause?: Pause,
 ): Promise<Ran> => {
   const collected = toMemory();
   const started = now();
@@ -147,7 +144,9 @@ export const gatherOnServer = async (
 
     for (const [set, records] of graphing ?? []) await collected.write(set, records);
     const cost = await gather({
-      transport: census.counting(countingRetries(through, scope, meters)),
+      transport: countingRetries(through, scope, meters),
+      pause,
+      census,
       config: { ...of, publicOnly: true },
       sink,
       logger: SAYS_NOTHING,

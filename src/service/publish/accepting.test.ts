@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UNSCOPED } from '~/cli/census';
-import type { GitLabTransport } from '~/cli/client';
+import { GitLabApiClient, type GitLabTransport } from '~/cli/client';
 import { gather } from '~/cli/gather';
 import type { PublishedData } from '~/cli/published_data';
 import { CORPUS_INSTANCE, publicCorpus, publishedCorpus } from '~/cli/published_data_double';
@@ -966,17 +966,6 @@ describe('a report checked against the instance', () => {
     expect(asked).toHaveLength(once * 2);
   });
 
-  it.each([['set', CHECKED]])(
-    'writes how many calls to the instance a publish made beside its acceptance, where the flag is %s',
-    async (_case, env) => {
-      const { asked, through } = watching();
-
-      await checked(gathered, { through, env });
-
-      expect(written).toEqual([expect.objectContaining({ message: 'Report accepted', requests: asked.length })]);
-    },
-  );
-
   it.each([['set to anything but on', { REBASED_PUBLISH_CHECK: 'true' }]])(
     'makes no call to the instance for a publish when the flag is %s',
     async (_case, env) => {
@@ -1122,6 +1111,33 @@ describe('a report checked against the instance', () => {
 
       expect(answer()?.status).toBe(502);
       expect(asked).toHaveLength(byTheDeadline);
+    });
+  });
+
+  describe('from an instance that limits its rate', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('waits out more 429s than the client has attempts, writing down the requests as though none came', async () => {
+      const limited = { every: 1, times: GitLabApiClient.MAX_ATTEMPTS + 1, headers: () => ({ 'retry-after': '1' }) };
+      const unlimited = watching();
+
+      await checked(gathered, { through: unlimited.through });
+      const answering = checked(gathered, {
+        through: gitlabDouble({ ...NOTHING_FOREIGN_IS_READABLE, rateLimited: limited }, THE_WORLD),
+      });
+      await vi.advanceTimersByTimeAsync(CHECK_WITHIN_MS);
+
+      expect((await answering).status).toBe(200);
+      expect(written).toEqual([
+        expect.objectContaining({ message: 'Report accepted', requests: unlimited.asked.length }),
+        expect.objectContaining({ message: 'Report accepted', requests: unlimited.asked.length }),
+      ]);
     });
   });
 
