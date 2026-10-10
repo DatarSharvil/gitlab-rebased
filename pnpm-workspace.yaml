@@ -8,6 +8,3 @@ pmOnFail: error
 
 allowBuilds:
   esbuild: true
-
-minimumReleaseAgeExclude:
-  - satori@0.47.1
