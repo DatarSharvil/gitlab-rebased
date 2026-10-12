@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { builtinOf, importsOf, packageOf, reachedFrom, resolve } from './tree';
+import { GL_UTILITIES } from '../web/styles/glUtilities';
+import { BUILT, builtinOf, importsOf, packageOf, reachedFrom, resolve } from './tree';
 
 describe('what a file imports', () => {
   it('reads a static import, its specifier and what it binds', () => {
@@ -78,8 +79,13 @@ describe('the file a specifier names', () => {
     ['one named without its extension', REPORTS, '~/web/layouts/Layout', LAYOUT],
     ['an asset, which is a file if not a module', 'src/web/impact/data.ts', '../assets/icons/epic-closed.svg?component', 'src/web/assets/icons/epic-closed.svg'], // biome-ignore format: one case a line
     ['a package, which names no file here', REPORTS, 'zod', undefined],
+    ['what the build writes, which is no source', 'src/web/styles/theme.css', '../../../tmp/gl-utilities.css', undefined], // biome-ignore format: one case a line
   ])('follows %s', (_case, from, specifier, expected) => {
     expect(resolve(from, specifier)).toBe(expected);
+  });
+
+  it('knows the file the gl- utilities are written to by the name the integration writes', () => {
+    expect([...BUILT]).toContain(GL_UTILITIES);
   });
 
   it('throws on a module of ours that names no file, rather than drop the edge', () => {
