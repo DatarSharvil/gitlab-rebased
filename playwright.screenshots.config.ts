@@ -10,7 +10,7 @@ export default defineConfig({
   outputDir: 'tmp/playwright/screenshots',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? [['list']] : [['dot']],
+  reporter: process.env.CI ? [['list'], ['junit', { outputFile: 'tmp/playwright/screenshots.xml' }]] : [['dot']],
   use: {
     browserName: 'chromium',
     viewport: { width: 1280, height: 720 },
@@ -22,8 +22,6 @@ export default defineConfig({
   webServer: {
     command: `pnpm astro:preview --port ${port} --ignore-lock`,
     url: `http://localhost:${port}`,
-    // Astro's agent detection forks the preview server into a daemon and exits 0.
-    env: { ASTRO_PREVIEW_BACKGROUND: '1' },
     reuseExistingServer: false,
   },
 });

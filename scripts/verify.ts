@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import type { Readable } from 'node:stream';
 
 const STEPS: readonly (readonly string[])[] = [
-  ['fixtures:generate', '--includePrivate'],
+  ['fixtures:generate', '--includePrivate', '-y', '2026'],
   ['lint'],
   ['test', '--coverage'],
   ['compile:cli'],
