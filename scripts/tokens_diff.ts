@@ -1,35 +1,32 @@
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { generate, installedGitLabUi } from '../src/web/styles/glUtilities';
 
 const DIRECTORY = 'tmp/tokens-diff';
 const TOKENS = ['tokens.css', 'tokens.dark.css'];
+const VERSION = /^\d+\.\d+\.\d+(-[\w.]+)?$/;
 
-const run = (command: string, args: string[]): string => {
-  const { status, stdout, stderr, error } = spawnSync(command, args, { encoding: 'utf8' });
-  if (error) throw error;
-  if (status !== 0) throw new Error(`${command} ${args.join(' ')} exited ${status}:\n${stderr}`);
-  return stdout.trim();
-};
+const version = process.argv[2] ?? '';
 
-const version = process.argv[2];
-
-if (!version) {
-  console.error('Name the @gitlab/ui version to compare with the installed one: pnpm tokens:diff <version>');
+if (!VERSION.test(version)) {
+  console.error('Name the @gitlab/ui version to compare with the installed one, as x.y.z: pnpm tokens:diff <version>');
   process.exit(2);
 }
 
 const installed = installedGitLabUi();
 const installedVersion = JSON.parse(await readFile(join(installed, 'package.json'), 'utf8')).version;
-const fetched = resolve(DIRECTORY, 'packages', version);
+const prefix = resolve(DIRECTORY, 'packages', version);
 
-await rm(fetched, { recursive: true, force: true });
-await mkdir(fetched, { recursive: true });
-const tarball = run('npm', ['pack', `@gitlab/ui@${version}`, '--pack-destination', fetched, '--silent']);
-run('tar', ['-xzf', join(fetched, tarball), '-C', fetched, '--strip-components=1']);
-// The preset requires lodash-es and tailwindcss, which it finds beside the installed version.
-await symlink(dirname(dirname(await realpath(installed))), join(fetched, 'node_modules'));
+await rm(prefix, { recursive: true, force: true });
+// Its own dependencies at the versions it names; its tailwindcss peer is this checkout's, as for the installed one.
+const { status: installing } = spawnSync(
+  'npm',
+  ['install', `@gitlab/ui@${version}`, '--prefix', prefix, '--no-save', '--ignore-scripts', '--legacy-peer-deps'],
+  { stdio: ['ignore', 'ignore', 'inherit'] },
+);
+if (installing !== 0) process.exit(installing ?? 1);
+const fetched = join(prefix, 'node_modules/@gitlab/ui');
 
 const write = async (from: string, into: string) => {
   await rm(into, { recursive: true, force: true });

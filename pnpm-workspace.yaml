@@ -16,3 +16,6 @@ peerDependencyRules:
     '@gitlab/ui>vue': '3'
     'portal-vue>vue': '3'
     '@gitlab/ui>tailwindcss': '4'
+  ignoreMissing:
+    - pikaday
+    - dompurify
