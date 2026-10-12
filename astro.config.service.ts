@@ -8,6 +8,7 @@ import { defineConfig } from 'astro/config';
 import { config } from 'dotenv';
 import svgLoader from 'vite-svg-loader';
 import { PUBLISH_LIMIT_BYTES } from './src/service/writing/admitting';
+import { glUtilities } from './src/web/styles/glUtilities';
 
 config({ quiet: true });
 
@@ -38,7 +39,7 @@ export default defineConfig({
   outDir: 'tmp/service',
   // Astro's default publicDir is `./public`, which here is the fork's build output.
   publicDir: './src/web/assets/favicons',
-  integrations: [vue({})],
+  integrations: [glUtilities(), vue({})],
   security: {
     checkOrigin: false,
     csp: {
