@@ -136,6 +136,7 @@ page-smoke:
     # this is the report the build was made from.
     - pnpm fixtures:generate --includePrivate
     - pnpm test:smoke
+    - pnpm test:screenshots
   artifacts:
     when: always
     paths:
