@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,7 +21,7 @@ const COLOUR = new RegExp(`^-?(${FAMILY})-${VALUE}$`);
 const RESPONSIVE = /^(sm|md|lg|xl|2xl|max-(sm|md|lg|xl)|(min|max)-\[.*\])$/;
 const INTERPOLATED = /\b(bg|text|border|ring|from|via|to|fill|stroke|divide|outline)-\$\{/;
 const DARK_TERNARY =
-  /\b(?:props\.)?is[A-Z]?[dD]ark(?:Mode)?(?:\.value)?\s*\?\s*(['"`])((?:(?!\1).)*)\1\s*:\s*(['"`])((?:(?!\3).)*)\3/g;
+  /(!\s*)?\b(?:props\.)?is[A-Z]?[dD]ark(?:Mode)?(?:\.value)?\s*\?\s*(['"`])((?:(?!\2).)*)\2\s*:\s*(['"`])((?:(?!\4).)*)\4/g;
 const CLASS_ATTRIBUTE = /(?:^|\s)(:class|v-bind:class|class:list|class)\s*=\s*/g;
 
 interface Token {
@@ -76,8 +77,9 @@ const after = (source: string, needle: string, from: number): number => {
   return at === -1 ? source.length : at + needle.length;
 };
 
-const literals = (source: string): string[] => {
-  const found: string[] = [];
+const literals = (source: string): { text: string; array: number }[] => {
+  const found: { text: string; array: number }[] = [];
+  const arrays: number[] = [];
   let at = 0;
   while (at < source.length) {
     const character = source[at];
@@ -86,21 +88,33 @@ const literals = (source: string): string[] => {
     else if (character === '"' || character === "'" || character === '`') {
       let end = at + 1;
       while (end < source.length && source[end] !== character) end += source[end] === '\\' ? 2 : 1;
-      found.push(source.slice(at + 1, end));
+      found.push({ text: source.slice(at + 1, end), array: arrays.at(-1) ?? -1 - found.length });
       at = end + 1;
-    } else at += 1;
+    } else {
+      if (character === '[') arrays.push(at);
+      if (character === ']') arrays.pop();
+      at += 1;
+    }
   }
   return found;
 };
 
+const grouped = (source: string): string[][] => {
+  const groups = new Map<number, string[]>();
+  for (const { text, array } of literals(source)) groups.set(array, [...(groups.get(array) ?? []), text]);
+  return [...groups.values()];
+};
+
 const darkTernaries = (file: string, source: string, units: Unit[]): string => {
-  for (const [, , dark, , light] of source.matchAll(DARK_TERNARY))
-    units.push({ file, strings: [light], darkStrings: [dark] });
+  for (const [, negated, , first, , second] of source.matchAll(DARK_TERNARY))
+    units.push(
+      negated ? { file, strings: [first], darkStrings: [second] } : { file, strings: [second], darkStrings: [first] },
+    );
   return source.replace(DARK_TERNARY, '');
 };
 
 const script = (file: string, source: string, units: Unit[]): void => {
-  for (const text of literals(darkTernaries(file, source, units))) units.push({ file, strings: [text] });
+  for (const strings of grouped(darkTernaries(file, source, units))) units.push({ file, strings });
 };
 
 const tagEnd = (template: string, from: number): number => {
@@ -120,13 +134,13 @@ const tagEnd = (template: string, from: number): number => {
 
 const attributeValues = (file: string, tag: string, units: Unit[]): string[] => {
   const strings: string[] = [];
+  const expression = (value: string): string[] => literals(darkTernaries(file, value, units)).map(({ text }) => text);
   for (const match of tag.matchAll(CLASS_ATTRIBUTE)) {
     const start = (match.index ?? 0) + match[0].length;
     const open = tag[start];
     if (open === '"' || open === "'") {
       const value = tag.slice(start + 1, tag.indexOf(open, start + 1));
-      if (match[1] === 'class') strings.push(value);
-      else strings.push(...literals(darkTernaries(file, value, units)));
+      strings.push(...(match[1] === 'class' ? [value] : expression(value)));
     } else if (open === '{') {
       let depth = 0;
       let end = start;
@@ -134,7 +148,7 @@ const attributeValues = (file: string, tag: string, units: Unit[]): string[] => 
         if (tag[end] === '{') depth += 1;
         if (tag[end] === '}' && --depth === 0) break;
       }
-      strings.push(...literals(darkTernaries(file, tag.slice(start + 1, end), units)));
+      strings.push(...expression(tag.slice(start + 1, end)));
     }
   }
   return strings;
@@ -181,12 +195,14 @@ const sourceFiles = (dir: string): string[] =>
     return SOURCE.test(entry) && !A_TEST.test(entry) ? [path] : [];
   });
 
-export const inventory = (): { found: Found[]; interpolated: string[] } => {
+export const countOf = ({ files }: Pick<Found, 'files'>): number =>
+  Object.values(files).reduce((sum, count) => sum + count, 0);
+
+export const inventoryOf = (sources: readonly { file: string; source: string }[]): Found[] => {
   const pairs = new Map<
     string,
     { light: string | null; dark: string | null; files: Record<string, number>; responsive: Set<string> }
   >();
-  const interpolated: string[] = [];
 
   const record = (light: Token | undefined, dark: Token | undefined, file: string): void => {
     const pair = [light?.bare, dark?.bare].filter(Boolean).join(' ');
@@ -218,16 +234,14 @@ export const inventory = (): { found: Found[]; interpolated: string[] } => {
     }
   };
 
-  for (const path of SCANNED.flatMap((dir) => sourceFiles(join(ROOT, dir)))) {
-    const file = relative(ROOT, path).split(sep).join('/');
-    for (const unit of unitsOf(file, readFileSync(path, 'utf8'))) {
-      const tokensOf = (text: string, dark: boolean): Token[] => {
-        if (INTERPOLATED.test(text)) interpolated.push(`${file}: ${text}`);
-        return text
-          .split(/\s+/)
-          .map((raw) => parse(dark ? `dark:${raw}` : raw))
-          .filter((token): token is Token => token !== undefined);
-      };
+  const tokensOf = (text: string, dark: boolean): Token[] =>
+    text
+      .split(/\s+/)
+      .map((raw) => parse(dark ? `dark:${raw}` : raw))
+      .filter((token): token is Token => token !== undefined);
+
+  for (const { file, source } of sources)
+    for (const unit of unitsOf(file, source)) {
       if (unit.darkStrings) {
         pairUp(
           [
@@ -242,28 +256,81 @@ export const inventory = (): { found: Found[]; interpolated: string[] } => {
       for (const text of unit.strings) pairUp(tokensOf(text, false), file, leftover);
       pairUp(leftover, file);
     }
-  }
 
-  const found = [...pairs.entries()].map(([pair, { light, dark, files, responsive }]) => ({
-    pair,
-    light,
-    dark,
-    files: Object.fromEntries(Object.entries(files).sort(([one], [other]) => (one < other ? -1 : 1))),
-    responsive: [...responsive].sort(),
-  }));
-  return {
-    found: found.sort((one, other) => countOf(other) - countOf(one) || (one.pair < other.pair ? -1 : 1)),
-    interpolated,
-  };
+  return [...pairs.entries()]
+    .map(([pair, { light, dark, files, responsive }]) => ({
+      pair,
+      light,
+      dark,
+      files: Object.fromEntries(Object.entries(files).sort(([one], [other]) => (one < other ? -1 : 1))),
+      responsive: [...responsive].sort(),
+    }))
+    .sort((one, other) => countOf(other) - countOf(one) || (one.pair < other.pair ? -1 : 1));
 };
 
-export const countOf = ({ files }: Pick<Found, 'files'>): number =>
-  Object.values(files).reduce((sum, count) => sum + count, 0);
+const treeSources = (): { file: string; source: string }[] =>
+  SCANNED.flatMap((dir) => sourceFiles(join(ROOT, dir))).map((path) => ({
+    file: relative(ROOT, path).split(sep).join('/'),
+    source: readFileSync(path, 'utf8'),
+  }));
 
-interface Mapped extends Found {
-  readonly count: number;
+export const inventory = (): { found: Found[]; interpolated: string[] } => {
+  const sources = treeSources();
+  const interpolated = sources.flatMap(({ file, source }) =>
+    source
+      .split('\n')
+      .filter((line) => INTERPOLATED.test(line))
+      .map((line) => `${file}: ${line.trim()}`),
+  );
+  return { found: inventoryOf(sources), interpolated };
+};
+
+const SELF_CHECKS: readonly { name: string; file: string; source: string; pairs: readonly string[] }[] = [
+  {
+    name: 'a dark ternary pairs its branches',
+    file: 'a.ts',
+    source: "const c = isDark ? 'bg-neutral-800' : 'bg-white';",
+    pairs: ['bg-white dark:bg-neutral-800'],
+  },
+  {
+    name: 'a negated dark ternary pairs its branches the other way round',
+    file: 'a.ts',
+    source: "const c = !isDark.value ? 'bg-white' : 'bg-neutral-800';",
+    pairs: ['bg-white dark:bg-neutral-800'],
+  },
+  {
+    name: 'literals in one array pair like a template binding',
+    file: 'a.ts',
+    source: "const c = ['p-2 text-neutral-700', 'dark:text-neutral-300'];",
+    pairs: ['text-neutral-700 dark:text-neutral-300'],
+  },
+  {
+    name: 'separate literals stay separate',
+    file: 'a.ts',
+    source: "const a = 'text-neutral-700';\nconst b = 'dark:text-neutral-300';",
+    pairs: ['dark:text-neutral-300', 'text-neutral-700'],
+  },
+];
+
+const selfCheckFailures = (): string[] =>
+  SELF_CHECKS.flatMap(({ name, file, source, pairs }) => {
+    const found = inventoryOf([{ file, source }])
+      .map(({ pair }) => pair)
+      .sort();
+    return JSON.stringify(found) === JSON.stringify([...pairs].sort())
+      ? []
+      : [`self-check failed, ${name}: found ${JSON.stringify(found)}`];
+  });
+
+interface Decision {
   readonly context: string | null;
   readonly target: string | null;
+}
+
+interface Mapped extends Found, Decision {
+  readonly count: number;
+  readonly byFile?: Record<string, Decision>;
+  readonly byElement?: readonly (Decision & { readonly file: string; readonly classes: string })[];
 }
 
 interface ColourMap {
@@ -272,60 +339,135 @@ interface ColourMap {
 
 const same = (one: unknown, other: unknown): boolean => JSON.stringify(one) === JSON.stringify(other);
 
+const unmapped = ({ context, target }: Decision): boolean => target === null && context !== 'exception';
+
+const quotedOnce = (file: string, classes: string): boolean => {
+  try {
+    return readFileSync(join(ROOT, file), 'utf8').split(`"${classes}"`).length === 2;
+  } catch {
+    return false;
+  }
+};
+
+const staleOverrides = (entry: Mapped): string[] => [
+  ...Object.keys(entry.byFile ?? {})
+    .filter((file) => !entry.files[file])
+    .map((file) => `${entry.pair}: byFile ${file} no longer uses the pair`),
+  ...(entry.byElement ?? [])
+    .filter(({ file, classes }) => !entry.files[file] || !quotedOnce(file, classes))
+    .map(({ file, classes }) => `${entry.pair}: byElement in ${file} matches no single element: "${classes}"`),
+];
+
 const differences = (map: ColourMap, found: readonly Found[]): string[] => {
   const mapped = new Map(map.pairs.map((entry) => [entry.pair, entry]));
   const seen = new Set(found.map(({ pair }) => pair));
+  const changed = (entry: Found): boolean => {
+    const before = mapped.get(entry.pair);
+    return (
+      before !== undefined &&
+      !same([before.light, before.dark, before.files, before.responsive], [entry.light, entry.dark, entry.files, entry.responsive]) // biome-ignore format: one comparison a line
+    );
+  };
   return [
     ...found
       .filter(({ pair }) => !mapped.has(pair))
       .map(({ pair, files }) => `not in the map: ${pair} (${Object.keys(files).join(', ')})`),
     ...map.pairs.filter(({ pair }) => !seen.has(pair)).map(({ pair }) => `no longer used: ${pair}`),
-    ...found
-      .filter((entry) => mapped.has(entry.pair) && !same(mapped.get(entry.pair)?.files, entry.files))
-      .map(({ pair }) => `usages changed: ${pair}`),
+    ...found.filter(changed).map(({ pair }) => `usages changed: ${pair}`),
+    ...map.pairs
+      .filter((entry) => seen.has(entry.pair))
+      .flatMap((entry) => [
+        ...(unmapped(entry) ? [`unmapped, design has to map it: ${entry.pair}`] : []),
+        ...Object.entries(entry.byFile ?? {})
+          .filter(([, decision]) => unmapped(decision))
+          .map(([file]) => `unmapped override, design has to map it: ${entry.pair} in ${file}`),
+        ...staleOverrides(entry),
+      ]),
   ];
 };
 
 const INVENTORIED = new Set(['pair', 'light', 'dark', 'count', 'files', 'responsive']);
 
-const decisionOf = (entry: Mapped | undefined): Record<string, unknown> =>
-  entry
-    ? Object.fromEntries(Object.entries(entry).filter(([key]) => !INVENTORIED.has(key)))
-    : { context: null, target: null };
+const decisionOf = (entry: Mapped | undefined, found: Found): Record<string, unknown> => {
+  if (!entry) return { context: null, target: null };
+  const decision: Record<string, unknown> = Object.fromEntries(
+    Object.entries(entry).filter(([key]) => !INVENTORIED.has(key)),
+  );
+  if (entry.byFile) {
+    const byFile = Object.fromEntries(Object.entries(entry.byFile).filter(([file]) => found.files[file]));
+    if (Object.keys(byFile).length > 0) decision.byFile = byFile;
+    else delete decision.byFile;
+  }
+  if (entry.byElement) {
+    const byElement = entry.byElement.filter(({ file, classes }) => found.files[file] && quotedOnce(file, classes));
+    if (byElement.length > 0) decision.byElement = byElement;
+    else delete decision.byElement;
+  }
+  return decision;
+};
 
-const refreshed = (map: ColourMap, found: readonly Found[]): ColourMap => {
+const describe = (entry: Mapped): string =>
+  `${entry.pair} → ${JSON.stringify(entry.target)}${entry.byFile ? `, byFile ${JSON.stringify(entry.byFile)}` : ''}${entry.byElement ? `, byElement ${JSON.stringify(entry.byElement)}` : ''}`;
+
+const refreshed = (map: ColourMap, found: readonly Found[]): { map: ColourMap; lost: string[]; kept: number } => {
   const mapped = new Map(map.pairs.map((entry) => [entry.pair, entry]));
+  const seen = new Set(found.map(({ pair }) => pair));
+  const removed = map.pairs.filter(({ pair }) => !seen.has(pair));
+  const stale = found.flatMap((entry) => {
+    const before = mapped.get(entry.pair);
+    return before ? staleOverrides({ ...before, files: entry.files }) : [];
+  });
   return {
-    ...map,
-    pairs: found.map((entry) => ({
-      pair: entry.pair,
-      light: entry.light,
-      dark: entry.dark,
-      count: countOf(entry),
-      ...decisionOf(mapped.get(entry.pair)),
-      files: entry.files,
-      responsive: entry.responsive,
-    })) as Mapped[],
+    map: {
+      ...map,
+      pairs: found.map((entry) => ({
+        pair: entry.pair,
+        light: entry.light,
+        dark: entry.dark,
+        count: countOf(entry),
+        ...decisionOf(mapped.get(entry.pair), entry),
+        files: entry.files,
+        responsive: entry.responsive,
+      })) as Mapped[],
+    },
+    lost: [
+      ...removed.filter((entry) => entry.target !== null || entry.byFile || entry.byElement).map((entry) => `removed ${describe(entry)}`), // biome-ignore format: one step a line
+      ...stale.map((line) => `removed stale override ${line}`),
+    ],
+    kept: removed.filter((entry) => entry.target === null && !entry.byFile && !entry.byElement).length,
   };
 };
 
 if (import.meta.main) {
+  const failures = selfCheckFailures();
+  for (const line of failures) console.log(line);
+
   const { found, interpolated } = inventory();
   const map: ColourMap = JSON.parse(readFileSync(MAP, 'utf8'));
   const usages = found.reduce((sum, entry) => sum + countOf(entry), 0);
   const files = new Set(found.flatMap((entry) => Object.keys(entry.files))).size;
   console.log(`${found.length} pairs, ${usages} usages, ${files} files`);
   for (const line of interpolated) console.log(`built from a variable, so not inventoried: ${line}`);
+  for (const { pair, files: where } of found.filter(({ light }) => light === null))
+    console.log(`dark only, review that its light half is inherited: ${pair} (${Object.keys(where).join(', ')})`);
 
   if (process.argv.includes('--write')) {
-    writeFileSync(MAP, `${JSON.stringify(refreshed(map, found), null, 2)}\n`);
+    const { map: next, lost, kept } = refreshed(map, found);
+    writeFileSync(MAP, `${JSON.stringify(next, null, 2)}\n`);
+    execFileSync(join(ROOT, 'node_modules/.bin/biome'), ['format', '--write', MAP], { stdio: 'ignore' });
     console.log('rewrote scripts/pajamas/colourMap.json; a new pair has a null target until design maps it');
+    if (kept > 0) console.log(`removed ${kept} unused unmapped pair(s)`);
+    for (const line of lost) console.log(line);
+    if (lost.length > 0) {
+      console.log('a design decision was removed: restore it from git if the pair was renamed rather than dropped');
+      process.exitCode = 1;
+    }
   } else {
     const drift = differences(map, found);
     for (const line of drift) console.log(line);
-    if (drift.length > 0) {
+    if (drift.length > 0)
       console.log('rerun with --write to refresh counts and add new pairs, then map each new pair with design');
-      process.exit(1);
-    }
+    if (drift.length > 0 || failures.length > 0) process.exitCode = 1;
   }
+  if (failures.length > 0) process.exitCode = 1;
 }

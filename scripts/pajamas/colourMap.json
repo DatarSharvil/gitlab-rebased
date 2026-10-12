@@ -5,10 +5,12 @@
     "pair: the light class and its dark: counterpart on one element, with responsive prefixes removed. The codemod re-applies a responsive prefix to every class in target.",
     "target: the classes replacing the pair, state variants written in full (focus:ring-blue-500 becomes focus-visible:gl-focus). An empty string removes the pair. null leaves it untouched: an exception, or a pair design has not mapped, where the codemod stops.",
     "byFile: a different decision for the pair in that file, overriding the pair’s own.",
+    "removes: classes the codemod deletes from the same element when it rewrites the pair, when they are there: the ring widths, ring offsets and outline-none beside a ring colour that becomes gl-focus, so gl-focus (box-shadow plus outline: none) is the element’s only focus style.",
     "byElement: a different decision for the pair on the one element in that file whose static class attribute is exactly classes; it overrides byFile and the pair’s own.",
     "gl-* names are the utilities the #296 spike generates. bg-(--gl-…), text-(--gl-…), border-(--gl-…), ring-(--gl-…), divide-(--gl-…) and from/via/to-(--gl-…) reference a @gitlab/ui token directly, for families the generator has no utility for (component tokens, ring, divide, gradients, fixed colour constants); design allows this for --gl-* tokens (question A).",
     "Every target is final: the codemod applies it straight away, including the ones that change a hue, and updates the screenshot baselines (question B). Responsive prefixes keep Tailwind’s breakpoints (question C).",
     "questions: design’s answers, all resolved; a pair’s question names the one that decided it.",
+    "Running the check: node scripts/pajamas/colourInventory.ts before applying the map. It fails, naming each one, on a pair the map lacks or no longer finds, changed usages or responsive prefixes, an unmapped pair (target null outside an exception) and a stale byFile or byElement override. --write refreshes counts and adds new pairs as unmapped; it prints every decision it removes and fails if it removed one.",
     "context: control, surface, text, border, status, focus, data, branded or exception."
   ],
   "questions": {
@@ -348,6 +350,11 @@
           "target": "text-(--gl-action-selected-foreground-color-default)",
           "note": "Current year."
         },
+        "src/web/impact/TopLevelFilters.vue": {
+          "context": "control",
+          "target": "text-(--gl-control-indicator-color-selected)",
+          "note": "Checkbox checkmarks."
+        },
         "src/web/components/UserAvatar.vue": {
           "context": "data",
           "target": "",
@@ -367,6 +374,27 @@
         }
       },
       "byElement": [
+        {
+          "file": "src/service/index/YearsYouHold.vue",
+          "classes": "rounded-md bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-700 disabled:opacity-50",
+          "context": "control",
+          "target": "text-(--gl-button-danger-primary-foreground-color-default)",
+          "note": "Destructive button."
+        },
+        {
+          "file": "src/service/pages/operator/index.astro",
+          "classes": "mt-5 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700",
+          "context": "control",
+          "target": "text-(--gl-button-danger-primary-foreground-color-default)",
+          "note": "Destructive button."
+        },
+        {
+          "file": "src/web/impact/TopLevelFilters.vue",
+          "classes": "px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors",
+          "context": "control",
+          "target": "text-(--gl-button-confirm-primary-foreground-color-default)",
+          "note": "Primary button, not a checkmark."
+        },
         {
           "file": "src/web/index/GitLabRebasedStory.vue",
           "classes": "text-2xl font-bold text-white mb-2",
@@ -652,7 +680,15 @@
       "count": 17,
       "context": "focus",
       "target": "focus-visible:gl-focus",
-      "note": "Spike precedent. The codemod also drops focus:ring-2 and focus:ring-offset-*.",
+      "note": "Spike precedent.",
+      "removes": [
+        "focus:ring-1",
+        "focus:ring-2",
+        "focus:ring-4",
+        "focus:ring-offset-1",
+        "focus:ring-offset-2",
+        "focus:outline-none"
+      ],
       "files": {
         "src/web/code/RoleProjectFilter.vue": 1,
         "src/web/components/DarkModeToggle.astro": 1,
@@ -1402,6 +1438,14 @@
       "context": "focus",
       "target": "focus-visible:gl-focus",
       "note": "GitLab’s focus ring, in the story too.",
+      "removes": [
+        "focus:ring-1",
+        "focus:ring-2",
+        "focus:ring-4",
+        "focus:ring-offset-1",
+        "focus:ring-offset-2",
+        "focus:outline-none"
+      ],
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 3
       },
@@ -1858,6 +1902,7 @@
       "context": "focus",
       "target": "focus-visible:gl-focus",
       "note": "Input focus becomes GitLab’s focus ring.",
+      "removes": ["focus:outline-none"],
       "files": {
         "src/service/pages/operator/index.astro": 1,
         "src/service/pages/unlock.astro": 1
@@ -2912,6 +2957,14 @@
       "count": 1,
       "context": "focus",
       "target": "focus-visible:gl-focus",
+      "removes": [
+        "focus:ring-1",
+        "focus:ring-2",
+        "focus:ring-4",
+        "focus:ring-offset-1",
+        "focus:ring-offset-2",
+        "focus:outline-none"
+      ],
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 1
       },
@@ -2924,6 +2977,14 @@
       "count": 1,
       "context": "focus",
       "target": "focus-visible:gl-focus",
+      "removes": [
+        "focus:ring-1",
+        "focus:ring-2",
+        "focus:ring-4",
+        "focus:ring-offset-1",
+        "focus:ring-offset-2",
+        "focus:outline-none"
+      ],
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 1
       },
@@ -3324,6 +3385,7 @@
       "context": "focus",
       "target": "peer-focus-visible:gl-focus",
       "note": "Toggle.",
+      "removes": ["peer-focus:ring-4", "peer-focus:outline-none"],
       "files": {
         "src/web/components/ToggleSwitch.vue": 1
       },
@@ -3336,7 +3398,8 @@
       "count": 1,
       "context": "focus",
       "target": "gl-focus",
-      "note": "Global :focus-visible rule in Layout.astro; the codemod also drops ring-2 and ring-offset-2.",
+      "note": "Global :focus-visible rule in Layout.astro (@apply).",
+      "removes": ["ring-1", "ring-2", "ring-offset-1", "ring-offset-2", "outline-none"],
       "files": {
         "src/web/layouts/Layout.astro": 1
       },
