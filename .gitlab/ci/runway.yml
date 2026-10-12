@@ -9,6 +9,23 @@ include:
 
 variables:
   RUNWAY_PRODUCTION_AUTO_DEPLOY: 'false'
+  RUNWAY_CONFIG_PATH: '.gitlab/ci/runway.yml'
+
+# Only a Maintainer of Runway's deployment project can create the pipelines the dry-runs trigger.
+'🚱 [rebased] Trigger Staging Dry-run Deployment':
+  allow_failure: true
+  # The template's `inherit: variables: false` hides RUNWAY_CONFIG_PATH from these rules.
+  rules: &dry-run-rules
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      changes:
+        - .runway/**/*.yml
+        - .gitlab/ci/runway.yml
+    - if: $CI_PIPELINE_SOURCE == 'pipeline' && $RUNWAYCTL_MERGE_REQUEST_BRANCH != null
+    - if: $CI_PIPELINE_SOURCE == 'pipeline' && $TRIGGER_DRY_RUN
+
+'🚱 [rebased] Trigger Production Dry-run Deployment':
+  allow_failure: true
+  rules: *dry-run-rules
 
 '🛫 [rebased] Trigger runway deployment staging':
   needs:
