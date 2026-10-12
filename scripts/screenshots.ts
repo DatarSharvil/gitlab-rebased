@@ -15,6 +15,17 @@ const playwright = [
 // The Playwright image sets this; the baselines are its rendering and no other platform's.
 const inImage = process.env.PLAYWRIGHT_BROWSERS_PATH === '/ms-playwright';
 
+const inContainer = [
+  `prefix=/store/${manifest.packageManager}`,
+  `[ -x "$prefix/bin/pnpm" ] || npm i -g --silent --prefix "$prefix" ${manifest.packageManager}`,
+  'PATH="$prefix/bin:$PATH"',
+  'pnpm install --frozen-lockfile --store-dir /store --reporter=silent && pnpm "$@"',
+  'status=$?',
+  // The container runs as root, and what it writes into the checkout would stay root's on a Linux host.
+  `chown -R ${process.getuid?.()}:${process.getgid?.()} e2e/screenshots tmp/playwright/screenshots`,
+  'exit $status',
+].join('\n');
+
 const [command, ...args] = inImage
   ? ['pnpm', ...playwright]
   : [
@@ -32,7 +43,7 @@ const [command, ...args] = inImage
       image,
       'sh',
       '-c',
-      `npm i -g --silent ${manifest.packageManager} && pnpm install --frozen-lockfile --store-dir /store --reporter=silent && pnpm "$@"`,
+      inContainer,
       'sh',
       ...playwright,
     ];
