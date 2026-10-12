@@ -128,7 +128,7 @@ page-smoke:
   stage: smoke
   # Playwright publishes no browser build for musl, so this is the one job that cannot run on
   # the default node:24-alpine. The image carries the same Node major and ships the browsers.
-  image: mcr.microsoft.com/playwright:v1.63.0-noble
+  image: mcr.microsoft.com/playwright:v1.64.0-noble
   needs:
     - build
   script:
