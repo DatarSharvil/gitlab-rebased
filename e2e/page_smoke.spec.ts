@@ -86,6 +86,29 @@ function countWatchers(): void {
   };
 }
 
+function probeGlUtilities() {
+  const styled = (className: string, style: string) => {
+    const element = document.createElement('div');
+    element.className = className;
+    element.setAttribute('style', style);
+    document.body.append(element);
+    const { paddingTop, backgroundColor } = getComputedStyle(element);
+    element.remove();
+    return { paddingTop, backgroundColor };
+  };
+  const defaultBackground = () =>
+    getComputedStyle(document.documentElement).getPropertyValue('--gl-background-color-default').trim();
+
+  const utility = styled('gl-p-5 gl-bg-subtle', '');
+  const token = styled('', 'padding: var(--gl-spacing-scale-5); background-color: var(--gl-background-color-subtle)');
+  const lightToken = defaultBackground();
+  document.documentElement.classList.add('gl-dark');
+  const darkToken = defaultBackground();
+  document.documentElement.classList.remove('gl-dark');
+
+  return { utility, token, lightToken, darkToken };
+}
+
 const readWatchers = () => Reflect.get(window, 'watchers') as Watchers;
 
 const navLinks = () => [
@@ -147,6 +170,21 @@ test.describe('every published page', () => {
       expect(problems, `browser errors on ${file}`).toEqual([]);
     });
   }
+
+  test('styles a gl- utility with the value of the GitLab token it names, light and dark', async ({ page }) => {
+    const resolved: ({ file: string } & ReturnType<typeof probeGlUtilities>)[] = [];
+
+    for (const file of publishedPages) {
+      await page.goto(`/${file}`, { waitUntil: 'load' });
+      resolved.push({ file, ...(await page.evaluate(probeGlUtilities)) });
+    }
+
+    for (const { file, utility, token, lightToken, darkToken } of resolved) {
+      expect.soft(utility, `${file}: gl-p-5 gl-bg-subtle`).toEqual(token);
+      expect.soft(lightToken, `${file}: --gl-background-color-default on :root`).not.toBe('');
+      expect.soft(darkToken, `${file}: --gl-background-color-default under .gl-dark`).not.toBe(lightToken);
+    }
+  });
 
   test('names the subject it published behind the navbar avatar, having no reader to name there', async ({ page }) => {
     await page.goto('/stats.html', { waitUntil: 'load' });
