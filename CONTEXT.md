@@ -109,6 +109,15 @@ time a page of another version is asked for.
 **Chrome** — what is drawn around a view: the layout, the navbar, the footer. None of it reads a report or an
 environment; every figure arrives as a prop, accounted for in `doc/generated/DataInterfaceMap.md`.
 
+**Branded moment** — a large display element styled outside the design system on purpose: a story slide, a view's
+title. Anything a reader operates or reads a figure off — a control, a chart, a card — is not one, and follows Pajamas.
+_Avoid_: hero, custom section, off-system
+
+**Rebased component** — this app's recreation of a Pajamas component, named `Rebased<Name>`: `RebasedButton`. It
+carries only the props and states the app uses today, copied from `@gitlab/ui` where one fits. A `Gl` name means
+imported from `@gitlab/ui`, never recreated.
+_Avoid_: Gl component, wrapper, design-system component
+
 A page that hands a file to an island without a projection publishes the whole file.
 `doc/generated/DataInterfaceMap.md` lists those under `handed whole`, and `src/rules/interface_map.test.ts` fails where
 the walk could not tell.
