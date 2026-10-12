@@ -96,6 +96,11 @@ takes a schema of its own inside it and drops it again; `pnpm test:smoke` seeds 
 needs `pnpm astro:build && pnpm service:build` first. It serves on 4321, so stop the service first
 with `docker compose stop rebased`, and it needs its browser once: `pnpm exec playwright install chromium`.
 
+`pnpm test:screenshots` compares every published page, light and dark, with its baseline in
+`e2e/screenshots/`. It renders them in the Playwright image CI uses, so it needs Docker and the
+build `pnpm verify` makes. A change that alters a page on purpose runs
+`pnpm test:screenshots --update-snapshots` and commits the PNGs it rewrites.
+
 ## Working on data handling
 
 Most of this codebase decides what is safe to publish. If your change touches a path
