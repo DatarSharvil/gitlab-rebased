@@ -35,7 +35,7 @@
       toggle.setAttribute('data-initialized', 'true');
 
       toggle.addEventListener('click', () => {
-        const isDark = document.documentElement.classList.toggle('dark');
+        const isDark = document.documentElement.classList.toggle('gl-dark');
         localStorage.setItem('theme', isDark ? 'dark' : 'light');
       });
     });

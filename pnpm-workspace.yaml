@@ -8,3 +8,15 @@ pmOnFail: error
 
 allowBuilds:
   esbuild: true
+  iframe-resizer: false
+
+# @gitlab/ui is used for its design tokens and preset theme only; its components need Vue 2.
+peerDependencyRules:
+  allowedVersions:
+    '@gitlab/ui>vue': '3'
+    '@gitlab/ui>tailwindcss': '4'
+  ignoreMissing:
+    - pikaday
+    - dompurify
+    - emoji-regex
+    - '@gitlab/svgs'

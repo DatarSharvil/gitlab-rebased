@@ -1,6 +1,9 @@
 @import "tailwindcss";
+@import "@gitlab/ui/src/tokens/build/css/tokens.css";
+@import "@gitlab/ui/src/tokens/build/css/tokens.dark.css";
+@import "../../../tmp/gl-utilities.css";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.gl-dark, .gl-dark *));
 
 @theme {
   --color-neutral-50: #fbfafd;
