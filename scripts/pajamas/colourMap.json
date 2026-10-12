@@ -1,84 +1,135 @@
 {
-  "about": "Colour map for the Pajamas migration (#295): every light and dark colour pair in src/web and src/service utility classes, with the GitLab target proposed for design sign-off on #300. The codemod (#301) applies it; scripts/pajamas/colourInventory.ts checks it against the tree. Removed with the migration tooling in #315.",
+  "about": "Colour map for the Pajamas migration (#295): every light and dark colour pair in src/web and src/service utility classes, with the GitLab target design signed off on #300. The codemod (#301) applies it; scripts/pajamas/colourInventory.ts checks it against the tree. Removed with the migration tooling in #315.",
   "gitlabUi": "138.4.0",
   "conventions": [
     "pair: the light class and its dark: counterpart on one element, with responsive prefixes removed. The codemod re-applies a responsive prefix to every class in target.",
     "target: the classes replacing the pair, state variants written in full (focus:ring-blue-500 becomes focus-visible:gl-focus). An empty string removes the pair. null leaves it untouched: an exception, or a pair design has not mapped, where the codemod stops.",
     "byFile: a different decision for the pair in that file, overriding the pair’s own.",
-    "gl-* names are the utilities the #296 spike generates. bg-(--gl-…), text-(--gl-…), border-(--gl-…), ring-(--gl-…), divide-(--gl-…) and from/via/to-(--gl-…) reference a @gitlab/ui token directly, for families the generator has no utility for (component tokens, ring, divide, gradients, fixed colour constants).",
-    "quieten: the target deliberately changes the hue or fill, so it changes the screenshot baselines. interim is the nearest GitLab colour, for a codemod run that must keep the look until the quieten step.",
+    "byElement: a different decision for the pair on the one element in that file whose static class attribute is exactly classes; it overrides byFile and the pair’s own.",
+    "gl-* names are the utilities the #296 spike generates. bg-(--gl-…), text-(--gl-…), border-(--gl-…), ring-(--gl-…), divide-(--gl-…) and from/via/to-(--gl-…) reference a @gitlab/ui token directly, for families the generator has no utility for (component tokens, ring, divide, gradients, fixed colour constants); design allows this for --gl-* tokens (question A).",
+    "Every target is final: the codemod applies it straight away, including the ones that change a hue, and updates the screenshot baselines (question B). Responsive prefixes keep Tailwind’s breakpoints (question C).",
+    "questions: design’s answers, all resolved; a pair’s question names the one that decided it.",
     "context: control, surface, text, border, status, focus, data, branded or exception."
   ],
   "questions": {
     "Q1": {
       "title": "Coloured numbers and tinted stat tiles on dashboards",
       "ask": "Overview tiles (ProductivityStreak, ReviewSpeedGauge, MonthlyMomentum, WeekdayHeatmap, TimePatterns) colour their numbers emerald/orange/purple/amber/indigo and sit on tinted or gradient tiles. Should they go quiet, or keep a hue through status tokens?",
-      "recommendation": "Quiet: numbers to gl-text-strong, tile backgrounds to gl-bg-subtle, tile borders to gl-border-default. The hue carries no meaning, and quiet dashboards are what lets the branded moments stand out. Alternative: gl-bg-status-{success,warning,brand,info} with gl-text-status-*."
+      "recommendation": "Quiet: numbers to gl-text-strong, tile backgrounds to gl-bg-subtle, tile borders to gl-border-default. The hue carries no meaning, and quiet dashboards are what lets the branded moments stand out. Alternative: gl-bg-status-{success,warning,brand,info} with gl-text-status-*.",
+      "resolved": true,
+      "answer": "Feedback tokens through utilities, to ensure contrast: gl-bg-feedback-*, gl-border-feedback-*, and gl-text-feedback-* where the text is coloured. Blue → info, green → success, red → danger, orange and amber → warning, purple → brand."
     },
     "Q2": {
       "title": "Badge and chip colours",
       "ask": "State badges (opened/closed/merged), count chips in Social, closed/merged badges in CycleTimePanel and the merge-request chip link use green/red/purple/blue tints. Map them to status tokens, or quieten them to neutral?",
-      "recommendation": "Status tokens where the colour means a state (opened = success, closed = danger, merged = brand, info for blue), neutral (gl-bg-status-neutral / gl-text-status-neutral) for plain count chips. These collapse each light and dark pair to one token, and CycleTimePanel badges gain a dark mode they lack today."
+      "recommendation": "Status tokens where the colour means a state (opened = success, closed = danger, merged = brand, info for blue), neutral (gl-bg-status-neutral / gl-text-status-neutral) for plain count chips. These collapse each light and dark pair to one token, and CycleTimePanel badges gain a dark mode they lack today.",
+      "resolved": true,
+      "answer": "Status tokens through utilities (gl-bg-status-*, gl-text-status-*), as recommended."
     },
     "Q3": {
       "title": "Progress bars and status bars on dashboards",
       "ask": "The added/deleted bars, issue/epic state bars and pipeline status bars are filled with saturated green/red/purple/yellow/blue/indigo. The spike used gl-bg-green-500, a scale colour the enforce step (#315) forbids outside branded moments.",
-      "recommendation": "Status icon tokens (--gl-status-{success,danger,brand,warning,info,neutral}-icon-color) as backgrounds: semantic, mode-aware, and closest to GitLab’s own pipeline colours. Pipeline SKIPPED (yellow) becomes warning orange, RUNNING (indigo) becomes info blue. Alternative: list them as chart series exceptions and keep nearest scale colours."
+      "recommendation": "Status icon tokens (--gl-status-{success,danger,brand,warning,info,neutral}-icon-color) as backgrounds: semantic, mode-aware, and closest to GitLab’s own pipeline colours. Pipeline SKIPPED (yellow) becomes warning orange, RUNNING (indigo) becomes info blue. Alternative: list them as chart series exceptions and keep nearest scale colours.",
+      "resolved": true,
+      "answer": "Status icon colours for progress and pipeline bars, as recommended, by direct custom property reference (see A)."
     },
     "Q4": {
       "title": "Network graph type colours (epic / issue / merge request)",
       "ask": "The legend dots, legend chips and node label pills in Impact use purple/blue/green to match the graph’s node series colours, which are hex in GitLabNetworkGraph.vue.",
-      "recommendation": "Keep them as chart series exceptions, unmapped, so legend and nodes stay identical until the series theme exploration. Mapping only the chips would split them from the nodes they label."
+      "recommendation": "Keep them as chart series exceptions, unmapped, so legend and nodes stay identical until the series theme exploration. Mapping only the chips would split them from the nodes they label.",
+      "resolved": true,
+      "answer": "Impact will likely be removed later: migrate what is simple, leave the rest as exceptions. Legend dots, chips and node labels map to status tokens; the graph’s node hex colours stay an exception."
     },
     "Q5": {
       "title": "View header icon tiles (Code, Stats, Social) and the CI stats icon circle",
       "ask": "Each of these views’ titles has a tinted icon tile (blue/orange/purple). The spec names a view’s title as a branded moment, but only RebasedTitle and ImpactTitle are on the branded list.",
-      "recommendation": "Quiet for now: tile to gl-bg-strong, icon to gl-text-subtle. If view titles should be branded, extract a shared view-title component and add it to the branded-moment list rather than listing whole view files."
+      "recommendation": "Quiet for now: tile to gl-bg-strong, icon to gl-text-subtle. If view titles should be branded, extract a shared view-title component and add it to the branded-moment list rather than listing whole view files.",
+      "resolved": true,
+      "answer": "Header title icons are removed in #316: the three icon-tile pairs and their icon colours have target \"\" (removed), not mapped. The CI stats icon circle is not a header title and follows Q1."
     },
     "Q6": {
       "title": "Story slide gradients",
       "ask": "GitLab’s brand palette has orange, purple, pink and greys, and the colour scale has no cyan, teal, lime or emerald. Nearest-colour mapping makes the green and blue slides near flat (lines-of-code becomes green-300 to green-300 to green-300).",
-      "recommendation": "Approve the nearest mapping in this table as the mechanical step, then re-theme the blue and green slides onto brand orange/purple/pink in a follow-up design pass. Or choose replacement gradients now and this table takes them."
+      "recommendation": "Approve the nearest mapping in this table as the mechanical step, then re-theme the blue and green slides onto brand orange/purple/pink in a follow-up design pass. Or choose replacement gradients now and this table takes them.",
+      "resolved": true,
+      "answer": "Approved: the nearest mapping now, re-theme the blue and green slides later."
     },
     "Q7": {
       "title": "Translucent white text on story slides",
       "ask": "Slide copy uses text-white/90, /80, /70, /60 and /50. GitLab has white alpha tokens only up to 40%, and gl-text-* takes no opacity modifier.",
-      "recommendation": "gl-text-brand-white with gl-opacity-9/8/7/6/5 on the element. Nearly all are text-only p or span; the one exception is the lines-of-code summary, whose full-white bold number would fade with its paragraph and needs gl-opacity-10 on the child. Alternative: brand grey 01 for all of them, which loses the tint of the gradient behind."
+      "recommendation": "gl-text-brand-white with gl-opacity-9/8/7/6/5 on the element. Nearly all are text-only p or span; the one exception is the lines-of-code summary, whose full-white bold number would fade with its paragraph and needs gl-opacity-10 on the child. Alternative: brand grey 01 for all of them, which loses the tint of the gradient behind.",
+      "resolved": true,
+      "answer": "No opacity: all white text on slides is gl-text-neutral-0, which stays #fff in dark."
     },
     "Q8": {
       "title": "The sound prompt dialog on the story",
       "ask": "The “Enable 8-bit music?” dialog is hard-coded dark (neutral-900 card, black/80 backdrop) inside the branded story file, and will become the Rebased modal.",
-      "recommendation": "Map it to fixed brand greys now (it sits over the always-dark story), and let the Rebased modal step decide whether it follows the theme. Backdrop becomes alpha-dark-40, much lighter than today’s 80%."
+      "recommendation": "Map it to fixed brand greys now (it sits over the always-dark story), and let the Rebased modal step decide whether it follows the theme. Backdrop becomes alpha-dark-40, much lighter than today’s 80%.",
+      "resolved": true,
+      "answer": "Backdrop gl-bg-overlay, dialog gl-bg-default (follows the theme), text derived from it: heading gl-text-heading, copy gl-text-subtle, the secondary button on default button tokens."
     },
     "Q9": {
       "title": "LinkedIn share button",
       "ask": "The outro slide’s share button uses LinkedIn’s brand blue (#0A66C2).",
-      "recommendation": "Treat it as an exception like the tanuki artwork: it is a third-party brand mark, and recolouring it to a GitLab blue misrepresents LinkedIn."
+      "recommendation": "Treat it as an exception like the tanuki artwork: it is a third-party brand mark, and recolouring it to a GitLab blue misrepresents LinkedIn.",
+      "resolved": true,
+      "answer": "Keep LinkedIn’s brand colour as an exception."
     },
     "Q10": {
       "title": "Hint text lighter than GitLab’s subtle text",
       "ask": "text-neutral-400 (dark: neutral-500/600) is used for hint text and icon-only close buttons. The nearest GitLab value is gl-text-disabled, but these are not disabled.",
-      "recommendation": "gl-text-subtle: a little darker than today, passes contrast, and keeps disabled meaning disabled. GatherCard’s inactive step heading does go to gl-text-disabled."
+      "recommendation": "gl-text-subtle: a little darker than today, passes contrast, and keeps disabled meaning disabled. GatherCard’s inactive step heading does go to gl-text-disabled.",
+      "resolved": true,
+      "answer": "gl-text-subtle."
     },
     "Q11": {
       "title": "Avatar fallback tints",
       "ask": "UserAvatar picks one of six saturated tints with white initials. GitLab’s avatar fallback uses translucent tints with dark initials, in red, orange, green, blue, purple and neutral.",
-      "recommendation": "Each tint maps to the matching avatar fallback background and text token pair (rose→red, amber→orange, emerald→green, sky→blue, violet→purple, fuchsia→neutral) and the white initials class goes, so initials take the tint’s text colour."
+      "recommendation": "Each tint maps to the matching avatar fallback background and text token pair (rose→red, amber→orange, emerald→green, sky→blue, violet→purple, fuchsia→neutral) and the white initials class goes, so initials take the tint’s text colour.",
+      "resolved": true,
+      "answer": "GitLab’s avatar fallback palette, as recommended."
     },
     "Q12": {
       "title": "Gradient hero number and rank badges on Overview",
       "ask": "ProductivityStreak’s “N days” is orange-to-red gradient text, and CollaboratorRadar’s rank circles are indigo-to-purple gradients. Both sit on dashboards.",
-      "recommendation": "Quiet: the number to gl-text-strong and the rank circles to gl-bg-strong with gl-text-strong. If either should stay loud, it becomes a branded moment and moves to brand tokens; the streak number is the stronger candidate."
+      "recommendation": "Quiet: the number to gl-text-strong and the rank circles to gl-bg-strong with gl-text-strong. If either should stay loud, it becomes a branded moment and moves to brand tokens; the streak number is the stronger candidate.",
+      "resolved": true,
+      "answer": "Remove all gradient text everywhere, branded moments included (RebasedTitle, ImpactTitle, ProductivityStreak, CollaboratorRadar): gl-text-strong, or gl-text-heading on a heading. Gradient backgrounds on slides are not text and stay. The non-utility gradient-text CSS is listed under outside."
     },
     "Q13": {
       "title": "Nested cards in dark mode",
       "ask": "Inner stat cards are bg-white dark:bg-neutral-900/50, lifted slightly off the card behind them in dark mode. The spike mapped them to gl-bg-default, the same as their parent card.",
-      "recommendation": "Keep the spike’s gl-bg-default; the inner cards keep their border, so they still read as cards. Alternative: gl-bg-subtle, which lifts them in dark mode but tints them in light mode."
+      "recommendation": "Keep the spike’s gl-bg-default; the inner cards keep their border, so they still read as cards. Alternative: gl-bg-subtle, which lifts them in dark mode but tints them in light mode.",
+      "resolved": true,
+      "answer": "Inner cards gl-bg-subtle."
     },
     "Q14": {
       "title": "Glass buttons on the Impact title",
       "ask": "ImpactTitle’s close and show buttons are translucent white (light) or translucent dark (dark), switched by an isDark ternary.",
-      "recommendation": "Keep them translucent with alpha tokens and dark: variants (allowed in a branded moment): gl-bg-alpha-light-24 dark:gl-bg-alpha-dark-24, and hover at 40."
+      "recommendation": "Keep them translucent with alpha tokens and dark: variants (allowed in a branded moment): gl-bg-alpha-light-24 dark:gl-bg-alpha-dark-24, and hover at 40.",
+      "resolved": true,
+      "answer": "No glass: the buttons use gl-bg-default, hover gl-bg-strong, icon gl-text-default."
+    },
+    "A": {
+      "title": "Direct custom property references",
+      "ask": "May targets reference a --gl-* token directly, as bg-(--gl-…), where the generator has no utility?",
+      "recommendation": "Yes.",
+      "resolved": true,
+      "answer": "Allowed for --gl-* tokens."
+    },
+    "B": {
+      "title": "When hue-changing targets land",
+      "ask": "Should the codemod apply hue-changing targets straight away, or keep the look until the quieten step?",
+      "recommendation": "Either; the map carried an interim target for the second.",
+      "resolved": true,
+      "answer": "#301 applies the final targets straight away and updates the screenshots. The interim and quieten fields are dropped from the map."
+    },
+    "C": {
+      "title": "Breakpoints",
+      "ask": "GitLab’s sm breakpoint is 576px, Tailwind’s 640px.",
+      "recommendation": "Keep Tailwind’s for now.",
+      "resolved": true,
+      "answer": "Keep Tailwind breakpoints; #317 handles GitLab’s. Responsive prefixes are re-applied unchanged."
     }
   },
   "outside": [
@@ -98,9 +149,19 @@
       "proposal": "var(--gl-background-color-default) and var(--gl-border-color-default); its var(--color-*) reads break when #315 drops Tailwind’s theme"
     },
     {
-      "where": "src/web/overview/RebasedTitle.astro, src/web/impact/ImpactTitle.vue, src/web/index/GitLabRebasedStory.vue <style> and inline SVG",
-      "today": "hex gradients and fills (#e24329, #fc6d26, #fca326, #6666c4, …) in branded moments",
-      "proposal": "the --gl-color-brand-orange-03p / 02p / 01p and --gl-color-brand-purple-* tokens, by hand in the branded-moment step; RebasedTitle has no colour utility classes at all"
+      "where": "src/web/overview/RebasedTitle.astro <style> .gitlab-text, .rebased-text, .year-text (spans inside the h1)",
+      "today": "gradient text: linear-gradient hex backgrounds with background-clip: text and -webkit-text-fill-color: transparent, animated",
+      "proposal": "remove the gradient text (question Q12): gl-text-heading on the spans, and drop the three rules and their gradient-shift animation use"
+    },
+    {
+      "where": "src/web/impact/ImpactTitle.vue <style> .bg-gradient-text (spans inside the h1)",
+      "today": "gradient text: linear-gradient(45deg, #6666c4, #fc6d26) with background-clip: text, animated",
+      "proposal": "remove the gradient text (question Q12): gl-text-heading on the spans, and drop the rule"
+    },
+    {
+      "where": "src/web/overview/RebasedTitle.astro, src/web/impact/ImpactTitle.vue, src/web/index/GitLabRebasedStory.vue <style> and inline SVG, apart from gradient text",
+      "today": "hex gradients, fills and glass panels (#e24329, #fc6d26, #fca326, #6666c4, rgba whites, …) in branded moments",
+      "proposal": "the --gl-color-brand-* tokens, then GitLab’s colour scale, by hand in the branded-moment step; RebasedTitle has no colour utility classes at all"
     },
     {
       "where": "chart option objects (charts.ts and the chart components)",
@@ -111,7 +172,8 @@
   "exceptions": [
     "src/web/figures/languages.ts: Linguist language colours",
     "src/web/components/Tanuki.astro and the tanuki SVG in branded moments: artwork",
-    "chart series colours in the chart components and GitLabNetworkGraph.vue node colours"
+    "chart series colours in the chart components and GitLabNetworkGraph.vue node colours",
+    "src/web/index/GitLabRebasedStory.vue: LinkedIn’s brand blue on the share button"
   ],
   "pairs": [
     {
@@ -295,17 +357,33 @@
         "src/web/overview/CollaboratorRadar.vue": {
           "context": "data",
           "target": "gl-text-strong",
-          "quieten": true,
-          "interim": "gl-text-neutral-0",
           "question": "Q12",
-          "note": "Rank circle."
+          "note": "Rank circle, gradient removed."
         },
         "src/web/index/GitLabRebasedStory.vue": {
           "context": "branded",
-          "target": "gl-text-brand-white",
-          "note": "Fixed white: gl-text-white turns dark under gl-dark."
+          "target": "gl-text-neutral-0",
+          "note": "Fixed white, also in dark (gl-text-white turns dark under gl-dark). Two elements in the sound prompt differ: see byElement."
         }
       },
+      "byElement": [
+        {
+          "file": "src/web/index/GitLabRebasedStory.vue",
+          "classes": "text-2xl font-bold text-white mb-2",
+          "context": "text",
+          "target": "gl-text-heading",
+          "question": "Q8",
+          "note": "Sound prompt heading, on a theme-following dialog."
+        },
+        {
+          "file": "src/web/index/GitLabRebasedStory.vue",
+          "classes": "px-6 py-3 bg-neutral-700 text-white rounded-full font-semibold hover:bg-neutral-600 focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 focus:ring-offset-neutral-900 transition-all duration-200",
+          "context": "control",
+          "target": "text-(--gl-button-default-primary-foreground-color-default)",
+          "question": "Q8",
+          "note": "Sound prompt “No thanks” button."
+        }
+      ],
       "files": {
         "src/service/gather/GatherCard.vue": 5,
         "src/service/index/GatherAYear.vue": 2,
@@ -407,9 +485,9 @@
       "dark": "dark:bg-neutral-900/50",
       "count": 36,
       "context": "surface",
-      "target": "gl-bg-default",
+      "target": "gl-bg-subtle",
       "question": "Q13",
-      "note": "Spike precedent. Nested cards and rows.",
+      "note": "Nested cards and rows.",
       "files": {
         "src/web/code/GitLabCIStats.vue": 5,
         "src/web/code/GitLabDiffAnalytics.vue": 4,
@@ -480,22 +558,16 @@
         "src/web/components/DarkModeToggle.astro": {
           "context": "control",
           "target": "bg-(--gl-button-default-primary-background-color-default)",
-          "quieten": true,
-          "interim": "gl-bg-strong",
           "note": "Icon button."
         },
         "src/web/components/MusicControl.vue": {
           "context": "control",
           "target": "bg-(--gl-button-default-primary-background-color-default)",
-          "quieten": true,
-          "interim": "gl-bg-strong",
           "note": "Icon button."
         },
         "src/web/components/Footer.astro": {
           "context": "control",
           "target": "bg-(--gl-button-default-primary-background-color-default)",
-          "quieten": true,
-          "interim": "gl-bg-strong",
           "note": "Link styled as a button."
         },
         "src/web/components/NavBarLinks.astro": {
@@ -531,9 +603,10 @@
       "target": "gl-text-subtle",
       "byFile": {
         "src/web/impact/ImpactTitle.vue": {
-          "context": "branded",
-          "target": "gl-text-subtle",
-          "note": "Icon colour on the Impact title’s glass buttons, from an isDark ternary."
+          "context": "control",
+          "target": "gl-text-default",
+          "question": "Q14",
+          "note": "Icon on the Impact title buttons."
         }
       },
       "files": {
@@ -561,7 +634,6 @@
       "count": 18,
       "context": "border",
       "target": "hover:gl-border-strong",
-      "quieten": true,
       "note": "Spike precedent. Card hover.",
       "files": {
         "src/web/code/GitLabCIStats.vue": 5,
@@ -625,12 +697,13 @@
       "dark": null,
       "count": 15,
       "context": "branded",
-      "target": "gl-text-brand-white gl-opacity-8",
+      "target": "gl-text-neutral-0",
       "question": "Q7",
+      "note": "Opacity removed; stays #fff in dark.",
       "byFile": {
         "src/web/components/CapabilityNotice.vue": {
           "context": "branded",
-          "target": "gl-text-brand-white gl-opacity-8",
+          "target": "gl-text-neutral-0",
           "question": "Q7",
           "note": "The notice’s inverse tone, shown only on story slides."
         }
@@ -648,8 +721,6 @@
       "count": 14,
       "context": "control",
       "target": "bg-(--gl-button-confirm-primary-background-color-default)",
-      "quieten": true,
-      "interim": "gl-bg-orange-400",
       "note": "Primary buttons on the service pages.",
       "files": {
         "src/service/gather/GatherCard.vue": 5,
@@ -670,8 +741,6 @@
       "count": 14,
       "context": "control",
       "target": "hover:bg-(--gl-button-confirm-primary-background-color-hover)",
-      "quieten": true,
-      "interim": "hover:gl-bg-orange-500",
       "files": {
         "src/service/gather/GatherCard.vue": 5,
         "src/service/index/GatherAYear.vue": 2,
@@ -741,23 +810,17 @@
         "src/web/components/NavBarLinks.astro": {
           "context": "control",
           "target": "text-(--gl-nav-item-selected-foreground-color-default)",
-          "quieten": true,
-          "interim": "gl-text-link",
           "note": "Selected mobile navigation item."
         },
         "src/web/code/CodeView.astro": {
           "context": "data",
-          "target": "gl-text-subtle",
-          "quieten": true,
-          "interim": "gl-text-blue-600",
+          "target": "",
           "question": "Q5",
-          "note": "View header icon."
+          "note": "View header icon, removed by #316."
         },
         "src/web/code/GitLabCIStats.vue": {
           "context": "data",
-          "target": "gl-text-strong",
-          "quieten": true,
-          "interim": "gl-text-blue-600",
+          "target": "gl-text-feedback-info",
           "question": "Q1",
           "note": "A coloured stat number."
         }
@@ -842,8 +905,9 @@
       "dark": null,
       "count": 11,
       "context": "branded",
-      "target": "gl-text-brand-white gl-opacity-7",
+      "target": "gl-text-neutral-0",
       "question": "Q7",
+      "note": "Opacity removed; stays #fff in dark.",
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 11
       },
@@ -892,15 +956,11 @@
       "count": 8,
       "context": "control",
       "target": "bg-(--gl-action-selected-background-color-default)",
-      "quieten": true,
-      "interim": "gl-bg-blue-400",
       "note": "Chosen segment, selected tags and highlighted options.",
       "byFile": {
         "src/web/stats/CycleTimePanel.vue": {
           "context": "control",
           "target": "bg-(--gl-button-confirm-primary-background-color-default)",
-          "quieten": true,
-          "interim": "gl-bg-blue-400",
           "note": "Link styled as a primary button."
         },
         "src/web/code/GitLabCIStats.vue": {
@@ -924,12 +984,13 @@
       "dark": null,
       "count": 8,
       "context": "branded",
-      "target": "gl-text-brand-white gl-opacity-6",
+      "target": "gl-text-neutral-0",
       "question": "Q7",
+      "note": "Opacity removed; stays #fff in dark.",
       "byFile": {
         "src/web/components/CapabilityNotice.vue": {
           "context": "branded",
-          "target": "gl-text-brand-white gl-opacity-6",
+          "target": "gl-text-neutral-0",
           "question": "Q7",
           "note": "The notice’s inverse tone, shown only on story slides."
         }
@@ -945,10 +1006,10 @@
       "light": "fill-white",
       "dark": null,
       "count": 7,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "gl-fill-neutral-0",
       "question": "Q4",
-      "note": "Glyphs inside the legend and node dots.",
+      "note": "Glyphs inside the legend and node dots; fixed white.",
       "files": {
         "src/web/impact/GitLabNetworkGraph.vue": 1,
         "src/web/impact/GitLabNetworkGraphLegend.vue": 6
@@ -1031,8 +1092,9 @@
       "note": "Icons and hints.",
       "byFile": {
         "src/web/index/GitLabRebasedStory.vue": {
-          "context": "branded",
-          "target": "gl-text-brand-gray-02",
+          "context": "text",
+          "target": "gl-text-subtle",
+          "question": "Q8",
           "note": "Sound prompt dialog copy."
         }
       },
@@ -1050,8 +1112,9 @@
       "dark": null,
       "count": 6,
       "context": "branded",
-      "target": "gl-text-brand-white gl-opacity-9",
+      "target": "gl-text-neutral-0",
       "question": "Q7",
+      "note": "Opacity removed; stays #fff in dark.",
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 6
       },
@@ -1171,8 +1234,8 @@
       "note": "Scrollbar thumb hover (inside a :hover rule already).",
       "byFile": {
         "src/web/impact/GitLabNetworkGraphLegend.vue": {
-          "context": "exception",
-          "target": null,
+          "context": "data",
+          "target": "bg-(--gl-status-neutral-icon-color)",
           "question": "Q4",
           "note": "Legend dot for other nodes."
         }
@@ -1383,8 +1446,6 @@
       "count": 3,
       "context": "border",
       "target": "hover:gl-border-strong",
-      "quieten": true,
-      "interim": "hover:gl-border-blue-400",
       "note": "Card hover.",
       "files": {
         "src/web/social/GitLabMRCollaborators.vue": 1,
@@ -1400,8 +1461,6 @@
       "count": 3,
       "context": "control",
       "target": "",
-      "quieten": true,
-      "interim": "hover:gl-text-link",
       "note": "Collapsible section headings turning blue on hover; GitLab headings do not.",
       "files": {
         "src/web/stats/IssueEpicSpline.vue": 1,
@@ -1443,9 +1502,7 @@
       "dark": "dark:text-emerald-400",
       "count": 3,
       "context": "data",
-      "target": "gl-text-strong",
-      "quieten": true,
-      "interim": "gl-text-green-400",
+      "target": "gl-text-feedback-success",
       "question": "Q1",
       "files": {
         "src/web/overview/MonthlyMomentum.vue": 1,
@@ -1517,18 +1574,14 @@
       "dark": "dark:text-orange-400",
       "count": 3,
       "context": "data",
-      "target": "gl-text-strong",
-      "quieten": true,
-      "interim": "gl-text-orange-400",
+      "target": "gl-text-feedback-warning",
       "question": "Q1",
       "byFile": {
         "src/web/stats/StatsView.astro": {
           "context": "data",
-          "target": "gl-text-subtle",
-          "quieten": true,
-          "interim": "gl-text-orange-400",
+          "target": "",
           "question": "Q5",
-          "note": "View header icon."
+          "note": "View header icon, removed by #316."
         }
       },
       "files": {
@@ -1544,24 +1597,18 @@
       "dark": "dark:text-purple-400",
       "count": 3,
       "context": "data",
-      "target": "gl-text-strong",
-      "quieten": true,
-      "interim": "gl-text-purple-600",
+      "target": "gl-text-feedback-brand",
       "question": "Q1",
       "byFile": {
         "src/web/social/SocialView.astro": {
           "context": "data",
-          "target": "gl-text-subtle",
-          "quieten": true,
-          "interim": "gl-text-purple-600",
+          "target": "",
           "question": "Q5",
-          "note": "View header icon."
+          "note": "View header icon, removed by #316."
         },
         "src/web/stats/MergeRequestCycleTimeAnalytics.vue": {
           "context": "control",
           "target": "gl-text-link",
-          "quieten": true,
-          "interim": "gl-text-purple-600",
           "note": "A purple link."
         }
       },
@@ -1578,8 +1625,9 @@
       "dark": null,
       "count": 3,
       "context": "branded",
-      "target": "gl-text-brand-white gl-opacity-5",
+      "target": "gl-text-neutral-0",
       "question": "Q7",
+      "note": "Opacity removed; stays #fff in dark.",
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 3
       },
@@ -1606,8 +1654,6 @@
       "count": 2,
       "context": "data",
       "target": "gl-bg-status-neutral",
-      "quieten": true,
-      "interim": "gl-bg-blue-50",
       "question": "Q2",
       "note": "Count chips in Social.",
       "files": {
@@ -1621,18 +1667,16 @@
       "light": "bg-blue-100",
       "dark": "dark:bg-blue-900",
       "count": 2,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "gl-bg-status-info",
       "question": "Q4",
-      "note": "Issue legend chip.",
+      "note": "Issue legend chip (Impact, simple mapping).",
       "byFile": {
         "src/web/code/GitLabCIStats.vue": {
           "context": "data",
-          "target": "gl-bg-strong",
-          "quieten": true,
-          "interim": "gl-bg-blue-50",
-          "question": "Q5",
-          "note": "CI stats icon circle."
+          "target": "gl-bg-feedback-info",
+          "question": "Q1",
+          "note": "CI stats icon circle (not a header title)."
         }
       },
       "files": {
@@ -1648,15 +1692,11 @@
       "count": 2,
       "context": "control",
       "target": "bg-(--gl-button-confirm-primary-background-color-default)",
-      "quieten": true,
-      "interim": "gl-bg-blue-500",
       "note": "Primary button on the Impact filters.",
       "byFile": {
         "src/web/styles/multiselect.css": {
           "context": "control",
           "target": "bg-(--gl-action-selected-background-color-hover)",
-          "quieten": true,
-          "interim": "gl-bg-blue-500",
           "note": "Highlighted selected option."
         }
       },
@@ -1674,15 +1714,7 @@
       "context": "status",
       "target": "gl-bg-status-brand",
       "question": "Q2",
-      "note": "Merge request chip link.",
-      "byFile": {
-        "src/web/impact/GitLabNetworkGraphLegend.vue": {
-          "context": "exception",
-          "target": null,
-          "question": "Q4",
-          "note": "Epic legend chip."
-        }
-      },
+      "note": "Merge request chip link; epic legend chip.",
       "files": {
         "src/web/impact/GitLabNetworkGraphLegend.vue": 1,
         "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
@@ -1749,9 +1781,10 @@
       "light": "bg-white/30",
       "dark": "dark:bg-neutral-800/30",
       "count": 2,
-      "context": "branded",
-      "target": "gl-bg-alpha-light-24 dark:gl-bg-alpha-dark-24",
+      "context": "control",
+      "target": "gl-bg-default",
       "question": "Q14",
+      "note": "Impact title close/show buttons, glass removed.",
       "files": {
         "src/web/impact/ImpactTitle.vue": 2
       },
@@ -1784,9 +1817,7 @@
       "dark": "dark:border-orange-800",
       "count": 2,
       "context": "data",
-      "target": "gl-border-default",
-      "quieten": true,
-      "interim": "gl-border-orange-100",
+      "target": "gl-border-feedback-warning",
       "question": "Q1",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1,
@@ -1801,8 +1832,6 @@
       "count": 2,
       "context": "control",
       "target": "checked:bg-(--gl-control-background-color-selected-default)",
-      "quieten": true,
-      "interim": "checked:gl-bg-blue-400",
       "note": "Checkbox.",
       "files": {
         "src/web/impact/TopLevelFilters.vue": 2
@@ -1816,8 +1845,6 @@
       "count": 2,
       "context": "control",
       "target": "checked:border-(--gl-control-border-color-selected-default)",
-      "quieten": true,
-      "interim": "checked:gl-border-blue-400",
       "files": {
         "src/web/impact/TopLevelFilters.vue": 2
       },
@@ -1830,7 +1857,6 @@
       "count": 2,
       "context": "focus",
       "target": "focus-visible:gl-focus",
-      "quieten": true,
       "note": "Input focus becomes GitLab’s focus ring.",
       "files": {
         "src/service/pages/operator/index.astro": 1,
@@ -1862,7 +1888,6 @@
         "src/web/overview/CollaboratorRadar.vue": {
           "context": "data",
           "target": "gl-bg-strong",
-          "quieten": true,
           "question": "Q12",
           "note": "Rank circle; the first stop becomes its background."
         }
@@ -1885,7 +1910,6 @@
         "src/web/overview/ProductivityStreak.vue": {
           "context": "data",
           "target": "",
-          "quieten": true,
           "question": "Q12",
           "note": "Gradient on the streak number."
         }
@@ -1916,14 +1940,10 @@
       "count": 2,
       "context": "control",
       "target": "hover:bg-(--gl-button-confirm-primary-background-color-hover)",
-      "quieten": true,
-      "interim": "hover:gl-bg-blue-500",
       "byFile": {
         "src/web/styles/multiselect.css": {
           "context": "control",
           "target": "hover:bg-(--gl-action-selected-background-color-hover)",
-          "quieten": true,
-          "interim": "hover:gl-bg-blue-500",
           "note": "Tag remove button."
         }
       },
@@ -1965,8 +1985,8 @@
       "light": "hover:bg-white/50",
       "dark": "dark:hover:bg-neutral-800/50",
       "count": 2,
-      "context": "branded",
-      "target": "hover:gl-bg-alpha-light-40 dark:hover:gl-bg-alpha-dark-40",
+      "context": "control",
+      "target": "hover:gl-bg-strong",
       "question": "Q14",
       "files": {
         "src/web/impact/ImpactTitle.vue": 2
@@ -2006,8 +2026,6 @@
       "count": 2,
       "context": "data",
       "target": "gl-text-status-neutral",
-      "quieten": true,
-      "interim": "gl-text-purple-800",
       "question": "Q2",
       "note": "Count chips in Social.",
       "files": {
@@ -2036,8 +2054,6 @@
       "count": 2,
       "context": "control",
       "target": "gl-text-link",
-      "quieten": true,
-      "interim": "gl-text-orange-500",
       "note": "Orange links on the service pages.",
       "files": {
         "src/service/index/GatherAYear.vue": 1,
@@ -2066,13 +2082,6 @@
       "context": "status",
       "target": "gl-text-status-brand",
       "question": "Q2",
-      "byFile": {
-        "src/web/impact/GitLabNetworkGraphLegend.vue": {
-          "context": "exception",
-          "target": null,
-          "question": "Q4"
-        }
-      },
       "files": {
         "src/web/impact/GitLabNetworkGraphLegend.vue": 1,
         "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
@@ -2117,7 +2126,6 @@
         "src/web/overview/CollaboratorRadar.vue": {
           "context": "data",
           "target": "",
-          "quieten": true,
           "question": "Q12",
           "note": "Rank circle gradient."
         }
@@ -2140,7 +2148,6 @@
         "src/web/overview/ProductivityStreak.vue": {
           "context": "data",
           "target": "",
-          "quieten": true,
           "question": "Q12",
           "note": "Gradient on the streak number."
         }
@@ -2223,7 +2230,6 @@
       "count": 1,
       "context": "data",
       "target": "bg-(--gl-avatar-fallback-background-color-orange) text-(--gl-avatar-fallback-text-color-orange)",
-      "quieten": true,
       "question": "Q11",
       "files": {
         "src/web/components/UserAvatar.vue": 1
@@ -2261,8 +2267,8 @@
       "light": "bg-black/80",
       "dark": null,
       "count": 1,
-      "context": "branded",
-      "target": "gl-bg-alpha-dark-40",
+      "context": "surface",
+      "target": "gl-bg-overlay",
       "question": "Q8",
       "note": "Sound prompt backdrop.",
       "files": {
@@ -2290,11 +2296,9 @@
       "dark": "dark:bg-blue-900/30",
       "count": 1,
       "context": "data",
-      "target": "gl-bg-strong",
-      "quieten": true,
-      "interim": "gl-bg-blue-50",
+      "target": "",
       "question": "Q5",
-      "note": "Code view header icon tile.",
+      "note": "View header icon tile, removed by #316.",
       "files": {
         "src/web/code/CodeView.astro": 1
       },
@@ -2305,8 +2309,8 @@
       "light": "bg-blue-100/70",
       "dark": "dark:bg-blue-950/90",
       "count": 1,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "gl-bg-status-info",
       "question": "Q4",
       "note": "Issue node label.",
       "files": {
@@ -2321,8 +2325,6 @@
       "count": 1,
       "context": "control",
       "target": "bg-(--gl-nav-item-selected-background-color-default)",
-      "quieten": true,
-      "interim": "gl-bg-blue-50",
       "note": "Selected mobile navigation item.",
       "files": {
         "src/web/components/NavBarLinks.astro": 1
@@ -2334,10 +2336,10 @@
       "light": "bg-blue-500",
       "dark": "dark:bg-blue-600",
       "count": 1,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "bg-(--gl-status-info-icon-color)",
       "question": "Q4",
-      "note": "Issue legend dot.",
+      "note": "Issue legend dot; graph nodes stay hex.",
       "files": {
         "src/web/impact/GitLabNetworkGraphLegend.vue": 1
       },
@@ -2350,7 +2352,6 @@
       "count": 1,
       "context": "surface",
       "target": "",
-      "quieten": true,
       "note": "Text selection colour; the browser default replaces it.",
       "files": {
         "src/web/layouts/Layout.astro": 1
@@ -2363,9 +2364,7 @@
       "dark": "dark:bg-emerald-900/40",
       "count": 1,
       "context": "data",
-      "target": "gl-bg-subtle",
-      "quieten": true,
-      "interim": "gl-bg-green-50",
+      "target": "gl-bg-feedback-success",
       "question": "Q1",
       "files": {
         "src/web/overview/ReviewSpeedGauge.vue": 1
@@ -2379,7 +2378,6 @@
       "count": 1,
       "context": "data",
       "target": "bg-(--gl-avatar-fallback-background-color-green) text-(--gl-avatar-fallback-text-color-green)",
-      "quieten": true,
       "question": "Q11",
       "files": {
         "src/web/components/UserAvatar.vue": 1
@@ -2393,7 +2391,6 @@
       "count": 1,
       "context": "data",
       "target": "bg-(--gl-avatar-fallback-background-color-neutral) text-(--gl-avatar-fallback-text-color-neutral)",
-      "quieten": true,
       "question": "Q11",
       "files": {
         "src/web/components/UserAvatar.vue": 1
@@ -2407,8 +2404,6 @@
       "count": 1,
       "context": "control",
       "target": "bg-(--gl-action-selected-background-color-default)",
-      "quieten": true,
-      "interim": "gl-bg-brand-orange-02p",
       "note": "Current year in the years nav.",
       "files": {
         "src/service/report/YearsHeld.astro": 1
@@ -2422,7 +2417,6 @@
       "count": 1,
       "context": "surface",
       "target": "",
-      "quieten": true,
       "note": "Orange glow behind the navbar tanuki on hover, removed (chrome).",
       "files": {
         "src/web/components/NavBar.astro": 1
@@ -2448,8 +2442,8 @@
       "light": "bg-green-100",
       "dark": "dark:bg-green-900",
       "count": 1,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "gl-bg-status-success",
       "question": "Q4",
       "note": "Merge request legend chip.",
       "files": {
@@ -2476,8 +2470,8 @@
       "light": "bg-green-100/70",
       "dark": "dark:bg-green-950/90",
       "count": 1,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "gl-bg-status-success",
       "question": "Q4",
       "note": "Merge request node label.",
       "files": {
@@ -2490,8 +2484,8 @@
       "light": "bg-green-500",
       "dark": "dark:bg-green-600",
       "count": 1,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "bg-(--gl-status-success-icon-color)",
       "question": "Q4",
       "note": "Merge request legend dot.",
       "files": {
@@ -2571,8 +2565,8 @@
       "light": "bg-neutral-700",
       "dark": null,
       "count": 1,
-      "context": "branded",
-      "target": "gl-bg-brand-gray-04",
+      "context": "control",
+      "target": "bg-(--gl-button-default-primary-background-color-default)",
       "question": "Q8",
       "note": "Sound prompt “No thanks” button.",
       "files": {
@@ -2585,10 +2579,10 @@
       "light": "bg-neutral-900",
       "dark": null,
       "count": 1,
-      "context": "branded",
-      "target": "gl-bg-brand-gray-05",
+      "context": "surface",
+      "target": "gl-bg-default",
       "question": "Q8",
-      "note": "Sound prompt card.",
+      "note": "Sound prompt dialog, follows the theme.",
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 1
       },
@@ -2600,11 +2594,9 @@
       "dark": "dark:bg-orange-900/30",
       "count": 1,
       "context": "data",
-      "target": "gl-bg-strong",
-      "quieten": true,
-      "interim": "gl-bg-orange-50",
+      "target": "",
       "question": "Q5",
-      "note": "Stats view header icon tile.",
+      "note": "View header icon tile, removed by #316.",
       "files": {
         "src/web/stats/StatsView.astro": 1
       },
@@ -2616,9 +2608,7 @@
       "dark": "dark:bg-orange-900/40",
       "count": 1,
       "context": "data",
-      "target": "gl-bg-subtle",
-      "quieten": true,
-      "interim": "gl-bg-orange-50",
+      "target": "gl-bg-feedback-warning",
       "question": "Q1",
       "files": {
         "src/web/overview/ReviewSpeedGauge.vue": 1
@@ -2631,11 +2621,9 @@
       "dark": "dark:bg-purple-900/30",
       "count": 1,
       "context": "data",
-      "target": "gl-bg-strong",
-      "quieten": true,
-      "interim": "gl-bg-purple-50",
+      "target": "",
       "question": "Q5",
-      "note": "Social view header icon tile.",
+      "note": "View header icon tile, removed by #316.",
       "files": {
         "src/web/social/SocialView.astro": 1
       },
@@ -2646,8 +2634,8 @@
       "light": "bg-purple-100/70",
       "dark": "dark:bg-purple-950/90",
       "count": 1,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "gl-bg-status-brand",
       "question": "Q4",
       "note": "Epic node label.",
       "files": {
@@ -2674,8 +2662,8 @@
       "light": "bg-purple-500",
       "dark": "dark:bg-purple-600",
       "count": 1,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "bg-(--gl-status-brand-icon-color)",
       "question": "Q4",
       "note": "Epic legend dot.",
       "files": {
@@ -2690,7 +2678,6 @@
       "count": 1,
       "context": "data",
       "target": "bg-(--gl-avatar-fallback-background-color-red) text-(--gl-avatar-fallback-text-color-red)",
-      "quieten": true,
       "question": "Q11",
       "files": {
         "src/web/components/UserAvatar.vue": 1
@@ -2704,7 +2691,6 @@
       "count": 1,
       "context": "data",
       "target": "bg-(--gl-avatar-fallback-background-color-blue) text-(--gl-avatar-fallback-text-color-blue)",
-      "quieten": true,
       "question": "Q11",
       "files": {
         "src/web/components/UserAvatar.vue": 1
@@ -2718,7 +2704,6 @@
       "count": 1,
       "context": "data",
       "target": "bg-(--gl-avatar-fallback-background-color-purple) text-(--gl-avatar-fallback-text-color-purple)",
-      "quieten": true,
       "question": "Q11",
       "files": {
         "src/web/components/UserAvatar.vue": 1
@@ -2784,9 +2769,7 @@
       "dark": "dark:border-amber-800",
       "count": 1,
       "context": "data",
-      "target": "gl-border-default",
-      "quieten": true,
-      "interim": "gl-border-orange-100",
+      "target": "gl-border-feedback-warning",
       "question": "Q1",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
@@ -2799,9 +2782,7 @@
       "dark": "dark:border-emerald-800",
       "count": 1,
       "context": "data",
-      "target": "gl-border-default",
-      "quieten": true,
-      "interim": "gl-border-green-100",
+      "target": "gl-border-feedback-success",
       "question": "Q1",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
@@ -2826,8 +2807,8 @@
       "light": "border-neutral-800",
       "dark": null,
       "count": 1,
-      "context": "branded",
-      "target": "gl-border-brand-gray-04",
+      "context": "border",
+      "target": "gl-border-default",
       "question": "Q8",
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 1
@@ -2853,9 +2834,7 @@
       "dark": "dark:border-purple-800",
       "count": 1,
       "context": "data",
-      "target": "gl-border-default",
-      "quieten": true,
-      "interim": "gl-border-purple-100",
+      "target": "gl-border-feedback-brand",
       "question": "Q1",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
@@ -2956,10 +2935,9 @@
       "dark": "dark:from-amber-900/30",
       "count": 1,
       "context": "data",
-      "target": "gl-bg-subtle",
-      "quieten": true,
+      "target": "gl-bg-feedback-warning",
       "question": "Q1",
-      "note": "First gradient stop becomes the tile background.",
+      "note": "The first gradient stop becomes the tile background; the codemod drops bg-gradient-to-r.",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
@@ -2985,7 +2963,6 @@
       "count": 1,
       "context": "surface",
       "target": "",
-      "quieten": true,
       "note": "Profile menu header tint removed (chrome); the codemod also drops bg-gradient-to-br.",
       "files": {
         "src/web/components/profileMenu.ts": 1
@@ -3024,8 +3001,7 @@
       "dark": "dark:from-emerald-900/30",
       "count": 1,
       "context": "data",
-      "target": "gl-bg-subtle",
-      "quieten": true,
+      "target": "gl-bg-feedback-success",
       "question": "Q1",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
@@ -3077,8 +3053,7 @@
       "dark": "dark:from-orange-900/30",
       "count": 1,
       "context": "data",
-      "target": "gl-bg-subtle",
-      "quieten": true,
+      "target": "gl-bg-feedback-warning",
       "question": "Q1",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
@@ -3091,8 +3066,7 @@
       "dark": null,
       "count": 1,
       "context": "data",
-      "target": "gl-bg-subtle",
-      "quieten": true,
+      "target": "gl-bg-feedback-warning",
       "question": "Q1",
       "note": "Peak hours tile.",
       "files": {
@@ -3106,8 +3080,7 @@
       "dark": "dark:from-purple-900/30",
       "count": 1,
       "context": "data",
-      "target": "gl-bg-subtle",
-      "quieten": true,
+      "target": "gl-bg-feedback-brand",
       "question": "Q1",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
@@ -3174,8 +3147,6 @@
       "count": 1,
       "context": "control",
       "target": "hover:bg-(--gl-button-confirm-primary-background-color-hover)",
-      "quieten": true,
-      "interim": "hover:gl-bg-blue-600",
       "files": {
         "src/web/impact/TopLevelFilters.vue": 1
       },
@@ -3222,8 +3193,8 @@
       "light": "hover:bg-neutral-600",
       "dark": null,
       "count": 1,
-      "context": "branded",
-      "target": "hover:gl-bg-brand-gray-03",
+      "context": "control",
+      "target": "hover:bg-(--gl-button-default-primary-background-color-hover)",
       "question": "Q8",
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 1
@@ -3288,8 +3259,6 @@
       "count": 1,
       "context": "control",
       "target": "",
-      "quieten": true,
-      "interim": "hover:gl-text-orange-600",
       "note": "Link hover.",
       "files": {
         "src/service/index/YearsYouHold.vue": 1
@@ -3303,8 +3272,6 @@
       "count": 1,
       "context": "control",
       "target": "",
-      "quieten": true,
-      "interim": "hover:gl-text-purple-700",
       "note": "Link hover.",
       "files": {
         "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
@@ -3343,8 +3310,6 @@
       "count": 1,
       "context": "control",
       "target": "peer-checked:bg-(--gl-toggle-switch-track-color-checked-default)",
-      "quieten": true,
-      "interim": "peer-checked:gl-bg-blue-400",
       "note": "Toggle track, on.",
       "files": {
         "src/web/components/ToggleSwitch.vue": 1
@@ -3384,7 +3349,6 @@
       "count": 1,
       "context": "border",
       "target": "ring-(--gl-avatar-border-color-default)",
-      "quieten": true,
       "note": "Navbar avatar ring loses its tint (chrome).",
       "files": {
         "src/web/components/profileMenu.ts": 1
@@ -3436,8 +3400,6 @@
       "count": 1,
       "context": "data",
       "target": "gl-text-warning",
-      "quieten": true,
-      "interim": "gl-text-orange-200",
       "note": "Sun icon on the theme toggle (dark only).",
       "files": {
         "src/web/components/DarkModeToggle.astro": 1
@@ -3450,9 +3412,7 @@
       "dark": "dark:text-amber-400",
       "count": 1,
       "context": "data",
-      "target": "gl-text-strong",
-      "quieten": true,
-      "interim": "gl-text-orange-400",
+      "target": "gl-text-feedback-warning",
       "question": "Q1",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
@@ -3465,11 +3425,9 @@
       "dark": "dark:text-blue-300",
       "count": 1,
       "context": "data",
-      "target": "gl-text-subtle",
-      "quieten": true,
-      "interim": "gl-text-blue-600",
-      "question": "Q5",
-      "note": "CI stats icon circle.",
+      "target": "gl-text-feedback-info",
+      "question": "Q1",
+      "note": "CI stats icon circle (not a header title).",
       "files": {
         "src/web/code/GitLabCIStats.vue": 1
       },
@@ -3493,8 +3451,8 @@
       "light": "text-blue-800",
       "dark": "dark:text-blue-200",
       "count": 1,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "gl-text-status-info",
       "question": "Q4",
       "note": "Issue legend chip.",
       "files": {
@@ -3545,8 +3503,8 @@
       "light": "text-green-800",
       "dark": "dark:text-green-200",
       "count": 1,
-      "context": "exception",
-      "target": null,
+      "context": "data",
+      "target": "gl-text-status-success",
       "question": "Q4",
       "files": {
         "src/web/impact/GitLabNetworkGraphLegend.vue": 1
@@ -3559,10 +3517,9 @@
       "dark": "dark:text-indigo-400",
       "count": 1,
       "context": "data",
-      "target": "gl-text-strong",
-      "quieten": true,
-      "interim": "gl-text-purple-700",
+      "target": "gl-text-feedback-info",
       "question": "Q1",
+      "note": "Indigo read as blue.",
       "files": {
         "src/web/overview/WeekdayHeatmap.vue": 1
       },
@@ -3678,7 +3635,7 @@
       "context": "data",
       "target": "gl-text-strong",
       "question": "Q12",
-      "note": "Gradient-clipped number; the codemod also drops bg-clip-text and bg-gradient-to-r.",
+      "note": "Gradient text removed; the codemod also drops bg-clip-text and bg-gradient-to-r.",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
@@ -3691,8 +3648,8 @@
       "count": 1,
       "context": "data",
       "target": "",
-      "quieten": true,
       "question": "Q1",
+      "note": "Second gradient stop, removed.",
       "files": {
         "src/web/overview/TimePatterns.vue": 1
       },
@@ -3744,8 +3701,8 @@
       "count": 1,
       "context": "data",
       "target": "",
-      "quieten": true,
       "question": "Q1",
+      "note": "Second gradient stop, removed.",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
@@ -3758,8 +3715,8 @@
       "count": 1,
       "context": "data",
       "target": "",
-      "quieten": true,
       "question": "Q1",
+      "note": "Second gradient stop, removed.",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
@@ -3785,8 +3742,8 @@
       "count": 1,
       "context": "data",
       "target": "",
-      "quieten": true,
       "question": "Q1",
+      "note": "Second gradient stop, removed.",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
@@ -3799,7 +3756,6 @@
       "count": 1,
       "context": "surface",
       "target": "",
-      "quieten": true,
       "files": {
         "src/web/components/profileMenu.ts": 1
       },
@@ -3812,8 +3768,8 @@
       "count": 1,
       "context": "data",
       "target": "",
-      "quieten": true,
       "question": "Q1",
+      "note": "Second gradient stop, removed.",
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
