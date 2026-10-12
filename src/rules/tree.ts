@@ -212,11 +212,15 @@ const aFile = (name: string): boolean => {
   return existsSync(path) && statSync(path).isFile();
 };
 
+/** Written by the build before anything reads them, so absent from a checkout no build has run in. */
+export const BUILT = new Set(['tmp/gl-utilities.css']);
+
 export const resolve = (from: string, specifier: string): string | undefined => {
   const path = specifier.split(/[?#]/)[0];
   if (!OURS.test(path)) return undefined;
 
   const base = path.startsWith('~/') ? posix.join('src', path.slice(2)) : posix.join(posix.dirname(from), path);
+  if (BUILT.has(base)) return undefined;
   const found = [base, ...EXTENSIONS.map((extension) => `${base}.${extension}`)].find(aFile);
 
   if (found === undefined) {
