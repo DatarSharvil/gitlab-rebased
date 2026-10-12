@@ -8,7 +8,9 @@ is what keeps that list true.
 
 Beside Tailwind's own utilities, every page has GitLab's design tokens, light and dark, and its
 `gl-*` utilities, which `src/web/styles/glUtilities.ts` writes into `tmp/` from the installed
-`@gitlab/ui` each time Astro starts.
+`@gitlab/ui` each time Astro starts. `@gitlab/ui` is pinned to an exact version; before bumping it,
+`pnpm tokens:diff <version>` prints how that version's utilities and tokens differ from the installed
+one's.
 
 ## Directory Structure
 
