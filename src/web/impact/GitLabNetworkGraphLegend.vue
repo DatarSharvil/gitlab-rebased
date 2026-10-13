@@ -23,13 +23,13 @@ const hasActiveFilters = computed(() => {
   <div class="gl-fixed gl-top-11 gl-right-5 gl-z-4 gl-flex gl-flex-col gl-gap-5">
     <button
       type="button"
-      class="gl-ml-auto gl-bg-default gl-rounded-lg gl-shadow-lg gl-p-3 hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors gl-duration-medium"
+      class="gl-ml-auto gl-bg-default gl-rounded-lg gl-shadow-lg gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors gl-duration-medium"
       :class="{ 'gl-rotate-180': !isLegendVisible }"
       @click="isLegendVisible = !isLegendVisible"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        class="gl-h-6 gl-w-6 gl-text-subtle"
+        class="gl-h-5 gl-w-5 gl-text-subtle"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"

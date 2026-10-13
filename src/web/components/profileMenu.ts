@@ -1,9 +1,9 @@
 // An Astro component cannot be rendered inside a Vue island, so the navbar's two menus are two components.
 export const PROFILE_MENU = {
   trigger:
-    'gl-flex gl-items-center gl-gap-3 gl-px-4 gl-py-3 gl-rounded-full gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium',
+    'gl-flex gl-items-center gl-gap-3 gl-h-7 gl-px-3 gl-rounded-full gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium',
   triggerAvatar:
-    'gl-w-7 gl-h-7 gl-rounded-full ring-2 ring-offset-2 ring-offset-(--gl-application-chrome-background-color) ring-(--gl-avatar-border-color-default)',
+    'gl-w-6 gl-h-6 gl-rounded-full ring-2 ring-offset-2 ring-offset-(--gl-application-chrome-background-color) ring-(--gl-avatar-border-color-default)',
   triggerName: 'gl-text-base gl-leading-20 gl-font-semibold gl-hidden sm:gl-block gl-max-w-15 gl-truncate',
   chevron: 'gl-w-5 gl-h-5 gl-hidden sm:gl-block gl-text-subtle',
   panel:

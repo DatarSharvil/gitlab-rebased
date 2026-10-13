@@ -250,14 +250,14 @@ const cancelLargeNodeCount = () => {
           <div class="gl-flex gl-justify-end gl-gap-4">
             <button
               type="button"
-              class="gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-semibold gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-rounded-lg gl-transition-colors"
+              class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-font-semibold gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-rounded-lg gl-transition-colors"
               @click="cancelLargeNodeCount"
             >
               Cancel
             </button>
             <button
               type="button"
-              class="gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-semibold text-(--gl-button-confirm-primary-foreground-color-default) bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) gl-rounded-lg gl-transition-colors"
+              class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-font-semibold text-(--gl-button-confirm-primary-foreground-color-default) bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) gl-rounded-lg gl-transition-colors"
               @click="confirmLargeNodeCount"
             >
               Confirm

@@ -18,7 +18,7 @@ const ROLES = [
 <template>
   <select
     v-model="project"
-    class="gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-min-w-15 gl-max-w-full sm:gl-max-w-48 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+    class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-min-w-15 gl-max-w-full sm:gl-max-w-48 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
   >
     <option v-for="option in projectOptions" :key="option.value" :value="option.value">
       {{ option.label }}

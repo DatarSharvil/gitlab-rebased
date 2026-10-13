@@ -175,7 +175,7 @@ const groupedMergeRequests = computed(() => {
         </h3>
         <button
           type="button"
-          class="gl-p-2 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+          class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
           @click="selectedProject = null"
         >
           <svg class="gl-w-5 gl-h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

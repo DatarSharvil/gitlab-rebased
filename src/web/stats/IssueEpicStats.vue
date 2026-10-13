@@ -105,7 +105,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           <div class="gl-flex gl-flex-wrap gl-gap-3">
             <select
               v-model="filterType"
-              class="gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-min-w-13 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+              class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-min-w-13 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
               :disabled="selectedItemType === 'epics'"
             >
               <option value="month">Month</option>
@@ -114,7 +114,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             </select>
             <select
               v-model="selectedFilter"
-              class="gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-min-w-15 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+              class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-min-w-15 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
             >
               <option value="">All</option>
               <option v-for="option in options" :key="option" :value="option">

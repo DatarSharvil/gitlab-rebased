@@ -115,7 +115,7 @@ const {
         </h3>
         <button
           type="button"
-          class="gl-p-2 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+          class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
           @click="selectedItem = null"
         >
           <svg class="gl-w-5 gl-h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -182,7 +182,7 @@ const {
             :href="selectedItem.data.metadata.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="gl-mt-5 gl-inline-flex gl-items-center gl-px-5 gl-py-3 bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) text-(--gl-button-confirm-primary-foreground-color-default) gl-rounded-md gl-text-base gl-leading-20 gl-transition-colors"
+            class="gl-mt-5 gl-inline-flex gl-items-center gl-h-7 gl-px-4 bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) text-(--gl-button-confirm-primary-foreground-color-default) gl-rounded-md gl-text-base gl-leading-20 gl-transition-colors"
           >
             View in GitLab
             <svg aria-hidden="true" class="gl-w-5 gl-h-5 gl-ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
