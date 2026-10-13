@@ -71,79 +71,84 @@ const statusLabel = (status: string): string => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <div class="flex flex-col gap-4 mb-6">
+  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <UserTitle :current-user="props.currentUser" title="CI/CD Impact" :instance-url="props.instanceUrl" />
-      <div class="flex flex-wrap gap-4 items-center">
+      <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
         <ToggleSwitch v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
       </div>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+    <div class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 lg:gl-grid-cols-3 gl-gap-5 gl-mb-7">
       <div
-        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Total Pipelines</h3>
-        <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+        <h3 class="gl-text-base gl-leading-20 gl-text-subtle">Total Pipelines</h3>
+        <p
+          class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
+        >
           <CountUp :end-val="ciStats.totalPipelines" :duration="1" />
         </p>
-        <p class="text-sm text-neutral-600 dark:text-neutral-400">
+        <p class="gl-text-base gl-leading-20 gl-text-subtle">
           Avg. Duration: {{ formatDuration(ciStats.averagePipelineDuration) }}
         </p>
       </div>
       <div
-        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Total Jobs</h3>
-        <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+        <h3 class="gl-text-base gl-leading-20 gl-text-subtle">Total Jobs</h3>
+        <p
+          class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
+        >
           <CountUp :end-val="ciStats.totalJobs" :duration="1" />
         </p>
-        <p class="text-sm text-neutral-600 dark:text-neutral-400">
+        <p class="gl-text-base gl-leading-20 gl-text-subtle">
           <CountUp :end-val="ciStats.totalFailedJobs" :duration="1" /> failed
         </p>
       </div>
       <div
-        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Success Rate</h3>
-        <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+        <h3 class="gl-text-base gl-leading-20 gl-text-subtle">Success Rate</h3>
+        <p
+          class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
+        >
           <CountUp :end-val="ciStats.successRate" :duration="1" :decimal-places="1" />
-          <span class="ml-1">%</span>
+          <span class="gl-ml-2">%</span>
         </p>
-        <p class="text-sm text-neutral-600 dark:text-neutral-400">Share of all pipelines that passed</p>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle">Share of all pipelines that passed</p>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5 gl-mb-7">
       <div
-        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
       >
-        <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">Pipeline Status Distribution</h3>
-        <div class="space-y-2">
+        <h3 class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Pipeline Status Distribution</h3>
+        <div class="gl-space-y-3">
           <div
             v-for="(count, status) in ciStats.pipelineStatusCounts"
             :key="status"
-            class="flex items-center justify-between"
+            class="gl-flex gl-items-center gl-justify-between"
           >
-            <span class="text-sm text-neutral-700 dark:text-neutral-300">{{ statusLabel(status) }}</span>
-            <div class="flex items-center gap-2">
-              <div class="w-32 bg-neutral-200 dark:bg-neutral-600 rounded-full h-2">
+            <span class="gl-text-base gl-leading-20 gl-text-default">{{ statusLabel(status) }}</span>
+            <div class="gl-flex gl-items-center gl-gap-3">
+              <div class="gl-w-15 gl-bg-strong gl-rounded-full gl-h-3">
                 <div
-                  class="h-2 rounded-full"
+                  class="gl-h-3 gl-rounded-full"
                   :class="{
-                    'bg-green-500': status === 'SUCCESS',
-                    'bg-red-500': status === 'FAILED',
-                    'bg-yellow-500': status === 'SKIPPED',
-                    'bg-blue-500': status === 'MANUAL',
-                    'bg-neutral-500': status === 'CANCELED',
-                    'bg-indigo-500': status === 'RUNNING',
+                    'bg-(--gl-status-success-icon-color)': status === 'SUCCESS',
+                    'bg-(--gl-status-danger-icon-color)': status === 'FAILED',
+                    'bg-(--gl-status-warning-icon-color)': status === 'SKIPPED',
+                    'bg-(--gl-status-info-icon-color)': status === 'MANUAL' || status === 'RUNNING',
+                    'bg-(--gl-status-neutral-icon-color)': status === 'CANCELED',
                   }"
                   :style="`width: ${percentageOf(count, ciStats.totalPipelines)}%`"
                 ></div>
               </div>
-              <span class="text-sm text-neutral-700 dark:text-neutral-300 flex items-center">
+              <span class="gl-text-base gl-leading-20 gl-text-default gl-flex gl-items-center">
                 <CountUp :end-val="count" :duration="2" />
               </span>
             </div>
@@ -152,15 +157,17 @@ const statusLabel = (status: string): string => {
       </div>
 
       <div
-        class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-md transition-all duration-200"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
       >
-        <h3 class="text-sm text-neutral-600 dark:text-neutral-400 mb-4">Total Pipeline Duration</h3>
-        <div class="text-center">
-          <div class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900 mb-4">
+        <h3 class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Total Pipeline Duration</h3>
+        <div class="gl-text-center">
+          <div
+            class="gl-inline-flex gl-items-center gl-justify-center gl-w-8 gl-h-8 gl-rounded-full gl-bg-feedback-info gl-mb-5"
+          >
             <svg
               aria-hidden="true"
               xmlns="http://www.w3.org/2000/svg"
-              class="h-5 w-5 text-blue-600 dark:text-blue-300"
+              class="gl-h-5 gl-w-5 gl-text-feedback-info"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -173,10 +180,10 @@ const statusLabel = (status: string): string => {
               />
             </svg>
           </div>
-          <p class="text-3xl font-bold text-blue-600 dark:text-blue-400">
+          <p class="gl-text-size-h-display gl-leading-36 gl-font-bold gl-text-feedback-info">
             {{ formatDuration(ciStats.totalPipelineDurationSeconds) }}
           </p>
-          <p class="text-sm text-neutral-600 dark:text-neutral-400 mt-2">Total time spent in pipelines</p>
+          <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mt-3">Total time spent in pipelines</p>
         </div>
       </div>
     </div>

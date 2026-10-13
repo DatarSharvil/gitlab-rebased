@@ -7,27 +7,27 @@ defineProps<{
 </script>
 
 <template>
-  <div class="group relative inline-block">
-    <div class="cursor-help inline-flex items-center">
+  <div class="group gl-relative gl-inline-block">
+    <div class="gl-cursor-help gl-inline-flex gl-items-center">
       <slot></slot>
-      <span class="ml-1 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 text-xs">ⓘ</span>
+      <span class="gl-ml-2 gl-text-subtle hover:gl-text-default gl-text-sm gl-leading-16">ⓘ</span>
     </div>
     <div
-      class="opacity-0 invisible group-hover:opacity-100 group-hover:visible absolute z-50 w-64 p-4 mt-2 text-sm bg-white dark:bg-neutral-800 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800 transition-all duration-200 ease-in-out"
+      class="gl-opacity-0 gl-invisible group-hover:gl-opacity-10 group-hover:gl-visible gl-absolute gl-z-4 gl-w-31 gl-p-5 gl-mt-3 gl-text-base gl-leading-20 gl-bg-overlap gl-rounded-lg gl-shadow-lg gl-border-1 gl-border-default gl-transition-all gl-duration-medium gl-ease"
       style="left: 50%; transform: translateX(-50%); min-width: 250px"
     >
-      <div class="absolute -top-2 left-0 right-0 h-2 bg-transparent"></div>
+      <div class="gl-absolute -gl-top-3 gl-left-0 gl-right-0 gl-h-3 gl-bg-transparent"></div>
 
-      <h4 class="font-medium text-neutral-900 dark:text-white mb-2">{{ title }}</h4>
-      <p class="text-neutral-600 dark:text-neutral-300 mb-2">{{ methodology }}</p>
+      <h4 class="gl-font-semibold gl-text-strong gl-mb-3">{{ title }}</h4>
+      <p class="gl-text-subtle gl-mb-3">{{ methodology }}</p>
       <a
         :href="source"
         target="_blank"
         rel="noopener noreferrer"
-        class="text-green-600 dark:text-green-400 hover:underline text-xs inline-flex items-center"
+        class="gl-text-success hover:gl-underline gl-text-sm gl-leading-16 gl-inline-flex gl-items-center"
       >
         Source
-        <svg aria-hidden="true" class="w-3 h-3 ml-1" viewBox="0 0 20 20" fill="currentColor">
+        <svg aria-hidden="true" class="gl-w-4 gl-h-4 gl-ml-2" viewBox="0 0 20 20" fill="currentColor">
           <path
             d="M11 3a1 1 0 100 2h2.586l-6.293 6.293a1 1 0 101.414 1.414L15 6.414V9a1 1 0 102 0V4a1 1 0 00-1-1h-5z"
           />
