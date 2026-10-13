@@ -9,13 +9,13 @@ type Props = PageView<typeof storyData>;
 const { data, year, base } = Astro.props;
 ---
 
-<div id="container" class="min-h-screen">
+<div id="container" class="gl-min-h-screen">
   <NavBar currentPage="" base={base} year={year}>
     <slot name="controls" slot="controls" />
     <slot name="viewer" slot="viewer" />
   </NavBar>
 
-  <main class="pt-16">
+  <main class="gl-pt-9">
     <GitLabRebasedStory
       client:only="vue"
       {...data.story}

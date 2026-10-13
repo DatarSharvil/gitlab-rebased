@@ -165,10 +165,28 @@
   ],
   "pairs": [
     {
+      "pair": "text-neutral-900 dark:text-white",
+      "light": "text-neutral-900",
+      "dark": "dark:text-white",
+      "count": 18,
+      "context": "text",
+      "target": "gl-text-strong",
+      "note": "Spike precedent. On headings gl-text-heading has the same value.",
+      "files": {
+        "src/service/authorising/SignedInAs.vue": 1,
+        "src/service/gather/GatherCard.vue": 8,
+        "src/service/index/GatherAYear.vue": 1,
+        "src/service/index/SignInCard.vue": 1,
+        "src/service/pages/operator/index.astro": 5,
+        "src/service/pages/unlock.astro": 2
+      },
+      "responsive": []
+    },
+    {
       "pair": "text-white",
       "light": "text-white",
       "dark": null,
-      "count": 46,
+      "count": 17,
       "context": "control",
       "target": "text-(--gl-button-confirm-primary-foreground-color-default)",
       "note": "Text on filled buttons. Danger and selected foregrounds have the same values.",
@@ -177,11 +195,6 @@
           "context": "control",
           "target": "text-(--gl-action-selected-foreground-color-default)",
           "note": "Current year."
-        },
-        "src/web/index/GitLabRebasedStory.vue": {
-          "context": "branded",
-          "target": "gl-text-neutral-0",
-          "note": "Fixed white, also in dark (gl-text-white turns dark under gl-dark). Two elements in the sound prompt differ: see byElement."
         }
       },
       "byElement": [
@@ -198,22 +211,6 @@
           "context": "control",
           "target": "text-(--gl-button-danger-primary-foreground-color-default)",
           "note": "Destructive button."
-        },
-        {
-          "file": "src/web/index/GitLabRebasedStory.vue",
-          "classes": "text-2xl font-bold text-white mb-2",
-          "context": "text",
-          "target": "gl-text-heading",
-          "question": "Q8",
-          "note": "Sound prompt heading, on a theme-following dialog."
-        },
-        {
-          "file": "src/web/index/GitLabRebasedStory.vue",
-          "classes": "px-6 py-3 bg-neutral-700 text-white rounded-full font-semibold hover:bg-neutral-600 focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 focus:ring-offset-neutral-900 transition-all duration-200",
-          "context": "control",
-          "target": "text-(--gl-button-default-primary-foreground-color-default)",
-          "question": "Q8",
-          "note": "Sound prompt “No thanks” button."
         }
       ],
       "files": {
@@ -225,26 +222,7 @@
         "src/service/pages/unlock.astro": 1,
         "src/service/report/GetGraph.vue": 1,
         "src/service/report/ViewerMenu.vue": 1,
-        "src/service/report/YearsHeld.astro": 1,
-        "src/web/index/GitLabRebasedStory.vue": 29
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-neutral-900 dark:text-white",
-      "light": "text-neutral-900",
-      "dark": "dark:text-white",
-      "count": 18,
-      "context": "text",
-      "target": "gl-text-strong",
-      "note": "Spike precedent. On headings gl-text-heading has the same value.",
-      "files": {
-        "src/service/authorising/SignedInAs.vue": 1,
-        "src/service/gather/GatherCard.vue": 8,
-        "src/service/index/GatherAYear.vue": 1,
-        "src/service/index/SignInCard.vue": 1,
-        "src/service/pages/operator/index.astro": 5,
-        "src/service/pages/unlock.astro": 2
+        "src/service/report/YearsHeld.astro": 1
       },
       "responsive": []
     },
@@ -288,20 +266,6 @@
       "responsive": []
     },
     {
-      "pair": "text-white/80",
-      "light": "text-white/80",
-      "dark": null,
-      "count": 14,
-      "context": "branded",
-      "target": "gl-text-neutral-0",
-      "question": "Q7",
-      "note": "Opacity removed; stays #fff in dark.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 14
-      },
-      "responsive": []
-    },
-    {
       "pair": "text-neutral-500 dark:text-neutral-400",
       "light": "text-neutral-500",
       "dark": "dark:text-neutral-400",
@@ -340,33 +304,6 @@
       "responsive": []
     },
     {
-      "pair": "bg-white/10",
-      "light": "bg-white/10",
-      "dark": null,
-      "count": 11,
-      "context": "branded",
-      "target": "gl-bg-alpha-light-8",
-      "note": "Glass panels and buttons.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 11
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-white/70",
-      "light": "text-white/70",
-      "dark": null,
-      "count": 11,
-      "context": "branded",
-      "target": "gl-text-neutral-0",
-      "question": "Q7",
-      "note": "Opacity removed; stays #fff in dark.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 11
-      },
-      "responsive": []
-    },
-    {
       "pair": "border-neutral-200 dark:border-neutral-800",
       "light": "border-neutral-200",
       "dark": "dark:border-neutral-800",
@@ -380,20 +317,6 @@
         "src/service/index/YearsYouHold.vue": 1,
         "src/service/pages/operator/index.astro": 2,
         "src/service/pages/unlock.astro": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-white/60",
-      "light": "text-white/60",
-      "dark": null,
-      "count": 7,
-      "context": "branded",
-      "target": "gl-text-neutral-0",
-      "question": "Q7",
-      "note": "Opacity removed; stays #fff in dark.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 7
       },
       "responsive": []
     },
@@ -449,33 +372,6 @@
       "responsive": []
     },
     {
-      "pair": "text-white/90",
-      "light": "text-white/90",
-      "dark": null,
-      "count": 6,
-      "context": "branded",
-      "target": "gl-text-neutral-0",
-      "question": "Q7",
-      "note": "Opacity removed; stays #fff in dark.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 6
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-green-300",
-      "light": "bg-green-300",
-      "dark": null,
-      "count": 4,
-      "context": "branded",
-      "target": "bg-(--gl-color-green-200)",
-      "note": "Added-lines bars. A fixed value: gl-bg-green-* shifts under gl-dark.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 4
-      },
-      "responsive": []
-    },
-    {
       "pair": "bg-white dark:bg-neutral-950",
       "light": "bg-white",
       "dark": "dark:bg-neutral-950",
@@ -488,45 +384,6 @@
         "src/service/index/SignInCard.vue": 1,
         "src/service/pages/operator/index.astro": 1,
         "src/service/pages/unlock.astro": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "via-pink-500",
-      "light": "via-pink-500",
-      "dark": null,
-      "count": 4,
-      "context": "branded",
-      "target": "via-(--gl-color-red-400)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 4
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-red-300",
-      "light": "bg-red-300",
-      "dark": null,
-      "count": 3,
-      "context": "branded",
-      "target": "gl-bg-brand-pink-01g",
-      "note": "Deleted-lines bars.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 3
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-white",
-      "light": "bg-white",
-      "dark": null,
-      "count": 3,
-      "context": "branded",
-      "target": "gl-bg-brand-white",
-      "note": "Progress fills and the outro button.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 3
       },
       "responsive": []
     },
@@ -560,67 +417,6 @@
       "responsive": []
     },
     {
-      "pair": "focus:ring-white/50",
-      "light": "focus:ring-white/50",
-      "dark": null,
-      "count": 3,
-      "context": "focus",
-      "target": "focus-visible:gl-focus",
-      "note": "GitLab’s focus ring, in the story too.",
-      "removes": [
-        "focus:ring-1",
-        "focus:ring-2",
-        "focus:ring-4",
-        "focus:ring-offset-1",
-        "focus:ring-offset-2",
-        "focus:outline-none"
-      ],
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 3
-      },
-      "responsive": []
-    },
-    {
-      "pair": "hover:bg-white/20",
-      "light": "hover:bg-white/20",
-      "dark": null,
-      "count": 3,
-      "context": "branded",
-      "target": "hover:gl-bg-alpha-light-24",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 3
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-white/50",
-      "light": "text-white/50",
-      "dark": null,
-      "count": 3,
-      "context": "branded",
-      "target": "gl-text-neutral-0",
-      "question": "Q7",
-      "note": "Opacity removed; stays #fff in dark.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 3
-      },
-      "responsive": []
-    },
-    {
-      "pair": "to-pink-500",
-      "light": "to-pink-500",
-      "dark": null,
-      "count": 3,
-      "context": "branded",
-      "target": "to-(--gl-color-red-400)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1,
-        "src/web/index/storySlides.ts": 2
-      },
-      "responsive": []
-    },
-    {
       "pair": "bg-red-600",
       "light": "bg-red-600",
       "dark": null,
@@ -646,31 +442,6 @@
       "files": {
         "src/service/pages/operator/index.astro": 1,
         "src/service/pages/unlock.astro": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "focus:ring-offset-neutral-900",
-      "light": "focus:ring-offset-neutral-900",
-      "dark": null,
-      "count": 2,
-      "context": "focus",
-      "target": "",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-purple-600",
-      "light": "from-purple-600",
-      "dark": null,
-      "count": 2,
-      "context": "branded",
-      "target": "from-(--gl-color-brand-purple-02p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 2
       },
       "responsive": []
     },
@@ -716,45 +487,6 @@
       "responsive": []
     },
     {
-      "pair": "to-orange-400",
-      "light": "to-orange-400",
-      "dark": null,
-      "count": 2,
-      "context": "branded",
-      "target": "to-(--gl-color-brand-orange-01p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "via-cyan-500",
-      "light": "via-cyan-500",
-      "dark": null,
-      "count": 2,
-      "context": "branded",
-      "target": "via-(--gl-color-blue-300)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "via-purple-500",
-      "light": "via-purple-500",
-      "dark": null,
-      "count": 2,
-      "context": "branded",
-      "target": "via-(--gl-color-brand-purple-01p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 2
-      },
-      "responsive": []
-    },
-    {
       "pair": "bg-[#0A66C2]",
       "light": "bg-[#0A66C2]",
       "dark": null,
@@ -763,33 +495,6 @@
       "target": null,
       "question": "Q9",
       "note": "LinkedIn’s brand blue on the share button.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-black",
-      "light": "bg-black",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "gl-bg-brand-charcoal",
-      "note": "Story backdrop.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-black/80",
-      "light": "bg-black/80",
-      "dark": null,
-      "count": 1,
-      "context": "surface",
-      "target": "gl-bg-overlay",
-      "question": "Q8",
-      "note": "Sound prompt backdrop.",
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 1
       },
@@ -805,73 +510,6 @@
       "note": "Current year in the years nav.",
       "files": {
         "src/service/report/YearsHeld.astro": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-neutral-700",
-      "light": "bg-neutral-700",
-      "dark": null,
-      "count": 1,
-      "context": "control",
-      "target": "bg-(--gl-button-default-primary-background-color-default)",
-      "question": "Q8",
-      "note": "Sound prompt “No thanks” button.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-neutral-900",
-      "light": "bg-neutral-900",
-      "dark": null,
-      "count": 1,
-      "context": "surface",
-      "target": "gl-bg-default",
-      "question": "Q8",
-      "note": "Sound prompt dialog, follows the theme.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-white/20",
-      "light": "bg-white/20",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "gl-bg-alpha-light-24",
-      "note": "Progress track.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-white/30",
-      "light": "bg-white/30",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "gl-bg-alpha-light-36",
-      "note": "Slide progress segments.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-white/50",
-      "light": "bg-white/50",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "gl-bg-alpha-light-40",
-      "note": "Decorative rule.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
       },
       "responsive": []
     },
@@ -896,32 +534,6 @@
       "responsive": []
     },
     {
-      "pair": "border-neutral-800",
-      "light": "border-neutral-800",
-      "dark": null,
-      "count": 1,
-      "context": "border",
-      "target": "gl-border-default",
-      "question": "Q8",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "border-white/50",
-      "light": "border-white/50",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "gl-border-alpha-light-40",
-      "note": "Avatar border.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "divide-neutral-200 dark:divide-neutral-800",
       "light": "divide-neutral-200",
       "dark": "dark:divide-neutral-800",
@@ -931,203 +543,6 @@
       "note": "No gl-divide family; a token reference.",
       "files": {
         "src/service/index/YearsYouHold.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "focus:ring-neutral-500",
-      "light": "focus:ring-neutral-500",
-      "dark": null,
-      "count": 1,
-      "context": "focus",
-      "target": "focus-visible:gl-focus",
-      "removes": [
-        "focus:ring-1",
-        "focus:ring-2",
-        "focus:ring-4",
-        "focus:ring-offset-1",
-        "focus:ring-offset-2",
-        "focus:outline-none"
-      ],
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "focus:ring-purple-500",
-      "light": "focus:ring-purple-500",
-      "dark": null,
-      "count": 1,
-      "context": "focus",
-      "target": "focus-visible:gl-focus",
-      "removes": [
-        "focus:ring-1",
-        "focus:ring-2",
-        "focus:ring-4",
-        "focus:ring-offset-1",
-        "focus:ring-offset-2",
-        "focus:outline-none"
-      ],
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-amber-500",
-      "light": "from-amber-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-brand-orange-01p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-blue-600",
-      "light": "from-blue-600",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-blue-500)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-cyan-500",
-      "light": "from-cyan-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-blue-300)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-fuchsia-500",
-      "light": "from-fuchsia-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-brand-purple-01p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-green-500",
-      "light": "from-green-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-green-300)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-indigo-500",
-      "light": "from-indigo-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-brand-purple-02p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-lime-500",
-      "light": "from-lime-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-green-200)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-orange-500",
-      "light": "from-orange-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-brand-orange-02p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-purple-500",
-      "light": "from-purple-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-brand-purple-01p)",
-      "question": "Q6",
-      "note": "Sound prompt “Enable” button.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-rose-500",
-      "light": "from-rose-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-red-400)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-teal-500",
-      "light": "from-teal-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-green-300)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "from-violet-600",
-      "light": "from-violet-600",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "from-(--gl-color-brand-purple-02p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
       },
       "responsive": []
     },
@@ -1165,19 +580,6 @@
       "target": "hover:bg-(--gl-action-neutral-background-color-hover)",
       "files": {
         "src/service/report/YearsHeld.astro": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "hover:bg-neutral-600",
-      "light": "hover:bg-neutral-600",
-      "dark": null,
-      "count": 1,
-      "context": "control",
-      "target": "hover:bg-(--gl-button-default-primary-background-color-hover)",
-      "question": "Q8",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
       },
       "responsive": []
     },
@@ -1244,40 +646,6 @@
       "responsive": []
     },
     {
-      "pair": "text-green-200",
-      "light": "text-green-200",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "text-(--gl-color-green-100)",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-neutral-400",
-      "light": "text-neutral-400",
-      "dark": null,
-      "count": 1,
-      "context": "text",
-      "target": "gl-text-subtle",
-      "question": "Q10",
-      "note": "Icons and hints.",
-      "byFile": {
-        "src/web/index/GitLabRebasedStory.vue": {
-          "context": "text",
-          "target": "gl-text-subtle",
-          "question": "Q8",
-          "note": "Sound prompt dialog copy."
-        }
-      },
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "text-neutral-400 dark:text-neutral-600",
       "light": "text-neutral-400",
       "dark": "dark:text-neutral-600",
@@ -1314,213 +682,6 @@
       "note": "A warning paragraph.",
       "files": {
         "src/service/authorised/AuthorisingViewer.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-purple-600",
-      "light": "text-purple-600",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "gl-text-brand-purple-02p",
-      "note": "Outro button text.",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-red-300",
-      "light": "text-red-300",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "gl-text-brand-pink-01g",
-      "files": {
-        "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "to-blue-500",
-      "light": "to-blue-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "to-(--gl-color-blue-400)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "to-emerald-500",
-      "light": "to-emerald-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "to-(--gl-color-green-300)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "to-fuchsia-500",
-      "light": "to-fuchsia-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "to-(--gl-color-brand-purple-01p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "to-indigo-500",
-      "light": "to-indigo-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "to-(--gl-color-brand-purple-02p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "to-purple-500",
-      "light": "to-purple-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "to-(--gl-color-brand-purple-01p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "to-red-500",
-      "light": "to-red-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "to-(--gl-color-brand-orange-03p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "to-rose-500",
-      "light": "to-rose-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "to-(--gl-color-red-400)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "to-teal-400",
-      "light": "to-teal-400",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "to-(--gl-color-green-200)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "to-teal-500",
-      "light": "to-teal-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "to-(--gl-color-green-300)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "via-blue-500",
-      "light": "via-blue-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "via-(--gl-color-blue-400)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "via-emerald-500",
-      "light": "via-emerald-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "via-(--gl-color-green-300)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "via-green-500",
-      "light": "via-green-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "via-(--gl-color-green-300)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "via-orange-500",
-      "light": "via-orange-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "via-(--gl-color-brand-orange-02p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "via-red-500",
-      "light": "via-red-500",
-      "dark": null,
-      "count": 1,
-      "context": "branded",
-      "target": "via-(--gl-color-brand-orange-03p)",
-      "question": "Q6",
-      "files": {
-        "src/web/index/storySlides.ts": 1
       },
       "responsive": []
     }

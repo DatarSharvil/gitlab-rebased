@@ -1,15 +1,42 @@
 export const storySlides = [
-  { id: 'intro', gradient: 'from-purple-600 via-pink-500 to-orange-400' },
-  { id: 'total-mrs', gradient: 'from-blue-600 via-cyan-500 to-teal-400' },
-  { id: 'lines-of-code', gradient: 'from-green-500 via-emerald-500 to-teal-500' },
-  { id: 'active-days', gradient: 'from-amber-500 via-orange-500 to-red-500' },
-  { id: 'busiest-month', gradient: 'from-violet-600 via-purple-500 to-fuchsia-500' },
-  { id: 'collaborators', gradient: 'from-rose-500 via-pink-500 to-purple-500' },
-  { id: 'top-project', gradient: 'from-cyan-500 via-blue-500 to-indigo-500' },
-  { id: 'languages', gradient: 'from-lime-500 via-green-500 to-emerald-500' },
-  { id: 'code-reviews', gradient: 'from-fuchsia-500 via-pink-500 to-rose-500' },
-  { id: 'issues-epics', gradient: 'from-indigo-500 via-purple-500 to-pink-500' },
-  { id: 'cycle-time', gradient: 'from-teal-500 via-cyan-500 to-blue-500' },
-  { id: 'personality', gradient: 'from-orange-500 via-red-500 to-pink-500' },
-  { id: 'outro', gradient: 'from-purple-600 via-pink-500 to-orange-400' },
+  {
+    id: 'intro',
+    gradient: 'from-(--gl-color-brand-purple-02p) via-(--gl-color-red-400) to-(--gl-color-brand-orange-01p)',
+  },
+  { id: 'total-mrs', gradient: 'from-(--gl-color-blue-500) via-(--gl-color-blue-300) to-(--gl-color-green-200)' },
+  { id: 'lines-of-code', gradient: 'from-(--gl-color-green-300) via-(--gl-color-green-300) to-(--gl-color-green-300)' },
+  {
+    id: 'active-days',
+    gradient: 'from-(--gl-color-brand-orange-01p) via-(--gl-color-brand-orange-02p) to-(--gl-color-brand-orange-03p)',
+  },
+  {
+    id: 'busiest-month',
+    gradient: 'from-(--gl-color-brand-purple-02p) via-(--gl-color-brand-purple-01p) to-(--gl-color-brand-purple-01p)',
+  },
+  {
+    id: 'collaborators',
+    gradient: 'from-(--gl-color-red-400) via-(--gl-color-red-400) to-(--gl-color-brand-purple-01p)',
+  },
+  {
+    id: 'top-project',
+    gradient: 'from-(--gl-color-blue-300) via-(--gl-color-blue-400) to-(--gl-color-brand-purple-02p)',
+  },
+  { id: 'languages', gradient: 'from-(--gl-color-green-200) via-(--gl-color-green-300) to-(--gl-color-green-300)' },
+  {
+    id: 'code-reviews',
+    gradient: 'from-(--gl-color-brand-purple-01p) via-(--gl-color-red-400) to-(--gl-color-red-400)',
+  },
+  {
+    id: 'issues-epics',
+    gradient: 'from-(--gl-color-brand-purple-02p) via-(--gl-color-brand-purple-01p) to-(--gl-color-red-400)',
+  },
+  { id: 'cycle-time', gradient: 'from-(--gl-color-green-300) via-(--gl-color-blue-300) to-(--gl-color-blue-400)' },
+  {
+    id: 'personality',
+    gradient: 'from-(--gl-color-brand-orange-02p) via-(--gl-color-brand-orange-03p) to-(--gl-color-red-400)',
+  },
+  {
+    id: 'outro',
+    gradient: 'from-(--gl-color-brand-purple-02p) via-(--gl-color-red-400) to-(--gl-color-brand-orange-01p)',
+  },
 ] as const;
