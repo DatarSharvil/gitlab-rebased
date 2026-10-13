@@ -20,7 +20,7 @@ defineProps<{
 
 <template>
   <RecordList
-    class="mt-2"
+    class="gl-mt-3"
     :title="title"
     :instance-url="instanceUrl"
     :records="issues"
@@ -31,12 +31,12 @@ defineProps<{
     <template #details="{ record: issue }">
       <span>{{ new Date(issue.createdAt).toLocaleDateString() }}</span>
       <span>•</span>
-      <span class="flex items-center gap-1">
+      <span class="gl-flex gl-items-center gl-gap-2">
         {{ issue.commentCount }}
         comments
       </span>
       <span v-if="issue.weight !== null">•</span>
-      <span v-if="issue.weight !== null" class="flex items-center gap-1"> Weight: {{ issue.weight }} </span>
+      <span v-if="issue.weight !== null" class="gl-flex gl-items-center gl-gap-2"> Weight: {{ issue.weight }} </span>
     </template>
   </RecordList>
 </template>
