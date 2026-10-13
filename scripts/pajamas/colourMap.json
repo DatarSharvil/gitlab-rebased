@@ -1124,7 +1124,8 @@
           "context": "data",
           "target": "gl-bg-strong",
           "question": "Q12",
-          "note": "Rank circle; the first stop becomes its background."
+          "note": "Rank circle; the first stop becomes its background.",
+          "removes": ["bg-gradient-to-br"]
         }
       },
       "files": {
@@ -1882,7 +1883,8 @@
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
-      "responsive": []
+      "responsive": [],
+      "removes": ["bg-gradient-to-r"]
     },
     {
       "pair": "from-amber-500",
@@ -1947,7 +1949,8 @@
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
-      "responsive": []
+      "responsive": [],
+      "removes": ["bg-gradient-to-r"]
     },
     {
       "pair": "from-fuchsia-500",
@@ -1999,7 +2002,8 @@
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
-      "responsive": []
+      "responsive": [],
+      "removes": ["bg-gradient-to-r"]
     },
     {
       "pair": "from-orange-500/10",
@@ -2013,7 +2017,8 @@
       "files": {
         "src/web/overview/TimePatterns.vue": 1
       },
-      "responsive": []
+      "responsive": [],
+      "removes": ["bg-gradient-to-r"]
     },
     {
       "pair": "from-purple-50 dark:from-purple-900/30",
@@ -2026,7 +2031,8 @@
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
-      "responsive": []
+      "responsive": [],
+      "removes": ["bg-gradient-to-r"]
     },
     {
       "pair": "from-purple-500",
@@ -2560,7 +2566,8 @@
       "files": {
         "src/web/overview/ProductivityStreak.vue": 1
       },
-      "responsive": []
+      "responsive": [],
+      "removes": ["bg-clip-text", "bg-gradient-to-r"]
     },
     {
       "pair": "to-amber-500/10",
