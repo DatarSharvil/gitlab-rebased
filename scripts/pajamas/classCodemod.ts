@@ -463,6 +463,12 @@ const rewriteSource = (context: Context, file: string, source: string): Rewritte
 
   for (const found of unitsOf(file, source)) {
     let unit = found;
+    if (
+      unit.kind === 'script' &&
+      unit.darkStrings &&
+      ![...unit.strings, ...unit.darkStrings].some((literal) => readsAsClasses(context, literal))
+    )
+      continue;
     if (unit.kind === 'script' && !unit.darkStrings) {
       const asClasses = unit.strings.filter((literal) => readsAsClasses(context, literal));
       for (const literal of unit.strings)
@@ -601,6 +607,12 @@ const SELF_CHECKS: readonly { name: string; file: string; source: string; become
     file: 'a.ts',
     source: "const c = open && isDark ? 'bg-neutral-950' : 'bg-white';",
     refuses: true,
+  },
+  {
+    name: 'a dark ternary of chart colours is left alone',
+    file: 'a.ts',
+    source: "const label = { color: isDark.value ? '#ffffff' : '#000000' };",
+    becomes: "const label = { color: isDark.value ? '#ffffff' : '#000000' };",
   },
   {
     name: 'a script literal is rewritten only where it can be nothing but classes',
