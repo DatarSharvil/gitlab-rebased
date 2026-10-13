@@ -68,6 +68,7 @@ interface Context {
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;{}]+);/g;
 const NUMBER = /(?<![\w#.-])(-?(?:\d+\.?\d*|\.\d+))(rem|px|em|ms|s|%|vw|vh|dvh|svh|lvh|deg|fr)?(?![\w.%])/g;
 const GL = /^-?gl-/;
+const RING_WIDTH = /^(?:inset-)?ring(?:-offset)?(?:-\d+)?$/;
 
 const variablesIn = (css: string): Record<string, string> =>
   Object.fromEntries([...css.matchAll(DECLARATION)].map(([, name, value]) => [name, value.trim()]));
@@ -333,7 +334,7 @@ const converted = (context: Context, raw: string, hasLeading: boolean): Converte
   const written = parts.pop() ?? '';
   const important = /^!|!$/.exec(written)?.[0] ?? '';
   const utility = written.replace(/^!|!$/g, '');
-  if (GL.test(utility) || GITLAB_TOKEN.test(utility)) return unchanged(raw);
+  if (GL.test(utility) || GITLAB_TOKEN.test(utility) || RING_WIDTH.test(utility)) return unchanged(raw);
   const css = compile(context, utility);
   if (!css) return unchanged(raw);
   if (parts.includes('dark'))
@@ -609,6 +610,12 @@ const SELF_CHECKS: readonly { name: string; file: string; source: string; become
     file: 'a.vue',
     source: '<div class="shadow-xl"></div>',
     becomes: '<div class="gl-shadow-lg"></div>',
+  },
+  {
+    name: 'a ring width, which GitLab has no family for, is kept beside its token colour',
+    file: 'a.vue',
+    source: '<img class="ring-1 ring-offset-2 inset-ring ring-(--gl-avatar-border-color-default)">',
+    becomes: '<img class="ring-1 ring-offset-2 inset-ring ring-(--gl-avatar-border-color-default)">',
   },
   {
     name: 'an easing curve takes the GitLab ease',

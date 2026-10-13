@@ -7,7 +7,7 @@
     "byFile: a different decision for the pair in that file, overriding the pair’s own.",
     "removes: classes the codemod deletes from the same element when it rewrites the pair, when they are there: the ring widths, ring offsets and outline-none beside a ring colour that becomes gl-focus, so gl-focus (box-shadow plus outline: none) is the element’s only focus style.",
     "byElement: a different decision for the pair on the one element in that file whose static class attribute is exactly classes; it overrides byFile and the pair’s own.",
-    "gl-* names are the utilities the #296 spike generates. bg-(--gl-…), text-(--gl-…), border-(--gl-…), ring-(--gl-…), divide-(--gl-…) and from/via/to-(--gl-…) reference a @gitlab/ui token directly, for families the generator has no utility for (component tokens, ring, divide, gradients, fixed colour constants); design allows this for --gl-* tokens (question A).",
+    "gl-* names are the utilities the #296 spike generates. bg-(--gl-…), text-(--gl-…), border-(--gl-…), ring-(--gl-…), divide-(--gl-…) and from/via/to-(--gl-…) reference a @gitlab/ui token directly, for families the generator has no utility for (component tokens, ring, divide, gradients, fixed colour constants); design allows this for --gl-* tokens (question A). Beside a ring-(--gl-…) or inset-ring-(--gl-…) colour, Tailwind’s ring, inset-ring and ring-offset widths (ring-1, ring-2, inset-ring, ring-offset-2) stay as written: the generator has no ring family to give them.",
     "Every target is final: the codemod applies it straight away, including the ones that change a hue, and updates the screenshot baselines (question B). Responsive prefixes keep Tailwind’s breakpoints (question C).",
     "questions: design’s answers, all resolved; a pair’s question names the one that decided it.",
     "Running the check: node scripts/pajamas/colourInventory.ts before applying the map. It fails, naming each one, on a pair the map lacks or no longer finds, changed usages or responsive prefixes, an unmapped pair (target null outside an exception) and a stale byFile or byElement override. --write refreshes counts and adds new pairs as unmapped; it prints every decision it removes and fails if it removed one.",
@@ -1650,7 +1650,8 @@
       "files": {
         "src/web/components/profileMenu.ts": 1
       },
-      "responsive": []
+      "responsive": [],
+      "removes": ["bg-gradient-to-br"]
     },
     {
       "pair": "from-blue-600",
