@@ -289,12 +289,12 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <div class="flex flex-col gap-4 mb-6">
-      <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">
+  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
+      <h2 class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">
         {{ itemType === 'issues' ? 'Issue' : 'Epic' }} Trends
       </h2>
-      <div class="flex flex-wrap gap-4">
+      <div class="gl-flex gl-flex-wrap gl-gap-5">
         <SegmentedControl v-model="itemType" :options="ITEM_TYPES" />
 
         <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
@@ -307,16 +307,21 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
       </div>
     </div>
 
-    <CapabilityNotice v-if="unavailable" :capability="unavailable" class="h-[400px]" />
+    <CapabilityNotice v-if="unavailable" :capability="unavailable" class="gl-h-48" />
     <template v-else>
-      <CapabilityNotice v-if="assignedSeriesMissing" capability="assignedEpics" layout="inline" class="mb-2" />
-      <div class="h-[400px]">
-        <VChart v-if="viewMode === 'monthly'" :option="monthlyChartOption" autoresize class="w-full h-full" />
-        <VChart v-else-if="viewMode === 'milestone'" :option="milestoneChartOption" autoresize class="w-full h-full" />
-        <VChart v-else :option="weightChartOption" autoresize class="w-full h-full" />
+      <CapabilityNotice v-if="assignedSeriesMissing" capability="assignedEpics" layout="inline" class="gl-mb-3" />
+      <div class="gl-h-48">
+        <VChart v-if="viewMode === 'monthly'" :option="monthlyChartOption" autoresize class="gl-w-full gl-h-full" />
+        <VChart
+          v-else-if="viewMode === 'milestone'"
+          :option="milestoneChartOption"
+          autoresize
+          class="gl-w-full gl-h-full"
+        />
+        <VChart v-else :option="weightChartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
     </template>
-    <div v-if="!unavailable" class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 flex flex-col gap-2">
+    <div v-if="!unavailable" class="gl-mt-3 gl-text-base gl-leading-20 gl-text-subtle gl-flex gl-flex-col gl-gap-3">
       <p>
         This chart shows the
         {{ metricMode === 'count' ? `number of ${itemType}` : 'number of comments' }}
@@ -324,66 +329,58 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
       </p>
       <p v-if="itemType === 'issues' && viewMode === 'milestone'">
         You created the most issues in the
-        <span class="font-bold">
+        <span class="gl-font-bold">
           {{ milestoneWithMostItems[0] }}
         </span>
         milestone with
-        <span class="font-bold">
+        <span class="gl-font-bold">
           {{ milestoneWithMostItems[1] }}
         </span>
         items.
       </p>
       <p v-if="itemType === 'issues'">
         Your hottest issue was
-        <span class="font-bold">
-          <a
-            :href="issueWithMostComments[0]?.webUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-blue-500 hover:text-blue-600"
-            >{{ issueWithMostComments[0]?.title }}</a
-          >
+        <span class="gl-font-bold">
+          <a :href="issueWithMostComments[0]?.webUrl" target="_blank" rel="noopener noreferrer" class="gl-text-link">{{
+            issueWithMostComments[0]?.title
+          }}</a>
         </span>
         with
-        <span class="font-bold">
+        <span class="gl-font-bold">
           {{ issueWithMostComments[1] }}
         </span>
         comments.
       </p>
       <p v-if="itemType === 'epics'">
         Your hottest epic was
-        <span class="font-bold">
-          <a
-            :href="epicWithMostComments[0]?.webUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-blue-500 hover:text-blue-600"
-            >{{ epicWithMostComments[0]?.title }}</a
-          >
+        <span class="gl-font-bold">
+          <a :href="epicWithMostComments[0]?.webUrl" target="_blank" rel="noopener noreferrer" class="gl-text-link">{{
+            epicWithMostComments[0]?.title
+          }}</a>
         </span>
         with
-        <span class="font-bold">
+        <span class="gl-font-bold">
           {{ epicWithMostComments[1] }}
         </span>
         comments.
       </p>
     </div>
 
-    <div v-if="viewMode === 'milestone' && !unavailable" class="mt-8 space-y-4">
+    <div v-if="viewMode === 'milestone' && !unavailable" class="gl-mt-7 gl-space-y-5">
       <button
         v-if="itemsWithoutMilestone.count"
         type="button"
-        class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"
+        class="gl-flex gl-items-center gl-justify-between gl-w-full gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong"
         @click="showItemsWithoutMilestone = !showItemsWithoutMilestone"
       >
-        <div class="flex flex-row">
+        <div class="gl-flex gl-flex-row">
           <span>{{ itemType === 'issues' ? 'Issues' : 'Epics' }} Without Milestone</span>
-          <span class="text-neutral-500 dark:text-neutral-400 ml-2"> ({{ itemsWithoutMilestone.count }}) </span>
+          <span class="gl-text-subtle gl-ml-3"> ({{ itemsWithoutMilestone.count }}) </span>
         </div>
         <svg
           aria-hidden="true"
-          class="w-6 h-6 transition-transform"
-          :class="{ 'rotate-180': showItemsWithoutMilestone }"
+          class="gl-w-6 gl-h-6 gl-transition-transform"
+          :class="{ 'gl-rotate-180': showItemsWithoutMilestone }"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -393,7 +390,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
       </button>
     </div>
 
-    <div v-show="showItemsWithoutMilestone" class="space-y-4">
+    <div v-show="showItemsWithoutMilestone" class="gl-space-y-5">
       <IssueList
         v-if="itemsWithoutMilestone.assigned.count"
         title="Assigned Issues Without Milestone"

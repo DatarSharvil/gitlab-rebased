@@ -200,10 +200,10 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <div class="flex flex-col gap-4 mb-6">
-      <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">Merge Request Trends</h2>
-      <div class="flex flex-wrap gap-4">
+  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
+      <h2 class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">Merge Request Trends</h2>
+      <div class="gl-flex gl-flex-wrap gl-gap-5">
         <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
         <SegmentedControl v-model="metricMode" :options="metricModes" />
@@ -216,79 +216,79 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
       </div>
     </div>
 
-    <div class="h-[400px]">
-      <VChart v-if="viewMode === 'monthly'" :option="monthlyChartOption" autoresize class="w-full h-full" />
-      <VChart v-else :option="milestoneChartOption" autoresize class="w-full h-full" />
+    <div class="gl-h-48">
+      <VChart v-if="viewMode === 'monthly'" :option="monthlyChartOption" autoresize class="gl-w-full gl-h-full" />
+      <VChart v-else :option="milestoneChartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
-    <div class="mt-2 text-sm text-neutral-600 dark:text-neutral-400 flex flex-col gap-2">
+    <div class="gl-mt-3 gl-text-base gl-leading-20 gl-text-subtle gl-flex gl-flex-col gl-gap-3">
       <p>
         This chart shows the
         {{ metricMode === 'count' ? 'number of merge requests' : 'lines of code changed' }}
         over time (by {{ sortMode === 'merged' ? 'merge' : 'creation' }} date), categorized by your role (assigned,
         authored, or reviewed).
       </p>
-      <p v-if="milestoneWithMostMRs[0]" class="mt-2">
+      <p v-if="milestoneWithMostMRs[0]" class="gl-mt-3">
         You created the most merge requests in the
-        <span class="font-bold">
+        <span class="gl-font-bold">
           {{ milestoneWithMostMRs[0] }}
         </span>
         milestone with
-        <span class="font-bold">
+        <span class="gl-font-bold">
           {{ milestoneWithMostMRs[1] }}
         </span>
         MRs.
       </p>
       <p v-if="capabilities.diffStats && mrWithMostLinesChanged.authored">
         Your largest merge request was
-        <span class="font-bold">
+        <span class="gl-font-bold">
           <a
             :href="mrWithMostLinesChanged.authored.webUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="text-blue-500 hover:text-blue-600"
+            class="gl-text-link"
             >{{ mrWithMostLinesChanged.authored.title }}</a
           >
         </span>
         with
-        <span class="font-bold">
+        <span class="gl-font-bold">
           {{ mrWithMostLinesChanged.authored.totalLinesAdded + mrWithMostLinesChanged.authored.totalLinesDeleted }}
         </span>
         lines changed.
       </p>
       <p v-if="capabilities.diffStats && mrWithMostLinesChanged.reviewed">
         Your largest MR review was
-        <span class="font-bold">
+        <span class="gl-font-bold">
           <a
             :href="mrWithMostLinesChanged.reviewed.webUrl"
             target="_blank"
             rel="noopener noreferrer"
-            class="text-blue-500 hover:text-blue-600"
+            class="gl-text-link"
             >{{ mrWithMostLinesChanged.reviewed.title }}</a
           >
         </span>
         with
-        <span class="font-bold">
+        <span class="gl-font-bold">
           {{ mrWithMostLinesChanged.reviewed.totalLinesAdded + mrWithMostLinesChanged.reviewed.totalLinesDeleted }}
         </span>
         lines changed.
       </p>
     </div>
 
-    <div v-if="viewMode === 'milestone'" class="mt-8 space-y-4">
+    <div v-if="viewMode === 'milestone'" class="gl-mt-7 gl-space-y-5">
       <button
         v-if="mrsWithoutMilestone.count"
         type="button"
-        class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400"
+        class="gl-flex gl-items-center gl-justify-between gl-w-full gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong"
         @click="showMRsWithoutMilestone = !showMRsWithoutMilestone"
       >
-        <div class="flex flex-row">
+        <div class="gl-flex gl-flex-row">
           <span>Merge Requests Without Milestones</span
-          ><span class="text-neutral-500 dark:text-neutral-400 ml-2"> ({{ mrsWithoutMilestone.count }}) </span>
+          ><span class="gl-text-subtle gl-ml-3"> ({{ mrsWithoutMilestone.count }}) </span>
         </div>
         <svg
           aria-hidden="true"
-          class="w-6 h-6 transition-transform"
-          :class="{ 'rotate-180': showMRsWithoutMilestone }"
+          class="gl-w-6 gl-h-6 gl-transition-transform"
+          :class="{ 'gl-rotate-180': showMRsWithoutMilestone }"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -296,7 +296,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
         </svg>
       </button>
-      <div v-show="showMRsWithoutMilestone" class="space-y-4">
+      <div v-show="showMRsWithoutMilestone" class="gl-space-y-5">
         <MergeRequestList
           v-if="mrsWithoutMilestone.assigned.count"
           title="Assigned MRs Without Milestone"
@@ -326,17 +326,16 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
     <button
       v-if="openMRs.count"
       type="button"
-      class="flex items-center justify-between w-full text-lg font-semibold text-neutral-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 mt-4"
+      class="gl-flex gl-items-center gl-justify-between gl-w-full gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong gl-mt-5"
       @click="showOpenMRs = !showOpenMRs"
     >
-      <div class="flex flex-row">
-        <span>Open Merge Requests</span
-        ><span class="text-neutral-500 dark:text-neutral-400 ml-2"> ({{ openMRs.count }}) </span>
+      <div class="gl-flex gl-flex-row">
+        <span>Open Merge Requests</span><span class="gl-text-subtle gl-ml-3"> ({{ openMRs.count }}) </span>
       </div>
       <svg
         aria-hidden="true"
-        class="w-6 h-6 transition-transform"
-        :class="{ 'rotate-180': showOpenMRs }"
+        class="gl-w-6 gl-h-6 gl-transition-transform"
+        :class="{ 'gl-rotate-180': showOpenMRs }"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -344,7 +343,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
       </svg>
     </button>
-    <div v-show="showOpenMRs" class="space-y-4 mt-2">
+    <div v-show="showOpenMRs" class="gl-space-y-5 gl-mt-3">
       <MergeRequestList
         v-if="openMRs.assigned.count"
         title="Open Assigned MRs"

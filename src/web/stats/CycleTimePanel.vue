@@ -92,10 +92,10 @@ const {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <div class="flex flex-col gap-4 mb-6">
+  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <slot name="title" />
-      <div class="flex flex-wrap gap-4">
+      <div class="gl-flex gl-flex-wrap gl-gap-5">
         <SegmentedControl v-model="kind" :options="kinds" />
         <SegmentedControl v-model="timeUnit" :options="UNITS" />
         <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
@@ -103,22 +103,22 @@ const {
       </div>
     </div>
 
-    <CapabilityNotice v-if="unavailable" :capability="unavailable" class="h-[400px]" />
-    <div v-else class="h-[400px]">
-      <VChart ref="chart" :option="chartOption" autoresize class="w-full h-full" @click="selectPoint" />
+    <CapabilityNotice v-if="unavailable" :capability="unavailable" class="gl-h-48" />
+    <div v-else class="gl-h-48">
+      <VChart ref="chart" :option="chartOption" autoresize class="gl-w-full gl-h-full" @click="selectPoint" />
     </div>
 
-    <div v-if="selectedItem && !unavailable" class="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-6">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold text-neutral-900 dark:text-white">
+    <div v-if="selectedItem && !unavailable" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-6">
+      <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">
+        <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
           {{ selectedItem.type === 'individual' ? `${noun} Details` : '7-day Average Details' }}
         </h3>
         <button
           type="button"
-          class="p-1 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          class="gl-p-2 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
           @click="selectedItem = null"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="gl-w-5 gl-h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <title>Clear selection</title>
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
@@ -126,48 +126,48 @@ const {
       </div>
 
       <template v-if="selectedItem.type === 'individual'">
-        <div class="bg-white dark:bg-neutral-950 rounded-lg shadow-sm p-4">
-          <div class="flex items-center gap-2 mb-4">
-            <h4 class="text-lg font-medium text-neutral-900 dark:text-white">
+        <div class="gl-bg-default gl-rounded-lg gl-shadow-sm gl-p-5">
+          <div class="gl-flex gl-items-center gl-gap-3 gl-mb-5">
+            <h4 class="gl-text-500-fixed gl-leading-28 gl-font-semibold gl-text-strong">
               {{ selectedItem.data.metadata.title }}
             </h4>
             <span
-              class="px-2 py-1 rounded-full text-xs"
+              class="gl-px-3 gl-py-2 gl-rounded-full gl-text-sm gl-leading-16"
               :class="
                 ['closed', 'merged'].includes(selectedItem.data.metadata.state)
-                  ? 'bg-green-100 text-green-800'
-                  : 'bg-blue-100 text-blue-800'
+                  ? 'gl-bg-status-success gl-text-status-success'
+                  : 'gl-bg-status-info gl-text-status-info'
               "
             >
               {{ selectedItem.data.metadata.state }}
             </span>
           </div>
 
-          <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+          <div class="gl-grid gl-grid-cols-2 md:gl-grid-cols-3 gl-gap-5 gl-text-base gl-leading-20">
             <div>
-              <div class="text-neutral-500 dark:text-neutral-400">Created</div>
-              <div class="text-neutral-900 dark:text-neutral-200">
+              <div class="gl-text-subtle">Created</div>
+              <div class="gl-text-default">
                 {{ selectedItem.data.metadata.createdAt }}
               </div>
             </div>
 
             <div>
-              <div class="text-neutral-500 dark:text-neutral-400">{{ endedLabel }}</div>
-              <div class="text-neutral-900 dark:text-neutral-200">
+              <div class="gl-text-subtle">{{ endedLabel }}</div>
+              <div class="gl-text-default">
                 {{ selectedItem.data.metadata.endedAt }}
               </div>
             </div>
 
             <div>
-              <div class="text-neutral-500 dark:text-neutral-400">Cycle Time</div>
-              <div class="text-neutral-900 dark:text-neutral-200 font-medium">
+              <div class="gl-text-subtle">Cycle Time</div>
+              <div class="gl-text-default gl-font-semibold">
                 {{ selectedItem.data.cycleTime.toFixed(1) }} {{ timeUnit }}
               </div>
             </div>
 
             <div v-if="selectedItem.data.metadata.projectName">
-              <div class="text-neutral-500 dark:text-neutral-400">Project</div>
-              <div class="text-neutral-900 dark:text-neutral-200">
+              <div class="gl-text-subtle">Project</div>
+              <div class="gl-text-default">
                 {{ selectedItem.data.metadata.projectName }}
               </div>
             </div>
@@ -182,10 +182,10 @@ const {
             :href="selectedItem.data.metadata.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="mt-4 inline-flex items-center px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md text-sm transition-colors"
+            class="gl-mt-5 gl-inline-flex gl-items-center gl-px-5 gl-py-3 bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) text-(--gl-button-confirm-primary-foreground-color-default) gl-rounded-md gl-text-base gl-leading-20 gl-transition-colors"
           >
             View in GitLab
-            <svg aria-hidden="true" class="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg aria-hidden="true" class="gl-w-5 gl-h-5 gl-ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
                 stroke-linecap="round"
                 stroke-linejoin="round"
@@ -198,46 +198,46 @@ const {
       </template>
 
       <template v-else>
-        <div class="bg-white dark:bg-neutral-950 rounded-lg shadow-sm p-4">
-          <div class="mb-4">
-            <div class="text-neutral-500 dark:text-neutral-400">Date</div>
-            <div class="text-xl font-medium text-neutral-900 dark:text-neutral-200">
+        <div class="gl-bg-default gl-rounded-lg gl-shadow-sm gl-p-5">
+          <div class="gl-mb-5">
+            <div class="gl-text-subtle">Date</div>
+            <div class="gl-text-size-h2 gl-leading-28 gl-font-semibold gl-text-default">
               {{ selectedItem.data.date.toLocaleDateString() }}
             </div>
           </div>
 
-          <div class="mb-6">
-            <div class="text-neutral-500 dark:text-neutral-400">7-day Average</div>
-            <div class="text-2xl font-bold text-neutral-900 dark:text-neutral-200">
+          <div class="gl-mb-6">
+            <div class="gl-text-subtle">7-day Average</div>
+            <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-default">
               {{ selectedItem.data.average.toFixed(1) }} {{ timeUnit }}
             </div>
           </div>
 
-          <div class="space-y-2">
-            <h5 class="font-medium text-neutral-700 dark:text-neutral-300">{{ averagedHeading }}</h5>
-            <div class="grid gap-2 max-h-60 overflow-y-auto">
+          <div class="gl-space-y-3">
+            <h5 class="gl-font-semibold gl-text-default">{{ averagedHeading }}</h5>
+            <div class="gl-grid gl-gap-3 gl-max-h-30 gl-overflow-y-auto">
               <div
                 v-for="(item, index) in selectedItem.data.items"
                 :key="index"
-                class="bg-white dark:bg-neutral-800 p-3 rounded-lg"
+                class="gl-bg-section gl-p-4 gl-rounded-lg"
                 :class="{
-                  'cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700': item.metadata.url,
+                  'gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover)': item.metadata.url,
                 }"
               >
-                <div class="flex items-center justify-between">
-                  <div class="flex-1 min-w-0">
+                <div class="gl-flex gl-items-center gl-justify-between">
+                  <div class="gl-flex-1 gl-min-w-0">
                     <a
                       v-if="item.metadata.url"
                       :href="item.metadata.url"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="font-medium text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 truncate block"
+                      class="gl-font-semibold gl-text-link gl-truncate gl-block"
                     >
                       {{ item.metadata.title }}
-                      <span class="inline-block ml-1">
+                      <span class="gl-inline-block gl-ml-2">
                         <svg
                           aria-hidden="true"
-                          class="w-3 h-3 inline"
+                          class="gl-w-4 gl-h-4 gl-inline"
                           fill="none"
                           stroke="currentColor"
                           viewBox="0 0 24 24"
@@ -251,21 +251,21 @@ const {
                         </svg>
                       </span>
                     </a>
-                    <div v-else class="font-medium text-neutral-900 dark:text-neutral-200 truncate">
+                    <div v-else class="gl-font-semibold gl-text-default gl-truncate">
                       {{ item.metadata.title }}
                     </div>
-                    <div class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    <div class="gl-mt-2 gl-text-sm gl-leading-16 gl-text-subtle">
                       {{ item.metadata.createdAt }} - {{ item.metadata.endedAt }}
                     </div>
                   </div>
-                  <div class="text-sm text-neutral-500 dark:text-neutral-400 ml-4">
+                  <div class="gl-text-base gl-leading-20 gl-text-subtle gl-ml-5">
                     {{ item.cycleTime.toFixed(1) }} {{ timeUnit }}
                   </div>
                 </div>
-                <div class="flex gap-2 mt-2">
+                <div class="gl-flex gl-gap-3 gl-mt-3">
                   <span
                     v-if="item.metadata.projectName"
-                    class="text-xs px-2 py-1 bg-neutral-200 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 rounded-full"
+                    class="gl-text-sm gl-leading-16 gl-px-3 gl-py-2 gl-bg-status-neutral gl-text-default gl-rounded-full"
                   >
                     {{ item.metadata.projectName }}
                   </span>
@@ -278,14 +278,14 @@ const {
       </template>
     </div>
 
-    <div v-if="!unavailable" class="text-sm text-neutral-600 dark:text-neutral-400 mt-4 flex flex-col gap-2">
+    <div v-if="!unavailable" class="gl-text-base gl-leading-20 gl-text-subtle gl-mt-5 gl-flex gl-flex-col gl-gap-3">
       <p>
         This chart shows the cycle time (time from creation to closure) for {{ kind }}. Each point represents an
         individual item, while the line shows the 7-day moving average.
       </p>
       <p v-if="shortestCycleTimeItem">
         The shortest cycle time was
-        <span class="font-bold">
+        <span class="gl-font-bold">
           {{
             shortestCycleTimeItem.cycleTime < 1
               ? 'less than 1 day'
@@ -298,7 +298,7 @@ const {
           :href="shortestCycleTimeItem.metadata.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="text-blue-500 hover:text-blue-600"
+          class="gl-text-link"
         >
           {{ shortestCycleTimeItem.metadata.title }}
         </a>
@@ -306,14 +306,14 @@ const {
       </p>
       <p v-if="longestCycleTimeItem">
         The longest cycle time was
-        <span class="font-bold"> {{ longestCycleTime.toFixed(1) }} {{ timeUnit }} </span>
+        <span class="gl-font-bold"> {{ longestCycleTime.toFixed(1) }} {{ timeUnit }} </span>
         for
         <a
           v-if="longestCycleTimeItem.metadata.url"
           :href="longestCycleTimeItem.metadata.url"
           target="_blank"
           rel="noopener noreferrer"
-          class="text-blue-500 hover:text-blue-600"
+          class="gl-text-link"
         >
           {{ longestCycleTimeItem.metadata.title }}
         </a>

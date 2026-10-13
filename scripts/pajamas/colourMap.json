@@ -179,54 +179,10 @@
   ],
   "pairs": [
     {
-      "pair": "text-neutral-500 dark:text-neutral-400",
-      "light": "text-neutral-500",
-      "dark": "dark:text-neutral-400",
-      "count": 92,
-      "context": "text",
-      "target": "gl-text-subtle",
-      "note": "Spike precedent.",
-      "files": {
-        "src/service/authorised/AuthorisingViewer.vue": 1,
-        "src/service/authorising/SignedInAs.vue": 1,
-        "src/service/gather/GatherCard.vue": 2,
-        "src/service/index/SignInCard.vue": 3,
-        "src/service/index/YearsYouHold.vue": 1,
-        "src/service/measuring/CookiePreferences.astro": 1,
-        "src/service/report/GetGraph.vue": 1,
-        "src/service/report/NoReport.astro": 1,
-        "src/service/report/ViewerMenu.vue": 1,
-        "src/web/code/GitLabDiffAnalytics.vue": 1,
-        "src/web/components/CapabilityNotice.vue": 1,
-        "src/web/components/NavBar.astro": 3,
-        "src/web/components/NavbarUserProfile.astro": 1,
-        "src/web/impact/GitLabNetworkGraphLegend.vue": 5,
-        "src/web/impact/TopLevelFilters.vue": 2,
-        "src/web/overview/CollaboratorRadar.vue": 2,
-        "src/web/overview/ContributionHeatmap.vue": 6,
-        "src/web/overview/LanguageTreemap.vue": 2,
-        "src/web/overview/MonthlyMomentum.vue": 2,
-        "src/web/overview/ProductivityStreak.vue": 10,
-        "src/web/overview/ReviewSpeedGauge.vue": 4,
-        "src/web/overview/TimePatterns.vue": 3,
-        "src/web/overview/WeekdayHeatmap.vue": 2,
-        "src/web/social/UserProfileTooltip.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 8,
-        "src/web/stats/IssueCycleTimeAnalytics.vue": 2,
-        "src/web/stats/IssueEpicSpline.vue": 1,
-        "src/web/stats/IssueEpicStats.vue": 11,
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 3,
-        "src/web/stats/MergeRequestSpline.vue": 2,
-        "src/web/stats/MergeRequestStats.vue": 7,
-        "src/web/styles/multiselect.css": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "text-neutral-900 dark:text-white",
       "light": "text-neutral-900",
       "dark": "dark:text-white",
-      "count": 81,
+      "count": 61,
       "context": "text",
       "target": "gl-text-strong",
       "note": "Spike precedent. On headings gl-text-heading has the same value.",
@@ -268,61 +224,7 @@
         "src/web/overview/WeekdayHeatmap.vue": 1,
         "src/web/social/GitLabMRReviewCollaborations.vue": 1,
         "src/web/social/SocialView.astro": 1,
-        "src/web/social/UserProfileTooltip.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 2,
-        "src/web/stats/IssueEpicSpline.vue": 2,
-        "src/web/stats/IssueEpicStats.vue": 7,
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1,
-        "src/web/stats/MergeRequestSpline.vue": 3,
-        "src/web/stats/MergeRequestStats.vue": 4,
-        "src/web/stats/StatsView.astro": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "border-neutral-200 dark:border-neutral-800",
-      "light": "border-neutral-200",
-      "dark": "dark:border-neutral-800",
-      "count": 72,
-      "context": "border",
-      "target": "gl-border-default",
-      "note": "Spike precedent.",
-      "byFile": {
-        "src/web/components/profileMenu.ts": {
-          "context": "border",
-          "target": "gl-border-dropdown",
-          "note": "Profile menu panel and its header rule."
-        }
-      },
-      "files": {
-        "src/service/gather/GatherCard.vue": 2,
-        "src/service/index/SignInCard.vue": 1,
-        "src/service/index/YearsYouHold.vue": 1,
-        "src/service/pages/operator/index.astro": 2,
-        "src/service/pages/unlock.astro": 1,
-        "src/web/code/CalculationTooltip.vue": 1,
-        "src/web/code/DirectoryImpact.vue": 1,
-        "src/web/code/GitLabCIStats.vue": 6,
-        "src/web/code/GitLabCodeImpactTimeline.vue": 1,
-        "src/web/code/GitLabDiffAnalytics.vue": 4,
-        "src/web/code/LanguageBreakDown.vue": 2,
-        "src/web/components/Footer.astro": 1,
-        "src/web/components/RecordList.vue": 2,
-        "src/web/components/profileMenu.ts": 2,
-        "src/web/impact/GitLabNetworkGraph.vue": 4,
-        "src/web/impact/GitLabNetworkGraphFilters.vue": 1,
-        "src/web/impact/GitLabNetworkGraphLegend.vue": 2,
-        "src/web/impact/TopLevelFilters.vue": 2,
-        "src/web/social/GitLabMRCollaborators.vue": 3,
-        "src/web/social/GitLabMRReviewCollaborations.vue": 3,
-        "src/web/social/GitLabSocialNetwork.vue": 3,
-        "src/web/social/GitLabStarredProjectsNetwork.vue": 3,
-        "src/web/stats/CycleTimePanel.vue": 2,
-        "src/web/stats/IssueEpicSpline.vue": 1,
-        "src/web/stats/IssueEpicStats.vue": 11,
-        "src/web/stats/MergeRequestSpline.vue": 1,
-        "src/web/stats/MergeRequestStats.vue": 7,
-        "src/web/styles/multiselect.css": 2
+        "src/web/social/UserProfileTooltip.vue": 1
       },
       "responsive": []
     },
@@ -330,7 +232,7 @@
       "pair": "text-white",
       "light": "text-white",
       "dark": null,
-      "count": 60,
+      "count": 59,
       "context": "control",
       "target": "text-(--gl-button-confirm-primary-foreground-color-default)",
       "note": "Text on filled buttons. Danger and selected foregrounds have the same values.",
@@ -427,8 +329,86 @@
         "src/web/impact/TopLevelFilters.vue": 3,
         "src/web/index/GitLabRebasedStory.vue": 29,
         "src/web/overview/CollaboratorRadar.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 1,
         "src/web/styles/multiselect.css": 5
+      },
+      "responsive": []
+    },
+    {
+      "pair": "text-neutral-500 dark:text-neutral-400",
+      "light": "text-neutral-500",
+      "dark": "dark:text-neutral-400",
+      "count": 58,
+      "context": "text",
+      "target": "gl-text-subtle",
+      "note": "Spike precedent.",
+      "files": {
+        "src/service/authorised/AuthorisingViewer.vue": 1,
+        "src/service/authorising/SignedInAs.vue": 1,
+        "src/service/gather/GatherCard.vue": 2,
+        "src/service/index/SignInCard.vue": 3,
+        "src/service/index/YearsYouHold.vue": 1,
+        "src/service/measuring/CookiePreferences.astro": 1,
+        "src/service/report/GetGraph.vue": 1,
+        "src/service/report/NoReport.astro": 1,
+        "src/service/report/ViewerMenu.vue": 1,
+        "src/web/code/GitLabDiffAnalytics.vue": 1,
+        "src/web/components/CapabilityNotice.vue": 1,
+        "src/web/components/NavBar.astro": 3,
+        "src/web/components/NavbarUserProfile.astro": 1,
+        "src/web/impact/GitLabNetworkGraphLegend.vue": 5,
+        "src/web/impact/TopLevelFilters.vue": 2,
+        "src/web/overview/CollaboratorRadar.vue": 2,
+        "src/web/overview/ContributionHeatmap.vue": 6,
+        "src/web/overview/LanguageTreemap.vue": 2,
+        "src/web/overview/MonthlyMomentum.vue": 2,
+        "src/web/overview/ProductivityStreak.vue": 10,
+        "src/web/overview/ReviewSpeedGauge.vue": 4,
+        "src/web/overview/TimePatterns.vue": 3,
+        "src/web/overview/WeekdayHeatmap.vue": 2,
+        "src/web/social/UserProfileTooltip.vue": 1,
+        "src/web/styles/multiselect.css": 1
+      },
+      "responsive": []
+    },
+    {
+      "pair": "border-neutral-200 dark:border-neutral-800",
+      "light": "border-neutral-200",
+      "dark": "dark:border-neutral-800",
+      "count": 50,
+      "context": "border",
+      "target": "gl-border-default",
+      "note": "Spike precedent.",
+      "byFile": {
+        "src/web/components/profileMenu.ts": {
+          "context": "border",
+          "target": "gl-border-dropdown",
+          "note": "Profile menu panel and its header rule."
+        }
+      },
+      "files": {
+        "src/service/gather/GatherCard.vue": 2,
+        "src/service/index/SignInCard.vue": 1,
+        "src/service/index/YearsYouHold.vue": 1,
+        "src/service/pages/operator/index.astro": 2,
+        "src/service/pages/unlock.astro": 1,
+        "src/web/code/CalculationTooltip.vue": 1,
+        "src/web/code/DirectoryImpact.vue": 1,
+        "src/web/code/GitLabCIStats.vue": 6,
+        "src/web/code/GitLabCodeImpactTimeline.vue": 1,
+        "src/web/code/GitLabDiffAnalytics.vue": 4,
+        "src/web/code/LanguageBreakDown.vue": 2,
+        "src/web/components/Footer.astro": 1,
+        "src/web/components/RecordList.vue": 2,
+        "src/web/components/profileMenu.ts": 2,
+        "src/web/impact/GitLabNetworkGraph.vue": 4,
+        "src/web/impact/GitLabNetworkGraphFilters.vue": 1,
+        "src/web/impact/GitLabNetworkGraphLegend.vue": 2,
+        "src/web/impact/TopLevelFilters.vue": 2,
+        "src/web/social/GitLabMRCollaborators.vue": 3,
+        "src/web/social/GitLabMRReviewCollaborations.vue": 3,
+        "src/web/social/GitLabSocialNetwork.vue": 3,
+        "src/web/social/GitLabStarredProjectsNetwork.vue": 3,
+        "src/web/styles/multiselect.css": 2
       },
       "responsive": []
     },
@@ -436,7 +416,7 @@
       "pair": "text-neutral-600 dark:text-neutral-400",
       "light": "text-neutral-600",
       "dark": "dark:text-neutral-400",
-      "count": 51,
+      "count": 46,
       "context": "text",
       "target": "gl-text-subtle",
       "note": "Spike precedent.",
@@ -464,12 +444,7 @@
         "src/web/social/GitLabSocialNetwork.vue": 5,
         "src/web/social/GitLabStarredProjectsNetwork.vue": 6,
         "src/web/social/SocialView.astro": 1,
-        "src/web/social/UserProfileTooltip.vue": 3,
-        "src/web/stats/CycleTimePanel.vue": 1,
-        "src/web/stats/IssueEpicSpline.vue": 1,
-        "src/web/stats/MergeRequestSpline.vue": 1,
-        "src/web/stats/MergeRequestStats.vue": 1,
-        "src/web/stats/StatsView.astro": 1
+        "src/web/social/UserProfileTooltip.vue": 3
       },
       "responsive": []
     },
@@ -477,7 +452,7 @@
       "pair": "text-neutral-700 dark:text-neutral-300",
       "light": "text-neutral-700",
       "dark": "dark:text-neutral-300",
-      "count": 45,
+      "count": 31,
       "context": "text",
       "target": "gl-text-default",
       "note": "Spike precedent.",
@@ -498,36 +473,7 @@
         "src/web/social/GitLabMRReviewCollaborations.vue": 1,
         "src/web/social/GitLabSocialNetwork.vue": 3,
         "src/web/social/GitLabStarredProjectsNetwork.vue": 2,
-        "src/web/social/UserProfileTooltip.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 2,
-        "src/web/stats/IssueCycleTimeAnalytics.vue": 1,
-        "src/web/stats/IssueEpicStats.vue": 8,
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1,
-        "src/web/stats/MergeRequestStats.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-white dark:bg-neutral-900/50",
-      "light": "bg-white",
-      "dark": "dark:bg-neutral-900/50",
-      "count": 36,
-      "context": "surface",
-      "target": "gl-bg-subtle",
-      "question": "Q13",
-      "note": "Nested cards and rows.",
-      "files": {
-        "src/web/code/GitLabCIStats.vue": 5,
-        "src/web/code/GitLabDiffAnalytics.vue": 4,
-        "src/web/code/LanguageBreakDown.vue": 1,
-        "src/web/components/RecordList.vue": 2,
-        "src/web/overview/CollaboratorRadar.vue": 1,
-        "src/web/social/GitLabMRCollaborators.vue": 1,
-        "src/web/social/GitLabMRReviewCollaborations.vue": 1,
-        "src/web/social/GitLabSocialNetwork.vue": 3,
-        "src/web/social/GitLabStarredProjectsNetwork.vue": 3,
-        "src/web/stats/IssueEpicStats.vue": 9,
-        "src/web/stats/MergeRequestStats.vue": 6
+        "src/web/social/UserProfileTooltip.vue": 1
       },
       "responsive": []
     },
@@ -535,7 +481,7 @@
       "pair": "bg-white dark:bg-neutral-950",
       "light": "bg-white",
       "dark": "dark:bg-neutral-950",
-      "count": 33,
+      "count": 25,
       "context": "surface",
       "target": "gl-bg-default",
       "note": "Spike precedent. Cards and panels.",
@@ -565,12 +511,61 @@
         "src/web/social/GitLabMRReviewCollaborations.vue": 1,
         "src/web/social/GitLabSocialNetwork.vue": 1,
         "src/web/social/GitLabStarredProjectsNetwork.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 3,
-        "src/web/stats/IssueEpicSpline.vue": 1,
-        "src/web/stats/IssueEpicStats.vue": 2,
-        "src/web/stats/MergeRequestSpline.vue": 1,
-        "src/web/stats/MergeRequestStats.vue": 1,
         "src/web/styles/multiselect.css": 3
+      },
+      "responsive": []
+    },
+    {
+      "pair": "bg-white dark:bg-neutral-900/50",
+      "light": "bg-white",
+      "dark": "dark:bg-neutral-900/50",
+      "count": 21,
+      "context": "surface",
+      "target": "gl-bg-subtle",
+      "question": "Q13",
+      "note": "Nested cards and rows.",
+      "files": {
+        "src/web/code/GitLabCIStats.vue": 5,
+        "src/web/code/GitLabDiffAnalytics.vue": 4,
+        "src/web/code/LanguageBreakDown.vue": 1,
+        "src/web/components/RecordList.vue": 2,
+        "src/web/overview/CollaboratorRadar.vue": 1,
+        "src/web/social/GitLabMRCollaborators.vue": 1,
+        "src/web/social/GitLabMRReviewCollaborations.vue": 1,
+        "src/web/social/GitLabSocialNetwork.vue": 3,
+        "src/web/social/GitLabStarredProjectsNetwork.vue": 3
+      },
+      "responsive": []
+    },
+    {
+      "pair": "text-neutral-600 dark:text-neutral-300",
+      "light": "text-neutral-600",
+      "dark": "dark:text-neutral-300",
+      "count": 20,
+      "context": "text",
+      "target": "gl-text-subtle",
+      "byFile": {
+        "src/web/impact/ImpactTitle.vue": {
+          "context": "control",
+          "target": "gl-text-default",
+          "question": "Q14",
+          "note": "Icon on the Impact title buttons."
+        }
+      },
+      "files": {
+        "src/service/gather/GatherCard.vue": 3,
+        "src/service/index/GatherAYear.vue": 1,
+        "src/service/index/SignInCard.vue": 2,
+        "src/service/index/YearsYouHold.vue": 2,
+        "src/service/pages/gather.astro": 1,
+        "src/service/pages/operator/index.astro": 3,
+        "src/web/code/CalculationTooltip.vue": 1,
+        "src/web/components/RecordList.vue": 1,
+        "src/web/components/SegmentedControl.vue": 1,
+        "src/web/impact/GitLabNetworkGraphFilters.vue": 1,
+        "src/web/impact/GitLabNetworkGraphLegend.vue": 1,
+        "src/web/impact/ImpactTitle.vue": 2,
+        "src/web/impact/TopLevelFilters.vue": 1
       },
       "responsive": []
     },
@@ -578,7 +573,7 @@
       "pair": "bg-neutral-100 dark:bg-neutral-800",
       "light": "bg-neutral-100",
       "dark": "dark:bg-neutral-800",
-      "count": 21,
+      "count": 15,
       "context": "surface",
       "target": "gl-bg-strong",
       "note": "Spike precedent. Selects, segmented-control groups, chips.",
@@ -615,115 +610,7 @@
         "src/web/overview/TimePatterns.vue": 1,
         "src/web/social/GitLabMRCollaborators.vue": 1,
         "src/web/social/GitLabSocialNetwork.vue": 4,
-        "src/web/social/GitLabStarredProjectsNetwork.vue": 1,
-        "src/web/stats/IssueEpicStats.vue": 3,
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1,
-        "src/web/stats/MergeRequestStats.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-neutral-600 dark:text-neutral-300",
-      "light": "text-neutral-600",
-      "dark": "dark:text-neutral-300",
-      "count": 21,
-      "context": "text",
-      "target": "gl-text-subtle",
-      "byFile": {
-        "src/web/impact/ImpactTitle.vue": {
-          "context": "control",
-          "target": "gl-text-default",
-          "question": "Q14",
-          "note": "Icon on the Impact title buttons."
-        }
-      },
-      "files": {
-        "src/service/gather/GatherCard.vue": 3,
-        "src/service/index/GatherAYear.vue": 1,
-        "src/service/index/SignInCard.vue": 2,
-        "src/service/index/YearsYouHold.vue": 2,
-        "src/service/pages/gather.astro": 1,
-        "src/service/pages/operator/index.astro": 3,
-        "src/web/code/CalculationTooltip.vue": 1,
-        "src/web/components/RecordList.vue": 1,
-        "src/web/components/SegmentedControl.vue": 1,
-        "src/web/impact/GitLabNetworkGraphFilters.vue": 1,
-        "src/web/impact/GitLabNetworkGraphLegend.vue": 1,
-        "src/web/impact/ImpactTitle.vue": 2,
-        "src/web/impact/TopLevelFilters.vue": 1,
-        "src/web/stats/IssueEpicStats.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "hover:border-blue-200 dark:hover:border-blue-800",
-      "light": "hover:border-blue-200",
-      "dark": "dark:hover:border-blue-800",
-      "count": 18,
-      "context": "border",
-      "target": "hover:gl-border-strong",
-      "note": "Spike precedent. Card hover.",
-      "files": {
-        "src/web/code/GitLabCIStats.vue": 5,
-        "src/web/code/GitLabDiffAnalytics.vue": 3,
-        "src/web/code/LanguageBreakDown.vue": 1,
-        "src/web/components/RecordList.vue": 1,
-        "src/web/stats/IssueEpicStats.vue": 4,
-        "src/web/stats/MergeRequestStats.vue": 4
-      },
-      "responsive": []
-    },
-    {
-      "pair": "focus:ring-blue-500",
-      "light": "focus:ring-blue-500",
-      "dark": null,
-      "count": 17,
-      "context": "focus",
-      "target": "focus-visible:gl-focus",
-      "note": "Spike precedent.",
-      "removes": [
-        "focus:ring-1",
-        "focus:ring-2",
-        "focus:ring-4",
-        "focus:ring-offset-1",
-        "focus:ring-offset-2",
-        "focus:outline-none"
-      ],
-      "files": {
-        "src/web/code/RoleProjectFilter.vue": 1,
-        "src/web/components/DarkModeToggle.astro": 1,
-        "src/web/components/MusicControl.vue": 1,
-        "src/web/components/NavBar.astro": 1,
-        "src/web/components/RecordList.vue": 1,
-        "src/web/components/SegmentedControl.vue": 1,
-        "src/web/components/profileMenu.ts": 1,
-        "src/web/impact/GitLabNetworkGraphFilters.vue": 1,
-        "src/web/impact/TopLevelFilters.vue": 2,
-        "src/web/social/GitLabSocialNetwork.vue": 3,
-        "src/web/stats/IssueEpicStats.vue": 2,
-        "src/web/stats/MergeRequestStats.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "focus:ring-offset-white dark:focus:ring-offset-neutral-950",
-      "light": "focus:ring-offset-white",
-      "dark": "dark:focus:ring-offset-neutral-950",
-      "count": 15,
-      "context": "focus",
-      "target": "",
-      "note": "gl-focus draws its own inner ring.",
-      "files": {
-        "src/web/code/RoleProjectFilter.vue": 1,
-        "src/web/components/DarkModeToggle.astro": 1,
-        "src/web/components/MusicControl.vue": 1,
-        "src/web/components/NavBar.astro": 1,
-        "src/web/components/profileMenu.ts": 1,
-        "src/web/impact/GitLabNetworkGraphFilters.vue": 1,
-        "src/web/impact/TopLevelFilters.vue": 2,
-        "src/web/social/GitLabSocialNetwork.vue": 3,
-        "src/web/stats/IssueEpicStats.vue": 2,
-        "src/web/stats/MergeRequestStats.vue": 2
+        "src/web/social/GitLabStarredProjectsNetwork.vue": 1
       },
       "responsive": []
     },
@@ -790,116 +677,32 @@
       "responsive": []
     },
     {
-      "pair": "text-neutral-900 dark:text-neutral-200",
-      "light": "text-neutral-900",
-      "dark": "dark:text-neutral-200",
-      "count": 14,
-      "context": "text",
-      "target": "gl-text-default",
-      "files": {
-        "src/web/social/GitLabMRCollaborators.vue": 1,
-        "src/web/social/GitLabSocialNetwork.vue": 1,
-        "src/web/social/GitLabStarredProjectsNetwork.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 7,
-        "src/web/stats/IssueCycleTimeAnalytics.vue": 2,
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "hover:bg-neutral-100 dark:hover:bg-neutral-800",
-      "light": "hover:bg-neutral-100",
-      "dark": "dark:hover:bg-neutral-800",
+      "pair": "focus:ring-blue-500",
+      "light": "focus:ring-blue-500",
+      "dark": null,
       "count": 13,
-      "context": "control",
-      "target": "hover:bg-(--gl-action-neutral-background-color-hover)",
-      "note": "Menu items, icon buttons, clickable rows.",
-      "byFile": {
-        "src/web/components/NavBarLinks.astro": {
-          "context": "control",
-          "target": "hover:bg-(--gl-nav-item-background-color-hover)"
-        }
-      },
+      "context": "focus",
+      "target": "focus-visible:gl-focus",
+      "note": "Spike precedent.",
+      "removes": [
+        "focus:ring-1",
+        "focus:ring-2",
+        "focus:ring-4",
+        "focus:ring-offset-1",
+        "focus:ring-offset-2",
+        "focus:outline-none"
+      ],
       "files": {
-        "src/service/report/ViewerMenu.vue": 1,
+        "src/web/code/RoleProjectFilter.vue": 1,
+        "src/web/components/DarkModeToggle.astro": 1,
+        "src/web/components/MusicControl.vue": 1,
         "src/web/components/NavBar.astro": 1,
-        "src/web/components/NavBarLinks.astro": 1,
         "src/web/components/RecordList.vue": 1,
-        "src/web/components/profileMenu.ts": 2,
-        "src/web/impact/GitLabNetworkGraph.vue": 3,
-        "src/web/impact/TopLevelFilters.vue": 1,
-        "src/web/social/GitLabMRReviewCollaborations.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 1,
-        "src/web/stats/IssueEpicStats.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-blue-600 dark:text-blue-400",
-      "light": "text-blue-600",
-      "dark": "dark:text-blue-400",
-      "count": 13,
-      "context": "control",
-      "target": "gl-text-link",
-      "note": "Links.",
-      "byFile": {
-        "src/web/components/NavBarLinks.astro": {
-          "context": "control",
-          "target": "text-(--gl-nav-item-selected-foreground-color-default)",
-          "note": "Selected mobile navigation item."
-        },
-        "src/web/code/CodeView.astro": {
-          "context": "data",
-          "target": "",
-          "question": "Q5",
-          "note": "View header icon, removed by #316."
-        },
-        "src/web/code/GitLabCIStats.vue": {
-          "context": "data",
-          "target": "gl-text-feedback-info",
-          "question": "Q1",
-          "note": "A coloured stat number."
-        }
-      },
-      "files": {
-        "src/web/code/CodeView.astro": 1,
-        "src/web/code/GitLabCIStats.vue": 1,
-        "src/web/components/NavBarLinks.astro": 1,
-        "src/web/components/RecordList.vue": 2,
-        "src/web/components/UserTitle.vue": 1,
-        "src/web/components/profileMenu.ts": 1,
-        "src/web/social/GitLabSocialNetwork.vue": 1,
-        "src/web/social/GitLabStarredProjectsNetwork.vue": 1,
-        "src/web/social/UserProfileTooltip.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 1,
-        "src/web/stats/IssueEpicStats.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-neutral-200 dark:bg-neutral-800",
-      "light": "bg-neutral-200",
-      "dark": "dark:bg-neutral-800",
-      "count": 11,
-      "context": "surface",
-      "target": "gl-bg-strong",
-      "note": "Spike precedent. Bar tracks, empty cells, chips.",
-      "byFile": {
-        "src/web/components/ToggleSwitch.vue": {
-          "context": "control",
-          "target": "bg-(--gl-toggle-switch-track-color-unchecked-default)",
-          "note": "Toggle track."
-        }
-      },
-      "files": {
-        "src/web/code/GitLabDiffAnalytics.vue": 1,
         "src/web/components/SegmentedControl.vue": 1,
-        "src/web/components/ToggleSwitch.vue": 1,
-        "src/web/overview/ContributionHeatmap.vue": 1,
-        "src/web/overview/MonthlyMomentum.vue": 1,
-        "src/web/social/GitLabStarredProjectsNetwork.vue": 2,
-        "src/web/stats/IssueEpicStats.vue": 2,
-        "src/web/stats/MergeRequestStats.vue": 2
+        "src/web/components/profileMenu.ts": 1,
+        "src/web/impact/GitLabNetworkGraphFilters.vue": 1,
+        "src/web/impact/TopLevelFilters.vue": 2,
+        "src/web/social/GitLabSocialNetwork.vue": 3
       },
       "responsive": []
     },
@@ -917,21 +720,48 @@
       "responsive": []
     },
     {
-      "pair": "dark:text-white",
-      "light": null,
-      "dark": "dark:text-white",
+      "pair": "focus:ring-offset-white dark:focus:ring-offset-neutral-950",
+      "light": "focus:ring-offset-white",
+      "dark": "dark:focus:ring-offset-neutral-950",
       "count": 11,
-      "context": "text",
-      "target": "gl-text-strong",
-      "note": "Spike precedent; the light side inherits page text.",
+      "context": "focus",
+      "target": "",
+      "note": "gl-focus draws its own inner ring.",
       "files": {
-        "src/web/code/GitLabCIStats.vue": 3,
-        "src/web/code/GitLabDiffAnalytics.vue": 3,
+        "src/web/code/RoleProjectFilter.vue": 1,
+        "src/web/components/DarkModeToggle.astro": 1,
+        "src/web/components/MusicControl.vue": 1,
+        "src/web/components/NavBar.astro": 1,
+        "src/web/components/profileMenu.ts": 1,
+        "src/web/impact/GitLabNetworkGraphFilters.vue": 1,
+        "src/web/impact/TopLevelFilters.vue": 2,
+        "src/web/social/GitLabSocialNetwork.vue": 3
+      },
+      "responsive": []
+    },
+    {
+      "pair": "hover:bg-neutral-100 dark:hover:bg-neutral-800",
+      "light": "hover:bg-neutral-100",
+      "dark": "dark:hover:bg-neutral-800",
+      "count": 11,
+      "context": "control",
+      "target": "hover:bg-(--gl-action-neutral-background-color-hover)",
+      "note": "Menu items, icon buttons, clickable rows.",
+      "byFile": {
+        "src/web/components/NavBarLinks.astro": {
+          "context": "control",
+          "target": "hover:bg-(--gl-nav-item-background-color-hover)"
+        }
+      },
+      "files": {
+        "src/service/report/ViewerMenu.vue": 1,
+        "src/web/components/NavBar.astro": 1,
+        "src/web/components/NavBarLinks.astro": 1,
         "src/web/components/RecordList.vue": 1,
-        "src/web/impact/GitLabNetworkGraph.vue": 1,
-        "src/web/social/GitLabSocialNetwork.vue": 1,
-        "src/web/social/GitLabStarredProjectsNetwork.vue": 1,
-        "src/web/stats/MergeRequestStats.vue": 1
+        "src/web/components/profileMenu.ts": 2,
+        "src/web/impact/GitLabNetworkGraph.vue": 3,
+        "src/web/impact/TopLevelFilters.vue": 1,
+        "src/web/social/GitLabMRReviewCollaborations.vue": 1
       },
       "responsive": []
     },
@@ -950,6 +780,73 @@
       "responsive": []
     },
     {
+      "pair": "dark:text-white",
+      "light": null,
+      "dark": "dark:text-white",
+      "count": 10,
+      "context": "text",
+      "target": "gl-text-strong",
+      "note": "Spike precedent; the light side inherits page text.",
+      "files": {
+        "src/web/code/GitLabCIStats.vue": 3,
+        "src/web/code/GitLabDiffAnalytics.vue": 3,
+        "src/web/components/RecordList.vue": 1,
+        "src/web/impact/GitLabNetworkGraph.vue": 1,
+        "src/web/social/GitLabSocialNetwork.vue": 1,
+        "src/web/social/GitLabStarredProjectsNetwork.vue": 1
+      },
+      "responsive": []
+    },
+    {
+      "pair": "hover:border-blue-200 dark:hover:border-blue-800",
+      "light": "hover:border-blue-200",
+      "dark": "dark:hover:border-blue-800",
+      "count": 10,
+      "context": "border",
+      "target": "hover:gl-border-strong",
+      "note": "Spike precedent. Card hover.",
+      "files": {
+        "src/web/code/GitLabCIStats.vue": 5,
+        "src/web/code/GitLabDiffAnalytics.vue": 3,
+        "src/web/code/LanguageBreakDown.vue": 1,
+        "src/web/components/RecordList.vue": 1
+      },
+      "responsive": []
+    },
+    {
+      "pair": "text-blue-600 dark:text-blue-400",
+      "light": "text-blue-600",
+      "dark": "dark:text-blue-400",
+      "count": 9,
+      "context": "control",
+      "target": "gl-text-link",
+      "note": "Links.",
+      "byFile": {
+        "src/web/components/NavBarLinks.astro": {
+          "context": "control",
+          "target": "text-(--gl-nav-item-selected-foreground-color-default)",
+          "note": "Selected mobile navigation item."
+        },
+        "src/web/code/GitLabCIStats.vue": {
+          "context": "data",
+          "target": "gl-text-feedback-info",
+          "question": "Q1",
+          "note": "A coloured stat number."
+        }
+      },
+      "files": {
+        "src/web/code/GitLabCIStats.vue": 1,
+        "src/web/components/NavBarLinks.astro": 1,
+        "src/web/components/RecordList.vue": 2,
+        "src/web/components/UserTitle.vue": 1,
+        "src/web/components/profileMenu.ts": 1,
+        "src/web/social/GitLabSocialNetwork.vue": 1,
+        "src/web/social/GitLabStarredProjectsNetwork.vue": 1,
+        "src/web/social/UserProfileTooltip.vue": 1
+      },
+      "responsive": []
+    },
+    {
       "pair": "text-neutral-700 dark:text-neutral-200",
       "light": "text-neutral-700",
       "dark": "dark:text-neutral-200",
@@ -962,55 +859,6 @@
         "src/service/report/GetGraph.vue": 1,
         "src/service/report/YearsHeld.astro": 1,
         "src/web/impact/GitLabNetworkGraph.vue": 3
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-red-600 dark:text-red-400",
-      "light": "text-red-600",
-      "dark": "dark:text-red-400",
-      "count": 9,
-      "context": "status",
-      "target": "gl-text-danger",
-      "note": "Spike precedent. Errors and deletions.",
-      "files": {
-        "src/service/index/GatherAYear.vue": 1,
-        "src/service/index/SignInCard.vue": 1,
-        "src/service/index/YearsYouHold.vue": 1,
-        "src/service/pages/operator/index.astro": 1,
-        "src/service/pages/unlock.astro": 1,
-        "src/service/report/GetGraph.vue": 1,
-        "src/web/components/MergeRequestList.vue": 1,
-        "src/web/stats/MergeRequestStats.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-blue-500",
-      "light": "bg-blue-500",
-      "dark": null,
-      "count": 8,
-      "context": "control",
-      "target": "bg-(--gl-action-selected-background-color-default)",
-      "note": "Chosen segment, selected tags and highlighted options.",
-      "byFile": {
-        "src/web/stats/CycleTimePanel.vue": {
-          "context": "control",
-          "target": "bg-(--gl-button-confirm-primary-background-color-default)",
-          "note": "Link styled as a primary button."
-        },
-        "src/web/code/GitLabCIStats.vue": {
-          "context": "data",
-          "target": "bg-(--gl-status-info-icon-color)",
-          "question": "Q3",
-          "note": "Pipeline manual bar."
-        }
-      },
-      "files": {
-        "src/web/code/GitLabCIStats.vue": 1,
-        "src/web/components/SegmentedControl.vue": 3,
-        "src/web/stats/CycleTimePanel.vue": 1,
-        "src/web/styles/multiselect.css": 3
       },
       "responsive": []
     },
@@ -1038,6 +886,54 @@
       "responsive": []
     },
     {
+      "pair": "bg-blue-500",
+      "light": "bg-blue-500",
+      "dark": null,
+      "count": 7,
+      "context": "control",
+      "target": "bg-(--gl-action-selected-background-color-default)",
+      "note": "Chosen segment, selected tags and highlighted options.",
+      "byFile": {
+        "src/web/code/GitLabCIStats.vue": {
+          "context": "data",
+          "target": "bg-(--gl-status-info-icon-color)",
+          "question": "Q3",
+          "note": "Pipeline manual bar."
+        }
+      },
+      "files": {
+        "src/web/code/GitLabCIStats.vue": 1,
+        "src/web/components/SegmentedControl.vue": 3,
+        "src/web/styles/multiselect.css": 3
+      },
+      "responsive": []
+    },
+    {
+      "pair": "bg-neutral-200 dark:bg-neutral-800",
+      "light": "bg-neutral-200",
+      "dark": "dark:bg-neutral-800",
+      "count": 7,
+      "context": "surface",
+      "target": "gl-bg-strong",
+      "note": "Spike precedent. Bar tracks, empty cells, chips.",
+      "byFile": {
+        "src/web/components/ToggleSwitch.vue": {
+          "context": "control",
+          "target": "bg-(--gl-toggle-switch-track-color-unchecked-default)",
+          "note": "Toggle track."
+        }
+      },
+      "files": {
+        "src/web/code/GitLabDiffAnalytics.vue": 1,
+        "src/web/components/SegmentedControl.vue": 1,
+        "src/web/components/ToggleSwitch.vue": 1,
+        "src/web/overview/ContributionHeatmap.vue": 1,
+        "src/web/overview/MonthlyMomentum.vue": 1,
+        "src/web/social/GitLabStarredProjectsNetwork.vue": 2
+      },
+      "responsive": []
+    },
+    {
       "pair": "fill-white",
       "light": "fill-white",
       "dark": null,
@@ -1049,6 +945,25 @@
       "files": {
         "src/web/impact/GitLabNetworkGraph.vue": 1,
         "src/web/impact/GitLabNetworkGraphLegend.vue": 6
+      },
+      "responsive": []
+    },
+    {
+      "pair": "text-red-600 dark:text-red-400",
+      "light": "text-red-600",
+      "dark": "dark:text-red-400",
+      "count": 7,
+      "context": "status",
+      "target": "gl-text-danger",
+      "note": "Spike precedent. Errors and deletions.",
+      "files": {
+        "src/service/index/GatherAYear.vue": 1,
+        "src/service/index/SignInCard.vue": 1,
+        "src/service/index/YearsYouHold.vue": 1,
+        "src/service/pages/operator/index.astro": 1,
+        "src/service/pages/unlock.astro": 1,
+        "src/service/report/GetGraph.vue": 1,
+        "src/web/components/MergeRequestList.vue": 1
       },
       "responsive": []
     },
@@ -1067,53 +982,6 @@
         "src/service/pages/operator/index.astro": 1,
         "src/service/pages/unlock.astro": 1,
         "src/service/report/NoReport.astro": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "hover:text-blue-600",
-      "light": "hover:text-blue-600",
-      "dark": null,
-      "count": 6,
-      "context": "control",
-      "target": "",
-      "note": "Link hover, as above.",
-      "files": {
-        "src/web/stats/CycleTimePanel.vue": 2,
-        "src/web/stats/IssueEpicSpline.vue": 2,
-        "src/web/stats/MergeRequestSpline.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "hover:text-blue-800 dark:hover:text-blue-300",
-      "light": "hover:text-blue-800",
-      "dark": "dark:hover:text-blue-300",
-      "count": 6,
-      "context": "control",
-      "target": "",
-      "note": "Link hover: GitLab links keep their colour; hover:underline stays.",
-      "files": {
-        "src/web/components/RecordList.vue": 2,
-        "src/web/social/GitLabSocialNetwork.vue": 1,
-        "src/web/social/GitLabStarredProjectsNetwork.vue": 1,
-        "src/web/social/UserProfileTooltip.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-blue-500",
-      "light": "text-blue-500",
-      "dark": null,
-      "count": 6,
-      "context": "control",
-      "target": "gl-text-link",
-      "note": "Links under charts.",
-      "files": {
-        "src/web/stats/CycleTimePanel.vue": 2,
-        "src/web/stats/IssueEpicSpline.vue": 2,
-        "src/web/stats/MergeRequestSpline.vue": 2
       },
       "responsive": []
     },
@@ -1157,59 +1025,6 @@
       "responsive": []
     },
     {
-      "pair": "bg-green-500",
-      "light": "bg-green-500",
-      "dark": null,
-      "count": 5,
-      "context": "data",
-      "target": "bg-(--gl-status-success-icon-color)",
-      "question": "Q3",
-      "note": "Bars (additions, opened, pipeline success).",
-      "byFile": {
-        "src/web/components/NavbarUserProfile.astro": {
-          "context": "status",
-          "target": "bg-(--gl-status-success-icon-color)",
-          "note": "Dot on the navbar avatar."
-        }
-      },
-      "files": {
-        "src/web/code/GitLabCIStats.vue": 1,
-        "src/web/components/NavbarUserProfile.astro": 1,
-        "src/web/stats/IssueEpicStats.vue": 2,
-        "src/web/stats/MergeRequestStats.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-white dark:bg-neutral-800",
-      "light": "bg-white",
-      "dark": "dark:bg-neutral-800",
-      "count": 5,
-      "context": "surface",
-      "target": "gl-bg-overlap",
-      "note": "Tooltips and popovers.",
-      "byFile": {
-        "src/web/components/RecordList.vue": {
-          "context": "surface",
-          "target": "gl-bg-section",
-          "note": "Exact match: white, neutral-800 in dark."
-        },
-        "src/web/stats/CycleTimePanel.vue": {
-          "context": "surface",
-          "target": "gl-bg-section",
-          "note": "Exact match: white, neutral-800 in dark."
-        }
-      },
-      "files": {
-        "src/web/code/CalculationTooltip.vue": 1,
-        "src/web/components/RecordList.vue": 1,
-        "src/web/components/tooltip.ts": 1,
-        "src/web/social/UserProfileTooltip.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "border-neutral-300 dark:border-neutral-800",
       "light": "border-neutral-300",
       "dark": "dark:border-neutral-800",
@@ -1244,6 +1059,22 @@
         "src/web/components/Footer.astro": 1,
         "src/web/components/MusicControl.vue": 1,
         "src/web/components/SegmentedControl.vue": 2
+      },
+      "responsive": []
+    },
+    {
+      "pair": "hover:text-blue-800 dark:hover:text-blue-300",
+      "light": "hover:text-blue-800",
+      "dark": "dark:hover:text-blue-300",
+      "count": 5,
+      "context": "control",
+      "target": "",
+      "note": "Link hover: GitLab links keep their colour; hover:underline stays.",
+      "files": {
+        "src/web/components/RecordList.vue": 2,
+        "src/web/social/GitLabSocialNetwork.vue": 1,
+        "src/web/social/GitLabStarredProjectsNetwork.vue": 1,
+        "src/web/social/UserProfileTooltip.vue": 1
       },
       "responsive": []
     },
@@ -1283,6 +1114,29 @@
       "responsive": []
     },
     {
+      "pair": "bg-white dark:bg-neutral-800",
+      "light": "bg-white",
+      "dark": "dark:bg-neutral-800",
+      "count": 4,
+      "context": "surface",
+      "target": "gl-bg-overlap",
+      "note": "Tooltips and popovers.",
+      "byFile": {
+        "src/web/components/RecordList.vue": {
+          "context": "surface",
+          "target": "gl-bg-section",
+          "note": "Exact match: white, neutral-800 in dark."
+        }
+      },
+      "files": {
+        "src/web/code/CalculationTooltip.vue": 1,
+        "src/web/components/RecordList.vue": 1,
+        "src/web/components/tooltip.ts": 1,
+        "src/web/social/UserProfileTooltip.vue": 1
+      },
+      "responsive": []
+    },
+    {
       "pair": "hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70",
       "light": "hover:bg-neutral-200/80",
       "dark": "dark:hover:bg-neutral-800/70",
@@ -1317,21 +1171,6 @@
       "responsive": []
     },
     {
-      "pair": "text-green-600 dark:text-green-400",
-      "light": "text-green-600",
-      "dark": "dark:text-green-400",
-      "count": 4,
-      "context": "status",
-      "target": "gl-text-success",
-      "note": "Spike precedent. Additions.",
-      "files": {
-        "src/web/code/CalculationTooltip.vue": 1,
-        "src/web/components/MergeRequestList.vue": 1,
-        "src/web/stats/MergeRequestStats.vue": 2
-      },
-      "responsive": []
-    },
-    {
       "pair": "via-pink-500",
       "light": "via-pink-500",
       "dark": null,
@@ -1345,21 +1184,6 @@
       "responsive": []
     },
     {
-      "pair": "bg-neutral-200 dark:bg-neutral-900",
-      "light": "bg-neutral-200",
-      "dark": "dark:bg-neutral-900",
-      "count": 3,
-      "context": "data",
-      "target": "gl-bg-status-neutral",
-      "note": "Neutral count chips.",
-      "files": {
-        "src/web/stats/CycleTimePanel.vue": 1,
-        "src/web/stats/IssueCycleTimeAnalytics.vue": 1,
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "bg-red-300",
       "light": "bg-red-300",
       "dark": null,
@@ -1369,22 +1193,6 @@
       "note": "Deleted-lines bars.",
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 3
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-red-500",
-      "light": "bg-red-500",
-      "dark": null,
-      "count": 3,
-      "context": "data",
-      "target": "bg-(--gl-status-danger-icon-color)",
-      "question": "Q3",
-      "note": "Bars (deletions, closed, pipeline failed).",
-      "files": {
-        "src/web/code/GitLabCIStats.vue": 1,
-        "src/web/stats/IssueEpicStats.vue": 1,
-        "src/web/stats/MergeRequestStats.vue": 1
       },
       "responsive": []
     },
@@ -1499,48 +1307,6 @@
       "responsive": []
     },
     {
-      "pair": "hover:text-blue-600 dark:hover:text-blue-400",
-      "light": "hover:text-blue-600",
-      "dark": "dark:hover:text-blue-400",
-      "count": 3,
-      "context": "control",
-      "target": "",
-      "note": "Collapsible section headings turning blue on hover; GitLab headings do not.",
-      "files": {
-        "src/web/stats/IssueEpicSpline.vue": 1,
-        "src/web/stats/MergeRequestSpline.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "hover:text-blue-700 dark:hover:text-blue-300",
-      "light": "hover:text-blue-700",
-      "dark": "dark:hover:text-blue-300",
-      "count": 3,
-      "context": "control",
-      "target": "",
-      "note": "Link hover, as above.",
-      "files": {
-        "src/web/components/profileMenu.ts": 1,
-        "src/web/stats/IssueEpicStats.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "hover:text-neutral-600 dark:hover:text-neutral-300",
-      "light": "hover:text-neutral-600",
-      "dark": "dark:hover:text-neutral-300",
-      "count": 3,
-      "context": "control",
-      "target": "hover:gl-text-default",
-      "files": {
-        "src/web/code/CalculationTooltip.vue": 1,
-        "src/web/social/GitLabMRReviewCollaborations.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "text-emerald-600 dark:text-emerald-400",
       "light": "text-emerald-600",
       "dark": "dark:text-emerald-400",
@@ -1552,35 +1318,6 @@
         "src/web/overview/MonthlyMomentum.vue": 1,
         "src/web/overview/ProductivityStreak.vue": 1,
         "src/web/overview/ReviewSpeedGauge.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-neutral-400 dark:text-neutral-500",
-      "light": "text-neutral-400",
-      "dark": "dark:text-neutral-500",
-      "count": 3,
-      "context": "text",
-      "target": "gl-text-subtle",
-      "question": "Q10",
-      "files": {
-        "src/web/components/CapabilityNotice.vue": 1,
-        "src/web/social/GitLabMRReviewCollaborations.vue": 1,
-        "src/web/stats/CycleTimePanel.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-neutral-500",
-      "light": "text-neutral-500",
-      "dark": null,
-      "count": 3,
-      "context": "text",
-      "target": "gl-text-subtle",
-      "note": "Spike precedent.",
-      "files": {
-        "src/web/overview/LanguageTreemap.vue": 1,
-        "src/web/stats/MergeRequestStats.vue": 2
       },
       "responsive": []
     },
@@ -1598,6 +1335,20 @@
       "responsive": []
     },
     {
+      "pair": "text-neutral-900 dark:text-neutral-200",
+      "light": "text-neutral-900",
+      "dark": "dark:text-neutral-200",
+      "count": 3,
+      "context": "text",
+      "target": "gl-text-default",
+      "files": {
+        "src/web/social/GitLabMRCollaborators.vue": 1,
+        "src/web/social/GitLabSocialNetwork.vue": 1,
+        "src/web/social/GitLabStarredProjectsNetwork.vue": 1
+      },
+      "responsive": []
+    },
+    {
       "pair": "text-neutral-900 dark:text-neutral-50",
       "light": "text-neutral-900",
       "dark": "dark:text-neutral-50",
@@ -1609,57 +1360,6 @@
         "src/service/pages/authorised.astro": 1,
         "src/service/report/NoReport.astro": 1,
         "src/web/layouts/Layout.astro": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-orange-600 dark:text-orange-400",
-      "light": "text-orange-600",
-      "dark": "dark:text-orange-400",
-      "count": 3,
-      "context": "data",
-      "target": "gl-text-feedback-warning",
-      "question": "Q1",
-      "byFile": {
-        "src/web/stats/StatsView.astro": {
-          "context": "data",
-          "target": "",
-          "question": "Q5",
-          "note": "View header icon, removed by #316."
-        }
-      },
-      "files": {
-        "src/web/overview/ProductivityStreak.vue": 1,
-        "src/web/overview/ReviewSpeedGauge.vue": 1,
-        "src/web/stats/StatsView.astro": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-purple-600 dark:text-purple-400",
-      "light": "text-purple-600",
-      "dark": "dark:text-purple-400",
-      "count": 3,
-      "context": "data",
-      "target": "gl-text-feedback-brand",
-      "question": "Q1",
-      "byFile": {
-        "src/web/social/SocialView.astro": {
-          "context": "data",
-          "target": "",
-          "question": "Q5",
-          "note": "View header icon, removed by #316."
-        },
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": {
-          "context": "control",
-          "target": "gl-text-link",
-          "note": "A purple link."
-        }
-      },
-      "files": {
-        "src/web/overview/ProductivityStreak.vue": 1,
-        "src/web/social/SocialView.astro": 1,
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
       },
       "responsive": []
     },
@@ -1751,45 +1451,24 @@
       "responsive": []
     },
     {
-      "pair": "bg-purple-100 dark:bg-purple-900",
-      "light": "bg-purple-100",
-      "dark": "dark:bg-purple-900",
+      "pair": "bg-green-500",
+      "light": "bg-green-500",
+      "dark": null,
       "count": 2,
-      "context": "status",
-      "target": "gl-bg-status-brand",
-      "question": "Q2",
-      "note": "Merge request chip link; epic legend chip.",
-      "files": {
-        "src/web/impact/GitLabNetworkGraphLegend.vue": 1,
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
+      "context": "data",
+      "target": "bg-(--gl-status-success-icon-color)",
+      "question": "Q3",
+      "note": "Bars (additions, opened, pipeline success).",
+      "byFile": {
+        "src/web/components/NavbarUserProfile.astro": {
+          "context": "status",
+          "target": "bg-(--gl-status-success-icon-color)",
+          "note": "Dot on the navbar avatar."
+        }
       },
-      "responsive": []
-    },
-    {
-      "pair": "bg-purple-100 dark:bg-purple-900/50",
-      "light": "bg-purple-100",
-      "dark": "dark:bg-purple-900/50",
-      "count": 2,
-      "context": "status",
-      "target": "gl-bg-status-brand",
-      "question": "Q2",
-      "note": "Merged.",
       "files": {
-        "src/web/stats/IssueEpicStats.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-red-100 dark:bg-red-900/50",
-      "light": "bg-red-100",
-      "dark": "dark:bg-red-900/50",
-      "count": 2,
-      "context": "status",
-      "target": "gl-bg-status-danger",
-      "question": "Q2",
-      "note": "Closed.",
-      "files": {
-        "src/web/stats/IssueEpicStats.vue": 2
+        "src/web/code/GitLabCIStats.vue": 1,
+        "src/web/components/NavbarUserProfile.astro": 1
       },
       "responsive": []
     },
@@ -1979,26 +1658,6 @@
       "responsive": []
     },
     {
-      "pair": "hover:bg-blue-600",
-      "light": "hover:bg-blue-600",
-      "dark": null,
-      "count": 2,
-      "context": "control",
-      "target": "hover:bg-(--gl-button-confirm-primary-background-color-hover)",
-      "byFile": {
-        "src/web/styles/multiselect.css": {
-          "context": "control",
-          "target": "hover:bg-(--gl-action-selected-background-color-hover)",
-          "note": "Tag remove button."
-        }
-      },
-      "files": {
-        "src/web/stats/CycleTimePanel.vue": 1,
-        "src/web/styles/multiselect.css": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "hover:bg-neutral-300 dark:hover:bg-neutral-700",
       "light": "hover:bg-neutral-300",
       "dark": "dark:hover:bg-neutral-700",
@@ -2035,6 +1694,19 @@
       "question": "Q14",
       "files": {
         "src/web/impact/ImpactTitle.vue": 2
+      },
+      "responsive": []
+    },
+    {
+      "pair": "hover:text-neutral-600 dark:hover:text-neutral-300",
+      "light": "hover:text-neutral-600",
+      "dark": "dark:hover:text-neutral-300",
+      "count": 2,
+      "context": "control",
+      "target": "hover:gl-text-default",
+      "files": {
+        "src/web/code/CalculationTooltip.vue": 1,
+        "src/web/social/GitLabMRReviewCollaborations.vue": 1
       },
       "responsive": []
     },
@@ -2080,15 +1752,30 @@
       "responsive": []
     },
     {
-      "pair": "text-neutral-300 dark:text-neutral-600",
-      "light": "text-neutral-300",
-      "dark": "dark:text-neutral-600",
+      "pair": "text-green-600 dark:text-green-400",
+      "light": "text-green-600",
+      "dark": "dark:text-green-400",
+      "count": 2,
+      "context": "status",
+      "target": "gl-text-success",
+      "note": "Spike precedent. Additions.",
+      "files": {
+        "src/web/code/CalculationTooltip.vue": 1,
+        "src/web/components/MergeRequestList.vue": 1
+      },
+      "responsive": []
+    },
+    {
+      "pair": "text-neutral-400 dark:text-neutral-500",
+      "light": "text-neutral-400",
+      "dark": "dark:text-neutral-500",
       "count": 2,
       "context": "text",
       "target": "gl-text-subtle",
-      "note": "A decorative separator.",
+      "question": "Q10",
       "files": {
-        "src/web/stats/IssueEpicStats.vue": 2
+        "src/web/components/CapabilityNotice.vue": 1,
+        "src/web/social/GitLabMRReviewCollaborations.vue": 1
       },
       "responsive": []
     },
@@ -2107,42 +1794,16 @@
       "responsive": []
     },
     {
-      "pair": "text-purple-700 dark:text-purple-300",
-      "light": "text-purple-700",
-      "dark": "dark:text-purple-300",
+      "pair": "text-orange-600 dark:text-orange-400",
+      "light": "text-orange-600",
+      "dark": "dark:text-orange-400",
       "count": 2,
-      "context": "status",
-      "target": "gl-text-status-brand",
-      "question": "Q2",
+      "context": "data",
+      "target": "gl-text-feedback-warning",
+      "question": "Q1",
       "files": {
-        "src/web/stats/IssueEpicStats.vue": 2
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-purple-800 dark:text-purple-200",
-      "light": "text-purple-800",
-      "dark": "dark:text-purple-200",
-      "count": 2,
-      "context": "status",
-      "target": "gl-text-status-brand",
-      "question": "Q2",
-      "files": {
-        "src/web/impact/GitLabNetworkGraphLegend.vue": 1,
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-red-700 dark:text-red-300",
-      "light": "text-red-700",
-      "dark": "dark:text-red-300",
-      "count": 2,
-      "context": "status",
-      "target": "gl-text-status-danger",
-      "question": "Q2",
-      "files": {
-        "src/web/stats/IssueEpicStats.vue": 2
+        "src/web/overview/ProductivityStreak.vue": 1,
+        "src/web/overview/ReviewSpeedGauge.vue": 1
       },
       "responsive": []
     },
@@ -2322,34 +1983,6 @@
       "responsive": []
     },
     {
-      "pair": "bg-blue-100",
-      "light": "bg-blue-100",
-      "dark": null,
-      "count": 1,
-      "context": "status",
-      "target": "gl-bg-status-info",
-      "question": "Q2",
-      "note": "CycleTimePanel badge, light only today.",
-      "files": {
-        "src/web/stats/CycleTimePanel.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-blue-100 dark:bg-blue-900/30",
-      "light": "bg-blue-100",
-      "dark": "dark:bg-blue-900/30",
-      "count": 1,
-      "context": "data",
-      "target": "",
-      "question": "Q5",
-      "note": "View header icon tile, removed by #316.",
-      "files": {
-        "src/web/code/CodeView.astro": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "bg-blue-100/70 dark:bg-blue-950/90",
       "light": "bg-blue-100/70",
       "dark": "dark:bg-blue-950/90",
@@ -2469,20 +2102,6 @@
       "responsive": []
     },
     {
-      "pair": "bg-green-100",
-      "light": "bg-green-100",
-      "dark": null,
-      "count": 1,
-      "context": "status",
-      "target": "gl-bg-status-success",
-      "question": "Q2",
-      "note": "CycleTimePanel badge, light only today.",
-      "files": {
-        "src/web/stats/CycleTimePanel.vue": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "bg-green-100 dark:bg-green-900",
       "light": "bg-green-100",
       "dark": "dark:bg-green-900",
@@ -2493,20 +2112,6 @@
       "note": "Merge request legend chip.",
       "files": {
         "src/web/impact/GitLabNetworkGraphLegend.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-green-100 dark:bg-green-900/50",
-      "light": "bg-green-100",
-      "dark": "dark:bg-green-900/50",
-      "count": 1,
-      "context": "status",
-      "target": "gl-bg-status-success",
-      "question": "Q2",
-      "note": "Opened.",
-      "files": {
-        "src/web/stats/IssueEpicStats.vue": 1
       },
       "responsive": []
     },
@@ -2634,20 +2239,6 @@
       "responsive": []
     },
     {
-      "pair": "bg-orange-100 dark:bg-orange-900/30",
-      "light": "bg-orange-100",
-      "dark": "dark:bg-orange-900/30",
-      "count": 1,
-      "context": "data",
-      "target": "",
-      "question": "Q5",
-      "note": "View header icon tile, removed by #316.",
-      "files": {
-        "src/web/stats/StatsView.astro": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "bg-orange-50 dark:bg-orange-900/40",
       "light": "bg-orange-50",
       "dark": "dark:bg-orange-900/40",
@@ -2661,16 +2252,16 @@
       "responsive": []
     },
     {
-      "pair": "bg-purple-100 dark:bg-purple-900/30",
+      "pair": "bg-purple-100 dark:bg-purple-900",
       "light": "bg-purple-100",
-      "dark": "dark:bg-purple-900/30",
+      "dark": "dark:bg-purple-900",
       "count": 1,
-      "context": "data",
-      "target": "",
-      "question": "Q5",
-      "note": "View header icon tile, removed by #316.",
+      "context": "status",
+      "target": "gl-bg-status-brand",
+      "question": "Q2",
+      "note": "Merge request chip link; epic legend chip.",
       "files": {
-        "src/web/social/SocialView.astro": 1
+        "src/web/impact/GitLabNetworkGraphLegend.vue": 1
       },
       "responsive": []
     },
@@ -2689,20 +2280,6 @@
       "responsive": []
     },
     {
-      "pair": "bg-purple-500",
-      "light": "bg-purple-500",
-      "dark": null,
-      "count": 1,
-      "context": "data",
-      "target": "bg-(--gl-status-brand-icon-color)",
-      "question": "Q3",
-      "note": "Merged bar.",
-      "files": {
-        "src/web/stats/IssueEpicStats.vue": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "bg-purple-500 dark:bg-purple-600",
       "light": "bg-purple-500",
       "dark": "dark:bg-purple-600",
@@ -2713,6 +2290,20 @@
       "note": "Epic legend dot.",
       "files": {
         "src/web/impact/GitLabNetworkGraphLegend.vue": 1
+      },
+      "responsive": []
+    },
+    {
+      "pair": "bg-red-500",
+      "light": "bg-red-500",
+      "dark": null,
+      "count": 1,
+      "context": "data",
+      "target": "bg-(--gl-status-danger-icon-color)",
+      "question": "Q3",
+      "note": "Bars (deletions, closed, pipeline failed).",
+      "files": {
+        "src/web/code/GitLabCIStats.vue": 1
       },
       "responsive": []
     },
@@ -3202,6 +2793,25 @@
       "responsive": []
     },
     {
+      "pair": "hover:bg-blue-600",
+      "light": "hover:bg-blue-600",
+      "dark": null,
+      "count": 1,
+      "context": "control",
+      "target": "hover:bg-(--gl-button-confirm-primary-background-color-hover)",
+      "byFile": {
+        "src/web/styles/multiselect.css": {
+          "context": "control",
+          "target": "hover:bg-(--gl-action-selected-background-color-hover)",
+          "note": "Tag remove button."
+        }
+      },
+      "files": {
+        "src/web/styles/multiselect.css": 1
+      },
+      "responsive": []
+    },
+    {
       "pair": "hover:bg-blue-700",
       "light": "hover:bg-blue-700",
       "dark": null,
@@ -3210,18 +2820,6 @@
       "target": "hover:bg-(--gl-button-confirm-primary-background-color-hover)",
       "files": {
         "src/web/impact/TopLevelFilters.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "hover:bg-neutral-100 dark:hover:bg-neutral-700",
-      "light": "hover:bg-neutral-100",
-      "dark": "dark:hover:bg-neutral-700",
-      "count": 1,
-      "context": "control",
-      "target": "hover:bg-(--gl-action-neutral-background-color-hover)",
-      "files": {
-        "src/web/stats/CycleTimePanel.vue": 1
       },
       "responsive": []
     },
@@ -3263,20 +2861,6 @@
       "responsive": []
     },
     {
-      "pair": "hover:bg-purple-200 dark:hover:bg-purple-800",
-      "light": "hover:bg-purple-200",
-      "dark": "dark:hover:bg-purple-800",
-      "count": 1,
-      "context": "status",
-      "target": "hover:bg-(--gl-badge-tier-background-color-hover)",
-      "question": "Q2",
-      "note": "Hover on the purple chip link, from the purple badge token.",
-      "files": {
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "hover:text-blue-500 dark:hover:text-blue-300",
       "light": "hover:text-blue-500",
       "dark": "dark:hover:text-blue-300",
@@ -3286,6 +2870,19 @@
       "note": "Link hover, as above.",
       "files": {
         "src/web/components/UserTitle.vue": 1
+      },
+      "responsive": []
+    },
+    {
+      "pair": "hover:text-blue-700 dark:hover:text-blue-300",
+      "light": "hover:text-blue-700",
+      "dark": "dark:hover:text-blue-300",
+      "count": 1,
+      "context": "control",
+      "target": "",
+      "note": "Link hover, as above.",
+      "files": {
+        "src/web/components/profileMenu.ts": 1
       },
       "responsive": []
     },
@@ -3323,19 +2920,6 @@
       "note": "Link hover.",
       "files": {
         "src/service/index/YearsYouHold.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "hover:text-purple-800 dark:hover:text-purple-300",
-      "light": "hover:text-purple-800",
-      "dark": "dark:hover:text-purple-300",
-      "count": 1,
-      "context": "control",
-      "target": "",
-      "note": "Link hover.",
-      "files": {
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
       },
       "responsive": []
     },
@@ -3497,19 +3081,6 @@
       "responsive": []
     },
     {
-      "pair": "text-blue-800",
-      "light": "text-blue-800",
-      "dark": null,
-      "count": 1,
-      "context": "status",
-      "target": "gl-text-status-info",
-      "question": "Q2",
-      "files": {
-        "src/web/stats/CycleTimePanel.vue": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "text-blue-800 dark:text-blue-200",
       "light": "text-blue-800",
       "dark": "dark:text-blue-200",
@@ -3532,32 +3103,6 @@
       "target": "text-(--gl-color-green-100)",
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-green-700 dark:text-green-300",
-      "light": "text-green-700",
-      "dark": "dark:text-green-300",
-      "count": 1,
-      "context": "status",
-      "target": "gl-text-status-success",
-      "question": "Q2",
-      "files": {
-        "src/web/stats/IssueEpicStats.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-green-800",
-      "light": "text-green-800",
-      "dark": null,
-      "count": 1,
-      "context": "status",
-      "target": "gl-text-status-success",
-      "question": "Q2",
-      "files": {
-        "src/web/stats/CycleTimePanel.vue": 1
       },
       "responsive": []
     },
@@ -3599,6 +3144,19 @@
       "note": "An inactive step heading.",
       "files": {
         "src/service/gather/GatherCard.vue": 1
+      },
+      "responsive": []
+    },
+    {
+      "pair": "text-neutral-500",
+      "light": "text-neutral-500",
+      "dark": null,
+      "count": 1,
+      "context": "text",
+      "target": "gl-text-subtle",
+      "note": "Spike precedent.",
+      "files": {
+        "src/web/overview/LanguageTreemap.vue": 1
       },
       "responsive": []
     },
@@ -3675,6 +3233,32 @@
       "note": "Outro button text.",
       "files": {
         "src/web/index/GitLabRebasedStory.vue": 1
+      },
+      "responsive": []
+    },
+    {
+      "pair": "text-purple-600 dark:text-purple-400",
+      "light": "text-purple-600",
+      "dark": "dark:text-purple-400",
+      "count": 1,
+      "context": "data",
+      "target": "gl-text-feedback-brand",
+      "question": "Q1",
+      "files": {
+        "src/web/overview/ProductivityStreak.vue": 1
+      },
+      "responsive": []
+    },
+    {
+      "pair": "text-purple-800 dark:text-purple-200",
+      "light": "text-purple-800",
+      "dark": "dark:text-purple-200",
+      "count": 1,
+      "context": "status",
+      "target": "gl-text-status-brand",
+      "question": "Q2",
+      "files": {
+        "src/web/impact/GitLabNetworkGraphLegend.vue": 1
       },
       "responsive": []
     },

@@ -4,7 +4,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
-const MAP = join(ROOT, 'scripts/pajamas/colourMap.json');
+export const MAP = join(ROOT, 'scripts/pajamas/colourMap.json');
 const SCANNED = ['src/web', 'src/service'];
 const SKIPPED = 'src/web/assets';
 const SOURCE = /\.(vue|astro|ts|css)$/;
@@ -18,23 +18,42 @@ const VALUE = `(?:${PALETTE}|${KEYWORD}|${ARBITRARY})(?:/(?:\\d+|\\[[^\\]]+\\]))
 const FAMILY =
   '(?:bg|text|border(?:-[xytrblse])?|ring-offset|ring|outline|divide|fill|stroke|from|via|to|placeholder|accent|caret|shadow|decoration|inset-ring|inset-shadow)';
 const COLOUR = new RegExp(`^-?(${FAMILY})-${VALUE}$`);
+export const GITLAB_TOKEN = /\((?:--gl-|var\(--gl-)|\[var\(--gl-/;
 const RESPONSIVE = /^(sm|md|lg|xl|2xl|max-(sm|md|lg|xl)|(min|max)-\[.*\])$/;
 const INTERPOLATED = /\b(bg|text|border|ring|from|via|to|fill|stroke|divide|outline)-\$\{/;
 const DARK_TERNARY =
-  /(!\s*)?\b(?:props\.)?is[A-Z]?[dD]ark(?:Mode)?(?:\.value)?\s*\?\s*(['"`])((?:(?!\2).)*)\2\s*:\s*(['"`])((?:(?!\4).)*)\4/g;
+  /(!\s*)?\b(?:props\.)?is[A-Z]?[dD]ark(?:Mode)?(?:\.value)?\s*\?\s*(['"`])((?:(?!\2).)*)\2\s*:\s*(['"`])((?:(?!\4).)*)\4/dg;
 const CLASS_ATTRIBUTE = /(?:^|\s)(:class|v-bind:class|class:list|class)\s*=\s*/g;
 
-interface Token {
+export interface Token {
   readonly bare: string;
   readonly key: string;
   readonly dark: boolean;
   readonly responsive: readonly string[];
 }
 
-interface Unit {
+export interface Literal {
+  readonly text: string;
+  readonly at: number;
+}
+
+export interface Unit {
   readonly file: string;
-  readonly strings: readonly string[];
-  readonly darkStrings?: readonly string[];
+  readonly kind: 'template' | 'script' | 'apply';
+  readonly strings: readonly Literal[];
+  readonly darkStrings?: readonly Literal[];
+  readonly ternary?: { readonly start: number; readonly end: number };
+}
+
+export interface Placed extends Token {
+  readonly raw: string;
+  readonly at: number;
+}
+
+export interface Pair {
+  readonly pair: string;
+  readonly light?: Placed;
+  readonly dark?: Placed;
 }
 
 export interface Found {
@@ -45,7 +64,7 @@ export interface Found {
   readonly responsive: readonly string[];
 }
 
-const variantsOf = (token: string): string[] => {
+export const variantsOf = (token: string): string[] => {
   const parts = [''];
   let depth = 0;
   for (const character of token) {
@@ -57,11 +76,13 @@ const variantsOf = (token: string): string[] => {
   return parts;
 };
 
-const parse = (raw: string): Token | undefined => {
+export const isResponsive = (variant: string): boolean => RESPONSIVE.test(variant);
+
+export const parse = (raw: string): Token | undefined => {
   const parts = variantsOf(raw);
   const utility = (parts.pop() ?? '').replace(/^!|!$/g, '');
   const family = COLOUR.exec(utility)?.[1];
-  if (family === undefined) return undefined;
+  if (family === undefined || GITLAB_TOKEN.test(utility)) return undefined;
 
   const state = parts.filter((part) => part !== 'dark' && !RESPONSIVE.test(part));
   return {
@@ -77,8 +98,8 @@ const after = (source: string, needle: string, from: number): number => {
   return at === -1 ? source.length : at + needle.length;
 };
 
-const literals = (source: string): { text: string; array: number }[] => {
-  const found: { text: string; array: number }[] = [];
+const literals = (source: string, base: number): (Literal & { array: number })[] => {
+  const found: (Literal & { array: number })[] = [];
   const arrays: number[] = [];
   let at = 0;
   while (at < source.length) {
@@ -88,7 +109,7 @@ const literals = (source: string): { text: string; array: number }[] => {
     else if (character === '"' || character === "'" || character === '`') {
       let end = at + 1;
       while (end < source.length && source[end] !== character) end += source[end] === '\\' ? 2 : 1;
-      found.push({ text: source.slice(at + 1, end), array: arrays.at(-1) ?? -1 - found.length });
+      found.push({ text: source.slice(at + 1, end), at: base + at + 1, array: arrays.at(-1) ?? -1 - found.length });
       at = end + 1;
     } else {
       if (character === '[') arrays.push(at);
@@ -99,22 +120,34 @@ const literals = (source: string): { text: string; array: number }[] => {
   return found;
 };
 
-const grouped = (source: string): string[][] => {
-  const groups = new Map<number, string[]>();
-  for (const { text, array } of literals(source)) groups.set(array, [...(groups.get(array) ?? []), text]);
+const grouped = (source: string, base: number): Literal[][] => {
+  const groups = new Map<number, Literal[]>();
+  for (const { text, at, array } of literals(source, base))
+    groups.set(array, [...(groups.get(array) ?? []), { text, at }]);
   return [...groups.values()];
 };
 
-const darkTernaries = (file: string, source: string, units: Unit[]): string => {
-  for (const [, negated, , first, , second] of source.matchAll(DARK_TERNARY))
+const blank = (text: string): string => ' '.repeat(text.length);
+
+const darkTernaries = (file: string, kind: Unit['kind'], source: string, base: number, units: Unit[]): string => {
+  for (const match of source.matchAll(DARK_TERNARY)) {
+    const [, negated, , first, , second] = match;
+    const indices = match.indices ?? [];
+    const one = { text: first, at: base + (indices[3]?.[0] ?? 0) };
+    const other = { text: second, at: base + (indices[5]?.[0] ?? 0) };
+    const ternary = { start: base + (match.index ?? 0), end: base + (match.index ?? 0) + match[0].length };
     units.push(
-      negated ? { file, strings: [first], darkStrings: [second] } : { file, strings: [second], darkStrings: [first] },
+      negated
+        ? { file, kind, strings: [one], darkStrings: [other], ternary }
+        : { file, kind, strings: [other], darkStrings: [one], ternary },
     );
-  return source.replace(DARK_TERNARY, '');
+  }
+  return source.replace(DARK_TERNARY, blank);
 };
 
-const script = (file: string, source: string, units: Unit[]): void => {
-  for (const strings of grouped(darkTernaries(file, source, units))) units.push({ file, strings });
+const script = (file: string, source: string, base: number, units: Unit[]): void => {
+  for (const strings of grouped(darkTernaries(file, 'script', source, base, units), base))
+    units.push({ file, kind: 'script', strings });
 };
 
 const tagEnd = (template: string, from: number): number => {
@@ -132,15 +165,21 @@ const tagEnd = (template: string, from: number): number => {
   return template.length;
 };
 
-const attributeValues = (file: string, tag: string, units: Unit[]): string[] => {
-  const strings: string[] = [];
-  const expression = (value: string): string[] => literals(darkTernaries(file, value, units)).map(({ text }) => text);
+const attributeValues = (file: string, tag: string, base: number, units: Unit[]): Literal[] => {
+  const strings: Literal[] = [];
+  const expression = (value: string, at: number): Literal[] =>
+    literals(darkTernaries(file, 'template', value, at, units), at).map(({ text, at: offset }) => ({
+      text,
+      at: offset,
+    }));
   for (const match of tag.matchAll(CLASS_ATTRIBUTE)) {
     const start = (match.index ?? 0) + match[0].length;
     const open = tag[start];
     if (open === '"' || open === "'") {
       const value = tag.slice(start + 1, tag.indexOf(open, start + 1));
-      strings.push(...(match[1] === 'class' ? [value] : expression(value)));
+      strings.push(
+        ...(match[1] === 'class' ? [{ text: value, at: base + start + 1 }] : expression(value, base + start + 1)),
+      );
     } else if (open === '{') {
       let depth = 0;
       let end = start;
@@ -148,7 +187,7 @@ const attributeValues = (file: string, tag: string, units: Unit[]): string[] => 
         if (tag[end] === '{') depth += 1;
         if (tag[end] === '}' && --depth === 0) break;
       }
-      strings.push(...expression(tag.slice(start + 1, end)));
+      strings.push(...expression(tag.slice(start + 1, end), base + start + 1));
     }
   }
   return strings;
@@ -159,8 +198,8 @@ const template = (file: string, source: string, units: Unit[]): void => {
   while (at !== -1) {
     if (/[A-Za-z]/.test(source[at + 1] ?? '')) {
       const end = tagEnd(source, at + 1);
-      const strings = attributeValues(file, source.slice(at, end), units);
-      if (strings.length > 0) units.push({ file, strings });
+      const strings = attributeValues(file, source.slice(at, end), at, units);
+      if (strings.length > 0) units.push({ file, kind: 'template', strings });
       at = end;
     }
     at = source.indexOf('<', at + 1);
@@ -168,26 +207,26 @@ const template = (file: string, source: string, units: Unit[]): void => {
 };
 
 const BLOCKS = /^---\n[\s\S]*?\n---|<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>/g;
+const DELIMITERS = /^---|---$|^<script\b[^>]*>|<\/script>$/g;
 
-const unitsOf = (file: string, source: string): Unit[] => {
+export const unitsOf = (file: string, source: string): Unit[] => {
   const units: Unit[] = [];
-  for (const [, applied] of source.matchAll(/@apply\s+([^;]+);/g)) units.push({ file, strings: [applied] });
+  for (const match of source.matchAll(/@apply\s+([^;]+);/dg))
+    units.push({ file, kind: 'apply', strings: [{ text: match[1], at: match.indices?.[1]?.[0] ?? 0 }] });
   if (file.endsWith('.css')) return units;
   if (file.endsWith('.ts')) {
-    script(file, source, units);
+    script(file, source, 0, units);
     return units;
   }
-  for (const [block] of source.matchAll(BLOCKS))
-    if (!block.startsWith('<style')) script(file, block.replace(/^---|---$|^<script\b[^>]*>|<\/script>$/g, ''), units);
-  template(
-    file,
-    source.replace(BLOCKS, (block) => ' '.repeat(block.length)),
-    units,
-  );
+  for (const match of source.matchAll(BLOCKS)) {
+    const [block] = match;
+    if (!block.startsWith('<style')) script(file, block.replace(DELIMITERS, blank), match.index ?? 0, units);
+  }
+  template(file, source.replace(BLOCKS, blank), units);
   return units;
 };
 
-const sourceFiles = (dir: string): string[] =>
+export const sourceFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
     if (statSync(path).isDirectory())
@@ -198,64 +237,66 @@ const sourceFiles = (dir: string): string[] =>
 export const countOf = ({ files }: Pick<Found, 'files'>): number =>
   Object.values(files).reduce((sum, count) => sum + count, 0);
 
-export const inventoryOf = (sources: readonly { file: string; source: string }[]): Found[] => {
-  const pairs = new Map<
-    string,
-    { light: string | null; dark: string | null; files: Record<string, number>; responsive: Set<string> }
-  >();
+const placed = ({ text, at }: Literal, dark: boolean): Placed[] =>
+  [...text.matchAll(/\S+/g)].flatMap((match) => {
+    const token = parse(dark ? `dark:${match[0]}` : match[0]);
+    return token ? [{ ...token, raw: match[0], at: at + (match.index ?? 0) }] : [];
+  });
 
-  const record = (light: Token | undefined, dark: Token | undefined, file: string): void => {
-    const pair = [light?.bare, dark?.bare].filter(Boolean).join(' ');
-    const entry = pairs.get(pair) ?? {
-      light: light?.bare ?? null,
-      dark: dark?.bare ?? null,
-      files: {},
-      responsive: new Set(),
-    };
-    entry.files[file] = (entry.files[file] ?? 0) + 1;
-    for (const prefix of [...(light?.responsive ?? []), ...(dark?.responsive ?? [])]) entry.responsive.add(prefix);
-    pairs.set(pair, entry);
+export const pairsOf = (unit: Unit): Pair[] => {
+  const pairs: Pair[] = [];
+  const add = (light: Placed | undefined, dark: Placed | undefined): void => {
+    pairs.push({ pair: [light?.bare, dark?.bare].filter(Boolean).join(' '), light, dark });
   };
-
-  const pairUp = (tokens: readonly Token[], file: string, leftover?: Token[]): void => {
-    const groups = new Map<string, { light: Token[]; dark: Token[] }>();
+  const pairUp = (tokens: readonly Placed[], leftover?: Placed[]): void => {
+    const groups = new Map<string, { light: Placed[]; dark: Placed[] }>();
     for (const token of tokens) {
       const group = groups.get(token.key) ?? { light: [], dark: [] };
       (token.dark ? group.dark : group.light).push(token);
       groups.set(token.key, group);
     }
     for (const { light, dark } of groups.values()) {
-      if (light.length === 1 && dark.length === 1) record(light[0], dark[0], file);
+      if (light.length === 1 && dark.length === 1) add(light[0], dark[0]);
       else if (leftover) leftover.push(...light, ...dark);
       else {
-        for (const token of light) record(token, undefined, file);
-        for (const token of dark) record(undefined, token, file);
+        for (const token of light) add(token, undefined);
+        for (const token of dark) add(undefined, token);
       }
     }
   };
 
-  const tokensOf = (text: string, dark: boolean): Token[] =>
-    text
-      .split(/\s+/)
-      .map((raw) => parse(dark ? `dark:${raw}` : raw))
-      .filter((token): token is Token => token !== undefined);
+  if (unit.darkStrings) {
+    pairUp([
+      ...unit.strings.flatMap((literal) => placed(literal, false)),
+      ...unit.darkStrings.flatMap((literal) => placed(literal, true)),
+    ]);
+    return pairs;
+  }
+  const leftover: Placed[] = [];
+  for (const literal of unit.strings) pairUp(placed(literal, false), leftover);
+  pairUp(leftover);
+  return pairs;
+};
+
+export const inventoryOf = (sources: readonly { file: string; source: string }[]): Found[] => {
+  const pairs = new Map<
+    string,
+    { light: string | null; dark: string | null; files: Record<string, number>; responsive: Set<string> }
+  >();
 
   for (const { file, source } of sources)
-    for (const unit of unitsOf(file, source)) {
-      if (unit.darkStrings) {
-        pairUp(
-          [
-            ...unit.strings.flatMap((text) => tokensOf(text, false)),
-            ...unit.darkStrings.flatMap((text) => tokensOf(text, true)),
-          ],
-          file,
-        );
-        continue;
+    for (const unit of unitsOf(file, source))
+      for (const { pair, light, dark } of pairsOf(unit)) {
+        const entry = pairs.get(pair) ?? {
+          light: light?.bare ?? null,
+          dark: dark?.bare ?? null,
+          files: {},
+          responsive: new Set(),
+        };
+        entry.files[file] = (entry.files[file] ?? 0) + 1;
+        for (const prefix of [...(light?.responsive ?? []), ...(dark?.responsive ?? [])]) entry.responsive.add(prefix);
+        pairs.set(pair, entry);
       }
-      const leftover: Token[] = [];
-      for (const text of unit.strings) pairUp(tokensOf(text, false), file, leftover);
-      pairUp(leftover, file);
-    }
 
   return [...pairs.entries()]
     .map(([pair, { light, dark, files, responsive }]) => ({
@@ -274,14 +315,15 @@ const treeSources = (): { file: string; source: string }[] =>
     source: readFileSync(path, 'utf8'),
   }));
 
+export const interpolatedIn = (source: string): string[] =>
+  source
+    .split('\n')
+    .filter((line) => INTERPOLATED.test(line))
+    .map((line) => line.trim());
+
 export const inventory = (): { found: Found[]; interpolated: string[] } => {
   const sources = treeSources();
-  const interpolated = sources.flatMap(({ file, source }) =>
-    source
-      .split('\n')
-      .filter((line) => INTERPOLATED.test(line))
-      .map((line) => `${file}: ${line.trim()}`),
-  );
+  const interpolated = sources.flatMap(({ file, source }) => interpolatedIn(source).map((line) => `${file}: ${line}`));
   return { found: inventoryOf(sources), interpolated };
 };
 
@@ -322,18 +364,19 @@ const selfCheckFailures = (): string[] =>
       : [`self-check failed, ${name}: found ${JSON.stringify(found)}`];
   });
 
-interface Decision {
+export interface Decision {
   readonly context: string | null;
   readonly target: string | null;
+  readonly removes?: readonly string[];
 }
 
-interface Mapped extends Found, Decision {
+export interface Mapped extends Found, Decision {
   readonly count: number;
   readonly byFile?: Record<string, Decision>;
   readonly byElement?: readonly (Decision & { readonly file: string; readonly classes: string })[];
 }
 
-interface ColourMap {
+export interface ColourMap {
   readonly pairs: readonly Mapped[];
 }
 
@@ -358,7 +401,7 @@ const staleOverrides = (entry: Mapped): string[] => [
     .map(({ file, classes }) => `${entry.pair}: byElement in ${file} matches no single element: "${classes}"`),
 ];
 
-const differences = (map: ColourMap, found: readonly Found[]): string[] => {
+export const differences = (map: ColourMap, found: readonly Found[]): string[] => {
   const mapped = new Map(map.pairs.map((entry) => [entry.pair, entry]));
   const seen = new Set(found.map(({ pair }) => pair));
   const changed = (entry: Found): boolean => {
@@ -409,7 +452,10 @@ const decisionOf = (entry: Mapped | undefined, found: Found): Record<string, unk
 const describe = (entry: Mapped): string =>
   `${entry.pair} → ${JSON.stringify(entry.target)}${entry.byFile ? `, byFile ${JSON.stringify(entry.byFile)}` : ''}${entry.byElement ? `, byElement ${JSON.stringify(entry.byElement)}` : ''}`;
 
-const refreshed = (map: ColourMap, found: readonly Found[]): { map: ColourMap; lost: string[]; kept: number } => {
+export const refreshed = (
+  map: ColourMap,
+  found: readonly Found[],
+): { map: ColourMap; lost: string[]; kept: number } => {
   const mapped = new Map(map.pairs.map((entry) => [entry.pair, entry]));
   const seen = new Set(found.map(({ pair }) => pair));
   const removed = map.pairs.filter(({ pair }) => !seen.has(pair));

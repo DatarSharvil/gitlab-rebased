@@ -60,20 +60,20 @@ const family = computed<
 
     <template #facts="{ metadata }">
       <div v-if="metadata.weight !== undefined && metadata.weight !== null">
-        <div class="text-neutral-500 dark:text-neutral-400">Weight</div>
-        <div class="text-neutral-900 dark:text-neutral-200">{{ metadata.weight }}</div>
+        <div class="gl-text-subtle">Weight</div>
+        <div class="gl-text-default">{{ metadata.weight }}</div>
       </div>
 
       <div v-if="capabilities.epics && metadata.hasEpic !== undefined">
-        <div class="text-neutral-500 dark:text-neutral-400">Epic</div>
-        <div class="text-neutral-900 dark:text-neutral-200">{{ metadata.hasEpic ? 'Yes' : 'No' }}</div>
+        <div class="gl-text-subtle">Epic</div>
+        <div class="gl-text-default">{{ metadata.hasEpic ? 'Yes' : 'No' }}</div>
       </div>
     </template>
 
     <template #chips="{ metadata }">
       <span
         v-if="metadata.weight"
-        class="text-xs px-2 py-1 bg-neutral-200 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 rounded-full"
+        class="gl-text-sm gl-leading-16 gl-px-3 gl-py-2 gl-bg-status-neutral gl-text-default gl-rounded-full"
       >
         Weight: {{ metadata.weight }}
       </span>
