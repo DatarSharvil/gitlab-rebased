@@ -838,7 +838,7 @@
       "pair": "text-blue-600 dark:text-blue-400",
       "light": "text-blue-600",
       "dark": "dark:text-blue-400",
-      "count": 13,
+      "count": 12,
       "context": "control",
       "target": "gl-text-link",
       "note": "Links.",
@@ -848,12 +848,6 @@
           "target": "text-(--gl-nav-item-selected-foreground-color-default)",
           "note": "Selected mobile navigation item."
         },
-        "src/web/code/CodeView.astro": {
-          "context": "data",
-          "target": "",
-          "question": "Q5",
-          "note": "View header icon, removed by #316."
-        },
         "src/web/code/GitLabCIStats.vue": {
           "context": "data",
           "target": "gl-text-feedback-info",
@@ -862,7 +856,6 @@
         }
       },
       "files": {
-        "src/web/code/CodeView.astro": 1,
         "src/web/code/GitLabCIStats.vue": 1,
         "src/web/components/NavBarLinks.astro": 1,
         "src/web/components/RecordList.vue": 2,
@@ -1613,57 +1606,6 @@
       "responsive": []
     },
     {
-      "pair": "text-orange-600 dark:text-orange-400",
-      "light": "text-orange-600",
-      "dark": "dark:text-orange-400",
-      "count": 3,
-      "context": "data",
-      "target": "gl-text-feedback-warning",
-      "question": "Q1",
-      "byFile": {
-        "src/web/stats/StatsView.astro": {
-          "context": "data",
-          "target": "",
-          "question": "Q5",
-          "note": "View header icon, removed by #316."
-        }
-      },
-      "files": {
-        "src/web/overview/ProductivityStreak.vue": 1,
-        "src/web/overview/ReviewSpeedGauge.vue": 1,
-        "src/web/stats/StatsView.astro": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "text-purple-600 dark:text-purple-400",
-      "light": "text-purple-600",
-      "dark": "dark:text-purple-400",
-      "count": 3,
-      "context": "data",
-      "target": "gl-text-feedback-brand",
-      "question": "Q1",
-      "byFile": {
-        "src/web/social/SocialView.astro": {
-          "context": "data",
-          "target": "",
-          "question": "Q5",
-          "note": "View header icon, removed by #316."
-        },
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": {
-          "context": "control",
-          "target": "gl-text-link",
-          "note": "A purple link."
-        }
-      },
-      "files": {
-        "src/web/overview/ProductivityStreak.vue": 1,
-        "src/web/social/SocialView.astro": 1,
-        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "text-white/50",
       "light": "text-white/50",
       "dark": null,
@@ -2107,6 +2049,41 @@
       "responsive": []
     },
     {
+      "pair": "text-orange-600 dark:text-orange-400",
+      "light": "text-orange-600",
+      "dark": "dark:text-orange-400",
+      "count": 2,
+      "context": "data",
+      "target": "gl-text-feedback-warning",
+      "question": "Q1",
+      "files": {
+        "src/web/overview/ProductivityStreak.vue": 1,
+        "src/web/overview/ReviewSpeedGauge.vue": 1
+      },
+      "responsive": []
+    },
+    {
+      "pair": "text-purple-600 dark:text-purple-400",
+      "light": "text-purple-600",
+      "dark": "dark:text-purple-400",
+      "count": 2,
+      "context": "data",
+      "target": "gl-text-feedback-brand",
+      "question": "Q1",
+      "byFile": {
+        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": {
+          "context": "control",
+          "target": "gl-text-link",
+          "note": "A purple link."
+        }
+      },
+      "files": {
+        "src/web/overview/ProductivityStreak.vue": 1,
+        "src/web/stats/MergeRequestCycleTimeAnalytics.vue": 1
+      },
+      "responsive": []
+    },
+    {
       "pair": "text-purple-700 dark:text-purple-300",
       "light": "text-purple-700",
       "dark": "dark:text-purple-300",
@@ -2332,20 +2309,6 @@
       "note": "CycleTimePanel badge, light only today.",
       "files": {
         "src/web/stats/CycleTimePanel.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-blue-100 dark:bg-blue-900/30",
-      "light": "bg-blue-100",
-      "dark": "dark:bg-blue-900/30",
-      "count": 1,
-      "context": "data",
-      "target": "",
-      "question": "Q5",
-      "note": "View header icon tile, removed by #316.",
-      "files": {
-        "src/web/code/CodeView.astro": 1
       },
       "responsive": []
     },
@@ -2634,20 +2597,6 @@
       "responsive": []
     },
     {
-      "pair": "bg-orange-100 dark:bg-orange-900/30",
-      "light": "bg-orange-100",
-      "dark": "dark:bg-orange-900/30",
-      "count": 1,
-      "context": "data",
-      "target": "",
-      "question": "Q5",
-      "note": "View header icon tile, removed by #316.",
-      "files": {
-        "src/web/stats/StatsView.astro": 1
-      },
-      "responsive": []
-    },
-    {
       "pair": "bg-orange-50 dark:bg-orange-900/40",
       "light": "bg-orange-50",
       "dark": "dark:bg-orange-900/40",
@@ -2657,20 +2606,6 @@
       "question": "Q1",
       "files": {
         "src/web/overview/ReviewSpeedGauge.vue": 1
-      },
-      "responsive": []
-    },
-    {
-      "pair": "bg-purple-100 dark:bg-purple-900/30",
-      "light": "bg-purple-100",
-      "dark": "dark:bg-purple-900/30",
-      "count": 1,
-      "context": "data",
-      "target": "",
-      "question": "Q5",
-      "note": "View header icon tile, removed by #316.",
-      "files": {
-        "src/web/social/SocialView.astro": 1
       },
       "responsive": []
     },
