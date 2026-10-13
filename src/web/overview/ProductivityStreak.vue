@@ -43,7 +43,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="container" class="gl-p-6 gl-h-full">
+  <div ref="container" class="gl-p-5 gl-h-full">
     <h2 class="gl-heading-3 gl-mb-2">Productivity Streak</h2>
     <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-6">Your longest consecutive contribution days</p>
 

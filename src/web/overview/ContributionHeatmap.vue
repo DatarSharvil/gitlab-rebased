@@ -45,13 +45,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="container" class="gl-p-6">
+  <div ref="container" class="gl-p-5">
     <div class="gl-flex gl-flex-col lg:gl-flex-row lg:gl-items-center lg:gl-justify-between gl-mb-6">
       <div>
         <h2 class="gl-heading-3 gl-mb-2">Contribution Activity</h2>
         <p class="gl-text-base gl-leading-20 gl-text-subtle">Your GitLab contributions throughout {{ gitlabYear }}</p>
       </div>
-      <div class="gl-flex gl-gap-6 gl-mt-5 lg:gl-mt-0">
+      <div class="gl-flex gl-gap-5 gl-mt-5 lg:gl-mt-0">
         <div class="gl-text-center">
           <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">
             {{ totalContributions.toLocaleString() }}

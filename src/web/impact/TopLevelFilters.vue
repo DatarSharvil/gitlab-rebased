@@ -127,7 +127,7 @@ const cancelLargeNodeCount = () => {
 </script>
 
 <template>
-  <div class="gl-space-y-6">
+  <div class="gl-space-y-5">
     <div class="gl-border-b-1 gl-border-default gl-pb-5 gl-text-sm gl-leading-16">
       <ul class="gl-mt-2 gl-text-base gl-leading-20 gl-text-subtle gl-space-y-2">
         <li class="gl-flex gl-items-center">
@@ -241,7 +241,7 @@ const cancelLargeNodeCount = () => {
           @click="cancelLargeNodeCount"
         ></button>
 
-        <div class="gl-relative gl-bg-default gl-rounded-lg gl-shadow-lg gl-max-w-62 gl-w-full gl-mx-5 gl-p-6">
+        <div class="gl-relative gl-bg-default gl-rounded-lg gl-shadow-lg gl-max-w-62 gl-w-full gl-mx-5 gl-p-5">
           <h3 class="gl-heading-4 gl-mb-3">Large Graph Warning</h3>
           <p class="gl-text-subtle gl-mb-6">
             The selected filters will result in more than 2,500 nodes. Rendering may take a while. Do you want to

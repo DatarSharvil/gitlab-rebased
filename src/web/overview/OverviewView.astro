@@ -34,12 +34,12 @@ const { data, year, lastUpdated, base } = Astro.props;
     </div>
   </header>
 
-  <main class="gl-pb-9 gl-px-5 sm:gl-px-6 lg:gl-px-7 gl-max-w-[96rem] gl-mx-auto gl-space-y-7">
+  <main class="gl-pb-9 gl-px-5 sm:gl-px-6 lg:gl-px-7 gl-max-w-[96rem] gl-mx-auto gl-space-y-5">
     <section class="insight-section">
       <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
     </section>
 
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-6">
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
       <section class="insight-section">
         <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} />
       </section>
@@ -48,7 +48,7 @@ const { data, year, lastUpdated, base } = Astro.props;
       </section>
     </div>
 
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-6">
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
       <section class="insight-section">
         <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
       </section>
@@ -57,7 +57,7 @@ const { data, year, lastUpdated, base } = Astro.props;
       </section>
     </div>
 
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-6">
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
       <section class="insight-section">
         <CollaboratorRadar client:only="vue" {...data.collaboration} />
       </section>

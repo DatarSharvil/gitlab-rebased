@@ -209,7 +209,7 @@ const groupedInteractions = computed(() => {
 </script>
 
 <template>
-  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
     <div class="gl-flex gl-flex-col gl-mb-6">
       <UserTitle :current-user="props.currentUser" title="Top Interactions" :instance-url="props.instanceUrl" />
 

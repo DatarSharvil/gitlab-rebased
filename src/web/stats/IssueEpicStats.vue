@@ -92,9 +92,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 
 <template>
   <div
-    class="gl-card gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default gl-flex gl-flex-col gl-min-h-0 gl-h-full"
+    class="gl-card gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default gl-flex gl-flex-col gl-min-h-0 gl-h-full"
   >
-    <div class="gl-flex-none gl-space-y-6">
+    <div class="gl-flex-none gl-space-y-5">
       <div class="gl-flex gl-flex-col gl-gap-5">
         <UserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
         <div class="gl-flex gl-flex-wrap gl-gap-4 gl-items-center">

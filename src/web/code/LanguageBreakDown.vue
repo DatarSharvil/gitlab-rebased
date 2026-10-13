@@ -28,7 +28,7 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 </script>
 
 <template>
-  <div class="gl-p-5 sm:gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
     <div class="gl-space-y-4 sm:gl-space-y-5">
       <UserTitle title="Top Languages" :current-user="currentUser" :instance-url="instanceUrl" />
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />

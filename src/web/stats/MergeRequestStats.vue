@@ -90,7 +90,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 </script>
 
 <template>
-  <div class="gl-card gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default gl-flex gl-flex-col">
+  <div class="gl-card gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default gl-flex gl-flex-col">
     <div class="gl-flex gl-flex-col gl-gap-5">
       <UserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-4 gl-items-start sm:gl-items-center">
@@ -195,7 +195,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
         Code Changes
       </p>
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
-      <div v-else class="gl-flex gl-items-center gl-gap-6">
+      <div v-else class="gl-flex gl-items-center gl-gap-5">
         <div class="gl-flex-1">
           <div class="gl-flex gl-justify-between gl-text-base gl-leading-20 gl-mb-3">
             <span class="gl-font-semibold gl-text-success">Added</span>

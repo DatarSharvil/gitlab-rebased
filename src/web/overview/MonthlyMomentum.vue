@@ -154,7 +154,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="container" class="gl-p-6 gl-h-full gl-flex gl-flex-col">
+  <div ref="container" class="gl-p-5 gl-h-full gl-flex gl-flex-col">
     <div class="gl-flex gl-items-start gl-justify-between gl-mb-5">
       <div>
         <h2 class="gl-heading-3 gl-mb-2">Monthly Momentum</h2>

@@ -188,8 +188,8 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
-    <div class="gl-space-y-6">
+  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-space-y-5">
       <h2 class="gl-heading-3 gl-mb-0">Starred Projects</h2>
       <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle gl-overflow-x-auto">
         <div class="gl-h-62">
