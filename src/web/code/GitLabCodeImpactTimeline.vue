@@ -149,10 +149,10 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <div class="flex flex-col gap-4 mb-6">
-      <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">Code Impact Timeline</h2>
-      <div v-if="capabilities.diffStats" class="flex flex-wrap gap-4 items-center">
+  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
+      <h2 class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">Code Impact Timeline</h2>
+      <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
         <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
@@ -162,12 +162,12 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
     </div>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
-      <div class="h-[400px]">
-        <VChart v-if="viewMode === 'daily'" :option="dailyChartOption" autoresize class="w-full h-full" />
-        <VChart v-else :option="milestoneChartOption" autoresize class="w-full h-full" />
+      <div class="gl-h-48">
+        <VChart v-if="viewMode === 'daily'" :option="dailyChartOption" autoresize class="gl-w-full gl-h-full" />
+        <VChart v-else :option="milestoneChartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
 
-      <div class="text-sm text-neutral-600 dark:text-neutral-400 mt-4">
+      <div class="gl-text-base gl-leading-20 gl-text-subtle gl-mt-5">
         <p>
           This chart shows the lines of code added and removed over time. Green areas represent additions, while red
           areas represent deletions.
@@ -177,7 +177,7 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
               : 'Shown by date to track daily coding activity.'
           }}
         </p>
-        <p v-if="viewMode === 'milestone' && unmilestonedCount > 0" class="mt-2">
+        <p v-if="viewMode === 'milestone' && unmilestonedCount > 0" class="gl-mt-3">
           Note: {{ unmilestonedCount }} merge requests without milestones are not shown in the milestone view.
         </p>
       </div>

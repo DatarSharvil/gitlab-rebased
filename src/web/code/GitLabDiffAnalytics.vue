@@ -126,10 +126,10 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <div class="flex flex-col gap-4 mb-6">
-      <h2 class="text-2xl font-bold text-neutral-900 dark:text-white">MR Diff Stats</h2>
-      <div v-if="capabilities.diffStats" class="flex flex-wrap gap-4 items-center">
+  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
+      <h2 class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">MR Diff Stats</h2>
+      <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
         <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
@@ -137,33 +137,39 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
     </div>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-3 gl-gap-5 gl-mb-7">
         <div
-          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
         >
-          <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Total Changes</h3>
-          <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+          <h3 class="gl-text-base gl-leading-20 gl-text-subtle">Total Changes</h3>
+          <p
+            class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
+          >
             <CountUp :end-val="totalImpact.total" :duration="2" />
-            <span class="ml-1">lines</span>
+            <span class="gl-ml-2">lines</span>
           </p>
-          <p class="text-sm text-neutral-600 dark:text-neutral-400">across {{ mergeRequests.length }} merge requests</p>
+          <p class="gl-text-base gl-leading-20 gl-text-subtle">across {{ mergeRequests.length }} merge requests</p>
         </div>
         <div
-          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
         >
-          <h3 class="text-sm text-neutral-600 dark:text-neutral-400">File Types</h3>
-          <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+          <h3 class="gl-text-base gl-leading-20 gl-text-subtle">File Types</h3>
+          <p
+            class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
+          >
             <CountUp :end-val="fileTypeStats.length" :duration="2" />
           </p>
-          <p class="text-sm text-neutral-600 dark:text-neutral-400">different file extensions</p>
+          <p class="gl-text-base gl-leading-20 gl-text-subtle">different file extensions</p>
         </div>
         <div
-          class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg text-center border border-neutral-200 dark:border-neutral-800 hover:border-blue-200 dark:hover:border-blue-800 hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
         >
-          <h3 class="text-sm text-neutral-600 dark:text-neutral-400">Code Churn</h3>
-          <p class="mt-2 text-2xl font-bold dark:text-white flex justify-center items-center">
+          <h3 class="gl-text-base gl-leading-20 gl-text-subtle">Code Churn</h3>
+          <p
+            class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
+          >
             <CountUp :end-val="totalImpact.additionShare" :duration="2" :decimal-places="1" />
-            <span class="ml-1">%</span>
+            <span class="gl-ml-2">%</span>
             <CalculationTooltip
               title="Code Churn Ratio"
               methodology="Ratio of additions to total changes (additions + deletions). Higher percentages indicate more new code than removed code."
@@ -172,33 +178,37 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
               ratio
             </CalculationTooltip>
           </p>
-          <p class="text-sm text-neutral-600 dark:text-neutral-400">additions vs deletions</p>
+          <p class="gl-text-base gl-leading-20 gl-text-subtle">additions vs deletions</p>
         </div>
       </div>
 
-      <div class="mb-8 p-4 bg-white dark:bg-neutral-900/50 rounded-lg">
-        <h3 class="text-lg font-semibold mb-4 text-neutral-900 dark:text-white">Language Distribution</h3>
-        <div class="mb-6 relative h-6 rounded-full overflow-hidden bg-neutral-200 dark:bg-neutral-800">
+      <div class="gl-mb-7 gl-p-5 gl-bg-subtle gl-rounded-lg">
+        <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-mb-5 gl-text-strong">Language Distribution</h3>
+        <div class="gl-mb-6 gl-relative gl-h-6 gl-rounded-full gl-overflow-hidden gl-bg-strong">
           <div
             v-for="(lang, index) in languageBands"
             :key="index"
-            class="absolute h-full transition-all"
+            class="gl-absolute gl-h-full gl-transition-all"
             :style="{ backgroundColor: lang.color, left: `${lang.offset}%`, width: `${lang.share}%` }"
             :title="`${lang.language}: ${lang.share.toFixed(1)}%`"
           ></div>
         </div>
-        <div class="flex flex-wrap gap-3 mb-6">
-          <div v-for="(lang, index) in languageBands.slice(0, 5)" :key="index" class="flex items-center gap-2 text-sm">
-            <div class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: lang.color }"></div>
-            <span class="text-neutral-700 dark:text-neutral-300">{{ lang.language }} {{ lang.share.toFixed(1) }}%</span>
+        <div class="gl-flex gl-flex-wrap gl-gap-4 gl-mb-6">
+          <div
+            v-for="(lang, index) in languageBands.slice(0, 5)"
+            :key="index"
+            class="gl-flex gl-items-center gl-gap-3 gl-text-base gl-leading-20"
+          >
+            <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: lang.color }"></div>
+            <span class="gl-text-default">{{ lang.language }} {{ lang.share.toFixed(1) }}%</span>
           </div>
-          <div v-if="languageBands.length > 5" class="text-sm text-neutral-500 dark:text-neutral-400">
+          <div v-if="languageBands.length > 5" class="gl-text-base gl-leading-20 gl-text-subtle">
             + {{ languageBands.length - 5 }} more
           </div>
         </div>
 
-        <div class="h-[350px]">
-          <VChart :option="fileTypeChartOption" autoresize class="w-full h-full" />
+        <div class="gl-h-48">
+          <VChart :option="fileTypeChartOption" autoresize class="gl-w-full gl-h-full" />
         </div>
       </div>
     </template>

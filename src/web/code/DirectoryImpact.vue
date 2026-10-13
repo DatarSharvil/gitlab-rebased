@@ -94,19 +94,21 @@ const directoryChartOption = computed<EChartsOption>(() => ({
 </script>
 
 <template>
-  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <h3 class="text-base sm:text-lg font-semibold mb-4 text-neutral-900 dark:text-white">Directory Impact</h3>
+  <div class="gl-p-5 sm:gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <h3 class="gl-text-lg gl-leading-24 sm:gl-text-500-fixed sm:gl-leading-28 gl-font-bold gl-mb-5 gl-text-strong">
+      Directory Impact
+    </h3>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
-      <div class="mb-4 flex flex-wrap gap-4 items-center">
+      <div class="gl-mb-5 gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
       </div>
-      <div :class="isMobile ? 'h-[250px]' : 'h-[350px]'">
-        <VChart :option="directoryChartOption" autoresize class="w-full h-full" />
+      <div :class="isMobile ? 'gl-h-31' : 'gl-h-48'">
+        <VChart :option="directoryChartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
       <div
         v-if="impact.root.count > 0"
-        class="mt-3 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 text-center"
+        class="gl-mt-4 gl-text-sm gl-leading-16 sm:gl-text-base sm:gl-leading-20 gl-text-subtle gl-text-center"
       >
         Note: {{ impact.root.count }} files in root directory with {{ formatNumber(impact.root.impact) }} total changes
         were excluded
