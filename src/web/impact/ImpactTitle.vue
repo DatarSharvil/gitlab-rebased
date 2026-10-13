@@ -19,16 +19,19 @@ const toggleVisibility = () => {
 
 <template>
   <Transition
-    enter-active-class="transition-all duration-500 ease-out"
-    leave-active-class="transition-all duration-500 ease-in"
-    enter-from-class="opacity-0 transform -translate-y-4"
-    leave-to-class="opacity-0 transform -translate-y-4"
+    enter-active-class="gl-transition-all gl-duration-slow gl-ease"
+    leave-active-class="gl-transition-all gl-duration-slow gl-ease"
+    enter-from-class="gl-opacity-0 gl-transform -gl-translate-y-5"
+    leave-to-class="gl-opacity-0 gl-transform -gl-translate-y-5"
   >
     <div v-show="isVisible" class="impact-title-container">
       <div class="impact-title">
         <div class="title-content" :class="{ dark: isDark, mobile: isMobile }">
-          <h1 class="flex flex-col items-center font-black tracking-tight" :class="isMobile ? 'text-3xl' : 'text-5xl'">
-            <div class="flex items-center gap-2 sm:gap-4">
+          <h1
+            class="gl-flex gl-flex-col gl-items-center gl-font-[900] gl-tracking-tight"
+            :class="isMobile ? 'gl-text-size-h-display gl-leading-36' : 'gl-text-[3rem] gl-leading-44'"
+          >
+            <div class="gl-flex gl-items-center gl-gap-3 sm:gl-gap-5">
               <span class="bg-gradient-text">{{ props.year }}</span>
               <span class="bg-gradient-text">Impact</span>
               <div class="info-tooltip group">
@@ -62,14 +65,12 @@ const toggleVisibility = () => {
           </h1>
           <button
             type="button"
-            class="absolute -right-3 -top-3 p-2 rounded-full transition-all duration-200 pointer-events-auto hover:rotate-90 transform"
-            :class="isDark ? 'bg-neutral-800/30 hover:bg-neutral-800/50' : 'bg-white/30 hover:bg-white/50'"
+            class="gl-absolute -gl-right-4 -gl-top-4 gl-p-3 gl-rounded-full gl-transition-all gl-duration-medium gl-pointer-events-auto hover:gl-rotate-90 gl-transform gl-bg-default hover:gl-bg-strong"
             @click="toggleVisibility"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              class="h-4 w-4"
-              :class="isDark ? 'text-neutral-300' : 'text-neutral-600'"
+              class="gl-h-5 gl-w-5 gl-text-default"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -84,22 +85,20 @@ const toggleVisibility = () => {
   </Transition>
 
   <Transition
-    enter-active-class="transition-all duration-300 ease-out"
-    leave-active-class="transition-all duration-300 ease-in"
-    enter-from-class="opacity-0 transform translate-y-4"
-    leave-to-class="opacity-0 transform translate-y-4"
+    enter-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
+    leave-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
+    enter-from-class="gl-opacity-0 gl-transform gl-translate-y-5"
+    leave-to-class="gl-opacity-0 gl-transform gl-translate-y-5"
   >
     <button
       v-show="!isVisible"
       type="button"
-      class="fixed top-20 right-4 z-40 p-2 rounded-full transition-all duration-200"
-      :class="isDark ? 'bg-neutral-800/30 hover:bg-neutral-800/50' : 'bg-white/30 hover:bg-white/50'"
+      class="gl-fixed gl-top-12 gl-right-5 gl-z-4 gl-p-3 gl-rounded-full gl-transition-all gl-duration-medium gl-bg-default hover:gl-bg-strong"
       @click="toggleVisibility"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        class="h-5 w-5"
-        :class="isDark ? 'text-neutral-300' : 'text-neutral-600'"
+        class="gl-h-5 gl-w-5 gl-text-default"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"

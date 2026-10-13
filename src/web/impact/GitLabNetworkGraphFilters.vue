@@ -74,7 +74,7 @@ const handleFilterUpdate = (filters: FilterState) => {
 </script>
 
 <template>
-  <div class="h-screen w-screen">
+  <div class="gl-h-screen gl-w-screen">
     <ImpactTitle :year="props.gitlabYear" :capabilities="props.capabilities" />
     <GitLabNetworkGraph
       :key="hash"
@@ -91,28 +91,28 @@ const handleFilterUpdate = (filters: FilterState) => {
     />
     <div
       v-if="layoutState !== 'shown'"
-      class="absolute inset-0 bg-white/80 dark:bg-neutral-900/80 z-50 flex items-center justify-center"
+      class="gl-absolute gl-inset-0 gl-bg-overlap gl-z-4 gl-flex gl-items-center gl-justify-center"
     >
-      <div role="status" class="flex flex-col items-center gap-4">
+      <div role="status" class="gl-flex gl-flex-col gl-items-center gl-gap-5">
         <template v-if="layoutState === 'laying-out'">
-          <div class="animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent"></div>
-          <div class="text-neutral-700 dark:text-neutral-300">Laying out the graph…</div>
+          <div
+            class="gl-animate-spin gl-rounded-full gl-h-9 gl-w-9 gl-border-4 border-(--gl-spinner-segment-color-default) gl-border-t-transparent"
+          ></div>
+          <div class="gl-text-default">Laying out the graph…</div>
         </template>
-        <div v-else class="text-neutral-700 dark:text-neutral-300">
-          The graph could not be laid out. Reload to try again.
-        </div>
+        <div v-else class="gl-text-default">The graph could not be laid out. Reload to try again.</div>
       </div>
     </div>
 
     <button
       type="button"
-      class="fixed top-20 left-4 z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
-      :class="{ 'rotate-180': isFiltersVisible }"
+      class="gl-fixed gl-top-12 gl-left-5 gl-z-4 gl-bg-default gl-rounded-lg gl-shadow-lg gl-p-3 hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
+      :class="{ 'gl-rotate-180': isFiltersVisible }"
       @click="isFiltersVisible = !isFiltersVisible"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        class="h-6 w-6 text-neutral-600 dark:text-neutral-300 transition-transform duration-200"
+        class="gl-h-6 gl-w-6 gl-text-subtle gl-transition-transform gl-duration-medium"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -128,14 +128,14 @@ const handleFilterUpdate = (filters: FilterState) => {
     </button>
 
     <Transition
-      enter-active-class="transition-all duration-300 ease-out"
-      leave-active-class="transition-all duration-300 ease-in"
-      enter-from-class="-translate-x-full opacity-0"
-      leave-to-class="-translate-x-full opacity-0"
+      enter-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
+      leave-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
+      enter-from-class="-gl-translate-x-full gl-opacity-0"
+      leave-to-class="-gl-translate-x-full gl-opacity-0"
     >
       <div
         v-show="isFiltersVisible"
-        class="fixed top-32 left-4 z-40 bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-5 w-[calc(100vw-2rem)] sm:w-96 max-h-[calc(100vh-10rem)] overflow-y-auto"
+        class="gl-fixed gl-top-15 gl-left-5 gl-z-4 gl-bg-default gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-default gl-p-5 gl-w-[calc(100vw-2rem)] sm:gl-w-48 gl-max-h-[calc(100vh-10rem)] gl-overflow-y-auto"
       >
         <TopLevelFilters
           :epics="props.epics"
