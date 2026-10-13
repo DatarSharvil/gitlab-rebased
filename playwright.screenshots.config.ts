@@ -20,8 +20,7 @@ export default defineConfig({
   },
   projects: [{ name: 'screenshots' }],
   webServer: {
-    // --ignore-lock keeps the preview server in the foreground even when Astro detects an agent,
-    // and avoids clashing with the lock file of the page-smoke preview server in the same checkout.
+    // --ignore-lock stops Astro backgrounding the preview server when it detects an agent.
     command: `pnpm astro:preview --port ${port} --ignore-lock`,
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
