@@ -101,17 +101,17 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <div ref="container" class="p-6 h-full flex flex-col">
-    <div class="flex items-start justify-between mb-4">
+  <div ref="container" class="gl-p-6 gl-h-full gl-flex gl-flex-col">
+    <div class="gl-flex gl-items-start gl-justify-between gl-mb-5">
       <div>
-        <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Languages Used</h2>
-        <p class="text-sm text-neutral-500 dark:text-neutral-400">Your code by programming language</p>
+        <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Languages Used</h2>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle">Your code by programming language</p>
       </div>
-      <div v-if="topLanguage" class="text-right">
-        <div class="text-sm text-neutral-500 dark:text-neutral-400">Top language</div>
-        <div class="flex items-center gap-2 justify-end">
-          <div class="w-3 h-3 rounded-full" :style="{ backgroundColor: topLanguage.color }"></div>
-          <span class="text-lg font-bold text-neutral-900 dark:text-white">
+      <div v-if="topLanguage" class="gl-text-right">
+        <div class="gl-text-base gl-leading-20 gl-text-subtle">Top language</div>
+        <div class="gl-flex gl-items-center gl-gap-3 gl-justify-end">
+          <div class="gl-w-4 gl-h-4 gl-rounded-full" :style="{ backgroundColor: topLanguage.color }"></div>
+          <span class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
             {{ topLanguage.name }}
           </span>
         </div>
@@ -119,19 +119,19 @@ const chartOption = computed(() => {
     </div>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
-      <div class="flex-1 min-h-[280px]">
-        <VChart :option="chartOption" autoresize class="w-full h-full" />
+      <div class="gl-flex-1 gl-min-h-34">
+        <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
 
-      <div class="mt-4 flex flex-wrap gap-2">
+      <div class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-3">
         <div
           v-for="lang in languageData.slice(0, 6)"
           :key="lang.name"
-          class="flex items-center gap-1.5 px-2 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 text-xs"
+          class="gl-flex gl-items-center gl-gap-2-5 gl-px-3 gl-py-2 gl-rounded-full gl-bg-strong gl-text-sm gl-leading-16"
         >
-          <div class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: lang.color }"></div>
-          <span class="text-neutral-700 dark:text-neutral-300">{{ lang.name }}</span>
-          <span class="text-neutral-500">{{ ((lang.files / totalFiles) * 100).toFixed(0) }}%</span>
+          <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: lang.color }"></div>
+          <span class="gl-text-default">{{ lang.name }}</span>
+          <span class="gl-text-subtle">{{ ((lang.files / totalFiles) * 100).toFixed(0) }}%</span>
         </div>
       </div>
     </template>
