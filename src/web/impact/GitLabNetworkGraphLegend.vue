@@ -56,7 +56,7 @@ const hasActiveFilters = computed(() => {
       >
         <div class="gl-bg-default gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-default gl-p-5 gl-overflow-x-auto">
           <div class="gl-flex gl-items-center gl-justify-between gl-mb-4">
-            <h3 class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">Legend</h3>
+            <h3 class="gl-heading-5 gl-mb-0">Legend</h3>
           </div>
           <div class="gl-space-y-3">
             <div v-if="capabilities.epics" class="gl-flex gl-items-center gl-gap-3 gl-min-w-max">
@@ -122,7 +122,7 @@ const hasActiveFilters = computed(() => {
           v-if="hasActiveFilters"
           class="gl-bg-default gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-default gl-p-5"
         >
-          <h3 class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong gl-mb-4">Active Filters</h3>
+          <h3 class="gl-heading-5 gl-mb-4">Active Filters</h3>
           <div class="gl-space-y-3">
             <div v-if="selectedMrTypes.length > 0" class="gl-space-y-2">
               <span class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">MR Types</span>

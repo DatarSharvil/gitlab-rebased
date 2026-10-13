@@ -46,7 +46,7 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
           >
             <div class="gl-flex gl-items-center gl-gap-3">
               <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: stat.color }"></div>
-              <h4 class="gl-font-semibold gl-text-sm gl-leading-16 sm:gl-text-base sm:gl-leading-20 gl-text-strong">
+              <h4 class="gl-heading-6 gl-mb-0">
                 {{ stat.language }}
               </h4>
             </div>

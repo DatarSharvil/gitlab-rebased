@@ -146,7 +146,7 @@ const cancelLargeNodeCount = () => {
     </div>
 
     <div>
-      <h3 class="gl-text-500-fixed gl-leading-28 gl-font-semibold gl-text-strong">Content Filters</h3>
+      <h3 class="gl-heading-4 gl-mb-0">Content Filters</h3>
       <span class="gl-flex gl-items-center gl-text-base gl-leading-20 gl-text-subtle">
         Filter the graph based on your content and interactions!
       </span>
@@ -242,7 +242,7 @@ const cancelLargeNodeCount = () => {
         ></button>
 
         <div class="gl-relative gl-bg-default gl-rounded-lg gl-shadow-lg gl-max-w-62 gl-w-full gl-mx-5 gl-p-6">
-          <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong gl-mb-3">Large Graph Warning</h3>
+          <h3 class="gl-heading-4 gl-mb-3">Large Graph Warning</h3>
           <p class="gl-text-subtle gl-mb-6">
             The selected filters will result in more than 2,500 nodes. Rendering may take a while. Do you want to
             proceed?

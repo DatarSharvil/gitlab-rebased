@@ -170,7 +170,7 @@ const groupedMergeRequests = computed(() => {
 
     <div v-if="selectedProjectData" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-6">
       <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">
-        <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
+        <h3 class="gl-heading-4 gl-mb-0">
           {{ selectedProjectData.projectName }}
         </h3>
         <button

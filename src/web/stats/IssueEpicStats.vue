@@ -132,9 +132,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           <div
             class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
           >
-            <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
               {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
-            </h3>
+            </p>
             <p
               class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
             >
@@ -144,9 +144,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           <div
             class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
           >
-            <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
               Comments
-            </h3>
+            </p>
             <p
               class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
             >
@@ -156,9 +156,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           <div
             class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
           >
-            <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
               Projects
-            </h3>
+            </p>
             <p
               class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
             >
@@ -169,9 +169,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 
         <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-2 gl-gap-5">
           <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default">
-            <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
               State Distribution
-            </h3>
+            </p>
             <div class="gl-space-y-4">
               <div
                 v-for="(count, state) in stats.stateCount"
@@ -202,9 +202,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           </div>
 
           <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default">
-            <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
               Additional Stats
-            </h3>
+            </p>
             <div class="gl-space-y-5">
               <div v-if="selectedItemType === 'issues'" class="gl-flex gl-justify-between gl-items-center">
                 <span class="gl-text-base gl-leading-20 gl-text-default">Total Weight</span>
@@ -231,9 +231,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
         </div>
 
         <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default">
-          <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
+          <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
             Top Labels
-          </h3>
+          </p>
           <div class="gl-space-y-4">
             <div v-for="[label, count] in labelTally" :key="label" class="gl-flex gl-items-center gl-justify-between">
               <span class="gl-text-base gl-leading-20 gl-text-default gl-truncate gl-max-w-26">{{ label }}</span>
@@ -259,10 +259,10 @@ const privateSummary = computed(() => summarisePrivate(items.value));
     <CapabilityNotice v-if="epicsUnavailable" capability="epics" class="gl-flex-1 gl-min-h-0 gl-mt-6" />
     <div v-else class="gl-flex-1 gl-min-h-0 gl-mt-6">
       <div class="gl-flex gl-flex-col gl-gap-5">
-        <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           {{ selectedItemType === 'issues' ? 'Issues' : 'Epics' }} by
           {{ selectedItemType === 'issues' ? 'Project' : 'Group' }}
-        </h3>
+        </p>
       </div>
       <div
         class="gl-overflow-y-auto gl-border-1 gl-border-default gl-rounded-lg gl-mt-3"

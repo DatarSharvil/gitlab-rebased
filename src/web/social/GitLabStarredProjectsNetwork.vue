@@ -190,7 +190,7 @@ const truncate = (text: string, maxLength: number) => {
 <template>
   <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
     <div class="gl-space-y-6">
-      <h2 class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-default">Starred Projects</h2>
+      <h2 class="gl-heading-3 gl-mb-0">Starred Projects</h2>
       <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-default gl-overflow-x-auto">
         <div class="gl-h-62">
           <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" />

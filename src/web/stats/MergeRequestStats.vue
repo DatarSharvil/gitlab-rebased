@@ -133,9 +133,9 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       <div
         class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           Total {{ selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }}
-        </h3>
+        </p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
         >
@@ -146,9 +146,9 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
         class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
         <div class="gl-flex gl-justify-center gl-items-center gl-mb-3">
-          <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+          <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
             Time to Merge
-          </h3>
+          </p>
         </div>
         <p
           class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-text-center gl-flex gl-justify-center gl-items-center"
@@ -169,9 +169,9 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       <div
         class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           Total Commits
-        </h3>
+        </p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
         >
@@ -181,7 +181,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       <div
         class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</h3>
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
         >
@@ -191,9 +191,9 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
     </div>
 
     <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-mb-6 gl-border-1 gl-border-default">
-      <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
+      <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
         Code Changes
-      </h3>
+      </p>
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
       <div v-else class="gl-flex gl-items-center gl-gap-6">
         <div class="gl-flex-1">
@@ -229,7 +229,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 
     <div class="gl-flex-1 gl-overflow-hidden">
       <div class="gl-flex gl-flex-col gl-gap-5">
-        <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</h3>
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</p>
       </div>
       <div
         :class="{

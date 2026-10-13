@@ -128,7 +128,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
 <template>
   <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
-      <h2 class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">MR Diff Stats</h2>
+      <h2 class="gl-heading-3 gl-mb-0">MR Diff Stats</h2>
       <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
@@ -141,7 +141,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
         <div
           class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
         >
-          <h3 class="gl-text-base gl-leading-20 gl-text-subtle">Total Changes</h3>
+          <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Changes</p>
           <p
             class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
           >
@@ -153,7 +153,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
         <div
           class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
         >
-          <h3 class="gl-text-base gl-leading-20 gl-text-subtle">File Types</h3>
+          <p class="gl-text-base gl-leading-20 gl-text-subtle">File Types</p>
           <p
             class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
           >
@@ -164,7 +164,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
         <div
           class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
         >
-          <h3 class="gl-text-base gl-leading-20 gl-text-subtle">Code Churn</h3>
+          <p class="gl-text-base gl-leading-20 gl-text-subtle">Code Churn</p>
           <p
             class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
           >
@@ -183,7 +183,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
       </div>
 
       <div class="gl-mb-7 gl-p-5 gl-bg-subtle gl-rounded-lg">
-        <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-mb-5 gl-text-strong">Language Distribution</h3>
+        <h3 class="gl-heading-4">Language Distribution</h3>
         <div class="gl-mb-6 gl-relative gl-h-6 gl-rounded-full gl-overflow-hidden gl-bg-strong">
           <div
             v-for="(lang, index) in languageBands"

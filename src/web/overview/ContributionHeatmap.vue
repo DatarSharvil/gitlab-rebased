@@ -48,7 +48,7 @@ onMounted(() => {
   <div ref="container" class="gl-p-6">
     <div class="gl-flex gl-flex-col lg:gl-flex-row lg:gl-items-center lg:gl-justify-between gl-mb-6">
       <div>
-        <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Contribution Activity</h2>
+        <h2 class="gl-heading-3 gl-mb-2">Contribution Activity</h2>
         <p class="gl-text-base gl-leading-20 gl-text-subtle">Your GitLab contributions throughout {{ gitlabYear }}</p>
       </div>
       <div class="gl-flex gl-gap-6 gl-mt-5 lg:gl-mt-0">

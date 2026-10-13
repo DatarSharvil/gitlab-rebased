@@ -95,9 +95,7 @@ const directoryChartOption = computed<EChartsOption>(() => ({
 
 <template>
   <div class="gl-p-5 sm:gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
-    <h3 class="gl-text-lg gl-leading-24 sm:gl-text-500-fixed sm:gl-leading-28 gl-font-bold gl-mb-5 gl-text-strong">
-      Directory Impact
-    </h3>
+    <h3 class="gl-heading-3">Directory Impact</h3>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <div class="gl-mb-5 gl-flex gl-flex-wrap gl-gap-5 gl-items-center">

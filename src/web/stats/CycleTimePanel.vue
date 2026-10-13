@@ -110,7 +110,7 @@ const {
 
     <div v-if="selectedItem && !unavailable" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-6">
       <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">
-        <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
+        <h3 class="gl-heading-4 gl-mb-0">
           {{ selectedItem.type === 'individual' ? `${noun} Details` : '7-day Average Details' }}
         </h3>
         <button
@@ -128,7 +128,7 @@ const {
       <template v-if="selectedItem.type === 'individual'">
         <div class="gl-bg-default gl-rounded-lg gl-shadow-sm gl-p-5">
           <div class="gl-flex gl-items-center gl-gap-3 gl-mb-5">
-            <h4 class="gl-text-500-fixed gl-leading-28 gl-font-semibold gl-text-strong">
+            <h4 class="gl-heading-5 gl-mb-0">
               {{ selectedItem.data.metadata.title }}
             </h4>
             <span
@@ -214,7 +214,7 @@ const {
           </div>
 
           <div class="gl-space-y-3">
-            <h5 class="gl-font-semibold gl-text-default">{{ averagedHeading }}</h5>
+            <h5 class="gl-heading-6 gl-mb-0">{{ averagedHeading }}</h5>
             <div class="gl-grid gl-gap-3 gl-max-h-30 gl-overflow-y-auto">
               <div
                 v-for="(item, index) in selectedItem.data.items"

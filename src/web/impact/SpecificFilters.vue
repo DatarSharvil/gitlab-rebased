@@ -96,7 +96,7 @@ watch(
 
 <template>
   <div class="gl-space-y-5">
-    <h3 class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong gl-mb-4">Specific Filters</h3>
+    <h3 class="gl-heading-5 gl-mb-4">Specific Filters</h3>
 
     <div>
       <label for="project-filter" class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-mb-3">

@@ -18,7 +18,7 @@ defineProps<{
     >
       <div class="gl-absolute -gl-top-3 gl-left-0 gl-right-0 gl-h-3 gl-bg-transparent"></div>
 
-      <h4 class="gl-font-semibold gl-text-strong gl-mb-3">{{ title }}</h4>
+      <h4 class="gl-heading-6 gl-mb-3">{{ title }}</h4>
       <p class="gl-text-subtle gl-mb-3">{{ methodology }}</p>
       <a
         :href="source"

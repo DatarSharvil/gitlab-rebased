@@ -7,17 +7,14 @@ defineProps<{
 </script>
 
 <template>
-  <div class="gl-flex gl-flex-col sm:gl-flex-row gl-gap-3 gl-mb-5">
+  <h2 class="gl-heading-3">
     <a
-      class="gl-text-size-h2 gl-leading-28 sm:gl-text-700-fixed sm:gl-leading-32 gl-font-bold gl-text-link gl-transition-colors"
+      class="gl-text-link gl-transition-colors"
       :href="`${instanceUrl}/${currentUser}`"
       target="_blank"
       rel="noopener noreferrer"
+      >{{ `@${currentUser}'s` }}</a
     >
-      {{ `@${currentUser}'s` }}
-    </a>
-    <h2 class="gl-text-size-h2 gl-leading-28 sm:gl-text-700-fixed sm:gl-leading-32 gl-font-bold gl-text-strong">
-      {{ title }}
-    </h2>
-  </div>
+    {{ title }}
+  </h2>
 </template>

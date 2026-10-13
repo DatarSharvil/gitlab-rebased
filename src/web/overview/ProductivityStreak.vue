@@ -44,7 +44,7 @@ onMounted(() => {
 
 <template>
   <div ref="container" class="gl-p-6 gl-h-full">
-    <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Productivity Streak</h2>
+    <h2 class="gl-heading-3 gl-mb-2">Productivity Streak</h2>
     <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-6">Your longest consecutive contribution days</p>
 
     <div class="gl-flex gl-flex-col gl-items-center gl-justify-center gl-py-5">
