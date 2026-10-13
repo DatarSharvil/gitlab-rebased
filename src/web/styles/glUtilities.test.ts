@@ -1,23 +1,10 @@
-import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { __unstable__loadDesignSystem } from 'tailwindcss';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { generate, installedGitLabUi } from './glUtilities';
-
-const require = createRequire(import.meta.url);
+import { generate, installedGitLabUi, loadTailwind } from './glUtilities';
 
 let compile: (candidate: string) => string | null;
 
 beforeAll(async () => {
-  const index = await readFile(require.resolve('tailwindcss/index.css'), 'utf8');
-  const design = await __unstable__loadDesignSystem(`@import "tailwindcss";\n${await generate(installedGitLabUi())}`, {
-    base: process.cwd(),
-    loadStylesheet: async (id: string) => ({
-      base: process.cwd(),
-      content: id === 'tailwindcss' ? index : '',
-      path: id,
-    }),
-  });
+  const design = await loadTailwind(await generate(installedGitLabUi()));
   compile = (candidate) => design.candidatesToCss([candidate])[0];
 }, 30_000);
 
