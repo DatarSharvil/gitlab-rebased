@@ -106,7 +106,7 @@ const handleFilterUpdate = (filters: FilterState) => {
 
     <button
       type="button"
-      class="gl-fixed gl-top-12 gl-left-5 gl-z-4 gl-bg-default gl-rounded-lg gl-shadow-lg gl-p-3 hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
+      class="gl-fixed gl-top-11 gl-left-5 gl-z-4 gl-bg-default gl-rounded-lg gl-shadow-lg gl-p-3 hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
       :class="{ 'gl-rotate-180': isFiltersVisible }"
       @click="isFiltersVisible = !isFiltersVisible"
     >
@@ -135,7 +135,7 @@ const handleFilterUpdate = (filters: FilterState) => {
     >
       <div
         v-show="isFiltersVisible"
-        class="gl-fixed gl-top-15 gl-left-5 gl-z-4 gl-bg-default gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-default gl-p-5 gl-w-[calc(100vw-2rem)] sm:gl-w-48 gl-max-h-[calc(100vh-10rem)] gl-overflow-y-auto"
+        class="gl-fixed gl-top-[6.5rem] gl-left-5 gl-z-4 gl-bg-default gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-default gl-p-5 gl-w-[calc(100vw-2rem)] sm:gl-w-48 gl-max-h-[calc(100vh-9rem)] gl-overflow-y-auto"
       >
         <TopLevelFilters
           :epics="props.epics"

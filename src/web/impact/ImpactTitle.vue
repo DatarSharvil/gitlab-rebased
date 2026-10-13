@@ -93,7 +93,7 @@ const toggleVisibility = () => {
     <button
       v-show="!isVisible"
       type="button"
-      class="gl-fixed gl-top-12 gl-right-5 gl-z-4 gl-p-3 gl-rounded-full gl-transition-all gl-duration-medium gl-bg-default hover:gl-bg-strong"
+      class="gl-fixed gl-top-11 gl-right-5 gl-z-4 gl-p-3 gl-rounded-full gl-transition-all gl-duration-medium gl-bg-default hover:gl-bg-strong"
       @click="toggleVisibility"
     >
       <svg

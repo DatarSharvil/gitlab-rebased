@@ -20,7 +20,7 @@ const hasActiveFilters = computed(() => {
 </script>
 
 <template>
-  <div class="gl-fixed gl-top-12 gl-right-5 gl-z-4 gl-flex gl-flex-col gl-gap-5">
+  <div class="gl-fixed gl-top-11 gl-right-5 gl-z-4 gl-flex gl-flex-col gl-gap-5">
     <button
       type="button"
       class="gl-ml-auto gl-bg-default gl-rounded-lg gl-shadow-lg gl-p-3 hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors gl-duration-medium"
