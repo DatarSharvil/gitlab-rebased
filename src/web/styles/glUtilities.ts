@@ -22,6 +22,68 @@ export const GL_UTILITIES = 'tmp/gl-utilities.css';
 
 export const installedGitLabUi = (): string => dirname(require.resolve('@gitlab/ui/package.json'));
 
+/** Tailwind 4 with `css` after its own stylesheet, for asking what a class compiles to. */
+export const loadTailwind = async (css = ''): Promise<DesignSystem> => {
+  const index = await readFile(require.resolve('tailwindcss/index.css'), 'utf8');
+  return __unstable__loadDesignSystem(`@import "tailwindcss";\n${css}`, {
+    base: process.cwd(),
+    loadStylesheet: async (id: string) => ({
+      base: process.cwd(),
+      content: id === 'tailwindcss' ? index : '',
+      path: id,
+    }),
+  });
+};
+
+const mapValues = <T, U>(record: Record<string, T>, map: (value: T) => U): Record<string, U> =>
+  Object.fromEntries(Object.entries(record).map(([key, value]) => [key, map(value)]));
+
+const glName = (name: string) => (name.startsWith('-') ? `-gl-${name.slice(1)}` : `gl-${name}`);
+
+const escapeClass = (name: string) => name.replace(/[^\w-]/g, (character) => `\\${character}`);
+
+/** The body of the rule Tailwind 4 compiles `name` to, with `&` for its class, and the `@property` rules it needs. */
+const stockRule = (stock: DesignSystem, name: string) => {
+  const css = stock.candidatesToCss([name])[0];
+  if (!css) return undefined;
+  const [rule, ...properties] = css.split(/\n(?=@property)/);
+  const open = rule.indexOf(' {\n');
+  const selector = rule.slice(0, open).replace(`.${escapeClass(name)}`, '&');
+  if (!selector.includes('&')) return undefined;
+  const inner = rule.slice(open + 3, rule.lastIndexOf('}')).trimEnd();
+  return {
+    body: selector === '&' ? inner : `  ${selector} {\n${inner.replace(/^/gm, '  ')}\n  }`,
+    properties: properties.filter((property) => property.includes('initial-value')).map((property) => property.trim()),
+  };
+};
+
+/** Each `--gl-u-*` namespace, and the preset theme key it reads. */
+const NAMESPACES: Record<string, string> = {
+  spacing: 'spacing',
+  'max-w': 'maxWidth',
+  bg: 'backgroundColor',
+  border: 'borderColor',
+  outline: 'outlineColor',
+  fill: 'fill',
+  colors: 'colors',
+  'text-color': 'textColor',
+  'font-size': 'fontSize',
+  radius: 'borderRadius',
+  shadow: 'boxShadow',
+  'drop-shadow': 'dropShadow',
+  'font-weight': 'fontWeight',
+  'font-family': 'fontFamily',
+  leading: 'lineHeight',
+  z: 'zIndex',
+  opacity: 'opacity',
+  duration: 'transitionDuration',
+  ease: 'transitionTimingFunction',
+  transition: 'transitionProperty',
+  animate: 'animation',
+  'grid-rows': 'gridTemplateRows',
+};
+
+/** `{ blue: { 500: x } }` becomes `{ 'blue-500': x }`, a DEFAULT key names its parent, and a list joins with commas. */
 const flatten = (scale: Nested = {}, prefix = ''): Scale =>
   Object.fromEntries(
     Object.entries(scale).flatMap(([key, value]) => {
@@ -32,7 +94,32 @@ const flatten = (scale: Nested = {}, prefix = ''): Scale =>
     }),
   );
 
+/** A drop shadow is a list of shadows, each its own `drop-shadow()` filter. */
+const dropShadows = (scale: Nested) =>
+  mapValues(scale, (value) =>
+    [value]
+      .flat()
+      .map((shadow) => `drop-shadow(${shadow})`)
+      .join(' '),
+  );
+
+const scales = ({ theme }: Preset): Record<string, Scale> =>
+  mapValues(NAMESPACES, (key) =>
+    flatten(key === 'dropShadow' ? dropShadows(theme.dropShadow) : { ...theme[key], ...theme.extend[key] }),
+  );
+
+const themeBlock = (namespaces: Record<string, Scale>) => {
+  const variables = Object.entries(namespaces).flatMap(([namespace, scale]) =>
+    Object.entries(scale)
+      .filter(([key]) => /^[\w-]+$/.test(key))
+      .map(([key, value]) => `  --gl-u-${namespace}-${key}: ${value};`),
+  );
+  // Tailwind 3's default theme has the keyframes the preset's `spin` animation names.
+  return `@theme inline {\n${variables.join('\n')}\n  @keyframes spin {\n    to {\n      transform: rotate(360deg);\n    }\n  }\n}`;
+};
+
 const SPACING = '--value(--gl-u-spacing-*, [length], [percentage])';
+// A fraction such as `1/2`. It also covers the fractional widths the preset adds.
 const RATIO = 'calc(--value(ratio) * 100%)';
 const NEGATIVE = 'calc(--value(--gl-u-spacing-*) * -1)';
 const NEGATIVE_RATIO = 'calc(--value(ratio) * -100%)';
@@ -40,8 +127,20 @@ const COLOR = '--value(--gl-u-colors-*)';
 const FILTER =
   'var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,)';
 
-const sided = (properties: string[], ...values: string[]) =>
+/** Every property set to every value. Tailwind uses the first value that resolves. */
+const declare = (properties: string[], ...values: string[]) =>
   values.flatMap((value) => properties.map((property) => `${property}: ${value}`));
+
+/** `m`, `mx`, `my`, `mt`, `mr`, `mb` and `ml`, and the property each sets. */
+const sides = (name: string, property: string): Record<string, string[]> =>
+  Object.fromEntries(
+    Object.entries({ '': '', x: '-inline', y: '-block', t: '-top', r: '-right', b: '-bottom', l: '-left' }).map(
+      ([side, suffix]) => [`${name}${side}`, [`${property}${suffix}`]],
+    ),
+  );
+
+const MARGIN = sides('m', 'margin');
+const PADDING = sides('p', 'padding');
 
 const INSET: Record<string, string[]> = {
   inset: ['inset'],
@@ -51,16 +150,6 @@ const INSET: Record<string, string[]> = {
   right: ['right'],
   bottom: ['bottom'],
   left: ['left'],
-};
-
-const MARGIN: Record<string, string[]> = {
-  m: ['margin'],
-  mx: ['margin-inline'],
-  my: ['margin-block'],
-  mt: ['margin-top'],
-  mr: ['margin-right'],
-  mb: ['margin-bottom'],
-  ml: ['margin-left'],
 };
 
 const RADII: Record<string, string[]> = {
@@ -81,38 +170,45 @@ const RADII: Record<string, string[]> = {
   'rounded-ee': ['border-end-end-radius'],
 };
 
-/** Tailwind 3 families that read `theme.colors`, which the preset sets; the declarations are Tailwind 4's own. */
+/** Tailwind 3 families that read `theme.colors`, which the preset sets. */
 const COLORED = ['stroke', 'divide', 'from', 'via', 'to', 'caret', 'accent', 'placeholder', 'decoration'];
-const STOCK_COLOR = '#010203';
-const STOCK_LENGTH = '3.21px';
+
+/** Values no real class uses, so they can be found and swapped in what Tailwind compiles. */
+const STAND_IN_COLOR = '#010203';
+const STAND_IN_LENGTH = '3.21px';
 
 const translate = (axis: string, ...values: string[]) => [
   ...values.map((value) => `--tw-translate-${axis}: ${value}`),
   'translate: var(--tw-translate-x) var(--tw-translate-y)',
 ];
 
+/** One declaration per line, unless the rule nests a selector (as `space-x` and `divide` do). */
+const ruleDeclarations = (body: string) =>
+  body.includes('{') ? [body] : body.split('\n').map((line) => line.trim().replace(/;$/, ''));
+
+/** Tailwind 4's own declarations for a family whose rule is too intricate to copy, reading `value` instead. */
+const borrowed = (stock: DesignSystem, family: string, standIn: string, value: string): string[] => {
+  const rule = stockRule(stock, `${family}-[${standIn}]`);
+  if (!rule) throw new Error(`Tailwind no longer compiles ${family}-[${standIn}]`);
+  return ruleDeclarations(rule.body.replaceAll(standIn, value));
+};
+
 const families = (defaults: Scale, stock: DesignSystem): Record<string, string[]> => ({
-  ...Object.fromEntries(Object.entries(MARGIN).map(([name, properties]) => [name, sided(properties, SPACING)])),
-  ...Object.fromEntries(Object.entries(INSET).map(([name, properties]) => [name, sided(properties, SPACING, RATIO)])),
-  p: [`padding: ${SPACING}`],
-  px: [`padding-inline: ${SPACING}`],
-  py: [`padding-block: ${SPACING}`],
-  pt: [`padding-top: ${SPACING}`],
-  pr: [`padding-right: ${SPACING}`],
-  pb: [`padding-bottom: ${SPACING}`],
-  pl: [`padding-left: ${SPACING}`],
+  ...mapValues(MARGIN, (properties) => declare(properties, SPACING)),
+  ...mapValues(INSET, (properties) => declare(properties, SPACING, RATIO)),
+  ...mapValues(PADDING, (properties) => declare(properties, SPACING)),
   gap: [`gap: ${SPACING}`],
   'gap-x': [`column-gap: ${SPACING}`],
   'gap-y': [`row-gap: ${SPACING}`],
-  'space-x': stockDeclarations(stock, `space-x-[${STOCK_LENGTH}]`, STOCK_LENGTH, '--value(--gl-u-spacing-*)'),
-  'space-y': stockDeclarations(stock, `space-y-[${STOCK_LENGTH}]`, STOCK_LENGTH, '--value(--gl-u-spacing-*)'),
-  w: sided(['width'], SPACING, RATIO),
-  h: sided(['height'], SPACING, RATIO),
+  'space-x': borrowed(stock, 'space-x', STAND_IN_LENGTH, '--value(--gl-u-spacing-*)'),
+  'space-y': borrowed(stock, 'space-y', STAND_IN_LENGTH, '--value(--gl-u-spacing-*)'),
+  w: declare(['width'], SPACING, RATIO),
+  h: declare(['height'], SPACING, RATIO),
   'min-w': [`min-width: ${SPACING}`],
   'min-h': [`min-height: ${SPACING}`],
-  'max-w': sided(['max-width'], '--value(--gl-u-max-w-*, --gl-u-spacing-*, [length], [percentage])', RATIO),
+  'max-w': declare(['max-width'], '--value(--gl-u-max-w-*, --gl-u-spacing-*, [length], [percentage])', RATIO),
   'max-h': [`max-height: ${SPACING}`],
-  basis: sided(['flex-basis'], SPACING, RATIO),
+  basis: declare(['flex-basis'], SPACING, RATIO),
   'translate-x': translate('x', SPACING, RATIO),
   'translate-y': translate('y', SPACING, RATIO),
   bg: ['background-color: --value(--gl-u-bg-*)'],
@@ -123,13 +219,9 @@ const families = (defaults: Scale, stock: DesignSystem): Record<string, string[]
   'border-l': ['border-left-color: --value(--gl-u-border-*)'],
   outline: ['outline-color: --value(--gl-u-outline-*)'],
   fill: ['fill: --value(--gl-u-fill-*)'],
-  ...Object.fromEntries(
-    COLORED.map((name) => [name, stockDeclarations(stock, `${name}-[${STOCK_COLOR}]`, STOCK_COLOR, COLOR)]),
-  ),
+  ...Object.fromEntries(COLORED.map((family) => [family, borrowed(stock, family, STAND_IN_COLOR, COLOR)])),
   text: ['color: --value(--gl-u-text-color-*, [color])', 'font-size: --value(--gl-u-font-size-*, [length])'],
-  ...Object.fromEntries(
-    Object.entries(RADII).map(([name, properties]) => [name, sided(properties, '--value(--gl-u-radius-*)')]),
-  ),
+  ...mapValues(RADII, (properties) => declare(properties, '--value(--gl-u-radius-*)')),
   shadow: ['box-shadow: --value(--gl-u-shadow-*)'],
   'drop-shadow': ['--tw-drop-shadow: --value(--gl-u-drop-shadow-*)', `filter: ${FILTER}`],
   font: ['font-weight: --value(--gl-u-font-weight-*, [number])', 'font-family: --value(--gl-u-font-family-*)'],
@@ -148,51 +240,29 @@ const families = (defaults: Scale, stock: DesignSystem): Record<string, string[]
 });
 
 const NEGATED: Record<string, string[]> = {
-  ...Object.fromEntries(Object.entries(MARGIN).map(([name, properties]) => [name, sided(properties, NEGATIVE)])),
-  ...Object.fromEntries(
-    Object.entries(INSET).map(([name, properties]) => [name, sided(properties, NEGATIVE, NEGATIVE_RATIO)]),
-  ),
+  ...mapValues(MARGIN, (properties) => declare(properties, NEGATIVE)),
+  ...mapValues(INSET, (properties) => declare(properties, NEGATIVE, NEGATIVE_RATIO)),
   'translate-x': translate('x', NEGATIVE, NEGATIVE_RATIO),
   'translate-y': translate('y', NEGATIVE, NEGATIVE_RATIO),
 };
 
-const namespaces = ({ theme }: Preset): Record<string, Scale> => {
-  const scale = (name: string) => flatten({ ...theme[name], ...theme.extend[name] });
-  const dropShadows = Object.fromEntries(
-    Object.entries(theme.dropShadow).map(([key, value]) => [
-      key,
-      [value]
-        .flat()
-        .map((shadow) => `drop-shadow(${shadow})`)
-        .join(' '),
-    ]),
-  );
+const utility = (name: string, declarations: string[]) =>
+  `@utility ${name} {\n${declarations.map((declaration) => (declaration.includes('{') ? declaration : `  ${declaration};`)).join('\n')}\n}`;
 
-  return {
-    spacing: scale('spacing'),
-    'max-w': scale('maxWidth'),
-    bg: scale('backgroundColor'),
-    border: scale('borderColor'),
-    outline: scale('outlineColor'),
-    fill: scale('fill'),
-    colors: scale('colors'),
-    'text-color': scale('textColor'),
-    'font-size': scale('fontSize'),
-    radius: scale('borderRadius'),
-    shadow: scale('boxShadow'),
-    'drop-shadow': flatten(dropShadows),
-    'font-weight': scale('fontWeight'),
-    'font-family': scale('fontFamily'),
-    leading: scale('lineHeight'),
-    z: scale('zIndex'),
-    opacity: scale('opacity'),
-    duration: scale('transitionDuration'),
-    ease: scale('transitionTimingFunction'),
-    transition: scale('transitionProperty'),
-    animate: scale('animation'),
-    'grid-rows': scale('gridTemplateRows'),
-  };
-};
+/** Tailwind 3 gives a family a bare utility for its scale's DEFAULT, such as `gl-rounded` or `gl-shadow`. */
+const bare = (functional: Record<string, string[]>, namespaces: Record<string, Scale>) =>
+  Object.entries(functional).flatMap(([name, declarations]) =>
+    Object.entries(namespaces)
+      .filter(([namespace, scale]) => scale[''] && declarations.some((d) => d.includes(`--gl-u-${namespace}-*`)))
+      .map(([namespace, scale]) =>
+        utility(
+          glName(name),
+          declarations
+            .filter((d) => !d.includes('--value(') || d.includes(`--gl-u-${namespace}-*`))
+            .map((d) => d.replace(/--value\([^)]*\)/g, scale[''])),
+        ),
+      ),
+  );
 
 /** Tailwind 3's values for the theme variables Tailwind 4 utilities read, where the preset relies on them. */
 const tailwind3Theme = (defaults: Scale): Scale => ({
@@ -237,33 +307,8 @@ const UNLISTED = [
 /** Families the preset themes or switches off, whose stock values would otherwise pass for GitLab's. */
 const THEMED_STOCK = /^-?(z|opacity|duration|ease|animate|shadow|inset-shadow|drop-shadow|ring|inset-ring)(-|$)/;
 
+/** A stock theme variable left in a rule means its value is Tailwind 4's, not GitLab's. */
 const STOCK_THEME_VARIABLE = /var\(--(?!tw-|gl-)/;
-
-const escapeClass = (name: string) => name.replace(/[^\w-]/g, (character) => `\\${character}`);
-
-const stockRule = (stock: DesignSystem, name: string) => {
-  const css = stock.candidatesToCss([name])[0];
-  if (!css) return undefined;
-  const [rule, ...properties] = css.split(/\n(?=@property)/);
-  const open = rule.indexOf(' {\n');
-  const selector = rule.slice(0, open).replace(`.${escapeClass(name)}`, '&');
-  if (!selector.includes('&')) return undefined;
-  const inner = rule.slice(open + 3, rule.lastIndexOf('}')).trimEnd();
-  return {
-    body: selector === '&' ? inner : `  ${selector} {\n${inner.replace(/^/gm, '  ')}\n  }`,
-    properties: properties.filter((property) => property.includes('initial-value')).map((property) => property.trim()),
-  };
-};
-
-const stockDeclarations = (stock: DesignSystem, candidate: string, stand: string, value: string): string[] => {
-  const rule = stockRule(stock, candidate);
-  if (!rule) throw new Error(`Tailwind no longer compiles ${candidate}`);
-  const body = rule.body.replaceAll(stand, value);
-  return body.includes('{') ? [body] : body.split('\n').map((line) => line.trim().replace(/;$/, ''));
-};
-
-const utility = (name: string, declarations: string[]) =>
-  `@utility ${name} {\n${declarations.map((declaration) => (declaration.includes('{') ? declaration : `  ${declaration};`)).join('\n')}\n}`;
 
 const toCss = (rules: Rules, indent = '  '): string =>
   Object.entries(rules)
@@ -274,10 +319,11 @@ const toCss = (rules: Rules, indent = '  '): string =>
     )
     .join('\n');
 
-/** The preset's plugin is written against Tailwind 3's API, which Tailwind 4 has no equivalent of. */
+/** The preset plugin's rules by class name, and its keyframes. */
 const pluginRules = ({ plugins }: Preset) => {
   const rules: Rules = {};
   const add = (more: Rules) => Object.assign(rules, more);
+  // Written for Tailwind 3's plugin API. The second plugin is container queries, built into Tailwind 4.
   plugins[0].handler({ addComponents: add, addUtilities: add });
 
   const keyframes: string[] = [];
@@ -295,82 +341,50 @@ const pluginRules = ({ plugins }: Preset) => {
   return { byName, keyframes };
 };
 
-const glName = (name: string) => (name.startsWith('-') ? `-gl-${name.slice(1)}` : `gl-${name}`);
-
-/** Tailwind 3 gives a family a bare utility for its scale's DEFAULT. */
-const bare = (functional: Record<string, string[]>, scales: Record<string, Scale>) =>
-  Object.entries(functional).flatMap(([name, declarations]) =>
-    Object.entries(scales)
-      .filter(([namespace, scale]) => scale[''] && declarations.some((d) => d.includes(`--gl-u-${namespace}-*`)))
-      .map(([namespace, scale]) =>
-        utility(
-          glName(name),
-          declarations
-            .filter((d) => !d.includes('--value(') || d.includes(`--gl-u-${namespace}-*`))
-            .map((d) => d.replace(/--value\([^)]*\)/g, scale[''])),
-        ),
-      ),
-  );
-
-const loadStock = async (css: string) => {
-  const index = await readFile(require.resolve('tailwindcss/index.css'), 'utf8');
-  return __unstable__loadDesignSystem(`@import "tailwindcss";\n${css}`, {
-    base: process.cwd(),
-    loadStylesheet: async (id: string) => ({
-      base: process.cwd(),
-      content: id === 'tailwindcss' ? index : '',
-      path: id,
-    }),
-  });
-};
-
-const aliases = (stock: DesignSystem, ours: DesignSystem, theme: Scale, byName: Map<string, Rules>) => {
+/** `gl-<name>` for each stock utility `ours` lacks, on Tailwind 3's values with its plugin rule merged in. */
+const aliases = (stock: DesignSystem, ours: DesignSystem, theme: Scale, plugin: Map<string, Rules>) => {
   const names = [...stock.getClassList().map(([name]) => name), ...UNLISTED].filter(
     (name) => /^-?[\w-]+$/.test(name) && !THEMED_STOCK.test(name),
   );
-  const claimed = ours.candidatesToCss(names.map(glName));
+  const compiled = ours.candidatesToCss(names.map(glName));
+  const unmerged = new Map(plugin);
   const properties = new Set<string>();
   const rules: string[] = [];
 
   names.forEach((name, i) => {
     const rule = stockRule(stock, name);
-    if (!rule || claimed[i]) return;
+    if (!rule || compiled[i]) return;
     const body =
       TAILWIND_3_RULES[name] ??
       rule.body.replace(/var\((--[\w-]+)\)/g, (variable, property) => theme[property] ?? variable);
     if (STOCK_THEME_VARIABLE.test(body)) return;
     for (const property of rule.properties) properties.add(property);
-    const extra = byName.get(name);
-    byName.delete(name);
+    const extra = unmerged.get(name);
+    unmerged.delete(name);
     rules.push(`@utility ${glName(name)} {\n${body}${extra ? `\n${toCss(extra)}` : ''}\n}`);
   });
-  for (const [name, extra] of byName) rules.push(`@utility gl-${name} {\n${toCss(extra)}\n}`);
+  for (const [name, extra] of unmerged) rules.push(`@utility ${glName(name)} {\n${toCss(extra)}\n}`);
 
   return [...rules, ...properties];
 };
 
+/** The `@theme` block, functional and bare utilities, GitLab's names for stock ones, then the plugin's keyframes. */
 export const generate = async (directory: string): Promise<string> => {
   const preset: Preset = require(resolve(directory, 'tailwind.defaults.js'));
-  const scales = namespaces(preset);
-  const defaults = { duration: scales.duration[''], ease: scales.ease[''] };
-  const stock = await loadStock('');
+  const namespaces = scales(preset);
+  const defaults = { duration: namespaces.duration[''], ease: namespaces.ease[''] };
+  const stock = await loadTailwind();
 
-  const theme = Object.entries(scales).flatMap(([namespace, scale]) =>
-    Object.entries(scale)
-      .filter(([key]) => /^[\w-]+$/.test(key))
-      .map(([key, value]) => `  --gl-u-${namespace}-${key}: ${value};`),
-  );
   const functional = families(defaults, stock);
   const generated = [
-    // Tailwind 3's default theme has the keyframes the preset's `spin` animation names.
-    `@theme inline {\n${theme.join('\n')}\n  @keyframes spin {\n    to {\n      transform: rotate(360deg);\n    }\n  }\n}`,
+    themeBlock(namespaces),
     ...Object.entries(functional).map(([name, declarations]) => utility(`${glName(name)}-*`, declarations)),
     ...Object.entries(NEGATED).map(([name, declarations]) => utility(`${glName(`-${name}`)}-*`, declarations)),
-    ...bare(functional, scales),
+    ...bare(functional, namespaces),
   ].join('\n\n');
 
   const { byName, keyframes } = pluginRules(preset);
-  const ours = await loadStock(generated);
+  const ours = await loadTailwind(generated);
 
   return [generated, ...aliases(stock, ours, tailwind3Theme(defaults), byName), ...keyframes].join('\n\n');
 };
