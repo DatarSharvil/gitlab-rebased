@@ -16,7 +16,7 @@ describe('html', () => {
 });
 
 describe('cycleTimeTooltip', () => {
-  const build = (title: string) => cycleTimeTooltip({ title, cycleTime: 1.25, timeUnit: 'days', isDark: false });
+  const build = (title: string) => cycleTimeTooltip({ title, cycleTime: 1.25, timeUnit: 'days' });
 
   it('escapes a third-party title rather than emitting it as markup', () => {
     const markup = build(injection);
@@ -26,16 +26,18 @@ describe('cycleTimeTooltip', () => {
   });
 
   it('still emits its own markup', () => {
-    expect(build('Fix the parser')).toContain('<div class="px-3 py-2 bg-white rounded shadow-lg">');
+    expect(build('Fix the parser')).toContain(
+      '<div class="gl-px-4 gl-py-3 gl-bg-overlap gl-rounded-base gl-shadow-lg">',
+    );
     expect(build('Fix the parser')).toContain('Fix the parser<br />Cycle Time: 1.3 days');
   });
 });
 
 describe('averageCycleTimeTooltip', () => {
-  it('renders the average and the dark theme classes', () => {
-    const markup = averageCycleTimeTooltip({ average: 3.5, timeUnit: 'hours', isDark: true });
+  it('renders the average on the overlap surface, which follows gl-dark', () => {
+    const markup = averageCycleTimeTooltip({ average: 3.5, timeUnit: 'hours' });
 
     expect(markup).toContain('7-day Average: 3.5 hours');
-    expect(markup).toContain('bg-neutral-800');
+    expect(markup).toContain('gl-bg-overlap');
   });
 });

@@ -13,25 +13,23 @@ const chosen = defineModel<Choice>({ required: true });
 
 const LOOKS = {
   joined: {
-    group: 'flex rounded-lg bg-neutral-100 dark:bg-neutral-800 p-1',
-    button: 'px-4 py-2 text-sm rounded-md flex-1 sm:flex-auto',
-    chosen: 'bg-blue-500 text-white shadow-sm',
-    other:
-      'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-200 dark:hover:bg-neutral-700',
+    group: 'gl-flex gl-rounded-lg gl-bg-strong gl-p-2',
+    button: 'gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-rounded-md gl-flex-1 sm:gl-flex-auto',
+    chosen:
+      'bg-(--gl-action-selected-background-color-default) text-(--gl-action-selected-foreground-color-default) gl-shadow-sm',
+    other: 'gl-text-subtle hover:gl-text-strong hover:bg-(--gl-button-default-primary-background-color-hover)',
   },
   separate: {
-    group: 'flex gap-2',
-    button: 'px-4 py-2 text-sm rounded-lg',
-    chosen: 'bg-blue-500 text-white',
-    other:
-      'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700',
+    group: 'gl-flex gl-gap-3',
+    button: 'gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-rounded-lg',
+    chosen: 'bg-(--gl-action-selected-background-color-default) text-(--gl-action-selected-foreground-color-default)',
+    other: 'gl-bg-strong gl-text-default hover:bg-(--gl-button-default-primary-background-color-hover)',
   },
   compact: {
-    group: 'flex gap-1',
-    button: 'px-2 py-1 text-xs rounded-md',
-    chosen: 'bg-blue-500 text-white',
-    other:
-      'bg-neutral-200 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-300 dark:hover:bg-neutral-700',
+    group: 'gl-flex gl-gap-2',
+    button: 'gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-rounded-md',
+    chosen: 'bg-(--gl-action-selected-background-color-default) text-(--gl-action-selected-foreground-color-default)',
+    other: 'gl-bg-strong gl-text-subtle hover:bg-(--gl-button-default-primary-background-color-hover)',
   },
 } as const;
 
@@ -45,7 +43,7 @@ const look = computed(() => LOOKS[props.look]);
       :key="option.value"
       type="button"
       :class="[
-        'font-medium transition-all duration-200 whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1',
+        'gl-font-semibold gl-transition-all gl-duration-medium gl-whitespace-nowrap focus-visible:gl-focus',
         look.button,
         chosen === option.value ? look.chosen : look.other,
       ]"

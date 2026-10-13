@@ -66,7 +66,7 @@ const soundtrack = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit];
     <ThemeClass />
     <slot name="head" />
   </head>
-  <body class="text-neutral-900 dark:text-neutral-50 antialiased">
+  <body class="gl-text-default gl-antialiased">
     <div id="page-loading-bar" transition:persist></div>
     {
       /* `astro-relative-links` rewrites a `src` attribute in the built HTML, and no address a bundle
@@ -115,7 +115,7 @@ builds. */
 
   html,
   body {
-    @apply m-0 p-0 w-full h-full min-h-screen overflow-x-hidden;
+    @apply gl-m-0 gl-p-0 gl-w-full gl-h-full gl-min-h-screen gl-overflow-x-hidden;
     font-family:
       'GitLab Sans',
       -apple-system,
@@ -157,23 +157,19 @@ builds. */
   }
 
   ::-webkit-scrollbar-track {
-    @apply bg-neutral-50 dark:bg-neutral-900;
+    @apply gl-bg-subtle;
   }
 
   ::-webkit-scrollbar-thumb {
-    @apply bg-neutral-300 dark:bg-neutral-700 rounded-full;
+    @apply bg-(--gl-border-color-strong) gl-rounded-full;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-neutral-400 dark:bg-neutral-600;
-  }
-
-  ::selection {
-    @apply bg-blue-500/30;
+    @apply bg-(--gl-control-border-color-default);
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-blue-500 ring-offset-2 ring-offset-white dark:ring-offset-neutral-950;
+    @apply gl-focus;
   }
 
   #page-loading-bar {

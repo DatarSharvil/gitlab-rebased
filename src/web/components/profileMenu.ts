@@ -1,22 +1,20 @@
 // An Astro component cannot be rendered inside a Vue island, so the navbar's two menus are two components.
 export const PROFILE_MENU = {
   trigger:
-    'flex items-center gap-2 px-3 py-2 rounded-full text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200',
+    'gl-flex gl-items-center gl-gap-3 gl-px-4 gl-py-3 gl-rounded-full gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium',
   triggerAvatar:
-    'w-8 h-8 rounded-full ring-2 ring-offset-2 ring-offset-neutral-50 dark:ring-offset-neutral-925 ring-blue-500/50 dark:ring-purple-500/50',
-  triggerName: 'text-sm font-medium hidden sm:block max-w-[120px] truncate',
-  chevron: 'w-4 h-4 hidden sm:block text-neutral-400',
+    'gl-w-7 gl-h-7 gl-rounded-full ring-2 ring-offset-2 ring-offset-(--gl-background-color-subtle) ring-(--gl-avatar-border-color-default)',
+  triggerName: 'gl-text-base gl-leading-20 gl-font-semibold gl-hidden sm:gl-block gl-max-w-15 gl-truncate',
+  chevron: 'gl-w-5 gl-h-5 gl-hidden sm:gl-block gl-text-subtle',
   panel:
-    'absolute right-0 top-full mt-2 w-full sm:w-72 max-w-[90vw] bg-white dark:bg-neutral-950 rounded-xl shadow-lg border border-neutral-200 dark:border-neutral-800 overflow-hidden z-50 transition-all duration-200',
-  header:
-    'p-4 bg-gradient-to-br from-blue-500/5 to-purple-500/5 dark:from-blue-500/10 dark:to-purple-500/10 border-b border-neutral-200 dark:border-neutral-800',
-  headerAvatar: 'w-12 h-12 rounded-full ring-2 ring-white dark:ring-neutral-800',
-  headerName: 'text-sm font-semibold text-neutral-900 dark:text-white truncate',
-  headerHandle:
-    'text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-colors',
-  item: 'flex items-center gap-3 px-3 py-2 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors',
-  itemIcon: 'w-4 h-4 text-neutral-400',
-  itemHint: 'w-3 h-3 ml-auto text-neutral-400',
+    'gl-absolute gl-right-0 gl-top-full gl-mt-3 gl-w-full sm:gl-w-37 gl-max-w-screen gl-bg-dropdown gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-dropdown gl-overflow-hidden gl-z-4 gl-transition-all gl-duration-medium',
+  header: 'gl-p-5 gl-border-b-1 gl-border-dropdown',
+  headerAvatar: 'gl-w-9 gl-h-9 gl-rounded-full ring-2 ring-(--gl-background-color-default)',
+  headerName: 'gl-text-base gl-leading-20 gl-font-bold gl-text-strong gl-truncate',
+  headerHandle: 'gl-text-base gl-leading-20 gl-text-link gl-transition-colors',
+  item: 'gl-flex gl-items-center gl-gap-4 gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-rounded-lg gl-transition-colors',
+  itemIcon: 'gl-w-5 gl-h-5 gl-text-subtle',
+  itemHint: 'gl-w-4 gl-h-4 gl-ml-auto gl-text-subtle',
 } as const;
 
 export const PROFILE_ICON = {
