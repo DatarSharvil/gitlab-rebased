@@ -216,7 +216,7 @@ const groupedInteractions = computed(() => {
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">
         <select
           v-model="selectedActivity"
-          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
         >
           <option value="comments">Comments</option>
           <option value="reviews_received">Reviews Received</option>
@@ -225,7 +225,7 @@ const groupedInteractions = computed(() => {
 
         <select
           v-model="selectedDimension"
-          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
         >
           <option value="all">All Dimensions</option>
           <option value="merge_requests">Your MRs</option>
@@ -235,7 +235,7 @@ const groupedInteractions = computed(() => {
 
         <select
           v-model="selectedProject"
-          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
         >
           <option v-for="option in projectOptions" :key="option" :value="option">
             {{ option === 'all' ? 'All Projects/Groups' : truncate(option, 40) }}
@@ -246,7 +246,7 @@ const groupedInteractions = computed(() => {
       </div>
     </div>
 
-    <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle">
       <div class="gl-overflow-x-auto gl-mt-3">
         <div class="gl-min-w-37 sm:gl-min-w-62 lg:gl-min-w-75 gl-min-h-26 sm:gl-min-h-31">
           <CapabilityNotice v-if="epicsUnavailable" capability="epics" />
@@ -259,7 +259,7 @@ const groupedInteractions = computed(() => {
         <li
           v-for="stat in chartStats"
           :key="stat.username"
-          class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong gl-transition-colors"
+          class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-strong hover:bg-(--gl-button-default-primary-background-color-hover) gl-transition-colors"
           @mouseenter="showTooltip($event, stat.username)"
           @mouseleave="hideTooltip"
         >

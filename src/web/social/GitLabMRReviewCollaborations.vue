@@ -158,7 +158,7 @@ const groupedMergeRequests = computed(() => {
       </div>
     </div>
 
-    <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle">
       <p class="gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>

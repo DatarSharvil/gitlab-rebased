@@ -83,7 +83,7 @@ const statusLabel = (status: string): string => {
 
     <div class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 lg:gl-grid-cols-3 gl-gap-5 gl-mb-7">
       <div
-        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
         <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Pipelines</p>
         <p
@@ -96,7 +96,7 @@ const statusLabel = (status: string): string => {
         </p>
       </div>
       <div
-        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
         <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Jobs</p>
         <p
@@ -109,7 +109,7 @@ const statusLabel = (status: string): string => {
         </p>
       </div>
       <div
-        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
         <p class="gl-text-base gl-leading-20 gl-text-subtle">Success Rate</p>
         <p
@@ -124,7 +124,7 @@ const statusLabel = (status: string): string => {
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5 gl-mb-7">
       <div
-        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
       >
         <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Pipeline Status Distribution</p>
         <div class="gl-space-y-3">
@@ -157,7 +157,7 @@ const statusLabel = (status: string): string => {
       </div>
 
       <div
-        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
       >
         <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Total Pipeline Duration</p>
         <div class="gl-text-center">

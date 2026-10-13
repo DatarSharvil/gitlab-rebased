@@ -42,7 +42,7 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
           <div
             v-for="stat in fileTypeStats"
             :key="stat.extension"
-            class="gl-p-3 sm:gl-p-4 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
+            class="gl-p-3 sm:gl-p-4 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
           >
             <div class="gl-flex gl-items-center gl-gap-3">
               <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: stat.color }"></div>

@@ -61,7 +61,7 @@ const privateLabel = computed(() => pluralize(props.withheld, props.privateNoun)
         <div
           v-for="record in records"
           :key="record.webUrl"
-          class="gl-p-4 sm:gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
+          class="gl-p-4 sm:gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
         >
           <div class="gl-flex gl-flex-col gl-gap-3 sm:gl-gap-4">
             <a

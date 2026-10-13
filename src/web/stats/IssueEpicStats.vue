@@ -130,7 +130,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
       <template v-if="!epicsUnavailable">
         <div class="gl-grid gl-grid-cols-3 gl-gap-5">
           <div
-            class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+            class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
           >
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
               {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
@@ -142,7 +142,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             </p>
           </div>
           <div
-            class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+            class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
           >
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
               Comments
@@ -154,7 +154,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             </p>
           </div>
           <div
-            class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+            class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
           >
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
               Projects
@@ -168,7 +168,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
         </div>
 
         <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-2 gl-gap-5">
-          <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default">
+          <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
               State Distribution
             </p>
@@ -201,7 +201,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             </div>
           </div>
 
-          <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default">
+          <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
               Additional Stats
             </p>
@@ -230,7 +230,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           </div>
         </div>
 
-        <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default">
+        <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle">
           <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
             Top Labels
           </p>
@@ -300,7 +300,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
               <div
                 v-for="item in grouped"
                 :key="item.id"
-                class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
+                class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
               >
                 <div class="gl-flex gl-items-start gl-justify-between">
                   <div class="gl-flex-1 gl-min-w-0">

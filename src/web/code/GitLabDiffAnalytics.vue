@@ -139,7 +139,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
     <template v-else>
       <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-3 gl-gap-5 gl-mb-7">
         <div
-          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
         >
           <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Changes</p>
           <p
@@ -151,7 +151,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
           <p class="gl-text-base gl-leading-20 gl-text-subtle">across {{ mergeRequests.length }} merge requests</p>
         </div>
         <div
-          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
         >
           <p class="gl-text-base gl-leading-20 gl-text-subtle">File Types</p>
           <p
@@ -162,7 +162,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
           <p class="gl-text-base gl-leading-20 gl-text-subtle">different file extensions</p>
         </div>
         <div
-          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
         >
           <p class="gl-text-base gl-leading-20 gl-text-subtle">Code Churn</p>
           <p
