@@ -673,10 +673,27 @@ const SELF_CHECKS: readonly { name: string; file: string; source: string; become
   },
 ];
 
+const checked = (pair: string, target: string, removes?: readonly string[]): Mapped => {
+  const [light, dark = null] = pair.split(' ');
+  return { pair, light, dark, files: {}, responsive: [], count: 0, context: 'surface', target, removes };
+};
+
+const SELF_CHECK_MAP: ColourMap = {
+  pairs: [
+    checked('bg-white dark:bg-neutral-950', 'gl-bg-default'),
+    checked('focus:ring-blue-500', 'focus-visible:gl-focus', [
+      'focus:ring-2',
+      'focus:ring-offset-2',
+      'focus:outline-none',
+    ]),
+    checked('focus:ring-offset-white dark:focus:ring-offset-neutral-950', ''),
+  ],
+};
+
 const selfCheckFailures = (context: Context): string[] =>
   SELF_CHECKS.flatMap(({ name, file, source, becomes, refuses }) => {
-    const once = rewriteSource(context, file, source);
-    const twice = rewriteSource(context, file, once.source);
+    const once = rewriteSource({ ...context, map: SELF_CHECK_MAP }, file, source);
+    const twice = rewriteSource({ ...context, map: SELF_CHECK_MAP }, file, once.source);
     const failures: string[] = [];
     if (refuses && once.refusals.length === 0) failures.push('refused nothing');
     if (!refuses && once.refusals.length > 0) failures.push(`refused: ${once.refusals.join('; ')}`);
