@@ -17,13 +17,12 @@ import {
   asAxisRows,
   axisTooltip,
   categoryAxis,
-  foreground,
   gradientAreaSeries,
   legend,
   toolbox,
   tooltipShell,
 } from '../components/charts';
-import { useDarkMode } from '../components/composables/useDarkMode';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useShowing } from '../components/composables/useShowing';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
@@ -42,7 +41,8 @@ const props = defineProps<{
 
 use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
-const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 type Listed = { title: string; webUrl: string; authorUsername: string };
 type Milestoned = TrendMergeRequest & { milestone?: string | null };
@@ -112,18 +112,16 @@ const mrsWithoutMilestone = computed(() => byRole((mr) => !mr.milestone));
 
 const openMRs = computed(() => byRole((mr) => !mr.mergedAt));
 
-const foreColor = computed(() => foreground('chrome', isDark.value));
-
 const yAxisName = computed(() => (metricMode.value === 'count' ? 'Number of MRs' : 'Lines Changed'));
 
-const areaSeries = (name: string, colour: string, data: number[]) =>
+const areaSeries = (name: string, color: string, data: number[]) =>
   gradientAreaSeries({
     name,
-    colour,
+    color,
     data,
     fade: ['b3', '4d'],
     showLabel: showDataLabels.value,
-    labelColour: foreColor.value,
+    labelColor: colors.value.text,
   });
 
 const allMilestones = computed(() =>
@@ -137,24 +135,24 @@ const allMilestones = computed(() =>
 );
 
 const baseChartOption = computed<EChartsOption>(() => ({
-  textStyle: { color: foreColor.value },
-  toolbox: toolbox({ colour: foreColor.value, zoomAxis: 'x' }),
+  textStyle: { color: colors.value.text },
+  toolbox: toolbox({ color: colors.value.icon, zoomAxis: 'x' }),
   dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
   tooltip: {
     trigger: 'axis',
-    ...tooltipShell(isDark.value),
+    ...tooltipShell(colors.value),
     formatter: (params) =>
       axisTooltip(asAxisRows(params), (value) =>
         metricMode.value === 'count' ? Number(value).toFixed(0) : `${Number(value).toLocaleString()} lines`,
       ),
   },
-  legend: legend({ colour: foreColor.value }),
+  legend: legend({ color: colors.value.axisText }),
   yAxis: {
     type: 'value',
     name: yAxisName.value,
     nameLocation: 'middle' as const,
     nameGap: 48,
-    axisLabel: { color: foreColor.value },
+    axisLabel: { color: colors.value.axisText },
   },
 }));
 
@@ -167,7 +165,7 @@ const monthlyChartOption = computed<EChartsOption>(() => ({
     name: 'Month',
     nameLocation: 'middle' as const,
     nameGap: 30,
-    axisLabel: { color: foreColor.value },
+    axisLabel: { color: colors.value.axisText },
   },
   series: [
     areaSeries('Assigned', '#3B82F6', monthlyData.value.assigned),
@@ -182,7 +180,7 @@ const byMilestone = (series: [string, number][]) =>
 const milestoneChartOption = computed<EChartsOption>(() => ({
   ...baseChartOption.value,
   grid: { left: 58, right: '4%', bottom: 110, top: '8%', containLabel: true },
-  xAxis: categoryAxis({ data: allMilestones.value, name: 'Milestone', rotate: true, colour: foreColor.value }),
+  xAxis: categoryAxis({ data: allMilestones.value, name: 'Milestone', rotate: true, color: colors.value.axisText }),
   series: [
     areaSeries('Assigned', '#3B82F6', byMilestone(milestoneData.value.assigned)),
     areaSeries('Authored', '#10B981', byMilestone(milestoneData.value.authored)),
@@ -217,8 +215,14 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
     </div>
 
     <div class="gl-h-48">
-      <VChart v-if="viewMode === 'monthly'" :option="monthlyChartOption" autoresize class="gl-w-full gl-h-full" />
-      <VChart v-else :option="milestoneChartOption" autoresize class="gl-w-full gl-h-full" />
+      <VChart
+        v-if="viewMode === 'monthly'"
+        :theme="theme"
+        :option="monthlyChartOption"
+        autoresize
+        class="gl-w-full gl-h-full"
+      />
+      <VChart v-else :theme="theme" :option="milestoneChartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
     <div class="gl-mt-3 gl-text-base gl-leading-20 gl-text-subtle gl-flex gl-flex-col gl-gap-3">
       <p>

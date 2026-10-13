@@ -8,8 +8,8 @@ import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { foreground, toolbox, tooltipShell } from '../components/charts';
-import { useDarkMode } from '../components/composables/useDarkMode';
+import { toolbox, tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useIsMobile } from '../components/composables/useIsMobile';
 import { html } from '../components/tooltip';
 import { formatNumber } from '../components/utils';
@@ -27,7 +27,8 @@ const props = defineProps<{
 
 use([CanvasRenderer, TreemapChart, TitleComponent, ToolboxComponent, TooltipComponent]);
 
-const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 const isMobile = useIsMobile();
 
 const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
@@ -51,18 +52,16 @@ const treemapPalette = [
   '#84CC16',
 ];
 
-const foreColor = computed(() => foreground('chrome', isDark.value));
-
 const directoryChartOption = computed<EChartsOption>(() => ({
-  toolbox: toolbox({ colour: foreColor.value }),
-  textStyle: { color: foreColor.value },
+  toolbox: toolbox({ color: colors.value.icon }),
+  textStyle: { color: colors.value.text },
   title: {
     text: `You've merged code on ${formatNumber(impact.value.directories.length)} directories`,
     left: 'center',
-    textStyle: { fontSize: isMobile.value ? 14 : 18, color: isDark.value ? '#9ca3af' : '#000000' },
+    textStyle: { fontSize: isMobile.value ? 14 : 18, color: colors.value.text },
   },
   tooltip: {
-    ...tooltipShell(isDark.value),
+    ...tooltipShell(colors.value),
     formatter: (params) => {
       const { name, value } = Array.isArray(params) ? params[0] : params;
       return html`${name ?? ''}: ${Number(value).toLocaleString()}`;
@@ -102,7 +101,7 @@ const directoryChartOption = computed<EChartsOption>(() => ({
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
       </div>
       <div :class="isMobile ? 'gl-h-31' : 'gl-h-48'">
-        <VChart :option="directoryChartOption" autoresize class="gl-w-full gl-h-full" />
+        <VChart :theme="theme" :option="directoryChartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
       <div
         v-if="impact.root.count > 0"

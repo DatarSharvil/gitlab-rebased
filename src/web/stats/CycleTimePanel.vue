@@ -13,7 +13,7 @@ import { computed, useTemplateRef } from 'vue';
 import VChart from 'vue-echarts';
 import type { Capability } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { useDarkMode } from '../components/composables/useDarkMode';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useShowing } from '../components/composables/useShowing';
 import SegmentedControl from '../components/SegmentedControl.vue';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
@@ -63,7 +63,8 @@ const UNITS = [
   { value: 'months', label: 'Months' },
 ] as const;
 
-const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 const showing = useShowing();
 const { includePrivate } = showing;
@@ -86,7 +87,7 @@ const {
 } = useCycleTimeChart({
   collect: (unit) => props.pointsOf(showing.of(props.family), unit),
   chrome: () => props.chrome,
-  isDark,
+  colors,
   chart,
 });
 </script>
@@ -105,7 +106,14 @@ const {
 
     <CapabilityNotice v-if="unavailable" :capability="unavailable" class="gl-h-48" />
     <div v-else class="gl-h-48">
-      <VChart ref="chart" :option="chartOption" autoresize class="gl-w-full gl-h-full" @click="selectPoint" />
+      <VChart
+        ref="chart"
+        :theme="theme"
+        :option="chartOption"
+        autoresize
+        class="gl-w-full gl-h-full"
+        @click="selectPoint"
+      />
     </div>
 
     <div v-if="selectedItem && !unavailable" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-6">

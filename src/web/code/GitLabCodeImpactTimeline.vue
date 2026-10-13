@@ -18,13 +18,12 @@ import {
   asAxisRows,
   axisTooltip,
   categoryAxis,
-  foreground,
   gradientAreaSeries,
   legend,
   toolbox,
   tooltipShell,
 } from '../components/charts';
-import { useDarkMode } from '../components/composables/useDarkMode';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import SegmentedControl from '../components/SegmentedControl.vue';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from './codeTimeline';
@@ -43,7 +42,8 @@ use([CanvasRenderer, LineChart, TooltipComponent, GridComponent, LegendComponent
 
 type ChartValue = number | [string | number, number];
 
-const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 const VIEW_MODES = [
   { value: 'daily', label: 'Daily' },
@@ -62,39 +62,37 @@ const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() =>
 const dailyData = computed(() => dailyLines(mergeRequests.value));
 const milestoneData = computed(() => milestoneLines(mergeRequests.value));
 
-const foreColor = computed(() => foreground('chrome', isDark.value));
-
-const areaSeries = (name: string, colour: string, data: ChartValue[]) =>
+const areaSeries = (name: string, color: string, data: ChartValue[]) =>
   gradientAreaSeries({
     name,
-    colour,
+    color,
     data,
     fade: ['99', '1a'],
     showLabel: showDataLabels.value,
-    labelColour: foreColor.value,
+    labelColor: colors.value.text,
     labelFormatter: ({ value }) => String(Math.abs(Array.isArray(value) ? Number(value[1]) : Number(value))),
   });
 
 const baseChartOption = computed<EChartsOption>(() => ({
-  textStyle: { color: foreColor.value },
-  toolbox: toolbox({ colour: foreColor.value, zoomAxis: 'x', saveAsImage: false }),
+  textStyle: { color: colors.value.text },
+  toolbox: toolbox({ color: colors.value.icon, zoomAxis: 'x', saveAsImage: false }),
   dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 44 }],
   tooltip: {
     trigger: 'axis',
-    ...tooltipShell(isDark.value),
+    ...tooltipShell(colors.value),
     formatter: (params) =>
       axisTooltip(
         asAxisRows(params),
         (value) => `${Math.abs(Array.isArray(value) ? Number(value[1]) : Number(value))} lines`,
       ),
   },
-  legend: legend({ colour: foreColor.value }),
+  legend: legend({ color: colors.value.axisText }),
   yAxis: {
     type: 'value',
     name: 'Lines of Code',
     nameLocation: 'middle' as const,
     nameGap: 46,
-    axisLabel: { color: foreColor.value, formatter: (value: number) => String(Math.abs(value)) },
+    axisLabel: { color: colors.value.axisText, formatter: (value: number) => String(Math.abs(value)) },
   },
 }));
 
@@ -106,7 +104,7 @@ const dailyChartOption = computed<EChartsOption>(() => ({
     name: 'Date',
     nameLocation: 'middle' as const,
     nameGap: 28,
-    axisLabel: { color: foreColor.value },
+    axisLabel: { color: colors.value.axisText },
   },
   series: [
     areaSeries(
@@ -129,7 +127,7 @@ const milestoneChartOption = computed<EChartsOption>(() => ({
     data: milestoneData.value.map((point) => point.label),
     name: 'Milestone',
     rotate: true,
-    colour: foreColor.value,
+    color: colors.value.axisText,
   }),
   series: [
     areaSeries(
@@ -163,8 +161,14 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <div class="gl-h-48">
-        <VChart v-if="viewMode === 'daily'" :option="dailyChartOption" autoresize class="gl-w-full gl-h-full" />
-        <VChart v-else :option="milestoneChartOption" autoresize class="gl-w-full gl-h-full" />
+        <VChart
+          v-if="viewMode === 'daily'"
+          :theme="theme"
+          :option="dailyChartOption"
+          autoresize
+          class="gl-w-full gl-h-full"
+        />
+        <VChart v-else :theme="theme" :option="milestoneChartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
 
       <div class="gl-text-base gl-leading-20 gl-text-subtle gl-mt-5">

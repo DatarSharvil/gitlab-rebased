@@ -8,6 +8,7 @@ import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { html } from '../components/tooltip';
 import { type LanguageSource, languageTally } from './languageTally';
@@ -24,6 +25,8 @@ type TreemapTooltipParams = { name: string; value: number; data: { lines: number
 
 useFadeIn('container', 0.5);
 const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 const languageData = computed(() => languageTally(props.publicAuthoredMergeRequests));
 
@@ -40,14 +43,14 @@ const chartOption = computed(() => {
         text: 'No language data available',
         left: 'center',
         top: 'center',
-        textStyle: { color: '#9ca3af' },
+        textStyle: { color: colors.value.axisText },
       },
     };
   }
 
   return {
     tooltip: {
-      ...tooltipShell(isDark.value),
+      ...tooltipShell(colors.value),
       formatter: (params: TreemapTooltipParams) => {
         const percent = ((params.value / totalFiles.value) * 100).toFixed(1);
         return html`<strong>${params.name}</strong><br />${params.value.toLocaleString()} files (${percent}%)<br />${params.data.lines.toLocaleString()}
@@ -63,7 +66,7 @@ const chartOption = computed(() => {
           lines: lang.lines,
           itemStyle: {
             color: lang.color,
-            borderColor: isDark.value ? '#171717' : '#fff',
+            borderColor: colors.value.surface,
             borderWidth: 2,
             gapWidth: 2,
           },
@@ -120,7 +123,7 @@ const chartOption = computed(() => {
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <div class="gl-flex-1 gl-min-h-34">
-        <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+        <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
 
       <div class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-3">

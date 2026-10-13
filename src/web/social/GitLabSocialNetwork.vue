@@ -10,8 +10,8 @@ import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_etl';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { asAxisRows, foreground, tooltipShell } from '../components/charts';
-import { useDarkMode } from '../components/composables/useDarkMode';
+import { asAxisRows, tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
@@ -30,7 +30,8 @@ const props = defineProps<Props>();
 
 use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
-const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 const showDataLabels = ref(false);
 
 interface Props extends InteractionSources {
@@ -112,8 +113,6 @@ const interactionStats = computed(() =>
 
 const chartStats = computed(() => interactionStats.value.slice(0, RANKED_INTERACTIONS));
 
-const labelColor = computed(() => foreground('network', isDark.value));
-
 const seriesName = computed(() =>
   selectedActivity.value === 'reviews_received'
     ? 'Reviews Given'
@@ -125,7 +124,7 @@ const seriesName = computed(() =>
 const barPalette = ['#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe'].reverse();
 
 const barChartOption = computed<EChartsOption>(() => ({
-  textStyle: { color: labelColor.value },
+  textStyle: { color: colors.value.text },
   title: {
     text:
       selectedActivity.value === 'reviews_received'
@@ -134,12 +133,12 @@ const barChartOption = computed<EChartsOption>(() => ({
           ? 'Top Authors You Reviewed'
           : 'Top 10 Commenters',
     left: 'center',
-    textStyle: { fontSize: 18, color: labelColor.value },
+    textStyle: { fontSize: 18, color: colors.value.text },
   },
   tooltip: {
     trigger: 'axis',
+    ...tooltipShell(colors.value),
     axisPointer: { type: 'shadow' },
-    ...tooltipShell(isDark.value),
     formatter: (params) => {
       const rows = asAxisRows(params);
       return html`${rows[0].axisValueLabel ?? ''}<br />${seriesName.value}: ${Number(rows[0].value).toLocaleString()}`;
@@ -148,17 +147,17 @@ const barChartOption = computed<EChartsOption>(() => ({
   grid: { left: '3%', right: '8%', bottom: '3%', top: 60, containLabel: true },
   xAxis: {
     type: 'value',
-    axisLabel: { color: labelColor.value },
+    axisLabel: { color: colors.value.axisText },
     axisLine: { show: false },
     axisTick: { show: false },
-    splitLine: { lineStyle: { color: isDark.value ? '#334155' : '#e2e8f0', type: 'dashed' } },
+    splitLine: { lineStyle: { color: colors.value.axisLine, type: 'dashed' } },
   },
   yAxis: {
     type: 'category',
     // echarts starts a category axis at the bottom; this is a leaderboard, so the first is the top.
     inverse: true,
     data: chartStats.value.map((stat) => stat.username),
-    axisLabel: { color: labelColor.value },
+    axisLabel: { color: colors.value.axisText },
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: { show: false },
@@ -174,7 +173,7 @@ const barChartOption = computed<EChartsOption>(() => ({
       label: {
         show: showDataLabels.value,
         position: 'right',
-        color: labelColor.value,
+        color: colors.value.text,
         fontWeight: 'bold',
         formatter: ({ value }: { value: unknown }) => `  ${Number(value).toLocaleString()}`,
       },
@@ -251,7 +250,7 @@ const groupedInteractions = computed(() => {
         <div class="gl-min-w-37 sm:gl-min-w-62 lg:gl-min-w-75 gl-min-h-26 sm:gl-min-h-31">
           <CapabilityNotice v-if="epicsUnavailable" capability="epics" />
           <div v-else class="gl-h-48">
-            <VChart :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
+            <VChart :theme="theme" :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
           </div>
         </div>
       </div>

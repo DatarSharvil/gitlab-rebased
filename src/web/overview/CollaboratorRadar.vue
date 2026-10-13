@@ -5,8 +5,8 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import { foreground, legend, tooltipShell } from '../components/charts';
-import { useDarkMode } from '../components/composables/useDarkMode';
+import { legend, tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { type AuthoredCollaboration, topCollaborators } from './collaboratorScores';
 import { useFadeIn } from './useFadeIn';
 
@@ -19,7 +19,8 @@ const props = defineProps<{
 use([CanvasRenderer, RadarChart, TitleComponent, TooltipComponent, LegendComponent, RadarComponent]);
 
 useFadeIn('container', 0.5);
-const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 const collaborators = computed(() =>
   topCollaborators(props.publicAuthoredMergeRequests, props.publicReviewedMergeRequests, props.username),
@@ -32,7 +33,7 @@ const radarOption = computed(() => {
         text: 'No collaboration data yet',
         left: 'center',
         top: 'center',
-        textStyle: { color: '#9ca3af' },
+        textStyle: { color: colors.value.axisText },
       },
     };
   }
@@ -43,10 +44,10 @@ const radarOption = computed(() => {
 
   return {
     tooltip: {
-      ...tooltipShell(isDark.value),
+      ...tooltipShell(colors.value),
     },
     legend: legend({
-      colour: foreground('insight', isDark.value),
+      color: colors.value.axisText,
       series: collaborators.value.map((c) => c.username),
       fontSize: 10,
       scroll: true,
@@ -60,30 +61,13 @@ const radarOption = computed(() => {
       radius: '60%',
       center: ['50%', '45%'],
       axisName: {
-        color: foreground('insight', isDark.value),
-      },
-      splitArea: {
-        areaStyle: {
-          color: isDark.value
-            ? [
-                'rgba(252, 109, 38, 0.05)',
-                'rgba(252, 109, 38, 0.08)',
-                'rgba(252, 109, 38, 0.11)',
-                'rgba(252, 109, 38, 0.14)',
-              ]
-            : [
-                'rgba(252, 109, 38, 0.02)',
-                'rgba(252, 109, 38, 0.04)',
-                'rgba(252, 109, 38, 0.06)',
-                'rgba(252, 109, 38, 0.08)',
-              ],
-        },
+        color: colors.value.axisText,
       },
       axisLine: {
-        lineStyle: { color: isDark.value ? 'rgba(163, 163, 163, 0.3)' : 'rgba(156, 163, 175, 0.3)' },
+        lineStyle: { color: colors.value.axisLine },
       },
       splitLine: {
-        lineStyle: { color: isDark.value ? 'rgba(163, 163, 163, 0.2)' : 'rgba(156, 163, 175, 0.2)' },
+        lineStyle: { color: colors.value.axisLine },
       },
     },
     series: [
@@ -114,7 +98,7 @@ const radarOption = computed(() => {
     </div>
 
     <div class="gl-flex-1 gl-min-h-37">
-      <VChart :option="radarOption" autoresize class="gl-w-full gl-h-full" />
+      <VChart :theme="theme" :option="radarOption" autoresize class="gl-w-full gl-h-full" />
     </div>
 
     <div class="gl-mt-5 gl-space-y-3">

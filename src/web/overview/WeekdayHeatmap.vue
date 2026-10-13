@@ -5,7 +5,8 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import { foreground, tooltipShell } from '../components/charts';
+import { tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { html } from '../components/tooltip';
 import { type ActivitySources, weekdayFigures } from '../figures/activity';
@@ -19,6 +20,8 @@ type HeatmapCellParams = { value: [number, number, number] };
 
 useFadeIn('container', 0.3);
 const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const hours = ['12AM', '3AM', '6AM', '9AM', '12PM', '3PM', '6PM', '9PM'];
@@ -34,7 +37,7 @@ const busiestDay = computed(() => days[figures.value.busiestWeekday.weekday]);
 const chartOption = computed(() => ({
   tooltip: {
     position: 'top',
-    ...tooltipShell(isDark.value),
+    ...tooltipShell(colors.value),
     formatter: (params: HeatmapCellParams) => {
       const hour = hours[params.value[0]];
       const day = days[params.value[1]];
@@ -50,16 +53,14 @@ const chartOption = computed(() => ({
   xAxis: {
     type: 'category',
     data: hours,
-    splitArea: { show: true },
-    axisLabel: { color: foreground('insight', isDark.value), fontSize: 11 },
+    axisLabel: { color: colors.value.axisText, fontSize: 11 },
     axisLine: { show: false },
     axisTick: { show: false },
   },
   yAxis: {
     type: 'category',
     data: days,
-    splitArea: { show: true },
-    axisLabel: { color: foreground('insight', isDark.value), fontSize: 11 },
+    axisLabel: { color: colors.value.axisText, fontSize: 11 },
     axisLine: { show: false },
     axisTick: { show: false },
   },
@@ -96,7 +97,7 @@ const chartOption = computed(() => ({
       itemStyle: {
         borderRadius: 4,
         borderWidth: 2,
-        borderColor: isDark.value ? '#171717' : '#fff',
+        borderColor: colors.value.surface,
       },
       animationDuration: 1500,
       animationEasing: 'elasticOut',
@@ -119,7 +120,7 @@ const chartOption = computed(() => ({
     </div>
 
     <div class="gl-flex-1 gl-min-h-31">
-      <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+      <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
   </div>
 </template>

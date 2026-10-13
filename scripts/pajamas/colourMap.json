@@ -135,13 +135,7 @@
       "answer": "Keep Tailwind breakpoints; #317 handles GitLab’s. Responsive prefixes are re-applied unchanged."
     }
   },
-  "outside": [
-    {
-      "where": "chart option objects (charts.ts and the chart components)",
-      "today": "axis, grid and tooltip hex values picked by isDark ternaries",
-      "proposal": "@gitlab/ui chart tokens (--gl-chart-axis-*, …) in the quieten step; series colours stay"
-    }
-  ],
+  "outside": [],
   "exceptions": [
     "src/web/figures/languages.ts: Linguist language colours",
     "src/web/components/Tanuki.astro and the tanuki SVG in branded moments: artwork",

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { defineConfigs, type Edge, type EventHandlers, type Layouts, type Node, VNetworkGraph } from 'v-network-graph';
+import { defineConfigs, type EventHandlers, type Layouts, type Node, VNetworkGraph } from 'v-network-graph';
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
 import 'v-network-graph/lib/style.css';
+import { useChartColors } from '../components/composables/useChartColors';
 import { icons } from './data';
 import * as Graph from './graph';
 import { layOutInWorker } from './layOutInWorker';
@@ -96,6 +97,8 @@ const eventHandlers: EventHandlers = {
   },
 };
 
+const colors = useChartColors();
+
 const getNodeRadius = (iconSize: number): number => {
   return Math.round((30 / 28) * iconSize);
 };
@@ -153,14 +156,12 @@ const initialConfigs = defineConfigs({
   edge: {
     normal: {
       width: () => (numOfNodes.value > 1000 ? 4 : 8),
-      color: () => (props.isDark ? '#4B5563' : '#e3e3e3'),
+      color: () => colors.value.axisLine,
     },
     hover: {
       width: () => (numOfNodes.value > 1000 ? 4 : 8),
       animate: true,
-      color: (edge: Edge) => {
-        return props.isDark ? '#ff8000' : selectedEdges.value.includes(edge.id) ? '#ffffff' : '#b8bdc6';
-      },
+      color: () => colors.value.axisPointer,
     },
     gap: 6,
     type: 'curve',

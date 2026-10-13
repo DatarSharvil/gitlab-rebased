@@ -1,7 +1,7 @@
 import type { EChartsOption } from 'echarts';
 import { computed, type MaybeRefOrGetter, type Ref, ref, shallowRef, toValue } from 'vue';
 import { spanSeconds } from '~/shared/recordSpan';
-import { foreground, legend, toolbox } from '../components/charts';
+import { type ChartColors, legend, toolbox } from '../components/charts';
 import { averageCycleTimeTooltip, cycleTimeTooltip } from '../components/tooltip';
 import type { EpicBuckets, IssueBuckets, MergeRequestBuckets } from '../projections/population';
 
@@ -219,25 +219,24 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
   averages,
   chrome,
   unit,
-  isDark,
+  colors,
   showLabels,
 }: {
   points: CycleTimePoint<Meta>[];
   averages: CycleTimeAverage<Meta>[];
   chrome: CycleTimeChrome;
   unit: CycleTimeUnit;
-  isDark: boolean;
+  colors: ChartColors;
   showLabels: boolean;
 }): EChartsOption => {
-  const foreColour = foreground('chrome', isDark);
   const plot = (series: { date: Date; cycleTime: number }[]) =>
     series.map((item) => [item.date.getTime(), Number(item.cycleTime.toFixed(1))]);
-  const label = { show: showLabels, position: 'top' as const, color: foreColour };
+  const label = { show: showLabels, position: 'top' as const, color: colors.text };
 
   return {
     color: chrome.palette,
-    textStyle: { color: foreColour },
-    toolbox: toolbox({ colour: foreColour, zoomAxis: 'x' }),
+    textStyle: { color: colors.text },
+    toolbox: toolbox({ color: colors.icon, zoomAxis: 'x' }),
     dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 32 }],
     tooltip: {
       trigger: 'item',
@@ -258,7 +257,7 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
         return averageCycleTimeTooltip({ average: averages[dataIndex].cycleTime, timeUnit: unit });
       },
     },
-    legend: legend({ colour: foreColour }),
+    legend: legend({ color: colors.axisText }),
     // `containLabel` reserves room for tick labels but not the rotated axis name, which a % margin clips.
     grid: { left: 50, right: '4%', bottom: '20%', top: '8%', containLabel: true },
     xAxis: {
@@ -266,14 +265,14 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
       name: chrome.dateAxisName,
       nameLocation: 'middle',
       nameGap: 28,
-      axisLabel: { color: foreColour },
+      axisLabel: { color: colors.axisText },
     },
     yAxis: {
       type: 'value',
       name: `Cycle Time (${unit})`,
       nameLocation: 'middle',
       nameGap: 40,
-      axisLabel: { color: foreColour },
+      axisLabel: { color: colors.axisText },
     },
     series: [
       {
@@ -302,12 +301,12 @@ export type PixelReader = { convertFromPixel: (finder: { seriesIndex: number }, 
 export const useCycleTimeChart = <Meta extends { title: string }>({
   collect,
   chrome,
-  isDark,
+  colors,
   chart,
 }: {
   collect: (unit: CycleTimeUnit) => CycleTimePoint<Meta>[];
   chrome: MaybeRefOrGetter<CycleTimeChrome>;
-  isDark: Readonly<Ref<boolean>>;
+  colors: Readonly<Ref<ChartColors>>;
   chart: Readonly<Ref<PixelReader | null>>;
 }) => {
   const timeUnit = ref<CycleTimeUnit>('days');
@@ -358,7 +357,7 @@ export const useCycleTimeChart = <Meta extends { title: string }>({
         averages: averages.value,
         chrome: toValue(chrome),
         unit: timeUnit.value,
-        isDark: isDark.value,
+        colors: colors.value,
         showLabels: showDataLabels.value,
       }),
     ),
