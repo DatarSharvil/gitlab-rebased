@@ -136,16 +136,6 @@
   },
   "outside": [
     {
-      "where": "src/web/layouts/Layout.astro <style> body, .dark body; src/web/components/NavBar.astro <style> #main-navbar",
-      "today": "orange-to-purple 2–3% gradients over neutral-100 / neutral-925",
-      "proposal": "var(--gl-background-color-subtle), no gradient (chrome loses brand tints)"
-    },
-    {
-      "where": "src/web/layouts/Layout.astro <style> #page-loading-bar",
-      "today": "linear-gradient(#fc6d26, #fca326, #e24329)",
-      "proposal": "var(--gl-action-selected-background-color-default), a solid dark neutral that switches with the theme"
-    },
-    {
       "where": "src/web/overview/RebasedTitle.astro <style> .gitlab-text, .rebased-text, .year-text (spans inside the h1)",
       "today": "gradient text: linear-gradient hex backgrounds with background-clip: text and -webkit-text-fill-color: transparent, animated",
       "proposal": "remove the gradient text (question Q12): gl-text-heading on the spans, and drop the three rules and their gradient-shift animation use"
