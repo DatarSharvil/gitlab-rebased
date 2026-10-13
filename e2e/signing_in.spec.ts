@@ -235,7 +235,7 @@ test.describe('signing in with GitLab', () => {
       const landing = await background('/');
       const missing = await background('/nobody-the-store-holds/2019');
 
-      expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.classList.contains('gl-dark'))).toBe(true);
       for (const [where, colour] of [
         ['/', landing],
         ['a report nobody has', missing],

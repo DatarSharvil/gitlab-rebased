@@ -18,8 +18,8 @@ class FakeMutationObserver {
 const documentElement = { classList: { contains: (name: string) => classes.has(name) } };
 
 function setTheme(dark: boolean) {
-  if (dark) classes.add('dark');
-  else classes.delete('dark');
+  if (dark) classes.add('gl-dark');
+  else classes.delete('gl-dark');
   for (const observer of [...connected]) observer.callback();
 }
 
@@ -46,7 +46,7 @@ afterEach(() => {
 });
 
 describe('useDarkMode', () => {
-  it('follows the theme for every reader', () => {
+  it('follows gl-dark on the root element for every reader', () => {
     const first = reader();
     const second = reader();
 

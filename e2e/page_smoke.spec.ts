@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -183,6 +183,48 @@ test.describe('every published page', () => {
       expect.soft(utility, `${file}: gl-p-5 gl-bg-subtle`).toEqual(token);
       expect.soft(lightToken, `${file}: --gl-background-color-default on :root`).not.toBe('');
       expect.soft(darkToken, `${file}: --gl-background-color-default under .gl-dark`).not.toBe(lightToken);
+    }
+  });
+
+  test.describe('the theme', () => {
+    const glDark = (page: Page) => page.evaluate(() => document.documentElement.classList.contains('gl-dark'));
+    const defaultBackground = (page: Page) =>
+      page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('--gl-background-color-default').trim(),
+      );
+    const toggle = (page: Page) => page.getByRole('button', { name: 'Toggle dark mode' }).filter({ visible: true });
+
+    test('switches the GitLab tokens with gl-dark from the toggle, and keeps the choice over a reload', async ({
+      page,
+    }) => {
+      await page.goto('/stats.html', { waitUntil: 'load' });
+      const light = await defaultBackground(page);
+
+      await toggle(page).click();
+      expect(await glDark(page), 'gl-dark once toggled').toBe(true);
+      expect(await defaultBackground(page), '--gl-background-color-default once toggled').not.toBe(light);
+
+      await page.reload({ waitUntil: 'load' });
+      expect(await glDark(page), 'gl-dark after a reload').toBe(true);
+
+      await toggle(page).click();
+      expect(await glDark(page), 'gl-dark once toggled back').toBe(false);
+      expect(await defaultBackground(page), '--gl-background-color-default once toggled back').toBe(light);
+
+      await page.reload({ waitUntil: 'load' });
+      expect(await glDark(page), 'gl-dark after the second reload').toBe(false);
+    });
+
+    for (const colorScheme of ['light', 'dark'] as const) {
+      test.describe(`on a machine that asks for ${colorScheme}`, () => {
+        test.use({ colorScheme });
+
+        test('follows the system setting, no choice being stored', async ({ page }) => {
+          await page.goto('/stats.html', { waitUntil: 'load' });
+
+          expect(await glDark(page), `gl-dark on a machine asking for ${colorScheme}`).toBe(colorScheme === 'dark');
+        });
+      });
     }
   });
 
