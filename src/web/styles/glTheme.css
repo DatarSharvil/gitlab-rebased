@@ -1,0 +1,532 @@
+/* GitLab's Tailwind 3 preset as a plain Tailwind 4 theme on @gitlab/ui's tokens: `bg-default`, `m-5`, `text-subtle`. */
+@theme inline {
+  /* Tailwind's own scales go, so a stock name can only mean GitLab's value */
+  --color-*: initial;
+  --spacing: initial;
+  --container-*: initial;
+  --text-*: initial;
+  --font-weight-*: initial;
+  --font-*: initial;
+  --leading-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --drop-shadow-*: initial;
+  --ease-*: initial;
+  --animate-*: initial;
+
+  /* Palette: every bg-, text-, border-, fill-, divide-, ring- and gradient colour */
+  --color-inherit: inherit;
+  --color-current: currentColor;
+  --color-transparent: transparent;
+  --color-white: var(--white);
+  --color-black: var(--black);
+  --color-alpha-dark-2: var(--gl-color-alpha-dark-2);
+  --color-alpha-dark-4: var(--gl-color-alpha-dark-4);
+  --color-alpha-dark-6: var(--gl-color-alpha-dark-6);
+  --color-alpha-dark-8: var(--gl-color-alpha-dark-8);
+  --color-alpha-dark-16: var(--gl-color-alpha-dark-16);
+  --color-alpha-dark-24: var(--gl-color-alpha-dark-24);
+  --color-alpha-dark-40: var(--gl-color-alpha-dark-40);
+  --color-alpha-light-2: var(--gl-color-alpha-light-2);
+  --color-alpha-light-4: var(--gl-color-alpha-light-4);
+  --color-alpha-light-6: var(--gl-color-alpha-light-6);
+  --color-alpha-light-8: var(--gl-color-alpha-light-8);
+  --color-alpha-light-16: var(--gl-color-alpha-light-16);
+  --color-alpha-light-24: var(--gl-color-alpha-light-24);
+  --color-alpha-light-36: var(--gl-color-alpha-light-36);
+  --color-alpha-light-40: var(--gl-color-alpha-light-40);
+  --color-blue-50: var(--blue-50);
+  --color-blue-100: var(--blue-100);
+  --color-blue-200: var(--blue-200);
+  --color-blue-300: var(--blue-300);
+  --color-blue-400: var(--blue-400);
+  --color-blue-500: var(--blue-500);
+  --color-blue-600: var(--blue-600);
+  --color-blue-700: var(--blue-700);
+  --color-blue-800: var(--blue-800);
+  --color-blue-900: var(--blue-900);
+  --color-blue-950: var(--blue-950);
+  --color-gray-10: var(--gray-10);
+  --color-gray-50: var(--gray-50);
+  --color-gray-100: var(--gray-100);
+  --color-gray-200: var(--gray-200);
+  --color-gray-300: var(--gray-300);
+  --color-gray-400: var(--gray-400);
+  --color-gray-500: var(--gray-500);
+  --color-gray-600: var(--gray-600);
+  --color-gray-700: var(--gray-700);
+  --color-gray-800: var(--gray-800);
+  --color-gray-900: var(--gray-900);
+  --color-gray-950: var(--gray-950);
+  --color-green-50: var(--green-50);
+  --color-green-100: var(--green-100);
+  --color-green-200: var(--green-200);
+  --color-green-300: var(--green-300);
+  --color-green-400: var(--green-400);
+  --color-green-500: var(--green-500);
+  --color-green-600: var(--green-600);
+  --color-green-700: var(--green-700);
+  --color-green-800: var(--green-800);
+  --color-green-900: var(--green-900);
+  --color-green-950: var(--green-950);
+  --color-orange-50: var(--orange-50);
+  --color-orange-100: var(--orange-100);
+  --color-orange-200: var(--orange-200);
+  --color-orange-300: var(--orange-300);
+  --color-orange-400: var(--orange-400);
+  --color-orange-500: var(--orange-500);
+  --color-orange-600: var(--orange-600);
+  --color-orange-700: var(--orange-700);
+  --color-orange-800: var(--orange-800);
+  --color-orange-900: var(--orange-900);
+  --color-orange-950: var(--orange-950);
+  --color-purple-50: var(--purple-50);
+  --color-purple-100: var(--purple-100);
+  --color-purple-200: var(--purple-200);
+  --color-purple-300: var(--purple-300);
+  --color-purple-400: var(--purple-400);
+  --color-purple-500: var(--purple-500);
+  --color-purple-600: var(--purple-600);
+  --color-purple-700: var(--purple-700);
+  --color-purple-800: var(--purple-800);
+  --color-purple-900: var(--purple-900);
+  --color-purple-950: var(--purple-950);
+  --color-red-50: var(--red-50);
+  --color-red-100: var(--red-100);
+  --color-red-200: var(--red-200);
+  --color-red-300: var(--red-300);
+  --color-red-400: var(--red-400);
+  --color-red-500: var(--red-500);
+  --color-red-600: var(--red-600);
+  --color-red-700: var(--red-700);
+  --color-red-800: var(--red-800);
+  --color-red-900: var(--red-900);
+  --color-red-950: var(--red-950);
+  --color-data-viz-green-50: var(--data-viz-green-50);
+  --color-data-viz-green-100: var(--data-viz-green-100);
+  --color-data-viz-green-200: var(--data-viz-green-200);
+  --color-data-viz-green-300: var(--data-viz-green-300);
+  --color-data-viz-green-400: var(--data-viz-green-400);
+  --color-data-viz-green-500: var(--data-viz-green-500);
+  --color-data-viz-green-600: var(--data-viz-green-600);
+  --color-data-viz-green-700: var(--data-viz-green-700);
+  --color-data-viz-green-800: var(--data-viz-green-800);
+  --color-data-viz-green-900: var(--data-viz-green-900);
+  --color-data-viz-green-950: var(--data-viz-green-950);
+  --color-data-viz-aqua-50: var(--data-viz-aqua-50);
+  --color-data-viz-aqua-100: var(--data-viz-aqua-100);
+  --color-data-viz-aqua-200: var(--data-viz-aqua-200);
+  --color-data-viz-aqua-300: var(--data-viz-aqua-300);
+  --color-data-viz-aqua-400: var(--data-viz-aqua-400);
+  --color-data-viz-aqua-500: var(--data-viz-aqua-500);
+  --color-data-viz-aqua-600: var(--data-viz-aqua-600);
+  --color-data-viz-aqua-700: var(--data-viz-aqua-700);
+  --color-data-viz-aqua-800: var(--data-viz-aqua-800);
+  --color-data-viz-aqua-900: var(--data-viz-aqua-900);
+  --color-data-viz-aqua-950: var(--data-viz-aqua-950);
+  --color-data-viz-blue-50: var(--data-viz-blue-50);
+  --color-data-viz-blue-100: var(--data-viz-blue-100);
+  --color-data-viz-blue-200: var(--data-viz-blue-200);
+  --color-data-viz-blue-300: var(--data-viz-blue-300);
+  --color-data-viz-blue-400: var(--data-viz-blue-400);
+  --color-data-viz-blue-500: var(--data-viz-blue-500);
+  --color-data-viz-blue-600: var(--data-viz-blue-600);
+  --color-data-viz-blue-700: var(--data-viz-blue-700);
+  --color-data-viz-blue-800: var(--data-viz-blue-800);
+  --color-data-viz-blue-900: var(--data-viz-blue-900);
+  --color-data-viz-blue-950: var(--data-viz-blue-950);
+  --color-data-viz-magenta-50: var(--data-viz-magenta-50);
+  --color-data-viz-magenta-100: var(--data-viz-magenta-100);
+  --color-data-viz-magenta-200: var(--data-viz-magenta-200);
+  --color-data-viz-magenta-300: var(--data-viz-magenta-300);
+  --color-data-viz-magenta-400: var(--data-viz-magenta-400);
+  --color-data-viz-magenta-500: var(--data-viz-magenta-500);
+  --color-data-viz-magenta-600: var(--data-viz-magenta-600);
+  --color-data-viz-magenta-700: var(--data-viz-magenta-700);
+  --color-data-viz-magenta-800: var(--data-viz-magenta-800);
+  --color-data-viz-magenta-900: var(--data-viz-magenta-900);
+  --color-data-viz-magenta-950: var(--data-viz-magenta-950);
+  --color-data-viz-orange-50: var(--data-viz-orange-50);
+  --color-data-viz-orange-100: var(--data-viz-orange-100);
+  --color-data-viz-orange-200: var(--data-viz-orange-200);
+  --color-data-viz-orange-300: var(--data-viz-orange-300);
+  --color-data-viz-orange-400: var(--data-viz-orange-400);
+  --color-data-viz-orange-500: var(--data-viz-orange-500);
+  --color-data-viz-orange-600: var(--data-viz-orange-600);
+  --color-data-viz-orange-700: var(--data-viz-orange-700);
+  --color-data-viz-orange-800: var(--data-viz-orange-800);
+  --color-data-viz-orange-900: var(--data-viz-orange-900);
+  --color-data-viz-orange-950: var(--data-viz-orange-950);
+  --color-neutral-0: var(--gl-color-neutral-0);
+  --color-neutral-10: var(--gl-color-neutral-10);
+  --color-neutral-50: var(--gl-color-neutral-50);
+  --color-neutral-100: var(--gl-color-neutral-100);
+  --color-neutral-200: var(--gl-color-neutral-200);
+  --color-neutral-300: var(--gl-color-neutral-300);
+  --color-neutral-400: var(--gl-color-neutral-400);
+  --color-neutral-500: var(--gl-color-neutral-500);
+  --color-neutral-600: var(--gl-color-neutral-600);
+  --color-neutral-700: var(--gl-color-neutral-700);
+  --color-neutral-800: var(--gl-color-neutral-800);
+  --color-neutral-900: var(--gl-color-neutral-900);
+  --color-neutral-950: var(--gl-color-neutral-950);
+  --color-neutral-1000: var(--gl-color-neutral-1000);
+  --color-brand-white: var(--gl-color-brand-white);
+  --color-brand-charcoal: var(--gl-color-brand-charcoal);
+  --color-brand-orange-01g: var(--gl-color-brand-orange-01g);
+  --color-brand-orange-01p: var(--gl-color-brand-orange-01p);
+  --color-brand-orange-02p: var(--gl-color-brand-orange-02p);
+  --color-brand-orange-03p: var(--gl-color-brand-orange-03p);
+  --color-brand-purple-01g: var(--gl-color-brand-purple-01g);
+  --color-brand-purple-01p: var(--gl-color-brand-purple-01p);
+  --color-brand-purple-02p: var(--gl-color-brand-purple-02p);
+  --color-brand-gray-01: var(--gl-color-brand-gray-01);
+  --color-brand-gray-02: var(--gl-color-brand-gray-02);
+  --color-brand-gray-03: var(--gl-color-brand-gray-03);
+  --color-brand-gray-04: var(--gl-color-brand-gray-04);
+  --color-brand-gray-05: var(--gl-color-brand-gray-05);
+  --color-brand-pink-01g: var(--gl-color-brand-pink-01g);
+
+  /* Background colours beyond the palette */
+  --background-color-default: var(--gl-background-color-default);
+  --background-color-subtle: var(--gl-background-color-subtle);
+  --background-color-strong: var(--gl-background-color-strong);
+  --background-color-disabled: var(--gl-background-color-disabled);
+  --background-color-overlap: var(--gl-background-color-overlap);
+  --background-color-section: var(--gl-background-color-section);
+  --background-color-overlay: var(--gl-background-color-overlay);
+  --background-color-status-neutral: var(--gl-status-neutral-background-color);
+  --background-color-status-info: var(--gl-status-info-background-color);
+  --background-color-status-success: var(--gl-status-success-background-color);
+  --background-color-status-warning: var(--gl-status-warning-background-color);
+  --background-color-status-danger: var(--gl-status-danger-background-color);
+  --background-color-status-brand: var(--gl-status-brand-background-color);
+  --background-color-feedback-strong: var(--gl-feedback-strong-background-color);
+  --background-color-feedback-neutral: var(--gl-feedback-neutral-background-color);
+  --background-color-feedback-info: var(--gl-feedback-info-background-color);
+  --background-color-feedback-success: var(--gl-feedback-success-background-color);
+  --background-color-feedback-warning: var(--gl-feedback-warning-background-color);
+  --background-color-feedback-danger: var(--gl-feedback-danger-background-color);
+  --background-color-feedback-brand: var(--gl-feedback-brand-background-color);
+  --background-color-application-chrome: var(--gl-application-chrome-background-color);
+  --background-color-dropdown: var(--gl-dropdown-background-color);
+  --background-color-control-default: var(--gl-control-background-color-default);
+  --background-color-control-disabled: var(--gl-control-background-color-disabled);
+  --background-color-control-concatenation: var(--gl-control-background-color-concatenation);
+  --background-color-control-readonly: var(--gl-control-background-color-readonly);
+
+  /* Text colours beyond the palette */
+  --text-color-default: var(--gl-text-color-default);
+  --text-color-subtle: var(--gl-text-color-subtle);
+  --text-color-strong: var(--gl-text-color-strong);
+  --text-color-heading: var(--gl-text-color-heading);
+  --text-color-link: var(--gl-text-color-link);
+  --text-color-warning: var(--gl-text-color-warning);
+  --text-color-danger: var(--gl-text-color-danger);
+  --text-color-success: var(--gl-text-color-success);
+  --text-color-disabled: var(--gl-text-color-disabled);
+  --text-color-status-neutral: var(--gl-status-neutral-text-color);
+  --text-color-status-info: var(--gl-status-info-text-color);
+  --text-color-status-success: var(--gl-status-success-text-color);
+  --text-color-status-warning: var(--gl-status-warning-text-color);
+  --text-color-status-danger: var(--gl-status-danger-text-color);
+  --text-color-status-brand: var(--gl-status-brand-text-color);
+  --text-color-feedback-strong: var(--gl-feedback-strong-text-color);
+  --text-color-feedback-neutral: var(--gl-feedback-neutral-text-color);
+  --text-color-feedback-info: var(--gl-feedback-info-text-color);
+  --text-color-feedback-success: var(--gl-feedback-success-text-color);
+  --text-color-feedback-warning: var(--gl-feedback-warning-text-color);
+  --text-color-feedback-danger: var(--gl-feedback-danger-text-color);
+  --text-color-feedback-brand: var(--gl-feedback-brand-text-color);
+  --text-color-primary: var(--gl-text-primary);
+  --text-color-secondary: var(--gl-text-secondary);
+  --text-color-tertiary: var(--gl-text-tertiary);
+  --text-color-control-placeholder: var(--gl-control-placeholder-color);
+  --text-color-control-error: var(--gl-control-text-color-error);
+  --text-color-control-valid: var(--gl-control-text-color-valid);
+
+  /* Border colours beyond the palette */
+  --border-color-transparent: var(--gl-border-color-transparent);
+  --border-color-default: var(--gl-border-color-default);
+  --border-color-subtle: var(--gl-border-color-subtle);
+  --border-color-strong: var(--gl-border-color-strong);
+  --border-color-section: var(--gl-border-color-section);
+  --border-color-feedback-strong: var(--gl-feedback-strong-border-color);
+  --border-color-feedback-neutral: var(--gl-feedback-neutral-border-color);
+  --border-color-feedback-info: var(--gl-feedback-info-border-color);
+  --border-color-feedback-success: var(--gl-feedback-success-border-color);
+  --border-color-feedback-warning: var(--gl-feedback-warning-border-color);
+  --border-color-feedback-danger: var(--gl-feedback-danger-border-color);
+  --border-color-feedback-brand: var(--gl-feedback-brand-border-color);
+  --border-color-dropdown: var(--gl-dropdown-border-color);
+  --border-color-dropdown-divider: var(--gl-dropdown-divider-color);
+  --border-color-control-default: var(--gl-control-border-color-default);
+  --border-color-control-disabled: var(--gl-control-border-color-disabled);
+  --border-color-control-error: var(--gl-control-border-color-error);
+
+  /* Icon fills beyond the palette */
+  --fill-status-neutral: var(--gl-status-neutral-icon-color);
+  --fill-status-info: var(--gl-status-info-icon-color);
+  --fill-status-success: var(--gl-status-success-icon-color);
+  --fill-status-warning: var(--gl-status-warning-icon-color);
+  --fill-status-danger: var(--gl-status-danger-icon-color);
+  --fill-status-brand: var(--gl-status-brand-icon-color);
+  --fill-feedback-strong: var(--gl-feedback-strong-icon-color);
+  --fill-feedback-neutral: var(--gl-feedback-neutral-icon-color);
+  --fill-feedback-info: var(--gl-feedback-info-icon-color);
+  --fill-feedback-success: var(--gl-feedback-success-icon-color);
+  --fill-feedback-warning: var(--gl-feedback-warning-icon-color);
+  --fill-feedback-danger: var(--gl-feedback-danger-icon-color);
+  --fill-feedback-brand: var(--gl-feedback-brand-icon-color);
+  --fill-icon-default: var(--gl-icon-color-default);
+  --fill-icon-subtle: var(--gl-icon-color-subtle);
+  --fill-icon-strong: var(--gl-icon-color-strong);
+  --fill-icon-disabled: var(--gl-icon-color-disabled);
+  --fill-icon-link: var(--gl-icon-color-link);
+  --fill-icon-info: var(--gl-icon-color-info);
+  --fill-icon-warning: var(--gl-icon-color-warning);
+  --fill-icon-danger: var(--gl-icon-color-danger);
+  --fill-icon-success: var(--gl-icon-color-success);
+
+  /* Outline colours */
+  --outline-color-focus: var(--gl-focus-ring-outer-color);
+
+  /* Spacing: m-, p-, gap-, w-, h-, inset- and the rest */
+  --spacing-0: var(--gl-spacing-scale-0);
+  --spacing-1: var(--gl-spacing-scale-1);
+  --spacing-2: var(--gl-spacing-scale-2);
+  --spacing-3: var(--gl-spacing-scale-3);
+  --spacing-4: var(--gl-spacing-scale-4);
+  --spacing-5: var(--gl-spacing-scale-5);
+  --spacing-6: var(--gl-spacing-scale-6);
+  --spacing-7: var(--gl-spacing-scale-7);
+  --spacing-8: var(--gl-spacing-scale-8);
+  --spacing-9: var(--gl-spacing-scale-9);
+  --spacing-10: var(--gl-spacing-scale-10);
+  --spacing-11: var(--gl-spacing-scale-11);
+  --spacing-12: var(--gl-spacing-scale-12);
+  --spacing-13: var(--gl-spacing-scale-13);
+  --spacing-15: var(--gl-spacing-scale-15);
+  --spacing-18: var(--gl-spacing-scale-18);
+  --spacing-20: var(--gl-spacing-scale-20);
+  --spacing-26: var(--gl-spacing-scale-26);
+  --spacing-28: var(--gl-spacing-scale-28);
+  --spacing-30: var(--gl-spacing-scale-30);
+  --spacing-31: var(--gl-spacing-scale-31);
+  --spacing-33: var(--gl-spacing-scale-33);
+  --spacing-34: var(--gl-spacing-scale-34);
+  --spacing-37: var(--gl-spacing-scale-37);
+  --spacing-48: var(--gl-spacing-scale-48);
+  --spacing-62: var(--gl-spacing-scale-62);
+  --spacing-75: var(--gl-spacing-scale-75);
+  --spacing-80: var(--gl-spacing-scale-80);
+  --spacing-88: var(--gl-spacing-scale-88);
+  --spacing-px: var(--gl-spacing-scale-px);
+  --spacing-2-5: var(--gl-spacing-scale-2-5);
+  --spacing-11-5: var(--gl-spacing-scale-11-5);
+
+  /* Max widths beyond spacing and fractions */
+  --container-screen: 100vw;
+  --container-limited: 1006px;
+
+  /* Font sizes */
+  --text-100: var(--gl-font-size-100);
+  --text-200: var(--gl-font-size-200);
+  --text-300: var(--gl-font-size-300);
+  --text-400: var(--gl-font-size-400);
+  --text-500: var(--gl-font-size-500);
+  --text-600: var(--gl-font-size-600);
+  --text-700: var(--gl-font-size-700);
+  --text-800: var(--gl-font-size-800);
+  --text-xs: var(--gl-font-size-xs);
+  --text-sm: var(--gl-font-size-sm);
+  --text-md: var(--gl-font-size-md);
+  --text-lg: var(--gl-font-size-lg);
+  --text-100-fixed: var(--gl-font-size-100-fixed);
+  --text-200-fixed: var(--gl-font-size-200-fixed);
+  --text-300-fixed: var(--gl-font-size-300-fixed);
+  --text-400-fixed: var(--gl-font-size-400-fixed);
+  --text-500-fixed: var(--gl-font-size-500-fixed);
+  --text-600-fixed: var(--gl-font-size-600-fixed);
+  --text-700-fixed: var(--gl-font-size-700-fixed);
+  --text-800-fixed: var(--gl-font-size-800-fixed);
+  --text-base: var(--gl-font-size-base);
+  --text-size-h-display: 1.75rem;
+  --text-size-h1: 1.4375rem;
+  --text-size-h2: 1.1875rem;
+  --text-size-h1-xl: 2rem;
+  --text-size-h2-xl: 1.4375rem;
+  --text-size-reset: inherit;
+
+  /* Font weights */
+  --font-weight-100: var(--gl-font-weight-100);
+  --font-weight-300: var(--gl-font-weight-300);
+  --font-weight-normal: var(--gl-font-weight-normal);
+  --font-weight-semibold: var(--gl-font-weight-semibold);
+  --font-weight-bold: var(--gl-font-weight-bold);
+  --font-weight-heading: var(--gl-font-weight-heading);
+
+  /* Font families */
+  --font-regular: var(--gl-font-family-regular);
+  --font-monospace: var(--gl-font-family-monospace);
+
+  /* Line heights */
+  --leading-0: 0;
+  --leading-1: 1;
+  --leading-12: var(--gl-line-height-12);
+  --leading-16: var(--gl-line-height-16);
+  --leading-20: var(--gl-line-height-20);
+  --leading-24: var(--gl-line-height-24);
+  --leading-28: var(--gl-line-height-28);
+  --leading-32: var(--gl-line-height-32);
+  --leading-36: var(--gl-line-height-36);
+  --leading-42: var(--gl-line-height-42);
+  --leading-44: var(--gl-line-height-44);
+  --leading-52: var(--gl-line-height-52);
+  --leading-reset: inherit;
+  --leading-normal: 1rem;
+  --leading-heading: var(--gl-line-height-heading);
+
+  /* Corner radii */
+  --radius-6: 1.5rem;
+  --radius-none: var(--gl-border-radius-none);
+  --radius-xs: var(--gl-border-radius-xs);
+  --radius-sm: var(--gl-border-radius-sm);
+  --radius-md: var(--gl-border-radius-md);
+  --radius-lg: var(--gl-border-radius-lg);
+  --radius-xl: var(--gl-border-radius-xl);
+  --radius-2xl: var(--gl-border-radius-2xl);
+  --radius-3xl: var(--gl-border-radius-3xl);
+  --radius-full: var(--gl-border-radius-full);
+  --radius-default: var(--gl-border-radius-default);
+  --radius-action: var(--gl-action-border-radius);
+  --radius-control: var(--gl-control-border-radius);
+  --radius-feedback: var(--gl-feedback-border-radius);
+  --radius-base: 0.25rem;
+  --radius-small: 0.125rem;
+  --radius-pill: 0.75rem;
+
+  /* Box shadows */
+  --shadow: var(--gl-shadow-md);
+  --shadow-none: none;
+  --shadow-sm: var(--gl-shadow-sm);
+  --shadow-md: var(--gl-shadow-md);
+  --shadow-lg: var(--gl-shadow-lg);
+  --shadow-inner-1-blue-500: inset 0 0 0 1px var(--blue-500, #1f75cb);
+  --shadow-inner-1-gray-100: inset 0 0 0 1px var(--gray-100, #dcdcde);
+  --shadow-inner-1-border-default: inset 0 0 0 1px var(--gl-border-color-default, var(--gl-color-neutral-100, #dcdcde));
+  --shadow-inner-1-border-subtle: inset 0 0 0 1px var(--gl-border-color-subtle, var(--gl-color-neutral-50, #ececef));
+  --shadow-inner-1-border-strong: inset 0 0 0 1px var(--gl-border-color-strong, var(--gl-color-neutral-200, #bfbfc3));
+  --shadow-inner-1-gray-200: inset 0 0 0 1px var(--gray-200, #bfbfc3);
+  --shadow-inner-1-gray-400: inset 0 0 0 1px var(--gray-400, #89888d);
+  --shadow-inner-1-red-300: inset 0 0 0 1px var(--red-300, #f57f6c);
+  --shadow-inner-1-red-400: inset 0 0 0 1px var(--red-400, #ec5941);
+  --shadow-inner-1-red-500: inset 0 0 0 1px var(--red-500, #dd2b0e);
+  --shadow-inner-2-blue-400: inset 0 0 0 2px var(--blue-400, #428fdc);
+  --shadow-inner-b-1-gray-100: inset 0 -1px 0 0 var(--gray-100, #dcdcde);
+  --shadow-inner-b-1-border-default: inset 0 -1px 0 0
+    var(--gl-border-color-default, var(--gl-color-neutral-100, #dcdcde));
+  --shadow-inner-b-2-blue-500: inset 0 -2px 0 0 var(--blue-500, #1f75cb);
+  --shadow-inner-l-3-red-600: inset 3px 0 0 0 var(--red-600, #c91c00);
+  --shadow-inner-l-4-gray-100: inset 4px 0 0 0 var(--gray-100, #dcdcde);
+  --shadow-x0-y0-b3-s1-blue-500: inset 0 0 3px 1px var(--blue-500, #1f75cb);
+  --shadow-x0-y2-b4-s0: 0 2px 4px 0 #0000001a;
+
+  /* Drop shadows */
+  --drop-shadow:
+    0 0 0.5px var(--gl-shadow-color-default, #05050629), 0 0.5px 1px var(--gl-shadow-color-default, #05050629),
+    0 1px 3px var(--gl-shadow-color-default, #05050629);
+  --drop-shadow-none: none;
+  --drop-shadow-sm:
+    0 0 1px var(--gl-shadow-color-default, #05050629), 0 0.5px 2px var(--gl-shadow-color-default, #05050629);
+  --drop-shadow-md:
+    0 0 0.5px var(--gl-shadow-color-default, #05050629), 0 0.5px 1px var(--gl-shadow-color-default, #05050629),
+    0 1px 3px var(--gl-shadow-color-default, #05050629);
+  --drop-shadow-lg:
+    0 0 1px var(--gl-shadow-color-default, #05050629), 0 0 2px var(--gl-shadow-color-default, #05050629),
+    0 2px 8px var(--gl-shadow-color-default, #05050629);
+
+  /* Opacity */
+  --opacity-0: var(--gl-opacity-0);
+  --opacity-1: var(--gl-opacity-1);
+  --opacity-2: var(--gl-opacity-2);
+  --opacity-3: var(--gl-opacity-3);
+  --opacity-4: var(--gl-opacity-4);
+  --opacity-5: var(--gl-opacity-5);
+  --opacity-6: var(--gl-opacity-6);
+  --opacity-7: var(--gl-opacity-7);
+  --opacity-8: var(--gl-opacity-8);
+  --opacity-9: var(--gl-opacity-9);
+  --opacity-10: var(--gl-opacity-10);
+
+  /* Stacking */
+  --z-index-0: var(--gl-zindex-0);
+  --z-index-1: var(--gl-zindex-1);
+  --z-index-2: var(--gl-zindex-2);
+  --z-index-3: var(--gl-zindex-3);
+  --z-index-4: var(--gl-zindex-4);
+  --z-index-200: var(--gl-zindex-200);
+  --z-index-9999: var(--gl-zindex-9999);
+
+  /* Motion */
+  --duration-slow: 400ms;
+  --duration-medium: 200ms;
+  --duration-fast: 100ms;
+
+  /* Easing */
+  --ease-ease: ease;
+  --ease-linear: linear;
+
+  /* Transition properties */
+  --transition-property-box-shadow: box-shadow;
+  --transition-property-border-color: border-color;
+  --transition-property-stroke-opacity: stroke-opacity;
+  --transition-property-background: background;
+  --transition-property-left: left;
+  --transition-property-opacity: opacity;
+  --transition-property-padding: padding;
+  --transition-property-right: right;
+  --transition-property-stroke: stroke;
+  --transition-property-transform: transform;
+  --transition-property-width: width;
+
+  /* Animations */
+  --animate-spin: spin 0.6s infinite linear;
+
+  /* Grid rows */
+  --grid-template-rows-auto: auto;
+
+  /* The duration and easing a bare transition- utility uses */
+  --default-transition-duration: 200ms;
+  --default-transition-timing-function: ease;
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+/* The preset plugin's classes are rules, which a theme can't hold; these are the two the colour map uses */
+@utility focus {
+  box-shadow:
+    0 0 0 1px var(--gl-focus-ring-inner-color),
+    0 0 0 3px var(--gl-focus-ring-outer-color);
+  outline: none;
+}
+
+@utility bg-control {
+  background-color: var(--gl-control-background-color-default);
+  &:disabled {
+    background-color: var(--gl-control-background-color-disabled);
+  }
+  &:read-only {
+    background-color: var(--gl-control-background-color-readonly);
+  }
+}
+
+/* Tailwind 4 reads only numbers for durations, so GitLab's named ones need a rule */
+@utility duration-* {
+  --tw-duration: --value(--duration-*);
+  transition-duration: --value(--duration-*);
+}
