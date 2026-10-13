@@ -208,7 +208,11 @@ const linesOf = (css: string, variables: Record<string, string>): string[] => {
     if (!declaration) return [line];
     const [, property, value] = declaration;
     if (property.startsWith('--tw-') && !reads(property)) return [];
-    return [`${property}: ${normalised(value, variables)};`];
+    const fraction =
+      property === 'opacity'
+        ? value.replace(/^(\d+\.?\d*)%$/, (_, percent: string) => round(Number(percent) / 100))
+        : value;
+    return [`${property}: ${normalised(fraction, variables)};`];
   });
 };
 
@@ -243,6 +247,10 @@ const relativeDistance = (one: readonly number[], other: readonly number[]): num
 /** GitLab's names for stock utilities whose values differ from GitLab's past matching. */
 const RENAMED: Record<string, string> = {
   'font-mono': 'gl-font-monospace',
+  'shadow-xl': 'gl-shadow-lg',
+  'ease-in': 'gl-ease',
+  'ease-out': 'gl-ease',
+  'ease-in-out': 'gl-ease',
 };
 
 type Matched =
@@ -589,6 +597,30 @@ const SELF_CHECKS: readonly { name: string; file: string; source: string; become
     file: 'a.vue',
     source: '<div class="rounded-md font-mono"></div>',
     becomes: '<div class="gl-rounded-md gl-font-monospace"></div>',
+  },
+  {
+    name: 'a full opacity takes the GitLab step of the same value',
+    file: 'a.vue',
+    source: '<div class="opacity-100 hover:opacity-0"></div>',
+    becomes: '<div class="gl-opacity-10 hover:gl-opacity-0"></div>',
+  },
+  {
+    name: 'shadow-xl takes the largest GitLab shadow',
+    file: 'a.vue',
+    source: '<div class="shadow-xl"></div>',
+    becomes: '<div class="gl-shadow-lg"></div>',
+  },
+  {
+    name: 'an easing curve takes the GitLab ease',
+    file: 'a.vue',
+    source: '<p class="ease-in"></p><p class="ease-out"></p><p class="ease-in-out"></p>',
+    becomes: '<p class="gl-ease"></p><p class="gl-ease"></p><p class="gl-ease"></p>',
+  },
+  {
+    name: 'a Vue transition class attribute is rewritten as a class list',
+    file: 'a.vue',
+    source: '<Transition enter-active-class="p-4 opacity-100" leave-to-class="opacity-0"></Transition>',
+    becomes: '<Transition enter-active-class="gl-p-5 gl-opacity-10" leave-to-class="gl-opacity-0"></Transition>',
   },
   {
     name: 'classes of our own and GitLab utilities are left alone',

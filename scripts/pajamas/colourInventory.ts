@@ -23,7 +23,8 @@ const RESPONSIVE = /^(sm|md|lg|xl|2xl|max-(sm|md|lg|xl)|(min|max)-\[.*\])$/;
 const INTERPOLATED = /\b(bg|text|border|ring|from|via|to|fill|stroke|divide|outline)-\$\{/;
 const DARK_TERNARY =
   /(!\s*)?\b(?:props\.)?is[A-Z]?[dD]ark(?:Mode)?(?:\.value)?\s*\?\s*(['"`])((?:(?!\2).)*)\2\s*:\s*(['"`])((?:(?!\4).)*)\4/dg;
-const CLASS_ATTRIBUTE = /(?:^|\s)(:class|v-bind:class|class:list|class)\s*=\s*/g;
+const CLASS_ATTRIBUTE =
+  /(?:^|\s)(:class|v-bind:class|class:list|(?:(?:enter|leave|appear)(?:-from|-active|-to)?-)?class)\s*=\s*/g;
 
 export interface Token {
   readonly bare: string;
@@ -178,7 +179,9 @@ const attributeValues = (file: string, tag: string, base: number, units: Unit[])
     if (open === '"' || open === "'") {
       const value = tag.slice(start + 1, tag.indexOf(open, start + 1));
       strings.push(
-        ...(match[1] === 'class' ? [{ text: value, at: base + start + 1 }] : expression(value, base + start + 1)),
+        ...(/^[a-z-]*class$/.test(match[1])
+          ? [{ text: value, at: base + start + 1 }]
+          : expression(value, base + start + 1)),
       );
     } else if (open === '{') {
       let depth = 0;
