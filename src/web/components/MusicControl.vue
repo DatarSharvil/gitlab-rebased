@@ -38,13 +38,13 @@ onUnmounted(() => {
   <button
     type="button"
     :disabled="isLoading"
-    class="p-2 rounded-full bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200 disabled:opacity-50 disabled:cursor-wait"
+    class="gl-p-3 gl-rounded-full bg-(--gl-button-default-primary-background-color-default) hover:bg-(--gl-button-default-primary-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium disabled:gl-opacity-5 disabled:gl-cursor-wait"
     :title="isLoading ? 'Loading...' : isPlaying ? 'Mute music' : 'Play music'"
     aria-label="Toggle music"
     @click="toggleMusic"
   >
-    <span v-if="isLoading" class="text-lg animate-pulse">⏳</span>
-    <span v-else-if="isPlaying" class="text-lg">🔊</span>
-    <span v-else class="text-lg">🔇</span>
+    <span v-if="isLoading" class="gl-text-500-fixed gl-leading-28">⏳</span>
+    <span v-else-if="isPlaying" class="gl-text-500-fixed gl-leading-28">🔊</span>
+    <span v-else class="gl-text-500-fixed gl-leading-28">🔇</span>
   </button>
 </template>

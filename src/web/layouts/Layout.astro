@@ -33,8 +33,6 @@ const soundtrack = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit];
 
     <link rel="dns-prefetch" href={instanceUrl} />
 
-    <meta name="theme-color" content="#FC6D26" />
-
     <meta name="generator" content={Astro.generator} />
 
     <title>GitLab Rebased {year} - @{username}</title>
@@ -66,7 +64,7 @@ const soundtrack = [arcadeBeat, loveMyConsole, soHappy, returnOf8bit];
     <ThemeClass />
     <slot name="head" />
   </head>
-  <body class="text-neutral-900 dark:text-neutral-50 antialiased">
+  <body class="gl-bg-application-chrome gl-text-default gl-antialiased">
     <div id="page-loading-bar" transition:persist></div>
     {
       /* `astro-relative-links` rewrites a `src` attribute in the built HTML, and no address a bundle
@@ -115,7 +113,7 @@ builds. */
 
   html,
   body {
-    @apply m-0 p-0 w-full h-full min-h-screen overflow-x-hidden;
+    @apply gl-m-0 gl-p-0 gl-w-full gl-h-full gl-min-h-screen gl-overflow-x-hidden;
     font-family:
       'GitLab Sans',
       -apple-system,
@@ -129,51 +127,8 @@ builds. */
       sans-serif;
   }
 
-  body {
-    background: linear-gradient(
-      180deg,
-      rgba(252, 109, 38, 0.02) 0%,
-      rgba(107, 79, 187, 0.02) 50%,
-      var(--color-neutral-100, #ececef) 100%
-    );
-    background-color: var(--color-neutral-100, #ececef);
-    background-attachment: fixed;
-  }
-
-  .gl-dark body {
-    background: linear-gradient(
-      180deg,
-      rgba(252, 109, 38, 0.03) 0%,
-      rgba(107, 79, 187, 0.03) 50%,
-      var(--color-neutral-925, #25232a) 100%
-    );
-    background-color: var(--color-neutral-925, #25232a);
-    background-attachment: fixed;
-  }
-
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  ::-webkit-scrollbar-track {
-    @apply bg-neutral-50 dark:bg-neutral-900;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply bg-neutral-300 dark:bg-neutral-700 rounded-full;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-neutral-400 dark:bg-neutral-600;
-  }
-
-  ::selection {
-    @apply bg-blue-500/30;
-  }
-
   :focus-visible {
-    @apply outline-none ring-2 ring-blue-500 ring-offset-2 ring-offset-white dark:ring-offset-neutral-950;
+    @apply gl-focus;
   }
 
   #page-loading-bar {
@@ -182,7 +137,7 @@ builds. */
     left: 0;
     right: 0;
     height: 2px;
-    background: linear-gradient(90deg, #fc6d26, #fca326, #e24329);
+    background: var(--gl-action-selected-background-color-default);
     transform: scaleX(0);
     transform-origin: left;
     z-index: 9999;

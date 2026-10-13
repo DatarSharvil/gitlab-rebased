@@ -13,8 +13,8 @@ const props = withDefaults(defineProps<Props>(), { layout: 'block', tone: 'muted
 const detail = computed(() => `This report does not include ${CAPABILITY_LABELS[props.capability]}.`);
 
 const TONES = {
-  muted: { lead: 'text-neutral-500 dark:text-neutral-400', detail: 'text-neutral-400 dark:text-neutral-500' },
-  inverse: { lead: 'text-white/80', detail: 'text-white/60' },
+  muted: { lead: 'gl-text-subtle', detail: 'gl-text-subtle' },
+  inverse: { lead: 'gl-text-neutral-0', detail: 'gl-text-neutral-0' },
 } as const;
 
 const tones = computed(() => TONES[props.tone]);
@@ -23,10 +23,12 @@ const tones = computed(() => TONES[props.tone]);
 <template>
   <div
     v-if="layout === 'block'"
-    class="flex h-full w-full flex-col items-center justify-center gap-1 px-4 py-8 text-center"
+    class="gl-flex gl-h-full gl-w-full gl-flex-col gl-items-center gl-justify-center gl-gap-2 gl-px-5 gl-py-7 gl-text-center"
   >
-    <span :class="['text-sm font-medium', tones.lead]">Not available in this report</span>
-    <span :class="['text-xs', tones.detail]">{{ detail }}</span>
+    <span :class="['gl-text-base gl-leading-20 gl-font-semibold', tones.lead]">Not available in this report</span>
+    <span :class="['gl-text-sm gl-leading-16', tones.detail]">{{ detail }}</span>
   </div>
-  <span v-else :title="detail" :class="['text-sm font-normal', tones.lead]">Not available in this report</span>
+  <span v-else :title="detail" :class="['gl-text-base gl-leading-20 gl-font-normal', tones.lead]"
+    >Not available in this report</span
+  >
 </template>

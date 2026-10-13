@@ -68,6 +68,7 @@ interface Context {
 const DECLARATION = /(--[\w-]+)\s*:\s*([^;{}]+);/g;
 const NUMBER = /(?<![\w#.-])(-?(?:\d+\.?\d*|\.\d+))(rem|px|em|ms|s|%|vw|vh|dvh|svh|lvh|deg|fr)?(?![\w.%])/g;
 const GL = /^-?gl-/;
+const RING_WIDTH = /^(?:inset-)?ring(?:-offset)?(?:-\d+)?$/;
 
 const variablesIn = (css: string): Record<string, string> =>
   Object.fromEntries([...css.matchAll(DECLARATION)].map(([, name, value]) => [name, value.trim()]));
@@ -333,7 +334,7 @@ const converted = (context: Context, raw: string, hasLeading: boolean): Converte
   const written = parts.pop() ?? '';
   const important = /^!|!$/.exec(written)?.[0] ?? '';
   const utility = written.replace(/^!|!$/g, '');
-  if (GL.test(utility) || GITLAB_TOKEN.test(utility)) return unchanged(raw);
+  if (GL.test(utility) || GITLAB_TOKEN.test(utility) || RING_WIDTH.test(utility)) return unchanged(raw);
   const css = compile(context, utility);
   if (!css) return unchanged(raw);
   if (parts.includes('dark'))
@@ -611,6 +612,12 @@ const SELF_CHECKS: readonly { name: string; file: string; source: string; become
     becomes: '<div class="gl-shadow-lg"></div>',
   },
   {
+    name: 'a ring width, which GitLab has no family for, is kept beside its token colour',
+    file: 'a.vue',
+    source: '<img class="ring-1 ring-offset-2 inset-ring ring-(--gl-avatar-border-color-default)">',
+    becomes: '<img class="ring-1 ring-offset-2 inset-ring ring-(--gl-avatar-border-color-default)">',
+  },
+  {
     name: 'an easing curve takes the GitLab ease',
     file: 'a.vue',
     source: '<p class="ease-in"></p><p class="ease-out"></p><p class="ease-in-out"></p>',
@@ -666,10 +673,27 @@ const SELF_CHECKS: readonly { name: string; file: string; source: string; become
   },
 ];
 
+const checked = (pair: string, target: string, removes?: readonly string[]): Mapped => {
+  const [light, dark = null] = pair.split(' ');
+  return { pair, light, dark, files: {}, responsive: [], count: 0, context: 'surface', target, removes };
+};
+
+const SELF_CHECK_MAP: ColourMap = {
+  pairs: [
+    checked('bg-white dark:bg-neutral-950', 'gl-bg-default'),
+    checked('focus:ring-blue-500', 'focus-visible:gl-focus', [
+      'focus:ring-2',
+      'focus:ring-offset-2',
+      'focus:outline-none',
+    ]),
+    checked('focus:ring-offset-white dark:focus:ring-offset-neutral-950', ''),
+  ],
+};
+
 const selfCheckFailures = (context: Context): string[] =>
   SELF_CHECKS.flatMap(({ name, file, source, becomes, refuses }) => {
-    const once = rewriteSource(context, file, source);
-    const twice = rewriteSource(context, file, once.source);
+    const once = rewriteSource({ ...context, map: SELF_CHECK_MAP }, file, source);
+    const twice = rewriteSource({ ...context, map: SELF_CHECK_MAP }, file, once.source);
     const failures: string[] = [];
     if (refuses && once.refusals.length === 0) failures.push('refused nothing');
     if (!refuses && once.refusals.length > 0) failures.push(`refused: ${once.refusals.join('; ')}`);

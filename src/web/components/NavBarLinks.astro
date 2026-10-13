@@ -12,19 +12,17 @@ const { currentPage, base, mobile = false } = Astro.props;
 const links = SITE_PAGES.map((page) => ({ ...page, href: pageHref(base, page.path) }));
 
 const baseClass = mobile
-  ? 'flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium rounded-full transition-all duration-200'
-  : 'flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-full transition-all duration-200';
+  ? 'gl-flex gl-items-center gl-gap-4 gl-w-full gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-font-semibold gl-rounded-full gl-transition-all gl-duration-medium'
+  : 'gl-flex gl-items-center gl-gap-3 gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-font-semibold gl-rounded-full gl-transition-all gl-duration-medium';
 
-const activeClass = mobile
-  ? 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400'
-  : 'bg-neutral-100 text-neutral-900 dark:bg-neutral-800 dark:text-white';
+const activeClass =
+  'bg-(--gl-nav-item-selected-background-color-default) text-(--gl-nav-item-selected-foreground-color-default)';
 
-const inactiveClass = mobile
-  ? 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white'
-  : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white';
+const inactiveClass =
+  'text-(--gl-nav-item-foreground-color-default) hover:bg-(--gl-nav-item-background-color-hover) hover:text-(--gl-nav-item-foreground-color-hover)';
 ---
 
-<div class={mobile ? 'flex flex-col gap-1' : 'flex items-center gap-1'}>
+<div class={mobile ? 'gl-flex gl-flex-col gl-gap-2' : 'gl-flex gl-items-center gl-gap-2'}>
   {
     links.map((link) => (
       <a
@@ -36,7 +34,7 @@ const inactiveClass = mobile
         {link.icon === 'home' && (
           <svg
             aria-hidden="true"
-            class="w-4 h-4"
+            class="gl-w-5 gl-h-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -52,7 +50,7 @@ const inactiveClass = mobile
         {link.icon === 'users' && (
           <svg
             aria-hidden="true"
-            class="w-4 h-4"
+            class="gl-w-5 gl-h-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -68,7 +66,7 @@ const inactiveClass = mobile
         {link.icon === 'code' && (
           <svg
             aria-hidden="true"
-            class="w-4 h-4"
+            class="gl-w-5 gl-h-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -80,7 +78,7 @@ const inactiveClass = mobile
         {link.icon === 'chart' && (
           <svg
             aria-hidden="true"
-            class="w-4 h-4"
+            class="gl-w-5 gl-h-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -96,7 +94,7 @@ const inactiveClass = mobile
         {link.icon === 'sparkles' && (
           <svg
             aria-hidden="true"
-            class="w-4 h-4"
+            class="gl-w-5 gl-h-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -112,7 +110,7 @@ const inactiveClass = mobile
         {link.icon === 'lightbulb' && (
           <svg
             aria-hidden="true"
-            class="w-4 h-4"
+            class="gl-w-5 gl-h-5"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"

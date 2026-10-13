@@ -69,7 +69,7 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="heatmap-container gl-overflow-x-auto gl-pb-5">
+    <div class="gl-overflow-x-auto gl-pb-5">
       <div class="gl-min-w-88">
         <div v-if="!isVisible">
           <div class="gl-flex gl-gap-2">
@@ -120,24 +120,6 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.heatmap-container {
-  scrollbar-width: thin;
-  scrollbar-color: var(--gl-border-color-strong) transparent;
-}
-
-.heatmap-container::-webkit-scrollbar {
-  height: 6px;
-}
-
-.heatmap-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.heatmap-container::-webkit-scrollbar-thumb {
-  background-color: var(--gl-border-color-strong);
-  border-radius: 3px;
-}
-
 :deep(.vch__container) {
   width: 100%;
 }

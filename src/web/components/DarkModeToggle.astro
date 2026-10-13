@@ -1,12 +1,12 @@
 <button
   data-theme-toggle
-  class="relative p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200 group"
+  class="gl-relative gl-p-3 gl-rounded-lg bg-(--gl-button-default-primary-background-color-default) hover:bg-(--gl-button-default-primary-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium group"
   aria-label="Toggle dark mode"
   type="button"
 >
   <svg
     aria-hidden="true"
-    class="w-5 h-5 text-amber-400 transition-transform group-hover:rotate-12 hidden dark:block"
+    class="gl-w-5 gl-h-5 gl-text-warning gl-transition-transform group-hover:gl-rotate-12 theme-sun"
     fill="currentColor"
     viewBox="0 0 20 20"
   >
@@ -18,13 +18,31 @@
 
   <svg
     aria-hidden="true"
-    class="w-5 h-5 text-neutral-600 transition-transform group-hover:-rotate-12 block dark:hidden"
+    class="gl-w-5 gl-h-5 gl-text-subtle gl-transition-transform group-hover:-gl-rotate-12 theme-moon"
     fill="currentColor"
     viewBox="0 0 20 20"
   >
     <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
   </svg>
 </button>
+
+<style>
+  .theme-sun {
+    display: none;
+  }
+
+  .theme-moon {
+    display: block;
+  }
+
+  :global(.gl-dark) .theme-sun {
+    display: block;
+  }
+
+  :global(.gl-dark) .theme-moon {
+    display: none;
+  }
+</style>
 
 <script>
   function setupThemeToggles() {

@@ -5,13 +5,15 @@ const on = defineModel<boolean>({ required: true });
 </script>
 
 <template>
-  <div class="flex items-center">
-    <label class="relative inline-flex items-center cursor-pointer">
-      <input v-model="on" type="checkbox" class="sr-only peer" />
+  <div class="gl-flex gl-items-center">
+    <label class="gl-relative gl-inline-flex gl-items-center gl-cursor-pointer">
+      <input v-model="on" type="checkbox" class="gl-sr-only peer" />
       <div
-        class="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-500/25 rounded-full peer dark:bg-neutral-800 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-neutral-800 peer-checked:bg-blue-500"
+        class="gl-w-[44px] gl-h-6 bg-(--gl-toggle-switch-track-color-unchecked-default) inset-ring inset-ring-(--gl-toggle-switch-track-border-color-unchecked-default) hover:inset-ring-(--gl-toggle-switch-track-border-color-unchecked-hover) peer-focus-visible:gl-focus gl-rounded-full peer peer-checked:bg-(--gl-toggle-switch-track-color-checked-default) peer-checked:inset-ring-(--gl-toggle-switch-track-border-color-checked-default) peer-checked:hover:inset-ring-(--gl-toggle-switch-track-border-color-checked-hover) after:gl-absolute after:gl-top-1 after:gl-left-1 after:gl-h-[20px] after:gl-w-[20px] after:gl-rounded-full after:bg-(--gl-toggle-switch-background-color-unchecked-default) peer-checked:after:bg-(--gl-toggle-switch-background-color-checked-default) peer-checked:after:gl-translate-x-full rtl:peer-checked:after:-gl-translate-x-full after:gl-transition-all"
       ></div>
-      <span class="ms-3 text-sm font-medium text-neutral-900 dark:text-neutral-300 whitespace-nowrap">{{ label }}</span>
+      <span class="gl-ml-4 gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-whitespace-nowrap">{{
+        label
+      }}</span>
     </label>
   </div>
 </template>

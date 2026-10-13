@@ -252,11 +252,10 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
             title: point.metadata.title,
             cycleTime: point.cycleTime,
             timeUnit: unit,
-            isDark,
           });
         }
 
-        return averageCycleTimeTooltip({ average: averages[dataIndex].cycleTime, timeUnit: unit, isDark });
+        return averageCycleTimeTooltip({ average: averages[dataIndex].cycleTime, timeUnit: unit });
       },
     },
     legend: legend({ colour: foreColour }),

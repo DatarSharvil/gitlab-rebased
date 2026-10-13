@@ -11,50 +11,29 @@ const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) =
 export const html = (strings: TemplateStringsArray, ...values: (string | number)[]): string =>
   strings.reduce((markup, literal, index) => markup + escapeHtml(String(values[index - 1])) + literal);
 
-const shellClasses = (isDark: boolean) => ({
-  background: isDark ? 'bg-neutral-800' : 'bg-white',
-  text: isDark ? 'text-neutral-200' : 'text-neutral-600',
-});
-
 export const cycleTimeTooltip = ({
   title,
   cycleTime,
   timeUnit,
-  isDark,
 }: {
   title: string;
   cycleTime: number;
   timeUnit: string;
-  isDark: boolean;
-}): string => {
-  const { background, text } = shellClasses(isDark);
-  return html`
-    <div class="px-3 py-2 ${background} rounded shadow-lg">
-      <div class="text-sm ${text}">
-        ${title}<br />Cycle Time: ${cycleTime.toFixed(1)} ${timeUnit} <br /><span class="text-xs italic"
+}): string => html`
+    <div class="gl-px-4 gl-py-3 gl-bg-overlap gl-rounded-base gl-shadow-lg">
+      <div class="gl-text-base gl-leading-20 gl-text-subtle">
+        ${title}<br />Cycle Time: ${cycleTime.toFixed(1)} ${timeUnit} <br /><span class="gl-text-sm gl-leading-16 gl-italic"
           >Click to see details</span
         >
       </div>
     </div>
   `;
-};
 
-export const averageCycleTimeTooltip = ({
-  average,
-  timeUnit,
-  isDark,
-}: {
-  average: number;
-  timeUnit: string;
-  isDark: boolean;
-}): string => {
-  const { background, text } = shellClasses(isDark);
-  return html`
-    <div class="px-3 py-2 ${background} rounded shadow-lg">
-      <div class="text-sm ${text}">
+export const averageCycleTimeTooltip = ({ average, timeUnit }: { average: number; timeUnit: string }): string => html`
+    <div class="gl-px-4 gl-py-3 gl-bg-overlap gl-rounded-base gl-shadow-lg">
+      <div class="gl-text-base gl-leading-20 gl-text-subtle">
         7-day Average: ${average.toFixed(1)} ${timeUnit}
-        <br /><span class="text-xs italic">Click to see details</span>
+        <br /><span class="gl-text-sm gl-leading-16 gl-italic">Click to see details</span>
       </div>
     </div>
   `;
-};

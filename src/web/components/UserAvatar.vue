@@ -10,20 +10,20 @@ interface Props {
 const props = defineProps<Props>();
 
 const SIZE_CLASSES = {
-  24: 'w-6 h-6 text-[10px]',
-  32: 'w-8 h-8 text-xs',
-  40: 'w-10 h-10 text-sm',
-  48: 'w-12 h-12 text-base',
-  64: 'w-16 h-16 text-xl',
+  24: 'gl-w-6 gl-h-6 gl-text-xs',
+  32: 'gl-w-7 gl-h-7 gl-text-sm gl-leading-16',
+  40: 'gl-w-8 gl-h-8 gl-text-base gl-leading-20',
+  48: 'gl-w-9 gl-h-9 gl-text-lg gl-leading-24',
+  64: 'gl-w-11 gl-h-11 gl-text-size-h2 gl-leading-28',
 } as const;
 
 const TINTS = [
-  'bg-rose-500',
-  'bg-amber-500',
-  'bg-emerald-500',
-  'bg-sky-500',
-  'bg-violet-500',
-  'bg-fuchsia-500',
+  'bg-(--gl-avatar-fallback-background-color-red) text-(--gl-avatar-fallback-text-color-red)',
+  'bg-(--gl-avatar-fallback-background-color-orange) text-(--gl-avatar-fallback-text-color-orange)',
+  'bg-(--gl-avatar-fallback-background-color-green) text-(--gl-avatar-fallback-text-color-green)',
+  'bg-(--gl-avatar-fallback-background-color-blue) text-(--gl-avatar-fallback-text-color-blue)',
+  'bg-(--gl-avatar-fallback-background-color-purple) text-(--gl-avatar-fallback-text-color-purple)',
+  'bg-(--gl-avatar-fallback-background-color-neutral) text-(--gl-avatar-fallback-text-color-neutral)',
 ] as const;
 
 const initials = computed(() => {
@@ -52,7 +52,7 @@ const tint = computed(() => {
     :height="size"
     loading="lazy"
     decoding="async"
-    :class="[SIZE_CLASSES[size], 'rounded-full ring-1 ring-neutral-300 dark:ring-neutral-600']"
+    :class="[SIZE_CLASSES[size], 'gl-rounded-full ring-1 ring-(--gl-avatar-border-color-default)']"
   />
   <div
     v-else
@@ -61,7 +61,7 @@ const tint = computed(() => {
     :class="[
       SIZE_CLASSES[size],
       tint,
-      'flex items-center justify-center rounded-full font-semibold text-white select-none ring-1 ring-neutral-300 dark:ring-neutral-600',
+      'gl-flex gl-items-center gl-justify-center gl-rounded-full gl-font-bold gl-select-none ring-1 ring-(--gl-avatar-border-color-default)',
     ]"
   >
     {{ initials }}

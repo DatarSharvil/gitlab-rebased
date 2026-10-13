@@ -39,9 +39,9 @@ const emit = defineEmits<{ toggle: [open: boolean] }>();
       <span>{{ mr.mergedAt ? new Date(mr.mergedAt).toLocaleDateString() : 'Not merged' }}</span>
       <template v-if="capabilities.diffStats">
         <span>•</span>
-        <span class="flex items-center gap-1">
-          <span class="text-green-600 dark:text-green-400">+{{ mr.totalLinesAdded }}</span>
-          <span class="text-red-600 dark:text-red-400">-{{ mr.totalLinesDeleted }}</span>
+        <span class="gl-flex gl-items-center gl-gap-2">
+          <span class="gl-text-success">+{{ mr.totalLinesAdded }}</span>
+          <span class="gl-text-danger">-{{ mr.totalLinesDeleted }}</span>
         </span>
       </template>
     </template>

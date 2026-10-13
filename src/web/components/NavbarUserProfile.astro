@@ -10,7 +10,7 @@ interface Props {
 const { userInfo } = Astro.props;
 ---
 
-<div class="relative">
+<div class="gl-relative">
   <button
     id="user-menu-button"
     class={`${PROFILE_MENU.trigger}`}
@@ -18,7 +18,7 @@ const { userInfo } = Astro.props;
     aria-expanded="false"
     aria-haspopup="true"
   >
-    <div class="relative">
+    <div class="gl-relative">
       {
         userInfo.avatarUrl ? (
           <img class={`${PROFILE_MENU.triggerAvatar}`} src={userInfo.avatarUrl} alt={userInfo.name} />
@@ -27,7 +27,7 @@ const { userInfo } = Astro.props;
         )
       }
       <div
-        class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-green-500 border-2 border-neutral-50 dark:border-neutral-925 rounded-full"
+        class="gl-absolute -gl-bottom-1 -gl-right-1 gl-w-4 gl-h-4 bg-(--gl-status-success-icon-color) gl-border-2 border-(--gl-application-chrome-background-color) gl-rounded-full"
       >
       </div>
     </div>
@@ -44,9 +44,9 @@ const { userInfo } = Astro.props;
     </svg>
   </button>
 
-  <div id="user-dropdown" class={`hidden ${PROFILE_MENU.panel}`}>
+  <div id="user-dropdown" class={`gl-hidden ${PROFILE_MENU.panel}`}>
     <div class={`${PROFILE_MENU.header}`}>
-      <div class="flex items-start gap-3">
+      <div class="gl-flex gl-items-start gl-gap-4">
         {
           userInfo.avatarUrl ? (
             <img class={`${PROFILE_MENU.headerAvatar}`} src={userInfo.avatarUrl} alt={userInfo.name} />
@@ -54,20 +54,20 @@ const { userInfo } = Astro.props;
             <UserAvatar username={userInfo.username} size={48} />
           )
         }
-        <div class="flex-1 min-w-0">
+        <div class="gl-flex-1 gl-min-w-0">
           <p class={`${PROFILE_MENU.headerName}`}>{userInfo.name}</p>
           <a href={userInfo.webUrl} target="_blank" rel="noopener noreferrer" class={`${PROFILE_MENU.headerHandle}`}>
             @{userInfo.username}
           </a>
-          <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+          <p class="gl-mt-2 gl-text-sm gl-leading-16 gl-text-subtle">
             Member since {new Date(userInfo.joinedAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
           </p>
         </div>
       </div>
-      {userInfo.bio && <p class="mt-3 text-xs text-neutral-600 dark:text-neutral-400 line-clamp-2">{userInfo.bio}</p>}
+      {userInfo.bio && <p class="gl-mt-4 gl-text-sm gl-leading-16 gl-text-subtle gl-line-clamp-2">{userInfo.bio}</p>}
     </div>
 
-    <div class="p-2">
+    <div class="gl-p-3">
       <a href={userInfo.webUrl} target="_blank" rel="noopener noreferrer" class={`${PROFILE_MENU.item}`}>
         <svg
           aria-hidden="true"
@@ -103,12 +103,12 @@ const { userInfo } = Astro.props;
     function toggleDropdown() {
       const isExpanded = button?.getAttribute('aria-expanded') === 'true';
       button?.setAttribute('aria-expanded', (!isExpanded).toString());
-      dropdown?.classList.toggle('hidden');
+      dropdown?.classList.toggle('gl-hidden');
     }
 
     function closeDropdown() {
       button?.setAttribute('aria-expanded', 'false');
-      dropdown?.classList.add('hidden');
+      dropdown?.classList.add('gl-hidden');
     }
 
     button?.addEventListener('click', (e) => {
