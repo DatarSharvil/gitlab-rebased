@@ -149,43 +149,43 @@ const groupedMergeRequests = computed(() => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <div class="flex flex-col gap-4 mb-6">
+  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <UserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
 
-      <div class="flex flex-wrap gap-4 items-center">
+      <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
       </div>
     </div>
 
-    <div class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
-      <p class="text-neutral-700 dark:text-neutral-300 mb-4">
+    <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-default">
+      <p class="gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>
 
-      <div class="h-[400px]">
-        <VChart :option="chartOption" autoresize class="w-full h-full" @click="selectProject" />
+      <div class="gl-h-48">
+        <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" @click="selectProject" />
       </div>
     </div>
 
-    <div v-if="selectedProjectData" class="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-6">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-semibold text-neutral-900 dark:text-white">
+    <div v-if="selectedProjectData" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-6">
+      <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">
+        <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
           {{ selectedProjectData.projectName }}
         </h3>
         <button
           type="button"
-          class="p-1 text-neutral-400 hover:text-neutral-600 dark:text-neutral-500 dark:hover:text-neutral-300 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+          class="gl-p-2 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
           @click="selectedProject = null"
         >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="gl-w-5 gl-h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <title>Clear selection</title>
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
 
-      <div class="space-y-2">
+      <div class="gl-space-y-3">
         <div v-for="group in groupedMergeRequests" :key="group.collaboratorCount">
           <MergeRequestList
             :title="pluralize(group.collaboratorCount, 'collaborator')"

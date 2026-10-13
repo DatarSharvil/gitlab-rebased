@@ -188,104 +188,101 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <div class="space-y-6">
-      <h2 class="text-2xl font-bold text-neutral-900 dark:text-neutral-100">Starred Projects</h2>
-      <div
-        class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto"
-      >
-        <div class="h-[450px]">
-          <VChart :option="chartOption" autoresize class="w-full h-full" />
+  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-space-y-6">
+      <h2 class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-default">Starred Projects</h2>
+      <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-default gl-overflow-x-auto">
+        <div class="gl-h-62">
+          <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" />
         </div>
 
-        <div class="-mt-5 px-2">
-          <span class="text-sm text-neutral-600 dark:text-neutral-400">
+        <div class="-gl-mt-5 gl-px-3">
+          <span class="gl-text-base gl-leading-20 gl-text-subtle">
             Out of all of your Merged Requests, Issues, and Epics, at least
             {{ usersWithCommonStars.length }} people have starred the same projects as you!
           </span>
         </div>
 
-        <ul class="mt-4 flex flex-wrap gap-2">
+        <ul class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-3">
           <li
             v-for="user in usersWithCommonStars.slice(0, 8)"
             :key="user.username"
-            class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-500 transition-colors"
+            class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong gl-transition-colors"
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
           >
             <UserAvatar :username="user.username" :avatar-url="user.avatarUrl" :size="24" />
-            <div class="min-w-0">
-              <p class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate">
+            <div class="gl-min-w-0">
+              <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
                 {{ truncate(user.username, 20) }}
               </p>
-              <p class="text-[10px] text-neutral-600 dark:text-neutral-400">
-                {{ user.commonProjectsCount }} common stars
-              </p>
+              <p class="gl-text-xs gl-text-subtle">{{ user.commonProjectsCount }} common stars</p>
             </div>
           </li>
         </ul>
       </div>
 
-      <div class="space-y-4">
-        <details class="group">
+      <div class="gl-space-y-5">
+        <details>
           <summary
-            class="flex items-center p-2 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
+            class="gl-flex gl-items-center gl-p-3 gl-bg-subtle gl-rounded-base gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
           >
-            <span class="font-bold dark:text-white truncate">Users with Common Interests</span>
-            <span class="ml-2 text-neutral-600 dark:text-neutral-400 flex-shrink-0">
-              ({{ usersWithCommonStars.length }} people)
-            </span>
+            <span class="gl-font-bold gl-text-strong gl-truncate">Users with Common Interests</span>
+            <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0"> ({{ usersWithCommonStars.length }} people) </span>
           </summary>
-          <ul class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <ul class="gl-mt-5 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 gl-gap-5">
             <li
               v-for="user in usersWithCommonStars"
               :key="user.username"
-              class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
+              class="gl-p-5 gl-bg-subtle gl-rounded-lg hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
               @mouseenter="showTooltip($event, user.username)"
               @mouseleave="hideTooltip"
               @focusin="showTooltip($event, user.username)"
               @focusout="hideTooltip"
             >
-              <div class="flex items-start gap-3">
-                <UserAvatar :username="user.username" :avatar-url="user.avatarUrl" :size="40" class="flex-shrink-0" />
-                <div class="flex-1 min-w-0">
-                  <div class="flex flex-wrap items-center gap-2">
+              <div class="gl-flex gl-items-start gl-gap-4">
+                <UserAvatar
+                  :username="user.username"
+                  :avatar-url="user.avatarUrl"
+                  :size="40"
+                  class="gl-flex-shrink-0"
+                />
+                <div class="gl-flex-1 gl-min-w-0">
+                  <div class="gl-flex gl-flex-wrap gl-items-center gl-gap-3">
                     <a
                       :href="`${props.instanceUrl}/${user.username}`"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline font-medium truncate"
+                      class="gl-text-link hover:gl-underline gl-font-semibold gl-truncate"
                     >
                       @{{ user.username }}
                     </a>
-                    <span class="text-neutral-600 dark:text-neutral-400">•</span>
-                    <span class="text-neutral-600 dark:text-neutral-400 truncate">{{
-                      user.organization || 'Independent'
-                    }}</span>
+                    <span class="gl-text-subtle">•</span>
+                    <span class="gl-text-subtle gl-truncate">{{ user.organization || 'Independent' }}</span>
                   </div>
-                  <div class="mt-2 flex flex-wrap gap-2">
+                  <div class="gl-mt-3 gl-flex gl-flex-wrap gl-gap-3">
                     <span
-                      class="px-2 py-1 text-sm bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100 rounded-full"
+                      class="gl-px-3 gl-py-2 gl-text-base gl-leading-20 gl-bg-status-neutral gl-text-status-neutral gl-rounded-full"
                     >
                       {{ user.commonProjectsCount }} common stars
                     </span>
                   </div>
-                  <div class="mt-2">
-                    <p class="text-sm text-neutral-600 dark:text-neutral-400">Common projects:</p>
-                    <div class="mt-1 flex flex-wrap gap-1">
+                  <div class="gl-mt-3">
+                    <p class="gl-text-base gl-leading-20 gl-text-subtle">Common projects:</p>
+                    <div class="gl-mt-2 gl-flex gl-flex-wrap gl-gap-2">
                       <a
                         v-for="project in user.commonProjects.slice(0, 3)"
                         :key="project.fullPath"
                         :href="`${props.instanceUrl}/${project.fullPath}`"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="text-xs px-2 py-0.5 bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded hover:bg-neutral-300 dark:hover:bg-neutral-700 transition-colors truncate max-w-[200px]"
+                        class="gl-text-sm gl-leading-16 gl-px-3 gl-py-1 gl-bg-strong gl-text-default gl-rounded-base hover:bg-(--gl-button-default-primary-background-color-hover) gl-transition-colors gl-truncate gl-max-w-26"
                       >
                         {{ project.name }}
                       </a>
                       <span
                         v-if="user.commonProjects.length > 3"
-                        class="text-xs px-2 py-0.5 bg-neutral-200 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded"
+                        class="gl-text-sm gl-leading-16 gl-px-3 gl-py-1 gl-bg-strong gl-text-default gl-rounded-base"
                       >
                         +{{ user.commonProjects.length - 3 }} more
                       </span>

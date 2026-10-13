@@ -176,51 +176,49 @@ const userDetailsMap = computed(() => {
 </script>
 
 <template>
-  <div class="p-4 sm:p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <div class="flex flex-col gap-4 mb-6">
+  <div class="gl-p-5 sm:gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <UserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
 
-      <div class="flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-center">
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" class="w-full sm:w-auto" />
+      <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">
+        <ToggleSwitch v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
       </div>
       <SegmentedControl
         v-model="selectedType"
         :options="ROLES"
         look="joined"
-        class="w-full sm:w-auto overflow-x-auto"
+        class="gl-w-full sm:gl-w-auto gl-overflow-x-auto"
       />
     </div>
 
-    <div
-      class="bg-white dark:bg-neutral-900/50 p-3 sm:p-4 rounded-xl border border-neutral-200 dark:border-neutral-800"
-    >
-      <p class="text-sm sm:text-base text-neutral-700 dark:text-neutral-300 mb-4">
+    <div class="gl-bg-subtle gl-p-4 sm:gl-p-5 gl-rounded-xl gl-border-1 gl-border-default">
+      <p class="gl-text-base gl-leading-20 sm:gl-text-lg sm:gl-leading-24 gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>
 
-      <div class="-mx-3 sm:mx-0" :class="isMobile ? 'h-[250px]' : 'h-[400px]'">
-        <VChart :option="barChartOption" autoresize class="w-full h-full" />
+      <div class="-gl-mx-4 sm:gl-mx-0" :class="isMobile ? 'gl-h-31' : 'gl-h-48'">
+        <VChart :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
 
-      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+      <div class="gl-mt-5 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 gl-gap-3">
         <div
           v-for="collaborator in ranked"
           :key="collaborator.username"
-          class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-500 transition-colors"
+          class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong gl-transition-colors"
         >
           <UserAvatar
             :username="collaborator.username"
             :avatar-url="userDetailsMap.get(collaborator.username)?.avatarUrl"
             :size="24"
           />
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate">
+          <div class="gl-min-w-0 gl-flex-1">
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
               {{ truncate(collaborator.username, isMobile ? 15 : 20) }}
             </p>
-            <p class="text-[10px] text-neutral-600 dark:text-neutral-400">
+            <p class="gl-text-xs gl-text-subtle">
               {{ collaborator.commitCount }} commits in {{ collaborator.mergeRequests.length }} MRs
             </p>
-            <p class="text-[10px] text-neutral-600 dark:text-neutral-400 truncate">
+            <p class="gl-text-xs gl-text-subtle gl-truncate">
               {{
                 truncate(userDetailsMap.get(collaborator.username)?.organization || 'Independent', isMobile ? 15 : 20)
               }}
@@ -230,7 +228,7 @@ const userDetailsMap = computed(() => {
       </div>
     </div>
 
-    <div class="mt-6 sm:mt-8 space-y-4">
+    <div class="gl-mt-6 sm:gl-mt-7 gl-space-y-5">
       <div v-for="collaborator in ranked" :key="collaborator.username">
         <MergeRequestList
           :title="

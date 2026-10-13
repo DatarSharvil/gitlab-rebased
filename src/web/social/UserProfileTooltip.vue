@@ -39,24 +39,24 @@ const tooltipStyle = computed(() => {
 
 <template>
   <Transition
-    enter-active-class="transition duration-200 ease-out"
-    enter-from-class="transform scale-95 opacity-0"
-    enter-to-class="transform scale-100 opacity-100"
-    leave-active-class="transition duration-150 ease-in"
-    leave-from-class="transform scale-100 opacity-100"
-    leave-to-class="transform scale-95 opacity-0"
+    enter-active-class="gl-transition gl-duration-medium gl-ease"
+    enter-from-class="gl-transform gl-scale-95 gl-opacity-0"
+    enter-to-class="gl-transform gl-scale-100 gl-opacity-10"
+    leave-active-class="gl-transition gl-duration-[150ms] gl-ease"
+    leave-from-class="gl-transform gl-scale-100 gl-opacity-10"
+    leave-to-class="gl-transform gl-scale-95 gl-opacity-0"
   >
     <div
       v-if="show"
-      class="max-w-sm bg-white dark:bg-neutral-800 rounded-lg shadow-lg p-4 text-sm"
+      class="gl-max-w-48 gl-bg-overlap gl-rounded-lg gl-shadow-lg gl-p-5 gl-text-base gl-leading-20"
       :style="tooltipStyle"
     >
-      <div class="space-y-3">
-        <div class="flex items-start gap-3">
+      <div class="gl-space-y-4">
+        <div class="gl-flex gl-items-start gl-gap-4">
           <UserAvatar :username="username" :avatar-url="avatarUrl" :size="48" />
-          <div class="space-y-1 min-w-0">
-            <h3 class="font-medium text-neutral-900 dark:text-white">@{{ username }}</h3>
-            <div v-if="organization || jobTitle" class="text-neutral-600 dark:text-neutral-400">
+          <div class="gl-space-y-2 gl-min-w-0">
+            <h3 class="gl-font-semibold gl-text-strong">@{{ username }}</h3>
+            <div v-if="organization || jobTitle" class="gl-text-subtle">
               <span v-if="organization">{{ organization }}</span>
               <span v-if="organization && jobTitle"> • </span>
               <span v-if="jobTitle">{{ jobTitle }}</span>
@@ -64,30 +64,30 @@ const tooltipStyle = computed(() => {
           </div>
         </div>
 
-        <div v-if="bio" class="text-neutral-600 dark:text-neutral-400 whitespace-pre-line">{{ bio }}</div>
+        <div v-if="bio" class="gl-text-subtle gl-whitespace-pre-line">{{ bio }}</div>
 
-        <div class="space-y-1 text-neutral-600 dark:text-neutral-400">
+        <div class="gl-space-y-2 gl-text-subtle">
           <div v-if="groupCount">
-            <span class="font-medium">{{ groupCount }}</span> GitLab groups
+            <span class="gl-font-semibold">{{ groupCount }}</span> GitLab groups
           </div>
           <div v-if="createdAt">Joined {{ formattedDate }}</div>
         </div>
 
-        <div v-if="starredProjects?.length" class="space-y-1">
-          <h4 class="text-neutral-700 dark:text-neutral-300 font-medium">Projects you both starred</h4>
-          <ul class="space-y-1">
+        <div v-if="starredProjects?.length" class="gl-space-y-2">
+          <h4 class="gl-text-default gl-font-semibold">Projects you both starred</h4>
+          <ul class="gl-space-y-2">
             <li v-for="project in starredProjects.slice(0, 3)" :key="project.fullPath">
               <a
                 :href="`${instanceUrl}/${project.fullPath}`"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline"
+                class="gl-text-link hover:gl-underline"
               >
                 {{ project.name }}
               </a>
             </li>
           </ul>
-          <div v-if="starredProjects.length > 3" class="text-neutral-500 dark:text-neutral-400 text-xs">
+          <div v-if="starredProjects.length > 3" class="gl-text-subtle gl-text-sm gl-leading-16">
             +{{ starredProjects.length - 3 }} more
           </div>
         </div>
