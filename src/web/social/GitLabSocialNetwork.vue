@@ -12,7 +12,6 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, foreground, tooltipShell } from '../components/charts';
 import { useDarkMode } from '../components/composables/useDarkMode';
-import { useIsMobile } from '../components/composables/useIsMobile';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
@@ -33,7 +32,6 @@ use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent])
 
 const isDark = useDarkMode();
 const showDataLabels = ref(false);
-const isMobile = useIsMobile();
 
 interface Props extends InteractionSources {
   currentUser: string;
@@ -211,14 +209,14 @@ const groupedInteractions = computed(() => {
 </script>
 
 <template>
-  <div class="p-6 bg-white dark:bg-neutral-950 rounded-xl border border-neutral-200 dark:border-neutral-800">
-    <div class="flex flex-col mb-6">
+  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-flex gl-flex-col gl-mb-6">
       <UserTitle :current-user="props.currentUser" title="Top Interactions" :instance-url="props.instanceUrl" />
 
-      <div class="flex flex-col sm:flex-row flex-wrap gap-4 items-start sm:items-center">
+      <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">
         <select
           v-model="selectedActivity"
-          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
         >
           <option value="comments">Comments</option>
           <option value="reviews_received">Reviews Received</option>
@@ -227,7 +225,7 @@ const groupedInteractions = computed(() => {
 
         <select
           v-model="selectedDimension"
-          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
         >
           <option value="all">All Dimensions</option>
           <option value="merge_requests">Your MRs</option>
@@ -237,44 +235,44 @@ const groupedInteractions = computed(() => {
 
         <select
           v-model="selectedProject"
-          class="w-full sm:w-auto bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 rounded-lg px-3 py-2 text-sm border-0 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
         >
           <option v-for="option in projectOptions" :key="option" :value="option">
             {{ option === 'all' ? 'All Projects/Groups' : truncate(option, 40) }}
           </option>
         </select>
 
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" class="w-full sm:w-auto" />
+        <ToggleSwitch v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
       </div>
     </div>
 
-    <div class="bg-white dark:bg-neutral-900/50 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800">
-      <div class="overflow-x-auto mt-2">
-        <div class="min-w-[300px] sm:min-w-[500px] lg:min-w-[600px] min-h-[200px] sm:min-h-[250px]">
+    <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-default">
+      <div class="gl-overflow-x-auto gl-mt-3">
+        <div class="gl-min-w-37 sm:gl-min-w-62 lg:gl-min-w-75 gl-min-h-26 sm:gl-min-h-31">
           <CapabilityNotice v-if="epicsUnavailable" capability="epics" />
-          <div v-else :class="isMobile ? 'h-[350px]' : 'h-[400px]'">
-            <VChart :option="barChartOption" autoresize class="w-full h-full" />
+          <div v-else class="gl-h-48">
+            <VChart :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
           </div>
         </div>
       </div>
-      <ul class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mt-2">
+      <ul class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 gl-gap-3 gl-mt-3">
         <li
           v-for="stat in chartStats"
           :key="stat.username"
-          class="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 p-2 rounded-lg border border-neutral-200 dark:border-neutral-800 hover:border-blue-500 transition-colors"
+          class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong gl-transition-colors"
           @mouseenter="showTooltip($event, stat.username)"
           @mouseleave="hideTooltip"
         >
           <UserAvatar :username="stat.username" :avatar-url="stat.avatarUrl" :size="24" />
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-medium text-neutral-900 dark:text-neutral-200 truncate">
+          <div class="gl-min-w-0 gl-flex-1">
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
               {{ truncate(stat.username, 20) }}
             </p>
 
-            <p class="text-[10px] text-neutral-600 dark:text-neutral-400">
+            <p class="gl-text-xs gl-text-subtle">
               {{ truncate(stat.organization || 'Independent', 20) }}
             </p>
-            <p class="text-[10px] text-neutral-600 dark:text-neutral-400">
+            <p class="gl-text-xs gl-text-subtle">
               {{ stat.count }}
               {{
                 selectedActivity === 'comments'
@@ -289,44 +287,44 @@ const groupedInteractions = computed(() => {
       </ul>
     </div>
 
-    <div v-if="!epicsUnavailable" class="mt-8 space-y-4">
-      <details class="group">
+    <div v-if="!epicsUnavailable" class="gl-mt-7 gl-space-y-5">
+      <details>
         <summary
-          class="flex flex-col sm:flex-row items-start sm:items-center gap-2 p-4 bg-white dark:bg-neutral-900/50 rounded cursor-pointer hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
+          class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3 gl-p-5 gl-bg-subtle gl-rounded-base gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
         >
-          <span class="font-bold dark:text-white">{{ groupedInteractions.title }}</span>
-          <span class="text-neutral-600 dark:text-neutral-400"> ({{ groupedInteractions.stats.length }} people) </span>
+          <span class="gl-font-bold gl-text-strong">{{ groupedInteractions.title }}</span>
+          <span class="gl-text-subtle"> ({{ groupedInteractions.stats.length }} people) </span>
         </summary>
-        <ul class="mt-4 space-y-4">
+        <ul class="gl-mt-5 gl-space-y-5">
           <li
             v-for="user in groupedInteractions.stats"
             :key="user.username"
-            class="p-4 bg-white dark:bg-neutral-900/50 rounded-lg hover:bg-neutral-200/80 dark:hover:bg-neutral-800/70 transition-colors"
+            class="gl-p-5 gl-bg-subtle gl-rounded-lg hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
             @focusin="showTooltip($event, user.username)"
             @focusout="hideTooltip"
           >
-            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+            <div class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-5">
               <UserAvatar :username="user.username" :avatar-url="user.avatarUrl" :size="40" />
-              <div class="flex-1 min-w-0">
-                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+              <div class="gl-flex-1 gl-min-w-0">
+                <div class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3">
                   <a
                     :href="`${instanceUrl}/${user.username}`"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300 hover:underline font-medium"
+                    class="gl-text-link hover:gl-underline gl-font-semibold"
                   >
                     @{{ user.username }}
                   </a>
-                  <span class="hidden sm:inline text-neutral-600 dark:text-neutral-400">•</span>
-                  <span class="text-neutral-600 dark:text-neutral-400 text-sm">{{
+                  <span class="gl-hidden sm:gl-inline gl-text-subtle">•</span>
+                  <span class="gl-text-subtle gl-text-base gl-leading-20">{{
                     user.organization || 'Independent'
                   }}</span>
                 </div>
-                <div class="mt-2 flex items-center gap-2">
+                <div class="gl-mt-3 gl-flex gl-items-center gl-gap-3">
                   <span
-                    class="px-2 py-1 text-sm bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100 rounded-full"
+                    class="gl-px-3 gl-py-2 gl-text-base gl-leading-20 gl-bg-status-neutral gl-text-status-neutral gl-rounded-full"
                   >
                     {{
                       selectedActivity === 'comments'
