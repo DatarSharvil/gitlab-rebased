@@ -142,7 +142,7 @@ onMounted(() => {
   border-radius: 3px;
 }
 
-:global(.dark) .heatmap-container::-webkit-scrollbar-thumb {
+:global(.gl-dark) .heatmap-container::-webkit-scrollbar-thumb {
   background-color: #4b5563;
 }
 

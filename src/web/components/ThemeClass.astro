@@ -8,13 +8,13 @@
     }
 
     function applyTheme() {
-      document.documentElement.classList.toggle('dark', preferred());
+      document.documentElement.classList.toggle('gl-dark', preferred());
     }
 
     applyTheme();
 
     document.addEventListener('astro:before-swap', (e) => {
-      e.newDocument.documentElement.classList.toggle('dark', preferred());
+      e.newDocument.documentElement.classList.toggle('gl-dark', preferred());
     });
     document.addEventListener('astro:after-swap', applyTheme);
   })();
