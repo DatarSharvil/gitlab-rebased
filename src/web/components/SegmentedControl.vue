@@ -13,15 +13,16 @@ const chosen = defineModel<Choice>({ required: true });
 
 const LOOKS = {
   joined: {
-    group: 'gl-flex gl-rounded-lg gl-bg-strong gl-p-2',
-    button: 'gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-rounded-md gl-flex-1 sm:gl-flex-auto',
+    group: 'gl-flex gl-rounded-lg gl-bg-strong gl-p-1',
+    button:
+      'gl-inline-flex gl-items-center gl-justify-center gl-h-[28px] gl-px-4 gl-text-base gl-leading-20 gl-rounded-md gl-flex-1 sm:gl-flex-auto',
     chosen:
       'bg-(--gl-action-selected-background-color-default) text-(--gl-action-selected-foreground-color-default) gl-shadow-sm',
     other: 'gl-text-subtle hover:gl-text-strong hover:bg-(--gl-button-default-primary-background-color-hover)',
   },
   separate: {
     group: 'gl-flex gl-gap-3',
-    button: 'gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-rounded-lg',
+    button: 'gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-rounded-lg',
     chosen: 'bg-(--gl-action-selected-background-color-default) text-(--gl-action-selected-foreground-color-default)',
     other: 'gl-bg-strong gl-text-default hover:bg-(--gl-button-default-primary-background-color-hover)',
   },

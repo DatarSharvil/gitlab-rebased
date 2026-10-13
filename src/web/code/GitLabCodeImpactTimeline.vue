@@ -149,9 +149,9 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
 </script>
 
 <template>
-  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
-      <h2 class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">Code Impact Timeline</h2>
+      <h2 class="gl-heading-3 gl-mb-0">Code Impact Timeline</h2>
       <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 

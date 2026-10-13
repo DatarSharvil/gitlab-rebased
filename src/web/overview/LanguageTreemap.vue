@@ -101,10 +101,10 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <div ref="container" class="gl-p-6 gl-h-full gl-flex gl-flex-col">
+  <div ref="container" class="gl-p-5 gl-h-full gl-flex gl-flex-col">
     <div class="gl-flex gl-items-start gl-justify-between gl-mb-5">
       <div>
-        <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Languages Used</h2>
+        <h2 class="gl-heading-3 gl-mb-2">Languages Used</h2>
         <p class="gl-text-base gl-leading-20 gl-text-subtle">Your code by programming language</p>
       </div>
       <div v-if="topLanguage" class="gl-text-right">

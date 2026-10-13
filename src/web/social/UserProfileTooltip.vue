@@ -55,7 +55,7 @@ const tooltipStyle = computed(() => {
         <div class="gl-flex gl-items-start gl-gap-4">
           <UserAvatar :username="username" :avatar-url="avatarUrl" :size="48" />
           <div class="gl-space-y-2 gl-min-w-0">
-            <h3 class="gl-font-semibold gl-text-strong">@{{ username }}</h3>
+            <h3 class="gl-heading-5 gl-mb-0">@{{ username }}</h3>
             <div v-if="organization || jobTitle" class="gl-text-subtle">
               <span v-if="organization">{{ organization }}</span>
               <span v-if="organization && jobTitle"> • </span>
@@ -74,7 +74,7 @@ const tooltipStyle = computed(() => {
         </div>
 
         <div v-if="starredProjects?.length" class="gl-space-y-2">
-          <h4 class="gl-text-default gl-font-semibold">Projects you both starred</h4>
+          <h4 class="gl-heading-6 gl-mb-0">Projects you both starred</h4>
           <ul class="gl-space-y-2">
             <li v-for="project in starredProjects.slice(0, 3)" :key="project.fullPath">
               <a

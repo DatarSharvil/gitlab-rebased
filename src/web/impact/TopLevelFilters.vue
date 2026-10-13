@@ -127,7 +127,7 @@ const cancelLargeNodeCount = () => {
 </script>
 
 <template>
-  <div class="gl-space-y-6">
+  <div class="gl-space-y-5">
     <div class="gl-border-b-1 gl-border-default gl-pb-5 gl-text-sm gl-leading-16">
       <ul class="gl-mt-2 gl-text-base gl-leading-20 gl-text-subtle gl-space-y-2">
         <li class="gl-flex gl-items-center">
@@ -146,7 +146,7 @@ const cancelLargeNodeCount = () => {
     </div>
 
     <div>
-      <h3 class="gl-text-500-fixed gl-leading-28 gl-font-semibold gl-text-strong">Content Filters</h3>
+      <h3 class="gl-heading-4 gl-mb-0">Content Filters</h3>
       <span class="gl-flex gl-items-center gl-text-base gl-leading-20 gl-text-subtle">
         Filter the graph based on your content and interactions!
       </span>
@@ -241,8 +241,8 @@ const cancelLargeNodeCount = () => {
           @click="cancelLargeNodeCount"
         ></button>
 
-        <div class="gl-relative gl-bg-default gl-rounded-lg gl-shadow-lg gl-max-w-62 gl-w-full gl-mx-5 gl-p-6">
-          <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong gl-mb-3">Large Graph Warning</h3>
+        <div class="gl-relative gl-bg-default gl-rounded-lg gl-shadow-lg gl-max-w-62 gl-w-full gl-mx-5 gl-p-5">
+          <h3 class="gl-heading-4 gl-mb-3">Large Graph Warning</h3>
           <p class="gl-text-subtle gl-mb-6">
             The selected filters will result in more than 2,500 nodes. Rendering may take a while. Do you want to
             proceed?
@@ -250,14 +250,14 @@ const cancelLargeNodeCount = () => {
           <div class="gl-flex gl-justify-end gl-gap-4">
             <button
               type="button"
-              class="gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-semibold gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-rounded-lg gl-transition-colors"
+              class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-font-semibold gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-rounded-lg gl-transition-colors"
               @click="cancelLargeNodeCount"
             >
               Cancel
             </button>
             <button
               type="button"
-              class="gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-semibold text-(--gl-button-confirm-primary-foreground-color-default) bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) gl-rounded-lg gl-transition-colors"
+              class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-font-semibold text-(--gl-button-confirm-primary-foreground-color-default) bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) gl-rounded-lg gl-transition-colors"
               @click="confirmLargeNodeCount"
             >
               Confirm

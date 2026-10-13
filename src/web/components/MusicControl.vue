@@ -38,7 +38,7 @@ onUnmounted(() => {
   <button
     type="button"
     :disabled="isLoading"
-    class="gl-p-3 gl-rounded-full bg-(--gl-button-default-primary-background-color-default) hover:bg-(--gl-button-default-primary-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium disabled:gl-opacity-5 disabled:gl-cursor-wait"
+    class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 gl-rounded-full bg-(--gl-button-default-primary-background-color-default) hover:bg-(--gl-button-default-primary-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium disabled:gl-opacity-5 disabled:gl-cursor-wait"
     :title="isLoading ? 'Loading...' : isPlaying ? 'Mute music' : 'Play music'"
     aria-label="Toggle music"
     @click="toggleMusic"

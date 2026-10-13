@@ -176,7 +176,7 @@ const userDetailsMap = computed(() => {
 </script>
 
 <template>
-  <div class="gl-p-5 sm:gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <UserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
 
@@ -191,7 +191,7 @@ const userDetailsMap = computed(() => {
       />
     </div>
 
-    <div class="gl-bg-subtle gl-p-4 sm:gl-p-5 gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-bg-subtle gl-p-4 sm:gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle">
       <p class="gl-text-base gl-leading-20 sm:gl-text-lg sm:gl-leading-24 gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>
@@ -204,7 +204,7 @@ const userDetailsMap = computed(() => {
         <div
           v-for="collaborator in ranked"
           :key="collaborator.username"
-          class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong gl-transition-colors"
+          class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-strong hover:bg-(--gl-button-default-primary-background-color-hover) gl-transition-colors"
         >
           <UserAvatar
             :username="collaborator.username"

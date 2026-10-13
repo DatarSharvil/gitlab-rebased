@@ -184,13 +184,13 @@ const breakdownOption = computed(() => ({
 </script>
 
 <template>
-  <div ref="container" class="gl-p-6 gl-h-full">
+  <div ref="container" class="gl-p-5 gl-h-full">
     <div class="gl-mb-5">
-      <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Merge Speed</h2>
+      <h2 class="gl-heading-3 gl-mb-2">Merge Speed</h2>
       <p class="gl-text-base gl-leading-20 gl-text-subtle">How fast your MRs get merged</p>
     </div>
 
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-6">
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
       <div class="gl-flex gl-flex-col gl-items-center">
         <div class="gl-w-full gl-h-20">
           <VChart :option="gaugeOption" autoresize class="gl-w-full gl-h-full" />

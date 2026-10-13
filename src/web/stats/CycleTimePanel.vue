@@ -92,7 +92,7 @@ const {
 </script>
 
 <template>
-  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <slot name="title" />
       <div class="gl-flex gl-flex-wrap gl-gap-5">
@@ -110,12 +110,12 @@ const {
 
     <div v-if="selectedItem && !unavailable" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-6">
       <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">
-        <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
+        <h3 class="gl-heading-4 gl-mb-0">
           {{ selectedItem.type === 'individual' ? `${noun} Details` : '7-day Average Details' }}
         </h3>
         <button
           type="button"
-          class="gl-p-2 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+          class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
           @click="selectedItem = null"
         >
           <svg class="gl-w-5 gl-h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -128,7 +128,7 @@ const {
       <template v-if="selectedItem.type === 'individual'">
         <div class="gl-bg-default gl-rounded-lg gl-shadow-sm gl-p-5">
           <div class="gl-flex gl-items-center gl-gap-3 gl-mb-5">
-            <h4 class="gl-text-500-fixed gl-leading-28 gl-font-semibold gl-text-strong">
+            <h4 class="gl-heading-5 gl-mb-0">
               {{ selectedItem.data.metadata.title }}
             </h4>
             <span
@@ -182,7 +182,7 @@ const {
             :href="selectedItem.data.metadata.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="gl-mt-5 gl-inline-flex gl-items-center gl-px-5 gl-py-3 bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) text-(--gl-button-confirm-primary-foreground-color-default) gl-rounded-md gl-text-base gl-leading-20 gl-transition-colors"
+            class="gl-mt-5 gl-inline-flex gl-items-center gl-h-7 gl-px-4 bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) text-(--gl-button-confirm-primary-foreground-color-default) gl-rounded-md gl-text-base gl-leading-20 gl-transition-colors"
           >
             View in GitLab
             <svg aria-hidden="true" class="gl-w-5 gl-h-5 gl-ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -214,7 +214,7 @@ const {
           </div>
 
           <div class="gl-space-y-3">
-            <h5 class="gl-font-semibold gl-text-default">{{ averagedHeading }}</h5>
+            <h5 class="gl-heading-6 gl-mb-0">{{ averagedHeading }}</h5>
             <div class="gl-grid gl-gap-3 gl-max-h-30 gl-overflow-y-auto">
               <div
                 v-for="(item, index) in selectedItem.data.items"

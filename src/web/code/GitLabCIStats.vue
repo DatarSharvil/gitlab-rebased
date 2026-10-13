@@ -71,7 +71,7 @@ const statusLabel = (status: string): string => {
 </script>
 
 <template>
-  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <UserTitle :current-user="props.currentUser" title="CI/CD Impact" :instance-url="props.instanceUrl" />
       <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
@@ -83,9 +83,9 @@ const statusLabel = (status: string): string => {
 
     <div class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 lg:gl-grid-cols-3 gl-gap-5 gl-mb-7">
       <div
-        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="gl-text-base gl-leading-20 gl-text-subtle">Total Pipelines</h3>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Pipelines</p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
         >
@@ -96,9 +96,9 @@ const statusLabel = (status: string): string => {
         </p>
       </div>
       <div
-        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="gl-text-base gl-leading-20 gl-text-subtle">Total Jobs</h3>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Jobs</p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
         >
@@ -109,9 +109,9 @@ const statusLabel = (status: string): string => {
         </p>
       </div>
       <div
-        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="gl-text-base gl-leading-20 gl-text-subtle">Success Rate</h3>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle">Success Rate</p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
         >
@@ -124,9 +124,9 @@ const statusLabel = (status: string): string => {
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5 gl-mb-7">
       <div
-        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
       >
-        <h3 class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Pipeline Status Distribution</h3>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Pipeline Status Distribution</p>
         <div class="gl-space-y-3">
           <div
             v-for="(count, status) in ciStats.pipelineStatusCounts"
@@ -157,9 +157,9 @@ const statusLabel = (status: string): string => {
       </div>
 
       <div
-        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
+        class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
       >
-        <h3 class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Total Pipeline Duration</h3>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Total Pipeline Duration</p>
         <div class="gl-text-center">
           <div
             class="gl-inline-flex gl-items-center gl-justify-center gl-w-8 gl-h-8 gl-rounded-full gl-bg-feedback-info gl-mb-5"

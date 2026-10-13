@@ -28,7 +28,7 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 </script>
 
 <template>
-  <div class="gl-p-5 sm:gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
     <div class="gl-space-y-4 sm:gl-space-y-5">
       <UserTitle title="Top Languages" :current-user="currentUser" :instance-url="instanceUrl" />
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
@@ -42,11 +42,11 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
           <div
             v-for="stat in fileTypeStats"
             :key="stat.extension"
-            class="gl-p-3 sm:gl-p-4 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
+            class="gl-p-3 sm:gl-p-4 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
           >
             <div class="gl-flex gl-items-center gl-gap-3">
               <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: stat.color }"></div>
-              <h4 class="gl-font-semibold gl-text-sm gl-leading-16 sm:gl-text-base sm:gl-leading-20 gl-text-strong">
+              <h4 class="gl-heading-6 gl-mb-0">
                 {{ stat.language }}
               </h4>
             </div>

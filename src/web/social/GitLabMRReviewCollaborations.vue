@@ -149,7 +149,7 @@ const groupedMergeRequests = computed(() => {
 </script>
 
 <template>
-  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <UserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
 
@@ -158,7 +158,7 @@ const groupedMergeRequests = computed(() => {
       </div>
     </div>
 
-    <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle">
       <p class="gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>
@@ -170,12 +170,12 @@ const groupedMergeRequests = computed(() => {
 
     <div v-if="selectedProjectData" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-6">
       <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">
-        <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
+        <h3 class="gl-heading-4 gl-mb-0">
           {{ selectedProjectData.projectName }}
         </h3>
         <button
           type="button"
-          class="gl-p-2 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+          class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
           @click="selectedProject = null"
         >
           <svg class="gl-w-5 gl-h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

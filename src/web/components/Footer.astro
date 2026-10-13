@@ -8,8 +8,8 @@ interface Props {
 const formattedLastUpdated = new Date(Astro.props.lastUpdated).toLocaleString();
 ---
 
-<footer class="gl-w-full gl-py-5 gl-border-t-1 gl-border-default">
-  <div class="gl-max-w-[96rem] gl-mx-auto gl-px-5 sm:gl-px-6 lg:gl-px-7">
+<footer class="gl-w-full gl-py-5">
+  <div class="gl-max-w-[96rem] gl-mx-auto gl-px-5">
     <div class="gl-flex gl-flex-col gl-items-center gl-gap-5">
       <div class="gl-text-base gl-leading-20 gl-text-subtle gl-p-3">
         Last updated: {formattedLastUpdated}
@@ -19,7 +19,7 @@ const formattedLastUpdated = new Date(Astro.props.lastUpdated).toLocaleString();
         href="https://gitlab.com/gitlab-org/gitlab-rebased"
         target="_blank"
         rel="noopener noreferrer"
-        class="gl-inline-flex gl-items-center gl-gap-3 gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-semibold gl-text-default bg-(--gl-button-default-primary-background-color-default) hover:bg-(--gl-button-default-primary-background-color-hover) gl-rounded-lg gl-transition-colors"
+        class="gl-inline-flex gl-items-center gl-gap-3 gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-font-semibold gl-text-default bg-(--gl-button-default-primary-background-color-default) hover:bg-(--gl-button-default-primary-background-color-hover) gl-rounded-lg gl-transition-colors"
       >
         <Tanuki class="gl-w-5 gl-h-5" />
         View Source on GitLab

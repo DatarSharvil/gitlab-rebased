@@ -188,10 +188,10 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
-    <div class="gl-space-y-6">
-      <h2 class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-default">Starred Projects</h2>
-      <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-default gl-overflow-x-auto">
+  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+    <div class="gl-space-y-5">
+      <h2 class="gl-heading-3 gl-mb-0">Starred Projects</h2>
+      <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle gl-overflow-x-auto">
         <div class="gl-h-62">
           <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" />
         </div>
@@ -207,7 +207,7 @@ const truncate = (text: string, maxLength: number) => {
           <li
             v-for="user in usersWithCommonStars.slice(0, 8)"
             :key="user.username"
-            class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong gl-transition-colors"
+            class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-strong hover:bg-(--gl-button-default-primary-background-color-hover) gl-transition-colors"
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
           >

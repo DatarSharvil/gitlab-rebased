@@ -20,18 +20,14 @@ const { data, year, instanceUrl, lastUpdated, base } = Astro.props;
     <slot name="viewer" slot="viewer" />
   </NavBar>
 
-  <main class="gl-pt-13 gl-pb-9 gl-px-5 sm:gl-px-6 lg:gl-px-7 gl-max-w-[96rem] gl-mx-auto">
+  <main class="gl-pt-11 gl-pb-9 gl-px-5 gl-max-w-[96rem] gl-mx-auto">
     <header class="gl-mb-7">
-      <h1
-        class="gl-mb-3 gl-text-700-fixed gl-leading-32 md:gl-text-size-h-display md:gl-leading-36 gl-font-bold gl-text-strong"
-      >
-        Code Analytics
-      </h1>
+      <h1 class="gl-heading-1 gl-mb-3">Code Analytics</h1>
       <p class="gl-text-subtle gl-max-w-80">
         Dive deep into your code contributions, CI/CD pipelines, language breakdown, and directory impact analysis.
       </p>
     </header>
-    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-6">
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
       <GitLabCIStats client:only="vue" {...data.ci} currentUser={data.userInfo.username} instanceUrl={instanceUrl} />
       <GitLabDiffAnalytics client:only="vue" {...data.fileTypes} capabilities={data.capabilities} />
       <LanguageBreakDown

@@ -106,13 +106,13 @@ const handleFilterUpdate = (filters: FilterState) => {
 
     <button
       type="button"
-      class="gl-fixed gl-top-12 gl-left-5 gl-z-4 gl-bg-default gl-rounded-lg gl-shadow-lg gl-p-3 hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
+      class="gl-fixed gl-top-11 gl-left-5 gl-z-4 gl-bg-default gl-rounded-lg gl-shadow-lg gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
       :class="{ 'gl-rotate-180': isFiltersVisible }"
       @click="isFiltersVisible = !isFiltersVisible"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        class="gl-h-6 gl-w-6 gl-text-subtle gl-transition-transform gl-duration-medium"
+        class="gl-h-5 gl-w-5 gl-text-subtle gl-transition-transform gl-duration-medium"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -135,7 +135,7 @@ const handleFilterUpdate = (filters: FilterState) => {
     >
       <div
         v-show="isFiltersVisible"
-        class="gl-fixed gl-top-15 gl-left-5 gl-z-4 gl-bg-default gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-default gl-p-5 gl-w-[calc(100vw-2rem)] sm:gl-w-48 gl-max-h-[calc(100vh-10rem)] gl-overflow-y-auto"
+        class="gl-fixed gl-top-[6.5rem] gl-left-5 gl-z-4 gl-bg-default gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-default gl-p-5 gl-w-[calc(100vw-2rem)] sm:gl-w-48 gl-max-h-[calc(100vh-9rem)] gl-overflow-y-auto"
       >
         <TopLevelFilters
           :epics="props.epics"

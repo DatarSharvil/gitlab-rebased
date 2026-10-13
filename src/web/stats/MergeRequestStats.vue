@@ -90,7 +90,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 </script>
 
 <template>
-  <div class="gl-card gl-p-6 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default gl-flex gl-flex-col">
+  <div class="gl-card gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default gl-flex gl-flex-col">
     <div class="gl-flex gl-flex-col gl-gap-5">
       <UserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-4 gl-items-start sm:gl-items-center">
@@ -104,14 +104,14 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
         <div class="gl-flex gl-flex-wrap gl-gap-3 gl-w-full sm:gl-w-auto">
           <select
             v-model="filterType"
-            class="gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-flex-1 sm:gl-flex-none gl-min-w-13 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+            class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-flex-1 sm:gl-flex-none gl-min-w-13 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
           >
             <option value="month">Month</option>
             <option value="milestone">Milestone</option>
           </select>
           <select
             v-model="selectedFilter"
-            class="gl-bg-strong gl-text-default gl-rounded-lg gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-flex-1 sm:gl-flex-none gl-min-w-15 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+            class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-flex-1 sm:gl-flex-none gl-min-w-15 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
           >
             <option value="">All</option>
             <option v-for="option in options" :key="option" :value="option">
@@ -131,11 +131,11 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 
     <div class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-4 gl-gap-5 gl-my-6">
       <div
-        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           Total {{ selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }}
-        </h3>
+        </p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
         >
@@ -143,12 +143,12 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
         </p>
       </div>
       <div
-        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
         <div class="gl-flex gl-justify-center gl-items-center gl-mb-3">
-          <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+          <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
             Time to Merge
-          </h3>
+          </p>
         </div>
         <p
           class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-text-center gl-flex gl-justify-center gl-items-center"
@@ -167,11 +167,11 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
         />
       </div>
       <div
-        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           Total Commits
-        </h3>
+        </p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
         >
@@ -179,9 +179,9 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
         </p>
       </div>
       <div
-        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-default hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
+        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
       >
-        <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</h3>
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
         >
@@ -190,12 +190,12 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       </div>
     </div>
 
-    <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-mb-6 gl-border-1 gl-border-default">
-      <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
+    <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-mb-6 gl-border-1 gl-border-subtle">
+      <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
         Code Changes
-      </h3>
+      </p>
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
-      <div v-else class="gl-flex gl-items-center gl-gap-6">
+      <div v-else class="gl-flex gl-items-center gl-gap-5">
         <div class="gl-flex-1">
           <div class="gl-flex gl-justify-between gl-text-base gl-leading-20 gl-mb-3">
             <span class="gl-font-semibold gl-text-success">Added</span>
@@ -229,7 +229,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 
     <div class="gl-flex-1 gl-overflow-hidden">
       <div class="gl-flex gl-flex-col gl-gap-5">
-        <h3 class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</h3>
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</p>
       </div>
       <div
         :class="{

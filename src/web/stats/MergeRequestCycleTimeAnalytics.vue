@@ -45,7 +45,7 @@ const family = computed(
     ended-label="Merged"
   >
     <template #title>
-      <h2 class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">Merge Request Cycle Time Analysis</h2>
+      <h2 class="gl-heading-3 gl-mb-0">Merge Request Cycle Time Analysis</h2>
     </template>
 
     <template #facts="{ metadata }">
