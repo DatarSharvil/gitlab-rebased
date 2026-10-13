@@ -18,6 +18,7 @@ const VALUE = `(?:${PALETTE}|${KEYWORD}|${ARBITRARY})(?:/(?:\\d+|\\[[^\\]]+\\]))
 const FAMILY =
   '(?:bg|text|border(?:-[xytrblse])?|ring-offset|ring|outline|divide|fill|stroke|from|via|to|placeholder|accent|caret|shadow|decoration|inset-ring|inset-shadow)';
 const COLOUR = new RegExp(`^-?(${FAMILY})-${VALUE}$`);
+export const GITLAB_TOKEN = /\((?:--gl-|var\(--gl-)|\[var\(--gl-/;
 const RESPONSIVE = /^(sm|md|lg|xl|2xl|max-(sm|md|lg|xl)|(min|max)-\[.*\])$/;
 const INTERPOLATED = /\b(bg|text|border|ring|from|via|to|fill|stroke|divide|outline)-\$\{/;
 const DARK_TERNARY =
@@ -31,7 +32,6 @@ export interface Token {
   readonly responsive: readonly string[];
 }
 
-/** A string literal or attribute value, and the offset of its first character in the file. */
 export interface Literal {
   readonly text: string;
   readonly at: number;
@@ -43,7 +43,6 @@ export interface Unit {
   readonly strings: readonly Literal[];
   readonly darkStrings?: readonly Literal[];
   readonly ternary?: { readonly start: number; readonly end: number };
-  readonly staticClass?: string;
 }
 
 export interface Placed extends Token {
@@ -83,7 +82,7 @@ export const parse = (raw: string): Token | undefined => {
   const parts = variantsOf(raw);
   const utility = (parts.pop() ?? '').replace(/^!|!$/g, '');
   const family = COLOUR.exec(utility)?.[1];
-  if (family === undefined) return undefined;
+  if (family === undefined || GITLAB_TOKEN.test(utility)) return undefined;
 
   const state = parts.filter((part) => part !== 'dark' && !RESPONSIVE.test(part));
   return {
@@ -166,14 +165,8 @@ const tagEnd = (template: string, from: number): number => {
   return template.length;
 };
 
-const attributeValues = (
-  file: string,
-  tag: string,
-  base: number,
-  units: Unit[],
-): { strings: Literal[]; staticClass?: string } => {
+const attributeValues = (file: string, tag: string, base: number, units: Unit[]): Literal[] => {
   const strings: Literal[] = [];
-  let staticClass: string | undefined;
   const expression = (value: string, at: number): Literal[] =>
     literals(darkTernaries(file, 'template', value, at, units), at).map(({ text, at: offset }) => ({
       text,
@@ -184,10 +177,9 @@ const attributeValues = (
     const open = tag[start];
     if (open === '"' || open === "'") {
       const value = tag.slice(start + 1, tag.indexOf(open, start + 1));
-      if (match[1] === 'class') {
-        strings.push({ text: value, at: base + start + 1 });
-        staticClass = value;
-      } else strings.push(...expression(value, base + start + 1));
+      strings.push(
+        ...(match[1] === 'class' ? [{ text: value, at: base + start + 1 }] : expression(value, base + start + 1)),
+      );
     } else if (open === '{') {
       let depth = 0;
       let end = start;
@@ -198,7 +190,7 @@ const attributeValues = (
       strings.push(...expression(tag.slice(start + 1, end), base + start + 1));
     }
   }
-  return { strings, staticClass };
+  return strings;
 };
 
 const template = (file: string, source: string, units: Unit[]): void => {
@@ -206,8 +198,8 @@ const template = (file: string, source: string, units: Unit[]): void => {
   while (at !== -1) {
     if (/[A-Za-z]/.test(source[at + 1] ?? '')) {
       const end = tagEnd(source, at + 1);
-      const { strings, staticClass } = attributeValues(file, source.slice(at, end), at, units);
-      if (strings.length > 0) units.push({ file, kind: 'template', strings, staticClass });
+      const strings = attributeValues(file, source.slice(at, end), at, units);
+      if (strings.length > 0) units.push({ file, kind: 'template', strings });
       at = end;
     }
     at = source.indexOf('<', at + 1);
@@ -251,7 +243,6 @@ const placed = ({ text, at }: Literal, dark: boolean): Placed[] =>
     return token ? [{ ...token, raw: match[0], at: at + (match.index ?? 0) }] : [];
   });
 
-/** The colour pairs on one element, binding or ternary, each with where its halves are written. */
 export const pairsOf = (unit: Unit): Pair[] => {
   const pairs: Pair[] = [];
   const add = (light: Placed | undefined, dark: Placed | undefined): void => {
@@ -318,20 +309,21 @@ export const inventoryOf = (sources: readonly { file: string; source: string }[]
     .sort((one, other) => countOf(other) - countOf(one) || (one.pair < other.pair ? -1 : 1));
 };
 
-export const treeSources = (): { file: string; source: string }[] =>
+const treeSources = (): { file: string; source: string }[] =>
   SCANNED.flatMap((dir) => sourceFiles(join(ROOT, dir))).map((path) => ({
     file: relative(ROOT, path).split(sep).join('/'),
     source: readFileSync(path, 'utf8'),
   }));
 
+export const interpolatedIn = (source: string): string[] =>
+  source
+    .split('\n')
+    .filter((line) => INTERPOLATED.test(line))
+    .map((line) => line.trim());
+
 export const inventory = (): { found: Found[]; interpolated: string[] } => {
   const sources = treeSources();
-  const interpolated = sources.flatMap(({ file, source }) =>
-    source
-      .split('\n')
-      .filter((line) => INTERPOLATED.test(line))
-      .map((line) => `${file}: ${line.trim()}`),
-  );
+  const interpolated = sources.flatMap(({ file, source }) => interpolatedIn(source).map((line) => `${file}: ${line}`));
   return { found: inventoryOf(sources), interpolated };
 };
 
@@ -375,6 +367,7 @@ const selfCheckFailures = (): string[] =>
 export interface Decision {
   readonly context: string | null;
   readonly target: string | null;
+  readonly removes?: readonly string[];
 }
 
 export interface Mapped extends Found, Decision {
