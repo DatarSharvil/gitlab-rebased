@@ -20,16 +20,16 @@ const hasActiveFilters = computed(() => {
 </script>
 
 <template>
-  <div class="fixed top-20 right-4 z-40 flex flex-col gap-4">
+  <div class="gl-fixed gl-top-12 gl-right-5 gl-z-4 gl-flex gl-flex-col gl-gap-5">
     <button
       type="button"
-      class="ml-auto bg-white dark:bg-neutral-950 rounded-lg shadow-lg p-2 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors duration-200"
-      :class="{ 'rotate-180': !isLegendVisible }"
+      class="gl-ml-auto gl-bg-default gl-rounded-lg gl-shadow-lg gl-p-3 hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors gl-duration-medium"
+      :class="{ 'gl-rotate-180': !isLegendVisible }"
       @click="isLegendVisible = !isLegendVisible"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
-        class="h-6 w-6 text-neutral-600 dark:text-neutral-300"
+        class="gl-h-6 gl-w-6 gl-text-subtle"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -45,63 +45,74 @@ const hasActiveFilters = computed(() => {
     </button>
 
     <Transition
-      enter-active-class="transition-all duration-300 ease-out"
-      leave-active-class="transition-all duration-300 ease-in"
-      enter-from-class="translate-x-full opacity-0"
-      leave-to-class="translate-x-full opacity-0"
+      enter-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
+      leave-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
+      enter-from-class="gl-translate-x-full gl-opacity-0"
+      leave-to-class="gl-translate-x-full gl-opacity-0"
     >
-      <div v-show="isLegendVisible" class="flex flex-col gap-4 w-[calc(100vw-2rem)] sm:w-auto max-w-sm">
-        <div
-          class="bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4 overflow-x-auto"
-        >
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-semibold text-neutral-900 dark:text-white">Legend</h3>
+      <div
+        v-show="isLegendVisible"
+        class="gl-flex gl-flex-col gl-gap-5 gl-w-[calc(100vw-2rem)] sm:gl-w-auto gl-max-w-48"
+      >
+        <div class="gl-bg-default gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-default gl-p-5 gl-overflow-x-auto">
+          <div class="gl-flex gl-items-center gl-justify-between gl-mb-4">
+            <h3 class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">Legend</h3>
           </div>
-          <div class="space-y-2">
-            <div v-if="capabilities.epics" class="flex items-center gap-2 min-w-max">
-              <div class="flex items-center gap-2">
-                <div class="w-6 h-6 rounded-full bg-purple-500 dark:bg-purple-600 flex items-center justify-center">
-                  <component :is="icons.epic" class="fill-white" />
+          <div class="gl-space-y-3">
+            <div v-if="capabilities.epics" class="gl-flex gl-items-center gl-gap-3 gl-min-w-max">
+              <div class="gl-flex gl-items-center gl-gap-3">
+                <div
+                  class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-brand-icon-color) gl-flex gl-items-center gl-justify-center"
+                >
+                  <component :is="icons.epic" class="gl-fill-neutral-0" />
                 </div>
-                <span class="text-sm text-neutral-700 dark:text-neutral-300">Epic</span>
+                <span class="gl-text-base gl-leading-20 gl-text-default">Epic</span>
               </div>
-              <span class="text-xs text-neutral-500 dark:text-neutral-400">(Created by you)</span>
+              <span class="gl-text-sm gl-leading-16 gl-text-subtle">(Created by you)</span>
             </div>
 
-            <div class="flex items-center gap-2 min-w-max">
-              <div class="flex items-center gap-2">
-                <div class="w-6 h-6 rounded-full bg-blue-500 dark:bg-blue-600 flex items-center justify-center">
-                  <component :is="icons.issue" class="fill-white" />
+            <div class="gl-flex gl-items-center gl-gap-3 gl-min-w-max">
+              <div class="gl-flex gl-items-center gl-gap-3">
+                <div
+                  class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-info-icon-color) gl-flex gl-items-center gl-justify-center"
+                >
+                  <component :is="icons.issue" class="gl-fill-neutral-0" />
                 </div>
-                <span class="text-sm text-neutral-700 dark:text-neutral-300">Issue</span>
+                <span class="gl-text-base gl-leading-20 gl-text-default">Issue</span>
               </div>
-              <span class="text-xs text-neutral-500 dark:text-neutral-400">(Created by you)</span>
+              <span class="gl-text-sm gl-leading-16 gl-text-subtle">(Created by you)</span>
             </div>
 
-            <div class="flex items-center gap-2 min-w-max">
-              <div class="flex items-center gap-2">
-                <div class="w-6 h-6 rounded-full bg-green-500 dark:bg-green-600 flex items-center justify-center">
-                  <component :is="icons.mr" class="fill-white" />
+            <div class="gl-flex gl-items-center gl-gap-3 gl-min-w-max">
+              <div class="gl-flex gl-items-center gl-gap-3">
+                <div
+                  class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-success-icon-color) gl-flex gl-items-center gl-justify-center"
+                >
+                  <component :is="icons.mr" class="gl-fill-neutral-0" />
                 </div>
-                <span class="text-sm text-neutral-700 dark:text-neutral-300">Merge Request</span>
+                <span class="gl-text-base gl-leading-20 gl-text-default">Merge Request</span>
               </div>
             </div>
 
-            <div class="flex items-center gap-2 min-w-max">
-              <div class="flex items-center gap-2">
-                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 flex items-center justify-center">
-                  <component :is="icons.mr" class="fill-white" />
+            <div class="gl-flex gl-items-center gl-gap-3 gl-min-w-max">
+              <div class="gl-flex gl-items-center gl-gap-3">
+                <div
+                  class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-neutral-icon-color) gl-flex gl-items-center gl-justify-center"
+                >
+                  <component :is="icons.mr" class="gl-fill-neutral-0" />
                 </div>
-                <div class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 flex items-center justify-center">
-                  <component :is="icons.issue" class="fill-white" />
+                <div
+                  class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-neutral-icon-color) gl-flex gl-items-center gl-justify-center"
+                >
+                  <component :is="icons.issue" class="gl-fill-neutral-0" />
                 </div>
                 <div
                   v-if="capabilities.epics"
-                  class="w-6 h-6 rounded-full bg-neutral-400 dark:bg-neutral-600 flex items-center justify-center"
+                  class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-neutral-icon-color) gl-flex gl-items-center gl-justify-center"
                 >
-                  <component :is="icons.epic" class="fill-white" />
+                  <component :is="icons.epic" class="gl-fill-neutral-0" />
                 </div>
-                <span class="text-sm text-neutral-500 dark:text-neutral-400">Indirectly related</span>
+                <span class="gl-text-base gl-leading-20 gl-text-subtle">Indirectly related</span>
               </div>
             </div>
           </div>
@@ -109,35 +120,35 @@ const hasActiveFilters = computed(() => {
 
         <div
           v-if="hasActiveFilters"
-          class="bg-white dark:bg-neutral-950 rounded-xl shadow-xl border border-neutral-200 dark:border-neutral-800 p-4"
+          class="gl-bg-default gl-rounded-xl gl-shadow-lg gl-border-1 gl-border-default gl-p-5"
         >
-          <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">Active Filters</h3>
-          <div class="space-y-2">
-            <div v-if="selectedMrTypes.length > 0" class="space-y-1">
-              <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400">MR Types</span>
-              <div class="flex flex-wrap gap-2">
+          <h3 class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong gl-mb-4">Active Filters</h3>
+          <div class="gl-space-y-3">
+            <div v-if="selectedMrTypes.length > 0" class="gl-space-y-2">
+              <span class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">MR Types</span>
+              <div class="gl-flex gl-flex-wrap gl-gap-3">
                 <span
                   v-for="type in selectedMrTypes"
                   :key="type"
-                  class="px-2 py-1 text-xs rounded-full bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200"
+                  class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-rounded-full gl-bg-status-success gl-text-status-success"
                 >
                   {{ type }}
                 </span>
               </div>
             </div>
 
-            <div v-if="showUserCreatedEpics || showUserCreatedIssues" class="space-y-1">
-              <span class="text-xs font-medium text-neutral-500 dark:text-neutral-400">User Created Content</span>
-              <div class="flex flex-wrap gap-2">
+            <div v-if="showUserCreatedEpics || showUserCreatedIssues" class="gl-space-y-2">
+              <span class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">User Created Content</span>
+              <div class="gl-flex gl-flex-wrap gl-gap-3">
                 <span
                   v-if="showUserCreatedEpics"
-                  class="px-2 py-1 text-xs rounded-full bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200"
+                  class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-rounded-full gl-bg-status-brand gl-text-status-brand"
                 >
                   Created Epics Only
                 </span>
                 <span
                   v-if="showUserCreatedIssues"
-                  class="px-2 py-1 text-xs rounded-full bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200"
+                  class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-rounded-full gl-bg-status-info gl-text-status-info"
                 >
                   Created Issues Only
                 </span>
@@ -149,9 +160,3 @@ const hasActiveFilters = computed(() => {
     </Transition>
   </div>
 </template>
-
-<style scoped>
-.rotate-180 {
-  transform: rotate(180deg);
-}
-</style>

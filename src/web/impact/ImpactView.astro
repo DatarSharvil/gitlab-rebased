@@ -9,13 +9,13 @@ type Props = PageView<typeof impactData> & { readonly withoutGraph?: boolean };
 const { data, year, base, withoutGraph = false } = Astro.props;
 ---
 
-<div id="container" class="min-h-screen">
+<div id="container" class="gl-min-h-screen">
   <NavBar currentPage="impact" base={base} year={year}>
     <slot name="controls" slot="controls" />
     <slot name="viewer" slot="viewer" />
   </NavBar>
-  <main class="pt-20 pb-8 px-4 sm:px-6 lg:px-8">
-    <div class="w-full h-[calc(100vh-8rem)] flex items-center justify-center">
+  <main class="gl-pt-12 gl-pb-7 gl-px-5 sm:gl-px-6 lg:gl-px-7">
+    <div class="gl-w-full gl-h-[calc(100vh-8rem)] gl-flex gl-items-center gl-justify-center">
       {
         withoutGraph ? (
           <slot name="no-graph" />

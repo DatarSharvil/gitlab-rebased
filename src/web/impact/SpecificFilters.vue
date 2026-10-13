@@ -95,11 +95,11 @@ watch(
 </script>
 
 <template>
-  <div class="space-y-4">
-    <h3 class="text-sm font-semibold text-neutral-900 dark:text-white mb-3">Specific Filters</h3>
+  <div class="gl-space-y-5">
+    <h3 class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong gl-mb-4">Specific Filters</h3>
 
     <div>
-      <label for="project-filter" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+      <label for="project-filter" class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-mb-3">
         Filter by Projects
       </label>
       <Multiselect
@@ -115,7 +115,7 @@ watch(
     </div>
 
     <div v-if="capabilities.epics">
-      <label for="epic-search" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+      <label for="epic-search" class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-mb-3">
         Search Epics
       </label>
       <Multiselect
@@ -131,7 +131,7 @@ watch(
     </div>
 
     <div>
-      <label for="issue-search" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+      <label for="issue-search" class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-mb-3">
         Search Issues
       </label>
       <Multiselect
@@ -147,7 +147,7 @@ watch(
     </div>
 
     <div>
-      <label for="mr-search" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+      <label for="mr-search" class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-mb-3">
         Search Merge Requests
       </label>
       <Multiselect

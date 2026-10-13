@@ -127,33 +127,33 @@ const cancelLargeNodeCount = () => {
 </script>
 
 <template>
-  <div class="space-y-6">
-    <div class="border-b border-neutral-200 dark:border-neutral-800 pb-4 text-xs">
-      <ul class="mt-1 text-sm text-neutral-500 dark:text-neutral-400 space-y-1">
-        <li class="flex items-center">
-          <span class="mr-2">•</span>
+  <div class="gl-space-y-6">
+    <div class="gl-border-b-1 gl-border-default gl-pb-5 gl-text-sm gl-leading-16">
+      <ul class="gl-mt-2 gl-text-base gl-leading-20 gl-text-subtle gl-space-y-2">
+        <li class="gl-flex gl-items-center">
+          <span class="gl-mr-3">•</span>
           Zoom in to see titles
         </li>
-        <li class="flex items-center">
-          <span class="mr-2">•</span>
+        <li class="gl-flex gl-items-center">
+          <span class="gl-mr-3">•</span>
           Double click to see details
         </li>
-        <li class="flex items-center">
-          <span class="mr-2">•</span>
+        <li class="gl-flex gl-items-center">
+          <span class="gl-mr-3">•</span>
           Triple click to select all nodes and drag them
         </li>
       </ul>
     </div>
 
     <div>
-      <h3 class="text-lg font-medium text-neutral-900 dark:text-white">Content Filters</h3>
-      <span class="flex items-center text-sm text-neutral-500 dark:text-neutral-400">
+      <h3 class="gl-text-500-fixed gl-leading-28 gl-font-semibold gl-text-strong">Content Filters</h3>
+      <span class="gl-flex gl-items-center gl-text-base gl-leading-20 gl-text-subtle">
         Filter the graph based on your content and interactions!
       </span>
     </div>
 
     <div>
-      <label for="mr-type-filter" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-2">
+      <label for="mr-type-filter" class="gl-block gl-text-base gl-leading-20 gl-font-semibold gl-text-default gl-mb-3">
         MRs you've worked on
       </label>
       <Multiselect
@@ -166,17 +166,17 @@ const cancelLargeNodeCount = () => {
       />
     </div>
 
-    <div v-if="capabilities.epics" class="flex items-center">
-      <div class="relative flex items-center">
+    <div v-if="capabilities.epics" class="gl-flex gl-items-center">
+      <div class="gl-relative gl-flex gl-items-center">
         <input
           :id="'epic-filter'"
           v-model="showUserCreatedEpics"
           type="checkbox"
-          class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-neutral-300 dark:border-neutral-800 checked:border-blue-500 dark:checked:border-blue-400 checked:bg-blue-500 dark:checked:bg-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+          class="peer gl-h-5 gl-w-5 gl-cursor-pointer gl-appearance-none gl-rounded-base gl-border-1 gl-border-control-default checked:border-(--gl-control-border-color-selected-default) checked:bg-(--gl-control-background-color-selected-default) focus-visible:gl-focus gl-transition-all gl-duration-medium"
         />
         <svg
           aria-hidden="true"
-          class="pointer-events-none absolute h-4 w-4 text-white opacity-0 peer-checked:opacity-100"
+          class="gl-pointer-events-none gl-absolute gl-h-5 gl-w-5 text-(--gl-control-indicator-color-selected) gl-opacity-0 peer-checked:gl-opacity-10"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
@@ -188,23 +188,23 @@ const cancelLargeNodeCount = () => {
       </div>
       <label
         :for="'epic-filter'"
-        class="ml-2 block text-base font-medium text-neutral-700 dark:text-neutral-300 cursor-pointer"
+        class="gl-ml-3 gl-block gl-text-lg gl-leading-24 gl-font-semibold gl-text-default gl-cursor-pointer"
       >
         Epics you've created
       </label>
     </div>
 
-    <div class="flex items-center">
-      <div class="relative flex items-center">
+    <div class="gl-flex gl-items-center">
+      <div class="gl-relative gl-flex gl-items-center">
         <input
           :id="'issue-filter'"
           v-model="showUserCreatedIssues"
           type="checkbox"
-          class="peer h-4 w-4 cursor-pointer appearance-none rounded border border-neutral-300 dark:border-neutral-800 checked:border-blue-500 dark:checked:border-blue-400 checked:bg-blue-500 dark:checked:bg-blue-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:focus:ring-offset-neutral-950 transition-all duration-200"
+          class="peer gl-h-5 gl-w-5 gl-cursor-pointer gl-appearance-none gl-rounded-base gl-border-1 gl-border-control-default checked:border-(--gl-control-border-color-selected-default) checked:bg-(--gl-control-background-color-selected-default) focus-visible:gl-focus gl-transition-all gl-duration-medium"
         />
         <svg
           aria-hidden="true"
-          class="pointer-events-none absolute h-4 w-4 text-white opacity-0 peer-checked:opacity-100"
+          class="gl-pointer-events-none gl-absolute gl-h-5 gl-w-5 text-(--gl-control-indicator-color-selected) gl-opacity-0 peer-checked:gl-opacity-10"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
@@ -216,13 +216,13 @@ const cancelLargeNodeCount = () => {
       </div>
       <label
         :for="'issue-filter'"
-        class="ml-2 block text-base font-medium text-neutral-700 dark:text-neutral-300 cursor-pointer"
+        class="gl-ml-3 gl-block gl-text-lg gl-leading-24 gl-font-semibold gl-text-default gl-cursor-pointer"
       >
         Issues you've created
       </label>
     </div>
 
-    <div class="border-t border-neutral-200 dark:border-neutral-800 pt-6">
+    <div class="gl-border-t-1 gl-border-default gl-pt-6">
       <SpecificFilters
         :epics="epics"
         :issues="issues"
@@ -233,31 +233,31 @@ const cancelLargeNodeCount = () => {
     </div>
 
     <Teleport v-if="showNodeCountWarning" to="body">
-      <div class="fixed inset-0 z-50 flex items-center justify-center">
+      <div class="gl-fixed gl-inset-0 gl-z-4 gl-flex gl-items-center gl-justify-center">
         <button
           type="button"
-          class="absolute inset-0 bg-black/50"
+          class="gl-absolute gl-inset-0 gl-bg-overlay"
           aria-label="Cancel"
           @click="cancelLargeNodeCount"
         ></button>
 
-        <div class="relative bg-white dark:bg-neutral-950 rounded-lg shadow-xl max-w-md w-full mx-4 p-6">
-          <h3 class="text-lg font-semibold text-neutral-900 dark:text-white mb-2">Large Graph Warning</h3>
-          <p class="text-neutral-600 dark:text-neutral-300 mb-6">
+        <div class="gl-relative gl-bg-default gl-rounded-lg gl-shadow-lg gl-max-w-62 gl-w-full gl-mx-5 gl-p-6">
+          <h3 class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong gl-mb-3">Large Graph Warning</h3>
+          <p class="gl-text-subtle gl-mb-6">
             The selected filters will result in more than 2,500 nodes. Rendering may take a while. Do you want to
             proceed?
           </p>
-          <div class="flex justify-end gap-3">
+          <div class="gl-flex gl-justify-end gl-gap-4">
             <button
               type="button"
-              class="px-4 py-2 text-sm font-medium text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
+              class="gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-semibold gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-rounded-lg gl-transition-colors"
               @click="cancelLargeNodeCount"
             >
               Cancel
             </button>
             <button
               type="button"
-              class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+              class="gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-semibold text-(--gl-button-confirm-primary-foreground-color-default) bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) gl-rounded-lg gl-transition-colors"
               @click="confirmLargeNodeCount"
             >
               Confirm

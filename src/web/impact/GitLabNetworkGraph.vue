@@ -213,13 +213,13 @@ onBeforeUnmount(() => unmounting.abort());
 </script>
 
 <template>
-  <div class="h-full w-full relative">
+  <div class="gl-h-full gl-w-full gl-relative">
     <VNetworkGraph
       v-if="layouts"
       v-model:selected-nodes="selectedNodes"
       v-model:selected-edges="selectedEdges"
       v-model:zoom-level="zoomLevel"
-      class="h-full w-full"
+      class="gl-h-full gl-w-full"
       :nodes="computedGraphData.nodes"
       :edges="computedGraphData.edges"
       :layouts="layouts"
@@ -237,7 +237,7 @@ onBeforeUnmount(() => unmounting.abort());
           :y="-computedGraphData.nodes[nodeId].data.iconSize / 2"
           viewBox="0 0 16 16"
           preserveAspectRatio="xMidYMid meet"
-          class="fill-white"
+          class="gl-fill-neutral-0"
         >
           <component :is="icons[props.computedGraphData.nodes[nodeId].data.type]" />
         </svg>
@@ -251,11 +251,11 @@ onBeforeUnmount(() => unmounting.abort());
         >
           <div
             xmlns="http://www.w3.org/1999/xhtml"
-            class="px-2 py-0.5 rounded-full w-fit mx-auto text-center whitespace-nowrap dark:text-white"
+            class="gl-px-3 gl-py-1 gl-rounded-full gl-w-fit gl-mx-auto gl-text-center gl-whitespace-nowrap gl-text-strong"
             :class="{
-              'bg-purple-100/70 dark:bg-purple-950/90 text-base': computedGraphData.nodes[nodeId].data.type === 'epic',
-              'bg-blue-100/70 dark:bg-blue-950/90 text-sm': computedGraphData.nodes[nodeId].data.type === 'issue',
-              'bg-green-100/70 dark:bg-green-950/90 text-xs': computedGraphData.nodes[nodeId].data.type === 'mr',
+              'gl-bg-status-brand gl-text-lg gl-leading-24': computedGraphData.nodes[nodeId].data.type === 'epic',
+              'gl-bg-status-info gl-text-base gl-leading-20': computedGraphData.nodes[nodeId].data.type === 'issue',
+              'gl-bg-status-success gl-text-sm gl-leading-16': computedGraphData.nodes[nodeId].data.type === 'mr',
             }"
           >
             {{ props.computedGraphData.nodes[nodeId].data.name }}
@@ -266,7 +266,7 @@ onBeforeUnmount(() => unmounting.abort());
 
     <div
       v-if="tooltipVisible && tooltipNode"
-      class="fixed z-50 bg-white dark:bg-neutral-950 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800"
+      class="gl-fixed gl-z-4 gl-bg-default gl-rounded-lg gl-shadow-lg gl-border-1 gl-border-default"
       :style="{
         left: `${tooltipPosition.x}px`,
         top: `${tooltipPosition.y}px`,
@@ -274,22 +274,28 @@ onBeforeUnmount(() => unmounting.abort());
         marginTop: '-10px',
       }"
     >
-      <div class="py-2">
+      <div class="gl-py-3">
         <div
-          class="px-4 py-2 text-sm font-semibold text-neutral-900 dark:text-white border-b border-neutral-200 dark:border-neutral-800"
+          class="gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold gl-text-strong gl-border-b-1 gl-border-default"
         >
           {{ Graph.getNodeData(props.computedGraphData, tooltipNode).name }}
         </div>
 
-        <ul class="py-1">
+        <ul class="gl-py-2">
           <li>
             <a
               :href="Graph.getNodeData(props.computedGraphData, tooltipNode).url"
               target="_blank"
               rel="noopener noreferrer"
-              class="flex items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              class="gl-flex gl-items-center gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-text-default hover:bg-(--gl-action-neutral-background-color-hover)"
             >
-              <svg aria-hidden="true" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg
+                aria-hidden="true"
+                class="gl-w-5 gl-h-5 gl-mr-3"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
                 <path
                   stroke-linecap="round"
                   stroke-linejoin="round"
@@ -305,13 +311,13 @@ onBeforeUnmount(() => unmounting.abort());
           <li>
             <button
               type="button"
-              class="flex w-full items-center px-4 py-2 text-sm text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 border-t border-neutral-200 dark:border-neutral-800"
+              class="gl-flex gl-w-full gl-items-center gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-border-t-1 gl-border-default"
               @click="isTreeVisible = !isTreeVisible"
             >
               <svg
                 aria-hidden="true"
-                class="w-4 h-4 mr-2 transition-transform duration-200"
-                :class="{ 'rotate-90': isTreeVisible }"
+                class="gl-w-5 gl-h-5 gl-mr-3 gl-transition-transform gl-duration-medium"
+                :class="{ 'gl-rotate-90': isTreeVisible }"
                 fill="none"
                 stroke="currentColor"
                 viewBox="0 0 24 24"
@@ -321,22 +327,22 @@ onBeforeUnmount(() => unmounting.abort());
               View Tree
             </button>
 
-            <div v-show="isTreeVisible" class="max-h-60 overflow-auto">
+            <div v-show="isTreeVisible" class="gl-max-h-30 gl-overflow-auto">
               <div
                 v-for="descendant in Graph.getAllDescendantsWithEdges(props.computedGraphData, tooltipNode).nodes"
                 v-show="isNodeVisible(descendant, tooltipNode)"
                 :key="descendant"
-                class="relative"
+                class="gl-relative"
               >
                 <div
-                  class="flex items-center hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                  class="gl-flex gl-items-center hover:bg-(--gl-action-neutral-background-color-hover)"
                   :style="{
                     paddingLeft: `${Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) * 1.5}rem`,
                   }"
                 >
                   <div
                     v-if="Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) > 1"
-                    class="absolute border-l-2 border-neutral-300 dark:border-neutral-800"
+                    class="gl-absolute gl-border-l-2 gl-border-default"
                     :style="{
                       left: `${
                         (Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) - 1) * 1.5 + 0.75
@@ -348,7 +354,7 @@ onBeforeUnmount(() => unmounting.abort());
                   ></div>
                   <div
                     v-if="Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) > 1"
-                    class="absolute border-t-2 border-neutral-300 dark:border-neutral-800"
+                    class="gl-absolute gl-border-t-2 gl-border-default"
                     :style="{
                       left: `${
                         (Graph.getNodeDepth(props.computedGraphData, tooltipNode, descendant) - 1) * 1.5 + 0.75
@@ -362,13 +368,13 @@ onBeforeUnmount(() => unmounting.abort());
                   <button
                     v-if="Graph.getDirectChildren(props.computedGraphData, descendant).length > 0"
                     type="button"
-                    class="w-6 h-6 flex items-center justify-center mr-1"
+                    class="gl-w-6 gl-h-6 gl-flex gl-items-center gl-justify-center gl-mr-2"
                     :style="{ color: getNodeColor(descendant) }"
                     @click="toggleCollapse(descendant)"
                   >
                     <svg
-                      class="w-5 h-5 transition-transform duration-200"
-                      :class="{ 'rotate-90': !collapsedNodes.has(descendant) }"
+                      class="gl-w-5 gl-h-5 gl-transition-transform gl-duration-medium"
+                      :class="{ 'gl-rotate-90': !collapsedNodes.has(descendant) }"
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
@@ -377,15 +383,15 @@ onBeforeUnmount(() => unmounting.abort());
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
                     </svg>
                   </button>
-                  <div v-else class="w-6 h-6"></div>
+                  <div v-else class="gl-w-6 gl-h-6"></div>
 
                   <div
-                    class="w-4 h-4 mr-1 flex items-center justify-center"
+                    class="gl-w-5 gl-h-5 gl-mr-2 gl-flex gl-items-center gl-justify-center"
                     :style="{ color: getNodeColor(descendant) }"
                   >
                     <component
                       :is="icons[Graph.getNodeData(props.computedGraphData, descendant).type]"
-                      class="w-full h-full fill-current"
+                      class="gl-w-full gl-h-full gl-fill-current"
                     />
                   </div>
 
@@ -393,9 +399,9 @@ onBeforeUnmount(() => unmounting.abort());
                     :href="Graph.getNodeData(props.computedGraphData, descendant).url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="flex-1 py-1.5 text-sm text-neutral-700 dark:text-neutral-200 pr-8"
+                    class="gl-flex-1 gl-py-2-5 gl-text-base gl-leading-20 gl-text-default gl-pr-7"
                   >
-                    <span class="truncate">{{ Graph.getNodeData(props.computedGraphData, descendant).name }}</span>
+                    <span class="gl-truncate">{{ Graph.getNodeData(props.computedGraphData, descendant).name }}</span>
                   </a>
                 </div>
               </div>
@@ -405,7 +411,7 @@ onBeforeUnmount(() => unmounting.abort());
       </div>
 
       <div
-        class="absolute w-3 h-3 bg-white dark:bg-neutral-950 border-r border-b border-neutral-200 dark:border-neutral-800 transform rotate-45"
+        class="gl-absolute gl-w-4 gl-h-4 gl-bg-default gl-border-r-1 gl-border-b-1 gl-border-default gl-transform gl-rotate-45"
         style="left: 50%; bottom: -7px; margin-left: -6px"
       ></div>
     </div>
