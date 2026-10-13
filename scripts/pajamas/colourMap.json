@@ -137,21 +137,6 @@
   },
   "outside": [
     {
-      "where": "src/web/overview/RebasedTitle.astro <style> .gitlab-text, .rebased-text, .year-text (spans inside the h1)",
-      "today": "gradient text: linear-gradient hex backgrounds with background-clip: text and -webkit-text-fill-color: transparent, animated",
-      "proposal": "remove the gradient text (question Q12): gl-text-heading on the spans, and drop the three rules and their gradient-shift animation use"
-    },
-    {
-      "where": "src/web/impact/ImpactTitle.vue <style> .bg-gradient-text (spans inside the h1)",
-      "today": "gradient text: linear-gradient(45deg, #6666c4, #fc6d26) with background-clip: text, animated",
-      "proposal": "remove the gradient text (question Q12): gl-text-heading on the spans, and drop the rule"
-    },
-    {
-      "where": "src/web/overview/RebasedTitle.astro, src/web/impact/ImpactTitle.vue, src/web/index/GitLabRebasedStory.vue <style> and inline SVG, apart from gradient text",
-      "today": "hex gradients, fills and glass panels (#e24329, #fc6d26, #fca326, #6666c4, rgba whites, …) in branded moments",
-      "proposal": "the --gl-color-brand-* tokens, then GitLab’s colour scale, by hand in the branded-moment step; RebasedTitle has no colour utility classes at all"
-    },
-    {
       "where": "chart option objects (charts.ts and the chart components)",
       "today": "axis, grid and tooltip hex values picked by isDark ternaries",
       "proposal": "@gitlab/ui chart tokens (--gl-chart-axis-*, …) in the quieten step; series colours stay"

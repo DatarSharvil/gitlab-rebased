@@ -6,14 +6,21 @@ interface Props {
 const { year } = Astro.props;
 ---
 
-<div class="rebased-title flex flex-col items-center text-center">
-  <h1 class="flex flex-col items-center gap-1">
-    <span class="gitlab-text text-4xl md:text-6xl font-black tracking-tight"> GitLab </span>
+<div class="rebased-title gl-flex gl-flex-col gl-items-center gl-text-center">
+  <h1
+    class="gl-flex gl-flex-col gl-items-center gl-gap-2 gl-text-size-h1-xl gl-leading-42 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-[900] gl-tracking-tight gl-text-heading"
+  >
+    <span>GitLab</span>
 
-    <div class="flex items-center gap-2 md:gap-4">
-      <span class="rebased-text text-4xl md:text-6xl font-black tracking-tight"> Rebased </span>
+    <div class="gl-flex gl-items-center gl-gap-3 md:gl-gap-5">
+      <span>Rebased</span>
 
-      <svg aria-hidden="true" class="tanuki-icon w-14 h-14 md:w-20 md:h-20" viewBox="95 95 190 180" fill="none">
+      <svg
+        aria-hidden="true"
+        class="tanuki-icon gl-w-10 gl-h-10 md:gl-w-12 md:gl-h-12"
+        viewBox="95 95 190 180"
+        fill="none"
+      >
         <path
           d="M265.26416,174.37243l-.2134-.55822-21.19899-55.30908c-.4236-1.08359-1.18542-1.99642-2.17699-2.62689-.98837-.63373-2.14749-.93253-3.32305-.87014-1.1689.06239-2.29195.48925-3.20809,1.21821-.90957.73554-1.56629,1.73047-1.87493,2.85346l-14.31327,43.80662h-57.90965l-14.31327-43.80662c-.30864-1.12299-.96536-2.11791-1.87493-2.85346-.91614-.72895-2.03911-1.15582-3.20809-1.21821-1.17548-.06239-2.33468.23641-3.32297.87014-.99166.63047-1.75348,1.5433-2.17707,2.62689l-21.19891,55.31237-.21348.55493c-6.28158,16.38521-.92929,34.90803,13.05891,45.48782.02621.01641.04922.03611.07552.05582l.18719.14119,32.29094,24.17392,15.97151,12.09024,9.71951,7.34871c2.34117,1.77316,5.57877,1.77316,7.92002,0l9.71943-7.34871,15.96822-12.09024,32.48142-24.31511c.02958-.02299.05588-.04269.08538-.06568,13.97834-10.57977,19.32735-29.09604,13.04905-45.47796Z"
           fill="#E24329"></path>
@@ -33,45 +40,23 @@ const { year } = Astro.props;
         ></path>
       </svg>
 
-      <span class="year-text text-4xl md:text-6xl font-black tracking-tight tabular-nums">
-        {year}
-      </span>
+      <span class="gl-tabular-nums">{year}</span>
     </div>
   </h1>
 
-  <div class="mt-6 w-32 h-1 rounded-full decorative-line"></div>
+  <div class="gl-mt-6 gl-w-15 gl-h-2 gl-rounded-full decorative-line"></div>
 </div>
 
 <style>
-  .gitlab-text {
-    background: linear-gradient(135deg, #e24329 0%, #fc6d26 50%, #fca326 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    background-size: 200% 200%;
-    animation: gradient-shift 4s ease infinite;
-  }
-
-  .rebased-text {
-    background: linear-gradient(135deg, #fc6d26 0%, #fca326 50%, #e24329 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    background-size: 200% 200%;
-    animation: gradient-shift 4s ease infinite reverse;
-  }
-
-  .year-text {
-    background: linear-gradient(135deg, #fca326 0%, #e24329 50%, #fc6d26 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    background-size: 200% 200%;
-    animation: gradient-shift 4s ease infinite;
-  }
-
   .decorative-line {
-    background: linear-gradient(90deg, #e24329, #fc6d26, #fca326, #fc6d26, #e24329);
+    background: linear-gradient(
+      90deg,
+      var(--gl-color-brand-orange-03p),
+      var(--gl-color-brand-orange-02p),
+      var(--gl-color-brand-orange-01p),
+      var(--gl-color-brand-orange-02p),
+      var(--gl-color-brand-orange-03p)
+    );
     background-size: 200% 100%;
     animation: gradient-shift 3s ease infinite;
   }
@@ -90,7 +75,7 @@ const { year } = Astro.props;
 
   .tanuki-icon {
     animation: float 2.5s ease-in-out infinite;
-    filter: drop-shadow(0 4px 12px rgba(252, 109, 38, 0.3));
+    filter: drop-shadow(0 4px 12px color-mix(in srgb, var(--gl-color-brand-orange-02p) 30%, transparent));
   }
 
   @keyframes float {
@@ -107,13 +92,7 @@ const { year } = Astro.props;
   }
 
   .rebased-title:hover .tanuki-icon {
-    filter: drop-shadow(0 6px 20px rgba(252, 109, 38, 0.5));
+    filter: drop-shadow(0 6px 20px color-mix(in srgb, var(--gl-color-brand-orange-02p) 50%, transparent));
     animation: float 2s ease-in-out infinite;
-  }
-
-  .rebased-title:hover .gitlab-text,
-  .rebased-title:hover .rebased-text,
-  .rebased-title:hover .year-text {
-    animation-duration: 2s;
   }
 </style>
