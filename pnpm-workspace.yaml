@@ -8,3 +8,14 @@ pmOnFail: error
 
 allowBuilds:
   esbuild: true
+  iframe-resizer: false
+
+# @gitlab/ui is installed for its design tokens; its components, which need these, are not used.
+peerDependencyRules:
+  allowedVersions:
+    '@gitlab/ui>vue': '3'
+    'portal-vue>vue': '3'
+    '@gitlab/ui>tailwindcss': '4'
+  ignoreMissing:
+    - pikaday
+    - dompurify

@@ -8,6 +8,7 @@ import satori from 'satori';
 import sharp from 'sharp';
 import svgLoader from 'vite-svg-loader';
 import { publishedDataGate } from './src/cli/published_data';
+import { glUtilities } from './src/web/styles/glUtilities';
 
 const buildAssetsDir = 'tmp/assets';
 const publicDir = 'public';
@@ -23,6 +24,7 @@ export default defineConfig({
   outDir: publicDir,
   publicDir: buildAssetsDir,
   integrations: [
+    glUtilities(),
     vue({}),
     // Astro serialises whatever is on disk into the published HTML, so nothing else parses these on the way in.
     publishedDataGate(),

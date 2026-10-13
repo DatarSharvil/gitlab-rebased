@@ -1,4 +1,10 @@
 @import "tailwindcss";
+@import "@gitlab/ui/src/tokens/build/css/tokens.css";
+@import "@gitlab/ui/src/tokens/build/css/tokens.dark.css";
+@import "../../../tmp/gl-utilities.css";
+
+/* Tailwind emits only the utilities its sources name; this goes once a page names a gl- one. */
+@source inline("gl-p-5 gl-bg-subtle");
 
 @custom-variant dark (&:where(.dark, .dark *));
 

@@ -6,6 +6,12 @@ Astro with Vue islands, styled with TailwindCSS, built to static HTML, CSS and J
 charting and widget packages are in `package.json`; `src/rules/declared_dependencies.test.ts`
 is what keeps that list true.
 
+Beside Tailwind's own utilities, every page has GitLab's design tokens, light and dark, and its
+`gl-*` utilities, which `src/web/styles/glUtilities.ts` writes into `tmp/` from the installed
+`@gitlab/ui` when Astro starts. `@gitlab/ui` is pinned to an exact version; before bumping it,
+`pnpm tokens:diff <version>` prints how that version's utilities and tokens differ from the installed
+one's.
+
 ## Directory Structure
 
 The web app is everything under `src/web/`, which `astro.config.ts` sets as Astro's `srcDir` —
