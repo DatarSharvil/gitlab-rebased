@@ -107,30 +107,32 @@ const radarOption = computed(() => {
 </script>
 
 <template>
-  <div ref="container" class="p-6 h-full flex flex-col">
-    <div class="mb-4">
-      <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Top Collaborators</h2>
-      <p class="text-sm text-neutral-500 dark:text-neutral-400">People you work with most</p>
+  <div ref="container" class="gl-p-6 gl-h-full gl-flex gl-flex-col">
+    <div class="gl-mb-5">
+      <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Top Collaborators</h2>
+      <p class="gl-text-base gl-leading-20 gl-text-subtle">People you work with most</p>
     </div>
 
-    <div class="flex-1 min-h-[300px]">
-      <VChart :option="radarOption" autoresize class="w-full h-full" />
+    <div class="gl-flex-1 gl-min-h-37">
+      <VChart :option="radarOption" autoresize class="gl-w-full gl-h-full" />
     </div>
 
-    <div class="mt-4 space-y-2">
+    <div class="gl-mt-5 gl-space-y-3">
       <div
         v-for="(collab, index) in collaborators.slice(0, 3)"
         :key="collab.username"
-        class="flex items-center gap-3 p-2 rounded-lg bg-white dark:bg-neutral-900/50"
+        class="gl-flex gl-items-center gl-gap-4 gl-p-3 gl-rounded-lg gl-bg-subtle"
       >
         <div
-          class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white text-sm font-bold"
+          class="gl-w-7 gl-h-7 gl-rounded-full gl-bg-strong gl-flex gl-items-center gl-justify-center gl-text-strong gl-text-base gl-leading-20 gl-font-bold"
         >
           {{ index + 1 }}
         </div>
-        <div class="flex-1 min-w-0">
-          <div class="text-sm font-medium text-neutral-900 dark:text-white truncate">@{{ collab.username }}</div>
-          <div class="text-xs text-neutral-500 dark:text-neutral-400">
+        <div class="gl-flex-1 gl-min-w-0">
+          <div class="gl-text-base gl-leading-20 gl-font-semibold gl-text-strong gl-truncate">
+            @{{ collab.username }}
+          </div>
+          <div class="gl-text-sm gl-leading-16 gl-text-subtle">
             {{ collab.reviews }} reviews · {{ collab.comments }} comments
           </div>
         </div>

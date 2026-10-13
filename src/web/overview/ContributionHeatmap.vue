@@ -45,38 +45,36 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="container" class="p-6">
-    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-6">
+  <div ref="container" class="gl-p-6">
+    <div class="gl-flex gl-flex-col lg:gl-flex-row lg:gl-items-center lg:gl-justify-between gl-mb-6">
       <div>
-        <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Contribution Activity</h2>
-        <p class="text-sm text-neutral-500 dark:text-neutral-400">
-          Your GitLab contributions throughout {{ gitlabYear }}
-        </p>
+        <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Contribution Activity</h2>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle">Your GitLab contributions throughout {{ gitlabYear }}</p>
       </div>
-      <div class="flex gap-6 mt-4 lg:mt-0">
-        <div class="text-center">
-          <div class="text-2xl font-bold text-neutral-900 dark:text-white">
+      <div class="gl-flex gl-gap-6 gl-mt-5 lg:gl-mt-0">
+        <div class="gl-text-center">
+          <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">
             {{ totalContributions.toLocaleString() }}
           </div>
-          <div class="text-xs text-neutral-500 dark:text-neutral-400">contributions</div>
+          <div class="gl-text-sm gl-leading-16 gl-text-subtle">contributions</div>
         </div>
-        <div class="text-center">
-          <div class="text-2xl font-bold text-neutral-900 dark:text-white">{{ activeDays }}</div>
-          <div class="text-xs text-neutral-500 dark:text-neutral-400">active days</div>
+        <div class="gl-text-center">
+          <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">{{ activeDays }}</div>
+          <div class="gl-text-sm gl-leading-16 gl-text-subtle">active days</div>
         </div>
-        <div class="text-center">
-          <div class="text-2xl font-bold text-neutral-900 dark:text-white">{{ maxContributions }}</div>
-          <div class="text-xs text-neutral-500 dark:text-neutral-400">max in a day</div>
+        <div class="gl-text-center">
+          <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">{{ maxContributions }}</div>
+          <div class="gl-text-sm gl-leading-16 gl-text-subtle">max in a day</div>
         </div>
       </div>
     </div>
 
-    <div class="heatmap-container overflow-x-auto pb-4">
-      <div class="min-w-[800px]">
-        <div v-if="!isVisible" class="animate-pulse">
-          <div class="flex gap-1">
-            <div v-for="week in 53" :key="week" class="flex flex-col gap-1">
-              <div v-for="day in 7" :key="day" class="w-3 h-3 rounded-sm bg-neutral-200 dark:bg-neutral-800"></div>
+    <div class="heatmap-container gl-overflow-x-auto gl-pb-5">
+      <div class="gl-min-w-88">
+        <div v-if="!isVisible">
+          <div class="gl-flex gl-gap-2">
+            <div v-for="week in 53" :key="week" class="gl-flex gl-flex-col gl-gap-2">
+              <div v-for="day in 7" :key="day" class="gl-w-4 gl-h-4 gl-rounded-base gl-animate-skeleton-loader"></div>
             </div>
           </div>
         </div>
@@ -94,26 +92,24 @@ onMounted(() => {
       </div>
     </div>
 
-    <div class="flex items-center justify-between mt-4">
-      <div class="text-xs text-neutral-500 dark:text-neutral-400 max-w-md">
-        <details class="cursor-pointer">
-          <summary class="hover:text-neutral-700 dark:hover:text-neutral-300">
-            How are contributions calculated?
-          </summary>
-          <div class="mt-2 pl-2 border-l-2 border-neutral-300 dark:border-neutral-800">
-            <p v-for="entry in describedWeights" :key="entry.label" class="mb-1">
-              • {{ entry.label }}: <span class="font-mono">+{{ entry.weight }}</span>
+    <div class="gl-flex gl-items-center gl-justify-between gl-mt-5">
+      <div class="gl-text-sm gl-leading-16 gl-text-subtle gl-max-w-62">
+        <details class="gl-cursor-pointer">
+          <summary class="hover:gl-text-default">How are contributions calculated?</summary>
+          <div class="gl-mt-3 gl-pl-3 gl-border-l-2 gl-border-default">
+            <p v-for="entry in describedWeights" :key="entry.label" class="gl-mb-2">
+              • {{ entry.label }}: <span class="gl-font-monospace">+{{ entry.weight }}</span>
             </p>
           </div>
         </details>
       </div>
-      <div class="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+      <div class="gl-flex gl-items-center gl-gap-3 gl-text-sm gl-leading-16 gl-text-subtle">
         <span>Less</span>
-        <div class="flex gap-1">
+        <div class="gl-flex gl-gap-2">
           <div
             v-for="(color, i) in colorRange"
             :key="i"
-            class="w-3 h-3 rounded-sm"
+            class="gl-w-4 gl-h-4 gl-rounded-base"
             :style="{ backgroundColor: color }"
           ></div>
         </div>
@@ -126,7 +122,7 @@ onMounted(() => {
 <style scoped>
 .heatmap-container {
   scrollbar-width: thin;
-  scrollbar-color: #d1d5db transparent;
+  scrollbar-color: var(--gl-border-color-strong) transparent;
 }
 
 .heatmap-container::-webkit-scrollbar {
@@ -138,12 +134,8 @@ onMounted(() => {
 }
 
 .heatmap-container::-webkit-scrollbar-thumb {
-  background-color: #d1d5db;
+  background-color: var(--gl-border-color-strong);
   border-radius: 3px;
-}
-
-:global(.gl-dark) .heatmap-container::-webkit-scrollbar-thumb {
-  background-color: #4b5563;
 }
 
 :deep(.vch__container) {

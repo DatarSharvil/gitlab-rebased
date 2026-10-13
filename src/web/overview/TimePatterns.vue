@@ -103,35 +103,35 @@ const chartOption = computed(() => ({
 </script>
 
 <template>
-  <div ref="container" class="p-6 h-full flex flex-col">
-    <div class="mb-4">
-      <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Peak Hours</h2>
-      <p class="text-sm text-neutral-500 dark:text-neutral-400">When you're most productive, in UTC</p>
+  <div ref="container" class="gl-p-6 gl-h-full gl-flex gl-flex-col">
+    <div class="gl-mb-5">
+      <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Peak Hours</h2>
+      <p class="gl-text-base gl-leading-20 gl-text-subtle">When you're most productive, in UTC</p>
     </div>
 
     <div
-      class="flex items-center gap-4 mb-6 p-4 bg-gradient-to-r from-orange-500/10 to-amber-500/10 rounded-xl border border-orange-200 dark:border-orange-800"
+      class="gl-flex gl-items-center gl-gap-5 gl-mb-6 gl-p-5 gl-bg-feedback-warning gl-rounded-xl gl-border-1 gl-border-feedback-warning"
     >
-      <div class="text-4xl">{{ busiestPart.icon }}</div>
+      <div class="gl-text-size-h1-xl gl-leading-42">{{ busiestPart.icon }}</div>
       <div>
-        <div class="text-sm text-neutral-500 dark:text-neutral-400">You're most active in the</div>
-        <div class="text-lg font-bold text-neutral-900 dark:text-white">
+        <div class="gl-text-base gl-leading-20 gl-text-subtle">You're most active in the</div>
+        <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
           {{ busiestPart.name }}
         </div>
-        <div class="text-xs text-neutral-500 dark:text-neutral-400">
+        <div class="gl-text-sm gl-leading-16 gl-text-subtle">
           Peak at {{ formatHour(figures.peakHour.hour) }} with {{ figures.peakHour.contributions }} contributions
         </div>
       </div>
     </div>
 
-    <div class="flex-1 min-h-[200px]">
-      <VChart :option="chartOption" autoresize class="w-full h-full" />
+    <div class="gl-flex-1 gl-min-h-26">
+      <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
 
-    <div class="grid grid-cols-4 gap-2 mt-4">
-      <div v-for="part in parts" :key="part.name" class="text-center p-2 rounded-lg bg-neutral-100 dark:bg-neutral-800">
-        <div class="text-lg mb-1">{{ part.icon }}</div>
-        <div class="text-sm font-bold text-neutral-900 dark:text-white">{{ part.contributions }}</div>
+    <div class="gl-grid gl-grid-cols-4 gl-gap-3 gl-mt-5">
+      <div v-for="part in parts" :key="part.name" class="gl-text-center gl-p-3 gl-rounded-lg gl-bg-strong">
+        <div class="gl-text-500-fixed gl-leading-28 gl-mb-2">{{ part.icon }}</div>
+        <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">{{ part.contributions }}</div>
       </div>
     </div>
   </div>

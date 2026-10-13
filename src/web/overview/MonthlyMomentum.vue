@@ -154,33 +154,33 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="container" class="p-6 h-full flex flex-col">
-    <div class="flex items-start justify-between mb-4">
+  <div ref="container" class="gl-p-6 gl-h-full gl-flex gl-flex-col">
+    <div class="gl-flex gl-items-start gl-justify-between gl-mb-5">
       <div>
-        <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Monthly Momentum</h2>
-        <p class="text-sm text-neutral-500 dark:text-neutral-400">Your delivery pace throughout the year</p>
+        <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Monthly Momentum</h2>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle">Your delivery pace throughout the year</p>
       </div>
-      <div class="flex items-center gap-4">
-        <div class="text-right">
-          <div class="text-sm text-neutral-500 dark:text-neutral-400">Best month</div>
-          <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+      <div class="gl-flex gl-items-center gl-gap-5">
+        <div class="gl-text-right">
+          <div class="gl-text-base gl-leading-20 gl-text-subtle">Best month</div>
+          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
             {{ months[figures.bestMonth.month] }}
           </div>
         </div>
-        <div class="text-3xl">{{ TREND_EMOJI[figures.trend] }}</div>
+        <div class="gl-text-size-h-display gl-leading-36">{{ TREND_EMOJI[figures.trend] }}</div>
       </div>
     </div>
 
-    <div class="flex-1 min-h-[200px]">
-      <div v-if="isLoading" class="w-full h-full flex items-end justify-between gap-2 animate-pulse p-4">
+    <div class="gl-flex-1 gl-min-h-26">
+      <div v-if="isLoading" class="gl-w-full gl-h-full gl-flex gl-items-end gl-justify-between gl-gap-3 gl-p-5">
         <div
           v-for="i in 12"
           :key="i"
-          class="flex-1 bg-neutral-200 dark:bg-neutral-800 rounded-t"
+          class="gl-flex-1 gl-animate-skeleton-loader gl-rounded-t-base"
           :style="{ height: `${20 + Math.random() * 60}%` }"
         ></div>
       </div>
-      <VChart v-else :option="chartOption" autoresize class="w-full h-full" />
+      <VChart v-else :option="chartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
   </div>
 </template>

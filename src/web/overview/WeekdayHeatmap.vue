@@ -106,20 +106,20 @@ const chartOption = computed(() => ({
 </script>
 
 <template>
-  <div ref="container" class="p-6 h-full flex flex-col">
-    <div class="flex items-start justify-between mb-4">
+  <div ref="container" class="gl-p-6 gl-h-full gl-flex gl-flex-col">
+    <div class="gl-flex gl-items-start gl-justify-between gl-mb-5">
       <div>
-        <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Weekly Activity Pattern</h2>
-        <p class="text-sm text-neutral-500 dark:text-neutral-400">When you work during the week, in UTC</p>
+        <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Weekly Activity Pattern</h2>
+        <p class="gl-text-base gl-leading-20 gl-text-subtle">When you work during the week, in UTC</p>
       </div>
-      <div class="text-right">
-        <div class="text-sm text-neutral-500 dark:text-neutral-400">Busiest day</div>
-        <div class="text-lg font-bold text-indigo-600 dark:text-indigo-400">{{ busiestDay }}</div>
+      <div class="gl-text-right">
+        <div class="gl-text-base gl-leading-20 gl-text-subtle">Busiest day</div>
+        <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-info">{{ busiestDay }}</div>
       </div>
     </div>
 
-    <div class="flex-1 min-h-[250px]">
-      <VChart :option="chartOption" autoresize class="w-full h-full" />
+    <div class="gl-flex-1 gl-min-h-31">
+      <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
   </div>
 </template>

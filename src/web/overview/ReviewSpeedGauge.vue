@@ -184,44 +184,44 @@ const breakdownOption = computed(() => ({
 </script>
 
 <template>
-  <div ref="container" class="p-6 h-full">
-    <div class="mb-4">
-      <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Merge Speed</h2>
-      <p class="text-sm text-neutral-500 dark:text-neutral-400">How fast your MRs get merged</p>
+  <div ref="container" class="gl-p-6 gl-h-full">
+    <div class="gl-mb-5">
+      <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Merge Speed</h2>
+      <p class="gl-text-base gl-leading-20 gl-text-subtle">How fast your MRs get merged</p>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-      <div class="flex flex-col items-center">
-        <div class="w-full h-[180px]">
-          <VChart :option="gaugeOption" autoresize class="w-full h-full" />
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-6">
+      <div class="gl-flex gl-flex-col gl-items-center">
+        <div class="gl-w-full gl-h-20">
+          <VChart :option="gaugeOption" autoresize class="gl-w-full gl-h-full" />
         </div>
-        <div class="text-center mt-2">
-          <div class="text-2xl font-bold text-neutral-900 dark:text-white">
+        <div class="gl-text-center gl-mt-3">
+          <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">
             {{ formatDuration(mergeTimeStats.median) }}
           </div>
-          <div class="text-sm text-neutral-500 dark:text-neutral-400">median time to merge</div>
+          <div class="gl-text-base gl-leading-20 gl-text-subtle">median time to merge</div>
         </div>
       </div>
 
-      <div class="flex flex-col">
-        <div class="flex-1 min-h-[180px]">
-          <VChart :option="breakdownOption" autoresize class="w-full h-full" />
+      <div class="gl-flex gl-flex-col">
+        <div class="gl-flex-1 gl-min-h-20">
+          <VChart :option="breakdownOption" autoresize class="gl-w-full gl-h-full" />
         </div>
       </div>
     </div>
 
-    <div class="mt-6 grid grid-cols-2 gap-4">
-      <div class="text-center p-3 rounded-lg bg-emerald-50 dark:bg-emerald-900/40">
-        <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+    <div class="gl-mt-6 gl-grid gl-grid-cols-2 gl-gap-5">
+      <div class="gl-text-center gl-p-4 gl-rounded-lg gl-bg-feedback-success">
+        <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
           {{ mergeTimeStats.count }}
         </div>
-        <div class="text-xs text-neutral-500 dark:text-neutral-400">MRs merged</div>
+        <div class="gl-text-sm gl-leading-16 gl-text-subtle">MRs merged</div>
       </div>
-      <div class="text-center p-3 rounded-lg bg-orange-50 dark:bg-orange-900/40">
-        <div class="text-lg font-bold text-orange-600 dark:text-orange-400">
+      <div class="gl-text-center gl-p-4 gl-rounded-lg gl-bg-feedback-warning">
+        <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">
           {{ props.reviewsGiven }}
         </div>
-        <div class="text-xs text-neutral-500 dark:text-neutral-400">reviews given</div>
+        <div class="gl-text-sm gl-leading-16 gl-text-subtle">reviews given</div>
       </div>
     </div>
   </div>

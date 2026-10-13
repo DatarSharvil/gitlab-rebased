@@ -43,36 +43,34 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="container" class="p-6 h-full">
-    <h2 class="text-xl font-bold text-neutral-900 dark:text-white mb-1">Productivity Streak</h2>
-    <p class="text-sm text-neutral-500 dark:text-neutral-400 mb-6">Your longest consecutive contribution days</p>
+  <div ref="container" class="gl-p-6 gl-h-full">
+    <h2 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong gl-mb-2">Productivity Streak</h2>
+    <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-6">Your longest consecutive contribution days</p>
 
-    <div class="flex flex-col items-center justify-center py-4">
-      <div class="relative mb-4">
-        <div class="text-6xl animate-bounce-slow">🔥</div>
-        <div class="absolute -top-2 -right-2 text-2xl animate-pulse">✨</div>
+    <div class="gl-flex gl-flex-col gl-items-center gl-justify-center gl-py-5">
+      <div class="gl-relative gl-mb-5">
+        <div class="gl-text-[3.75rem] gl-leading-52 animate-bounce-slow">🔥</div>
+        <div class="gl-absolute -gl-top-3 -gl-right-3 gl-text-700-fixed gl-leading-32">✨</div>
       </div>
 
-      <div class="text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-red-500 mb-2">
-        {{ animatedStreak }} days
-      </div>
+      <div class="gl-text-[3.75rem] gl-leading-52 gl-font-[900] gl-text-strong gl-mb-3">{{ animatedStreak }} days</div>
 
-      <div class="text-sm text-neutral-500 dark:text-neutral-400 mb-6">
+      <div class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-6">
         <span v-if="figures.longest.from && figures.longest.to">
           {{ formatDate(figures.longest.from) }} - {{ formatDate(figures.longest.to) }}
         </span>
       </div>
     </div>
 
-    <div class="mt-6 space-y-3">
+    <div class="gl-mt-6 gl-space-y-4">
       <div
-        class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/30 dark:to-orange-900/30 border border-amber-200 dark:border-amber-800"
+        class="gl-flex gl-items-center gl-justify-between gl-p-4 gl-rounded-lg gl-bg-feedback-warning gl-border-1 gl-border-feedback-warning"
       >
-        <div class="flex items-center gap-3">
-          <div class="text-2xl">⚡</div>
+        <div class="gl-flex gl-items-center gl-gap-4">
+          <div class="gl-text-700-fixed gl-leading-32">⚡</div>
           <div>
-            <div class="text-xs text-neutral-500 dark:text-neutral-400">Current Streak</div>
-            <div class="text-sm font-bold text-neutral-900 dark:text-white">
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Current Streak</div>
+            <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
               <span v-if="figures.current.days">
                 {{ formatDate(figures.current.from) }} - {{ formatDate(figures.current.to) }}
               </span>
@@ -80,69 +78,69 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        <div class="text-right">
-          <div class="text-lg font-bold text-amber-600 dark:text-amber-400">{{ animatedCurrent }}</div>
-          <div class="text-xs text-neutral-500 dark:text-neutral-400">days</div>
+        <div class="gl-text-right">
+          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">{{ animatedCurrent }}</div>
+          <div class="gl-text-sm gl-leading-16 gl-text-subtle">days</div>
         </div>
       </div>
 
       <div
-        class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-orange-50 to-red-50 dark:from-orange-900/30 dark:to-red-900/30 border border-orange-200 dark:border-orange-800"
+        class="gl-flex gl-items-center gl-justify-between gl-p-4 gl-rounded-lg gl-bg-feedback-warning gl-border-1 gl-border-feedback-warning"
       >
-        <div class="flex items-center gap-3">
-          <div class="text-2xl">📅</div>
+        <div class="gl-flex gl-items-center gl-gap-4">
+          <div class="gl-text-700-fixed gl-leading-32">📅</div>
           <div>
-            <div class="text-xs text-neutral-500 dark:text-neutral-400">Favorite Day</div>
-            <div class="text-sm font-bold text-neutral-900 dark:text-white">
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Favorite Day</div>
+            <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
               {{ DAY_NAMES[figures.busiestWeekday.weekday] }}
             </div>
           </div>
         </div>
-        <div class="text-right">
-          <div class="text-lg font-bold text-orange-600 dark:text-orange-400">
+        <div class="gl-text-right">
+          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">
             {{ figures.busiestWeekday.contributions }}
           </div>
-          <div class="text-xs text-neutral-500 dark:text-neutral-400">contributions</div>
+          <div class="gl-text-sm gl-leading-16 gl-text-subtle">contributions</div>
         </div>
       </div>
 
       <div
-        class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-800"
+        class="gl-flex gl-items-center gl-justify-between gl-p-4 gl-rounded-lg gl-bg-feedback-brand gl-border-1 gl-border-feedback-brand"
       >
-        <div class="flex items-center gap-3">
-          <div class="text-2xl">🗓️</div>
+        <div class="gl-flex gl-items-center gl-gap-4">
+          <div class="gl-text-700-fixed gl-leading-32">🗓️</div>
           <div>
-            <div class="text-xs text-neutral-500 dark:text-neutral-400">Top Month</div>
-            <div class="text-sm font-bold text-neutral-900 dark:text-white">
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Top Month</div>
+            <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
               {{ MONTH_NAMES[figures.busiestMonth.month] }}
             </div>
           </div>
         </div>
-        <div class="text-right">
-          <div class="text-lg font-bold text-purple-600 dark:text-purple-400">
+        <div class="gl-text-right">
+          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-brand">
             {{ figures.busiestMonth.activeDays }}
           </div>
-          <div class="text-xs text-neutral-500 dark:text-neutral-400">days</div>
+          <div class="gl-text-sm gl-leading-16 gl-text-subtle">days</div>
         </div>
       </div>
 
       <div
-        class="flex items-center justify-between p-3 rounded-lg bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-900/30 dark:to-green-900/30 border border-emerald-200 dark:border-emerald-800"
+        class="gl-flex gl-items-center gl-justify-between gl-p-4 gl-rounded-lg gl-bg-feedback-success gl-border-1 gl-border-feedback-success"
       >
-        <div class="flex items-center gap-3">
-          <div class="text-2xl">📊</div>
+        <div class="gl-flex gl-items-center gl-gap-4">
+          <div class="gl-text-700-fixed gl-leading-32">📊</div>
           <div>
-            <div class="text-xs text-neutral-500 dark:text-neutral-400">Consistency</div>
-            <div class="text-sm font-bold text-neutral-900 dark:text-white">
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Consistency</div>
+            <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
               {{ figures.consistencyPercent }}% of year
             </div>
           </div>
         </div>
-        <div class="text-right">
-          <div class="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+        <div class="gl-text-right">
+          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
             {{ figures.activeDays }}
           </div>
-          <div class="text-xs text-neutral-500 dark:text-neutral-400">active days</div>
+          <div class="gl-text-sm gl-leading-16 gl-text-subtle">active days</div>
         </div>
       </div>
     </div>
