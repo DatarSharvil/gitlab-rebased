@@ -1,16 +1,18 @@
+import type { IconName } from './rebased/icon';
+
 interface SitePage {
   readonly path: string;
   readonly label: string;
-  readonly icon: string;
+  readonly icon: IconName;
 }
 
 export const SITE_PAGES: readonly SitePage[] = [
-  { path: '', label: 'Rebased', icon: 'sparkles' },
+  { path: '', label: 'Rebased', icon: 'tanuki' },
   { path: 'overview', label: 'Overview', icon: 'home' },
   { path: 'stats', label: 'Stats', icon: 'chart' },
   { path: 'social', label: 'Social', icon: 'users' },
   { path: 'code', label: 'Code', icon: 'code' },
-  { path: 'impact', label: 'Impact', icon: 'lightbulb' },
+  { path: 'impact', label: 'Impact', icon: 'bulb' },
 ];
 
 export const pageHref = (base: string, path: string): string => (path === '' ? base || '/' : `${base}/${path}`);

@@ -203,7 +203,7 @@ const userDetailsMap = computed(() => {
         <div
           v-for="collaborator in ranked"
           :key="collaborator.username"
-          class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-strong hover:bg-(--gl-button-default-primary-background-color-hover) gl-transition-colors"
+          class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-strong hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
         >
           <UserAvatar
             :username="collaborator.username"

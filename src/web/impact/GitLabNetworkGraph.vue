@@ -3,6 +3,9 @@ import { defineConfigs, type EventHandlers, type Layouts, type Node, VNetworkGra
 import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef } from 'vue';
 import 'v-network-graph/lib/style.css';
 import { useChartColors } from '../components/composables/useChartColors';
+import { iconHref } from '../components/rebased/icon';
+import RebasedButton from '../components/rebased/RebasedButton.vue';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import { icons } from './data';
 import * as Graph from './graph';
 import { layOutInWorker } from './layOutInWorker';
@@ -240,7 +243,7 @@ onBeforeUnmount(() => unmounting.abort());
           preserveAspectRatio="xMidYMid meet"
           class="gl-fill-neutral-0"
         >
-          <component :is="icons[props.computedGraphData.nodes[nodeId].data.type]" />
+          <use :href="iconHref(icons[props.computedGraphData.nodes[nodeId].data.type])" />
         </svg>
         <foreignObject
           v-if="zoomLevel > 0.6"
@@ -290,20 +293,7 @@ onBeforeUnmount(() => unmounting.abort());
               rel="noopener noreferrer"
               class="gl-flex gl-items-center gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-text-default hover:bg-(--gl-action-neutral-background-color-hover)"
             >
-              <svg
-                aria-hidden="true"
-                class="gl-w-5 gl-h-5 gl-mr-3"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                />
-              </svg>
+              <RebasedIcon name="external-link" class="gl-mr-3" />
               Open
               {{ Graph.getNodeData(props.computedGraphData, tooltipNode).displayName }}
             </a>
@@ -312,19 +302,15 @@ onBeforeUnmount(() => unmounting.abort());
           <li>
             <button
               type="button"
-              class="gl-flex gl-w-full gl-items-center gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-border-t-1 gl-border-default"
+              class="gl-flex gl-w-full gl-items-center gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-border-t-1 gl-border-default"
+              :aria-expanded="isTreeVisible"
               @click="isTreeVisible = !isTreeVisible"
             >
-              <svg
-                aria-hidden="true"
-                class="gl-w-5 gl-h-5 gl-mr-3 gl-transition-transform gl-duration-medium"
+              <RebasedIcon
+                name="chevron-right"
+                class="gl-mr-3 gl-transition-transform gl-duration-medium"
                 :class="{ 'gl-rotate-90': isTreeVisible }"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-              </svg>
+              />
               View Tree
             </button>
 
@@ -366,34 +352,30 @@ onBeforeUnmount(() => unmounting.abort());
                     }"
                   ></div>
 
-                  <button
+                  <RebasedButton
                     v-if="Graph.getDirectChildren(props.computedGraphData, descendant).length > 0"
-                    type="button"
-                    class="gl-w-6 gl-h-6 gl-flex gl-items-center gl-justify-center gl-mr-2"
-                    :style="{ color: getNodeColor(descendant) }"
+                    category="tertiary"
+                    size="small"
+                    class="gl-mr-2"
+                    :aria-expanded="!collapsedNodes.has(descendant)"
+                    :aria-label="`Show what ${Graph.getNodeData(props.computedGraphData, descendant).name} holds`"
                     @click="toggleCollapse(descendant)"
                   >
-                    <svg
-                      class="gl-w-5 gl-h-5 gl-transition-transform gl-duration-medium"
-                      :class="{ 'gl-rotate-90': !collapsedNodes.has(descendant) }"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <title>Expand or collapse</title>
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
-                    </svg>
-                  </button>
+                    <template #icon>
+                      <RebasedIcon
+                        name="chevron-right"
+                        class="gl-transition-transform gl-duration-medium"
+                        :class="{ 'gl-rotate-90': !collapsedNodes.has(descendant) }"
+                      />
+                    </template>
+                  </RebasedButton>
                   <div v-else class="gl-w-6 gl-h-6"></div>
 
                   <div
                     class="gl-w-5 gl-h-5 gl-mr-2 gl-flex gl-items-center gl-justify-center"
                     :style="{ color: getNodeColor(descendant) }"
                   >
-                    <component
-                      :is="icons[Graph.getNodeData(props.computedGraphData, descendant).type]"
-                      class="gl-w-full gl-h-full gl-fill-current"
-                    />
+                    <RebasedIcon :name="icons[Graph.getNodeData(props.computedGraphData, descendant).type]" />
                   </div>
 
                   <a

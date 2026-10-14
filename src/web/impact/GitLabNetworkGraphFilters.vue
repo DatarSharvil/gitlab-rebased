@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
 import { useDarkMode } from '../components/composables/useDarkMode';
+import RebasedButton from '../components/rebased/RebasedButton.vue';
 import { type FilterState, getFilteredData } from './filterUtils';
 import GitLabNetworkGraph from './GitLabNetworkGraph.vue';
 import GitLabNetworkGraphLegend from './GitLabNetworkGraphLegend.vue';
@@ -104,28 +105,13 @@ const handleFilterUpdate = (filters: FilterState) => {
       </div>
     </div>
 
-    <button
-      type="button"
-      class="gl-fixed gl-top-11 gl-left-5 gl-z-4 gl-bg-default gl-rounded-lg gl-shadow-lg gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
+    <RebasedButton
+      icon="filter"
+      aria-label="Filters"
+      class="gl-fixed gl-top-11 gl-left-5 gl-z-4 gl-shadow-lg"
       :class="{ 'gl-rotate-180': isFiltersVisible }"
       @click="isFiltersVisible = !isFiltersVisible"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        class="gl-h-5 gl-w-5 gl-text-subtle gl-transition-transform gl-duration-medium"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <title>Filters</title>
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"
-        />
-      </svg>
-    </button>
+    />
 
     <Transition
       enter-active-class="gl-transition-all gl-duration-[300ms] gl-ease"

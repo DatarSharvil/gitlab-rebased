@@ -4,6 +4,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import UserTitle from '../components/UserTitle.vue';
@@ -286,15 +287,10 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                   ({{ grouped.length }})
                 </span>
               </div>
-              <svg
-                aria-hidden="true"
-                class="gl-w-5 gl-h-5 gl-transition-transform group-open:gl-rotate-180 gl-text-subtle gl-flex-shrink-0"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-              </svg>
+              <RebasedIcon
+                name="chevron-down"
+                class="gl-transition-transform group-open:gl-rotate-180 gl-text-subtle gl-flex-shrink-0"
+              />
             </summary>
             <div class="gl-p-4 gl-space-y-4 gl-bg-default">
               <div
@@ -345,21 +341,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                     </div>
                     <div class="gl-mt-3 gl-text-base gl-leading-20 gl-text-subtle gl-flex gl-items-center gl-gap-4">
                       <span class="gl-flex gl-items-center gl-gap-2">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          class="gl-h-5 gl-w-5"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                        >
-                          <title>Comments</title>
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"
-                          />
-                        </svg>
+                        <RebasedIcon name="comment" /><span class="gl-sr-only">Comments</span>
                         {{ item.commentCount }}
                       </span>
                       <span class="gl-text-subtle">|</span>

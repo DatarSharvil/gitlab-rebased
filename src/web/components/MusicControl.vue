@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import { audioManager } from './audioManager';
+import RebasedButton from './rebased/RebasedButton.vue';
 
 const isPlaying = ref(false);
 const isLoading = ref(false);
@@ -35,16 +36,13 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <button
-    type="button"
-    :disabled="isLoading"
-    class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 gl-rounded-full bg-(--gl-button-default-primary-background-color-default) hover:bg-(--gl-button-default-primary-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium disabled:gl-opacity-5 disabled:gl-cursor-wait"
-    :title="isLoading ? 'Loading...' : isPlaying ? 'Mute music' : 'Play music'"
-    aria-label="Toggle music"
+  <RebasedButton
+    icon="volume-up"
+    :selected="isPlaying"
+    :loading="isLoading"
+    :aria-pressed="isPlaying"
+    aria-label="Music"
+    :title="isLoading ? 'Loading…' : isPlaying ? 'Mute music' : 'Play music'"
     @click="toggleMusic"
-  >
-    <span v-if="isLoading" class="gl-text-500-fixed gl-leading-28">⏳</span>
-    <span v-else-if="isPlaying" class="gl-text-500-fixed gl-leading-28">🔊</span>
-    <span v-else class="gl-text-500-fixed gl-leading-28">🔇</span>
-  </button>
+  />
 </template>

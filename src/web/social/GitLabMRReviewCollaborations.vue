@@ -10,6 +10,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import { legend, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import MergeRequestList from '../components/MergeRequestList.vue';
+import RebasedButton from '../components/rebased/RebasedButton.vue';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { html } from '../components/tooltip';
 import UserTitle from '../components/UserTitle.vue';
@@ -172,16 +173,7 @@ const groupedMergeRequests = computed(() => {
         <h3 class="gl-heading-4 gl-mb-0">
           {{ selectedProjectData.projectName }}
         </h3>
-        <button
-          type="button"
-          class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
-          @click="selectedProject = null"
-        >
-          <svg class="gl-w-5 gl-h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <title>Clear selection</title>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <RebasedButton category="tertiary" icon="close" aria-label="Clear selection" @click="selectedProject = null" />
       </div>
 
       <div class="gl-space-y-3">

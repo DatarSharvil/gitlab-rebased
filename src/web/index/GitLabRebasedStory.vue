@@ -13,6 +13,8 @@ import type { userInfoSchema } from '~/cli/user_info/user_etl';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { audioManager } from '../components/audioManager';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
+import RebasedButton from '../components/rebased/RebasedButton.vue';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import { pageUrl } from '../components/sitePages';
 import UserAvatar from '../components/UserAvatar.vue';
 import { languageName } from '../figures/languages';
@@ -187,18 +189,13 @@ const formatNumber = (n: number) => n.toLocaleString();
         <div class="gl-flex gl-gap-4 gl-justify-center">
           <button
             type="button"
-            class="gl-px-6 gl-py-4 gl-bg-linear-to-r from-(--gl-color-brand-purple-02p) to-(--gl-color-red-500) gl-text-neutral-0 gl-rounded-full gl-font-bold hover:gl-scale-105 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+            class="gl-inline-flex gl-items-center gl-gap-3 gl-px-6 gl-py-4 gl-bg-linear-to-r from-(--gl-color-brand-purple-02p) to-(--gl-color-red-500) gl-text-neutral-0 gl-rounded-full gl-font-bold hover:gl-scale-105 focus-visible:gl-focus gl-transition-all gl-duration-medium"
             @click="startExperience"
           >
-            🔊 Yes, let's go!
+            <RebasedIcon name="volume-up" />
+            Yes, let's go!
           </button>
-          <button
-            type="button"
-            class="gl-px-6 gl-py-4 bg-(--gl-button-default-primary-background-color-default) text-(--gl-button-default-primary-foreground-color-default) inset-ring inset-ring-(--gl-button-default-primary-border-color-default) hover:inset-ring-(--gl-button-default-primary-border-color-hover) gl-rounded-full gl-font-bold hover:bg-(--gl-button-default-primary-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
-            @click="skipMusic"
-          >
-            🔇 No thanks
-          </button>
+          <RebasedButton @click="skipMusic">No thanks</RebasedButton>
         </div>
       </div>
     </div>
@@ -225,34 +222,31 @@ const formatNumber = (n: number) => n.toLocaleString();
 
     <button
       type="button"
-      class="gl-absolute gl-top-9 gl-right-5 gl-z-3 gl-p-4 gl-rounded-full gl-bg-alpha-light-8 gl-backdrop-blur hover:gl-bg-alpha-light-24 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+      class="gl-absolute gl-top-9 gl-right-5 gl-z-3 gl-p-4 gl-rounded-full gl-bg-alpha-light-8 gl-backdrop-blur hover:gl-bg-alpha-light-24 focus-visible:gl-focus gl-transition-all gl-duration-medium gl-text-neutral-0"
+      aria-label="Music"
+      :aria-pressed="isPlaying"
       @click="toggleMusic"
     >
-      <span v-if="isPlaying" class="gl-text-size-h2 gl-leading-28">🔊</span>
-      <span v-else class="gl-text-size-h2 gl-leading-28">🔇</span>
+      <RebasedIcon name="volume-up" :size="24" />
     </button>
 
     <button
       v-if="activeIndex > 0"
       type="button"
-      class="gl-absolute gl-left-5 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-p-4 gl-rounded-full gl-bg-alpha-light-8 gl-backdrop-blur hover:gl-bg-alpha-light-24 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+      class="gl-absolute gl-left-5 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-p-4 gl-rounded-full gl-bg-alpha-light-8 gl-backdrop-blur hover:gl-bg-alpha-light-24 focus-visible:gl-focus gl-transition-all gl-duration-medium gl-text-neutral-0"
+      aria-label="Previous slide"
       @click="prevSlide"
     >
-      <svg class="gl-w-6 gl-h-6 gl-text-neutral-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <title>Previous slide</title>
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-      </svg>
+      <RebasedIcon name="chevron-left" :size="24" />
     </button>
     <button
       v-if="activeIndex < storySlides.length - 1"
       type="button"
-      class="gl-absolute gl-right-5 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-p-4 gl-rounded-full gl-bg-alpha-light-8 gl-backdrop-blur hover:gl-bg-alpha-light-24 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+      class="gl-absolute gl-right-5 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-p-4 gl-rounded-full gl-bg-alpha-light-8 gl-backdrop-blur hover:gl-bg-alpha-light-24 focus-visible:gl-focus gl-transition-all gl-duration-medium gl-text-neutral-0"
+      aria-label="Next slide"
       @click="nextSlide"
     >
-      <svg class="gl-w-6 gl-h-6 gl-text-neutral-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <title>Next slide</title>
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-      </svg>
+      <RebasedIcon name="chevron-right" :size="24" />
     </button>
 
     <Swiper
@@ -797,11 +791,7 @@ const formatNumber = (n: number) => n.toLocaleString();
                 rel="noopener noreferrer"
                 class="gl-inline-flex gl-items-center gl-gap-3 gl-px-6 gl-py-4 bg-[#0A66C2] gl-text-neutral-0 gl-rounded-full gl-font-bold hover:gl-scale-105 gl-transition-transform"
               >
-                <svg aria-hidden="true" class="gl-w-5 gl-h-5" viewBox="0 0 24 24" fill="currentColor">
-                  <path
-                    d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
-                  />
-                </svg>
+                <RebasedIcon name="linkedin" />
                 Share on LinkedIn
               </a>
             </div>

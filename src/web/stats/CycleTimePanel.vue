@@ -15,6 +15,8 @@ import type { Capability } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useShowing } from '../components/composables/useShowing';
+import RebasedButton from '../components/rebased/RebasedButton.vue';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import type { BucketPair } from '../projections/population';
@@ -121,16 +123,7 @@ const {
         <h3 class="gl-heading-4 gl-mb-0">
           {{ selectedItem.type === 'individual' ? `${noun} Details` : '7-day Average Details' }}
         </h3>
-        <button
-          type="button"
-          class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 gl-text-subtle hover:gl-text-default gl-rounded-full hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
-          @click="selectedItem = null"
-        >
-          <svg class="gl-w-5 gl-h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <title>Clear selection</title>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <RebasedButton category="tertiary" icon="close" aria-label="Clear selection" @click="selectedItem = null" />
       </div>
 
       <template v-if="selectedItem.type === 'individual'">
@@ -185,23 +178,17 @@ const {
 
           <slot name="below" :metadata="selectedItem.data.metadata" />
 
-          <a
+          <RebasedButton
             v-if="selectedItem.data.metadata.url"
+            variant="confirm"
             :href="selectedItem.data.metadata.url"
             target="_blank"
             rel="noopener noreferrer"
-            class="gl-mt-5 gl-inline-flex gl-items-center gl-h-7 gl-px-4 bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) text-(--gl-button-confirm-primary-foreground-color-default) gl-rounded-md gl-text-base gl-leading-20 gl-transition-colors"
+            class="gl-mt-5"
           >
             View in GitLab
-            <svg aria-hidden="true" class="gl-w-5 gl-h-5 gl-ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-              />
-            </svg>
-          </a>
+            <RebasedIcon name="external-link" />
+          </RebasedButton>
         </div>
       </template>
 
@@ -243,20 +230,7 @@ const {
                     >
                       {{ item.metadata.title }}
                       <span class="gl-inline-block gl-ml-2">
-                        <svg
-                          aria-hidden="true"
-                          class="gl-w-4 gl-h-4 gl-inline"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                          />
-                        </svg>
+                        <RebasedIcon name="external-link" :size="12" class="gl-inline" />
                       </span>
                     </a>
                     <div v-else class="gl-font-semibold gl-text-default gl-truncate">

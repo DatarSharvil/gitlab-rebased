@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { importsOf, packageOf, ROOT, sourcesOf } from './tree';
 
 const DECLARED_FOR: Record<string, string> = {
-  '@gitlab/svgs': '@gitlab/ui',
   graphql: 'graphql-request',
   'tippy.js': 'vue3-calendar-heatmap',
 };

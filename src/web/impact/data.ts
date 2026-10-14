@@ -1,10 +1,7 @@
-import { markRaw } from 'vue';
-import EPIC_ICON from '../assets/icons/epic-closed.svg?component';
-import ISSUE_ICON from '../assets/icons/issue-closed.svg?component';
-import MR_ICON from '../assets/icons/merge-request-closed.svg?component';
+import type { IconName } from '../components/rebased/icon';
 
 export const icons = {
-  epic: markRaw(EPIC_ICON),
-  issue: markRaw(ISSUE_ICON),
-  mr: markRaw(MR_ICON),
-};
+  epic: 'epic-closed',
+  issue: 'issue-closed',
+  mr: 'merge-request-close',
+} as const satisfies Record<string, IconName>;

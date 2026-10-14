@@ -33,8 +33,8 @@ const PORTABLE_PACKAGES = ['graphql-request', 'zod'];
 /** The service's islands, which a browser loads: the half of `src/service/` that is not node's. */
 const ISLANDS = 'src/service';
 
-/** What an island may bind, beyond the portable two: the framework that renders it, and nothing else. */
-const ISLAND_PACKAGES = [...PORTABLE_PACKAGES, 'vue'];
+/** What an island may bind, beyond the portable two: the framework that renders it, and the icon sprite it draws. */
+const ISLAND_PACKAGES = [...PORTABLE_PACKAGES, 'vue', '@gitlab/svgs'];
 
 const boundIn = ({ source }: SourceFile): string[] =>
   importsOf(source)
@@ -106,7 +106,7 @@ describe('the service islands a browser loads', () => {
   it('bind only packages a browser has, so the store and the command line stay out of reach', () => {
     expect(
       packagesReached(islandFiles()),
-      'an island may bind the framework that renders it and the two the gather core does: anything else names a runtime a browser is not.',
+      'an island may bind the framework that renders it, the icon sprite and the two the gather core does: anything else names a runtime a browser is not.',
     ).toEqual([...ISLAND_PACKAGES].sort());
   });
 

@@ -208,7 +208,7 @@ const truncate = (text: string, maxLength: number) => {
           <li
             v-for="user in usersWithCommonStars.slice(0, 8)"
             :key="user.username"
-            class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-strong hover:bg-(--gl-button-default-primary-background-color-hover) gl-transition-colors"
+            class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-strong hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
           >
@@ -277,7 +277,7 @@ const truncate = (text: string, maxLength: number) => {
                         :href="`${props.instanceUrl}/${project.fullPath}`"
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="gl-text-sm gl-leading-16 gl-px-3 gl-py-1 gl-bg-strong gl-text-default gl-rounded-base hover:bg-(--gl-button-default-primary-background-color-hover) gl-transition-colors gl-truncate gl-max-w-26"
+                        class="gl-text-sm gl-leading-16 gl-px-3 gl-py-1 gl-bg-strong gl-text-default gl-rounded-base hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors gl-truncate gl-max-w-26"
                       >
                         {{ project.name }}
                       </a>
