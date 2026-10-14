@@ -1,4 +1,6 @@
 ---
+import RebasedButton from './rebased/RebasedButton.vue';
+import RebasedIcon from './rebased/RebasedIcon.vue';
 import Tanuki from './Tanuki.astro';
 
 interface Props {
@@ -15,28 +17,11 @@ const formattedLastUpdated = new Date(Astro.props.lastUpdated).toLocaleString();
         Last updated: {formattedLastUpdated}
       </div>
 
-      <a
-        href="https://gitlab.com/gitlab-org/gitlab-rebased"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="gl-inline-flex gl-items-center gl-gap-3 gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-font-semibold gl-text-default bg-(--gl-button-default-primary-background-color-default) hover:bg-(--gl-button-default-primary-background-color-hover) gl-rounded-lg gl-transition-colors"
-      >
+      <RebasedButton href="https://gitlab.com/gitlab-org/gitlab-rebased" target="_blank" rel="noopener noreferrer">
         <Tanuki class="gl-w-5 gl-h-5" />
         View Source on GitLab
-        <svg
-          aria-hidden="true"
-          class="gl-w-5 gl-h-5 gl-text-subtle"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-        </svg>
-      </a>
+        <RebasedIcon name="external-link" class="gl-text-subtle" />
+      </RebasedButton>
     </div>
   </div>
 </footer>

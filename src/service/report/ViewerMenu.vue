@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { PROFILE_ICON, PROFILE_MENU } from '~/web/components/profileMenu';
+import { PROFILE_MENU } from '~/web/components/profileMenu';
+import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
 import UserAvatar from '~/web/components/UserAvatar.vue';
 import type { Application } from '../authorising/authorisation';
 import { useViewer } from '../authorising/useViewer';
@@ -39,9 +41,8 @@ onBeforeUnmount(() => {
 <template>
   <div v-if="!asking" ref="menu" class="relative">
     <template v-if="viewer">
-      <button
-        :class="PROFILE_MENU.trigger"
-        type="button"
+      <RebasedButton
+        category="tertiary"
         :aria-expanded="open"
         aria-haspopup="true"
         :aria-label="`Signed in as @${viewer.username}`"
@@ -49,17 +50,8 @@ onBeforeUnmount(() => {
       >
         <UserAvatar :username="viewer.username" :avatar-url="viewer.avatarUrl" :size="32" />
         <span :class="PROFILE_MENU.triggerName">{{ viewer.name }}</span>
-        <svg
-          aria-hidden="true"
-          :class="PROFILE_MENU.chevron"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" :d="PROFILE_ICON.chevron" />
-        </svg>
-      </button>
+        <RebasedIcon name="chevron-down" :class="PROFILE_MENU.chevron" />
+      </RebasedButton>
 
       <div v-if="open" :class="PROFILE_MENU.panel">
         <div :class="PROFILE_MENU.header">
@@ -89,43 +81,16 @@ onBeforeUnmount(() => {
             rel="noopener noreferrer"
             :class="PROFILE_MENU.item"
           >
-            <svg
-              aria-hidden="true"
-              :class="PROFILE_MENU.itemIcon"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" :d="PROFILE_ICON.person" />
-            </svg>
+            <RebasedIcon name="user" :class="PROFILE_MENU.itemIcon" />
             View GitLab Profile
-            <svg
-              aria-hidden="true"
-              :class="PROFILE_MENU.itemHint"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" :d="PROFILE_ICON.outward" />
-            </svg>
+            <RebasedIcon name="external-link" :size="12" :class="PROFILE_MENU.itemHint" />
           </a>
           <button
             type="button"
             class="w-full flex items-center gap-3 px-3 py-2 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
             @click="signOut"
           >
-            <svg
-              aria-hidden="true"
-              :class="PROFILE_MENU.itemIcon"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              stroke-width="2"
-            >
-              <path stroke-linecap="round" stroke-linejoin="round" :d="PROFILE_ICON.leaving" />
-            </svg>
+            <RebasedIcon name="leave" :class="PROFILE_MENU.itemIcon" />
             Sign out
           </button>
         </div>

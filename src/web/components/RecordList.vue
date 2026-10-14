@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Listed extends { webUrl: string; title: string; authorUsername: string }">
 import { computed, ref } from 'vue';
+import RebasedIcon from './rebased/RebasedIcon.vue';
 import { pluralize } from './utils';
 
 const props = defineProps<{
@@ -44,15 +45,10 @@ const privateLabel = computed(() => pluralize(props.withheld, props.privateNoun)
             >({{ summaryLabel }})</span
           >
         </div>
-        <svg
-          aria-hidden="true"
-          class="gl-w-5 gl-h-5 sm:gl-w-6 sm:gl-h-6 gl-transition-transform group-open:gl-rotate-180 gl-text-default gl-flex-shrink-0"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-        </svg>
+        <RebasedIcon
+          name="chevron-down"
+          class="gl-transition-transform group-open:gl-rotate-180 gl-text-default gl-flex-shrink-0"
+        />
       </summary>
       <div
         class="gl-mt-2 gl-p-3 sm:gl-p-4 gl-space-y-4 sm:gl-space-y-5 gl-overflow-hidden gl-transition-all gl-duration-[300ms] gl-ease"
