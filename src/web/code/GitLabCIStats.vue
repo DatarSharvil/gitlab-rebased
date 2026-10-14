@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { percentageOf } from '../figures/percentage';
@@ -164,21 +165,7 @@ const statusLabel = (status: string): string => {
           <div
             class="gl-inline-flex gl-items-center gl-justify-center gl-w-8 gl-h-8 gl-rounded-full gl-bg-feedback-info gl-mb-5"
           >
-            <svg
-              aria-hidden="true"
-              xmlns="http://www.w3.org/2000/svg"
-              class="gl-h-5 gl-w-5 gl-text-feedback-info"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
+            <RebasedIcon name="clock" class="gl-text-feedback-info" />
           </div>
           <p class="gl-text-size-h-display gl-leading-36 gl-font-bold gl-text-feedback-info">
             {{ formatDuration(ciStats.totalPipelineDurationSeconds) }}

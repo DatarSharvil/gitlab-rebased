@@ -6,7 +6,6 @@ import { defineConfig } from 'astro/config';
 import relativeLinks from 'astro-relative-links';
 import satori from 'satori';
 import sharp from 'sharp';
-import svgLoader from 'vite-svg-loader';
 import { publishedDataGate } from './src/cli/published_data';
 import { glUtilities } from './src/web/styles/glUtilities';
 
@@ -132,7 +131,7 @@ export default defineConfig({
   ],
   vite: {
     assetsInclude: ['**/*.svg'],
-    plugins: [svgLoader(), tailwindcss()],
+    plugins: [tailwindcss()],
     build: {
       emptyOutDir: true,
       target: 'esnext',

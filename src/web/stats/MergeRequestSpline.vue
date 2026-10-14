@@ -25,6 +25,7 @@ import {
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useShowing } from '../components/composables/useShowing';
 import MergeRequestList from '../components/MergeRequestList.vue';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { busiestMilestone } from '../figures/milestones';
@@ -289,16 +290,12 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
           <span>Merge Requests Without Milestones</span
           ><span class="gl-text-subtle gl-ml-3"> ({{ mrsWithoutMilestone.count }}) </span>
         </div>
-        <svg
-          aria-hidden="true"
-          class="gl-w-6 gl-h-6 gl-transition-transform"
+        <RebasedIcon
+          name="chevron-down"
+          :size="24"
+          class="gl-transition-transform"
           :class="{ 'gl-rotate-180': showMRsWithoutMilestone }"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-        </svg>
+        />
       </button>
       <div v-show="showMRsWithoutMilestone" class="gl-space-y-5">
         <MergeRequestList
@@ -336,16 +333,12 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
       <div class="gl-flex gl-flex-row">
         <span>Open Merge Requests</span><span class="gl-text-subtle gl-ml-3"> ({{ openMRs.count }}) </span>
       </div>
-      <svg
-        aria-hidden="true"
-        class="gl-w-6 gl-h-6 gl-transition-transform"
+      <RebasedIcon
+        name="chevron-down"
+        :size="24"
+        class="gl-transition-transform"
         :class="{ 'gl-rotate-180': showOpenMRs }"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-      </svg>
+      />
     </button>
     <div v-show="showOpenMRs" class="gl-space-y-5 gl-mt-3">
       <MergeRequestList

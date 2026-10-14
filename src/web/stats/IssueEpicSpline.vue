@@ -25,6 +25,7 @@ import {
 } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useShowing } from '../components/composables/useShowing';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { busiestMilestone } from '../figures/milestones';
@@ -380,16 +381,12 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
           <span>{{ itemType === 'issues' ? 'Issues' : 'Epics' }} Without Milestone</span>
           <span class="gl-text-subtle gl-ml-3"> ({{ itemsWithoutMilestone.count }}) </span>
         </div>
-        <svg
-          aria-hidden="true"
-          class="gl-w-6 gl-h-6 gl-transition-transform"
+        <RebasedIcon
+          name="chevron-down"
+          :size="24"
+          class="gl-transition-transform"
           :class="{ 'gl-rotate-180': showItemsWithoutMilestone }"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-        </svg>
+        />
       </button>
     </div>
 

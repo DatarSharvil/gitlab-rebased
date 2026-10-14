@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
+import RebasedButton from '../components/rebased/RebasedButton.vue';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import { icons } from './data';
 import { useOpenOnWide } from './useOpenOnWide';
 
@@ -21,28 +23,13 @@ const hasActiveFilters = computed(() => {
 
 <template>
   <div class="gl-fixed gl-top-11 gl-right-5 gl-z-4 gl-flex gl-flex-col gl-gap-5">
-    <button
-      type="button"
-      class="gl-ml-auto gl-bg-default gl-rounded-lg gl-shadow-lg gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-w-7 hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors gl-duration-medium"
+    <RebasedButton
+      icon="information-o"
+      aria-label="Legend"
+      class="gl-ml-auto gl-shadow-lg"
       :class="{ 'gl-rotate-180': !isLegendVisible }"
       @click="isLegendVisible = !isLegendVisible"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        class="gl-h-5 gl-w-5 gl-text-subtle"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <title>Legend</title>
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-        />
-      </svg>
-    </button>
+    />
 
     <Transition
       enter-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
@@ -64,7 +51,7 @@ const hasActiveFilters = computed(() => {
                 <div
                   class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-brand-icon-color) gl-flex gl-items-center gl-justify-center"
                 >
-                  <component :is="icons.epic" class="gl-fill-neutral-0" />
+                  <RebasedIcon :name="icons.epic" class="gl-text-neutral-0" />
                 </div>
                 <span class="gl-text-base gl-leading-20 gl-text-default">Epic</span>
               </div>
@@ -76,7 +63,7 @@ const hasActiveFilters = computed(() => {
                 <div
                   class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-info-icon-color) gl-flex gl-items-center gl-justify-center"
                 >
-                  <component :is="icons.issue" class="gl-fill-neutral-0" />
+                  <RebasedIcon :name="icons.issue" class="gl-text-neutral-0" />
                 </div>
                 <span class="gl-text-base gl-leading-20 gl-text-default">Issue</span>
               </div>
@@ -88,7 +75,7 @@ const hasActiveFilters = computed(() => {
                 <div
                   class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-success-icon-color) gl-flex gl-items-center gl-justify-center"
                 >
-                  <component :is="icons.mr" class="gl-fill-neutral-0" />
+                  <RebasedIcon :name="icons.mr" class="gl-text-neutral-0" />
                 </div>
                 <span class="gl-text-base gl-leading-20 gl-text-default">Merge Request</span>
               </div>
@@ -99,18 +86,18 @@ const hasActiveFilters = computed(() => {
                 <div
                   class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-neutral-icon-color) gl-flex gl-items-center gl-justify-center"
                 >
-                  <component :is="icons.mr" class="gl-fill-neutral-0" />
+                  <RebasedIcon :name="icons.mr" class="gl-text-neutral-0" />
                 </div>
                 <div
                   class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-neutral-icon-color) gl-flex gl-items-center gl-justify-center"
                 >
-                  <component :is="icons.issue" class="gl-fill-neutral-0" />
+                  <RebasedIcon :name="icons.issue" class="gl-text-neutral-0" />
                 </div>
                 <div
                   v-if="capabilities.epics"
                   class="gl-w-6 gl-h-6 gl-rounded-full bg-(--gl-status-neutral-icon-color) gl-flex gl-items-center gl-justify-center"
                 >
-                  <component :is="icons.epic" class="gl-fill-neutral-0" />
+                  <RebasedIcon :name="icons.epic" class="gl-text-neutral-0" />
                 </div>
                 <span class="gl-text-base gl-leading-20 gl-text-subtle">Indirectly related</span>
               </div>

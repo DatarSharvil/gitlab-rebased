@@ -6,7 +6,6 @@ import vue from '@astrojs/vue';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import { config } from 'dotenv';
-import svgLoader from 'vite-svg-loader';
 import { PUBLISH_LIMIT_BYTES } from './src/service/writing/admitting';
 import { glUtilities } from './src/web/styles/glUtilities';
 
@@ -60,7 +59,7 @@ export default defineConfig({
   logger: { entrypoint: './src/service/logging/astroLog.ts' },
   vite: {
     assetsInclude: ['**/*.svg'],
-    plugins: [svgLoader(), tailwindcss()],
+    plugins: [tailwindcss()],
     // An ES module runs what it imports before its own body, so zod is configured before any schema is built.
     resolve: { alias: [{ find: /^zod$/, replacement: fileURLToPath(new URL(JITLESS_ZOD, import.meta.url)) }] },
   },

@@ -3,6 +3,8 @@ import { computed, ref, watch } from 'vue';
 import Multiselect from 'vue-multiselect';
 import type { RunCapabilities } from '~/shared/capabilities';
 import type { Epic, Issue, MergeRequest } from '~/shared/networkGraphSchema';
+import RebasedButton from '../components/rebased/RebasedButton.vue';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import '../styles/multiselect.css';
 import { type FilterState, getFilteredData } from './filterUtils';
 import * as Graph from './graph';
@@ -174,17 +176,10 @@ const cancelLargeNodeCount = () => {
           type="checkbox"
           class="peer gl-h-5 gl-w-5 gl-cursor-pointer gl-appearance-none gl-rounded-base gl-border-1 gl-border-control-default checked:border-(--gl-control-border-color-selected-default) checked:bg-(--gl-control-background-color-selected-default) focus-visible:gl-focus gl-transition-all gl-duration-medium"
         />
-        <svg
-          aria-hidden="true"
-          class="gl-pointer-events-none gl-absolute gl-h-5 gl-w-5 text-(--gl-control-indicator-color-selected) gl-opacity-0 peer-checked:gl-opacity-10"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
+        <RebasedIcon
+          name="check"
+          class="gl-pointer-events-none gl-absolute text-(--gl-control-indicator-color-selected) gl-opacity-0 peer-checked:gl-opacity-10"
+        />
       </div>
       <label
         :for="'epic-filter'"
@@ -202,17 +197,10 @@ const cancelLargeNodeCount = () => {
           type="checkbox"
           class="peer gl-h-5 gl-w-5 gl-cursor-pointer gl-appearance-none gl-rounded-base gl-border-1 gl-border-control-default checked:border-(--gl-control-border-color-selected-default) checked:bg-(--gl-control-background-color-selected-default) focus-visible:gl-focus gl-transition-all gl-duration-medium"
         />
-        <svg
-          aria-hidden="true"
-          class="gl-pointer-events-none gl-absolute gl-h-5 gl-w-5 text-(--gl-control-indicator-color-selected) gl-opacity-0 peer-checked:gl-opacity-10"
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          stroke-width="3"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
+        <RebasedIcon
+          name="check"
+          class="gl-pointer-events-none gl-absolute text-(--gl-control-indicator-color-selected) gl-opacity-0 peer-checked:gl-opacity-10"
+        />
       </div>
       <label
         :for="'issue-filter'"
@@ -248,20 +236,8 @@ const cancelLargeNodeCount = () => {
             proceed?
           </p>
           <div class="gl-flex gl-justify-end gl-gap-4">
-            <button
-              type="button"
-              class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-font-semibold gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-rounded-lg gl-transition-colors"
-              @click="cancelLargeNodeCount"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              class="gl-inline-flex gl-items-center gl-justify-center gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-font-semibold text-(--gl-button-confirm-primary-foreground-color-default) bg-(--gl-button-confirm-primary-background-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) gl-rounded-lg gl-transition-colors"
-              @click="confirmLargeNodeCount"
-            >
-              Confirm
-            </button>
+            <RebasedButton category="tertiary" @click="cancelLargeNodeCount">Cancel</RebasedButton>
+            <RebasedButton variant="confirm" @click="confirmLargeNodeCount">Confirm</RebasedButton>
           </div>
         </div>
       </div>

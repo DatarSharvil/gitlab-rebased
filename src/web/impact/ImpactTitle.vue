@@ -2,6 +2,8 @@
 import { ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import { useIsMobile } from '../components/composables/useIsMobile';
+import RebasedButton from '../components/rebased/RebasedButton.vue';
+import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 
 const props = defineProps<{
   year: string;
@@ -33,19 +35,7 @@ const toggleVisibility = () => {
               <span class="gl-text-heading">{{ props.year }}</span>
               <span class="gl-text-heading">Impact</span>
               <div class="info-tooltip group">
-                <svg
-                  aria-hidden="true"
-                  xmlns="http://www.w3.org/2000/svg"
-                  class="info-icon"
-                  :class="{ mobile: isMobile }"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                >
-                  <circle cx="12" cy="12" r="10" stroke-width="2" />
-                  <path d="M12 16v-4" stroke-width="2" stroke-linecap="round" />
-                  <circle cx="12" cy="8" r="1" fill="currentColor" />
-                </svg>
+                <RebasedIcon name="information-o" :size="isMobile ? 16 : 24" class="info-icon" />
                 <div class="tooltip-content" :class="{ mobile: isMobile }">
                   <p>This graph visualizes how your work connects to other GitLab items.</p>
                   <ul>
@@ -61,22 +51,13 @@ const toggleVisibility = () => {
               >This is how your work in {{ props.year }} relates to the bigger picture.</span
             >
           </h1>
-          <button
-            type="button"
-            class="gl-absolute -gl-right-4 -gl-top-4 gl-p-3 gl-rounded-full gl-transition-all gl-duration-medium gl-pointer-events-auto hover:gl-rotate-90 gl-transform gl-bg-default hover:gl-bg-strong"
+          <RebasedButton
+            category="tertiary"
+            icon="close"
+            aria-label="Hide the heading"
+            class="gl-absolute -gl-right-4 -gl-top-4 gl-pointer-events-auto hover:gl-rotate-90"
             @click="toggleVisibility"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="gl-h-5 gl-w-5 gl-text-default"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <title>Hide the heading</title>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
+          />
         </div>
       </div>
     </div>
@@ -88,23 +69,13 @@ const toggleVisibility = () => {
     enter-from-class="gl-opacity-0 gl-transform gl-translate-y-5"
     leave-to-class="gl-opacity-0 gl-transform gl-translate-y-5"
   >
-    <button
+    <RebasedButton
       v-show="!isVisible"
-      type="button"
-      class="gl-fixed gl-top-11 gl-right-5 gl-z-4 gl-p-3 gl-rounded-full gl-transition-all gl-duration-medium gl-bg-default hover:gl-bg-strong"
+      icon="chevron-down"
+      aria-label="Show the heading"
+      class="gl-fixed gl-top-11 gl-right-5 gl-z-4"
       @click="toggleVisibility"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        class="gl-h-5 gl-w-5 gl-text-default"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
-        <title>Show the heading</title>
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-      </svg>
-    </button>
+    />
   </Transition>
 </template>
 
@@ -182,15 +153,8 @@ const toggleVisibility = () => {
 }
 
 .info-icon {
-  width: 24px;
-  height: 24px;
   color: var(--gl-icon-color-subtle);
   transition: all 0.2s ease;
-}
-
-.info-icon.mobile {
-  width: 20px;
-  height: 20px;
 }
 
 .info-tooltip:hover .info-icon {
