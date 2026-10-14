@@ -178,23 +178,23 @@ const formatNumber = (n: number) => n.toLocaleString();
   <Transition name="fade">
     <div
       v-if="showMusicPrompt"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
+      class="gl-fixed gl-inset-0 gl-z-4 gl-flex gl-items-center gl-justify-center gl-bg-overlay gl-backdrop-blur"
     >
-      <div class="bg-neutral-900 rounded-2xl p-8 max-w-md mx-4 text-center border border-neutral-800">
-        <div class="text-6xl mb-4">🎵</div>
-        <h2 class="text-2xl font-bold text-white mb-2">Ready for your GitLab Rebased?</h2>
-        <p class="text-neutral-400 mb-6">This experience is best with sound. Enable 8-bit music?</p>
-        <div class="flex gap-3 justify-center">
+      <div class="gl-bg-default gl-rounded-2xl gl-p-7 gl-max-w-62 gl-mx-5 gl-text-center gl-border-1 gl-border-default">
+        <div class="gl-text-[3.75rem] gl-leading-1 gl-mb-5">🎵</div>
+        <h2 class="gl-heading-2 gl-mb-3">Ready for your GitLab Rebased?</h2>
+        <p class="gl-text-subtle gl-mb-6">This experience is best with sound. Enable 8-bit music?</p>
+        <div class="gl-flex gl-gap-4 gl-justify-center">
           <button
             type="button"
-            class="px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-full font-semibold hover:scale-105 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 focus:ring-offset-neutral-900 transition-all duration-200"
+            class="gl-px-6 gl-py-4 gl-bg-linear-to-r from-(--gl-color-brand-purple-02p) to-(--gl-color-red-500) gl-text-neutral-0 gl-rounded-full gl-font-bold hover:gl-scale-105 focus-visible:gl-focus gl-transition-all gl-duration-medium"
             @click="startExperience"
           >
             🔊 Yes, let's go!
           </button>
           <button
             type="button"
-            class="px-6 py-3 bg-neutral-700 text-white rounded-full font-semibold hover:bg-neutral-600 focus:outline-none focus:ring-2 focus:ring-neutral-500 focus:ring-offset-2 focus:ring-offset-neutral-900 transition-all duration-200"
+            class="gl-px-6 gl-py-4 bg-(--gl-button-default-primary-background-color-default) text-(--gl-button-default-primary-foreground-color-default) inset-ring inset-ring-(--gl-button-default-primary-border-color-default) hover:inset-ring-(--gl-button-default-primary-border-color-hover) gl-rounded-full gl-font-bold hover:bg-(--gl-button-default-primary-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
             @click="skipMusic"
           >
             🔇 No thanks
@@ -204,18 +204,18 @@ const formatNumber = (n: number) => n.toLocaleString();
     </div>
   </Transition>
 
-  <div class="rebased-container h-screen w-full overflow-hidden bg-black relative">
-    <div class="absolute top-4 left-4 right-4 z-30 flex gap-1">
+  <div class="rebased-container gl-h-screen gl-w-full gl-overflow-hidden gl-bg-brand-charcoal gl-relative">
+    <div class="gl-absolute gl-top-5 gl-left-5 gl-right-5 gl-z-3 gl-flex gl-gap-2">
       <button
         v-for="(slide, index) in storySlides"
         :key="slide.id"
         type="button"
-        class="h-1 flex-1 rounded-full bg-white/30 overflow-hidden cursor-pointer"
+        class="gl-h-2 gl-flex-1 gl-rounded-full gl-bg-alpha-light-36 gl-overflow-hidden gl-cursor-pointer"
         :aria-label="`Go to slide ${index + 1}`"
         @click="goToSlide(index)"
       >
         <div
-          class="h-full bg-white transition-all duration-300"
+          class="gl-h-full gl-bg-brand-white gl-transition-all gl-duration-[300ms]"
           :style="{
             width: index < activeIndex ? '100%' : index === activeIndex ? `${progress}%` : '0%',
           }"
@@ -225,20 +225,20 @@ const formatNumber = (n: number) => n.toLocaleString();
 
     <button
       type="button"
-      class="absolute top-12 right-4 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
+      class="gl-absolute gl-top-9 gl-right-5 gl-z-3 gl-p-4 gl-rounded-full gl-bg-alpha-light-8 gl-backdrop-blur hover:gl-bg-alpha-light-24 focus-visible:gl-focus gl-transition-all gl-duration-medium"
       @click="toggleMusic"
     >
-      <span v-if="isPlaying" class="text-xl">🔊</span>
-      <span v-else class="text-xl">🔇</span>
+      <span v-if="isPlaying" class="gl-text-size-h2 gl-leading-28">🔊</span>
+      <span v-else class="gl-text-size-h2 gl-leading-28">🔇</span>
     </button>
 
     <button
       v-if="activeIndex > 0"
       type="button"
-      class="absolute left-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
+      class="gl-absolute gl-left-5 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-p-4 gl-rounded-full gl-bg-alpha-light-8 gl-backdrop-blur hover:gl-bg-alpha-light-24 focus-visible:gl-focus gl-transition-all gl-duration-medium"
       @click="prevSlide"
     >
-      <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg class="gl-w-6 gl-h-6 gl-text-neutral-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <title>Previous slide</title>
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
       </svg>
@@ -246,10 +246,10 @@ const formatNumber = (n: number) => n.toLocaleString();
     <button
       v-if="activeIndex < storySlides.length - 1"
       type="button"
-      class="absolute right-4 top-1/2 -translate-y-1/2 z-30 p-3 rounded-full bg-white/10 backdrop-blur-sm hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all duration-200"
+      class="gl-absolute gl-right-5 gl-top-1/2 -gl-translate-y-1/2 gl-z-3 gl-p-4 gl-rounded-full gl-bg-alpha-light-8 gl-backdrop-blur hover:gl-bg-alpha-light-24 focus-visible:gl-focus gl-transition-all gl-duration-medium"
       @click="nextSlide"
     >
-      <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <svg class="gl-w-6 gl-h-6 gl-text-neutral-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <title>Next slide</title>
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
       </svg>
@@ -264,25 +264,30 @@ const formatNumber = (n: number) => n.toLocaleString();
       }"
       :keyboard="{ enabled: true }"
       :grab-cursor="true"
-      class="h-full w-full"
+      class="gl-h-full gl-w-full"
       @swiper="onSwiper"
       @slide-change="onSlideChange"
     >
       <SwiperSlide v-for="(slide, index) in storySlides" :key="slide.id">
         <div
           :data-slide-index="index"
-          :class="['h-full w-full flex flex-col items-center justify-center p-8 bg-gradient-to-br', slide.gradient]"
+          :class="[
+            'gl-h-full gl-w-full gl-flex gl-flex-col gl-items-center gl-justify-center gl-p-7 gl-bg-linear-to-br',
+            slide.gradient,
+          ]"
         >
-          <div v-if="slide.id === 'intro'" class="text-center">
-            <h1 class="animate-in flex flex-col items-center gap-1">
-              <span class="text-5xl md:text-7xl font-black tracking-tight text-white"> GitLab </span>
+          <div v-if="slide.id === 'intro'" class="gl-text-center">
+            <h1
+              class="animate-in gl-flex gl-flex-col gl-items-center gl-gap-2 gl-text-[3rem] gl-leading-1 md:gl-text-[4.5rem] md:gl-leading-1 gl-font-[900] gl-tracking-tight gl-text-neutral-0"
+            >
+              <span>GitLab</span>
 
-              <div class="flex items-center gap-2 md:gap-4">
-                <span class="text-5xl md:text-7xl font-black tracking-tight text-white"> Rebased </span>
+              <div class="gl-flex gl-items-center gl-gap-3 md:gl-gap-5">
+                <span>Rebased</span>
 
                 <svg
                   aria-hidden="true"
-                  class="tanuki-icon w-16 h-16 md:w-20 md:h-20"
+                  class="tanuki-icon gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12"
                   viewBox="95 95 190 180"
                   fill="none"
                 >
@@ -320,15 +325,13 @@ const formatNumber = (n: number) => n.toLocaleString();
                   </g>
                 </svg>
 
-                <span class="text-5xl md:text-7xl font-black tracking-tight tabular-nums text-white">
-                  {{ gitlabYear }}
-                </span>
+                <span class="gl-tabular-nums">{{ gitlabYear }}</span>
               </div>
             </h1>
 
-            <div class="animate-in mt-6 w-32 h-1 rounded-full bg-white/50 mx-auto"></div>
+            <div class="animate-in gl-mt-6 gl-w-15 gl-h-2 gl-rounded-full gl-bg-alpha-light-40 gl-mx-auto"></div>
 
-            <div class="animate-in mt-8 flex items-center gap-3 justify-center">
+            <div class="animate-in gl-mt-7 gl-flex gl-items-center gl-gap-4 gl-justify-center">
               <img
                 v-if="userInfo.avatarUrl"
                 :src="userInfo.avatarUrl"
@@ -337,56 +340,68 @@ const formatNumber = (n: number) => n.toLocaleString();
                 height="64"
                 fetchpriority="high"
                 decoding="async"
-                class="w-16 h-16 rounded-full border-4 border-white/50"
+                class="gl-w-11 gl-h-11 gl-rounded-full gl-border-4 gl-border-alpha-light-40"
               />
               <UserAvatar v-else :username="userInfo.username" :size="64" />
-              <div class="text-left">
-                <p class="text-white font-bold text-xl">{{ userInfo.name }}</p>
-                <p class="text-white/70">@{{ userInfo.username }}</p>
+              <div class="gl-text-left">
+                <p class="gl-text-neutral-0 gl-font-bold gl-text-size-h2 gl-leading-28">{{ userInfo.name }}</p>
+                <p class="gl-text-neutral-0">@{{ userInfo.username }}</p>
               </div>
             </div>
-            <p class="animate-in mt-8 text-white/60 text-sm">Tap or swipe to continue →</p>
+            <p class="animate-in gl-mt-7 gl-text-neutral-0 gl-text-base gl-leading-20">Tap or swipe to continue →</p>
           </div>
-          <div v-else-if="slide.id === 'total-mrs'" class="text-center">
+          <div v-else-if="slide.id === 'total-mrs'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
+              class="animate-in gl-text-neutral-0 gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12 gl-mx-auto gl-mb-5"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
-              <circle cx="18" cy="18" r="3" fill="white" stroke="white" />
-              <circle cx="6" cy="6" r="3" fill="white" stroke="white" />
-              <path d="M13 6h3a2 2 0 0 1 2 2v7" stroke="white" stroke-linecap="round" />
-              <path d="M6 9v6" stroke="white" stroke-linecap="round" />
+              <circle cx="18" cy="18" r="3" fill="currentColor" stroke="currentColor" />
+              <circle cx="6" cy="6" r="3" fill="currentColor" stroke="currentColor" />
+              <path d="M13 6h3a2 2 0 0 1 2 2v7" stroke="currentColor" stroke-linecap="round" />
+              <path d="M6 9v6" stroke="currentColor" stroke-linecap="round" />
             </svg>
-            <p class="animate-in text-white/80 text-xl mb-4">This year you shipped</p>
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">This year you shipped</p>
             <div
-              class="animate-in text-8xl md:text-9xl font-black text-white count-up"
+              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
               :data-target="figures.totalAuthoredMRs"
             >
               0
             </div>
-            <p class="animate-in text-3xl text-white/90 font-semibold mt-2">Merge Requests</p>
-            <div class="animate-in mt-8 grid grid-cols-2 gap-6 max-w-md">
-              <div class="bg-white/10 backdrop-blur rounded-xl p-4">
-                <div class="text-4xl font-bold text-white count-up" :data-target="figures.totalReviewedMRs">0</div>
-                <p class="text-white/70">Reviews given</p>
+            <p class="animate-in gl-text-size-h-display gl-leading-36 gl-text-neutral-0 gl-font-bold gl-mt-3">
+              Merge Requests
+            </p>
+            <div class="animate-in gl-mt-7 gl-grid gl-grid-cols-2 gl-gap-6 gl-max-w-62">
+              <div class="gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-5">
+                <div
+                  class="gl-text-size-h1-xl gl-leading-42 gl-font-bold gl-text-neutral-0 count-up"
+                  :data-target="figures.totalReviewedMRs"
+                >
+                  0
+                </div>
+                <p class="gl-text-neutral-0">Reviews given</p>
               </div>
-              <div class="bg-white/10 backdrop-blur rounded-xl p-4">
-                <div class="text-4xl font-bold text-white count-up" :data-target="figures.uniqueProjects">0</div>
-                <p class="text-white/70">Projects</p>
+              <div class="gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-5">
+                <div
+                  class="gl-text-size-h1-xl gl-leading-42 gl-font-bold gl-text-neutral-0 count-up"
+                  :data-target="figures.uniqueProjects"
+                >
+                  0
+                </div>
+                <p class="gl-text-neutral-0">Projects</p>
               </div>
             </div>
           </div>
-          <div v-else-if="slide.id === 'lines-of-code'" class="text-center">
+          <div v-else-if="slide.id === 'lines-of-code'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
+              class="animate-in gl-text-neutral-0 gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12 gl-mx-auto gl-mb-5"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
               <polyline points="16 18 22 12 16 6" stroke-linecap="round" stroke-linejoin="round" />
@@ -394,91 +409,97 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" tone="inverse" />
             <template v-else>
-              <p class="animate-in text-white/80 text-xl mb-4">Your fingers typed</p>
+              <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Your fingers typed</p>
 
-              <div class="animate-in flex items-center justify-center gap-4 mb-3">
-                <div class="flex flex-col gap-1">
-                  <div class="h-2 bg-green-300 rounded-full" style="width: 120px"></div>
-                  <div class="h-2 bg-green-300 rounded-full" style="width: 140px"></div>
-                  <div class="h-2 bg-green-300 rounded-full" style="width: 100px"></div>
-                  <div class="h-2 bg-green-300 rounded-full" style="width: 130px"></div>
+              <div class="animate-in gl-flex gl-items-center gl-justify-center gl-gap-5 gl-mb-4">
+                <div class="gl-flex gl-flex-col gl-gap-2">
+                  <div class="gl-h-3 bg-(--gl-color-green-200) gl-rounded-full" style="width: 120px"></div>
+                  <div class="gl-h-3 bg-(--gl-color-green-200) gl-rounded-full" style="width: 140px"></div>
+                  <div class="gl-h-3 bg-(--gl-color-green-200) gl-rounded-full" style="width: 100px"></div>
+                  <div class="gl-h-3 bg-(--gl-color-green-200) gl-rounded-full" style="width: 130px"></div>
                 </div>
                 <div>
-                  <span class="text-green-200 text-xl font-bold">+</span>
+                  <span class="text-(--gl-color-green-100) gl-text-size-h2 gl-leading-28 gl-font-bold">+</span>
                   <span
-                    class="text-6xl md:text-7xl font-black text-white count-up"
+                    class="gl-text-[3.75rem] gl-leading-1 md:gl-text-[4.5rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
                     :data-target="figures.totalLinesAdded"
                     >0</span
                   >
                 </div>
               </div>
-              <p class="animate-in text-2xl text-white/90 mt-2">lines added</p>
+              <p class="animate-in gl-text-700-fixed gl-leading-32 gl-text-neutral-0 gl-mt-3">lines added</p>
 
-              <div class="animate-in mt-6 flex items-center justify-center gap-4 mb-3">
+              <div class="animate-in gl-mt-6 gl-flex gl-items-center gl-justify-center gl-gap-5 gl-mb-4">
                 <div>
-                  <span class="text-red-300 text-xl font-bold">-</span>
+                  <span class="gl-text-brand-pink-01g gl-text-size-h2 gl-leading-28 gl-font-bold">-</span>
                   <span
-                    class="text-5xl md:text-6xl font-bold text-white/80 count-up"
+                    class="gl-text-[3rem] gl-leading-1 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
                     :data-target="figures.totalLinesDeleted"
                     >0</span
                   >
                 </div>
-                <div class="flex flex-col gap-1">
-                  <div class="h-2 bg-red-300 rounded-full" style="width: 90px"></div>
-                  <div class="h-2 bg-red-300 rounded-full" style="width: 110px"></div>
-                  <div class="h-2 bg-red-300 rounded-full" style="width: 80px"></div>
+                <div class="gl-flex gl-flex-col gl-gap-2">
+                  <div class="gl-h-3 gl-bg-brand-pink-01g gl-rounded-full" style="width: 90px"></div>
+                  <div class="gl-h-3 gl-bg-brand-pink-01g gl-rounded-full" style="width: 110px"></div>
+                  <div class="gl-h-3 gl-bg-brand-pink-01g gl-rounded-full" style="width: 80px"></div>
                 </div>
               </div>
-              <p class="animate-in text-xl text-white/70 mt-2">lines deleted</p>
-              <p class="animate-in mt-8 text-white/60 text-lg">
+              <p class="animate-in gl-text-size-h2 gl-leading-28 gl-text-neutral-0 gl-mt-3">lines deleted</p>
+              <p class="animate-in gl-mt-7 gl-text-neutral-0 gl-text-500-fixed gl-leading-28">
                 Net impact:
-                <span class="font-bold text-white">{{
+                <span class="gl-font-bold gl-text-neutral-0">{{
                   formatNumber(figures.totalLinesAdded - figures.totalLinesDeleted)
                 }}</span>
                 lines
               </p>
             </template>
           </div>
-          <div v-else-if="slide.id === 'active-days'" class="text-center">
+          <div v-else-if="slide.id === 'active-days'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
+              class="animate-in gl-text-neutral-0 gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12 gl-mx-auto gl-mb-5"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
               <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
               <line x1="16" y1="2" x2="16" y2="6" />
               <line x1="8" y1="2" x2="8" y2="6" />
               <line x1="3" y1="10" x2="21" y2="10" />
-              <rect x="7" y="14" width="2" height="2" fill="white" />
-              <rect x="11" y="14" width="2" height="2" fill="white" />
-              <rect x="15" y="14" width="2" height="2" fill="white" />
+              <rect x="7" y="14" width="2" height="2" fill="currentColor" />
+              <rect x="11" y="14" width="2" height="2" fill="currentColor" />
+              <rect x="15" y="14" width="2" height="2" fill="currentColor" />
             </svg>
-            <p class="animate-in text-white/80 text-xl mb-4">You were active on</p>
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">You were active on</p>
             <div
-              class="animate-in text-8xl md:text-9xl font-black text-white count-up"
+              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
               :data-target="figures.activeDays"
             >
               0
             </div>
-            <p class="animate-in text-3xl text-white/90 font-semibold mt-2">days this year</p>
-            <p class="animate-in mt-6 text-white/70 text-xl">That's {{ figures.activeDaysPercent }}% of the year!</p>
-            <div class="animate-in mt-8 w-full max-w-md h-4 bg-white/20 rounded-full overflow-hidden">
+            <p class="animate-in gl-text-size-h-display gl-leading-36 gl-text-neutral-0 gl-font-bold gl-mt-3">
+              days this year
+            </p>
+            <p class="animate-in gl-mt-6 gl-text-neutral-0 gl-text-size-h2 gl-leading-28">
+              That's {{ figures.activeDaysPercent }}% of the year!
+            </p>
+            <div
+              class="animate-in gl-mt-7 gl-w-full gl-max-w-62 gl-h-5 gl-bg-alpha-light-24 gl-rounded-full gl-overflow-hidden"
+            >
               <div
-                class="h-full bg-white rounded-full transition-all duration-1000"
+                class="gl-h-full gl-bg-brand-white gl-rounded-full gl-transition-all gl-duration-[1000ms]"
                 :style="{ width: `${figures.activeDaysPercent}%` }"
               />
             </div>
           </div>
-          <div v-else-if="slide.id === 'busiest-month'" class="text-center">
+          <div v-else-if="slide.id === 'busiest-month'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
+              class="animate-in gl-text-neutral-0 gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12 gl-mx-auto gl-mb-5"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
               <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
@@ -488,23 +509,30 @@ const formatNumber = (n: number) => n.toLocaleString();
               <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0" />
               <path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
             </svg>
-            <p class="animate-in text-white/80 text-xl mb-4">Your busiest month was</p>
-            <div class="animate-in text-5xl md:text-6xl font-black text-white">
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Your busiest month was</p>
+            <div
+              class="animate-in gl-text-[3rem] gl-leading-1 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0"
+            >
               {{ figures.busiestMonth.month }}
             </div>
-            <div class="animate-in mt-6 bg-white/10 backdrop-blur rounded-xl p-6 inline-block">
-              <div class="text-6xl font-bold text-white count-up" :data-target="figures.busiestMonth.count">0</div>
-              <p class="text-white/70 mt-2">merge requests shipped</p>
+            <div class="animate-in gl-mt-6 gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-6 gl-inline-block">
+              <div
+                class="gl-text-[3.75rem] gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
+                :data-target="figures.busiestMonth.count"
+              >
+                0
+              </div>
+              <p class="gl-text-neutral-0 gl-mt-3">merge requests shipped</p>
             </div>
-            <p class="animate-in mt-8 text-white/60 text-lg">🔥 You were on fire!</p>
+            <p class="animate-in gl-mt-7 gl-text-neutral-0 gl-text-500-fixed gl-leading-28">🔥 You were on fire!</p>
           </div>
-          <div v-else-if="slide.id === 'collaborators'" class="text-center">
+          <div v-else-if="slide.id === 'collaborators'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
+              class="animate-in gl-text-neutral-0 gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12 gl-mx-auto gl-mb-5"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
               <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -512,44 +540,55 @@ const formatNumber = (n: number) => n.toLocaleString();
               <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
               <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
-            <p class="animate-in text-white/80 text-xl mb-4">You collaborated with</p>
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">You collaborated with</p>
             <div
-              class="animate-in text-8xl md:text-9xl font-black text-white count-up"
+              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
               :data-target="figures.uniqueCollaborators"
             >
               0
             </div>
-            <p class="animate-in text-3xl text-white/90 font-semibold mt-2">amazing developers</p>
-            <p class="animate-in mt-8 text-white/60 text-lg">Through code reviews, commits, and teamwork! 🤝</p>
+            <p class="animate-in gl-text-size-h-display gl-leading-36 gl-text-neutral-0 gl-font-bold gl-mt-3">
+              amazing developers
+            </p>
+            <p class="animate-in gl-mt-7 gl-text-neutral-0 gl-text-500-fixed gl-leading-28">
+              Through code reviews, commits, and teamwork! 🤝
+            </p>
           </div>
-          <div v-else-if="slide.id === 'top-project'" class="text-center">
+          <div v-else-if="slide.id === 'top-project'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
+              class="animate-in gl-text-neutral-0 gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12 gl-mx-auto gl-mb-5"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
               <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-              <circle cx="12" cy="13" r="2" fill="white" />
+              <circle cx="12" cy="13" r="2" fill="currentColor" />
             </svg>
-            <p class="animate-in text-white/80 text-xl mb-4">Your #1 project was</p>
-            <div class="animate-in text-4xl md:text-5xl font-black text-white break-words max-w-lg">
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Your #1 project was</p>
+            <div
+              class="animate-in gl-text-size-h1-xl gl-leading-42 md:gl-text-[3rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 gl-wrap-break-word gl-max-w-62"
+            >
               {{ figures.mostActiveProject[0] }}
             </div>
-            <div class="animate-in mt-8 bg-white/10 backdrop-blur rounded-xl p-6 inline-block">
-              <div class="text-6xl font-bold text-white count-up" :data-target="figures.mostActiveProject[1]">0</div>
-              <p class="text-white/70 mt-2">merge requests</p>
+            <div class="animate-in gl-mt-7 gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-6 gl-inline-block">
+              <div
+                class="gl-text-[3.75rem] gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
+                :data-target="figures.mostActiveProject[1]"
+              >
+                0
+              </div>
+              <p class="gl-text-neutral-0 gl-mt-3">merge requests</p>
             </div>
           </div>
-          <div v-else-if="slide.id === 'languages'" class="text-center">
+          <div v-else-if="slide.id === 'languages'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
+              class="animate-in gl-text-neutral-0 gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12 gl-mx-auto gl-mb-5"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
               <rect x="2" y="3" width="20" height="18" rx="2" />
@@ -557,136 +596,175 @@ const formatNumber = (n: number) => n.toLocaleString();
               <line x1="7" y1="12" x2="7" y2="12" />
               <polyline points="9 16 13 16" stroke-linecap="round" />
             </svg>
-            <p class="animate-in text-white/80 text-xl mb-6">Your top languages</p>
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-6">Your top languages</p>
             <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" tone="inverse" />
             <template v-else>
-              <div class="animate-in grid grid-cols-2 md:grid-cols-3 gap-4 max-w-3xl w-full px-4">
+              <div class="animate-in gl-grid gl-grid-cols-2 md:gl-grid-cols-3 gl-gap-5 gl-max-w-88 gl-w-full gl-px-5">
                 <div
                   v-for="(lang, idx) in figures.topLanguages"
                   :key="lang[0]"
-                  class="bg-white/10 backdrop-blur rounded-xl p-4 flex flex-col items-center justify-center text-center"
+                  class="gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-5 gl-flex gl-flex-col gl-items-center gl-justify-center gl-text-center"
                 >
-                  <span class="text-2xl font-black text-white/50 mb-1">#{{ idx + 1 }}</span>
-                  <p class="text-white font-bold text-lg mb-1">
+                  <span class="gl-text-700-fixed gl-leading-32 gl-font-[900] gl-text-neutral-0 gl-mb-2"
+                    >#{{ idx + 1 }}</span
+                  >
+                  <p class="gl-text-neutral-0 gl-font-bold gl-text-500-fixed gl-leading-28 gl-mb-2">
                     {{ languageName(lang[0]) }}
                   </p>
-                  <p class="text-white/60 text-sm">{{ lang[1] }} files</p>
+                  <p class="gl-text-neutral-0 gl-text-base gl-leading-20">{{ lang[1] }} files</p>
                 </div>
               </div>
             </template>
           </div>
-          <div v-else-if="slide.id === 'code-reviews'" class="text-center">
+          <div v-else-if="slide.id === 'code-reviews'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
+              class="animate-in gl-text-neutral-0 gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12 gl-mx-auto gl-mb-5"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.35-4.35" />
               <line x1="9" y1="11" x2="13" y2="11" />
             </svg>
-            <p class="animate-in text-white/80 text-xl mb-4">You reviewed</p>
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">You reviewed</p>
             <div
-              class="animate-in text-8xl md:text-9xl font-black text-white count-up"
+              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
               :data-target="figures.totalReviewedMRs"
             >
               0
             </div>
-            <p class="animate-in text-3xl text-white/90 font-semibold mt-2">merge requests</p>
-            <div class="animate-in mt-8 bg-white/10 backdrop-blur rounded-xl p-6 inline-block">
-              <div class="text-4xl font-bold text-white count-up" :data-target="figures.totalComments">0</div>
-              <p class="text-white/70 mt-2">comments left</p>
+            <p class="animate-in gl-text-size-h-display gl-leading-36 gl-text-neutral-0 gl-font-bold gl-mt-3">
+              merge requests
+            </p>
+            <div class="animate-in gl-mt-7 gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-6 gl-inline-block">
+              <div
+                class="gl-text-size-h1-xl gl-leading-42 gl-font-bold gl-text-neutral-0 count-up"
+                :data-target="figures.totalComments"
+              >
+                0
+              </div>
+              <p class="gl-text-neutral-0 gl-mt-3">comments left</p>
             </div>
-            <p class="animate-in mt-6 text-white/60 text-lg">Helping teammates ship better code! 💪</p>
+            <p class="animate-in gl-mt-6 gl-text-neutral-0 gl-text-500-fixed gl-leading-28">
+              Helping teammates ship better code! 💪
+            </p>
           </div>
-          <div v-else-if="slide.id === 'issues-epics'" class="text-center">
+          <div v-else-if="slide.id === 'issues-epics'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
+              class="animate-in gl-text-neutral-0 gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12 gl-mx-auto gl-mb-5"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
               <path d="M9 11l3 3L22 4" />
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
             </svg>
-            <p class="animate-in text-white/80 text-xl mb-6">Beyond code, you managed</p>
-            <div class="animate-in grid grid-cols-2 gap-6 max-w-md">
-              <div class="bg-white/10 backdrop-blur rounded-xl p-6">
-                <div class="text-5xl md:text-6xl font-bold text-white count-up" :data-target="figures.totalIssues">
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-6">Beyond code, you managed</p>
+            <div class="animate-in gl-grid gl-grid-cols-2 gl-gap-6 gl-max-w-62">
+              <div class="gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-6">
+                <div
+                  class="gl-text-[3rem] gl-leading-1 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
+                  :data-target="figures.totalIssues"
+                >
                   0
                 </div>
-                <p class="text-white/70 mt-2">Issues</p>
+                <p class="gl-text-neutral-0 gl-mt-3">Issues</p>
               </div>
-              <div class="bg-white/10 backdrop-blur rounded-xl p-6 flex flex-col justify-center">
+              <div
+                class="gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-6 gl-flex gl-flex-col gl-justify-center"
+              >
                 <CapabilityNotice v-if="!capabilities.epics" capability="epics" tone="inverse" />
                 <div
                   v-else
-                  class="text-5xl md:text-6xl font-bold text-white count-up"
+                  class="gl-text-[3rem] gl-leading-1 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
                   :data-target="figures.totalEpics"
                 >
                   0
                 </div>
-                <p v-if="capabilities.epics" class="text-white/70 mt-2">Epics</p>
+                <p v-if="capabilities.epics" class="gl-text-neutral-0 gl-mt-3">Epics</p>
               </div>
             </div>
-            <p class="animate-in mt-8 text-white/60 text-lg">Planning and tracking the big picture! 🎯</p>
+            <p class="animate-in gl-mt-7 gl-text-neutral-0 gl-text-500-fixed gl-leading-28">
+              Planning and tracking the big picture! 🎯
+            </p>
           </div>
-          <div v-else-if="slide.id === 'cycle-time'" class="text-center">
+          <div v-else-if="slide.id === 'cycle-time'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-16 h-16 md:w-20 md:h-20 mx-auto mb-4"
+              class="animate-in gl-text-neutral-0 gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12 gl-mx-auto gl-mb-5"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
             </svg>
-            <p class="animate-in text-white/80 text-xl mb-4">Your average MR cycle time</p>
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Your average MR cycle time</p>
             <div
-              class="animate-in text-8xl md:text-9xl font-black text-white count-up"
+              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
               :data-target="figures.averageMRCycleTime"
             >
               0
             </div>
-            <p class="animate-in text-3xl text-white/90 font-semibold mt-2">hours</p>
-            <p class="animate-in mt-6 text-white/70 text-lg">From opening to merging ⚡</p>
-            <p class="animate-in mt-4 text-white/50 text-sm">(Based on {{ figures.totalMergedMRs }} merged MRs)</p>
+            <p class="animate-in gl-text-size-h-display gl-leading-36 gl-text-neutral-0 gl-font-bold gl-mt-3">hours</p>
+            <p class="animate-in gl-mt-6 gl-text-neutral-0 gl-text-500-fixed gl-leading-28">
+              From opening to merging ⚡
+            </p>
+            <p class="animate-in gl-mt-5 gl-text-neutral-0 gl-text-base gl-leading-20">
+              (Based on {{ figures.totalMergedMRs }} merged MRs)
+            </p>
           </div>
-          <div v-else-if="slide.id === 'personality'" class="text-center">
-            <div class="animate-in flex justify-center gap-4 mb-6">
-              <svg aria-hidden="true" class="w-8 h-8 md:w-10 md:h-10" viewBox="0 0 24 24" fill="white">
+          <div v-else-if="slide.id === 'personality'" class="gl-text-center">
+            <div class="animate-in gl-flex gl-justify-center gl-gap-5 gl-mb-6">
+              <svg
+                aria-hidden="true"
+                class="gl-text-neutral-0 gl-w-7 gl-h-7 md:gl-w-8 md:gl-h-8"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
                 <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z" />
               </svg>
-              <svg aria-hidden="true" class="w-12 h-12 md:w-16 md:h-16" viewBox="0 0 24 24" fill="white">
+              <svg
+                aria-hidden="true"
+                class="gl-text-neutral-0 gl-w-9 gl-h-9 md:gl-w-11 md:gl-h-11"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
                 <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z" />
               </svg>
-              <svg aria-hidden="true" class="w-8 h-8 md:w-10 md:h-10" viewBox="0 0 24 24" fill="white">
+              <svg
+                aria-hidden="true"
+                class="gl-text-neutral-0 gl-w-7 gl-h-7 md:gl-w-8 md:gl-h-8"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
                 <path d="M12 0L14.59 8.41L23 11L14.59 13.59L12 22L9.41 13.59L1 11L9.41 8.41L12 0Z" />
               </svg>
             </div>
-            <p class="animate-in text-white/80 text-xl mb-4">Your code personality is</p>
-            <div class="animate-in text-8xl mb-4">{{ personality.emoji }}</div>
-            <div class="animate-in text-5xl md:text-6xl font-black text-white">
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Your code personality is</p>
+            <div class="animate-in gl-text-[6rem] gl-leading-1 gl-mb-5">{{ personality.emoji }}</div>
+            <div
+              class="animate-in gl-text-[3rem] gl-leading-1 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0"
+            >
               {{ personality.title }}
             </div>
-            <p class="animate-in mt-6 text-white/80 text-xl max-w-md">
+            <p class="animate-in gl-mt-6 gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-max-w-62">
               {{ personality.desc }}
             </p>
           </div>
-          <div v-else-if="slide.id === 'outro'" class="text-center">
+          <div v-else-if="slide.id === 'outro'" class="gl-text-center">
             <svg
               aria-hidden="true"
-              class="animate-in w-20 h-20 md:w-24 md:h-24 mx-auto mb-2"
+              class="animate-in gl-text-neutral-0 gl-w-12 gl-h-12 md:gl-w-13 md:gl-h-13 gl-mx-auto gl-mb-3"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="white"
+              stroke="currentColor"
               stroke-width="2"
             >
               <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
@@ -696,16 +774,20 @@ const formatNumber = (n: number) => n.toLocaleString();
               <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
               <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
             </svg>
-            <div class="animate-in text-6xl mb-4">🎉</div>
-            <h2 class="animate-in text-4xl md:text-5xl font-black text-white mb-4">What a year!</h2>
-            <p class="animate-in text-xl text-white/80 max-w-md">
+            <div class="animate-in gl-text-[3.75rem] gl-leading-1 gl-mb-5">🎉</div>
+            <h2
+              class="animate-in gl-text-size-h1-xl gl-leading-42 md:gl-text-[3rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 gl-mb-5"
+            >
+              What a year!
+            </h2>
+            <p class="animate-in gl-text-size-h2 gl-leading-28 gl-text-neutral-0 gl-max-w-62">
               Thanks for being an amazing contributor. Here's to an even more impactful
               {{ parseInt(gitlabYear, 10) + 1 }}!
             </p>
-            <div class="animate-in mt-8 flex flex-col gap-4 items-center justify-center">
+            <div class="animate-in gl-mt-7 gl-flex gl-flex-col gl-gap-5 gl-items-center gl-justify-center">
               <a
                 :href="dashboard"
-                class="inline-block px-8 py-4 bg-white text-purple-600 rounded-full font-bold text-lg hover:scale-105 transition-transform"
+                class="gl-inline-block gl-px-7 gl-py-5 gl-bg-brand-white gl-text-brand-purple-02p gl-rounded-full gl-font-bold gl-text-500-fixed gl-leading-28 hover:gl-scale-105 gl-transition-transform"
               >
                 Explore Full Dashboard →
               </a>
@@ -713,9 +795,9 @@ const formatNumber = (n: number) => n.toLocaleString();
                 :href="linkedInShareUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-2 px-6 py-3 bg-[#0A66C2] text-white rounded-full font-semibold hover:scale-105 transition-transform"
+                class="gl-inline-flex gl-items-center gl-gap-3 gl-px-6 gl-py-4 bg-[#0A66C2] gl-text-neutral-0 gl-rounded-full gl-font-bold hover:gl-scale-105 gl-transition-transform"
               >
-                <svg aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                <svg aria-hidden="true" class="gl-w-5 gl-h-5" viewBox="0 0 24 24" fill="currentColor">
                   <path
                     d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
                   />
@@ -723,7 +805,7 @@ const formatNumber = (n: number) => n.toLocaleString();
                 Share on LinkedIn
               </a>
             </div>
-            <p class="animate-in mt-8 text-white/50 text-sm">
+            <p class="animate-in gl-mt-7 gl-text-neutral-0 gl-text-base gl-leading-20">
               GitLab Rebased {{ gitlabYear }} • @{{ userInfo.username }}
             </p>
           </div>
@@ -731,19 +813,19 @@ const formatNumber = (n: number) => n.toLocaleString();
       </SwiperSlide>
     </Swiper>
 
-    <div class="absolute inset-0 z-20 flex pointer-events-none">
+    <div class="gl-absolute gl-inset-0 gl-z-2 gl-flex gl-pointer-events-none">
       <button
         type="button"
         tabindex="-1"
-        class="w-1/3 h-full pointer-events-auto"
+        class="gl-w-1/3 gl-h-full gl-pointer-events-auto"
         aria-label="Previous slide"
         @click="prevSlide"
       />
-      <div class="w-1/3 h-full" />
+      <div class="gl-w-1/3 gl-h-full" />
       <button
         type="button"
         tabindex="-1"
-        class="w-1/3 h-full pointer-events-auto"
+        class="gl-w-1/3 gl-h-full gl-pointer-events-auto"
         aria-label="Next slide"
         @click="nextSlide"
       />
@@ -778,7 +860,7 @@ const formatNumber = (n: number) => n.toLocaleString();
 
 .tanuki-icon {
   animation: float 2.5s ease-in-out infinite;
-  filter: drop-shadow(0 4px 12px rgba(255, 255, 255, 0.3));
+  filter: drop-shadow(0 4px 12px var(--gl-color-alpha-light-36));
 }
 
 @keyframes float {

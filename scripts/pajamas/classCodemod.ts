@@ -252,6 +252,9 @@ const RENAMED: Record<string, string> = {
   'ease-in': 'gl-ease',
   'ease-out': 'gl-ease',
   'ease-in-out': 'gl-ease',
+  ...Object.fromEntries(
+    ['t', 'tr', 'r', 'br', 'b', 'bl', 'l', 'tl'].map((side) => [`bg-gradient-to-${side}`, `gl-bg-linear-to-${side}`]),
+  ),
 };
 
 type Matched =
@@ -281,6 +284,9 @@ const asArbitrary = (context: Context, utility: string, rule: Rule): Matched => 
 };
 
 const matched = (context: Context, utility: string, rule: Rule, sameName: string): Matched => {
+  const own = sameName && !utility.includes('[') && compile(context, sameName);
+  if (own && ruleOf(linesOf(own, context.variables)).canonical === rule.canonical)
+    return { kind: 'exact', name: sameName, after: rule.canonical };
   const candidates = context.index.get(rule.template) ?? [];
   const exact = candidates.filter(({ numbers }) => distance(numbers, rule.numbers) < 0.01);
   exact.sort(preferred(sameName, exact));
@@ -314,7 +320,7 @@ const splitLeading = (lines: readonly string[]): { size: string[]; leading?: str
   const fallback = leading.slice('line-height: var(--tw-leading, '.length, -');'.length);
   const sizeInPixels = Number(/^font-size: (-?[\d.]+)px;$/.exec(size)?.[1]);
   const ratio = /^-?[\d.]+$/.test(fallback) ? Number(fallback) : undefined;
-  const height = ratio === undefined ? fallback : `${round(ratio * sizeInPixels)}px`;
+  const height = ratio === undefined ? fallback : ratio === 1 ? '1' : `${round(ratio * sizeInPixels)}px`;
   return {
     size: lines.filter((line) => line !== leading),
     leading: [lines[0], `line-height: ${height};`, lines.at(-1) ?? '}'],
@@ -567,6 +573,24 @@ const SELF_CHECKS: readonly { name: string; file: string; source: string; become
     file: 'a.vue',
     source: '<a class="text-(--gl-button-confirm-primary-foreground-color-default) gl-p-5"></a>',
     becomes: '<a class="text-(--gl-button-confirm-primary-foreground-color-default) gl-p-5"></a>',
+  },
+  {
+    name: 'a fraction GitLab has under the same name keeps it, however far the nearest step',
+    file: 'a.vue',
+    source: '<div class="-translate-y-1/2 w-1/3"></div>',
+    becomes: '<div class="-gl-translate-y-1/2 gl-w-1/3"></div>',
+  },
+  {
+    name: 'a font size whose line height is 1 takes the unitless line height',
+    file: 'a.vue',
+    source: '<p class="text-8xl"></p>',
+    becomes: '<p class="gl-text-[6rem] gl-leading-1"></p>',
+  },
+  {
+    name: 'a gradient direction takes GitLab’s name for it',
+    file: 'a.vue',
+    source: '<div class="bg-gradient-to-br from-(--gl-color-brand-purple-02p)"></div>',
+    becomes: '<div class="gl-bg-linear-to-br from-(--gl-color-brand-purple-02p)"></div>',
   },
   {
     name: 'a colour pair takes its target and loses its dark: half',

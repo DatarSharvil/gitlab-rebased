@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { useDarkMode } from '../components/composables/useDarkMode';
 import { useIsMobile } from '../components/composables/useIsMobile';
 
 const props = defineProps<{
@@ -10,7 +9,6 @@ const props = defineProps<{
 }>();
 const isVisible = ref(true);
 const isMobile = useIsMobile();
-const isDark = useDarkMode();
 
 const toggleVisibility = () => {
   isVisible.value = !isVisible.value;
@@ -26,20 +24,20 @@ const toggleVisibility = () => {
   >
     <div v-show="isVisible" class="impact-title-container">
       <div class="impact-title">
-        <div class="title-content" :class="{ dark: isDark, mobile: isMobile }">
+        <div class="title-content" :class="{ mobile: isMobile }">
           <h1
             class="gl-flex gl-flex-col gl-items-center gl-font-[900] gl-tracking-tight"
             :class="isMobile ? 'gl-text-size-h-display gl-leading-36' : 'gl-text-[3rem] gl-leading-44'"
           >
             <div class="gl-flex gl-items-center gl-gap-3 sm:gl-gap-5">
-              <span class="bg-gradient-text">{{ props.year }}</span>
-              <span class="bg-gradient-text">Impact</span>
+              <span class="gl-text-heading">{{ props.year }}</span>
+              <span class="gl-text-heading">Impact</span>
               <div class="info-tooltip group">
                 <svg
                   aria-hidden="true"
                   xmlns="http://www.w3.org/2000/svg"
                   class="info-icon"
-                  :class="{ dark: isDark, mobile: isMobile }"
+                  :class="{ mobile: isMobile }"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -48,7 +46,7 @@ const toggleVisibility = () => {
                   <path d="M12 16v-4" stroke-width="2" stroke-linecap="round" />
                   <circle cx="12" cy="8" r="1" fill="currentColor" />
                 </svg>
-                <div class="tooltip-content" :class="{ dark: isDark, mobile: isMobile }">
+                <div class="tooltip-content" :class="{ mobile: isMobile }">
                   <p>This graph visualizes how your work connects to other GitLab items.</p>
                   <ul>
                     <li v-if="capabilities.epics">• Purple nodes are epics</li>
@@ -59,7 +57,7 @@ const toggleVisibility = () => {
                 </div>
               </div>
             </div>
-            <span class="subtitle" :class="{ dark: isDark, mobile: isMobile }"
+            <span class="subtitle" :class="{ mobile: isMobile }"
               >This is how your work in {{ props.year }} relates to the bigger picture.</span
             >
           </h1>
@@ -145,33 +143,21 @@ const toggleVisibility = () => {
   position: absolute;
   inset: 0;
   border-radius: 1.5rem;
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--gl-color-alpha-light-8);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--gl-color-alpha-light-8);
 }
 
 .title-content.mobile::before {
   border-radius: 1rem;
 }
 
-.title-content.dark::before {
+:root.gl-dark .title-content::before {
   background: transparent;
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   border: none;
-}
-
-.bg-gradient-text {
-  position: relative;
-  background: linear-gradient(45deg, #6666c4 0%, #fc6d26 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: gradient 8s ease infinite;
-  background-size: 200% 200%;
-  line-height: 1;
-  filter: drop-shadow(0 0 20px rgba(102, 102, 196, 0.3));
 }
 
 .subtitle {
@@ -179,8 +165,7 @@ const toggleVisibility = () => {
   font-size: 1.25rem;
   font-weight: normal;
   margin-top: 0.75rem;
-  color: #4b5563;
-  opacity: 0.9;
+  color: var(--gl-text-color-subtle);
 }
 
 .subtitle.mobile {
@@ -188,14 +173,6 @@ const toggleVisibility = () => {
   margin-top: 0.5rem;
   max-width: 280px;
   text-align: center;
-}
-
-.subtitle.dark {
-  color: #ffffff;
-  opacity: 0.9;
-  font-family: 'Inter', sans-serif;
-  font-weight: normal;
-  line-height: 1.5;
 }
 
 .info-tooltip {
@@ -207,9 +184,8 @@ const toggleVisibility = () => {
 .info-icon {
   width: 24px;
   height: 24px;
-  color: #6b7280;
+  color: var(--gl-icon-color-subtle);
   transition: all 0.2s ease;
-  opacity: 0.7;
 }
 
 .info-icon.mobile {
@@ -217,18 +193,13 @@ const toggleVisibility = () => {
   height: 20px;
 }
 
-.info-icon.dark {
-  color: rgba(255, 255, 255, 0.7);
-}
-
 .info-tooltip:hover .info-icon {
-  color: #fc6d26;
-  opacity: 1;
+  color: var(--gl-color-brand-orange-02p);
   transform: scale(1.1);
 }
 
-.info-tooltip:hover .info-icon.dark {
-  color: #6666c4;
+:root.gl-dark .info-tooltip:hover .info-icon {
+  color: var(--gl-color-brand-purple-01p);
 }
 
 .tooltip-content {
@@ -240,21 +211,15 @@ const toggleVisibility = () => {
   width: max-content;
   max-width: 300px;
   padding: 1rem;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--gl-background-color-overlap);
+  border: 1px solid var(--gl-border-color-default);
   border-radius: 0.75rem;
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.1),
-    0 2px 4px -2px rgba(0, 0, 0, 0.1),
-    0 0 0 1px rgba(255, 255, 255, 0.1);
+  box-shadow: var(--gl-shadow-md);
   opacity: 0;
   transition: all 0.3s ease;
   font-size: 0.875rem;
   font-weight: normal;
-  font-family: 'Inter', sans-serif;
-  color: #1f2937;
+  color: var(--gl-text-color-default);
   text-align: left;
   line-height: 1.5;
   z-index: 45;
@@ -264,17 +229,6 @@ const toggleVisibility = () => {
   max-width: 250px;
   font-size: 0.8125rem;
   padding: 0.75rem;
-}
-
-.tooltip-content.dark {
-  background: rgba(17, 24, 39, 0.4);
-  border-color: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.9);
-  box-shadow:
-    0 4px 6px -1px rgba(0, 0, 0, 0.2),
-    0 2px 4px -2px rgba(0, 0, 0, 0.2),
-    0 0 0 1px rgba(255, 255, 255, 0.05);
-  font-family: 'Inter', sans-serif;
 }
 
 .tooltip-content ul {
@@ -291,18 +245,5 @@ const toggleVisibility = () => {
   visibility: visible;
   opacity: 1;
   transform: translateX(-50%) translateY(0);
-  font-family: 'Inter', sans-serif;
-}
-
-@keyframes gradient {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
 }
 </style>
