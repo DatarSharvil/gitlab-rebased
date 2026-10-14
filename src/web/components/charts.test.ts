@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { axisTooltip, foreground } from './charts';
+import { axisTooltip, chartColors, chartTheme } from './charts';
 
 const injection = '<img src=x onerror=alert(1)>';
 const escaped = '&lt;img src=x onerror=alert(1)&gt;';
@@ -22,10 +22,35 @@ describe('axisTooltip', () => {
   });
 });
 
-describe('foreground', () => {
-  it('gives every role a colour per theme, and no role the same colour twice', () => {
-    for (const role of ['chrome', 'network', 'insight'] as const) {
-      expect(foreground(role, false), role).not.toBe(foreground(role, true));
+describe('chartColors', () => {
+  it('reads each role from its GitLab token, trimmed of the space a custom property keeps', () => {
+    const values: Record<string, string> = {
+      '--gl-chart-axis-text-color': ' #737278',
+      '--gl-chart-axis-line-color': ' #dcdcde',
+    };
+    const colors = chartColors({ getPropertyValue: (token) => values[token] ?? '' });
+    expect(colors.axisText).toBe('#737278');
+    expect(colors.axisLine).toBe('#dcdcde');
+    expect(colors.text).toBe('');
+  });
+});
+
+describe('chartTheme', () => {
+  const colors = chartColors({ getPropertyValue: (token) => token });
+
+  it('draws every axis type’s line, ticks and gridlines in the axis line color, with no split areas', () => {
+    const theme = chartTheme(colors);
+    for (const axis of [theme.categoryAxis, theme.valueAxis, theme.timeAxis, theme.logAxis]) {
+      expect(axis.axisLine.lineStyle.color).toBe('--gl-chart-axis-line-color');
+      expect(axis.axisTick.lineStyle.color).toBe('--gl-chart-axis-line-color');
+      expect(axis.splitLine.lineStyle.color).toEqual(['--gl-chart-axis-line-color']);
+      expect(axis.splitArea.show).toBe(false);
     }
+  });
+
+  it('fills the zoom slider and colors its handles from the chart zoom tokens', () => {
+    const { dataZoom } = chartTheme(colors);
+    expect(dataZoom.fillerColor).toBe('--gl-chart-zoom-filler-color');
+    expect(dataZoom.handleStyle.color).toBe('--gl-chart-zoom-handle-color');
   });
 });

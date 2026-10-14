@@ -5,7 +5,8 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import { foreground, tooltipShell } from '../components/charts';
+import { tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { html } from '../components/tooltip';
 import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../figures/activity';
@@ -19,6 +20,8 @@ type AxisTooltipParams = { dataIndex: number; value: number }[];
 
 useFadeIn('container', 0.2);
 const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 const figures = computed(() => timeOfDayFigures(props, props.gitlabYear));
 
@@ -37,7 +40,7 @@ const parts = computed(() =>
 
 const busiestPart = computed(() => PART_STYLE[figures.value.busiestPart]);
 
-const barColour = (hour: number): string => {
+const barColor = (hour: number): string => {
   if (hour === figures.value.peakHour.hour) {
     return PEAK_BAR;
   }
@@ -54,7 +57,7 @@ const formatHour = (hour: number) => {
 const chartOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
-    ...tooltipShell(isDark.value),
+    ...tooltipShell(colors.value),
     formatter: (params: AxisTooltipParams) => {
       const hour = params[0].dataIndex;
       return html`${formatHour(hour)}: ${params[0].value} contributions`;
@@ -71,7 +74,7 @@ const chartOption = computed(() => ({
     type: 'category',
     data: Array.from({ length: 24 }, (_, i) => formatHour(i)),
     axisLabel: {
-      color: foreground('insight', isDark.value),
+      color: colors.value.axisText,
       fontSize: 10,
       interval: 3,
     },
@@ -84,12 +87,12 @@ const chartOption = computed(() => ({
     axisLine: { show: false },
     axisTick: { show: false },
     splitLine: {
-      lineStyle: { color: isDark.value ? 'rgba(115, 115, 115, 0.2)' : 'rgba(156, 163, 175, 0.1)' },
+      lineStyle: { color: colors.value.axisLine },
     },
   },
   series: [
     {
-      data: figures.value.hourly.map((value, hour) => ({ value, itemStyle: { color: barColour(hour) } })),
+      data: figures.value.hourly.map((value, hour) => ({ value, itemStyle: { color: barColor(hour) } })),
       type: 'bar',
       barWidth: '60%',
       itemStyle: {
@@ -125,7 +128,7 @@ const chartOption = computed(() => ({
     </div>
 
     <div class="gl-flex-1 gl-min-h-26">
-      <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+      <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
 
     <div class="gl-grid gl-grid-cols-4 gl-gap-3 gl-mt-5">

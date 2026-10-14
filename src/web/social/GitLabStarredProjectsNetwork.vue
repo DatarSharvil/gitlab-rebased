@@ -8,7 +8,8 @@ import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_etl';
-import { foreground, tooltipShell } from '../components/charts';
+import { tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
@@ -19,6 +20,8 @@ const props = defineProps<Props>();
 use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridComponent, VisualMapComponent]);
 
 const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 interface Props {
   currentUser: string;
@@ -123,17 +126,15 @@ const heatmapData = computed(() =>
   }),
 );
 
-const labelColor = computed(() => foreground('network', isDark.value));
-
 const chartOption = computed<EChartsOption>(() => ({
   title: {
     text: `${usersWithCommonStars.value.length} Users with Common Starred Projects`,
     left: 'center',
-    textStyle: { fontSize: 18, color: labelColor.value },
+    textStyle: { fontSize: 18, color: colors.value.text },
   },
   tooltip: {
     position: 'top',
-    ...tooltipShell(isDark.value),
+    ...tooltipShell(colors.value),
     formatter: (params) => {
       const { value } = Array.isArray(params) ? params[0] : params;
       const [project, user, starred] = value as [number, number, number];
@@ -146,7 +147,7 @@ const chartOption = computed<EChartsOption>(() => ({
     orient: 'horizontal',
     left: 'center',
     bottom: 0,
-    textStyle: { color: labelColor.value },
+    textStyle: { color: colors.value.axisText },
     pieces: [
       { value: 0, label: 'Not starred', color: isDark.value ? '#1e293b' : '#f1f5f9' },
       { value: 1, label: 'Starred', color: '#3b82f6' },
@@ -156,7 +157,7 @@ const chartOption = computed<EChartsOption>(() => ({
   xAxis: {
     type: 'category',
     data: projectLabels.value,
-    axisLabel: { rotate: 45, color: labelColor.value },
+    axisLabel: { rotate: 45, color: colors.value.axisText },
     splitArea: { show: false },
   },
   yAxis: {
@@ -166,7 +167,7 @@ const chartOption = computed<EChartsOption>(() => ({
       formatter: (username?: string | number) =>
         username === props.currentUser ? `👤 ${username}` : String(username ?? ''),
       color: (username?: string | number) =>
-        username === props.currentUser ? (isDark.value ? '#60a5fa' : '#2563eb') : labelColor.value,
+        username === props.currentUser ? colors.value.link : colors.value.axisText,
     },
     splitArea: { show: false },
   },
@@ -193,7 +194,7 @@ const truncate = (text: string, maxLength: number) => {
       <h2 class="gl-heading-3 gl-mb-0">Starred Projects</h2>
       <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle gl-overflow-x-auto">
         <div class="gl-h-62">
-          <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+          <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
         </div>
 
         <div class="-gl-mt-5 gl-px-3">

@@ -5,8 +5,8 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed } from 'vue';
 import VChart from 'vue-echarts';
-import { foreground, tooltipShell } from '../components/charts';
-import { useDarkMode } from '../components/composables/useDarkMode';
+import { tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { html } from '../components/tooltip';
 import {
   type MergeRequestDurationSource,
@@ -27,7 +27,8 @@ type AxisTooltipParams = { name: string; value: number }[];
 type BarLabelParams = { value: number };
 
 useFadeIn('container', 0.6);
-const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 const mergeTimeStats = computed(() => {
   const mergeTimes = recomputedDurationsInHours(props.authoredMergeRequests);
@@ -123,7 +124,7 @@ const gaugeOption = computed(() => ({
 const breakdownOption = computed(() => ({
   tooltip: {
     trigger: 'axis',
-    ...tooltipShell(isDark.value),
+    ...tooltipShell(colors.value),
     formatter: (params: AxisTooltipParams) => {
       return html`${params[0].name}: ${formatDuration(params[0].value)}`;
     },
@@ -143,7 +144,7 @@ const breakdownOption = computed(() => ({
   yAxis: {
     type: 'category',
     data: ['Fastest', 'Median', 'Average', 'Slowest'],
-    axisLabel: { color: foreground('insight', isDark.value), fontSize: 11 },
+    axisLabel: { color: colors.value.axisText, fontSize: 11 },
     axisLine: { show: false },
     axisTick: { show: false },
   },
@@ -173,7 +174,7 @@ const breakdownOption = computed(() => ({
         show: true,
         position: 'right',
         formatter: (params: BarLabelParams) => formatDuration(params.value),
-        color: foreground('insight', isDark.value),
+        color: colors.value.text,
         fontSize: 11,
       },
       animationDuration: 1500,
@@ -193,7 +194,7 @@ const breakdownOption = computed(() => ({
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
       <div class="gl-flex gl-flex-col gl-items-center">
         <div class="gl-w-full gl-h-20">
-          <VChart :option="gaugeOption" autoresize class="gl-w-full gl-h-full" />
+          <VChart :theme="theme" :option="gaugeOption" autoresize class="gl-w-full gl-h-full" />
         </div>
         <div class="gl-text-center gl-mt-3">
           <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">
@@ -205,7 +206,7 @@ const breakdownOption = computed(() => ({
 
       <div class="gl-flex gl-flex-col">
         <div class="gl-flex-1 gl-min-h-20">
-          <VChart :option="breakdownOption" autoresize class="gl-w-full gl-h-full" />
+          <VChart :theme="theme" :option="breakdownOption" autoresize class="gl-w-full gl-h-full" />
         </div>
       </div>
     </div>

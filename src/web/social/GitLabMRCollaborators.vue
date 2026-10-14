@@ -9,8 +9,8 @@ import VChart from 'vue-echarts';
 import type { z } from 'zod';
 import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_etl';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { asAxisRows, foreground, tooltipShell } from '../components/charts';
-import { useDarkMode } from '../components/composables/useDarkMode';
+import { asAxisRows, tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useIsMobile } from '../components/composables/useIsMobile';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
@@ -29,7 +29,8 @@ const props = defineProps<Props>();
 
 use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent]);
 
-const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 const isMobile = useIsMobile();
 
 interface CollaboratorMergeRequest extends CommittedMergeRequest {
@@ -101,15 +102,13 @@ const chartTitle = computed(() => {
   }
 });
 
-const labelColor = computed(() => foreground('network', isDark.value));
-
 const barChartOption = computed<EChartsOption>(() => {
   const commitAxis = {
     type: 'value' as const,
     name: isMobile.value ? '' : 'Number of Commits',
     nameLocation: 'middle' as const,
     nameGap: 30,
-    axisLabel: { color: labelColor.value, fontSize: isMobile.value ? 10 : 12 },
+    axisLabel: { color: colors.value.axisText, fontSize: isMobile.value ? 10 : 12 },
   };
   const collaboratorAxis = {
     type: 'category' as const,
@@ -120,7 +119,7 @@ const barChartOption = computed<EChartsOption>(() => {
     nameLocation: 'middle' as const,
     nameGap: 74,
     axisLabel: {
-      color: labelColor.value,
+      color: colors.value.axisText,
       fontSize: isMobile.value ? 10 : 12,
       rotate: isMobile.value ? 0 : 45,
       width: 110,
@@ -130,12 +129,12 @@ const barChartOption = computed<EChartsOption>(() => {
 
   return {
     color: ['#3b82f6'],
-    textStyle: { color: labelColor.value },
-    title: { text: chartTitle.value, left: 'center', textStyle: { fontSize: 18, color: labelColor.value } },
+    textStyle: { color: colors.value.text },
+    title: { text: chartTitle.value, left: 'center', textStyle: { fontSize: 18, color: colors.value.text } },
     tooltip: {
       trigger: 'axis',
+      ...tooltipShell(colors.value),
       axisPointer: { type: 'shadow' },
-      ...tooltipShell(isDark.value),
       formatter: (params) => {
         const rows = asAxisRows(params);
         return html`${rows[0].axisValueLabel ?? ''}: ${Number(rows[0].value)} commits`;
@@ -153,7 +152,7 @@ const barChartOption = computed<EChartsOption>(() => {
         label: {
           show: showDataLabels.value,
           position: isMobile.value ? 'inside' : 'top',
-          color: labelColor.value,
+          color: colors.value.text,
           fontSize: isMobile.value ? 10 : 12,
           formatter: ({ value }: { value: unknown }) => `${Number(value)} commits`,
         },
@@ -197,7 +196,7 @@ const userDetailsMap = computed(() => {
       </p>
 
       <div class="-gl-mx-4 sm:gl-mx-0" :class="isMobile ? 'gl-h-31' : 'gl-h-48'">
-        <VChart :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
+        <VChart :theme="theme" :option="barChartOption" autoresize class="gl-w-full gl-h-full" />
       </div>
 
       <div class="gl-mt-5 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 gl-gap-3">

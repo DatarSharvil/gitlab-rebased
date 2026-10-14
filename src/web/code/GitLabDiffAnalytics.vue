@@ -14,8 +14,8 @@ import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import { asAxisRows, axisTooltip, foreground, legend, toolbox, tooltipShell } from '../components/charts';
-import { useDarkMode } from '../components/composables/useDarkMode';
+import { asAxisRows, axisTooltip, legend, toolbox, tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import CountUp from '../components/countup/CountUp.vue';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import CalculationTooltip from './CalculationTooltip.vue';
@@ -34,7 +34,8 @@ const props = defineProps<{
 
 use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent, DataZoomComponent, ToolboxComponent]);
 
-const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 const showDataLabels = ref(false);
 
@@ -48,45 +49,42 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 
 const topFileTypes = computed(() => fileTypeStats.value.slice(0, 10));
 
-const foreColor = computed(() => foreground('chrome', isDark.value));
-const axisLabelColor = computed(() => foreground('axis', isDark.value));
-
 const stackTotals = computed(() => topFileTypes.value.map((stat) => stat.total));
 
 const fileTypeChartOption = computed<EChartsOption>(() => ({
   color: ['#4ade80', '#f87171'],
-  textStyle: { color: foreColor.value },
-  toolbox: toolbox({ colour: foreColor.value, zoomAxis: 'y' }),
+  textStyle: { color: colors.value.text },
+  toolbox: toolbox({ color: colors.value.icon, zoomAxis: 'y' }),
   dataZoom: [{ type: 'inside', orient: 'vertical' }],
   tooltip: {
     trigger: 'axis',
+    ...tooltipShell(colors.value),
     axisPointer: { type: 'shadow' },
-    ...tooltipShell(isDark.value),
     formatter: (params) => axisTooltip(asAxisRows(params), (value) => Number(value).toLocaleString()),
   },
-  legend: legend({ colour: axisLabelColor.value, place: 'top-left' }),
+  legend: legend({ color: colors.value.axisText, place: 'top-left' }),
   grid: { left: '3%', right: '6%', bottom: '3%', top: 40, containLabel: true },
   xAxis: {
     type: 'value',
-    axisLabel: { color: axisLabelColor.value, formatter: (val: number) => Number(val).toLocaleString() },
+    axisLabel: { color: colors.value.axisText, formatter: (val: number) => Number(val).toLocaleString() },
   },
   yAxis: {
     type: 'category',
     // echarts starts a category axis at the bottom; these are ranked, so the first is the top.
     inverse: true,
     data: topFileTypes.value.map((stat) => stat.language),
-    axisLabel: { color: axisLabelColor.value },
+    axisLabel: { color: colors.value.axisText },
   },
   series: [
     ...fileTypeChartSeries.value.map((series) => ({
       name: series.name,
       type: 'bar' as const,
       stack: 'lines',
-      itemStyle: { borderRadius: 4, borderWidth: 1, borderColor: isDark.value ? '#262626' : '#fff' },
+      itemStyle: { borderRadius: 4, borderWidth: 1, borderColor: colors.value.surface },
       data: series.data,
       label: {
         show: showDataLabels.value,
-        color: isDark.value ? '#ffffff' : '#000000',
+        color: colors.value.text,
         formatter: ({ value }: { value: unknown }) => Number(value).toLocaleString(),
       },
     })),
@@ -102,7 +100,7 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
         position: 'right',
         fontSize: 13,
         fontWeight: 900,
-        color: isDark.value ? '#ffffff' : '#000000',
+        color: colors.value.text,
         formatter: ({ dataIndex }: { dataIndex: number }) => stackTotals.value[dataIndex].toLocaleString(),
       },
     },
@@ -208,7 +206,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
         </div>
 
         <div class="gl-h-48">
-          <VChart :option="fileTypeChartOption" autoresize class="gl-w-full gl-h-full" />
+          <VChart :theme="theme" :option="fileTypeChartOption" autoresize class="gl-w-full gl-h-full" />
         </div>
       </div>
     </template>

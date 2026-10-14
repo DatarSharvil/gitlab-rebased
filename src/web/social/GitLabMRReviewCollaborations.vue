@@ -7,8 +7,8 @@ import { CanvasRenderer } from 'echarts/renderers';
 import { computed, ref } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { foreground, legend, tooltipShell } from '../components/charts';
-import { useDarkMode } from '../components/composables/useDarkMode';
+import { legend, tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { html } from '../components/tooltip';
@@ -25,7 +25,8 @@ const props = defineProps<Props>();
 
 use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
-const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 
 interface ReviewedMergeRequest extends ReviewedCollaboration {
   webUrl: string;
@@ -63,25 +64,23 @@ const selectProject = ({ dataIndex }: { dataIndex?: number }) => {
   selectedProject.value = selectedProject.value === projectName ? null : projectName;
 };
 
-const labelColor = computed(() => foreground('network', isDark.value));
-
 const chartOption = computed<EChartsOption>(() => ({
   color: ['#22c55e', '#eab308', '#ec4899', '#8b5cf6', '#f97316', '#06b6d4', '#ef4444', '#14b8a6', '#d946ef', '#f43f5e'],
-  textStyle: { color: labelColor.value },
+  textStyle: { color: colors.value.text },
   title: {
     text: 'Number of Collaborators per Reviewed MR by Project',
     left: 'center',
-    textStyle: { fontSize: 18, color: labelColor.value },
+    textStyle: { fontSize: 18, color: colors.value.text },
   },
   tooltip: {
     trigger: 'item',
-    ...tooltipShell(isDark.value),
+    ...tooltipShell(colors.value),
     formatter: (params) => {
       const { name, seriesName, value } = Array.isArray(params) ? params[0] : params;
       return html`${name ?? ''}<br />${seriesName ?? ''}: ${Math.round(Number(value))} MRs`;
     },
   },
-  legend: legend({ colour: labelColor.value }),
+  legend: legend({ color: colors.value.axisText }),
   grid: { left: 60, right: '4%', bottom: 96, top: 56, containLabel: true },
   xAxis: {
     type: 'category',
@@ -89,14 +88,14 @@ const chartOption = computed<EChartsOption>(() => ({
     name: 'Projects',
     nameLocation: 'middle',
     nameGap: 78,
-    axisLabel: { rotate: 45, color: labelColor.value, width: 110, overflow: 'truncate' },
+    axisLabel: { rotate: 45, color: colors.value.axisText, width: 110, overflow: 'truncate' },
   },
   yAxis: {
     type: 'value',
     name: 'Number of Merge Requests',
     nameLocation: 'middle',
     nameGap: 44,
-    axisLabel: { color: labelColor.value, formatter: (val: number) => String(Math.round(val)) },
+    axisLabel: { color: colors.value.axisText, formatter: (val: number) => String(Math.round(val)) },
   },
   series: chartSeries.value.map((series) => ({
     name: series.name,
@@ -107,7 +106,7 @@ const chartOption = computed<EChartsOption>(() => ({
     data: series.data,
     label: {
       show: showDataLabels.value,
-      color: labelColor.value,
+      color: colors.value.text,
       formatter: ({ value }) => String(Math.round(Number(value))),
     },
   })),
@@ -164,7 +163,7 @@ const groupedMergeRequests = computed(() => {
       </p>
 
       <div class="gl-h-48">
-        <VChart :option="chartOption" autoresize class="gl-w-full gl-h-full" @click="selectProject" />
+        <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" @click="selectProject" />
       </div>
     </div>
 

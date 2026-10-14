@@ -5,7 +5,8 @@ import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
 import { computed, onMounted, ref } from 'vue';
 import VChart from 'vue-echarts';
-import { foreground, legend, tooltipShell } from '../components/charts';
+import { legend, tooltipShell } from '../components/charts';
+import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
 import { type ActivitySources, type MonthlyFigures, monthlyFigures } from '../figures/activity';
 import { useFadeIn } from './useFadeIn';
@@ -16,6 +17,8 @@ use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent,
 
 useFadeIn('container', 0.4);
 const isDark = useDarkMode();
+const colors = useChartColors();
+const theme = useChartTheme();
 const isLoading = ref(true);
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -31,9 +34,9 @@ const chartOption = computed(() => {
   return {
     tooltip: {
       trigger: 'axis',
-      ...tooltipShell(isDark.value),
+      ...tooltipShell(colors.value),
     },
-    legend: legend({ colour: foreground('insight', isDark.value), series: legendData }),
+    legend: legend({ color: colors.value.axisText, series: legendData }),
     grid: {
       left: '3%',
       right: '4%',
@@ -44,17 +47,17 @@ const chartOption = computed(() => {
     xAxis: {
       type: 'category',
       data: months,
-      axisLabel: { color: foreground('insight', isDark.value) },
+      axisLabel: { color: colors.value.axisText },
       axisLine: { show: false },
       axisTick: { show: false },
     },
     yAxis: {
       type: 'value',
-      axisLabel: { color: foreground('insight', isDark.value) },
+      axisLabel: { color: colors.value.axisText },
       axisLine: { show: false },
       axisTick: { show: false },
       splitLine: {
-        lineStyle: { color: isDark.value ? 'rgba(115, 115, 115, 0.2)' : 'rgba(156, 163, 175, 0.1)' },
+        lineStyle: { color: colors.value.axisLine },
       },
     },
     series: [
@@ -180,7 +183,7 @@ onMounted(() => {
           :style="{ height: `${20 + Math.random() * 60}%` }"
         ></div>
       </div>
-      <VChart v-else :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+      <VChart v-else :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
     </div>
   </div>
 </template>
