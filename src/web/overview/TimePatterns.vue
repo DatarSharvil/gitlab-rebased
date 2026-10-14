@@ -8,6 +8,7 @@ import VChart from 'vue-echarts';
 import { tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../figures/activity';
 import { useFadeIn } from './useFadeIn';
@@ -106,15 +107,13 @@ const chartOption = computed(() => ({
 </script>
 
 <template>
-  <div ref="container" class="gl-p-5 gl-h-full gl-flex gl-flex-col">
+  <div ref="container" class="gl-h-full gl-flex gl-flex-col">
     <div class="gl-mb-5">
       <h2 class="gl-heading-3 gl-mb-2">Peak Hours</h2>
       <p class="gl-text-base gl-leading-20 gl-text-subtle">When you're most productive, in UTC</p>
     </div>
 
-    <div
-      class="gl-flex gl-items-center gl-gap-5 gl-mb-6 gl-p-5 gl-bg-feedback-warning gl-rounded-xl gl-border-1 gl-border-feedback-warning"
-    >
+    <RebasedCard surface="warning" radius="xl" class="gl-flex gl-items-center gl-gap-5 gl-mb-6">
       <div class="gl-text-size-h1-xl gl-leading-42">{{ busiestPart.icon }}</div>
       <div>
         <div class="gl-text-base gl-leading-20 gl-text-subtle">You're most active in the</div>
@@ -125,7 +124,7 @@ const chartOption = computed(() => ({
           Peak at {{ formatHour(figures.peakHour.hour) }} with {{ figures.peakHour.contributions }} contributions
         </div>
       </div>
-    </div>
+    </RebasedCard>
 
     <div class="gl-flex-1 gl-min-h-26">
       <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />

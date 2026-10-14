@@ -185,7 +185,7 @@ const breakdownOption = computed(() => ({
 </script>
 
 <template>
-  <div ref="container" class="gl-p-5 gl-h-full">
+  <div ref="container" class="gl-h-full">
     <div class="gl-mb-5">
       <h2 class="gl-heading-3 gl-mb-2">Merge Speed</h2>
       <p class="gl-text-base gl-leading-20 gl-text-subtle">How fast your MRs get merged</p>

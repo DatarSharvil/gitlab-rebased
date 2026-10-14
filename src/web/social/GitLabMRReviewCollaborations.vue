@@ -11,6 +11,7 @@ import { legend, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import { html } from '../components/tooltip';
 import UserTitle from '../components/UserTitle.vue';
@@ -149,7 +150,7 @@ const groupedMergeRequests = computed(() => {
 </script>
 
 <template>
-  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <RebasedCard>
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <UserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
 
@@ -158,7 +159,7 @@ const groupedMergeRequests = computed(() => {
       </div>
     </div>
 
-    <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle">
+    <RebasedCard surface="subtle" radius="xl">
       <p class="gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>
@@ -166,7 +167,7 @@ const groupedMergeRequests = computed(() => {
       <div class="gl-h-48">
         <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" @click="selectProject" />
       </div>
-    </div>
+    </RebasedCard>
 
     <div v-if="selectedProjectData" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-6">
       <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">
@@ -187,5 +188,5 @@ const groupedMergeRequests = computed(() => {
         </div>
       </div>
     </div>
-  </div>
+  </RebasedCard>
 </template>
