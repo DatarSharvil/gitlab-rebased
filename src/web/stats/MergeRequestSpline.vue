@@ -26,8 +26,8 @@ import { useChartColors, useChartTheme } from '../components/composables/useChar
 import { useShowing } from '../components/composables/useShowing';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { busiestMilestone } from '../figures/milestones';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
 import { largestMergeRequest, milestoneTotals, monthlyTotals, type TrendMergeRequest } from './mergeRequestTrends';
@@ -209,9 +209,9 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
 
         <SegmentedControl v-model="sortMode" :options="SORT_MODES" />
 
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
 
-        <ToggleSwitch v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
+        <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
       </div>
     </div>
 

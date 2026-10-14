@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { percentageOf } from '../figures/percentage';
 import { itemised, type MergeRequestBuckets } from '../projections/population';
@@ -78,7 +78,7 @@ const statusLabel = (status: string): string => {
       <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
-        <ToggleSwitch v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
+        <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
       </div>
     </div>
 

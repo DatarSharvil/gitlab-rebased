@@ -11,7 +11,7 @@ import { legend, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import { html } from '../components/tooltip';
 import UserTitle from '../components/UserTitle.vue';
 import { pluralize } from '../components/utils';
@@ -154,7 +154,7 @@ const groupedMergeRequests = computed(() => {
       <UserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
 
       <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
       </div>
     </div>
 

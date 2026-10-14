@@ -13,8 +13,8 @@ import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useIsMobile } from '../components/composables/useIsMobile';
 import MergeRequestList from '../components/MergeRequestList.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
 import UserTitle from '../components/UserTitle.vue';
@@ -180,7 +180,7 @@ const userDetailsMap = computed(() => {
       <UserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
 
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
       </div>
       <SegmentedControl
         v-model="selectedType"

@@ -24,8 +24,8 @@ import {
   tooltipShell,
 } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from './codeTimeline';
 import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
@@ -155,7 +155,7 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
 
         <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
       </div>
     </div>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />

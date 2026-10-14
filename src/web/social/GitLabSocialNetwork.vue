@@ -12,7 +12,7 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
 import UserTitle from '../components/UserTitle.vue';
@@ -241,7 +241,7 @@ const groupedInteractions = computed(() => {
           </option>
         </select>
 
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
       </div>
     </div>
 

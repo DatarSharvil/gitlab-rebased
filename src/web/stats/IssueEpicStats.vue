@@ -5,8 +5,8 @@ import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { type EpicBuckets, type IssueBuckets, withheld } from '../projections/population';
 import {
@@ -124,7 +124,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             </select>
           </div>
 
-          <ToggleSwitch v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
+          <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
         </div>
       </div>
 

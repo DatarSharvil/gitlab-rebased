@@ -6,8 +6,8 @@ import { useIsMobile } from '../components/composables/useIsMobile';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
 import type { MergeRequestBuckets } from '../projections/population';
@@ -120,7 +120,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           </select>
         </div>
 
-        <ToggleSwitch
+        <RebasedToggle
           v-if="hasPrivateMRs"
           v-model="includePrivate"
           label="Include Private"

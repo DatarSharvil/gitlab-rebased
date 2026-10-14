@@ -17,7 +17,7 @@ import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, axisTooltip, legend, toolbox, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import CountUp from '../components/countup/CountUp.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import CalculationTooltip from './CalculationTooltip.vue';
 import { diffImpact, languageShare } from './diffImpact';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
@@ -130,7 +130,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
       <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
       </div>
     </div>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />

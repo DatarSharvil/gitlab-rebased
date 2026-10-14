@@ -17,8 +17,8 @@ import { useChartColors, useChartTheme } from '../components/composables/useChar
 import { useShowing } from '../components/composables/useShowing';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import type { BucketPair } from '../projections/population';
 import {
   type CycleTimeChrome,
@@ -101,8 +101,8 @@ const {
       <div class="gl-flex gl-flex-wrap gl-gap-5">
         <SegmentedControl v-model="kind" :options="kinds" />
         <SegmentedControl v-model="timeUnit" :options="UNITS" />
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
-        <ToggleSwitch v-if="offered" v-model="includePrivate" label="Include Private" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
+        <RebasedToggle v-if="offered" v-model="includePrivate" label="Include Private" />
       </div>
     </div>
 

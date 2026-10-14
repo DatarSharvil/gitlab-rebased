@@ -26,8 +26,8 @@ import {
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useShowing } from '../components/composables/useShowing';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { busiestMilestone } from '../figures/milestones';
 import { type EpicBuckets, type IssueBuckets, itemised, population } from '../projections/population';
 import IssueList from './IssueList.vue';
@@ -298,9 +298,9 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
 
         <SegmentedControl v-model="metricMode" :options="METRIC_MODES" />
 
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
 
-        <ToggleSwitch v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
+        <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
       </div>
     </div>
 
