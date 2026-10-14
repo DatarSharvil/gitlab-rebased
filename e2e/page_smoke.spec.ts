@@ -264,6 +264,34 @@ test.describe('every published page', () => {
     await expect(page).toHaveURL(/stats/);
   });
 
+  test('names its music controls, which show GitLab’s volume icon and say whether the music plays', async ({
+    page,
+  }) => {
+    await page.goto('/index.html', { waitUntil: 'load' });
+    await page.getByRole('button', { name: /No thanks/i }).click();
+
+    const controls = page.getByRole('button', { name: 'Music', exact: true });
+    await expect(controls.first()).toBeVisible();
+    for (const control of await controls.all()) {
+      await expect(control).toHaveAttribute('aria-pressed', /^(true|false)$/);
+      await expect(control.locator('use')).toHaveAttribute('href', /#volume-up$/);
+    }
+  });
+
+  test('draws every icon from the sprite it publishes, asking no other host for one', async ({ page, baseURL }) => {
+    if (baseURL === undefined) throw new Error('playwright.config.ts must set use.baseURL');
+    for (const file of publishedPages) {
+      await page.goto(`/${file}`, { waitUntil: 'load' });
+      const sprites = await page
+        .locator('svg use')
+        .evaluateAll((uses) => uses.map((use) => new URL(use.getAttribute('href') ?? '', document.baseURI).href));
+      expect(
+        sprites.filter((href) => !href.startsWith(baseURL)),
+        `${file} reaches another host for an icon`,
+      ).toEqual([]);
+    }
+  });
+
   test('watches the document and the window once, however many islands and navigations', async ({ page }) => {
     test.setTimeout(120_000);
     const counted: (Watchers & { at: string })[] = [];
