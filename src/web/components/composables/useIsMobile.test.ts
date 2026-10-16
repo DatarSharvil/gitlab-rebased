@@ -1,6 +1,7 @@
+import { createRequire } from 'node:module';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope } from 'vue';
-import { useIsMobile } from './useIsMobile';
+import { MOBILE_BREAKPOINT, useIsMobile } from './useIsMobile';
 
 let listeners: Map<string, Set<() => void>>;
 let fakeWindow: { innerWidth: number; addEventListener: unknown; removeEventListener: unknown };
@@ -43,13 +44,19 @@ afterEach(() => {
 });
 
 describe('useIsMobile', () => {
+  it('switches where the stylesheet does, at the @gitlab/ui preset’s sm breakpoint', () => {
+    const { theme } = createRequire(import.meta.url)('@gitlab/ui/tailwind.defaults.js');
+
+    expect(`${MOBILE_BREAKPOINT}px`).toBe(theme.screens.sm);
+  });
+
   it('is mobile below the breakpoint and not at it', () => {
     const only = reader();
 
-    resizeTo(639);
+    resizeTo(575);
     expect(only.isMobile.value).toBe(true);
 
-    resizeTo(640);
+    resizeTo(576);
     expect(only.isMobile.value).toBe(false);
   });
 
