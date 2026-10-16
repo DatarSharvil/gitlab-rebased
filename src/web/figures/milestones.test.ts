@@ -17,11 +17,21 @@ describe('byMilestoneName', () => {
 
 describe('busiestMilestone', () => {
   it('names the milestone with the most in it', () => {
-    expect(busiestMilestone([['17.0', 2], ['17.1', 5]])).toStrictEqual(['17.1', 5]); // biome-ignore format: the milestone pairs read as a table
+    expect(
+      busiestMilestone([
+        ['17.0', 2],
+        ['17.1', 5],
+      ]),
+    ).toStrictEqual(['17.1', 5]); // biome-ignore format: the milestone pairs read as a table
   });
 
   it('keeps the first of two milestones with the same count', () => {
-    expect(busiestMilestone([['17.0', 5], ['17.1', 5]])).toStrictEqual(['17.0', 5]); // biome-ignore format: the milestone pairs read as a table
+    expect(
+      busiestMilestone([
+        ['17.0', 5],
+        ['17.1', 5],
+      ]),
+    ).toStrictEqual(['17.0', 5]); // biome-ignore format: the milestone pairs read as a table
   });
 
   it('names none for a run with no milestones', () => {

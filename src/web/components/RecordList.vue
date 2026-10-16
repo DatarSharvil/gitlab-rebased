@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="Listed extends { webUrl: string; title: string; authorUsername: string }">
 import { computed, ref } from 'vue';
+import RebasedCard from './rebased/RebasedCard.vue';
 import RebasedIcon from './rebased/RebasedIcon.vue';
 import { pluralize } from './utils';
 
@@ -54,11 +55,7 @@ const privateLabel = computed(() => pluralize(props.withheld, props.privateNoun)
         class="gl-mt-2 gl-p-3 sm:gl-p-4 gl-space-y-4 sm:gl-space-y-5 gl-overflow-hidden gl-transition-all gl-duration-[300ms] gl-ease"
         :class="{ 'gl-h-0': !isOpen, 'gl-h-auto': isOpen }"
       >
-        <div
-          v-for="record in records"
-          :key="record.webUrl"
-          class="gl-p-4 sm:gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
-        >
+        <RebasedCard v-for="record in records" :key="record.webUrl" surface="subtle">
           <div class="gl-flex gl-flex-col gl-gap-3 sm:gl-gap-4">
             <a
               :href="record.webUrl"
@@ -83,7 +80,7 @@ const privateLabel = computed(() => pluralize(props.withheld, props.privateNoun)
               <slot name="details" :record="record" />
             </div>
           </div>
-        </div>
+        </RebasedCard>
         <div v-if="withheld" class="gl-p-4 sm:gl-p-5 gl-bg-section gl-rounded-lg">
           <span class="gl-text-sm gl-leading-16 sm:gl-text-base sm:gl-leading-20 gl-text-subtle">{{
             privateLabel

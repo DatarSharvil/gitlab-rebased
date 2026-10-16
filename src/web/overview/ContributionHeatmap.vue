@@ -45,7 +45,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="container" class="gl-p-5">
+  <div ref="container">
     <div class="gl-flex gl-flex-col lg:gl-flex-row lg:gl-items-center lg:gl-justify-between gl-mb-6">
       <div>
         <h2 class="gl-heading-3 gl-mb-2">Contribution Activity</h2>

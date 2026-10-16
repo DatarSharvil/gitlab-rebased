@@ -11,6 +11,7 @@ import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_etl';
 import { tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
 import UserProfileTooltip from './UserProfileTooltip.vue';
@@ -189,10 +190,10 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <RebasedCard>
     <div class="gl-space-y-5">
       <h2 class="gl-heading-3 gl-mb-0">Starred Projects</h2>
-      <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle gl-overflow-x-auto">
+      <RebasedCard surface="subtle" radius="xl" class="gl-overflow-x-auto">
         <div class="gl-h-62">
           <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
         </div>
@@ -221,7 +222,7 @@ const truncate = (text: string, maxLength: number) => {
             </div>
           </li>
         </ul>
-      </div>
+      </RebasedCard>
 
       <div class="gl-space-y-5">
         <details>
@@ -306,5 +307,5 @@ const truncate = (text: string, maxLength: number) => {
       :instance-url="props.instanceUrl"
       v-bind="tooltipState.userData"
     />
-  </div>
+  </RebasedCard>
 </template>
