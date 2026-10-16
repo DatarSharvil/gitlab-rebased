@@ -70,7 +70,7 @@
     "swiper": "^14.3.0",
     "tippy.js": "^6.3.7",
     "v-network-graph": "^0.9.23",
-    "vue": "^3.5.43",
+    "vue": "^3.5.44",
     "vue-echarts": "^8.3.2",
     "vue-multiselect": "^3.5.0",
     "vue3-calendar-heatmap": "^2.0.5",
