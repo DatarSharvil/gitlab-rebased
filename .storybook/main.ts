@@ -1,0 +1,18 @@
+import type { StorybookConfig } from '@storybook/vue3-vite';
+import tailwindcss from '@tailwindcss/vite';
+import vue from '@vitejs/plugin-vue';
+import { mergeConfig } from 'vite';
+import { writeGlUtilities } from '../src/web/styles/glUtilities.ts';
+
+const config: StorybookConfig = {
+  framework: { name: '@storybook/vue3-vite', options: { docgen: false } },
+  stories: [{ directory: '../src/web/components', files: 'rebased/*.stories.ts' }],
+  core: { disableTelemetry: true },
+  viteFinal: async (vite) => {
+    await writeGlUtilities();
+    // The fork's Astro build writes the published site to public/, which Vite would otherwise copy in.
+    return mergeConfig(vite, { publicDir: false, plugins: [vue(), tailwindcss()] });
+  },
+};
+
+export default config;

@@ -46,6 +46,7 @@ describe('what a file imports', () => {
     ['a stylesheet pulled in by a stylesheet', '@import "tailwindcss";', 'tailwindcss', false],
     ['one pulled in by address', "@import url('./theme.css');", './theme.css', false],
     ['one referenced by a rule', '@reference "./theme.css";', './theme.css', false],
+    ['the files a stylesheet leaves Tailwind to read', '@source not "../**/*.stories.ts";', '../**/*.stories.ts', true],
   ])('reads %s', (_case, line, specifier, glob) => {
     const [found, ...more] = importsOf(line);
 

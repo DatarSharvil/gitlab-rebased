@@ -19,3 +19,5 @@ peerDependencyRules:
   ignoreMissing:
     - pikaday
     - dompurify
+    # Storybook's manager bundles its own React; two of its dependencies name it as a peer for addons, and there are none here.
+    - react

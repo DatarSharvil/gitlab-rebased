@@ -1,0 +1,11 @@
+@import "../src/web/styles/theme.css";
+@import "../src/web/styles/fonts.css";
+
+@source "../src/web/**/*.stories.ts";
+
+body {
+  @apply gl-bg-application-chrome gl-text-default gl-antialiased;
+  font-family:
+    "GitLab Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Ubuntu, Cantarell,
+    "Helvetica Neue", sans-serif;
+}
