@@ -1,6 +1,7 @@
 import { sharedFlag } from './sharedFlag';
 
-const MOBILE_BREAKPOINT = 640;
+/** GitLab's `sm` breakpoint, where the stylesheet's responsive variants start. */
+export const MOBILE_BREAKPOINT = 576;
 
 export const useIsMobile = sharedFlag(
   () => window.innerWidth < MOBILE_BREAKPOINT,

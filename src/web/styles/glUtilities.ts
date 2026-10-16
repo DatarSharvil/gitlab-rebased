@@ -108,14 +108,18 @@ const scales = ({ theme }: Preset): Record<string, Scale> =>
     flatten(key === 'dropShadow' ? dropShadows(theme.dropShadow) : { ...theme[key], ...theme.extend[key] }),
   );
 
-const themeBlock = (namespaces: Record<string, Scale>) => {
+const themeBlock = (namespaces: Record<string, Scale>, screens: Scale) => {
   const variables = Object.entries(namespaces).flatMap(([namespace, scale]) =>
     Object.entries(scale)
       .filter(([key]) => /^[\w-]+$/.test(key))
       .map(([key, value]) => `  --gl-u-${namespace}-${key}: ${value};`),
   );
+  const breakpoints = [
+    '  --breakpoint-*: initial;',
+    ...Object.entries(screens).map(([key, value]) => `  --breakpoint-${key}: ${value};`),
+  ];
   // Tailwind 3's default theme has the keyframes the preset's `spin` animation names.
-  return `@theme inline {\n${variables.join('\n')}\n  @keyframes spin {\n    to {\n      transform: rotate(360deg);\n    }\n  }\n}`;
+  return `@theme inline {\n${[...variables, ...breakpoints].join('\n')}\n  @keyframes spin {\n    to {\n      transform: rotate(360deg);\n    }\n  }\n}`;
 };
 
 const SPACING = '--value(--gl-u-spacing-*, [length], [percentage])';
@@ -377,7 +381,7 @@ export const generate = async (directory: string): Promise<string> => {
 
   const functional = families(defaults, stock);
   const generated = [
-    themeBlock(namespaces),
+    themeBlock(namespaces, flatten(preset.theme.screens)),
     ...Object.entries(functional).map(([name, declarations]) => utility(`${glName(name)}-*`, declarations)),
     ...Object.entries(NEGATED).map(([name, declarations]) => utility(`${glName(`-${name}`)}-*`, declarations)),
     ...bare(functional, namespaces),

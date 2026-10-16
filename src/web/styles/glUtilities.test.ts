@@ -38,3 +38,18 @@ describe('a gl- utility', () => {
     },
   );
 });
+
+describe('a responsive variant', () => {
+  it.each([
+    ['sm', '576px'],
+    ['md', '768px'],
+    ['lg', '992px'],
+    ['xl', '1200px'],
+  ])('%s: switches at GitLab’s %s', (breakpoint, width) => {
+    expect(compile(`${breakpoint}:gl-p-5`)).toContain(`@media (width >= ${width})`);
+  });
+
+  it('2xl: does not exist, as GitLab’s preset has no such breakpoint', () => {
+    expect(compile('2xl:gl-p-5')).toBeNull();
+  });
+});
