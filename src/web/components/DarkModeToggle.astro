@@ -3,17 +3,9 @@ import RebasedButton from './rebased/RebasedButton.vue';
 import RebasedIcon from './rebased/RebasedIcon.vue';
 ---
 
-<RebasedButton data-theme-toggle aria-label="Toggle dark mode" class="group">
-  <RebasedIcon
-    slot="icon"
-    name="sun"
-    class="rebased-theme-sun gl-text-warning gl-transition-transform group-hover:gl-rotate-12"
-  />
-  <RebasedIcon
-    slot="icon"
-    name="moon"
-    class="rebased-theme-moon gl-text-subtle gl-transition-transform group-hover:-gl-rotate-12"
-  />
+<RebasedButton data-theme-toggle aria-label="Toggle dark mode">
+  <RebasedIcon slot="icon" name="sun" class="rebased-theme-sun" />
+  <RebasedIcon slot="icon" name="moon" class="rebased-theme-moon" />
 </RebasedButton>
 
 <style is:global>
