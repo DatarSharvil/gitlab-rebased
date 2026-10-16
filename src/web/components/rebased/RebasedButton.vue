@@ -14,6 +14,7 @@ const props = withDefaults(
     href?: string;
     target?: string;
     rel?: string;
+    type?: 'button' | 'submit';
     loading?: boolean;
   }>(),
   {
@@ -25,6 +26,7 @@ const props = withDefaults(
     href: undefined,
     target: undefined,
     rel: undefined,
+    type: 'button',
     loading: false,
   },
 );
@@ -47,7 +49,7 @@ const classes = computed(() =>
     <slot name="icon"><RebasedIcon v-if="icon" :name="icon" /></slot>
     <slot />
   </a>
-  <button v-else type="button" :disabled="loading" :aria-busy="loading || undefined" :class="classes">
+  <button v-else :type="type" :disabled="loading" :aria-busy="loading || undefined" :class="classes">
     <RebasedIcon v-if="loading" name="spinner" class="gl-animate-spin" />
     <slot v-else name="icon"><RebasedIcon v-if="icon" :name="icon" /></slot>
     <slot />

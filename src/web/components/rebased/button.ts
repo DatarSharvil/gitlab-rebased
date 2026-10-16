@@ -1,5 +1,5 @@
-/** Confirm comes only as primary, the one way the app uses it. */
-export type ButtonVariant = 'default' | 'confirm';
+/** Confirm and danger come only as primary, the one way the app uses them. */
+export type ButtonVariant = 'default' | 'confirm' | 'danger';
 export type ButtonCategory = 'primary' | 'tertiary';
 export type ButtonSize = 'small' | 'medium';
 
@@ -21,6 +21,8 @@ const LOOKS = {
     'bg-(--gl-button-default-tertiary-background-color-default) border-(--gl-button-default-tertiary-border-color-default) text-(--gl-button-default-tertiary-foreground-color-default) hover:bg-(--gl-button-default-tertiary-background-color-hover) hover:border-(--gl-button-default-tertiary-border-color-hover) hover:text-(--gl-button-default-tertiary-foreground-color-hover) active:bg-(--gl-button-default-tertiary-background-color-active) active:border-(--gl-button-default-tertiary-border-color-active) active:text-(--gl-button-default-tertiary-foreground-color-active)',
   'confirm-primary':
     'bg-(--gl-button-confirm-primary-background-color-default) border-(--gl-button-confirm-primary-border-color-default) text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) hover:border-(--gl-button-confirm-primary-border-color-hover) hover:text-(--gl-button-confirm-primary-foreground-color-hover) active:bg-(--gl-button-confirm-primary-background-color-active) active:border-(--gl-button-confirm-primary-border-color-active) active:text-(--gl-button-confirm-primary-foreground-color-active)',
+  'danger-primary':
+    'bg-(--gl-button-danger-primary-background-color-default) border-(--gl-button-danger-primary-border-color-default) text-(--gl-button-danger-primary-foreground-color-default) hover:bg-(--gl-button-danger-primary-background-color-hover) hover:border-(--gl-button-danger-primary-border-color-hover) hover:text-(--gl-button-danger-primary-foreground-color-hover) active:bg-(--gl-button-danger-primary-background-color-active) active:border-(--gl-button-danger-primary-border-color-active) active:text-(--gl-button-danger-primary-foreground-color-active)',
   selected:
     'bg-(--gl-button-selected-background-color-default) border-(--gl-button-selected-border-color-default) text-(--gl-button-selected-foreground-color-default) hover:bg-(--gl-button-selected-background-color-hover) hover:border-(--gl-button-selected-border-color-hover) hover:text-(--gl-button-selected-foreground-color-hover) active:bg-(--gl-button-selected-background-color-active) active:border-(--gl-button-selected-border-color-active) active:text-(--gl-button-selected-foreground-color-active)',
 } as const;
@@ -41,6 +43,8 @@ export const buttonClasses = ({
   [
     BASE,
     iconOnly ? SIZES[size].icon : SIZES[size].text,
-    LOOKS[selected ? 'selected' : variant === 'confirm' ? 'confirm-primary' : (`default-${category}` as const)],
+    LOOKS[
+      selected ? 'selected' : variant === 'default' ? (`default-${category}` as const) : (`${variant}-primary` as const)
+    ],
     DISABLED,
   ].join(' ');
