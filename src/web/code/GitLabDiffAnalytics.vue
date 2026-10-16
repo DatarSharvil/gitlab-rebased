@@ -137,7 +137,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-3 gl-gap-5 gl-mb-7">
-        <RebasedCard surface="subtle" class="gl-text-center">
+        <RebasedCard variant="subtle" class="gl-text-center">
           <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Changes</p>
           <p
             class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
@@ -147,7 +147,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
           </p>
           <p class="gl-text-base gl-leading-20 gl-text-subtle">across {{ mergeRequests.length }} merge requests</p>
         </RebasedCard>
-        <RebasedCard surface="subtle" class="gl-text-center">
+        <RebasedCard variant="subtle" class="gl-text-center">
           <p class="gl-text-base gl-leading-20 gl-text-subtle">File Types</p>
           <p
             class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
@@ -156,7 +156,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
           </p>
           <p class="gl-text-base gl-leading-20 gl-text-subtle">different file extensions</p>
         </RebasedCard>
-        <RebasedCard surface="subtle" class="gl-text-center">
+        <RebasedCard variant="subtle" class="gl-text-center">
           <p class="gl-text-base gl-leading-20 gl-text-subtle">Code Churn</p>
           <p
             class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"

@@ -159,7 +159,7 @@ const groupedMergeRequests = computed(() => {
       </div>
     </div>
 
-    <RebasedCard surface="subtle" radius="xl">
+    <RebasedCard variant="subtle" radius="xl">
       <p class="gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>

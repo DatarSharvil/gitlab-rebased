@@ -64,7 +64,7 @@ onMounted(() => {
     </div>
 
     <div class="gl-mt-6 gl-space-y-4">
-      <RebasedCard surface="warning" padding="compact" class="gl-flex gl-items-center gl-justify-between">
+      <RebasedCard variant="warning" padding="compact" class="gl-flex gl-items-center gl-justify-between">
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">⚡</div>
           <div>
@@ -83,7 +83,7 @@ onMounted(() => {
         </div>
       </RebasedCard>
 
-      <RebasedCard surface="warning" padding="compact" class="gl-flex gl-items-center gl-justify-between">
+      <RebasedCard variant="warning" padding="compact" class="gl-flex gl-items-center gl-justify-between">
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">📅</div>
           <div>
@@ -101,7 +101,7 @@ onMounted(() => {
         </div>
       </RebasedCard>
 
-      <RebasedCard surface="brand" padding="compact" class="gl-flex gl-items-center gl-justify-between">
+      <RebasedCard variant="brand" padding="compact" class="gl-flex gl-items-center gl-justify-between">
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">🗓️</div>
           <div>
@@ -119,7 +119,7 @@ onMounted(() => {
         </div>
       </RebasedCard>
 
-      <RebasedCard surface="success" padding="compact" class="gl-flex gl-items-center gl-justify-between">
+      <RebasedCard variant="success" padding="compact" class="gl-flex gl-items-center gl-justify-between">
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">📊</div>
           <div>

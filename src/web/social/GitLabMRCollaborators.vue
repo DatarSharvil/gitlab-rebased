@@ -191,7 +191,7 @@ const userDetailsMap = computed(() => {
       />
     </div>
 
-    <RebasedCard surface="subtle" radius="xl">
+    <RebasedCard variant="subtle" radius="xl">
       <p class="gl-text-base gl-leading-20 sm:gl-text-lg sm:gl-leading-24 gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>

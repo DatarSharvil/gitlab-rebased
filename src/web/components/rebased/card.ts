@@ -1,8 +1,8 @@
-export type CardSurface = 'default' | 'subtle' | 'success' | 'warning' | 'brand';
+export type CardVariant = 'default' | 'subtle' | 'success' | 'warning' | 'brand';
 export type CardPadding = 'default' | 'compact';
 export type CardRadius = 'lg' | 'xl';
 
-const SURFACES = {
+const VARIANTS = {
   default: 'gl-bg-default gl-border-default',
   subtle: 'gl-bg-subtle gl-border-subtle',
   success: 'gl-bg-feedback-success gl-border-feedback-success',
@@ -15,11 +15,11 @@ const RADII = { lg: 'gl-rounded-lg', xl: 'gl-rounded-xl' } as const;
 const PADDINGS = { default: 'gl-p-5', compact: 'gl-p-4' } as const;
 
 export const cardClasses = ({
-  surface,
+  variant,
   padding,
-  radius = surface === 'default' ? 'xl' : 'lg',
+  radius = variant === 'default' ? 'xl' : 'lg',
 }: {
-  surface: CardSurface;
+  variant: CardVariant;
   padding: CardPadding;
   radius?: CardRadius;
-}): string => ['gl-border-1', SURFACES[surface], RADII[radius], PADDINGS[padding]].join(' ');
+}): string => ['gl-border-1', VARIANTS[variant], RADII[radius], PADDINGS[padding]].join(' ');
