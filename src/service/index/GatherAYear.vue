@@ -85,10 +85,10 @@ const invitation = computed(() => {
 </script>
 
 <template>
-  <div class="mt-4 text-sm text-neutral-600 dark:text-neutral-300">
+  <div class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">
     <p v-if="run?.state === 'queued'">
       Your {{ asked }} is number {{ run.position }} in the queue.
-      <a v-if="offersAGather && asked === thisYear" href="/gather" class="font-semibold text-orange-600">
+      <a v-if="offersAGather && asked === thisYear" href="/gather" class="gl-font-bold gl-text-link">
         Gather in browser
       </a>
     </p>
@@ -100,27 +100,27 @@ const invitation = computed(() => {
       <a
         v-if="run?.state === 'stored'"
         :href="run.at"
-        class="mb-3 inline-block rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+        class="gl-mb-4 gl-inline-block gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
       >
         Open my {{ asked }}
       </a>
-      <div class="flex items-center gap-2">
+      <div class="gl-flex gl-items-center gl-gap-3">
         <select
           v-model.number="chosen"
           aria-label="Year to gather"
-          class="rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-white"
+          class="gl-rounded-lg gl-border-1 gl-border-control-default gl-bg-control gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-text-strong"
         >
           <option v-for="year of offered" :key="year" :value="year">{{ year }}</option>
         </select>
         <button
           type="button"
-          class="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"
+          class="gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
           @click="askForARun(chosen)"
         >
           {{ invitation }}
         </button>
       </div>
     </template>
-    <p v-if="failure" class="mt-2 text-xs text-red-600 dark:text-red-400">{{ failure }}</p>
+    <p v-if="failure" class="gl-mt-3 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
   </div>
 </template>

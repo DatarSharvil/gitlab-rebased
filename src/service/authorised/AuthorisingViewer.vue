@@ -36,6 +36,6 @@ onMounted(async () => {
 </script>
 
 <template>
-  <p v-if="failure" class="max-w-lg text-sm text-orange-700 dark:text-orange-400">{{ failure }}</p>
-  <p v-else class="text-sm text-neutral-500 dark:text-neutral-400">Signing you in…</p>
+  <p v-if="failure" class="gl-max-w-62 gl-text-base gl-leading-20 gl-text-warning">{{ failure }}</p>
+  <p v-else class="gl-text-base gl-leading-20 gl-text-subtle">Signing you in…</p>
 </template>

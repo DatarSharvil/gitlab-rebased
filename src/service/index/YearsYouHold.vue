@@ -33,23 +33,25 @@ const takeDown = async (year: string): Promise<void> => {
 </script>
 
 <template>
-  <details class="group mt-5">
+  <details class="group gl-mt-5">
     <summary
-      class="inline-flex cursor-pointer list-none items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+      class="gl-inline-flex gl-cursor-pointer gl-list-none gl-items-center gl-gap-3 gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
     >
       My years ({{ years.length }})
-      <span aria-hidden="true" class="transition-transform group-open:rotate-180">▾</span>
+      <span aria-hidden="true" class="gl-transition-transform group-open:gl-rotate-180">▾</span>
     </summary>
-    <ul
-      class="mt-2 divide-y divide-neutral-200 rounded-lg border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800"
-    >
-      <li v-for="held of years" :key="held.year" class="flex items-center gap-3 px-4 py-2 text-sm">
-        <a :href="held.at" class="font-semibold text-orange-600 hover:text-orange-700">Open my {{ held.year }}</a>
-        <span v-if="confirming === held.year" class="ml-auto flex items-center gap-2">
-          <span class="text-neutral-600 dark:text-neutral-300">Delete {{ held.year }}?</span>
+    <ul class="gl-mt-3 gl-divide-y divide-(--gl-border-color-default) gl-rounded-lg gl-border-1 gl-border-default">
+      <li
+        v-for="held of years"
+        :key="held.year"
+        class="gl-flex gl-items-center gl-gap-4 gl-px-5 gl-py-3 gl-text-base gl-leading-20"
+      >
+        <a :href="held.at" class="gl-font-bold gl-text-link">Open my {{ held.year }}</a>
+        <span v-if="confirming === held.year" class="gl-ml-auto gl-flex gl-items-center gl-gap-3">
+          <span class="gl-text-subtle">Delete {{ held.year }}?</span>
           <button
             type="button"
-            class="rounded-md bg-red-600 px-2.5 py-1 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+            class="gl-rounded-md bg-(--gl-button-danger-primary-background-color-default) gl-px-3 gl-py-2 gl-font-bold text-(--gl-button-danger-primary-foreground-color-default) hover:bg-(--gl-button-danger-primary-background-color-hover) disabled:gl-opacity-5"
             :disabled="takingDown"
             @click="takeDown(held.year)"
           >
@@ -57,7 +59,7 @@ const takeDown = async (year: string): Promise<void> => {
           </button>
           <button
             type="button"
-            class="rounded-md px-2.5 py-1 font-medium text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white"
+            class="gl-rounded-md gl-px-3 gl-py-2 gl-font-semibold gl-text-subtle hover:gl-text-strong"
             :disabled="takingDown"
             @click="confirming = undefined"
           >
@@ -67,7 +69,7 @@ const takeDown = async (year: string): Promise<void> => {
         <button
           v-else
           type="button"
-          class="ml-auto rounded-md p-1 text-neutral-500 hover:bg-neutral-100 hover:text-red-600 dark:text-neutral-400 dark:hover:bg-neutral-900"
+          class="gl-ml-auto gl-rounded-md gl-p-2 gl-text-subtle hover:bg-(--gl-action-neutral-background-color-hover) hover:gl-text-danger"
           :aria-label="`Delete my ${held.year}`"
           :title="`Delete my ${held.year}`"
           @click="confirming = held.year"
@@ -75,7 +77,7 @@ const takeDown = async (year: string): Promise<void> => {
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
-            class="h-4 w-4"
+            class="gl-h-5 gl-w-5"
             fill="none"
             stroke="currentColor"
             stroke-width="2"
@@ -87,6 +89,6 @@ const takeDown = async (year: string): Promise<void> => {
         </button>
       </li>
     </ul>
-    <p v-if="failure" class="mt-2 text-xs text-red-600 dark:text-red-400">{{ failure }}</p>
+    <p v-if="failure" class="gl-mt-3 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
   </details>
 </template>
