@@ -27,8 +27,8 @@ import { useShowing } from '../components/composables/useShowing';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import SegmentedControl from '../components/SegmentedControl.vue';
 import { busiestMilestone } from '../figures/milestones';
 import { itemised, type MergeRequestBuckets, population } from '../projections/population';
 import { largestMergeRequest, milestoneTotals, monthlyTotals, type TrendMergeRequest } from './mergeRequestTrends';
@@ -53,13 +53,13 @@ type MergeRequests = MergeRequestBuckets<PublicMergeRequest, Milestoned>;
 type MergeRequest = Milestoned;
 
 const VIEW_MODES = [
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'milestone', label: 'By Milestone' },
+  { value: 'monthly', text: 'Monthly' },
+  { value: 'milestone', text: 'By Milestone' },
 ] as const;
 
 const SORT_MODES = [
-  { value: 'merged', label: 'Merged Date' },
-  { value: 'created', label: 'Created Date' },
+  { value: 'merged', text: 'Merged Date' },
+  { value: 'created', text: 'Created Date' },
 ] as const;
 
 const viewMode = ref<'monthly' | 'milestone'>('monthly');
@@ -70,8 +70,8 @@ const sortMode = ref<'merged' | 'created'>('merged');
 const showOpenMRs = ref(false);
 
 const metricModes = computed(() => [
-  { value: 'count' as const, label: 'MR Count' },
-  ...(props.capabilities.diffStats ? [{ value: 'lines' as const, label: 'Lines Changed' }] : []),
+  { value: 'count' as const, text: 'MR Count' },
+  ...(props.capabilities.diffStats ? [{ value: 'lines' as const, text: 'Lines Changed' }] : []),
 ]);
 
 const showing = useShowing();
@@ -204,11 +204,11 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <h2 class="gl-heading-3 gl-mb-0">Merge Request Trends</h2>
       <div class="gl-flex gl-flex-wrap gl-gap-5">
-        <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
+        <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
-        <SegmentedControl v-model="metricMode" :options="metricModes" />
+        <RebasedSegmentedControl v-model="metricMode" :options="metricModes" />
 
-        <SegmentedControl v-model="sortMode" :options="SORT_MODES" />
+        <RebasedSegmentedControl v-model="sortMode" :options="SORT_MODES" />
 
         <RebasedToggle v-model="showDataLabels" label="Show Labels" />
 

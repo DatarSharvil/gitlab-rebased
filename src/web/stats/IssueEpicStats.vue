@@ -6,8 +6,8 @@ import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import SegmentedControl from '../components/SegmentedControl.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { type EpicBuckets, type IssueBuckets, withheld } from '../projections/population';
 import {
@@ -40,13 +40,13 @@ const props = defineProps<{
 const ROLE: Record<IssueType, Assignment> = { assigned: 'Assigned', authored: 'Authored' };
 
 const ITEM_TYPES = [
-  { value: 'issues', label: 'Issues' },
-  { value: 'epics', label: 'Epics' },
+  { value: 'issues', text: 'Issues' },
+  { value: 'epics', text: 'Epics' },
 ] as const;
 
 const ROLES = [
-  { value: 'authored', label: 'Authored' },
-  { value: 'assigned', label: 'Assigned' },
+  { value: 'authored', text: 'Authored' },
+  { value: 'assigned', text: 'Assigned' },
 ] as const;
 
 const selectedType = ref<IssueType>('authored');
@@ -98,9 +98,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
       <div class="gl-flex gl-flex-col gl-gap-5">
         <UserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
         <div class="gl-flex gl-flex-wrap gl-gap-4 gl-items-center">
-          <SegmentedControl v-model="selectedItemType" :options="ITEM_TYPES" look="joined" />
+          <RebasedSegmentedControl v-model="selectedItemType" :options="ITEM_TYPES" look="joined" />
 
-          <SegmentedControl v-model="selectedType" :options="ROLES" look="joined" />
+          <RebasedSegmentedControl v-model="selectedType" :options="ROLES" look="joined" />
 
           <div class="gl-flex gl-flex-wrap gl-gap-3">
             <select

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SegmentedControl from '../components/SegmentedControl.vue';
+import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import type { ProjectFilterOption } from './projectFilter';
 import type { Role } from './useRoleAndProject';
 
@@ -9,9 +9,9 @@ const role = defineModel<Role>('role', { required: true });
 const project = defineModel<string>('project', { required: true });
 
 const ROLES = [
-  { value: 'authored', label: 'Authored' },
-  { value: 'reviewed', label: 'Reviewed' },
-  { value: 'assigned', label: 'Assigned' },
+  { value: 'authored', text: 'Authored' },
+  { value: 'reviewed', text: 'Reviewed' },
+  { value: 'assigned', text: 'Assigned' },
 ] as const;
 </script>
 
@@ -24,5 +24,5 @@ const ROLES = [
       {{ option.label }}
     </option>
   </select>
-  <SegmentedControl v-model="role" :options="ROLES" look="joined" />
+  <RebasedSegmentedControl v-model="role" :options="ROLES" look="joined" />
 </template>
