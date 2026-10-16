@@ -22,6 +22,11 @@ describe('buttonClasses', () => {
     expect(look({ variant: 'confirm' })).toContain('bg-(--gl-button-confirm-primary-background-color-default)');
   });
 
+  it('fills a danger button with the danger tokens, whatever its category', () => {
+    expect(look({ variant: 'danger' })).toContain('bg-(--gl-button-danger-primary-background-color-default)');
+    expect(look({ variant: 'danger', category: 'tertiary' })).not.toContain('--gl-button-default-');
+  });
+
   it('leaves a tertiary button without a fill or border until hovered', () => {
     expect(look({ category: 'tertiary' })).toContain('bg-(--gl-button-default-tertiary-background-color-default)');
     expect(look({ category: 'tertiary' })).toContain('hover:bg-(--gl-button-default-tertiary-background-color-hover)');
