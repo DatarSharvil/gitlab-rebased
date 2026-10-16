@@ -13,8 +13,9 @@ import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useIsMobile } from '../components/composables/useIsMobile';
 import MergeRequestList from '../components/MergeRequestList.vue';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
 import UserTitle from '../components/UserTitle.vue';
@@ -175,12 +176,12 @@ const userDetailsMap = computed(() => {
 </script>
 
 <template>
-  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <RebasedCard>
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <UserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
 
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
       </div>
       <SegmentedControl
         v-model="selectedType"
@@ -190,7 +191,7 @@ const userDetailsMap = computed(() => {
       />
     </div>
 
-    <div class="gl-bg-subtle gl-p-4 sm:gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle">
+    <RebasedCard surface="subtle" radius="xl">
       <p class="gl-text-base gl-leading-20 sm:gl-text-lg sm:gl-leading-24 gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>
@@ -225,7 +226,7 @@ const userDetailsMap = computed(() => {
           </div>
         </div>
       </div>
-    </div>
+    </RebasedCard>
 
     <div class="gl-mt-6 sm:gl-mt-7 gl-space-y-5">
       <div v-for="collaborator in ranked" :key="collaborator.username">
@@ -241,5 +242,5 @@ const userDetailsMap = computed(() => {
         />
       </div>
     </div>
-  </div>
+  </RebasedCard>
 </template>

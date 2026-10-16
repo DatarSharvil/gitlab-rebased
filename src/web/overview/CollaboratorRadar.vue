@@ -91,7 +91,7 @@ const radarOption = computed(() => {
 </script>
 
 <template>
-  <div ref="container" class="gl-p-5 gl-h-full gl-flex gl-flex-col">
+  <div ref="container" class="gl-h-full gl-flex gl-flex-col">
     <div class="gl-mb-5">
       <h2 class="gl-heading-3 gl-mb-2">Top Collaborators</h2>
       <p class="gl-text-base gl-leading-20 gl-text-subtle">People you work with most</p>

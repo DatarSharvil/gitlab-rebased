@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { formatNumber } from '../components/utils';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
@@ -28,7 +29,7 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 </script>
 
 <template>
-  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <RebasedCard>
     <div class="gl-space-y-4 sm:gl-space-y-5">
       <UserTitle title="Top Languages" :current-user="currentUser" :instance-url="instanceUrl" />
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
@@ -39,11 +40,7 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
         <div
           class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 xl:gl-grid-cols-5 gl-gap-3 sm:gl-gap-4"
         >
-          <div
-            v-for="stat in fileTypeStats"
-            :key="stat.extension"
-            class="gl-p-3 sm:gl-p-4 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
-          >
+          <RebasedCard v-for="stat in fileTypeStats" :key="stat.extension" surface="subtle" padding="compact">
             <div class="gl-flex gl-items-center gl-gap-3">
               <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: stat.color }"></div>
               <h4 class="gl-heading-6 gl-mb-0">
@@ -66,9 +63,9 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
                 <span class="gl-font-semibold gl-text-strong"> {{ stat.additionShare.toFixed(1) }}% </span>
               </div>
             </div>
-          </div>
+          </RebasedCard>
         </div>
       </template>
     </div>
-  </div>
+  </RebasedCard>
 </template>

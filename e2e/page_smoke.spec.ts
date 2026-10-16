@@ -278,6 +278,22 @@ test.describe('every published page', () => {
     }
   });
 
+  test('labels every toggle a switch that says whether it is on, and flips when pressed', async ({ page }) => {
+    await page.goto('/stats.html', { waitUntil: 'load' });
+
+    const switches = page.getByRole('switch');
+    await expect(switches.first()).toBeVisible();
+    for (const toggle of await switches.all()) {
+      await expect(toggle).toHaveAccessibleName(/\S/);
+      await expect(toggle).toHaveAttribute('aria-checked', /^(true|false)$/);
+    }
+
+    const first = switches.first();
+    const before = await first.getAttribute('aria-checked');
+    await first.click();
+    await expect(first).toHaveAttribute('aria-checked', before === 'true' ? 'false' : 'true');
+  });
+
   test('draws every icon from the sprite it publishes, asking no other host for one', async ({ page, baseURL }) => {
     if (baseURL === undefined) throw new Error('playwright.config.ts must set use.baseURL');
     for (const file of publishedPages) {

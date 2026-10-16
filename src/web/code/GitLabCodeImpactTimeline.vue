@@ -24,8 +24,9 @@ import {
   tooltipShell,
 } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from './codeTimeline';
 import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
@@ -147,7 +148,7 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
 </script>
 
 <template>
-  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <RebasedCard>
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <h2 class="gl-heading-3 gl-mb-0">Code Impact Timeline</h2>
       <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
@@ -155,7 +156,7 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
 
         <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
       </div>
     </div>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
@@ -186,5 +187,5 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
         </p>
       </div>
     </template>
-  </div>
+  </RebasedCard>
 </template>

@@ -11,6 +11,7 @@ import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { toolbox, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useIsMobile } from '../components/composables/useIsMobile';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { formatNumber } from '../components/utils';
 import { type DirectorySource, directoryImpact } from './directoryImpact';
@@ -93,7 +94,7 @@ const directoryChartOption = computed<EChartsOption>(() => ({
 </script>
 
 <template>
-  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <RebasedCard>
     <h3 class="gl-heading-3">Directory Impact</h3>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
@@ -111,5 +112,5 @@ const directoryChartOption = computed<EChartsOption>(() => ({
         were excluded
       </div>
     </template>
-  </div>
+  </RebasedCard>
 </template>

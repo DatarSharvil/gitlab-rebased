@@ -12,7 +12,8 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import { html } from '../components/tooltip';
 import UserAvatar from '../components/UserAvatar.vue';
 import UserTitle from '../components/UserTitle.vue';
@@ -208,7 +209,7 @@ const groupedInteractions = computed(() => {
 </script>
 
 <template>
-  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <RebasedCard>
     <div class="gl-flex gl-flex-col gl-mb-6">
       <UserTitle :current-user="props.currentUser" title="Top Interactions" :instance-url="props.instanceUrl" />
 
@@ -241,11 +242,11 @@ const groupedInteractions = computed(() => {
           </option>
         </select>
 
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
       </div>
     </div>
 
-    <div class="gl-bg-subtle gl-p-5 gl-rounded-xl gl-border-1 gl-border-subtle">
+    <RebasedCard surface="subtle" radius="xl">
       <div class="gl-overflow-x-auto gl-mt-3">
         <div class="gl-min-w-37 sm:gl-min-w-62 lg:gl-min-w-75 gl-min-h-26 sm:gl-min-h-31">
           <CapabilityNotice v-if="epicsUnavailable" capability="epics" />
@@ -284,7 +285,7 @@ const groupedInteractions = computed(() => {
           </div>
         </li>
       </ul>
-    </div>
+    </RebasedCard>
 
     <div v-if="!epicsUnavailable" class="gl-mt-7 gl-space-y-5">
       <details>
@@ -350,5 +351,5 @@ const groupedInteractions = computed(() => {
       :instance-url="instanceUrl"
       v-bind="tooltipState.userData"
     />
-  </div>
+  </RebasedCard>
 </template>

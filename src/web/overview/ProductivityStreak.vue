@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { gsap } from 'gsap';
 import { computed, onMounted, ref } from 'vue';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { type ActivitySources, streakFigures } from '../figures/activity';
 import { useFadeIn } from './useFadeIn';
 
@@ -43,7 +44,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="container" class="gl-p-5 gl-h-full">
+  <div ref="container" class="gl-h-full">
     <h2 class="gl-heading-3 gl-mb-2">Productivity Streak</h2>
     <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-6">Your longest consecutive contribution days</p>
 
@@ -63,9 +64,7 @@ onMounted(() => {
     </div>
 
     <div class="gl-mt-6 gl-space-y-4">
-      <div
-        class="gl-flex gl-items-center gl-justify-between gl-p-4 gl-rounded-lg gl-bg-feedback-warning gl-border-1 gl-border-feedback-warning"
-      >
+      <RebasedCard surface="warning" padding="compact" class="gl-flex gl-items-center gl-justify-between">
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">⚡</div>
           <div>
@@ -82,11 +81,9 @@ onMounted(() => {
           <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">{{ animatedCurrent }}</div>
           <div class="gl-text-sm gl-leading-16 gl-text-subtle">days</div>
         </div>
-      </div>
+      </RebasedCard>
 
-      <div
-        class="gl-flex gl-items-center gl-justify-between gl-p-4 gl-rounded-lg gl-bg-feedback-warning gl-border-1 gl-border-feedback-warning"
-      >
+      <RebasedCard surface="warning" padding="compact" class="gl-flex gl-items-center gl-justify-between">
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">📅</div>
           <div>
@@ -102,11 +99,9 @@ onMounted(() => {
           </div>
           <div class="gl-text-sm gl-leading-16 gl-text-subtle">contributions</div>
         </div>
-      </div>
+      </RebasedCard>
 
-      <div
-        class="gl-flex gl-items-center gl-justify-between gl-p-4 gl-rounded-lg gl-bg-feedback-brand gl-border-1 gl-border-feedback-brand"
-      >
+      <RebasedCard surface="brand" padding="compact" class="gl-flex gl-items-center gl-justify-between">
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">🗓️</div>
           <div>
@@ -122,11 +117,9 @@ onMounted(() => {
           </div>
           <div class="gl-text-sm gl-leading-16 gl-text-subtle">days</div>
         </div>
-      </div>
+      </RebasedCard>
 
-      <div
-        class="gl-flex gl-items-center gl-justify-between gl-p-4 gl-rounded-lg gl-bg-feedback-success gl-border-1 gl-border-feedback-success"
-      >
+      <RebasedCard surface="success" padding="compact" class="gl-flex gl-items-center gl-justify-between">
         <div class="gl-flex gl-items-center gl-gap-4">
           <div class="gl-text-700-fixed gl-leading-32">📊</div>
           <div>
@@ -142,7 +135,7 @@ onMounted(() => {
           </div>
           <div class="gl-text-sm gl-leading-16 gl-text-subtle">active days</div>
         </div>
-      </div>
+      </RebasedCard>
     </div>
   </div>
 </template>

@@ -4,9 +4,10 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { type EpicBuckets, type IssueBuckets, withheld } from '../projections/population';
 import {
@@ -92,9 +93,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 </script>
 
 <template>
-  <div
-    class="gl-card gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default gl-flex gl-flex-col gl-min-h-0 gl-h-full"
-  >
+  <RebasedCard class="fade-in gl-flex gl-flex-col gl-min-h-0 gl-h-full">
     <div class="gl-flex-none gl-space-y-5">
       <div class="gl-flex gl-flex-col gl-gap-5">
         <UserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
@@ -124,15 +123,13 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             </select>
           </div>
 
-          <ToggleSwitch v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
+          <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
         </div>
       </div>
 
       <template v-if="!epicsUnavailable">
         <div class="gl-grid gl-grid-cols-3 gl-gap-5">
-          <div
-            class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
-          >
+          <RebasedCard surface="subtle" class="gl-text-center">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
               {{ selectedItemType.charAt(0).toUpperCase() + selectedItemType.slice(1) }}
             </p>
@@ -141,10 +138,8 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             >
               <CountUp :end-val="stats.totalItems" :duration="2" />
             </p>
-          </div>
-          <div
-            class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
-          >
+          </RebasedCard>
+          <RebasedCard surface="subtle" class="gl-text-center">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
               Comments
             </p>
@@ -153,10 +148,8 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             >
               <CountUp :end-val="stats.totalComments" :duration="2" />
             </p>
-          </div>
-          <div
-            class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
-          >
+          </RebasedCard>
+          <RebasedCard surface="subtle" class="gl-text-center">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
               Projects
             </p>
@@ -165,11 +158,11 @@ const privateSummary = computed(() => summarisePrivate(items.value));
             >
               <CountUp :end-val="stats.projectCount" :duration="2" />
             </p>
-          </div>
+          </RebasedCard>
         </div>
 
         <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-2 gl-gap-5">
-          <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle">
+          <RebasedCard surface="subtle">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
               State Distribution
             </p>
@@ -200,9 +193,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                 </div>
               </div>
             </div>
-          </div>
+          </RebasedCard>
 
-          <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle">
+          <RebasedCard surface="subtle">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
               Additional Stats
             </p>
@@ -228,10 +221,10 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                 </span>
               </div>
             </div>
-          </div>
+          </RebasedCard>
         </div>
 
-        <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle">
+        <RebasedCard surface="subtle">
           <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
             Top Labels
           </p>
@@ -253,7 +246,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
               </div>
             </div>
           </div>
-        </div>
+        </RebasedCard>
       </template>
     </div>
 
@@ -293,11 +286,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
               />
             </summary>
             <div class="gl-p-4 gl-space-y-4 gl-bg-default">
-              <div
-                v-for="item in grouped"
-                :key="item.id"
-                class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-md gl-transition-all gl-duration-medium"
-              >
+              <RebasedCard v-for="item in grouped" :key="item.id" surface="subtle">
                 <div class="gl-flex gl-items-start gl-justify-between">
                   <div class="gl-flex-1 gl-min-w-0">
                     <a
@@ -360,7 +349,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                     </div>
                   </div>
                 </div>
-              </div>
+              </RebasedCard>
             </div>
           </details>
         </div>
@@ -379,11 +368,11 @@ const privateSummary = computed(() => summarisePrivate(items.value));
         </div>
       </div>
     </div>
-  </div>
+  </RebasedCard>
 </template>
 
 <style scoped>
-.gl-card {
+.fade-in {
   animation: fadeIn 0.3s ease-out;
 }
 
@@ -396,13 +385,5 @@ const privateSummary = computed(() => summarisePrivate(items.value));
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.stat-card {
-  transition: all 0.2s ease;
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
 }
 </style>

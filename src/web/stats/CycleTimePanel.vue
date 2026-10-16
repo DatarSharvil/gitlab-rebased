@@ -16,9 +16,10 @@ import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useShowing } from '../components/composables/useShowing';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import type { BucketPair } from '../projections/population';
 import {
   type CycleTimeChrome,
@@ -95,14 +96,14 @@ const {
 </script>
 
 <template>
-  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <RebasedCard>
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <slot name="title" />
       <div class="gl-flex gl-flex-wrap gl-gap-5">
         <SegmentedControl v-model="kind" :options="kinds" />
         <SegmentedControl v-model="timeUnit" :options="UNITS" />
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
-        <ToggleSwitch v-if="offered" v-model="includePrivate" label="Include Private" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
+        <RebasedToggle v-if="offered" v-model="includePrivate" label="Include Private" />
       </div>
     </div>
 
@@ -302,5 +303,5 @@ const {
         <span v-else>{{ longestCycleTimeItem.metadata.title }}</span>
       </p>
     </div>
-  </div>
+  </RebasedCard>
 </template>

@@ -17,7 +17,8 @@ import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, axisTooltip, legend, toolbox, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import CountUp from '../components/countup/CountUp.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import CalculationTooltip from './CalculationTooltip.vue';
 import { diffImpact, languageShare } from './diffImpact';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
@@ -124,21 +125,19 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
 </script>
 
 <template>
-  <div class="gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default">
+  <RebasedCard>
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <h2 class="gl-heading-3 gl-mb-0">MR Diff Stats</h2>
       <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
-        <ToggleSwitch v-model="showDataLabels" label="Show Labels" />
+        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
       </div>
     </div>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-3 gl-gap-5 gl-mb-7">
-        <div
-          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
-        >
+        <RebasedCard surface="subtle" class="gl-text-center">
           <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Changes</p>
           <p
             class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
@@ -147,10 +146,8 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
             <span class="gl-ml-2">lines</span>
           </p>
           <p class="gl-text-base gl-leading-20 gl-text-subtle">across {{ mergeRequests.length }} merge requests</p>
-        </div>
-        <div
-          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
-        >
+        </RebasedCard>
+        <RebasedCard surface="subtle" class="gl-text-center">
           <p class="gl-text-base gl-leading-20 gl-text-subtle">File Types</p>
           <p
             class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
@@ -158,10 +155,8 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
             <CountUp :end-val="fileTypeStats.length" :duration="2" />
           </p>
           <p class="gl-text-base gl-leading-20 gl-text-subtle">different file extensions</p>
-        </div>
-        <div
-          class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
-        >
+        </RebasedCard>
+        <RebasedCard surface="subtle" class="gl-text-center">
           <p class="gl-text-base gl-leading-20 gl-text-subtle">Code Churn</p>
           <p
             class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
@@ -177,7 +172,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
             </CalculationTooltip>
           </p>
           <p class="gl-text-base gl-leading-20 gl-text-subtle">additions vs deletions</p>
-        </div>
+        </RebasedCard>
       </div>
 
       <div class="gl-mb-7 gl-p-5 gl-bg-subtle gl-rounded-lg">
@@ -210,5 +205,5 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
         </div>
       </div>
     </template>
-  </div>
+  </RebasedCard>
 </template>

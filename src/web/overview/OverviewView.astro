@@ -2,6 +2,7 @@
 import Footer from '../components/Footer.astro';
 import NavBar from '../components/NavBar.astro';
 import type { PageView } from '../components/pageView';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import type { overviewData } from '../projections/insightSources';
 import CollaboratorRadar from './CollaboratorRadar.vue';
 import ContributionHeatmap from './ContributionHeatmap.vue';
@@ -35,57 +36,41 @@ const { data, year, lastUpdated, base } = Astro.props;
   </header>
 
   <main class="gl-pb-9 gl-px-5 gl-max-w-[96rem] gl-mx-auto gl-space-y-5">
-    <section class="insight-section">
+    <RebasedCard>
       <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
-    </section>
+    </RebasedCard>
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <section class="insight-section">
+      <RebasedCard>
         <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} />
-      </section>
-      <section class="insight-section">
+      </RebasedCard>
+      <RebasedCard>
         <TimePatterns client:only="vue" {...data.activity} gitlabYear={year} />
-      </section>
+      </RebasedCard>
     </div>
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <section class="insight-section">
+      <RebasedCard>
         <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
-      </section>
-      <section class="insight-section">
+      </RebasedCard>
+      <RebasedCard>
         <MonthlyMomentum client:only="vue" {...data.activity} gitlabYear={year} />
-      </section>
+      </RebasedCard>
     </div>
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <section class="insight-section">
+      <RebasedCard>
         <CollaboratorRadar client:only="vue" {...data.collaboration} />
-      </section>
-      <section class="insight-section">
+      </RebasedCard>
+      <RebasedCard>
         <LanguageTreemap client:only="vue" {...data.languages} capabilities={data.capabilities} />
-      </section>
+      </RebasedCard>
     </div>
 
-    <section class="insight-section">
+    <RebasedCard>
       <ReviewSpeedGauge client:only="vue" {...data.mergeSpeed} />
-    </section>
+    </RebasedCard>
   </main>
 
   <Footer lastUpdated={lastUpdated} />
 </div>
-
-<style>
-  .insight-section {
-    background-color: var(--gl-background-color-default);
-    border-radius: 1rem;
-    box-shadow: var(--gl-shadow-sm);
-    border: 1px solid var(--gl-border-color-default);
-    overflow: hidden;
-    transition: all 0.3s ease;
-  }
-
-  .insight-section:hover {
-    box-shadow: var(--gl-shadow-lg);
-    transform: translateY(-2px);
-  }
-</style>

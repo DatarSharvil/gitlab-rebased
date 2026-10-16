@@ -6,8 +6,9 @@ import { useIsMobile } from '../components/composables/useIsMobile';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
-import ToggleSwitch from '../components/ToggleSwitch.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
 import type { MergeRequestBuckets } from '../projections/population';
@@ -90,7 +91,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 </script>
 
 <template>
-  <div class="gl-card gl-p-5 gl-bg-default gl-rounded-xl gl-border-1 gl-border-default gl-flex gl-flex-col">
+  <RebasedCard class="fade-in gl-flex gl-flex-col">
     <div class="gl-flex gl-flex-col gl-gap-5">
       <UserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-4 gl-items-start sm:gl-items-center">
@@ -120,7 +121,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           </select>
         </div>
 
-        <ToggleSwitch
+        <RebasedToggle
           v-if="hasPrivateMRs"
           v-model="includePrivate"
           label="Include Private"
@@ -130,9 +131,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
     </div>
 
     <div class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-4 gl-gap-5 gl-my-6">
-      <div
-        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
-      >
+      <RebasedCard surface="subtle" class="gl-text-center">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           Total {{ selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }}
         </p>
@@ -141,10 +140,8 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
         >
           <CountUp :end-val="stats.totalReviews" :duration="1" />
         </p>
-      </div>
-      <div
-        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
-      >
+      </RebasedCard>
+      <RebasedCard surface="subtle">
         <div class="gl-flex gl-justify-center gl-items-center gl-mb-3">
           <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
             Time to Merge
@@ -165,10 +162,8 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           look="compact"
           class="gl-justify-center gl-mt-3"
         />
-      </div>
-      <div
-        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
-      >
+      </RebasedCard>
+      <RebasedCard surface="subtle" class="gl-text-center">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           Total Commits
         </p>
@@ -177,20 +172,18 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
         >
           <CountUp :end-val="stats.totalCommits" :duration="1" />
         </p>
-      </div>
-      <div
-        class="stat-card gl-p-5 gl-bg-subtle gl-rounded-lg gl-text-center gl-border-1 gl-border-subtle hover:gl-border-strong hover:gl-shadow-lg hover:-gl-translate-y-2 gl-transition-all gl-duration-[300ms]"
-      >
+      </RebasedCard>
+      <RebasedCard surface="subtle" class="gl-text-center">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
         >
           <CountUp :end-val="stats.projectCount" :duration="1" />
         </p>
-      </div>
+      </RebasedCard>
     </div>
 
-    <div class="gl-p-5 gl-bg-subtle gl-rounded-lg gl-mb-6 gl-border-1 gl-border-subtle">
+    <RebasedCard surface="subtle" class="gl-mb-6">
       <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
         Code Changes
       </p>
@@ -225,7 +218,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           </div>
         </div>
       </div>
-    </div>
+    </RebasedCard>
 
     <div class="gl-flex-1 gl-overflow-hidden">
       <div class="gl-flex gl-flex-col gl-gap-5">
@@ -275,11 +268,11 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
         </div>
       </div>
     </div>
-  </div>
+  </RebasedCard>
 </template>
 
 <style scoped>
-.gl-card {
+.fade-in {
   animation: fadeIn 0.3s ease-out;
 }
 
@@ -292,13 +285,5 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.stat-card {
-  transition: all 0.2s ease;
-}
-
-.stat-card:hover {
-  transform: translateY(-2px);
 }
 </style>
