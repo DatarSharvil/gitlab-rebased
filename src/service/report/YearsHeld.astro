@@ -1,4 +1,5 @@
 ---
+import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { pageHref } from '~/web/components/sitePages';
 
 interface Props {
@@ -17,21 +18,17 @@ const elsewhere = years.some((held) => held !== year);
   elsewhere && (
     <nav
       aria-label="Years with a report"
-      class="gl-flex gl-items-center gl-gap-2 gl-rounded-full gl-bg-default gl-p-2 gl-shadow-sm gl-backdrop-blur"
+      class="gl-flex gl-items-center gl-gap-2 gl-rounded-lg gl-border-1 gl-border-default gl-bg-default gl-p-2"
     >
       {years.map((held) => (
-        <a
+        <RebasedButton
           href={pageHref(`/${encodeURIComponent(subject)}/${held}`, page)}
+          category="tertiary"
+          selected={held === year}
           aria-current={held === year ? 'page' : undefined}
-          class:list={[
-            'gl-rounded-full gl-px-4 gl-py-2 gl-text-base gl-leading-20 gl-font-bold gl-transition-colors',
-            held === year
-              ? 'bg-(--gl-action-selected-background-color-default) text-(--gl-action-selected-foreground-color-default)'
-              : 'gl-text-default hover:bg-(--gl-action-neutral-background-color-hover)',
-          ]}
         >
           {held}
-        </a>
+        </RebasedButton>
       ))}
     </nav>
   )

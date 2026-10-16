@@ -85,24 +85,13 @@ onBeforeUnmount(() => {
             View GitLab Profile
             <RebasedIcon name="external-link" :size="12" :class="PROFILE_MENU.itemHint" />
           </a>
-          <button
-            type="button"
-            class="gl-w-full gl-flex gl-items-center gl-gap-4 gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-text-default hover:bg-(--gl-action-neutral-background-color-hover) gl-rounded-lg gl-transition-colors"
-            @click="signOut"
-          >
+          <button type="button" :class="[PROFILE_MENU.item, 'gl-w-full']" @click="signOut">
             <RebasedIcon name="leave" :class="PROFILE_MENU.itemIcon" />
             Sign out
           </button>
         </div>
       </div>
     </template>
-    <button
-      v-else
-      type="button"
-      class="gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
-      @click="signIn"
-    >
-      Sign in with GitLab
-    </button>
+    <RebasedButton v-else variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
   </div>
 </template>

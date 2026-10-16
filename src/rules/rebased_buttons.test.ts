@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ICONS } from '../web/components/rebased/icon';
-import { sourcesOf } from './tree';
-
-const REBASED = 'src/web/components/rebased/';
-const markup = sourcesOf('web').filter(({ name }) => /\.(vue|astro)$/.test(name) && !name.startsWith(REBASED));
+import { markupOutsideRebased as markup } from './rebased_markup';
 
 const ARTWORK = new Set([
   'src/web/components/Tanuki.astro',

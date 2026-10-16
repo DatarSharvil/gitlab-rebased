@@ -22,6 +22,7 @@ export const ICONS = [
   'linkedin',
   'merge-request-close',
   'moon',
+  'remove',
   'spinner',
   'sun',
   'tanuki',

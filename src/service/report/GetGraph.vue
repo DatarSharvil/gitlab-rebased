@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
+import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { type Application, failureIn } from '../authorising/authorisation';
 import { useViewer } from '../authorising/useViewer';
 import type { RunState } from '../running/queue';
@@ -78,13 +79,9 @@ watch(theirs, (isTheirs) => {
         <p class="gl-mt-3 gl-text-base gl-leading-20 gl-text-subtle">
           It takes about {{ requests }} requests to GitLab.
         </p>
-        <button
-          type="button"
-          class="gl-mt-5 gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
-          @click="getGraph"
-        >
+        <RebasedButton variant="confirm" class="gl-mt-5" @click="getGraph">
           {{ run?.state === 'stopped' ? 'Ask again' : 'Get Graph' }}
-        </button>
+        </RebasedButton>
       </template>
       <p v-if="failure" class="gl-mt-3 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
     </template>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
+import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import RebasedCard from '~/web/components/rebased/RebasedCard.vue';
 import { type Application, failureIn } from '../authorising/authorisation';
 import { authorisationIn, browser } from '../authorising/browser';
 import SignedInAs from '../authorising/SignedInAs.vue';
@@ -105,9 +107,7 @@ const publish = async (): Promise<void> => {
 </script>
 
 <template>
-  <div
-    class="gl-w-full gl-max-w-80 gl-rounded-2xl gl-border-1 gl-border-default gl-bg-default gl-p-6 gl-text-left gl-shadow-lg"
-  >
+  <RebasedCard class="gl-w-full gl-max-w-80 gl-text-left">
     <h1 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong">Gather your {{ year }}</h1>
 
     <p v-if="!application" class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">
@@ -120,32 +120,15 @@ const publish = async (): Promise<void> => {
       <SignedInAs v-if="viewer" :viewer="viewer" class="gl-mt-6" />
 
       <div v-else class="gl-mt-6">
-        <button
-          type="button"
-          class="gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
-          @click="signIn"
-        >
-          Sign in with GitLab
-        </button>
+        <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
       </div>
 
-      <button
-        v-if="viewer && heldHere"
-        type="button"
-        class="gl-mt-5 gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) disabled:gl-cursor-not-allowed disabled:gl-opacity-6"
-        :disabled="gathering"
-        @click="start"
-      >
+      <RebasedButton v-if="viewer && heldHere" variant="confirm" :disabled="gathering" class="gl-mt-5" @click="start">
         {{ gathering ? 'Gathering…' : `Gather my ${year}` }}
-      </button>
-      <button
-        v-else-if="viewer"
-        type="button"
-        class="gl-mt-5 gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
-        @click="askToGather"
-      >
+      </RebasedButton>
+      <RebasedButton v-else-if="viewer" variant="confirm" class="gl-mt-5" @click="askToGather">
         Let this tab gather
-      </button>
+      </RebasedButton>
     </template>
 
     <section v-if="run" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-5">
@@ -186,24 +169,12 @@ const publish = async (): Promise<void> => {
       </ol>
 
       <div v-if="whole" class="gl-mt-5">
-        <a
-          v-if="served"
-          :href="served"
-          class="gl-inline-block gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
-        >
-          Open my {{ run.year }}
-        </a>
-        <button
-          v-else
-          type="button"
-          class="gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover) disabled:gl-cursor-not-allowed disabled:gl-opacity-6"
-          :disabled="sending"
-          @click="publish"
-        >
+        <RebasedButton v-if="served" variant="confirm" :href="served">Open my {{ run.year }}</RebasedButton>
+        <RebasedButton v-else variant="confirm" :disabled="sending" @click="publish">
           {{ sending ? 'Publishing…' : 'Publish my report' }}
-        </button>
+        </RebasedButton>
         <p v-if="refusal" class="gl-mt-4 gl-text-base gl-leading-20 gl-text-subtle">{{ refusal }}</p>
       </div>
     </section>
-  </div>
+  </RebasedCard>
 </template>

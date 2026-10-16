@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import RebasedCard from '~/web/components/rebased/RebasedCard.vue';
 import type { Application } from '../authorising/authorisation';
 import SignedInAs from '../authorising/SignedInAs.vue';
 import { useViewer } from '../authorising/useViewer';
@@ -32,9 +34,7 @@ const takenDown = (taken: string): void => {
 </script>
 
 <template>
-  <div
-    class="gl-w-full gl-max-w-62 gl-rounded-2xl gl-border-1 gl-border-default gl-bg-default gl-p-6 gl-text-left gl-shadow-lg"
-  >
+  <RebasedCard class="gl-w-full gl-max-w-62 gl-text-left">
     <h1 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong">GitLab Rebased</h1>
 
     <p v-if="!application" class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">
@@ -58,25 +58,13 @@ const takenDown = (taken: string): void => {
         <GatherAYear :joined-at="viewer.joinedAt" :years="years" :offers-a-gather="offersAGather" @stored="stored" />
       </template>
 
-      <button
-        type="button"
-        class="gl-mt-5 gl-text-base gl-leading-20 gl-font-semibold gl-text-subtle hover:gl-text-default"
-        @click="signOut"
-      >
-        Sign out
-      </button>
+      <RebasedButton category="tertiary" class="gl-mt-5" @click="signOut">Sign out</RebasedButton>
     </div>
 
     <div v-else class="gl-mt-6">
-      <button
-        type="button"
-        class="gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
-        @click="signIn"
-      >
-        Sign in with GitLab
-      </button>
+      <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
     </div>
 
     <p v-if="failure" class="gl-mt-5 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
-  </div>
+  </RebasedCard>
 </template>

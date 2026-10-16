@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue';
+import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';
@@ -97,13 +98,9 @@ const invitation = computed(() => {
       <template v-if="run.state === 'waiting'">{{ waitingOnGitLab(run.until) }}.</template>
     </p>
     <template v-else>
-      <a
-        v-if="run?.state === 'stored'"
-        :href="run.at"
-        class="gl-mb-4 gl-inline-block gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
-      >
+      <RebasedButton v-if="run?.state === 'stored'" variant="confirm" :href="run.at" class="gl-mb-4">
         Open my {{ asked }}
-      </a>
+      </RebasedButton>
       <div class="gl-flex gl-items-center gl-gap-3">
         <select
           v-model.number="chosen"
@@ -112,13 +109,7 @@ const invitation = computed(() => {
         >
           <option v-for="year of offered" :key="year" :value="year">{{ year }}</option>
         </select>
-        <button
-          type="button"
-          class="gl-rounded-lg bg-(--gl-button-confirm-primary-background-color-default) gl-px-5 gl-py-3 gl-text-base gl-leading-20 gl-font-bold text-(--gl-button-confirm-primary-foreground-color-default) hover:bg-(--gl-button-confirm-primary-background-color-hover)"
-          @click="askForARun(chosen)"
-        >
-          {{ invitation }}
-        </button>
+        <RebasedButton variant="confirm" @click="askForARun(chosen)">{{ invitation }}</RebasedButton>
       </div>
     </template>
     <p v-if="failure" class="gl-mt-3 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
