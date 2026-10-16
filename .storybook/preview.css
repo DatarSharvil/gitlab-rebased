@@ -1,7 +1,7 @@
 @import "../src/web/styles/theme.css";
 @import "../src/web/styles/fonts.css";
 
-@source "../src/web/**/*.stories.ts";
+@source "../src/**/*.stories.ts";
 
 body {
   @apply gl-bg-application-chrome gl-text-default gl-antialiased;

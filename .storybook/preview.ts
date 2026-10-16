@@ -1,4 +1,5 @@
 import type { Preview } from '@storybook/vue3-vite';
+import { answering } from './answering';
 import './preview.css';
 
 const preview: Preview = {
@@ -22,6 +23,7 @@ const preview: Preview = {
       document.documentElement.classList.toggle('gl-dark', globals.theme === 'dark');
       return story();
     },
+    answering,
   ],
 };
 
