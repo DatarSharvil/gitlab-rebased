@@ -24,7 +24,6 @@
     "test": "vitest run --reporter=dot",
     "test:verbose": "vitest run",
     "test:smoke": "playwright test",
-    "test:screenshots": "tsx scripts/screenshots.ts",
     "test:watch": "vitest",
     "cli:run": "tsx src/cli/main.ts",
     "store:load": "node --env-file-if-exists=.env --import tsx src/service/running/load.ts",

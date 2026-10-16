@@ -420,7 +420,6 @@ export const glUtilities = (): AstroIntegration => ({
   name: 'gl-utilities',
   hooks: {
     'astro:config:setup': async ({ command }) => {
-      // `astro preview` serves a finished build, and the screenshot container runs it as root.
       if (command === 'preview') return;
       await writeGlUtilities();
     },
