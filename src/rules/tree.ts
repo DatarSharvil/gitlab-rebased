@@ -148,6 +148,7 @@ const WITHOUT_A_CLAUSE: readonly (readonly [RegExp, boolean])[] = [
   [/\bimport\.meta\.glob\s*\(\s*(['"`])(?<specifier>[^'"`]+)\1/dg, true],
   [/@(?:import|reference)\s+url\(\s*(['"]?)(?<specifier>[^'")\s]+)\1\s*\)/dg, false],
   [/@reference\s*(['"])(?<specifier>[^'"]+)\1/dg, false],
+  [/@source\s+(?:not\s+)?(['"])(?<specifier>[^'"]+)\1/dg, true],
 ];
 
 const NAMED = /^(type\s+)?([\w$]+)(?:\s+as\s+([\w$]+))?$/;
