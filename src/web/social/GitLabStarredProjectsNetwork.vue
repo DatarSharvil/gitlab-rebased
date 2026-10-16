@@ -11,9 +11,9 @@ import type { userDetailsOutputSchema } from '~/cli/user_info/user_details_etl';
 import { tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
+import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
-import UserAvatar from '../components/UserAvatar.vue';
 import UserProfileTooltip from './UserProfileTooltip.vue';
 
 const props = defineProps<Props>();
@@ -213,7 +213,7 @@ const truncate = (text: string, maxLength: number) => {
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
           >
-            <UserAvatar :username="user.username" :avatar-url="user.avatarUrl" :size="24" />
+            <RebasedAvatar :entity-name="user.username" :src="user.avatarUrl" :size="24" />
             <div class="gl-min-w-0">
               <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
                 {{ truncate(user.username, 20) }}
@@ -243,12 +243,7 @@ const truncate = (text: string, maxLength: number) => {
               @focusout="hideTooltip"
             >
               <div class="gl-flex gl-items-start gl-gap-4">
-                <UserAvatar
-                  :username="user.username"
-                  :avatar-url="user.avatarUrl"
-                  :size="40"
-                  class="gl-flex-shrink-0"
-                />
+                <RebasedAvatar :entity-name="user.username" :src="user.avatarUrl" :size="40" class="gl-flex-shrink-0" />
                 <div class="gl-flex-1 gl-min-w-0">
                   <div class="gl-flex gl-flex-wrap gl-items-center gl-gap-3">
                     <a

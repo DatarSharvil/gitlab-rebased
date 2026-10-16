@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { PROFILE_MENU } from '~/web/components/profileMenu';
+import RebasedAvatar from '~/web/components/rebased/RebasedAvatar.vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import RebasedIcon from '~/web/components/rebased/RebasedIcon.vue';
-import UserAvatar from '~/web/components/UserAvatar.vue';
 import type { Application } from '../authorising/authorisation';
 import { useViewer } from '../authorising/useViewer';
 
@@ -48,7 +48,7 @@ onBeforeUnmount(() => {
         :aria-label="`Signed in as @${viewer.username}`"
         @click="open = !open"
       >
-        <UserAvatar :username="viewer.username" :avatar-url="viewer.avatarUrl" :size="32" />
+        <RebasedAvatar :entity-name="viewer.username" :src="viewer.avatarUrl" :size="32" />
         <span :class="PROFILE_MENU.triggerName">{{ viewer.name }}</span>
         <RebasedIcon name="chevron-down" :class="PROFILE_MENU.chevron" />
       </RebasedButton>
@@ -56,7 +56,7 @@ onBeforeUnmount(() => {
       <div v-if="open" :class="PROFILE_MENU.panel">
         <div :class="PROFILE_MENU.header">
           <div class="flex items-start gap-3">
-            <UserAvatar :username="viewer.username" :avatar-url="viewer.avatarUrl" :size="48" />
+            <RebasedAvatar :entity-name="viewer.username" :src="viewer.avatarUrl" :size="48" />
             <div class="flex-1 min-w-0">
               <p :class="PROFILE_MENU.headerName">{{ viewer.name }}</p>
               <a

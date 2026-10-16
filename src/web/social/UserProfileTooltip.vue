@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import UserAvatar from '../components/UserAvatar.vue';
+import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 
 interface Props {
   username: string;
@@ -53,7 +53,7 @@ const tooltipStyle = computed(() => {
     >
       <div class="gl-space-y-4">
         <div class="gl-flex gl-items-start gl-gap-4">
-          <UserAvatar :username="username" :avatar-url="avatarUrl" :size="48" />
+          <RebasedAvatar :entity-name="username" :src="avatarUrl" :size="48" />
           <div class="gl-space-y-2 gl-min-w-0">
             <h3 class="gl-heading-5 gl-mb-0">@{{ username }}</h3>
             <div v-if="organization || jobTitle" class="gl-text-subtle">

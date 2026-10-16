@@ -12,8 +12,8 @@ const renderFunctionFor = (path: string) => {
     .code;
 };
 
-describe('UserAvatar', () => {
+describe('RebasedAvatar', () => {
   it('renders one element root, so a parent class reaches the avatar', () => {
-    expect(renderFunctionFor('src/web/components/UserAvatar.vue')).not.toMatch(/Fragment/);
+    expect(renderFunctionFor('src/web/components/rebased/RebasedAvatar.vue')).not.toMatch(/Fragment/);
   });
 });

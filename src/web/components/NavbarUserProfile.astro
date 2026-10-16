@@ -1,9 +1,9 @@
 ---
 import type { Subject } from './pageView';
 import { PROFILE_MENU } from './profileMenu';
+import RebasedAvatar from './rebased/RebasedAvatar.vue';
 import RebasedButton from './rebased/RebasedButton.vue';
 import RebasedIcon from './rebased/RebasedIcon.vue';
-import UserAvatar from './UserAvatar.vue';
 
 interface Props {
   userInfo: Subject;
@@ -19,7 +19,7 @@ const { userInfo } = Astro.props;
         userInfo.avatarUrl ? (
           <img class={`${PROFILE_MENU.triggerAvatar}`} src={userInfo.avatarUrl} alt={userInfo.name} />
         ) : (
-          <UserAvatar username={userInfo.username} size={32} />
+          <RebasedAvatar entityName={userInfo.username} size={32} />
         )
       }
       <div
@@ -38,7 +38,7 @@ const { userInfo } = Astro.props;
           userInfo.avatarUrl ? (
             <img class={`${PROFILE_MENU.headerAvatar}`} src={userInfo.avatarUrl} alt={userInfo.name} />
           ) : (
-            <UserAvatar username={userInfo.username} size={48} />
+            <RebasedAvatar entityName={userInfo.username} size={48} />
           )
         }
         <div class="gl-flex-1 gl-min-w-0">
