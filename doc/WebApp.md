@@ -32,10 +32,8 @@ src/web/
 ├── testing/             # Helpers the web app's own tests share
 ├── styles/              # Stylesheets
 └── assets/              # Static assets
-    ├── 8bit/            # Story soundtrack
     ├── favicons/        # Favicon assets
-    ├── fonts/           # The TrueType subset the OG image is drawn with
-    └── icons/           # SVGs imported by components
+    └── fonts/           # The TrueType subset the OG image is drawn with
 ```
 
 A page's view, its islands and the figures only it reads sit in a directory named for the page,

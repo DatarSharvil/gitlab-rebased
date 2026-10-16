@@ -77,7 +77,7 @@ describe('the file a specifier names', () => {
     ['one on the alias', REPORTS, '~/cli/published_data', 'src/cli/published_data.ts'],
     ['a component, written in another extension', REPORTS, '~/web/layouts/Layout.astro', LAYOUT],
     ['one named without its extension', REPORTS, '~/web/layouts/Layout', LAYOUT],
-    ['an asset, which is a file if not a module', 'src/web/layouts/Layout.astro', '../assets/8bit/arcade-beat-323176.mp3?url', 'src/web/assets/8bit/arcade-beat-323176.mp3'], // biome-ignore format: one case a line
+    ['an asset, which is a file if not a module', 'src/web/layouts/Layout.astro', '../assets/fonts/GitLabSans-Black.ttf?url', 'src/web/assets/fonts/GitLabSans-Black.ttf'], // biome-ignore format: one case a line
     ['a package, which names no file here', REPORTS, 'zod', undefined],
     ['what the build writes, which is no source', 'src/web/styles/theme.css', '../../../tmp/gl-utilities.css', undefined], // biome-ignore format: one case a line
   ])('follows %s', (_case, from, specifier, expected) => {

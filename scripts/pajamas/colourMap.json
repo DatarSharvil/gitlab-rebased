@@ -64,13 +64,6 @@
       "resolved": true,
       "answer": "No opacity: all white text on slides is gl-text-neutral-0, which stays #fff in dark."
     },
-    "Q8": {
-      "title": "The sound prompt dialog on the story",
-      "ask": "The “Enable 8-bit music?” dialog is hard-coded dark (neutral-900 card, black/80 backdrop) inside the branded story file, and will become the Rebased modal.",
-      "recommendation": "Map it to fixed brand greys now (it sits over the always-dark story), and let the Rebased modal step decide whether it follows the theme. Backdrop becomes alpha-dark-40, much lighter than today’s 80%.",
-      "resolved": true,
-      "answer": "Backdrop gl-bg-overlay, dialog gl-bg-default (follows the theme), text derived from it: heading gl-text-heading, copy gl-text-subtle, the secondary button on default button tokens."
-    },
     "Q9": {
       "title": "LinkedIn share button",
       "ask": "The outro slide’s share button uses LinkedIn’s brand blue (#0A66C2).",

@@ -1,6 +1,5 @@
 ---
 import DarkModeToggle from './DarkModeToggle.astro';
-import MusicControl from './MusicControl.vue';
 import NavBarLinks from './NavBarLinks.astro';
 import RebasedButton from './rebased/RebasedButton.vue';
 import { pageHref } from './sitePages';
@@ -45,7 +44,6 @@ const { currentPage, base, year } = Astro.props;
         <slot name="controls" />
 
         <div class="gl-hidden md:gl-flex gl-items-center gl-gap-3 sm:gl-gap-4">
-          <MusicControl client:load />
           <DarkModeToggle />
         </div>
 
@@ -69,7 +67,6 @@ const { currentPage, base, year } = Astro.props;
       <div class="gl-flex gl-items-center gl-justify-between">
         <span class="gl-text-base gl-leading-20 gl-font-semibold gl-text-subtle">Settings</span>
         <div class="gl-flex gl-items-center gl-gap-4">
-          <MusicControl client:load />
           <DarkModeToggle />
         </div>
       </div>
