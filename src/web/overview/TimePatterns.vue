@@ -113,7 +113,7 @@ const chartOption = computed(() => ({
       <p class="gl-text-base gl-leading-20 gl-text-subtle">When you're most productive, in UTC</p>
     </div>
 
-    <RebasedCard variant="warning" radius="xl" class="gl-flex gl-items-center gl-gap-5 gl-mb-6">
+    <RebasedCard variant="warning" radius="xl" class="gl-flex gl-items-center gl-gap-5 gl-mb-5">
       <div class="gl-text-size-h1-xl gl-leading-42">{{ busiestPart.icon }}</div>
       <div>
         <div class="gl-text-base gl-leading-20 gl-text-subtle">You're most active in the</div>

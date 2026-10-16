@@ -210,7 +210,7 @@ const groupedInteractions = computed(() => {
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-mb-6">
+    <div class="gl-flex gl-flex-col gl-mb-5">
       <RebasedUserTitle :current-user="props.currentUser" title="Top Interactions" :instance-url="props.instanceUrl" />
 
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">

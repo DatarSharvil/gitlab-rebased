@@ -211,7 +211,7 @@ const breakdownOption = computed(() => ({
       </div>
     </div>
 
-    <div class="gl-mt-6 gl-grid gl-grid-cols-2 gl-gap-5">
+    <div class="gl-mt-5 gl-grid gl-grid-cols-2 gl-gap-5">
       <div class="gl-text-center gl-p-4 gl-rounded-lg gl-bg-feedback-success">
         <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
           {{ mergeTimeStats.count }}

@@ -114,12 +114,12 @@ const publish = async (): Promise<void> => {
       No sign-in here, so no gather either. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
     </p>
 
-    <div v-else-if="asking" class="gl-mt-6 gl-text-base gl-leading-20 gl-text-subtle">One moment…</div>
+    <div v-else-if="asking" class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">One moment…</div>
 
     <template v-else>
-      <SignedInAs v-if="viewer" :viewer="viewer" class="gl-mt-6" />
+      <SignedInAs v-if="viewer" :viewer="viewer" class="gl-mt-5" />
 
-      <div v-else class="gl-mt-6">
+      <div v-else class="gl-mt-5">
         <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
       </div>
 
@@ -131,10 +131,10 @@ const publish = async (): Promise<void> => {
       </RebasedButton>
     </template>
 
-    <section v-if="run" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-5">
+    <section v-if="run" class="gl-mt-5 gl-border-t-1 gl-border-default gl-pt-5">
       <h2 class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">@{{ run.username }} · {{ run.year }}</h2>
 
-      <dl class="gl-mt-3 gl-flex gl-flex-wrap gl-gap-x-6 gl-text-base gl-leading-20 gl-text-subtle">
+      <dl class="gl-mt-3 gl-flex gl-flex-wrap gl-gap-x-5 gl-text-base gl-leading-20 gl-text-subtle">
         <div class="gl-flex gl-gap-3">
           <dt>Record sets</dt>
           <dd class="gl-font-bold gl-text-strong">{{ run.arrivals.length }} of {{ EVERY_SET }}</dd>

@@ -74,7 +74,7 @@ const statusLabel = (status: string): string => {
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
       <RebasedUserTitle :current-user="props.currentUser" title="CI/CD Impact" :instance-url="props.instanceUrl" />
       <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
