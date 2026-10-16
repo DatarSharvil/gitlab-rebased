@@ -27,7 +27,6 @@ export const ICONS = [
   'tanuki',
   'user',
   'users',
-  'volume-up',
 ] as const;
 
 export type IconName = (typeof ICONS)[number];

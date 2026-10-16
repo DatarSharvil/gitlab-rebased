@@ -264,23 +264,8 @@ test.describe('a report served at a URL', () => {
     expect((await page.request.get(pageHref(at, 'overview'))).status()).toBe(200);
   });
 
-  test('carries a soundtrack the page reaches from the address it is served at', async ({ page }) => {
-    await page.goto(`${await servedPage()}/stats`, { waitUntil: 'load' });
-
-    const tracks = await page
-      .locator('#soundtrack audio')
-      .evaluateAll((elements) => elements.map((element) => (element as HTMLAudioElement).src));
-
-    expect(tracks.length, 'the page carries no soundtrack at all').toBeGreaterThan(0);
-    for (const track of tracks) {
-      expect((await page.request.get(track)).status(), track).toBe(200);
-    }
-  });
-
   test('shows its subject the story, on the screen rather than merely in the document', async ({ page }) => {
     await page.goto(await servedPage(), { waitUntil: 'load' });
-
-    await page.getByRole('button', { name: /No thanks/i }).click();
 
     const opening = page
       .locator('main')

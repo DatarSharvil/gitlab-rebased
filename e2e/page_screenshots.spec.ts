@@ -24,21 +24,6 @@ if (files.length === 0 || notTheFixtures.length > 0) {
 
 const yearEnd = new Date(`${year}-12-31T12:00:00Z`);
 
-interface Capture {
-  name: string;
-  file: string;
-  prepare?: (page: Page) => Promise<unknown>;
-}
-
-const captures: Capture[] = [
-  ...files.map((file) => ({ name: file.replace(/\.html$/, ''), file })),
-  {
-    name: 'index-story',
-    file: 'index.html',
-    prepare: (page) => page.addInitScript(() => localStorage.setItem('gitlab-rebased-music-enabled', 'false')),
-  },
-];
-
 const hydrated = () => document.querySelectorAll('astro-island[ssr]').length === 0;
 
 const skeletonsGone = () =>
@@ -65,11 +50,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
   test.describe(`in ${colorScheme} mode`, () => {
     test.use({ colorScheme });
 
-    for (const { name, file, prepare } of captures) {
+    for (const file of files) {
+      const name = file.replace(/\.html$/, '');
       test(`${name} looks as its baseline does`, async ({ page }) => {
         await page.route(/^https?:\/\/(?!localhost[:/])/, (route) => route.abort());
         await page.clock.install({ time: yearEnd });
-        await prepare?.(page);
         await page.goto(`/${file}`, { waitUntil: 'load' });
         await page.waitForFunction(hydrated);
         await expect(page.getByText('Laying out the graph…')).toHaveCount(0, { timeout: 30_000 });

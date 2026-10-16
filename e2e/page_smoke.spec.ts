@@ -242,40 +242,12 @@ test.describe('every published page', () => {
     await expect(page.getByRole('button', { name: 'Sign in with GitLab' })).toBeHidden();
   });
 
-  test('carries a soundtrack the page reaches from wherever the fork published it', async ({ page }) => {
-    await page.goto('/stats.html', { waitUntil: 'load' });
-
-    const tracks = await page
-      .locator('#soundtrack audio')
-      .evaluateAll((elements) => elements.map((element) => (element as HTMLAudioElement).src));
-
-    expect(tracks.length, 'the page carries no soundtrack at all').toBeGreaterThan(0);
-    for (const track of tracks) {
-      expect((await page.request.get(track)).status(), track).toBe(200);
-    }
-  });
-
-  test('leaves the story by the navbar, the prompt it opens on still up', async ({ page }) => {
+  test('leaves the story by the navbar', async ({ page }) => {
     await page.goto('/index.html', { waitUntil: 'load' });
 
-    await expect(page.getByRole('button', { name: /No thanks/i })).toBeVisible();
     await page.getByRole('link', { name: 'Stats' }).first().click();
 
     await expect(page).toHaveURL(/stats/);
-  });
-
-  test('names its music controls, which show GitLab’s volume icon and say whether the music plays', async ({
-    page,
-  }) => {
-    await page.goto('/index.html', { waitUntil: 'load' });
-    await page.getByRole('button', { name: /No thanks/i }).click();
-
-    const controls = page.getByRole('button', { name: 'Music', exact: true });
-    await expect(controls.first()).toBeVisible();
-    for (const control of await controls.all()) {
-      await expect(control).toHaveAttribute('aria-pressed', /^(true|false)$/);
-      await expect(control.locator('use')).toHaveAttribute('href', /#volume-up$/);
-    }
   });
 
   test('labels every toggle a switch that says whether it is on, and flips when pressed', async ({ page }) => {

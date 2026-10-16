@@ -11,9 +11,7 @@ import 'swiper/css/pagination';
 import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_etl';
 import type { RunCapabilities } from '~/shared/capabilities';
-import { audioManager } from '../components/audioManager';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
-import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import { pageUrl } from '../components/sitePages';
 import UserAvatar from '../components/UserAvatar.vue';
@@ -37,17 +35,8 @@ const props = defineProps<{
 
 const swiperRef = ref<SwiperType | null>(null);
 const activeIndex = ref(0);
-const isPlaying = ref(false);
-const showMusicPrompt = ref(true);
 const progress = ref(0);
 const autoAdvanceInterval = ref<ReturnType<typeof setInterval> | null>(null);
-
-const syncInterval = ref<ReturnType<typeof setInterval> | null>(null);
-
-const toggleMusic = async () => {
-  isPlaying.value = await audioManager.toggle();
-  showMusicPrompt.value = false;
-};
 
 const figures = computed(() =>
   storyFigures(
@@ -115,19 +104,6 @@ const animateSlide = (index: number) => {
   });
 };
 
-const startExperience = async () => {
-  showMusicPrompt.value = false;
-  await audioManager.start();
-  isPlaying.value = audioManager.isPlaying;
-  animateSlide(0);
-};
-
-const skipMusic = () => {
-  showMusicPrompt.value = false;
-  audioManager.savePreference(false);
-  animateSlide(0);
-};
-
 const goToSlide = (index: number) => {
   swiperRef.value?.slideTo(index);
 };
@@ -147,27 +123,11 @@ watch(activeIndex, () => {
   progress.value = 0;
 });
 
-onMounted(async () => {
-  syncInterval.value = setInterval(() => {
-    isPlaying.value = audioManager.isPlaying;
-  }, 500);
-
-  const savedPref = audioManager.loadPreference();
-
-  if (savedPref !== null) {
-    showMusicPrompt.value = false;
-    animateSlide(0);
-  }
-  if (savedPref === true && !audioManager.isPlaying) {
-    await audioManager.start();
-    isPlaying.value = audioManager.isPlaying;
-  }
+onMounted(() => {
+  animateSlide(0);
 });
 
 onUnmounted(() => {
-  if (syncInterval.value) {
-    clearInterval(syncInterval.value);
-  }
   if (autoAdvanceInterval.value) {
     clearInterval(autoAdvanceInterval.value);
   }
@@ -177,30 +137,6 @@ const formatNumber = (n: number) => n.toLocaleString();
 </script>
 
 <template>
-  <Transition name="fade">
-    <div
-      v-if="showMusicPrompt"
-      class="gl-fixed gl-inset-0 gl-z-4 gl-flex gl-items-center gl-justify-center gl-bg-overlay gl-backdrop-blur"
-    >
-      <div class="gl-bg-default gl-rounded-2xl gl-p-7 gl-max-w-62 gl-mx-5 gl-text-center gl-border-1 gl-border-default">
-        <div class="gl-text-[3.75rem] gl-leading-1 gl-mb-5">🎵</div>
-        <h2 class="gl-heading-2 gl-mb-3">Ready for your GitLab Rebased?</h2>
-        <p class="gl-text-subtle gl-mb-6">This experience is best with sound. Enable 8-bit music?</p>
-        <div class="gl-flex gl-gap-4 gl-justify-center">
-          <button
-            type="button"
-            class="gl-inline-flex gl-items-center gl-gap-3 gl-px-6 gl-py-4 gl-bg-linear-to-r from-(--gl-color-brand-purple-02p) to-(--gl-color-red-500) gl-text-neutral-0 gl-rounded-full gl-font-bold hover:gl-scale-105 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-            @click="startExperience"
-          >
-            <RebasedIcon name="volume-up" />
-            Yes, let's go!
-          </button>
-          <RebasedButton @click="skipMusic">No thanks</RebasedButton>
-        </div>
-      </div>
-    </div>
-  </Transition>
-
   <div class="rebased-container gl-h-screen gl-w-full gl-overflow-hidden gl-bg-brand-charcoal gl-relative">
     <div class="gl-absolute gl-top-5 gl-left-5 gl-right-5 gl-z-3 gl-flex gl-gap-2">
       <button
@@ -219,16 +155,6 @@ const formatNumber = (n: number) => n.toLocaleString();
         />
       </button>
     </div>
-
-    <button
-      type="button"
-      class="gl-absolute gl-top-9 gl-right-5 gl-z-3 gl-p-4 gl-rounded-full gl-bg-alpha-light-8 gl-backdrop-blur hover:gl-bg-alpha-light-24 focus-visible:gl-focus gl-transition-all gl-duration-medium gl-text-neutral-0"
-      aria-label="Music"
-      :aria-pressed="isPlaying"
-      @click="toggleMusic"
-    >
-      <RebasedIcon name="volume-up" :size="24" />
-    </button>
 
     <button
       v-if="activeIndex > 0"
@@ -827,16 +753,6 @@ const formatNumber = (n: number) => n.toLocaleString();
 .rebased-container {
   touch-action: pan-y;
   user-select: none;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
 }
 
 :deep(.swiper) {
