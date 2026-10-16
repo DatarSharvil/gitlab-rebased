@@ -27,8 +27,8 @@ import { useChartColors, useChartTheme } from '../components/composables/useChar
 import { useShowing } from '../components/composables/useShowing';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import SegmentedControl from '../components/SegmentedControl.vue';
 import { busiestMilestone } from '../figures/milestones';
 import { type EpicBuckets, type IssueBuckets, itemised, population } from '../projections/population';
 import IssueList from './IssueList.vue';
@@ -73,19 +73,19 @@ type Epics = EpicBuckets<PublicEpic, PrivateEpic>;
 type Item = PublicIssue | PrivateIssue | PublicEpic | PrivateEpic;
 
 const ITEM_TYPES = [
-  { value: 'issues', label: 'Issues' },
-  { value: 'epics', label: 'Epics' },
+  { value: 'issues', text: 'Issues' },
+  { value: 'epics', text: 'Epics' },
 ] as const;
 
 const VIEW_MODES = [
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'milestone', label: 'By Milestone' },
-  { value: 'weight', label: 'By Weight' },
+  { value: 'monthly', text: 'Monthly' },
+  { value: 'milestone', text: 'By Milestone' },
+  { value: 'weight', text: 'By Weight' },
 ] as const;
 
 const METRIC_MODES = [
-  { value: 'count', label: 'Item Count' },
-  { value: 'comments', label: 'Comment Count' },
+  { value: 'count', text: 'Item Count' },
+  { value: 'comments', text: 'Comment Count' },
 ] as const;
 
 const viewMode = ref<'monthly' | 'milestone' | 'weight'>('monthly');
@@ -293,11 +293,11 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <h2 class="gl-heading-3 gl-mb-0">{{ itemType === 'issues' ? 'Issue' : 'Epic' }} Trends</h2>
       <div class="gl-flex gl-flex-wrap gl-gap-5">
-        <SegmentedControl v-model="itemType" :options="ITEM_TYPES" />
+        <RebasedSegmentedControl v-model="itemType" :options="ITEM_TYPES" />
 
-        <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
+        <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
-        <SegmentedControl v-model="metricMode" :options="METRIC_MODES" />
+        <RebasedSegmentedControl v-model="metricMode" :options="METRIC_MODES" />
 
         <RebasedToggle v-model="showDataLabels" label="Show Labels" />
 

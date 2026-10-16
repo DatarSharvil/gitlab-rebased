@@ -21,8 +21,8 @@ const props = defineProps<{
 }>();
 
 const KINDS = [
-  { value: 'issues', label: 'Issues' },
-  { value: 'epics', label: 'Epics' },
+  { value: 'issues', text: 'Issues' },
+  { value: 'epics', text: 'Epics' },
 ] as const;
 
 const CHROME: CycleTimeChrome = {

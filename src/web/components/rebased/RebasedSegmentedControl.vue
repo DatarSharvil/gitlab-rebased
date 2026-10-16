@@ -1,9 +1,9 @@
 <script setup lang="ts" generic="Choice extends string">
-import RebasedButton from './rebased/RebasedButton.vue';
+import RebasedButton from './RebasedButton.vue';
 
 const props = withDefaults(
   defineProps<{
-    options: readonly { value: Choice; label: string }[];
+    options: readonly { value: Choice; text: string }[];
     look?: 'separate' | 'joined' | 'compact';
   }>(),
   { look: 'separate' },
@@ -30,7 +30,7 @@ const chosen = defineModel<Choice>({ required: true });
       :aria-pressed="chosen === option.value"
       @click="chosen = option.value"
     >
-      {{ option.label }}
+      {{ option.text }}
     </RebasedButton>
   </div>
 </template>

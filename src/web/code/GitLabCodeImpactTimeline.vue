@@ -25,8 +25,8 @@ import {
 } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import SegmentedControl from '../components/SegmentedControl.vue';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from './codeTimeline';
 import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
@@ -47,8 +47,8 @@ const colors = useChartColors();
 const theme = useChartTheme();
 
 const VIEW_MODES = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'milestone', label: 'By Milestone' },
+  { value: 'daily', text: 'Daily' },
+  { value: 'milestone', text: 'By Milestone' },
 ] as const;
 
 const viewMode = ref<'daily' | 'milestone'>('daily');
@@ -154,7 +154,7 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
       <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
-        <SegmentedControl v-model="viewMode" :options="VIEW_MODES" />
+        <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
         <RebasedToggle v-model="showDataLabels" label="Show Labels" />
       </div>

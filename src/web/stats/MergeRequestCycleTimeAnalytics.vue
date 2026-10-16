@@ -11,9 +11,9 @@ const props = defineProps<{
 }>();
 
 const KINDS = [
-  { value: 'authored', label: 'Authored' },
-  { value: 'assigned', label: 'Assigned' },
-  { value: 'reviewed', label: 'Reviewed' },
+  { value: 'authored', text: 'Authored' },
+  { value: 'assigned', text: 'Assigned' },
+  { value: 'reviewed', text: 'Reviewed' },
 ] as const;
 
 const CHROME: CycleTimeChrome = {

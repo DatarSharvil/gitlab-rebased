@@ -7,8 +7,8 @@ import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import SegmentedControl from '../components/SegmentedControl.vue';
 import UserTitle from '../components/UserTitle.vue';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
 import type { MergeRequestBuckets } from '../projections/population';
@@ -37,14 +37,14 @@ const props = defineProps<{
 type MRType = 'assigned' | 'reviewed' | 'authored';
 
 const TIME_METRICS = [
-  { value: 'median', label: 'Median' },
-  { value: 'average', label: 'Average' },
+  { value: 'median', text: 'Median' },
+  { value: 'average', text: 'Average' },
 ] as const;
 
 const ROLES = [
-  { value: 'authored', label: 'Authored' },
-  { value: 'assigned', label: 'Assigned' },
-  { value: 'reviewed', label: 'Reviewed' },
+  { value: 'authored', text: 'Authored' },
+  { value: 'assigned', text: 'Assigned' },
+  { value: 'reviewed', text: 'Reviewed' },
 ] as const;
 
 const selectedType = ref<MRType>('authored');
@@ -95,7 +95,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
     <div class="gl-flex gl-flex-col gl-gap-5">
       <UserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-4 gl-items-start sm:gl-items-center">
-        <SegmentedControl
+        <RebasedSegmentedControl
           v-model="selectedType"
           :options="ROLES"
           look="joined"
@@ -156,7 +156,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           </template>
           <span v-else class="gl-text-subtle">N/A</span>
         </p>
-        <SegmentedControl
+        <RebasedSegmentedControl
           v-model="timeMetric"
           :options="TIME_METRICS"
           look="compact"

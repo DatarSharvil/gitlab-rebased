@@ -18,8 +18,8 @@ import { useShowing } from '../components/composables/useShowing';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import SegmentedControl from '../components/SegmentedControl.vue';
 import type { BucketPair } from '../projections/population';
 import {
   type CycleTimeChrome,
@@ -31,7 +31,7 @@ import {
 } from './cycleTime';
 
 const props = defineProps<{
-  kinds: readonly { value: Kind; label: string }[];
+  kinds: readonly { value: Kind; text: string }[];
   family: BucketPair<Public, Private>;
   pointsOf: (records: (Public | Private)[], unit: CycleTimeUnit) => CycleTimePoint<Meta & CycleTimeMetadata>[];
   chrome: CycleTimeChrome;
@@ -61,9 +61,9 @@ use([
 ]);
 
 const UNITS = [
-  { value: 'days', label: 'Days' },
-  { value: 'weeks', label: 'Weeks' },
-  { value: 'months', label: 'Months' },
+  { value: 'days', text: 'Days' },
+  { value: 'weeks', text: 'Weeks' },
+  { value: 'months', text: 'Months' },
 ] as const;
 
 const colors = useChartColors();
@@ -100,8 +100,8 @@ const {
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
       <slot name="title" />
       <div class="gl-flex gl-flex-wrap gl-gap-5">
-        <SegmentedControl v-model="kind" :options="kinds" />
-        <SegmentedControl v-model="timeUnit" :options="UNITS" />
+        <RebasedSegmentedControl v-model="kind" :options="kinds" />
+        <RebasedSegmentedControl v-model="timeUnit" :options="UNITS" />
         <RebasedToggle v-model="showDataLabels" label="Show Labels" />
         <RebasedToggle v-if="offered" v-model="includePrivate" label="Include Private" />
       </div>
