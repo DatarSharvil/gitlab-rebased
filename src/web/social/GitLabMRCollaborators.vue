@@ -13,11 +13,11 @@ import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useIsMobile } from '../components/composables/useIsMobile';
 import MergeRequestList from '../components/MergeRequestList.vue';
+import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import SegmentedControl from '../components/SegmentedControl.vue';
 import { html } from '../components/tooltip';
-import UserAvatar from '../components/UserAvatar.vue';
 import UserTitle from '../components/UserTitle.vue';
 import {
   type CommittedMergeRequest,
@@ -206,9 +206,9 @@ const userDetailsMap = computed(() => {
           :key="collaborator.username"
           class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-strong hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
         >
-          <UserAvatar
-            :username="collaborator.username"
-            :avatar-url="userDetailsMap.get(collaborator.username)?.avatarUrl"
+          <RebasedAvatar
+            :entity-name="collaborator.username"
+            :src="userDetailsMap.get(collaborator.username)?.avatarUrl"
             :size="24"
           />
           <div class="gl-min-w-0 gl-flex-1">

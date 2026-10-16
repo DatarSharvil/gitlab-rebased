@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 
 interface Props {
-  username: string;
-  avatarUrl?: string | null;
+  entityName: string;
+  src?: string | null;
   size: 24 | 32 | 40 | 48 | 64;
 }
 
@@ -27,7 +27,7 @@ const TINTS = [
 ] as const;
 
 const initials = computed(() => {
-  const parts = props.username
+  const parts = props.entityName
     .split(/[^a-zA-Z0-9]+/)
     .filter(Boolean)
     .slice(0, 2);
@@ -36,7 +36,7 @@ const initials = computed(() => {
 
 const tint = computed(() => {
   let hash = 0;
-  for (const character of props.username) {
+  for (const character of props.entityName) {
     hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
   }
   return TINTS[hash % TINTS.length];
@@ -45,9 +45,9 @@ const tint = computed(() => {
 
 <template>
   <img
-    v-if="avatarUrl"
-    :src="avatarUrl"
-    :alt="username"
+    v-if="src"
+    :src="src"
+    :alt="entityName"
     :width="size"
     :height="size"
     loading="lazy"
@@ -57,7 +57,7 @@ const tint = computed(() => {
   <div
     v-else
     role="img"
-    :aria-label="username"
+    :aria-label="entityName"
     :class="[
       SIZE_CLASSES[size],
       tint,

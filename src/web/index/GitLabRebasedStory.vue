@@ -12,9 +12,9 @@ import type { z } from 'zod';
 import type { userInfoSchema } from '~/cli/user_info/user_etl';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
+import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import { pageUrl } from '../components/sitePages';
-import UserAvatar from '../components/UserAvatar.vue';
 import { languageName } from '../figures/languages';
 import { codePersonality } from './codePersonality';
 import { type StorySources, storyFigures } from './storyFigures';
@@ -262,7 +262,7 @@ const formatNumber = (n: number) => n.toLocaleString();
                 decoding="async"
                 class="gl-w-11 gl-h-11 gl-rounded-full gl-border-4 gl-border-alpha-light-40"
               />
-              <UserAvatar v-else :username="userInfo.username" :size="64" />
+              <RebasedAvatar v-else :entity-name="userInfo.username" :size="64" />
               <div class="gl-text-left">
                 <p class="gl-text-neutral-0 gl-font-bold gl-text-size-h2 gl-leading-28">{{ userInfo.name }}</p>
                 <p class="gl-text-neutral-0">@{{ userInfo.username }}</p>

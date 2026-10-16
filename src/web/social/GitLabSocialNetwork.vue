@@ -12,10 +12,10 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import { html } from '../components/tooltip';
-import UserAvatar from '../components/UserAvatar.vue';
 import UserTitle from '../components/UserTitle.vue';
 import {
   type InteractionActivity,
@@ -263,7 +263,7 @@ const groupedInteractions = computed(() => {
           @mouseenter="showTooltip($event, stat.username)"
           @mouseleave="hideTooltip"
         >
-          <UserAvatar :username="stat.username" :avatar-url="stat.avatarUrl" :size="24" />
+          <RebasedAvatar :entity-name="stat.username" :src="stat.avatarUrl" :size="24" />
           <div class="gl-min-w-0 gl-flex-1">
             <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-default gl-truncate">
               {{ truncate(stat.username, 20) }}
@@ -306,7 +306,7 @@ const groupedInteractions = computed(() => {
             @focusout="hideTooltip"
           >
             <div class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-5">
-              <UserAvatar :username="user.username" :avatar-url="user.avatarUrl" :size="40" />
+              <RebasedAvatar :entity-name="user.username" :src="user.avatarUrl" :size="40" />
               <div class="gl-flex-1 gl-min-w-0">
                 <div class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3">
                   <a

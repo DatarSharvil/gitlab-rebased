@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UserAvatar from '~/web/components/UserAvatar.vue';
+import RebasedAvatar from '~/web/components/rebased/RebasedAvatar.vue';
 import type { Viewer } from './authorisation';
 
 interface Props {
@@ -11,7 +11,7 @@ defineProps<Props>();
 
 <template>
   <div class="flex items-center gap-3">
-    <UserAvatar :username="viewer.username" :avatar-url="viewer.avatarUrl" :size="48" />
+    <RebasedAvatar :entity-name="viewer.username" :src="viewer.avatarUrl" :size="48" />
     <div class="min-w-0">
       <p class="truncate text-sm font-semibold text-neutral-900 dark:text-white">{{ viewer.name }}</p>
       <p class="truncate text-sm text-neutral-500 dark:text-neutral-400">@{{ viewer.username }}</p>
