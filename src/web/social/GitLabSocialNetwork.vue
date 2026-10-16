@@ -15,8 +15,8 @@ import { useChartColors, useChartTheme } from '../components/composables/useChar
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
+import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
-import UserTitle from '../components/UserTitle.vue';
 import {
   type InteractionActivity,
   type InteractionDimension,
@@ -211,7 +211,7 @@ const groupedInteractions = computed(() => {
 <template>
   <RebasedCard>
     <div class="gl-flex gl-flex-col gl-mb-6">
-      <UserTitle :current-user="props.currentUser" title="Top Interactions" :instance-url="props.instanceUrl" />
+      <RebasedUserTitle :current-user="props.currentUser" title="Top Interactions" :instance-url="props.instanceUrl" />
 
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">
         <select

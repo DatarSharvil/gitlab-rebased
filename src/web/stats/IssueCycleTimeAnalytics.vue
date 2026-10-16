@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
-import UserTitle from '../components/UserTitle.vue';
+import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import type { BucketPair } from '../projections/population';
 import CycleTimePanel from './CycleTimePanel.vue';
 import {
@@ -51,7 +51,7 @@ const family = computed<
     :unavailable="kind === 'epics' && !capabilities.epics ? 'epics' : null"
   >
     <template #title>
-      <UserTitle
+      <RebasedUserTitle
         :title="`${kind === 'issues' ? 'Issue' : 'Epic'} Cycle Time`"
         :current-user="currentUser"
         :instance-url="instanceUrl"
