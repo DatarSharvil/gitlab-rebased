@@ -177,7 +177,7 @@ const userDetailsMap = computed(() => {
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
       <RebasedUserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
 
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">
@@ -228,7 +228,7 @@ const userDetailsMap = computed(() => {
       </div>
     </RebasedCard>
 
-    <div class="gl-mt-6 sm:gl-mt-7 gl-space-y-5">
+    <div class="gl-mt-5 sm:gl-mt-7 gl-space-y-5">
       <div v-for="collaborator in ranked" :key="collaborator.username">
         <MergeRequestList
           :title="

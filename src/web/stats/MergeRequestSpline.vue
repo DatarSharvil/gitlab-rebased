@@ -201,7 +201,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
       <h2 class="gl-heading-3 gl-mb-0">Merge Request Trends</h2>
       <div class="gl-flex gl-flex-wrap gl-gap-5">
         <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />

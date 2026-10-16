@@ -231,7 +231,7 @@ const cancelLargeNodeCount = () => {
 
         <div class="gl-relative gl-bg-default gl-rounded-lg gl-shadow-lg gl-max-w-62 gl-w-full gl-mx-5 gl-p-5">
           <h3 class="gl-heading-4 gl-mb-3">Large Graph Warning</h3>
-          <p class="gl-text-subtle gl-mb-6">
+          <p class="gl-text-subtle gl-mb-5">
             The selected filters will result in more than 2,500 nodes. Rendering may take a while. Do you want to
             proceed?
           </p>

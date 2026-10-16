@@ -126,7 +126,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
       <h2 class="gl-heading-3 gl-mb-0">MR Diff Stats</h2>
       <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
@@ -177,7 +177,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
 
       <div class="gl-mb-7 gl-p-5 gl-bg-subtle gl-rounded-lg">
         <h3 class="gl-heading-4">Language Distribution</h3>
-        <div class="gl-mb-6 gl-relative gl-h-6 gl-rounded-full gl-overflow-hidden gl-bg-strong">
+        <div class="gl-mb-5 gl-relative gl-h-6 gl-rounded-full gl-overflow-hidden gl-bg-strong">
           <div
             v-for="(lang, index) in languageBands"
             :key="index"
@@ -186,7 +186,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
             :title="`${lang.language}: ${lang.share.toFixed(1)}%`"
           ></div>
         </div>
-        <div class="gl-flex gl-flex-wrap gl-gap-4 gl-mb-6">
+        <div class="gl-flex gl-flex-wrap gl-gap-4 gl-mb-5">
           <div
             v-for="(lang, index) in languageBands.slice(0, 5)"
             :key="index"

@@ -151,7 +151,7 @@ const groupedMergeRequests = computed(() => {
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
       <RebasedUserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
 
       <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
@@ -169,7 +169,7 @@ const groupedMergeRequests = computed(() => {
       </div>
     </RebasedCard>
 
-    <div v-if="selectedProjectData" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-6">
+    <div v-if="selectedProjectData" class="gl-mt-5 gl-border-t-1 gl-border-default gl-pt-6">
       <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">
         <h3 class="gl-heading-4 gl-mb-0">
           {{ selectedProjectData.projectName }}

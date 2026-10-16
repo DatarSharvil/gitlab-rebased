@@ -249,7 +249,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               </div>
             </h1>
 
-            <div class="animate-in gl-mt-6 gl-w-15 gl-h-2 gl-rounded-full gl-bg-alpha-light-40 gl-mx-auto"></div>
+            <div class="animate-in gl-mt-5 gl-w-15 gl-h-2 gl-rounded-full gl-bg-alpha-light-40 gl-mx-auto"></div>
 
             <div class="animate-in gl-mt-7 gl-flex gl-items-center gl-gap-4 gl-justify-center">
               <img
@@ -294,7 +294,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in gl-text-size-h-display gl-leading-36 gl-text-neutral-0 gl-font-bold gl-mt-3">
               Merge Requests
             </p>
-            <div class="animate-in gl-mt-7 gl-grid gl-grid-cols-2 gl-gap-6 gl-max-w-62">
+            <div class="animate-in gl-mt-7 gl-grid gl-grid-cols-2 gl-gap-5 gl-max-w-62">
               <div class="gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-5">
                 <div
                   class="gl-text-size-h1-xl gl-leading-42 gl-font-bold gl-text-neutral-0 count-up"
@@ -349,7 +349,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               </div>
               <p class="animate-in gl-text-700-fixed gl-leading-32 gl-text-neutral-0 gl-mt-3">lines added</p>
 
-              <div class="animate-in gl-mt-6 gl-flex gl-items-center gl-justify-center gl-gap-5 gl-mb-4">
+              <div class="animate-in gl-mt-5 gl-flex gl-items-center gl-justify-center gl-gap-5 gl-mb-4">
                 <div>
                   <span class="gl-text-brand-pink-01g gl-text-size-h2 gl-leading-28 gl-font-bold">-</span>
                   <span
@@ -401,7 +401,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in gl-text-size-h-display gl-leading-36 gl-text-neutral-0 gl-font-bold gl-mt-3">
               days this year
             </p>
-            <p class="animate-in gl-mt-6 gl-text-neutral-0 gl-text-size-h2 gl-leading-28">
+            <p class="animate-in gl-mt-5 gl-text-neutral-0 gl-text-size-h2 gl-leading-28">
               That's {{ figures.activeDaysPercent }}% of the year!
             </p>
             <div
@@ -435,7 +435,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             >
               {{ figures.busiestMonth.month }}
             </div>
-            <div class="animate-in gl-mt-6 gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-6 gl-inline-block">
+            <div class="animate-in gl-mt-5 gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-6 gl-inline-block">
               <div
                 class="gl-text-[3.75rem] gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
                 :data-target="figures.busiestMonth.count"
@@ -516,7 +516,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               <line x1="7" y1="12" x2="7" y2="12" />
               <polyline points="9 16 13 16" stroke-linecap="round" />
             </svg>
-            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-6">Your top languages</p>
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Your top languages</p>
             <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" tone="inverse" />
             <template v-else>
               <div class="animate-in gl-grid gl-grid-cols-2 md:gl-grid-cols-3 gl-gap-5 gl-max-w-88 gl-w-full gl-px-5">
@@ -568,7 +568,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               </div>
               <p class="gl-text-neutral-0 gl-mt-3">comments left</p>
             </div>
-            <p class="animate-in gl-mt-6 gl-text-neutral-0 gl-text-500-fixed gl-leading-28">
+            <p class="animate-in gl-mt-5 gl-text-neutral-0 gl-text-500-fixed gl-leading-28">
               Helping teammates ship better code! 💪
             </p>
           </div>
@@ -584,8 +584,8 @@ const formatNumber = (n: number) => n.toLocaleString();
               <path d="M9 11l3 3L22 4" />
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
             </svg>
-            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-6">Beyond code, you managed</p>
-            <div class="animate-in gl-grid gl-grid-cols-2 gl-gap-6 gl-max-w-62">
+            <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Beyond code, you managed</p>
+            <div class="animate-in gl-grid gl-grid-cols-2 gl-gap-5 gl-max-w-62">
               <div class="gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-6">
                 <div
                   class="gl-text-[3rem] gl-leading-1 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
@@ -633,7 +633,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               0
             </div>
             <p class="animate-in gl-text-size-h-display gl-leading-36 gl-text-neutral-0 gl-font-bold gl-mt-3">hours</p>
-            <p class="animate-in gl-mt-6 gl-text-neutral-0 gl-text-500-fixed gl-leading-28">
+            <p class="animate-in gl-mt-5 gl-text-neutral-0 gl-text-500-fixed gl-leading-28">
               From opening to merging ⚡
             </p>
             <p class="animate-in gl-mt-5 gl-text-neutral-0 gl-text-base gl-leading-20">
@@ -641,7 +641,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </p>
           </div>
           <div v-else-if="slide.id === 'personality'" class="gl-text-center">
-            <div class="animate-in gl-flex gl-justify-center gl-gap-5 gl-mb-6">
+            <div class="animate-in gl-flex gl-justify-center gl-gap-5 gl-mb-5">
               <svg
                 aria-hidden="true"
                 class="gl-text-neutral-0 gl-w-7 gl-h-7 md:gl-w-8 md:gl-h-8"
@@ -674,7 +674,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             >
               {{ personality.title }}
             </div>
-            <p class="animate-in gl-mt-6 gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-max-w-62">
+            <p class="animate-in gl-mt-5 gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-max-w-62">
               {{ personality.desc }}
             </p>
           </div>

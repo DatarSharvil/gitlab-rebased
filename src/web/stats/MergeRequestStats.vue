@@ -130,7 +130,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       </div>
     </div>
 
-    <div class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-4 gl-gap-5 gl-my-6">
+    <div class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-4 gl-gap-5 gl-my-5">
       <RebasedCard variant="subtle" class="gl-text-center">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           Total {{ selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }}
@@ -183,7 +183,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       </RebasedCard>
     </div>
 
-    <RebasedCard variant="subtle" class="gl-mb-6">
+    <RebasedCard variant="subtle" class="gl-mb-5">
       <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
         Code Changes
       </p>

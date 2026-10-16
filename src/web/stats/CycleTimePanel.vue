@@ -97,7 +97,7 @@ const {
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
+    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
       <slot name="title" />
       <div class="gl-flex gl-flex-wrap gl-gap-5">
         <RebasedSegmentedControl v-model="kind" :options="kinds" />
@@ -119,7 +119,7 @@ const {
       />
     </div>
 
-    <div v-if="selectedItem && !unavailable" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-6">
+    <div v-if="selectedItem && !unavailable" class="gl-mt-5 gl-border-t-1 gl-border-default gl-pt-6">
       <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">
         <h3 class="gl-heading-4 gl-mb-0">
           {{ selectedItem.type === 'individual' ? `${noun} Details` : '7-day Average Details' }}
@@ -202,7 +202,7 @@ const {
             </div>
           </div>
 
-          <div class="gl-mb-6">
+          <div class="gl-mb-5">
             <div class="gl-text-subtle">7-day Average</div>
             <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-default">
               {{ selectedItem.data.average.toFixed(1) }} {{ timeUnit }}

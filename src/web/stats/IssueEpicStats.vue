@@ -250,8 +250,8 @@ const privateSummary = computed(() => summarisePrivate(items.value));
       </template>
     </div>
 
-    <CapabilityNotice v-if="epicsUnavailable" capability="epics" class="gl-flex-1 gl-min-h-0 gl-mt-6" />
-    <div v-else class="gl-flex-1 gl-min-h-0 gl-mt-6">
+    <CapabilityNotice v-if="epicsUnavailable" capability="epics" class="gl-flex-1 gl-min-h-0 gl-mt-5" />
+    <div v-else class="gl-flex-1 gl-min-h-0 gl-mt-5">
       <div class="gl-flex gl-flex-col gl-gap-5">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           {{ selectedItemType === 'issues' ? 'Issues' : 'Epics' }} by

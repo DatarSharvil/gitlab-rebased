@@ -41,9 +41,9 @@ const takenDown = (taken: string): void => {
       No sign-in here. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
     </p>
 
-    <div v-else-if="asking" class="gl-mt-6 gl-text-base gl-leading-20 gl-text-subtle">One moment…</div>
+    <div v-else-if="asking" class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">One moment…</div>
 
-    <div v-else-if="viewer" class="gl-mt-6">
+    <div v-else-if="viewer" class="gl-mt-5">
       <SignedInAs :viewer="viewer" />
 
       <div v-if="years === undefined" class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">
@@ -61,7 +61,7 @@ const takenDown = (taken: string): void => {
       <RebasedButton category="tertiary" class="gl-mt-5" @click="signOut">Sign out</RebasedButton>
     </div>
 
-    <div v-else class="gl-mt-6">
+    <div v-else class="gl-mt-5">
       <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
     </div>
 
