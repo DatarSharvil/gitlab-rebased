@@ -17,6 +17,7 @@
     "service:dev": "astro dev --config astro.config.service.ts",
     "service:build": "astro build --config astro.config.service.ts",
     "service:start": "node --env-file-if-exists=.env src/service/running/serve.ts",
+    "service:gallery": "playwright test -c playwright.gallery.config.ts",
     "compile:cli": "tsc -p src/cli/tsconfig.json --noEmit",
     "compile:vue": "vue-tsc --noEmit",
     "compile:astro": "astro check --tsconfig tsconfig.json",

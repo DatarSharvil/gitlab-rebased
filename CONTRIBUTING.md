@@ -101,6 +101,12 @@ with `docker compose stop rebased`, and it needs its browser once: `pnpm exec pl
 build `pnpm verify` makes. A change that alters a page on purpose runs
 `pnpm test:screenshots --update-snapshots` and commits the PNGs it rewrites.
 
+The service pages have no baselines. `pnpm service:gallery` shows each of them in every state
+it can be in, light and dark: signed out and in, each step of a run, the unlock and operator
+pages' outcomes, a missing report. It answers the pages' own requests, so it needs only the
+store and `pnpm service:build`, and leaves port 4321 free. Open `tmp/service-gallery/index.html`
+to look through them, and run it on main as well to compare.
+
 ## Working on data handling
 
 Most of this codebase decides what is safe to publish. If your change touches a path

@@ -1,4 +1,4 @@
-import { type APIResponse, expect, test } from '@playwright/test';
+import { type APIResponse, expect, type Page, test } from '@playwright/test';
 import { PASSWORD_FIELD, RETURN_FIELD } from '~/service/gating/gate';
 import { openStore, type ReportAddress } from '~/service/serving/store';
 import { pageHref, SITE_PAGES } from '~/web/components/sitePages';
@@ -186,6 +186,16 @@ test.describe('a report served at a URL', () => {
     expect(source).toContain(`@${asked}`);
   });
 
+  test('names its years as links, marking the one being read', async ({ page }) => {
+    const { username, years } = SOMEBODY_WITH_TWO_YEARS;
+    const [newest, older] = years;
+    await page.goto(`/${username}/${older}`, { waitUntil: 'load' });
+
+    const switcher = page.getByRole('navigation', { name: 'Years with a report' });
+    await expect(switcher.getByRole('link', { name: older })).toHaveAttribute('aria-current', 'page');
+    await expect(switcher.getByRole('link', { name: newest })).not.toHaveAttribute('aria-current');
+  });
+
   test('sends an address carrying only a person to the newest year it holds of them', async ({ request }) => {
     const { username, years } = SOMEBODY_WITH_TWO_YEARS;
     const response = await request.get(`/${username}`, { maxRedirects: 0 });
@@ -275,6 +285,26 @@ test.describe('a report served at a URL', () => {
     await expect(opening).toBeVisible();
     await expect(opening).toBeInViewport();
   });
+});
+
+const unlock = async (page: Page) => {
+  await page.goto(`${gatedUrl()}/unlock`, { waitUntil: 'load' });
+  await page.getByLabel('Password').fill(GATE_PASSWORD);
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page).not.toHaveURL(/\/unlock/);
+};
+
+test('unlocks the gate from a labelled password field and its Unlock button', async ({ page }) => {
+  await unlock(page);
+});
+
+test('names the operator’s three forms by their buttons', async ({ page }) => {
+  await unlock(page);
+  await page.goto(`${gatedUrl()}/operator`, { waitUntil: 'load' });
+
+  for (const name of ['Queue', 'List', 'Wipe']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+  }
 });
 
 test('answers every redirect with a path on this origin', async ({ request, baseURL }) => {

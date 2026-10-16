@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
+import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
 import { type Application, failureIn } from '../authorising/authorisation';
 import { useViewer } from '../authorising/useViewer';
 import type { RunState } from '../running/queue';
@@ -65,7 +66,7 @@ watch(theirs, (isTheirs) => {
 </script>
 
 <template>
-  <div class="max-w-md text-center text-neutral-700 dark:text-neutral-200">
+  <div class="gl-max-w-62 gl-text-center gl-text-default">
     <template v-if="!asking && theirs">
       <p v-if="run?.state === 'queued'">Your graph is number {{ run.position }} in the queue.</p>
       <p v-else-if="run?.state === 'running' || run?.state === 'waiting'">
@@ -75,18 +76,14 @@ watch(theirs, (isTheirs) => {
       <template v-else>
         <p v-if="run?.state === 'stopped'">Gathering your graph stopped.</p>
         <p v-else>No graph of your {{ year }} is gathered yet.</p>
-        <p class="mt-2 text-sm text-neutral-500 dark:text-neutral-400">
+        <p class="gl-mt-3 gl-text-base gl-leading-20 gl-text-subtle">
           It takes about {{ requests }} requests to GitLab.
         </p>
-        <button
-          type="button"
-          class="mt-4 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"
-          @click="getGraph"
-        >
+        <RebasedButton variant="confirm" class="gl-mt-5" @click="getGraph">
           {{ run?.state === 'stopped' ? 'Ask again' : 'Get Graph' }}
-        </button>
+        </RebasedButton>
       </template>
-      <p v-if="failure" class="mt-2 text-xs text-red-600 dark:text-red-400">{{ failure }}</p>
+      <p v-if="failure" class="gl-mt-3 gl-text-sm gl-leading-16 gl-text-danger">{{ failure }}</p>
     </template>
     <p v-else-if="!asking">No graph was gathered yet.</p>
   </div>

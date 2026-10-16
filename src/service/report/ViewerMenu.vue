@@ -39,7 +39,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="!asking" ref="menu" class="relative">
+  <div v-if="!asking" ref="menu" class="gl-relative">
     <template v-if="viewer">
       <RebasedButton
         category="tertiary"
@@ -55,9 +55,9 @@ onBeforeUnmount(() => {
 
       <div v-if="open" :class="PROFILE_MENU.panel">
         <div :class="PROFILE_MENU.header">
-          <div class="flex items-start gap-3">
+          <div class="gl-flex gl-items-start gl-gap-4">
             <RebasedAvatar :entity-name="viewer.username" :src="viewer.avatarUrl" :size="48" />
-            <div class="flex-1 min-w-0">
+            <div class="gl-flex-1 gl-min-w-0">
               <p :class="PROFILE_MENU.headerName">{{ viewer.name }}</p>
               <a
                 v-if="viewer.webUrl"
@@ -68,12 +68,12 @@ onBeforeUnmount(() => {
               >
                 @{{ viewer.username }}
               </a>
-              <p v-else class="text-sm text-neutral-500 dark:text-neutral-400 truncate">@{{ viewer.username }}</p>
+              <p v-else class="gl-text-base gl-leading-20 gl-text-subtle gl-truncate">@{{ viewer.username }}</p>
             </div>
           </div>
         </div>
 
-        <div class="p-2">
+        <div class="gl-p-3">
           <a
             v-if="viewer.webUrl"
             :href="viewer.webUrl"
@@ -85,24 +85,13 @@ onBeforeUnmount(() => {
             View GitLab Profile
             <RebasedIcon name="external-link" :size="12" :class="PROFILE_MENU.itemHint" />
           </a>
-          <button
-            type="button"
-            class="w-full flex items-center gap-3 px-3 py-2 text-sm text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors"
-            @click="signOut"
-          >
+          <button type="button" :class="[PROFILE_MENU.item, 'gl-w-full']" @click="signOut">
             <RebasedIcon name="leave" :class="PROFILE_MENU.itemIcon" />
             Sign out
           </button>
         </div>
       </div>
     </template>
-    <button
-      v-else
-      type="button"
-      class="rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-      @click="signIn"
-    >
-      Sign in with GitLab
-    </button>
+    <RebasedButton v-else variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
   </div>
 </template>

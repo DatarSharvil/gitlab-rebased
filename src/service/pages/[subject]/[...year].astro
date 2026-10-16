@@ -86,7 +86,7 @@ const requestsForAGraph = answer.kind === 'page' ? answer.served.requestsForAGra
         base={answer.base}
         withoutGraph={requestsForAGraph !== undefined}
       >
-        <div slot="controls" class="flex items-center gap-2">
+        <div slot="controls" class="gl-flex gl-items-center gl-gap-3">
           <YearsHeld
             subject={answer.served.data.userInfo.username}
             year={answer.served.year}

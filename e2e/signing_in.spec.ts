@@ -240,7 +240,7 @@ test.describe('signing in with GitLab', () => {
         ['/', landing],
         ['a report nobody has', missing],
       ]) {
-        expect(colour, `${where} on a machine asking for dark`).toBe('rgb(37, 35, 42)');
+        expect(colour, `${where} on a machine asking for dark`).toBe('rgb(5, 4, 8)');
       }
     });
   });

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
+import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import RebasedCard from '~/web/components/rebased/RebasedCard.vue';
 import { type Application, failureIn } from '../authorising/authorisation';
 import { authorisationIn, browser } from '../authorising/browser';
 import SignedInAs from '../authorising/SignedInAs.vue';
@@ -105,105 +107,74 @@ const publish = async (): Promise<void> => {
 </script>
 
 <template>
-  <div
-    class="w-full max-w-2xl rounded-2xl border border-neutral-200 bg-white p-6 text-left shadow-xl dark:border-neutral-800 dark:bg-neutral-950"
-  >
-    <h1 class="text-xl font-semibold text-neutral-900 dark:text-white">Gather your {{ year }}</h1>
+  <RebasedCard class="gl-w-full gl-max-w-80 gl-text-left">
+    <h1 class="gl-text-size-h2 gl-leading-28 gl-font-bold gl-text-strong">Gather your {{ year }}</h1>
 
-    <p v-if="!application" class="mt-4 text-sm text-neutral-600 dark:text-neutral-300">
+    <p v-if="!application" class="gl-mt-5 gl-text-base gl-leading-20 gl-text-subtle">
       No sign-in here, so no gather either. A report is served at <code>/&lt;username&gt;/&lt;year&gt;</code>.
     </p>
 
-    <div v-else-if="asking" class="mt-6 text-sm text-neutral-500 dark:text-neutral-400">One moment…</div>
+    <div v-else-if="asking" class="gl-mt-6 gl-text-base gl-leading-20 gl-text-subtle">One moment…</div>
 
     <template v-else>
-      <SignedInAs v-if="viewer" :viewer="viewer" class="mt-6" />
+      <SignedInAs v-if="viewer" :viewer="viewer" class="gl-mt-6" />
 
-      <div v-else class="mt-6">
-        <button
-          type="button"
-          class="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"
-          @click="signIn"
-        >
-          Sign in with GitLab
-        </button>
+      <div v-else class="gl-mt-6">
+        <RebasedButton variant="confirm" @click="signIn">Sign in with GitLab</RebasedButton>
       </div>
 
-      <button
-        v-if="viewer && heldHere"
-        type="button"
-        class="mt-4 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
-        :disabled="gathering"
-        @click="start"
-      >
+      <RebasedButton v-if="viewer && heldHere" variant="confirm" :disabled="gathering" class="gl-mt-5" @click="start">
         {{ gathering ? 'Gathering…' : `Gather my ${year}` }}
-      </button>
-      <button
-        v-else-if="viewer"
-        type="button"
-        class="mt-4 rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700"
-        @click="askToGather"
-      >
+      </RebasedButton>
+      <RebasedButton v-else-if="viewer" variant="confirm" class="gl-mt-5" @click="askToGather">
         Let this tab gather
-      </button>
+      </RebasedButton>
     </template>
 
-    <section v-if="run" class="mt-6 border-t border-neutral-200 pt-5 dark:border-neutral-800">
-      <h2 class="text-sm font-semibold text-neutral-900 dark:text-white">@{{ run.username }} · {{ run.year }}</h2>
+    <section v-if="run" class="gl-mt-6 gl-border-t-1 gl-border-default gl-pt-5">
+      <h2 class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">@{{ run.username }} · {{ run.year }}</h2>
 
-      <dl class="mt-2 flex flex-wrap gap-x-6 text-sm text-neutral-500 dark:text-neutral-400">
-        <div class="flex gap-2">
+      <dl class="gl-mt-3 gl-flex gl-flex-wrap gl-gap-x-6 gl-text-base gl-leading-20 gl-text-subtle">
+        <div class="gl-flex gl-gap-3">
           <dt>Record sets</dt>
-          <dd class="font-semibold text-neutral-900 dark:text-white">{{ run.arrivals.length }} of {{ EVERY_SET }}</dd>
+          <dd class="gl-font-bold gl-text-strong">{{ run.arrivals.length }} of {{ EVERY_SET }}</dd>
         </div>
-        <div v-if="firstFigure !== undefined" class="flex gap-2">
+        <div v-if="firstFigure !== undefined" class="gl-flex gl-gap-3">
           <dt>First figure after</dt>
-          <dd class="font-semibold text-neutral-900 dark:text-white">{{ seconds(firstFigure) }}</dd>
+          <dd class="gl-font-bold gl-text-strong">{{ seconds(firstFigure) }}</dd>
         </div>
-        <div v-if="gathering" class="flex gap-2">
+        <div v-if="gathering" class="gl-flex gl-gap-3">
           <dt>Running</dt>
-          <dd class="font-semibold text-neutral-900 dark:text-white">{{ seconds(runningMs) }}</dd>
+          <dd class="gl-font-bold gl-text-strong">{{ seconds(runningMs) }}</dd>
         </div>
-        <div v-else-if="run.endedMs !== undefined" class="flex gap-2">
+        <div v-else-if="run.endedMs !== undefined" class="gl-flex gl-gap-3">
           <dt>{{ run.failure ? 'Stopped after' : 'Whole run' }}</dt>
-          <dd class="font-semibold text-neutral-900 dark:text-white">{{ seconds(run.endedMs) }}</dd>
+          <dd class="gl-font-bold gl-text-strong">{{ seconds(run.endedMs) }}</dd>
         </div>
       </dl>
 
-      <ol class="mt-4 space-y-3">
+      <ol class="gl-mt-5 gl-space-y-4">
         <li v-for="arrival of run.arrivals" :key="arrival.name">
-          <h3 class="text-sm font-medium text-neutral-900 dark:text-white">{{ titleOf(arrival.name) }}</h3>
-          <ul class="mt-1 flex flex-wrap gap-x-4 text-sm text-neutral-600 dark:text-neutral-300">
+          <h3 class="gl-text-base gl-leading-20 gl-font-semibold gl-text-strong">{{ titleOf(arrival.name) }}</h3>
+          <ul class="gl-mt-2 gl-flex gl-flex-wrap gl-gap-x-5 gl-text-base gl-leading-20 gl-text-subtle">
             <li v-for="tally of figuresIn(arrival.records)" :key="tally.label">
-              <span class="font-semibold text-neutral-900 dark:text-white">{{ tally.count }}</span>
+              <span class="gl-font-bold gl-text-strong">{{ tally.count }}</span>
               {{ tally.label }}
             </li>
           </ul>
         </li>
         <li v-for="name of gathering ? stillToCome(run) : []" :key="name">
-          <h3 class="text-sm font-medium text-neutral-400 dark:text-neutral-600">{{ titleOf(name) }}</h3>
+          <h3 class="gl-text-base gl-leading-20 gl-font-semibold gl-text-disabled">{{ titleOf(name) }}</h3>
         </li>
       </ol>
 
-      <div v-if="whole" class="mt-5">
-        <a
-          v-if="served"
-          :href="served"
-          class="inline-block rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-        >
-          Open my {{ run.year }}
-        </a>
-        <button
-          v-else
-          type="button"
-          class="rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60"
-          :disabled="sending"
-          @click="publish"
-        >
+      <div v-if="whole" class="gl-mt-5">
+        <RebasedButton v-if="served" variant="confirm" :href="served">Open my {{ run.year }}</RebasedButton>
+        <RebasedButton v-else variant="confirm" :disabled="sending" @click="publish">
           {{ sending ? 'Publishing…' : 'Publish my report' }}
-        </button>
-        <p v-if="refusal" class="mt-3 text-sm text-neutral-600 dark:text-neutral-300">{{ refusal }}</p>
+        </RebasedButton>
+        <p v-if="refusal" class="gl-mt-4 gl-text-base gl-leading-20 gl-text-subtle">{{ refusal }}</p>
       </div>
     </section>
-  </div>
+  </RebasedCard>
 </template>

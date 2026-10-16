@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourcesOf } from './tree';
-
-const REBASED = 'src/web/components/rebased/';
-const markup = sourcesOf('web').filter(({ name }) => /\.(vue|astro)$/.test(name) && !name.startsWith(REBASED));
+import { markupOutsideRebased as markup } from './rebased_markup';
 
 const card = (list: string) =>
   /\bgl-border-1\b/.test(list) &&
