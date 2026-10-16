@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
-import UserTitle from '../components/UserTitle.vue';
+import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { formatNumber } from '../components/utils';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
 import type { ProjectPathRecord } from './projectFilter';
@@ -31,7 +31,7 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 <template>
   <RebasedCard>
     <div class="gl-space-y-4 sm:gl-space-y-5">
-      <UserTitle title="Top Languages" :current-user="currentUser" :instance-url="instanceUrl" />
+      <RebasedUserTitle title="Top Languages" :current-user="currentUser" :instance-url="instanceUrl" />
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
       <template v-else>
         <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">

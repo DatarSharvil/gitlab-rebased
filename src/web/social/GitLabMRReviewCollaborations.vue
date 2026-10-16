@@ -13,8 +13,8 @@ import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
+import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
-import UserTitle from '../components/UserTitle.vue';
 import { pluralize } from '../components/utils';
 import {
   collaborationTotals,
@@ -152,7 +152,7 @@ const groupedMergeRequests = computed(() => {
 <template>
   <RebasedCard>
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
-      <UserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
+      <RebasedUserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
 
       <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RebasedToggle v-model="showDataLabels" label="Show Labels" />

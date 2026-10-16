@@ -8,7 +8,7 @@ import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import UserTitle from '../components/UserTitle.vue';
+import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { type EpicBuckets, type IssueBuckets, withheld } from '../projections/population';
 import {
   type Assignment,
@@ -96,7 +96,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
   <RebasedCard class="fade-in gl-flex gl-flex-col gl-min-h-0 gl-h-full">
     <div class="gl-flex-none gl-space-y-5">
       <div class="gl-flex gl-flex-col gl-gap-5">
-        <UserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
+        <RebasedUserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
         <div class="gl-flex gl-flex-wrap gl-gap-4 gl-items-center">
           <RebasedSegmentedControl v-model="selectedItemType" :options="ITEM_TYPES" look="joined" />
 

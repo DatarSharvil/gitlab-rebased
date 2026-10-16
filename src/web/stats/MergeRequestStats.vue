@@ -9,7 +9,7 @@ import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import UserTitle from '../components/UserTitle.vue';
+import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { mean, median, storedDurationsInHours } from '../figures/mergeRequestDurations';
 import type { MergeRequestBuckets } from '../projections/population';
 import {
@@ -93,7 +93,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 <template>
   <RebasedCard class="fade-in gl-flex gl-flex-col">
     <div class="gl-flex gl-flex-col gl-gap-5">
-      <UserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
+      <RebasedUserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-4 gl-items-start sm:gl-items-center">
         <RebasedSegmentedControl
           v-model="selectedType"

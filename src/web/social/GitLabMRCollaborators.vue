@@ -17,8 +17,8 @@ import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
+import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
-import UserTitle from '../components/UserTitle.vue';
 import {
   type CommittedMergeRequest,
   commitCollaborators,
@@ -178,7 +178,7 @@ const userDetailsMap = computed(() => {
 <template>
   <RebasedCard>
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
-      <UserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
+      <RebasedUserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
 
       <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">
         <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />

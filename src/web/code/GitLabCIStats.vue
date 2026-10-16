@@ -5,7 +5,7 @@ import CountUp from '../components/countup/CountUp.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
-import UserTitle from '../components/UserTitle.vue';
+import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { percentageOf } from '../figures/percentage';
 import { itemised, type MergeRequestBuckets } from '../projections/population';
 import { ciTotals, type PipelineRecord } from './ciStats';
@@ -75,7 +75,7 @@ const statusLabel = (status: string): string => {
 <template>
   <RebasedCard>
     <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-6">
-      <UserTitle :current-user="props.currentUser" title="CI/CD Impact" :instance-url="props.instanceUrl" />
+      <RebasedUserTitle :current-user="props.currentUser" title="CI/CD Impact" :instance-url="props.instanceUrl" />
       <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
         <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
