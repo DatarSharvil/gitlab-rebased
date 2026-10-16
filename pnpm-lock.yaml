@@ -176,8 +176,8 @@ importers:
         specifier: 3.166.0
         version: 3.166.0
       '@gitlab/ui':
-        specifier: 138.4.0
-        version: 138.4.0(@gitlab/svgs@3.166.0)(emoji-regex@10.6.0)(tailwindcss@4.3.3)(vue@3.5.44(typescript@6.0.3))
+        specifier: 138.5.0
+        version: 138.5.0(@gitlab/svgs@3.166.0)(emoji-regex@10.6.0)(tailwindcss@4.3.3)(vue@3.5.44(typescript@6.0.3))
       '@prometheus-io/client':
         specifier: ^0.16.1
         version: 0.16.1
@@ -1000,8 +1000,8 @@ packages:
   '@gitlab/svgs@3.166.0':
     resolution: {integrity: sha512-zxYKQBzGJZCOGOoa6Lxw6eNtJGbs9usy547ZRPdzCr0VSpcNuVGCq0ef8ZL4qju4MR2nO7pTckzfMpSo3pIXzQ==}
 
-  '@gitlab/ui@138.4.0':
-    resolution: {integrity: sha512-2tddo0Ao3+LpMOqJW9Y2Wwr+o8e2hbDolp3DbBYO2WyGRiJm8dCE45OOBm7y/ZLrEVCW5j+Te1rw6rSpHA26cQ==}
+  '@gitlab/ui@138.5.0':
+    resolution: {integrity: sha512-zQRk6XTIa7aA4eefx8/HILuwCZwzL5xXLuf/NPUtZNst5/k3bsviR/lMxNMIXg1TrR/MgWy6aQhrdxZADdnBig==}
     peerDependencies:
       '@gitlab/svgs': ^1.116.0 || ^2.0.0 || ^3.0.0
       dompurify: '>=2.5.2 <3.0.0 || >=3.1.2'
@@ -5228,7 +5228,7 @@ snapshots:
 
   '@gitlab/svgs@3.166.0': {}
 
-  '@gitlab/ui@138.4.0(@gitlab/svgs@3.166.0)(emoji-regex@10.6.0)(tailwindcss@4.3.3)(vue@3.5.44(typescript@6.0.3))':
+  '@gitlab/ui@138.5.0(@gitlab/svgs@3.166.0)(emoji-regex@10.6.0)(tailwindcss@4.3.3)(vue@3.5.44(typescript@6.0.3))':
     dependencies:
       '@floating-ui/dom': 1.8.0
       '@gitlab/svgs': 3.166.0
