@@ -40,7 +40,7 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
         <div
           class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 xl:gl-grid-cols-5 gl-gap-3 sm:gl-gap-4"
         >
-          <RebasedCard v-for="stat in fileTypeStats" :key="stat.extension" surface="subtle" padding="compact">
+          <RebasedCard v-for="stat in fileTypeStats" :key="stat.extension" variant="subtle" padding="compact">
             <div class="gl-flex gl-items-center gl-gap-3">
               <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: stat.color }"></div>
               <h4 class="gl-heading-6 gl-mb-0">

@@ -246,7 +246,7 @@ const groupedInteractions = computed(() => {
       </div>
     </div>
 
-    <RebasedCard surface="subtle" radius="xl">
+    <RebasedCard variant="subtle" radius="xl">
       <div class="gl-overflow-x-auto gl-mt-3">
         <div class="gl-min-w-37 sm:gl-min-w-62 lg:gl-min-w-75 gl-min-h-26 sm:gl-min-h-31">
           <CapabilityNotice v-if="epicsUnavailable" capability="epics" />

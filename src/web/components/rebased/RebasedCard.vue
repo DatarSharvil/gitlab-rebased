@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { type CardPadding, type CardRadius, type CardSurface, cardClasses } from './card';
+import { type CardPadding, type CardRadius, type CardVariant, cardClasses } from './card';
 
 const {
-  surface = 'default',
+  variant = 'default',
   padding = 'default',
   radius = undefined,
-} = defineProps<{ surface?: CardSurface; padding?: CardPadding; radius?: CardRadius }>();
+} = defineProps<{ variant?: CardVariant; padding?: CardPadding; radius?: CardRadius }>();
 </script>
 
 <template>
-  <div :class="cardClasses({ surface, padding, radius })">
+  <div :class="cardClasses({ variant, padding, radius })">
     <slot />
   </div>
 </template>

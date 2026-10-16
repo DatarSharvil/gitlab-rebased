@@ -131,7 +131,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
     </div>
 
     <div class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-4 gl-gap-5 gl-my-6">
-      <RebasedCard surface="subtle" class="gl-text-center">
+      <RebasedCard variant="subtle" class="gl-text-center">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           Total {{ selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }}
         </p>
@@ -141,7 +141,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           <CountUp :end-val="stats.totalReviews" :duration="1" />
         </p>
       </RebasedCard>
-      <RebasedCard surface="subtle">
+      <RebasedCard variant="subtle">
         <div class="gl-flex gl-justify-center gl-items-center gl-mb-3">
           <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
             Time to Merge
@@ -163,7 +163,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           class="gl-justify-center gl-mt-3"
         />
       </RebasedCard>
-      <RebasedCard surface="subtle" class="gl-text-center">
+      <RebasedCard variant="subtle" class="gl-text-center">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           Total Commits
         </p>
@@ -173,7 +173,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           <CountUp :end-val="stats.totalCommits" :duration="1" />
         </p>
       </RebasedCard>
-      <RebasedCard surface="subtle" class="gl-text-center">
+      <RebasedCard variant="subtle" class="gl-text-center">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">Projects</p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
@@ -183,7 +183,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       </RebasedCard>
     </div>
 
-    <RebasedCard surface="subtle" class="gl-mb-6">
+    <RebasedCard variant="subtle" class="gl-mb-6">
       <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
         Code Changes
       </p>

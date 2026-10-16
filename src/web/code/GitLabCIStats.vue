@@ -84,7 +84,7 @@ const statusLabel = (status: string): string => {
     </div>
 
     <div class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 lg:gl-grid-cols-3 gl-gap-5 gl-mb-7">
-      <RebasedCard surface="subtle" class="gl-text-center">
+      <RebasedCard variant="subtle" class="gl-text-center">
         <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Pipelines</p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
@@ -95,7 +95,7 @@ const statusLabel = (status: string): string => {
           Avg. Duration: {{ formatDuration(ciStats.averagePipelineDuration) }}
         </p>
       </RebasedCard>
-      <RebasedCard surface="subtle" class="gl-text-center">
+      <RebasedCard variant="subtle" class="gl-text-center">
         <p class="gl-text-base gl-leading-20 gl-text-subtle">Total Jobs</p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
@@ -106,7 +106,7 @@ const statusLabel = (status: string): string => {
           <CountUp :end-val="ciStats.totalFailedJobs" :duration="1" /> failed
         </p>
       </RebasedCard>
-      <RebasedCard surface="subtle" class="gl-text-center">
+      <RebasedCard variant="subtle" class="gl-text-center">
         <p class="gl-text-base gl-leading-20 gl-text-subtle">Success Rate</p>
         <p
           class="gl-mt-3 gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong gl-flex gl-justify-center gl-items-center"
@@ -119,7 +119,7 @@ const statusLabel = (status: string): string => {
     </div>
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5 gl-mb-7">
-      <RebasedCard surface="subtle">
+      <RebasedCard variant="subtle">
         <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Pipeline Status Distribution</p>
         <div class="gl-space-y-3">
           <div
@@ -150,7 +150,7 @@ const statusLabel = (status: string): string => {
         </div>
       </RebasedCard>
 
-      <RebasedCard surface="subtle">
+      <RebasedCard variant="subtle">
         <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Total Pipeline Duration</p>
         <div class="gl-text-center">
           <div
