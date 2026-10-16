@@ -400,21 +400,25 @@ const stamp = async (directory: string) => {
   return `/* @gitlab/ui ${ui}, tailwindcss ${tailwind}, generator ${generator.slice(0, 12)} */`;
 };
 
+export const writeGlUtilities = async (): Promise<void> => {
+  const directory = installedGitLabUi();
+  const header = await stamp(directory);
+  const existing = await readFile(GL_UTILITIES, 'utf8').catch(() => '');
+  if (existing.startsWith(`${header}\n`)) return;
+  await mkdir(dirname(GL_UTILITIES), { recursive: true });
+  // Another dev server may be reading the file while this one writes it.
+  const partial = `${GL_UTILITIES}.${process.pid}`;
+  await writeFile(partial, `${header}\n${await generate(directory)}`);
+  await rename(partial, GL_UTILITIES);
+};
+
 export const glUtilities = (): AstroIntegration => ({
   name: 'gl-utilities',
   hooks: {
     'astro:config:setup': async ({ command }) => {
       // `astro preview` serves a finished build, and the screenshot container runs it as root.
       if (command === 'preview') return;
-      const directory = installedGitLabUi();
-      const header = await stamp(directory);
-      const existing = await readFile(GL_UTILITIES, 'utf8').catch(() => '');
-      if (existing.startsWith(`${header}\n`)) return;
-      await mkdir(dirname(GL_UTILITIES), { recursive: true });
-      // Another dev server may be reading the file while this one writes it.
-      const partial = `${GL_UTILITIES}.${process.pid}`;
-      await writeFile(partial, `${header}\n${await generate(directory)}`);
-      await rename(partial, GL_UTILITIES);
+      await writeGlUtilities();
     },
   },
 });
