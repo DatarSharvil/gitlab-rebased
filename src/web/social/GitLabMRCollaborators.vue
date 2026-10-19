@@ -75,13 +75,13 @@ const ranked = computed(() => collaborators.value.slice(0, RANKED_COLLABORATORS)
 const descriptionText = computed(() => {
   switch (selectedType.value) {
     case 'authored':
-      return `${collaborators.value.length} people have contributed commits to merge requests you authored. 
+      return `${collaborators.value.length} people have contributed commits to merge requests you authored.
       This shows everyone who committed directly to your MRs, helping you identify your closest code collaborators.`;
     case 'reviewed':
-      return `${collaborators.value.length} people have authored or contributed to merge requests you reviewed. 
+      return `${collaborators.value.length} people have authored or contributed to merge requests you reviewed.
       This shows the developers whose code you've helped improve through code review.`;
     case 'assigned':
-      return `${collaborators.value.length} people have contributed to merge requests assigned to you. 
+      return `${collaborators.value.length} people have contributed to merge requests assigned to you.
       This shows everyone who committed to MRs you were responsible for.`;
     default:
       return '';
@@ -194,7 +194,7 @@ const userDetailsMap = computed(() => {
         <div
           v-for="collaborator in ranked"
           :key="collaborator.username"
-          class="gl-flex gl-items-center gl-gap-3 gl-bg-strong gl-p-3 gl-rounded-lg gl-border-1 gl-border-strong hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+          class="gl-flex gl-items-center gl-gap-3 gl-bg-subtle gl-p-3 gl-rounded-lg gl-border-1 gl-border-subtle hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
         >
           <RebasedAvatar
             :entity-name="collaborator.username"
