@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import { h } from 'vue';
 import type { CardPadding, CardRadius, CardVariant } from './card';
+import RebasedButton from './RebasedButton.vue';
 import RebasedCard from './RebasedCard.vue';
 
 interface Args {
@@ -57,4 +58,18 @@ export const Radius: Story = {
       { ...args, radius: 'xl', text: 'Extra large radius, the default variant’s' },
       { ...args, radius: 'lg', text: 'Large radius, every other variant’s' },
     ]),
+};
+
+export const Header: Story = {
+  render: (args) => ({
+    setup: () => () =>
+      h('div', { class: 'gl-grid gl-grid-cols-2 gl-gap-5' }, [
+        h(RebasedCard, { ...args, title: 'Merge Request Trends' }, () => args.text),
+        h(
+          RebasedCard,
+          { ...args, title: 'Weekly Activity Pattern', description: 'When you work during the week, in UTC' },
+          { actions: () => h(RebasedButton, { icon: 'filter' }, () => 'Filter'), default: () => args.text },
+        ),
+      ]),
+  }),
 };
