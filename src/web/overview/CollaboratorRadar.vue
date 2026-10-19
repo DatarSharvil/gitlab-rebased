@@ -7,6 +7,7 @@ import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import { legend, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { type AuthoredCollaboration, topCollaborators } from './collaboratorScores';
 import { useFadeIn } from './useFadeIn';
 
@@ -91,36 +92,37 @@ const radarOption = computed(() => {
 </script>
 
 <template>
-  <div ref="container" class="gl-h-full gl-flex gl-flex-col">
-    <div class="gl-mb-5">
-      <h2 class="gl-heading-3 gl-mb-2">Top Collaborators</h2>
-      <p class="gl-text-base gl-leading-20 gl-text-subtle">People you work with most</p>
-    </div>
+  <div ref="container" class="gl-h-full">
+    <RebasedCard
+      title="Top Collaborators"
+      description="People you work with most"
+      class="gl-h-full gl-flex gl-flex-col"
+    >
+      <div class="gl-flex-1 gl-min-h-37">
+        <VChart :theme="theme" :option="radarOption" autoresize class="gl-w-full gl-h-full" />
+      </div>
 
-    <div class="gl-flex-1 gl-min-h-37">
-      <VChart :theme="theme" :option="radarOption" autoresize class="gl-w-full gl-h-full" />
-    </div>
-
-    <div class="gl-mt-5 gl-space-y-3">
-      <div
-        v-for="(collab, index) in collaborators.slice(0, 3)"
-        :key="collab.username"
-        class="gl-flex gl-items-center gl-gap-4 gl-p-3 gl-rounded-lg gl-bg-subtle"
-      >
+      <div class="gl-mt-5 gl-space-y-3">
         <div
-          class="gl-w-7 gl-h-7 gl-rounded-full gl-bg-strong gl-flex gl-items-center gl-justify-center gl-text-strong gl-text-base gl-leading-20 gl-font-bold"
+          v-for="(collab, index) in collaborators.slice(0, 3)"
+          :key="collab.username"
+          class="gl-flex gl-items-center gl-gap-4 gl-p-3 gl-rounded-lg gl-bg-subtle"
         >
-          {{ index + 1 }}
-        </div>
-        <div class="gl-flex-1 gl-min-w-0">
-          <div class="gl-text-base gl-leading-20 gl-font-semibold gl-text-strong gl-truncate">
-            @{{ collab.username }}
+          <div
+            class="gl-w-7 gl-h-7 gl-rounded-full gl-bg-strong gl-flex gl-items-center gl-justify-center gl-text-strong gl-text-base gl-leading-20 gl-font-bold"
+          >
+            {{ index + 1 }}
           </div>
-          <div class="gl-text-sm gl-leading-16 gl-text-subtle">
-            {{ collab.reviews }} reviews · {{ collab.comments }} comments
+          <div class="gl-flex-1 gl-min-w-0">
+            <div class="gl-text-base gl-leading-20 gl-font-semibold gl-text-strong gl-truncate">
+              @{{ collab.username }}
+            </div>
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">
+              {{ collab.reviews }} reviews · {{ collab.comments }} comments
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </RebasedCard>
   </div>
 </template>

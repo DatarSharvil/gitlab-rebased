@@ -45,98 +45,101 @@ onMounted(() => {
 
 <template>
   <div ref="container" class="gl-h-full">
-    <h2 class="gl-heading-3 gl-mb-2">Productivity Streak</h2>
-    <p class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">Your longest consecutive contribution days</p>
+    <RebasedCard title="Productivity Streak" description="Your longest consecutive contribution days" class="gl-h-full">
+      <div class="gl-flex gl-flex-col gl-items-center gl-justify-center gl-py-5">
+        <div class="gl-relative gl-mb-5">
+          <div class="gl-text-[3.75rem] gl-leading-52 animate-bounce-slow">🔥</div>
+          <div class="gl-absolute -gl-top-3 -gl-right-3 gl-text-700-fixed gl-leading-32">✨</div>
+        </div>
 
-    <div class="gl-flex gl-flex-col gl-items-center gl-justify-center gl-py-5">
-      <div class="gl-relative gl-mb-5">
-        <div class="gl-text-[3.75rem] gl-leading-52 animate-bounce-slow">🔥</div>
-        <div class="gl-absolute -gl-top-3 -gl-right-3 gl-text-700-fixed gl-leading-32">✨</div>
+        <div class="gl-text-[3.75rem] gl-leading-52 gl-font-[900] gl-text-strong gl-mb-3">
+          {{ animatedStreak }} days
+        </div>
+
+        <div class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">
+          <span v-if="figures.longest.from && figures.longest.to">
+            {{ formatDate(figures.longest.from) }} - {{ formatDate(figures.longest.to) }}
+          </span>
+        </div>
       </div>
 
-      <div class="gl-text-[3.75rem] gl-leading-52 gl-font-[900] gl-text-strong gl-mb-3">{{ animatedStreak }} days</div>
+      <div class="gl-mt-5 gl-space-y-4">
+        <RebasedCard variant="warning" padding="compact" class="gl-flex gl-items-center gl-justify-between">
+          <div class="gl-flex gl-items-center gl-gap-4">
+            <div class="gl-text-700-fixed gl-leading-32">⚡</div>
+            <div>
+              <div class="gl-text-sm gl-leading-16 gl-text-subtle">Current Streak</div>
+              <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
+                <span v-if="figures.current.days">
+                  {{ formatDate(figures.current.from) }} - {{ formatDate(figures.current.to) }}
+                </span>
+                <span v-else>None running</span>
+              </div>
+            </div>
+          </div>
+          <div class="gl-text-right">
+            <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">
+              {{ animatedCurrent }}
+            </div>
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">days</div>
+          </div>
+        </RebasedCard>
 
-      <div class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">
-        <span v-if="figures.longest.from && figures.longest.to">
-          {{ formatDate(figures.longest.from) }} - {{ formatDate(figures.longest.to) }}
-        </span>
+        <RebasedCard variant="warning" padding="compact" class="gl-flex gl-items-center gl-justify-between">
+          <div class="gl-flex gl-items-center gl-gap-4">
+            <div class="gl-text-700-fixed gl-leading-32">📅</div>
+            <div>
+              <div class="gl-text-sm gl-leading-16 gl-text-subtle">Favorite Day</div>
+              <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
+                {{ DAY_NAMES[figures.busiestWeekday.weekday] }}
+              </div>
+            </div>
+          </div>
+          <div class="gl-text-right">
+            <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">
+              {{ figures.busiestWeekday.contributions }}
+            </div>
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">contributions</div>
+          </div>
+        </RebasedCard>
+
+        <RebasedCard variant="brand" padding="compact" class="gl-flex gl-items-center gl-justify-between">
+          <div class="gl-flex gl-items-center gl-gap-4">
+            <div class="gl-text-700-fixed gl-leading-32">🗓️</div>
+            <div>
+              <div class="gl-text-sm gl-leading-16 gl-text-subtle">Top Month</div>
+              <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
+                {{ MONTH_NAMES[figures.busiestMonth.month] }}
+              </div>
+            </div>
+          </div>
+          <div class="gl-text-right">
+            <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-brand">
+              {{ figures.busiestMonth.activeDays }}
+            </div>
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">days</div>
+          </div>
+        </RebasedCard>
+
+        <RebasedCard variant="success" padding="compact" class="gl-flex gl-items-center gl-justify-between">
+          <div class="gl-flex gl-items-center gl-gap-4">
+            <div class="gl-text-700-fixed gl-leading-32">📊</div>
+            <div>
+              <div class="gl-text-sm gl-leading-16 gl-text-subtle">Consistency</div>
+              <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
+                {{ figures.consistencyPercent }}% of year
+              </div>
+            </div>
+          </div>
+          <div class="gl-text-right">
+            <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
+              {{ figures.activeDays }}
+            </div>
+            <div class="gl-text-sm gl-leading-16 gl-text-subtle">active days</div>
+          </div>
+        </RebasedCard>
       </div>
-    </div>
-
-    <div class="gl-mt-5 gl-space-y-4">
-      <RebasedCard variant="warning" padding="compact" class="gl-flex gl-items-center gl-justify-between">
-        <div class="gl-flex gl-items-center gl-gap-4">
-          <div class="gl-text-700-fixed gl-leading-32">⚡</div>
-          <div>
-            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Current Streak</div>
-            <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
-              <span v-if="figures.current.days">
-                {{ formatDate(figures.current.from) }} - {{ formatDate(figures.current.to) }}
-              </span>
-              <span v-else>None running</span>
-            </div>
-          </div>
-        </div>
-        <div class="gl-text-right">
-          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">{{ animatedCurrent }}</div>
-          <div class="gl-text-sm gl-leading-16 gl-text-subtle">days</div>
-        </div>
-      </RebasedCard>
-
-      <RebasedCard variant="warning" padding="compact" class="gl-flex gl-items-center gl-justify-between">
-        <div class="gl-flex gl-items-center gl-gap-4">
-          <div class="gl-text-700-fixed gl-leading-32">📅</div>
-          <div>
-            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Favorite Day</div>
-            <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
-              {{ DAY_NAMES[figures.busiestWeekday.weekday] }}
-            </div>
-          </div>
-        </div>
-        <div class="gl-text-right">
-          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">
-            {{ figures.busiestWeekday.contributions }}
-          </div>
-          <div class="gl-text-sm gl-leading-16 gl-text-subtle">contributions</div>
-        </div>
-      </RebasedCard>
-
-      <RebasedCard variant="brand" padding="compact" class="gl-flex gl-items-center gl-justify-between">
-        <div class="gl-flex gl-items-center gl-gap-4">
-          <div class="gl-text-700-fixed gl-leading-32">🗓️</div>
-          <div>
-            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Top Month</div>
-            <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
-              {{ MONTH_NAMES[figures.busiestMonth.month] }}
-            </div>
-          </div>
-        </div>
-        <div class="gl-text-right">
-          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-brand">
-            {{ figures.busiestMonth.activeDays }}
-          </div>
-          <div class="gl-text-sm gl-leading-16 gl-text-subtle">days</div>
-        </div>
-      </RebasedCard>
-
-      <RebasedCard variant="success" padding="compact" class="gl-flex gl-items-center gl-justify-between">
-        <div class="gl-flex gl-items-center gl-gap-4">
-          <div class="gl-text-700-fixed gl-leading-32">📊</div>
-          <div>
-            <div class="gl-text-sm gl-leading-16 gl-text-subtle">Consistency</div>
-            <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">
-              {{ figures.consistencyPercent }}% of year
-            </div>
-          </div>
-        </div>
-        <div class="gl-text-right">
-          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
-            {{ figures.activeDays }}
-          </div>
-          <div class="gl-text-sm gl-leading-16 gl-text-subtle">active days</div>
-        </div>
-      </RebasedCard>
-    </div>
+    </RebasedCard>
   </div>
 </template>
 

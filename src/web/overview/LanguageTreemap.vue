@@ -10,6 +10,7 @@ import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type LanguageSource, languageTally } from './languageTally';
 import { useFadeIn } from './useFadeIn';
@@ -104,39 +105,41 @@ const chartOption = computed(() => {
 </script>
 
 <template>
-  <div ref="container" class="gl-h-full gl-flex gl-flex-col">
-    <div class="gl-flex gl-items-start gl-justify-between gl-mb-5">
-      <div>
-        <h2 class="gl-heading-3 gl-mb-2">Languages Used</h2>
-        <p class="gl-text-base gl-leading-20 gl-text-subtle">Your code by programming language</p>
-      </div>
-      <div v-if="topLanguage" class="gl-text-right">
-        <div class="gl-text-base gl-leading-20 gl-text-subtle">Top language</div>
-        <div class="gl-flex gl-items-center gl-gap-3 gl-justify-end">
-          <div class="gl-w-4 gl-h-4 gl-rounded-full" :style="{ backgroundColor: topLanguage.color }"></div>
-          <span class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
-            {{ topLanguage.name }}
-          </span>
+  <div ref="container" class="gl-h-full">
+    <RebasedCard
+      title="Languages Used"
+      description="Your code by programming language"
+      class="gl-h-full gl-flex gl-flex-col"
+    >
+      <template v-if="topLanguage" #actions>
+        <div class="gl-text-right">
+          <div class="gl-text-base gl-leading-20 gl-text-subtle">Top language</div>
+          <div class="gl-flex gl-items-center gl-gap-3 gl-justify-end">
+            <div class="gl-w-4 gl-h-4 gl-rounded-full" :style="{ backgroundColor: topLanguage.color }"></div>
+            <span class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
+              {{ topLanguage.name }}
+            </span>
+          </div>
         </div>
-      </div>
-    </div>
-    <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
-    <template v-else>
-      <div class="gl-flex-1 gl-min-h-34">
-        <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
-      </div>
+      </template>
+      <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
+      <template v-else>
+        <div class="gl-flex-1 gl-min-h-34">
+          <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+        </div>
 
-      <div class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-3">
-        <div
-          v-for="lang in languageData.slice(0, 6)"
-          :key="lang.name"
-          class="gl-flex gl-items-center gl-gap-2-5 gl-px-3 gl-py-2 gl-rounded-full gl-bg-strong gl-text-sm gl-leading-16"
-        >
-          <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: lang.color }"></div>
-          <span class="gl-text-default">{{ lang.name }}</span>
-          <span class="gl-text-subtle">{{ ((lang.files / totalFiles) * 100).toFixed(0) }}%</span>
+        <div class="gl-mt-5 gl-flex gl-flex-wrap gl-gap-3">
+          <div
+            v-for="lang in languageData.slice(0, 6)"
+            :key="lang.name"
+            class="gl-flex gl-items-center gl-gap-2-5 gl-px-3 gl-py-2 gl-rounded-full gl-bg-strong gl-text-sm gl-leading-16"
+          >
+            <div class="gl-w-3 gl-h-3 gl-rounded-full" :style="{ backgroundColor: lang.color }"></div>
+            <span class="gl-text-default">{{ lang.name }}</span>
+            <span class="gl-text-subtle">{{ ((lang.files / totalFiles) * 100).toFixed(0) }}%</span>
+          </div>
         </div>
-      </div>
-    </template>
+      </template>
+    </RebasedCard>
   </div>
 </template>
