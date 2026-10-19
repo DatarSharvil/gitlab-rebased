@@ -23,3 +23,8 @@ export const cardClasses = ({
   padding: CardPadding;
   radius?: CardRadius;
 }): string => ['gl-border-1', VARIANTS[variant], RADII[radius], PADDINGS[padding]].join(' ');
+
+let filterRows = 0;
+
+// Every island is its own Vue app, and client:only islands get no idPrefix, so useId repeats across them.
+export const nextFiltersId = (): string => `rebased-card-filters-${++filterRows}`;
