@@ -93,7 +93,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 </script>
 
 <template>
-  <RebasedCard class="fade-in gl-flex gl-flex-col gl-min-h-0 gl-h-full">
+  <RebasedCard class="gl-flex gl-flex-col gl-min-h-0 gl-h-full">
     <template #title>
       <RebasedUserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
     </template>
@@ -371,20 +371,3 @@ const privateSummary = computed(() => summarisePrivate(items.value));
     </div>
   </RebasedCard>
 </template>
-
-<style scoped>
-.fade-in {
-  animation: fadeIn 0.3s ease-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-</style>

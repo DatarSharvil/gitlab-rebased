@@ -15,7 +15,6 @@ import {
   median,
   recomputedDurationsInHours,
 } from '../figures/mergeRequestDurations';
-import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<{
   authoredMergeRequests: MergeRequestDurationSource;
@@ -27,7 +26,6 @@ use([CanvasRenderer, GaugeChart, BarChart, TitleComponent, TooltipComponent, Gri
 type AxisTooltipParams = { name: string; value: number }[];
 type BarLabelParams = { value: number };
 
-useFadeIn('container', 0.6);
 const colors = useChartColors();
 const theme = useChartTheme();
 
@@ -186,42 +184,40 @@ const breakdownOption = computed(() => ({
 </script>
 
 <template>
-  <div ref="container" class="gl-h-full">
-    <RebasedCard title="Merge Speed" description="How fast your MRs get merged" class="gl-h-full">
-      <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-        <div class="gl-flex gl-flex-col gl-items-center">
-          <div class="gl-w-full gl-h-20">
-            <VChart :theme="theme" :option="gaugeOption" autoresize class="gl-w-full gl-h-full" />
-          </div>
-          <div class="gl-text-center gl-mt-3">
-            <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">
-              {{ formatDuration(mergeTimeStats.median) }}
-            </div>
-            <div class="gl-text-base gl-leading-20 gl-text-subtle">median time to merge</div>
-          </div>
+  <RebasedCard title="Merge Speed" description="How fast your MRs get merged" class="gl-h-full">
+    <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
+      <div class="gl-flex gl-flex-col gl-items-center">
+        <div class="gl-w-full gl-h-20">
+          <VChart :theme="theme" :option="gaugeOption" autoresize class="gl-w-full gl-h-full" />
         </div>
-
-        <div class="gl-flex gl-flex-col">
-          <div class="gl-flex-1 gl-min-h-20">
-            <VChart :theme="theme" :option="breakdownOption" autoresize class="gl-w-full gl-h-full" />
+        <div class="gl-text-center gl-mt-3">
+          <div class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-strong">
+            {{ formatDuration(mergeTimeStats.median) }}
           </div>
+          <div class="gl-text-base gl-leading-20 gl-text-subtle">median time to merge</div>
         </div>
       </div>
 
-      <div class="gl-mt-5 gl-grid gl-grid-cols-2 gl-gap-5">
-        <div class="gl-text-center gl-p-4 gl-rounded-lg gl-bg-feedback-success">
-          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
-            {{ mergeTimeStats.count }}
-          </div>
-          <div class="gl-text-sm gl-leading-16 gl-text-subtle">MRs merged</div>
-        </div>
-        <div class="gl-text-center gl-p-4 gl-rounded-lg gl-bg-feedback-warning">
-          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">
-            {{ props.reviewsGiven }}
-          </div>
-          <div class="gl-text-sm gl-leading-16 gl-text-subtle">reviews given</div>
+      <div class="gl-flex gl-flex-col">
+        <div class="gl-flex-1 gl-min-h-20">
+          <VChart :theme="theme" :option="breakdownOption" autoresize class="gl-w-full gl-h-full" />
         </div>
       </div>
-    </RebasedCard>
-  </div>
+    </div>
+
+    <div class="gl-mt-5 gl-grid gl-grid-cols-2 gl-gap-5">
+      <div class="gl-text-center gl-p-4 gl-rounded-lg gl-bg-feedback-success">
+        <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
+          {{ mergeTimeStats.count }}
+        </div>
+        <div class="gl-text-sm gl-leading-16 gl-text-subtle">MRs merged</div>
+      </div>
+      <div class="gl-text-center gl-p-4 gl-rounded-lg gl-bg-feedback-warning">
+        <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-warning">
+          {{ props.reviewsGiven }}
+        </div>
+        <div class="gl-text-sm gl-leading-16 gl-text-subtle">reviews given</div>
+      </div>
+    </div>
+  </RebasedCard>
 </template>

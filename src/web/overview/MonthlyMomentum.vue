@@ -10,13 +10,11 @@ import { useChartColors, useChartTheme } from '../components/composables/useChar
 import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { type ActivitySources, type MonthlyFigures, monthlyFigures } from '../figures/activity';
-import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
 use([CanvasRenderer, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent]);
 
-useFadeIn('container', 0.4);
 const isDark = useDarkMode();
 const colors = useChartColors();
 const theme = useChartTheme();
@@ -158,35 +156,33 @@ onMounted(() => {
 </script>
 
 <template>
-  <div ref="container" class="gl-h-full">
-    <RebasedCard
-      title="Monthly Momentum"
-      description="Your delivery pace throughout the year"
-      class="gl-h-full gl-flex gl-flex-col"
-    >
-      <template #actions>
-        <div class="gl-flex gl-items-center gl-gap-5">
-          <div class="gl-text-right">
-            <div class="gl-text-base gl-leading-20 gl-text-subtle">Best month</div>
-            <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
-              {{ months[figures.bestMonth.month] }}
-            </div>
+  <RebasedCard
+    title="Monthly Momentum"
+    description="Your delivery pace throughout the year"
+    class="gl-h-full gl-flex gl-flex-col"
+  >
+    <template #actions>
+      <div class="gl-flex gl-items-center gl-gap-5">
+        <div class="gl-text-right">
+          <div class="gl-text-base gl-leading-20 gl-text-subtle">Best month</div>
+          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-success">
+            {{ months[figures.bestMonth.month] }}
           </div>
-          <div class="gl-text-size-h-display gl-leading-36">{{ TREND_EMOJI[figures.trend] }}</div>
         </div>
-      </template>
-
-      <div class="gl-flex-1 gl-min-h-26">
-        <div v-if="isLoading" class="gl-w-full gl-h-full gl-flex gl-items-end gl-justify-between gl-gap-3 gl-p-5">
-          <div
-            v-for="i in 12"
-            :key="i"
-            class="gl-flex-1 gl-animate-skeleton-loader gl-rounded-t-base"
-            :style="{ height: `${20 + Math.random() * 60}%` }"
-          ></div>
-        </div>
-        <VChart v-else :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+        <div class="gl-text-size-h-display gl-leading-36">{{ TREND_EMOJI[figures.trend] }}</div>
       </div>
-    </RebasedCard>
-  </div>
+    </template>
+
+    <div class="gl-flex-1 gl-min-h-26">
+      <div v-if="isLoading" class="gl-w-full gl-h-full gl-flex gl-items-end gl-justify-between gl-gap-3 gl-p-5">
+        <div
+          v-for="i in 12"
+          :key="i"
+          class="gl-flex-1 gl-animate-skeleton-loader gl-rounded-t-base"
+          :style="{ height: `${20 + Math.random() * 60}%` }"
+        ></div>
+      </div>
+      <VChart v-else :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+    </div>
+  </RebasedCard>
 </template>

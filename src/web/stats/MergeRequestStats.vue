@@ -91,7 +91,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 </script>
 
 <template>
-  <RebasedCard class="fade-in gl-flex gl-flex-col">
+  <RebasedCard class="gl-flex gl-flex-col">
     <template #title>
       <RebasedUserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
     </template>
@@ -271,20 +271,3 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
     </div>
   </RebasedCard>
 </template>
-
-<style scoped>
-.fade-in {
-  animation: fadeIn 0.3s ease-out;
-}
-
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-</style>

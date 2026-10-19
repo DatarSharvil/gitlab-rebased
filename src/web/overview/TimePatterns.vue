@@ -11,7 +11,6 @@ import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type ActivitySources, type DayPart, dayPartOf, timeOfDayFigures } from '../figures/activity';
-import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
@@ -19,7 +18,6 @@ use([CanvasRenderer, PieChart, BarChart, TitleComponent, TooltipComponent, Legen
 
 type AxisTooltipParams = { dataIndex: number; value: number }[];
 
-useFadeIn('container', 0.2);
 const isDark = useDarkMode();
 const colors = useChartColors();
 const theme = useChartTheme();
@@ -107,35 +105,33 @@ const chartOption = computed(() => ({
 </script>
 
 <template>
-  <div ref="container" class="gl-h-full">
-    <RebasedCard
-      title="Peak Hours"
-      description="When you're most productive, in UTC"
-      class="gl-h-full gl-flex gl-flex-col"
-    >
-      <RebasedCard variant="warning" radius="xl" class="gl-flex gl-items-center gl-gap-5 gl-mb-5">
-        <div class="gl-text-size-h1-xl gl-leading-42">{{ busiestPart.icon }}</div>
-        <div>
-          <div class="gl-text-base gl-leading-20 gl-text-subtle">You're most active in the</div>
-          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
-            {{ busiestPart.name }}
-          </div>
-          <div class="gl-text-sm gl-leading-16 gl-text-subtle">
-            Peak at {{ formatHour(figures.peakHour.hour) }} with {{ figures.peakHour.contributions }} contributions
-          </div>
+  <RebasedCard
+    title="Peak Hours"
+    description="When you're most productive, in UTC"
+    class="gl-h-full gl-flex gl-flex-col"
+  >
+    <RebasedCard variant="warning" radius="xl" class="gl-flex gl-items-center gl-gap-5 gl-mb-5">
+      <div class="gl-text-size-h1-xl gl-leading-42">{{ busiestPart.icon }}</div>
+      <div>
+        <div class="gl-text-base gl-leading-20 gl-text-subtle">You're most active in the</div>
+        <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-strong">
+          {{ busiestPart.name }}
         </div>
-      </RebasedCard>
-
-      <div class="gl-flex-1 gl-min-h-26">
-        <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
-      </div>
-
-      <div class="gl-grid gl-grid-cols-4 gl-gap-3 gl-mt-5">
-        <div v-for="part in parts" :key="part.name" class="gl-text-center gl-p-3 gl-rounded-lg gl-bg-strong">
-          <div class="gl-text-500-fixed gl-leading-28 gl-mb-2">{{ part.icon }}</div>
-          <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">{{ part.contributions }}</div>
+        <div class="gl-text-sm gl-leading-16 gl-text-subtle">
+          Peak at {{ formatHour(figures.peakHour.hour) }} with {{ figures.peakHour.contributions }} contributions
         </div>
       </div>
     </RebasedCard>
-  </div>
+
+    <div class="gl-flex-1 gl-min-h-26">
+      <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+    </div>
+
+    <div class="gl-grid gl-grid-cols-4 gl-gap-3 gl-mt-5">
+      <div v-for="part in parts" :key="part.name" class="gl-text-center gl-p-3 gl-rounded-lg gl-bg-strong">
+        <div class="gl-text-500-fixed gl-leading-28 gl-mb-2">{{ part.icon }}</div>
+        <div class="gl-text-base gl-leading-20 gl-font-bold gl-text-strong">{{ part.contributions }}</div>
+      </div>
+    </div>
+  </RebasedCard>
 </template>

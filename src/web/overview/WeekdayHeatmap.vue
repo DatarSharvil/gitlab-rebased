@@ -11,7 +11,6 @@ import { useDarkMode } from '../components/composables/useDarkMode';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type ActivitySources, weekdayFigures } from '../figures/activity';
-import { useFadeIn } from './useFadeIn';
 
 const props = defineProps<ActivitySources & { gitlabYear: string }>();
 
@@ -19,7 +18,6 @@ use([CanvasRenderer, HeatmapChart, TitleComponent, TooltipComponent, GridCompone
 
 type HeatmapCellParams = { value: [number, number, number] };
 
-useFadeIn('container', 0.3);
 const isDark = useDarkMode();
 const colors = useChartColors();
 const theme = useChartTheme();
@@ -108,22 +106,20 @@ const chartOption = computed(() => ({
 </script>
 
 <template>
-  <div ref="container" class="gl-h-full">
-    <RebasedCard
-      title="Weekly Activity Pattern"
-      description="When you work during the week, in UTC"
-      class="gl-h-full gl-flex gl-flex-col"
-    >
-      <template #actions>
-        <div class="gl-text-right">
-          <div class="gl-text-base gl-leading-20 gl-text-subtle">Busiest day</div>
-          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-info">{{ busiestDay }}</div>
-        </div>
-      </template>
-
-      <div class="gl-flex-1 gl-min-h-31">
-        <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+  <RebasedCard
+    title="Weekly Activity Pattern"
+    description="When you work during the week, in UTC"
+    class="gl-h-full gl-flex gl-flex-col"
+  >
+    <template #actions>
+      <div class="gl-text-right">
+        <div class="gl-text-base gl-leading-20 gl-text-subtle">Busiest day</div>
+        <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-info">{{ busiestDay }}</div>
       </div>
-    </RebasedCard>
-  </div>
+    </template>
+
+    <div class="gl-flex-1 gl-min-h-31">
+      <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+    </div>
+  </RebasedCard>
 </template>
