@@ -155,9 +155,9 @@ const groupedMergeRequests = computed(() => {
       <RebasedUserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
     </template>
 
-    <div class="gl-flex gl-flex-wrap gl-items-center gl-gap-5 gl-mb-5">
+    <template #filters>
       <RebasedToggle v-model="showDataLabels" label="Show Labels" />
-    </div>
+    </template>
 
     <RebasedCard variant="subtle" radius="xl">
       <p class="gl-text-default gl-mb-5">

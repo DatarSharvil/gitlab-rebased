@@ -126,11 +126,11 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
 
 <template>
   <RebasedCard title="MR Diff Stats">
-    <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-items-center gl-gap-5 gl-mb-5">
+    <template v-if="capabilities.diffStats" #filters>
       <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
       <RebasedToggle v-model="showDataLabels" label="Show Labels" />
-    </div>
+    </template>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-3 gl-gap-5 gl-mb-7">

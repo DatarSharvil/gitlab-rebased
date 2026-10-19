@@ -214,7 +214,7 @@ const groupedInteractions = computed(() => {
       <RebasedUserTitle :current-user="props.currentUser" title="Top Interactions" :instance-url="props.instanceUrl" />
     </template>
 
-    <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center gl-mb-5">
+    <template #filters>
       <select
         v-model="selectedActivity"
         class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
@@ -244,7 +244,7 @@ const groupedInteractions = computed(() => {
       </select>
 
       <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
-    </div>
+    </template>
 
     <RebasedCard variant="subtle" radius="xl">
       <div class="gl-overflow-x-auto gl-mt-3">

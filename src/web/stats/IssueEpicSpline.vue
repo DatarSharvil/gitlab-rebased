@@ -290,7 +290,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
 
 <template>
   <RebasedCard :title="`${itemType === 'issues' ? 'Issue' : 'Epic'} Trends`">
-    <div class="gl-flex gl-flex-wrap gl-items-center gl-gap-5 gl-mb-5">
+    <template #filters>
       <RebasedSegmentedControl v-model="itemType" :options="ITEM_TYPES" />
 
       <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
@@ -300,7 +300,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
       <RebasedToggle v-model="showDataLabels" label="Show Labels" />
 
       <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
-    </div>
+    </template>
 
     <CapabilityNotice v-if="unavailable" :capability="unavailable" class="gl-h-48" />
     <template v-else>
