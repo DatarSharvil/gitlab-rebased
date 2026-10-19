@@ -162,7 +162,7 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
         </RebasedCard>
       </div>
 
-      <div class="gl-mb-7 gl-p-5 gl-bg-subtle gl-rounded-lg">
+      <div>
         <h3 class="gl-heading-4">Language Distribution</h3>
         <div class="gl-mb-5 gl-relative gl-h-6 gl-rounded-full gl-overflow-hidden gl-bg-strong">
           <div
