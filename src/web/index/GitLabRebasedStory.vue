@@ -148,7 +148,7 @@ const formatNumber = (n: number) => n.toLocaleString();
         @click="goToSlide(index)"
       >
         <div
-          class="gl-h-full gl-bg-brand-white gl-transition-all gl-duration-[300ms]"
+          class="gl-h-full gl-bg-brand-white gl-transition-all gl-duration-medium"
           :style="{
             width: index < activeIndex ? '100%' : index === activeIndex ? `${progress}%` : '0%',
           }"
@@ -198,7 +198,7 @@ const formatNumber = (n: number) => n.toLocaleString();
         >
           <div v-if="slide.id === 'intro'" class="gl-text-center">
             <h1
-              class="animate-in gl-flex gl-flex-col gl-items-center gl-gap-2 gl-text-[3rem] gl-leading-1 md:gl-text-[4.5rem] md:gl-leading-1 gl-font-[900] gl-tracking-tight gl-text-neutral-0"
+              class="animate-in gl-flex gl-flex-col gl-items-center gl-gap-2 gl-text-[3rem] gl-leading-1 md:gl-text-[4.5rem] md:gl-leading-1 gl-font-bold gl-tracking-tight gl-text-neutral-0"
             >
               <span>GitLab</span>
 
@@ -207,7 +207,7 @@ const formatNumber = (n: number) => n.toLocaleString();
 
                 <svg
                   aria-hidden="true"
-                  class="tanuki-icon gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12"
+                  class="tanuki-icon motion-safe:animate-float gl-w-11 gl-h-11 md:gl-w-12 md:gl-h-12"
                   viewBox="95 95 190 180"
                   fill="none"
                 >
@@ -286,7 +286,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">This year you shipped</p>
             <div
-              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
+              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
               :data-target="figures.totalAuthoredMRs"
             >
               0
@@ -341,7 +341,7 @@ const formatNumber = (n: number) => n.toLocaleString();
                 <div>
                   <span class="text-(--gl-color-green-100) gl-text-size-h2 gl-leading-28 gl-font-bold">+</span>
                   <span
-                    class="gl-text-[3.75rem] gl-leading-1 md:gl-text-[4.5rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
+                    class="gl-text-[3.75rem] gl-leading-1 md:gl-text-[4.5rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
                     :data-target="figures.totalLinesAdded"
                     >0</span
                   >
@@ -393,7 +393,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">You were active on</p>
             <div
-              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
+              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
               :data-target="figures.activeDays"
             >
               0
@@ -408,7 +408,7 @@ const formatNumber = (n: number) => n.toLocaleString();
               class="animate-in gl-mt-7 gl-w-full gl-max-w-62 gl-h-5 gl-bg-alpha-light-24 gl-rounded-full gl-overflow-hidden"
             >
               <div
-                class="gl-h-full gl-bg-brand-white gl-rounded-full gl-transition-all gl-duration-[1000ms]"
+                class="gl-h-full gl-bg-brand-white gl-rounded-full gl-transition-all gl-duration-slow"
                 :style="{ width: `${figures.activeDaysPercent}%` }"
               />
             </div>
@@ -431,7 +431,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Your busiest month was</p>
             <div
-              class="animate-in gl-text-[3rem] gl-leading-1 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0"
+              class="animate-in gl-text-[3rem] gl-leading-1 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0"
             >
               {{ figures.busiestMonth.month }}
             </div>
@@ -462,7 +462,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">You collaborated with</p>
             <div
-              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
+              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
               :data-target="figures.uniqueCollaborators"
             >
               0
@@ -488,7 +488,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Your #1 project was</p>
             <div
-              class="animate-in gl-text-size-h1-xl gl-leading-42 md:gl-text-[3rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 gl-wrap-break-word gl-max-w-62"
+              class="animate-in gl-text-size-h1-xl gl-leading-42 md:gl-text-[3rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 gl-wrap-break-word gl-max-w-62"
             >
               {{ figures.mostActiveProject[0] }}
             </div>
@@ -525,7 +525,7 @@ const formatNumber = (n: number) => n.toLocaleString();
                   :key="lang[0]"
                   class="gl-bg-alpha-light-8 gl-backdrop-blur gl-rounded-xl gl-p-5 gl-flex gl-flex-col gl-items-center gl-justify-center gl-text-center"
                 >
-                  <span class="gl-text-700-fixed gl-leading-32 gl-font-[900] gl-text-neutral-0 gl-mb-2"
+                  <span class="gl-text-700-fixed gl-leading-32 gl-font-bold gl-text-neutral-0 gl-mb-2"
                     >#{{ idx + 1 }}</span
                   >
                   <p class="gl-text-neutral-0 gl-font-bold gl-text-500-fixed gl-leading-28 gl-mb-2">
@@ -551,7 +551,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">You reviewed</p>
             <div
-              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
+              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
               :data-target="figures.totalReviewedMRs"
             >
               0
@@ -627,7 +627,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Your average MR cycle time</p>
             <div
-              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 count-up"
+              class="animate-in gl-text-[6rem] gl-leading-1 md:gl-text-[8rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 count-up"
               :data-target="figures.averageMRCycleTime"
             >
               0
@@ -670,7 +670,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             <p class="animate-in gl-text-neutral-0 gl-text-size-h2 gl-leading-28 gl-mb-5">Your code personality is</p>
             <div class="animate-in gl-text-[6rem] gl-leading-1 gl-mb-5">{{ personality.emoji }}</div>
             <div
-              class="animate-in gl-text-[3rem] gl-leading-1 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0"
+              class="animate-in gl-text-[3rem] gl-leading-1 md:gl-text-[3.75rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0"
             >
               {{ personality.title }}
             </div>
@@ -696,7 +696,7 @@ const formatNumber = (n: number) => n.toLocaleString();
             </svg>
             <div class="animate-in gl-text-[3.75rem] gl-leading-1 gl-mb-5">🎉</div>
             <h2
-              class="animate-in gl-text-size-h1-xl gl-leading-42 md:gl-text-[3rem] md:gl-leading-1 gl-font-[900] gl-text-neutral-0 gl-mb-5"
+              class="animate-in gl-text-size-h1-xl gl-leading-42 md:gl-text-[3rem] md:gl-leading-1 gl-font-bold gl-text-neutral-0 gl-mb-5"
             >
               What a year!
             </h2>
@@ -765,20 +765,6 @@ const formatNumber = (n: number) => n.toLocaleString();
 }
 
 .tanuki-icon {
-  animation: float 2.5s ease-in-out infinite;
   filter: drop-shadow(0 4px 12px var(--gl-color-alpha-light-36));
-}
-
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(0deg);
-  }
-  25% {
-    transform: translateY(-6px) rotate(2deg);
-  }
-  75% {
-    transform: translateY(-6px) rotate(-2deg);
-  }
 }
 </style>

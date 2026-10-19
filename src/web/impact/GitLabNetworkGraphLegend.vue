@@ -32,8 +32,8 @@ const hasActiveFilters = computed(() => {
     />
 
     <Transition
-      enter-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
-      leave-active-class="gl-transition-all gl-duration-[300ms] gl-ease"
+      enter-active-class="gl-transition-all gl-duration-medium gl-ease"
+      leave-active-class="gl-transition-all gl-duration-medium gl-ease"
       enter-from-class="gl-translate-x-full gl-opacity-0"
       leave-to-class="gl-translate-x-full gl-opacity-0"
     >

@@ -42,7 +42,7 @@ const tooltipStyle = computed(() => {
     enter-active-class="gl-transition gl-duration-medium gl-ease"
     enter-from-class="gl-transform gl-scale-95 gl-opacity-0"
     enter-to-class="gl-transform gl-scale-100 gl-opacity-10"
-    leave-active-class="gl-transition gl-duration-[150ms] gl-ease"
+    leave-active-class="gl-transition gl-duration-fast gl-ease"
     leave-from-class="gl-transform gl-scale-100 gl-opacity-10"
     leave-to-class="gl-transform gl-scale-95 gl-opacity-0"
   >

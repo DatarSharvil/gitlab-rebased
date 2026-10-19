@@ -45,11 +45,11 @@ onMounted(() => {
   <RebasedCard title="Productivity Streak" description="Your longest consecutive contribution days" class="gl-h-full">
     <div class="gl-flex gl-flex-col gl-items-center gl-justify-center gl-py-5">
       <div class="gl-relative gl-mb-5">
-        <div class="gl-text-[3.75rem] gl-leading-52 animate-bounce-slow">🔥</div>
+        <div class="gl-text-[3.75rem] gl-leading-52 motion-safe:animate-bounce-slow">🔥</div>
         <div class="gl-absolute -gl-top-3 -gl-right-3 gl-text-700-fixed gl-leading-32">✨</div>
       </div>
 
-      <div class="gl-text-[3.75rem] gl-leading-52 gl-font-[900] gl-text-strong gl-mb-3">{{ animatedStreak }} days</div>
+      <div class="gl-text-[3.75rem] gl-leading-52 gl-font-bold gl-text-strong gl-mb-3">{{ animatedStreak }} days</div>
 
       <div class="gl-text-base gl-leading-20 gl-text-subtle gl-mb-5">
         <span v-if="figures.longest.from && figures.longest.to">
@@ -136,19 +136,3 @@ onMounted(() => {
     </div>
   </RebasedCard>
 </template>
-
-<style scoped>
-@keyframes bounce-slow {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-.animate-bounce-slow {
-  animation: bounce-slow 2s ease-in-out infinite;
-}
-</style>
