@@ -24,18 +24,16 @@ const { data, year, lastUpdated, base } = Astro.props;
     <slot name="controls" slot="controls" />
     <slot name="viewer" slot="viewer" />
   </NavBar>
-  <header class="gl-pt-11 gl-pb-9 gl-px-5">
+  <header class="gl-pt-12 gl-pb-8 gl-px-5">
     <div class="gl-max-w-limited gl-mx-auto">
       <RebasedTitle year={year} />
-      <p
-        class="gl-mt-5 gl-text-center gl-text-500-fixed gl-leading-28 md:gl-text-size-h2 gl-text-subtle gl-max-w-80 gl-mx-auto"
-      >
+      <p class="gl-mt-5 gl-text-center gl-text-400 gl-leading-28 gl-text-subtle gl-max-w-62 gl-mx-auto">
         Your year at GitLab, rebased. Discover your contributions, collaborations, and impact.
       </p>
     </div>
   </header>
 
-  <main class="gl-pb-9 gl-px-5 gl-max-w-[96rem] gl-mx-auto gl-space-y-5">
+  <main class="gl-px-5 gl-max-w-[96rem] gl-mx-auto gl-space-y-5">
     <RebasedCard>
       <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
     </RebasedCard>
