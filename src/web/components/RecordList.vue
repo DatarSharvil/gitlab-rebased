@@ -31,20 +31,14 @@ const privateLabel = computed(() => pluralize(props.withheld, props.privateNoun)
 </script>
 
 <template>
-  <div class="gl-border-1 gl-border-default">
+  <div class="gl-border-1 gl-border-default gl-rounded-lg">
     <details class="group [&_summary::-webkit-details-marker]:gl-hidden" @toggle="handleToggle">
       <summary
-        class="gl-flex gl-items-center gl-justify-between gl-p-3 sm:gl-p-4 gl-bg-subtle gl-rounded-base gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
+        class="gl-flex gl-items-center gl-justify-between gl-gap-3 gl-p-3 gl-bg-subtle gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
       >
         <div class="gl-flex gl-items-center gl-min-w-0">
-          <span
-            class="gl-font-bold gl-text-strong gl-truncate gl-text-base gl-leading-20 sm:gl-text-lg sm:gl-leading-24"
-            >{{ title }}</span
-          >
-          <span
-            class="gl-ml-3 gl-text-subtle gl-flex-shrink-0 gl-text-sm gl-leading-16 sm:gl-text-base sm:gl-leading-20"
-            >({{ summaryLabel }})</span
-          >
+          <span class="gl-font-semibold gl-text-strong gl-truncate">{{ title }}</span>
+          <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0">({{ summaryLabel }})</span>
         </div>
         <RebasedIcon
           name="chevron-down"
@@ -52,22 +46,20 @@ const privateLabel = computed(() => pluralize(props.withheld, props.privateNoun)
         />
       </summary>
       <div
-        class="gl-mt-2 gl-p-3 sm:gl-p-4 gl-space-y-4 sm:gl-space-y-5 gl-overflow-hidden gl-transition-all gl-duration-[300ms] gl-ease"
+        class="gl-p-3 gl-space-y-3 gl-overflow-hidden gl-transition-all gl-duration-[300ms] gl-ease"
         :class="{ 'gl-h-0': !isOpen, 'gl-h-auto': isOpen }"
       >
-        <RebasedCard v-for="record in records" :key="record.webUrl" variant="subtle">
-          <div class="gl-flex gl-flex-col gl-gap-3 sm:gl-gap-4">
+        <RebasedCard v-for="record in records" :key="record.webUrl" variant="subtle" padding="compact">
+          <div class="gl-flex gl-flex-col gl-gap-2">
             <a
               :href="record.webUrl"
               target="_blank"
               rel="noopener noreferrer"
-              class="gl-text-base gl-leading-20 sm:gl-text-lg sm:gl-leading-24 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
+              class="gl-text-base gl-leading-20 gl-text-link hover:gl-underline gl-wrap-break-word gl-font-semibold"
             >
               {{ record.title }}
             </a>
-            <div
-              class="gl-flex gl-flex-wrap gl-gap-3 sm:gl-gap-5 gl-text-sm gl-leading-16 sm:gl-text-base sm:gl-leading-20 gl-text-subtle gl-items-center"
-            >
+            <div class="gl-flex gl-flex-wrap gl-gap-3 gl-text-sm gl-leading-16 gl-text-subtle gl-items-center">
               <a
                 :href="`${instanceUrl}/${record.authorUsername}`"
                 target="_blank"
@@ -81,10 +73,8 @@ const privateLabel = computed(() => pluralize(props.withheld, props.privateNoun)
             </div>
           </div>
         </RebasedCard>
-        <div v-if="withheld" class="gl-p-4 sm:gl-p-5 gl-bg-section gl-rounded-lg">
-          <span class="gl-text-sm gl-leading-16 sm:gl-text-base sm:gl-leading-20 gl-text-subtle">{{
-            privateLabel
-          }}</span>
+        <div v-if="withheld" class="gl-p-4 gl-bg-section gl-rounded-lg">
+          <span class="gl-text-sm gl-leading-16 gl-text-subtle">{{ privateLabel }}</span>
         </div>
       </div>
     </details>

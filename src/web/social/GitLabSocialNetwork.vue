@@ -279,25 +279,27 @@ const groupedInteractions = computed(() => {
     <div v-if="!epicsUnavailable" class="gl-mt-7 gl-space-y-5">
       <details>
         <summary
-          class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3 gl-p-5 gl-bg-subtle gl-rounded-base gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+          class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3 gl-p-3 gl-bg-subtle gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
         >
-          <span class="gl-font-bold gl-text-strong">{{ groupedInteractions.title }}</span>
+          <span class="gl-font-semibold gl-text-strong">{{ groupedInteractions.title }}</span>
           <span class="gl-text-subtle"> ({{ groupedInteractions.stats.length }} people) </span>
         </summary>
-        <ul class="gl-mt-5 gl-space-y-5">
+        <ul class="gl-mt-3 gl-space-y-3">
           <li
             v-for="user in groupedInteractions.stats"
             :key="user.username"
-            class="gl-p-5 gl-bg-subtle gl-rounded-lg hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+            class="gl-p-3 gl-bg-subtle gl-rounded-lg hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
             @mouseenter="showTooltip($event, user.username)"
             @mouseleave="hideTooltip"
             @focusin="showTooltip($event, user.username)"
             @focusout="hideTooltip"
           >
-            <div class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-5">
-              <RebasedAvatar :entity-name="user.username" :src="user.avatarUrl" :size="40" />
+            <div class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3">
+              <RebasedAvatar :entity-name="user.username" :src="user.avatarUrl" :size="32" />
               <div class="gl-flex-1 gl-min-w-0">
-                <div class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3">
+                <div
+                  class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-2 gl-text-base gl-leading-20"
+                >
                   <a
                     :href="`${instanceUrl}/${user.username}`"
                     target="_blank"
@@ -307,13 +309,11 @@ const groupedInteractions = computed(() => {
                     @{{ user.username }}
                   </a>
                   <span class="gl-hidden sm:gl-inline gl-text-subtle">•</span>
-                  <span class="gl-text-subtle gl-text-base gl-leading-20">{{
-                    user.organization || 'Independent'
-                  }}</span>
+                  <span class="gl-text-subtle">{{ user.organization || 'Independent' }}</span>
                 </div>
-                <div class="gl-mt-3 gl-flex gl-items-center gl-gap-3">
+                <div class="gl-mt-2 gl-flex gl-items-center gl-gap-3">
                   <span
-                    class="gl-px-3 gl-py-2 gl-text-base gl-leading-20 gl-bg-status-neutral gl-text-status-neutral gl-rounded-full"
+                    class="gl-px-3 gl-py-1 gl-text-sm gl-leading-16 gl-bg-status-neutral gl-text-status-neutral gl-rounded-full"
                   >
                     {{
                       selectedActivity === 'comments'

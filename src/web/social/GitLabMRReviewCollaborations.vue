@@ -165,7 +165,7 @@ const groupedMergeRequests = computed(() => {
         <RebasedButton category="tertiary" icon="close" aria-label="Clear selection" @click="selectedProject = null" />
       </div>
 
-      <div class="gl-space-y-3">
+      <div class="gl-space-y-2">
         <div v-for="group in groupedMergeRequests" :key="group.collaboratorCount">
           <MergeRequestList
             :title="pluralize(group.collaboratorCount, 'collaborator')"

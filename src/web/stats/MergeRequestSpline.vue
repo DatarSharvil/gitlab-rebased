@@ -290,7 +290,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
           :class="{ 'gl-rotate-180': showMRsWithoutMilestone }"
         />
       </button>
-      <div v-show="showMRsWithoutMilestone" class="gl-space-y-5">
+      <div v-show="showMRsWithoutMilestone" class="gl-space-y-2">
         <MergeRequestList
           v-if="mrsWithoutMilestone.assigned.count"
           title="Assigned MRs Without Milestone"
@@ -333,7 +333,7 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
         :class="{ 'gl-rotate-180': showOpenMRs }"
       />
     </button>
-    <div v-show="showOpenMRs" class="gl-space-y-5 gl-mt-3">
+    <div v-show="showOpenMRs" class="gl-space-y-2 gl-mt-3">
       <MergeRequestList
         v-if="openMRs.assigned.count"
         title="Open Assigned MRs"

@@ -218,7 +218,7 @@ const userDetailsMap = computed(() => {
       </div>
     </div>
 
-    <div class="gl-mt-5 sm:gl-mt-7 gl-space-y-5">
+    <div class="gl-mt-5 gl-space-y-2">
       <div v-for="collaborator in ranked" :key="collaborator.username">
         <MergeRequestList
           :title="
