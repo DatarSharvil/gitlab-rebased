@@ -147,7 +147,7 @@ const groupedMergeRequests = computed(() => {
       <RebasedUserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
     </template>
 
-    <RebasedCard variant="subtle" radius="xl">
+    <div>
       <p class="gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>
@@ -155,7 +155,7 @@ const groupedMergeRequests = computed(() => {
       <div class="gl-h-48">
         <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" @click="selectProject" />
       </div>
-    </RebasedCard>
+    </div>
 
     <div v-if="selectedProjectData" class="gl-mt-5 gl-border-t-1 gl-border-default gl-pt-6">
       <div class="gl-flex gl-justify-between gl-items-center gl-mb-5">

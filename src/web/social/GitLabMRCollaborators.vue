@@ -181,7 +181,7 @@ const userDetailsMap = computed(() => {
       />
     </template>
 
-    <RebasedCard variant="subtle" radius="xl">
+    <div>
       <p class="gl-text-base gl-leading-20 sm:gl-text-lg sm:gl-leading-24 gl-text-default gl-mb-5">
         {{ descriptionText }}
       </p>
@@ -216,7 +216,7 @@ const userDetailsMap = computed(() => {
           </div>
         </div>
       </div>
-    </RebasedCard>
+    </div>
 
     <div class="gl-mt-5 sm:gl-mt-7 gl-space-y-5">
       <div v-for="collaborator in ranked" :key="collaborator.username">

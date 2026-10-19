@@ -235,7 +235,7 @@ const groupedInteractions = computed(() => {
       </select>
     </template>
 
-    <RebasedCard variant="subtle" radius="xl">
+    <div>
       <div class="gl-overflow-x-auto gl-mt-3">
         <div class="gl-min-w-37 sm:gl-min-w-62 lg:gl-min-w-75 gl-min-h-26 sm:gl-min-h-31">
           <CapabilityNotice v-if="epicsUnavailable" capability="epics" />
@@ -274,7 +274,7 @@ const groupedInteractions = computed(() => {
           </div>
         </li>
       </ul>
-    </RebasedCard>
+    </div>
 
     <div v-if="!epicsUnavailable" class="gl-mt-7 gl-space-y-5">
       <details>
