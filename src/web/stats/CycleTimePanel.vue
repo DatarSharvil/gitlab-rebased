@@ -80,7 +80,6 @@ const chart = useTemplateRef<PixelReader>('chart');
 
 const {
   timeUnit,
-  showDataLabels,
   selectedItem,
   selectPoint,
   chartOption,
@@ -102,7 +101,6 @@ const {
     <template #filters>
       <RebasedSegmentedControl v-model="kind" :options="kinds" />
       <RebasedSegmentedControl v-model="timeUnit" :options="UNITS" />
-      <RebasedToggle v-model="showDataLabels" label="Show Labels" />
       <RebasedToggle v-if="offered" v-model="includePrivate" label="Include Private" />
     </template>
 

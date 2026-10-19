@@ -16,7 +16,6 @@ import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
-import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
 import {
@@ -59,7 +58,6 @@ const ROLES = [
 ] as const;
 
 const selectedType = ref<MergeRequestRole>('authored');
-const showDataLabels = ref(false);
 
 const mergeRequests = computed(() => {
   const byType = {
@@ -150,13 +148,6 @@ const barChartOption = computed<EChartsOption>(() => {
         type: 'bar' as const,
         itemStyle: { borderRadius: 4 },
         data: ranked.value.map((c) => c.commitCount),
-        label: {
-          show: showDataLabels.value,
-          position: isMobile.value ? 'inside' : 'top',
-          color: colors.value.text,
-          fontSize: isMobile.value ? 10 : 12,
-          formatter: ({ value }: { value: unknown }) => `${Number(value)} commits`,
-        },
       },
     ],
   };
@@ -182,7 +173,6 @@ const userDetailsMap = computed(() => {
     </template>
 
     <template #filters>
-      <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
       <RebasedSegmentedControl
         v-model="selectedType"
         :options="ROLES"

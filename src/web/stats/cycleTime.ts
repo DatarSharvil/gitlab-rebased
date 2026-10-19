@@ -220,18 +220,15 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
   chrome,
   unit,
   colors,
-  showLabels,
 }: {
   points: CycleTimePoint<Meta>[];
   averages: CycleTimeAverage<Meta>[];
   chrome: CycleTimeChrome;
   unit: CycleTimeUnit;
   colors: ChartColors;
-  showLabels: boolean;
 }): EChartsOption => {
   const plot = (series: { date: Date; cycleTime: number }[]) =>
     series.map((item) => [item.date.getTime(), Number(item.cycleTime.toFixed(1))]);
-  const label = { show: showLabels, position: 'top' as const, color: colors.text };
 
   return {
     color: chrome.palette,
@@ -280,7 +277,6 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
         type: 'scatter',
         z: 3,
         data: plot(points),
-        label,
       },
       {
         name: '7-day Moving Average',
@@ -289,7 +285,6 @@ const cycleTimeChartOption = <Meta extends { title: string }>({
         // Without this a click on the symbol-less line raises nothing; not `triggerLineEvent`, its old name.
         triggerEvent: 'line',
         data: plot(averages),
-        label,
       },
     ],
   };
@@ -310,7 +305,6 @@ export const useCycleTimeChart = <Meta extends { title: string }>({
   chart: Readonly<Ref<PixelReader | null>>;
 }) => {
   const timeUnit = ref<CycleTimeUnit>('days');
-  const showDataLabels = ref(false);
   // Replaced wholesale, never edited in place — and a shallow ref keeps the `Date` inside a `Date`.
   const selectedItem = shallowRef<CycleTimeSelection<Meta> | null>(null);
 
@@ -345,7 +339,6 @@ export const useCycleTimeChart = <Meta extends { title: string }>({
 
   return {
     timeUnit,
-    showDataLabels,
     selectedItem,
     selectPoint,
     longestCycleTime,
@@ -358,7 +351,6 @@ export const useCycleTimeChart = <Meta extends { title: string }>({
         chrome: toValue(chrome),
         unit: timeUnit.value,
         colors: colors.value,
-        showLabels: showDataLabels.value,
       }),
     ),
   };

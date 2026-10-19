@@ -64,7 +64,6 @@ const SORT_MODES = [
 
 const viewMode = ref<'monthly' | 'milestone'>('monthly');
 const metricMode = ref<'count' | 'lines'>('count');
-const showDataLabels = ref(false);
 const showMRsWithoutMilestone = ref(false);
 const sortMode = ref<'merged' | 'created'>('merged');
 const showOpenMRs = ref(false);
@@ -122,8 +121,6 @@ const areaSeries = (name: string, color: string, data: number[]) =>
     color,
     data,
     fade: ['b3', '4d'],
-    showLabel: showDataLabels.value,
-    labelColor: colors.value.text,
   });
 
 const allMilestones = computed(() =>
@@ -207,8 +204,6 @@ const milestoneWithMostMRs = computed(() => busiestMilestone(milestoneData.value
       <RebasedSegmentedControl v-model="metricMode" :options="metricModes" />
 
       <RebasedSegmentedControl v-model="sortMode" :options="SORT_MODES" />
-
-      <RebasedToggle v-model="showDataLabels" label="Show Labels" />
 
       <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
     </template>
