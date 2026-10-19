@@ -12,7 +12,6 @@ import { useChartColors, useChartTheme } from '../components/composables/useChar
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
-import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
 import { pluralize } from '../components/utils';
@@ -44,8 +43,6 @@ interface Props {
   publicReviewedMergeRequests: ReviewedMergeRequest[];
   capabilities: RunCapabilities;
 }
-
-const showDataLabels = ref(false);
 
 const projects = computed(() => projectCollaborations(props.publicReviewedMergeRequests, props.currentUser));
 
@@ -106,11 +103,6 @@ const chartOption = computed<EChartsOption>(() => ({
     barMaxWidth: '70%',
     itemStyle: { borderRadius: 4 },
     data: series.data,
-    label: {
-      show: showDataLabels.value,
-      color: colors.value.text,
-      formatter: ({ value }) => String(Math.round(Number(value))),
-    },
   })),
 }));
 
@@ -153,10 +145,6 @@ const groupedMergeRequests = computed(() => {
   <RebasedCard>
     <template #title>
       <RebasedUserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
-    </template>
-
-    <template #filters>
-      <RebasedToggle v-model="showDataLabels" label="Show Labels" />
     </template>
 
     <RebasedCard variant="subtle" radius="xl">

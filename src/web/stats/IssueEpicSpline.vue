@@ -101,7 +101,6 @@ const withoutMissingAssigned = <T extends { name: string }>(series: T[]): T[] =>
   assignedSeriesMissing.value ? series.filter((entry) => entry.name !== 'Assigned') : series;
 const metricMode = ref<ItemMetric>('count');
 const itemType = ref<'issues' | 'epics'>('issues');
-const showDataLabels = ref(false);
 const showItemsWithoutMilestone = ref(false);
 
 const showing = useShowing();
@@ -154,8 +153,6 @@ const areaSeries = (series: { name: string; data: number[] }[]) =>
       color: seriesColors[name],
       data,
       fade: ['b3', '4d'],
-      showLabel: showDataLabels.value,
-      labelColor: colors.value.text,
     }),
   );
 
@@ -296,8 +293,6 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
       <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
       <RebasedSegmentedControl v-model="metricMode" :options="METRIC_MODES" />
-
-      <RebasedToggle v-model="showDataLabels" label="Show Labels" />
 
       <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
     </template>

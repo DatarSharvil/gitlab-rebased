@@ -26,7 +26,6 @@ import {
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
-import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from './codeTimeline';
 import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
@@ -52,7 +51,6 @@ const VIEW_MODES = [
 ] as const;
 
 const viewMode = ref<'daily' | 'milestone'>('daily');
-const showDataLabels = ref(false);
 
 const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
   assigned: props.publicAssignedMergeRequests,
@@ -69,9 +67,6 @@ const areaSeries = (name: string, color: string, data: ChartValue[]) =>
     color,
     data,
     fade: ['99', '1a'],
-    showLabel: showDataLabels.value,
-    labelColor: colors.value.text,
-    labelFormatter: ({ value }) => String(Math.abs(Array.isArray(value) ? Number(value[1]) : Number(value))),
   });
 
 const baseChartOption = computed<EChartsOption>(() => ({
@@ -153,8 +148,6 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
       <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
       <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
-
-      <RebasedToggle v-model="showDataLabels" label="Show Labels" />
     </template>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>

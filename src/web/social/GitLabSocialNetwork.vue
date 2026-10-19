@@ -14,7 +14,6 @@ import { asAxisRows, tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
-import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
 import {
@@ -33,7 +32,6 @@ use([CanvasRenderer, BarChart, TitleComponent, TooltipComponent, GridComponent])
 
 const colors = useChartColors();
 const theme = useChartTheme();
-const showDataLabels = ref(false);
 
 interface Props extends InteractionSources {
   currentUser: string;
@@ -171,13 +169,6 @@ const barChartOption = computed<EChartsOption>(() => ({
         value: stat.count,
         itemStyle: { color: barPalette[index % barPalette.length], borderRadius: 4 },
       })),
-      label: {
-        show: showDataLabels.value,
-        position: 'right',
-        color: colors.value.text,
-        fontWeight: 'bold',
-        formatter: ({ value }: { value: unknown }) => `  ${Number(value).toLocaleString()}`,
-      },
     },
   ],
 }));
@@ -242,8 +233,6 @@ const groupedInteractions = computed(() => {
           {{ option === 'all' ? 'All Projects/Groups' : truncate(option, 40) }}
         </option>
       </select>
-
-      <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
     </template>
 
     <RebasedCard variant="subtle" radius="xl">
