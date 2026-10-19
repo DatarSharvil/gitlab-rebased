@@ -228,7 +228,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       <div
         :class="{
           'gl-overflow-y-auto': true,
-          'gl-rounded-lg': true,
+          'gl-space-y-2': true,
           'gl-max-h-30': !isMRItemOpen,
           'gl-max-h-48': isMRItemOpen && !isMobile,
           'gl-max-h-80': isMRItemOpen && isMobile,
@@ -244,23 +244,17 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
           />
         </div>
 
-        <div v-if="privateSummary.count > 0" class="gl-border-1 gl-border-default">
-          <div class="gl-flex gl-items-center gl-justify-between gl-p-3 sm:gl-p-4 gl-bg-subtle gl-rounded-base">
+        <div v-if="privateSummary.count > 0" class="gl-border-1 gl-border-default gl-rounded-lg">
+          <div class="gl-flex gl-items-center gl-justify-between gl-p-3 gl-text-base gl-leading-20">
             <div class="gl-flex gl-items-center gl-min-w-0">
-              <span
-                class="gl-font-bold gl-text-strong gl-truncate gl-text-base gl-leading-20 sm:gl-text-lg sm:gl-leading-24"
-              >
+              <span class="gl-font-semibold gl-text-strong gl-truncate">
                 {{ privateSummary.projectCount }} private
                 {{ privateSummary.projectCount === 1 ? 'project' : 'projects' }}
               </span>
-              <span
-                class="gl-ml-3 gl-text-subtle gl-flex-shrink-0 gl-text-sm gl-leading-16 sm:gl-text-base sm:gl-leading-20"
-              >
-                ({{ privateSummary.count }} MRs)
-              </span>
+              <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0"> ({{ privateSummary.count }} MRs) </span>
             </div>
           </div>
-          <div class="gl-p-3 sm:gl-p-4 gl-text-sm gl-leading-16 sm:gl-text-base sm:gl-leading-20 gl-text-subtle">
+          <div class="gl-px-3 gl-pb-3 gl-text-sm gl-leading-16 gl-text-subtle">
             <template v-if="capabilities.diffStats"
               >{{ privateSummary.linesChanged.toLocaleString() }} lines changed ·
             </template>

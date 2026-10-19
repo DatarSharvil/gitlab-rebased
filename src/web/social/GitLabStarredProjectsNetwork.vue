@@ -224,27 +224,27 @@ const truncate = (text: string, maxLength: number) => {
       </div>
 
       <div class="gl-space-y-5">
-        <details>
+        <details class="gl-border-1 gl-border-default gl-rounded-lg">
           <summary
-            class="gl-flex gl-items-center gl-p-3 gl-bg-subtle gl-rounded-base gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+            class="gl-flex gl-items-center gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors"
           >
-            <span class="gl-font-bold gl-text-strong gl-truncate">Users with Common Interests</span>
+            <span class="gl-font-semibold gl-text-strong gl-truncate">Users with Common Interests</span>
             <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0"> ({{ usersWithCommonStars.length }} people) </span>
           </summary>
-          <ul class="gl-mt-5 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 gl-gap-5">
+          <ul class="gl-p-3 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 gl-gap-3">
             <li
               v-for="user in usersWithCommonStars"
               :key="user.username"
-              class="gl-p-5 gl-bg-subtle gl-rounded-lg hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+              class="gl-p-3 gl-bg-subtle gl-rounded-lg hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
               @mouseenter="showTooltip($event, user.username)"
               @mouseleave="hideTooltip"
               @focusin="showTooltip($event, user.username)"
               @focusout="hideTooltip"
             >
-              <div class="gl-flex gl-items-start gl-gap-4">
-                <RebasedAvatar :entity-name="user.username" :src="user.avatarUrl" :size="40" class="gl-flex-shrink-0" />
+              <div class="gl-flex gl-items-start gl-gap-3">
+                <RebasedAvatar :entity-name="user.username" :src="user.avatarUrl" :size="32" class="gl-flex-shrink-0" />
                 <div class="gl-flex-1 gl-min-w-0">
-                  <div class="gl-flex gl-flex-wrap gl-items-center gl-gap-3">
+                  <div class="gl-flex gl-flex-wrap gl-items-center gl-gap-2 gl-text-base gl-leading-20">
                     <a
                       :href="`${props.instanceUrl}/${user.username}`"
                       target="_blank"
@@ -256,15 +256,15 @@ const truncate = (text: string, maxLength: number) => {
                     <span class="gl-text-subtle">•</span>
                     <span class="gl-text-subtle gl-truncate">{{ user.organization || 'Independent' }}</span>
                   </div>
-                  <div class="gl-mt-3 gl-flex gl-flex-wrap gl-gap-3">
+                  <div class="gl-mt-2 gl-flex gl-flex-wrap gl-gap-3">
                     <span
-                      class="gl-px-3 gl-py-2 gl-text-base gl-leading-20 gl-bg-status-neutral gl-text-status-neutral gl-rounded-full"
+                      class="gl-px-3 gl-py-1 gl-text-sm gl-leading-16 gl-bg-status-neutral gl-text-status-neutral gl-rounded-full"
                     >
                       {{ user.commonProjectsCount }} common stars
                     </span>
                   </div>
-                  <div class="gl-mt-3">
-                    <p class="gl-text-base gl-leading-20 gl-text-subtle">Common projects:</p>
+                  <div class="gl-mt-2">
+                    <p class="gl-text-sm gl-leading-16 gl-text-subtle">Common projects:</p>
                     <div class="gl-mt-2 gl-flex gl-flex-wrap gl-gap-2">
                       <a
                         v-for="project in user.commonProjects.slice(0, 3)"

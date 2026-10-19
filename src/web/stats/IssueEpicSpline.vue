@@ -383,7 +383,7 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
       </button>
     </div>
 
-    <div v-show="showItemsWithoutMilestone" class="gl-space-y-5">
+    <div v-show="showItemsWithoutMilestone" class="gl-space-y-2 gl-mt-3">
       <IssueList
         v-if="itemsWithoutMilestone.assigned.count"
         title="Assigned Issues Without Milestone"

@@ -20,7 +20,6 @@ defineProps<{
 
 <template>
   <RecordList
-    class="gl-mt-3"
     :title="title"
     :instance-url="instanceUrl"
     :records="issues"

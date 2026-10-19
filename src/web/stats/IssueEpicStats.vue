@@ -260,45 +260,39 @@ const privateSummary = computed(() => summarisePrivate(items.value));
         </p>
       </div>
       <div
-        class="gl-overflow-y-auto gl-border-1 gl-border-default gl-rounded-lg gl-mt-3"
+        class="gl-overflow-y-auto gl-space-y-2 gl-mt-3"
         :class="{
           'gl-max-h-20': !isItemOpen,
           'gl-max-h-80': isItemOpen,
         }"
       >
-        <div
-          v-for="[path, grouped] in groupedItems"
-          :key="path"
-          class="gl-border-b-1 gl-border-default last:gl-border-b-0"
-        >
+        <div v-for="[path, grouped] in groupedItems" :key="path" class="gl-border-1 gl-border-default gl-rounded-lg">
           <details class="group [&_summary::-webkit-details-marker]:gl-hidden" @toggle="handleItemToggle">
             <summary
-              class="gl-flex gl-items-center gl-justify-between gl-p-4 gl-bg-subtle gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+              class="gl-flex gl-items-center gl-justify-between gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors"
             >
               <div class="gl-flex gl-items-center gl-min-w-0">
                 <span class="gl-font-semibold gl-text-strong gl-truncate">{{ path }}</span>
-                <span class="gl-ml-3 gl-text-base gl-leading-20 gl-text-subtle gl-flex-shrink-0">
-                  ({{ grouped.length }})
-                </span>
+                <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0"> ({{ grouped.length }}) </span>
               </div>
               <RebasedIcon
                 name="chevron-down"
                 class="gl-transition-transform group-open:gl-rotate-180 gl-text-subtle gl-flex-shrink-0"
               />
             </summary>
-            <div class="gl-p-4 gl-space-y-4 gl-bg-default">
-              <RebasedCard v-for="item in grouped" :key="item.id" variant="subtle">
+            <div class="gl-p-3 gl-space-y-3">
+              <RebasedCard v-for="item in grouped" :key="item.id" variant="subtle" padding="compact">
                 <div class="gl-flex gl-items-start gl-justify-between">
                   <div class="gl-flex-1 gl-min-w-0">
                     <a
                       :href="item.webUrl"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="gl-text-link gl-font-semibold gl-transition-colors"
+                      class="gl-text-base gl-leading-20 gl-text-link gl-font-semibold gl-transition-colors"
                     >
                       {{ item.title }}
                     </a>
-                    <div class="gl-mt-3 gl-flex gl-flex-wrap gl-gap-3">
+                    <div class="gl-mt-2 gl-flex gl-flex-wrap gl-gap-2">
                       <span
                         class="gl-px-3 gl-py-2 gl-text-sm gl-leading-16 gl-font-semibold gl-rounded-full"
                         :class="{
@@ -329,7 +323,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
                         {{ label }}
                       </span>
                     </div>
-                    <div class="gl-mt-3 gl-text-base gl-leading-20 gl-text-subtle gl-flex gl-items-center gl-gap-4">
+                    <div class="gl-mt-2 gl-text-sm gl-leading-16 gl-text-subtle gl-flex gl-items-center gl-gap-3">
                       <span class="gl-flex gl-items-center gl-gap-2">
                         <RebasedIcon name="comment" /><span class="gl-sr-only">Comments</span>
                         {{ item.commentCount }}
@@ -355,15 +349,13 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           </details>
         </div>
 
-        <div v-if="privateSummary.count > 0" class="gl-border-b-1 gl-border-default last:gl-border-b-0">
-          <div class="gl-flex gl-items-center gl-justify-between gl-p-4 gl-bg-subtle">
+        <div v-if="privateSummary.count > 0" class="gl-border-1 gl-border-default gl-rounded-lg">
+          <div class="gl-flex gl-items-center gl-justify-between gl-p-3 gl-text-base gl-leading-20">
             <div class="gl-flex gl-items-center gl-min-w-0">
               <span class="gl-font-semibold gl-text-strong gl-truncate">
                 {{ selectedItemType === 'issues' ? 'Private projects' : 'Private groups' }}
               </span>
-              <span class="gl-ml-3 gl-text-base gl-leading-20 gl-text-subtle gl-flex-shrink-0">
-                ({{ privateSummary.count }})
-              </span>
+              <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0"> ({{ privateSummary.count }}) </span>
             </div>
           </div>
         </div>
