@@ -79,18 +79,33 @@ const { currentPage, base, year } = Astro.props;
 </nav>
 
 <script>
+  const menuParts = () => ({
+    button: document.getElementById('mobile-menu-button'),
+    menu: document.getElementById('mobile-menu'),
+  });
+
+  const isOpen = (button: HTMLElement) => button.getAttribute('aria-expanded') === 'true';
+
+  const setOpen = (button: HTMLElement, menu: HTMLElement, open: boolean) => {
+    button.setAttribute('aria-expanded', open.toString());
+    menu.classList.toggle('gl-hidden', !open);
+  };
+
   function setupMobileMenu() {
-    const button = document.getElementById('mobile-menu-button');
-    const menu = document.getElementById('mobile-menu');
+    const { button, menu } = menuParts();
 
-    if (!button || !menu) return;
+    if (!button || !menu || button.hasAttribute('data-initialized')) return;
+    button.setAttribute('data-initialized', 'true');
 
-    button.addEventListener('click', () => {
-      const isExpanded = button.getAttribute('aria-expanded') === 'true';
-      button.setAttribute('aria-expanded', (!isExpanded).toString());
-      menu.classList.toggle('gl-hidden');
-    });
+    button.addEventListener('click', () => setOpen(button, menu, !isOpen(button)));
   }
+
+  document.addEventListener('keydown', (event) => {
+    const { button, menu } = menuParts();
+    if (event.key !== 'Escape' || !button || !menu || !isOpen(button)) return;
+    setOpen(button, menu, false);
+    button.focus();
+  });
 
   setupMobileMenu();
   document.addEventListener('astro:page-load', setupMobileMenu);
