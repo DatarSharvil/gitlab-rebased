@@ -2,7 +2,6 @@
 import Footer from '../components/Footer.astro';
 import NavBar from '../components/NavBar.astro';
 import type { PageView } from '../components/pageView';
-import RebasedCard from '../components/rebased/RebasedCard.vue';
 import type { overviewData } from '../projections/insightSources';
 import CollaboratorRadar from './CollaboratorRadar.vue';
 import ContributionHeatmap from './ContributionHeatmap.vue';
@@ -33,41 +32,25 @@ const { data, year, lastUpdated, base } = Astro.props;
     </div>
   </header>
 
-  <main class="gl-px-5 gl-max-w-[96rem] gl-mx-auto gl-space-y-5">
-    <RebasedCard>
-      <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
-    </RebasedCard>
+  <main class="gl-px-5 gl-max-w-[96rem] gl-mx-auto gl-flex gl-flex-col gl-gap-5">
+    <ContributionHeatmap capabilities={data.capabilities} client:only="vue" {...data.activity} gitlabYear={year} />
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <RebasedCard>
-        <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} />
-      </RebasedCard>
-      <RebasedCard>
-        <TimePatterns client:only="vue" {...data.activity} gitlabYear={year} />
-      </RebasedCard>
+      <ProductivityStreak client:only="vue" {...data.activity} gitlabYear={year} />
+      <TimePatterns client:only="vue" {...data.activity} gitlabYear={year} />
     </div>
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <RebasedCard>
-        <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
-      </RebasedCard>
-      <RebasedCard>
-        <MonthlyMomentum client:only="vue" {...data.activity} gitlabYear={year} />
-      </RebasedCard>
+      <WeekdayHeatmap client:only="vue" {...data.activity} gitlabYear={year} />
+      <MonthlyMomentum client:only="vue" {...data.activity} gitlabYear={year} />
     </div>
 
     <div class="gl-grid gl-grid-cols-1 lg:gl-grid-cols-2 gl-gap-5">
-      <RebasedCard>
-        <CollaboratorRadar client:only="vue" {...data.collaboration} />
-      </RebasedCard>
-      <RebasedCard>
-        <LanguageTreemap client:only="vue" {...data.languages} capabilities={data.capabilities} />
-      </RebasedCard>
+      <CollaboratorRadar client:only="vue" {...data.collaboration} />
+      <LanguageTreemap client:only="vue" {...data.languages} capabilities={data.capabilities} />
     </div>
 
-    <RebasedCard>
-      <ReviewSpeedGauge client:only="vue" {...data.mergeSpeed} />
-    </RebasedCard>
+    <ReviewSpeedGauge client:only="vue" {...data.mergeSpeed} />
   </main>
 
   <Footer lastUpdated={lastUpdated} />

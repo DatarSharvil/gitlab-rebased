@@ -94,13 +94,12 @@ const directoryChartOption = computed<EChartsOption>(() => ({
 </script>
 
 <template>
-  <RebasedCard>
-    <h3 class="gl-heading-3">Directory Impact</h3>
+  <RebasedCard title="Directory Impact">
+    <template v-if="capabilities.diffStats" #filters>
+      <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
+    </template>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
-      <div class="gl-mb-5 gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
-        <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
-      </div>
       <div :class="isMobile ? 'gl-h-31' : 'gl-h-48'">
         <VChart :theme="theme" :option="directoryChartOption" autoresize class="gl-w-full gl-h-full" />
       </div>

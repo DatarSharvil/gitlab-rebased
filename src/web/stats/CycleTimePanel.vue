@@ -80,7 +80,6 @@ const chart = useTemplateRef<PixelReader>('chart');
 
 const {
   timeUnit,
-  showDataLabels,
   selectedItem,
   selectPoint,
   chartOption,
@@ -97,15 +96,13 @@ const {
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
-      <slot name="title" />
-      <div class="gl-flex gl-flex-wrap gl-gap-5">
-        <RebasedSegmentedControl v-model="kind" :options="kinds" />
-        <RebasedSegmentedControl v-model="timeUnit" :options="UNITS" />
-        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
-        <RebasedToggle v-if="offered" v-model="includePrivate" label="Include Private" />
-      </div>
-    </div>
+    <template #title><slot name="title" /></template>
+
+    <template #filters>
+      <RebasedSegmentedControl v-model="kind" :options="kinds" />
+      <RebasedSegmentedControl v-model="timeUnit" :options="UNITS" />
+      <RebasedToggle v-if="offered" v-model="includePrivate" label="Include Private" />
+    </template>
 
     <CapabilityNotice v-if="unavailable" :capability="unavailable" class="gl-h-48" />
     <div v-else class="gl-h-48">

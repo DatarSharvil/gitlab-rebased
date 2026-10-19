@@ -94,39 +94,40 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 
 <template>
   <RebasedCard class="fade-in gl-flex gl-flex-col gl-min-h-0 gl-h-full">
-    <div class="gl-flex-none gl-space-y-5">
-      <div class="gl-flex gl-flex-col gl-gap-5">
-        <RebasedUserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
-        <div class="gl-flex gl-flex-wrap gl-gap-4 gl-items-center">
-          <RebasedSegmentedControl v-model="selectedItemType" :options="ITEM_TYPES" look="joined" />
+    <template #title>
+      <RebasedUserTitle title="Issues & Epics" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
+    </template>
 
-          <RebasedSegmentedControl v-model="selectedType" :options="ROLES" look="joined" />
+    <template #filters>
+      <RebasedSegmentedControl v-model="selectedItemType" :options="ITEM_TYPES" look="joined" />
 
-          <div class="gl-flex gl-flex-wrap gl-gap-3">
-            <select
-              v-model="filterType"
-              class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-min-w-13 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-              :disabled="selectedItemType === 'epics'"
-            >
-              <option value="month">Month</option>
-              <option value="milestone">Milestone</option>
-              <option v-if="capabilities.issueWeight" value="weight">Weight</option>
-            </select>
-            <select
-              v-model="selectedFilter"
-              class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-min-w-15 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-            >
-              <option value="">All</option>
-              <option v-for="option in options" :key="option" :value="option">
-                {{ option }}
-              </option>
-            </select>
-          </div>
+      <RebasedSegmentedControl v-model="selectedType" :options="ROLES" look="joined" />
 
-          <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
-        </div>
+      <div class="gl-flex gl-flex-wrap gl-gap-3">
+        <select
+          v-model="filterType"
+          class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-min-w-13 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+          :disabled="selectedItemType === 'epics'"
+        >
+          <option value="month">Month</option>
+          <option value="milestone">Milestone</option>
+          <option v-if="capabilities.issueWeight" value="weight">Weight</option>
+        </select>
+        <select
+          v-model="selectedFilter"
+          class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-min-w-15 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+        >
+          <option value="">All</option>
+          <option v-for="option in options" :key="option" :value="option">
+            {{ option }}
+          </option>
+        </select>
       </div>
 
+      <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
+    </template>
+
+    <div class="gl-flex-none gl-space-y-5">
       <template v-if="!epicsUnavailable">
         <div class="gl-grid gl-grid-cols-3 gl-gap-5">
           <RebasedCard variant="subtle" class="gl-text-center">

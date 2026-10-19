@@ -12,7 +12,6 @@ import { useChartColors, useChartTheme } from '../components/composables/useChar
 import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedButton from '../components/rebased/RebasedButton.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
-import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
 import { pluralize } from '../components/utils';
@@ -44,8 +43,6 @@ interface Props {
   publicReviewedMergeRequests: ReviewedMergeRequest[];
   capabilities: RunCapabilities;
 }
-
-const showDataLabels = ref(false);
 
 const projects = computed(() => projectCollaborations(props.publicReviewedMergeRequests, props.currentUser));
 
@@ -106,11 +103,6 @@ const chartOption = computed<EChartsOption>(() => ({
     barMaxWidth: '70%',
     itemStyle: { borderRadius: 4 },
     data: series.data,
-    label: {
-      show: showDataLabels.value,
-      color: colors.value.text,
-      formatter: ({ value }) => String(Math.round(Number(value))),
-    },
   })),
 }));
 
@@ -151,13 +143,9 @@ const groupedMergeRequests = computed(() => {
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
+    <template #title>
       <RebasedUserTitle :current-user="currentUser" title="Review Collaborations" :instance-url="instanceUrl" />
-
-      <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
-        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
-      </div>
-    </div>
+    </template>
 
     <RebasedCard variant="subtle" radius="xl">
       <p class="gl-text-default gl-mb-5">

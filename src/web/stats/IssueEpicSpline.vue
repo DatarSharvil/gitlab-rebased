@@ -101,7 +101,6 @@ const withoutMissingAssigned = <T extends { name: string }>(series: T[]): T[] =>
   assignedSeriesMissing.value ? series.filter((entry) => entry.name !== 'Assigned') : series;
 const metricMode = ref<ItemMetric>('count');
 const itemType = ref<'issues' | 'epics'>('issues');
-const showDataLabels = ref(false);
 const showItemsWithoutMilestone = ref(false);
 
 const showing = useShowing();
@@ -154,8 +153,6 @@ const areaSeries = (series: { name: string; data: number[] }[]) =>
       color: seriesColors[name],
       data,
       fade: ['b3', '4d'],
-      showLabel: showDataLabels.value,
-      labelColor: colors.value.text,
     }),
   );
 
@@ -289,21 +286,16 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
 </script>
 
 <template>
-  <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
-      <h2 class="gl-heading-3 gl-mb-0">{{ itemType === 'issues' ? 'Issue' : 'Epic' }} Trends</h2>
-      <div class="gl-flex gl-flex-wrap gl-gap-5">
-        <RebasedSegmentedControl v-model="itemType" :options="ITEM_TYPES" />
+  <RebasedCard :title="`${itemType === 'issues' ? 'Issue' : 'Epic'} Trends`">
+    <template #filters>
+      <RebasedSegmentedControl v-model="itemType" :options="ITEM_TYPES" />
 
-        <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
+      <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
-        <RebasedSegmentedControl v-model="metricMode" :options="METRIC_MODES" />
+      <RebasedSegmentedControl v-model="metricMode" :options="METRIC_MODES" />
 
-        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
-
-        <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
-      </div>
-    </div>
+      <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
+    </template>
 
     <CapabilityNotice v-if="unavailable" :capability="unavailable" class="gl-h-48" />
     <template v-else>

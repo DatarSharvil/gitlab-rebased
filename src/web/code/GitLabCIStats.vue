@@ -74,14 +74,15 @@ const statusLabel = (status: string): string => {
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
+    <template #title>
       <RebasedUserTitle :current-user="props.currentUser" title="CI/CD Impact" :instance-url="props.instanceUrl" />
-      <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
-        <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
+    </template>
 
-        <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
-      </div>
-    </div>
+    <template #filters>
+      <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
+
+      <RebasedToggle v-if="hasPrivateMRs" v-model="includePrivate" label="Include Private" />
+    </template>
 
     <div class="gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 lg:gl-grid-cols-3 gl-gap-5 gl-mb-7">
       <RebasedCard variant="subtle" class="gl-text-center">

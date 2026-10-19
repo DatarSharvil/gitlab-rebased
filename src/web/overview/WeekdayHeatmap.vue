@@ -8,6 +8,7 @@ import VChart from 'vue-echarts';
 import { tooltipShell } from '../components/charts';
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import { useDarkMode } from '../components/composables/useDarkMode';
+import RebasedCard from '../components/rebased/RebasedCard.vue';
 import { html } from '../components/tooltip';
 import { type ActivitySources, weekdayFigures } from '../figures/activity';
 import { useFadeIn } from './useFadeIn';
@@ -107,20 +108,22 @@ const chartOption = computed(() => ({
 </script>
 
 <template>
-  <div ref="container" class="gl-h-full gl-flex gl-flex-col">
-    <div class="gl-flex gl-items-start gl-justify-between gl-mb-5">
-      <div>
-        <h2 class="gl-heading-3 gl-mb-2">Weekly Activity Pattern</h2>
-        <p class="gl-text-base gl-leading-20 gl-text-subtle">When you work during the week, in UTC</p>
-      </div>
-      <div class="gl-text-right">
-        <div class="gl-text-base gl-leading-20 gl-text-subtle">Busiest day</div>
-        <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-info">{{ busiestDay }}</div>
-      </div>
-    </div>
+  <div ref="container" class="gl-h-full">
+    <RebasedCard
+      title="Weekly Activity Pattern"
+      description="When you work during the week, in UTC"
+      class="gl-h-full gl-flex gl-flex-col"
+    >
+      <template #actions>
+        <div class="gl-text-right">
+          <div class="gl-text-base gl-leading-20 gl-text-subtle">Busiest day</div>
+          <div class="gl-text-500-fixed gl-leading-28 gl-font-bold gl-text-feedback-info">{{ busiestDay }}</div>
+        </div>
+      </template>
 
-    <div class="gl-flex-1 gl-min-h-31">
-      <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
-    </div>
+      <div class="gl-flex-1 gl-min-h-31">
+        <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />
+      </div>
+    </RebasedCard>
   </div>
 </template>

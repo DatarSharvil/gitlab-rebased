@@ -26,7 +26,6 @@ import {
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
-import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import { dailyLines, milestoneLines, type TimelineMergeRequest, withoutMilestone } from './codeTimeline';
 import type { ProjectPathRecord } from './projectFilter';
 import RoleProjectFilter from './RoleProjectFilter.vue';
@@ -52,7 +51,6 @@ const VIEW_MODES = [
 ] as const;
 
 const viewMode = ref<'daily' | 'milestone'>('daily');
-const showDataLabels = ref(false);
 
 const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
   assigned: props.publicAssignedMergeRequests,
@@ -69,9 +67,6 @@ const areaSeries = (name: string, color: string, data: ChartValue[]) =>
     color,
     data,
     fade: ['99', '1a'],
-    showLabel: showDataLabels.value,
-    labelColor: colors.value.text,
-    labelFormatter: ({ value }) => String(Math.abs(Array.isArray(value) ? Number(value[1]) : Number(value))),
   });
 
 const baseChartOption = computed<EChartsOption>(() => ({
@@ -148,17 +143,12 @@ const unmilestonedCount = computed(() => withoutMilestone(mergeRequests.value));
 </script>
 
 <template>
-  <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
-      <h2 class="gl-heading-3 gl-mb-0">Code Impact Timeline</h2>
-      <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
-        <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
+  <RebasedCard title="Code Impact Timeline">
+    <template v-if="capabilities.diffStats" #filters>
+      <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
 
-        <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
-
-        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
-      </div>
-    </div>
+      <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
+    </template>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <div class="gl-h-48">

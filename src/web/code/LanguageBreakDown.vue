@@ -30,13 +30,17 @@ const fileTypeStats = computed(() => fileTypeTally(mergeRequests.value));
 
 <template>
   <RebasedCard>
-    <div class="gl-space-y-4 sm:gl-space-y-5">
+    <template #title>
       <RebasedUserTitle title="Top Languages" :current-user="currentUser" :instance-url="instanceUrl" />
+    </template>
+
+    <template v-if="capabilities.diffStats" #filters>
+      <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
+    </template>
+
+    <div class="gl-space-y-4 sm:gl-space-y-5">
       <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
       <template v-else>
-        <div class="gl-flex gl-flex-wrap gl-gap-5 gl-items-center">
-          <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
-        </div>
         <div
           class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-3 lg:gl-grid-cols-4 xl:gl-grid-cols-5 gl-gap-3 sm:gl-gap-4"
         >
