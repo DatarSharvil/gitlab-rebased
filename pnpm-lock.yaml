@@ -227,7 +227,7 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
       satori:
-        specifier: ^0.60.0
+        specifier: ^0.60.2
         version: 0.60.3
       sharp:
         specifier: ^0.35.5
