@@ -92,45 +92,46 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
 
 <template>
   <RebasedCard class="fade-in gl-flex gl-flex-col">
-    <div class="gl-flex gl-flex-col gl-gap-5">
+    <template #title>
       <RebasedUserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
-      <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-4 gl-items-start sm:gl-items-center">
-        <RebasedSegmentedControl
-          v-model="selectedType"
-          :options="ROLES"
-          look="joined"
-          class="gl-w-full sm:gl-w-auto gl-overflow-x-auto"
-        />
+    </template>
 
-        <div class="gl-flex gl-flex-wrap gl-gap-3 gl-w-full sm:gl-w-auto">
-          <select
-            v-model="filterType"
-            class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-flex-1 sm:gl-flex-none gl-min-w-13 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-          >
-            <option value="month">Month</option>
-            <option value="milestone">Milestone</option>
-          </select>
-          <select
-            v-model="selectedFilter"
-            class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-flex-1 sm:gl-flex-none gl-min-w-15 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-          >
-            <option value="">All</option>
-            <option v-for="option in options" :key="option" :value="option">
-              {{ option }}
-            </option>
-          </select>
-        </div>
+    <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-4 gl-items-start sm:gl-items-center gl-mb-5">
+      <RebasedSegmentedControl
+        v-model="selectedType"
+        :options="ROLES"
+        look="joined"
+        class="gl-w-full sm:gl-w-auto gl-overflow-x-auto"
+      />
 
-        <RebasedToggle
-          v-if="hasPrivateMRs"
-          v-model="includePrivate"
-          label="Include Private"
-          class="gl-w-full sm:gl-w-auto"
-        />
+      <div class="gl-flex gl-flex-wrap gl-gap-3 gl-w-full sm:gl-w-auto">
+        <select
+          v-model="filterType"
+          class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-flex-1 sm:gl-flex-none gl-min-w-13 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+        >
+          <option value="month">Month</option>
+          <option value="milestone">Milestone</option>
+        </select>
+        <select
+          v-model="selectedFilter"
+          class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-flex-1 sm:gl-flex-none gl-min-w-15 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+        >
+          <option value="">All</option>
+          <option v-for="option in options" :key="option" :value="option">
+            {{ option }}
+          </option>
+        </select>
       </div>
+
+      <RebasedToggle
+        v-if="hasPrivateMRs"
+        v-model="includePrivate"
+        label="Include Private"
+        class="gl-w-full sm:gl-w-auto"
+      />
     </div>
 
-    <div class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-4 gl-gap-5 gl-my-5">
+    <div class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-4 gl-gap-5 gl-mb-5">
       <RebasedCard variant="subtle" class="gl-text-center">
         <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
           Total {{ selectedType.charAt(0).toUpperCase() + selectedType.slice(1) }}

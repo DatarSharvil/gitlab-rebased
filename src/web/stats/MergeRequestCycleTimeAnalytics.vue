@@ -44,9 +44,7 @@ const family = computed(
     noun="Merge Request"
     ended-label="Merged"
   >
-    <template #title>
-      <h2 class="gl-heading-3 gl-mb-0">Merge Request Cycle Time Analysis</h2>
-    </template>
+    <template #title>Merge Request Cycle Time Analysis</template>
 
     <template #facts="{ metadata }">
       <div v-if="metadata.authorUsername">

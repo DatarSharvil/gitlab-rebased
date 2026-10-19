@@ -190,9 +190,8 @@ const truncate = (text: string, maxLength: number) => {
 </script>
 
 <template>
-  <RebasedCard>
+  <RebasedCard title="Starred Projects">
     <div class="gl-space-y-5">
-      <h2 class="gl-heading-3 gl-mb-0">Starred Projects</h2>
       <RebasedCard variant="subtle" radius="xl" class="gl-overflow-x-auto">
         <div class="gl-h-62">
           <VChart :theme="theme" :option="chartOption" autoresize class="gl-w-full gl-h-full" />

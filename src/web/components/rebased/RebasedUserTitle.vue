@@ -7,7 +7,7 @@ defineProps<{
 </script>
 
 <template>
-  <h2 class="gl-heading-3">
+  <span>
     <a
       class="gl-text-link gl-transition-colors"
       :href="`${instanceUrl}/${currentUser}`"
@@ -16,5 +16,5 @@ defineProps<{
       >{{ `@${currentUser}'s` }}</a
     >
     {{ title }}
-  </h2>
+  </span>
 </template>

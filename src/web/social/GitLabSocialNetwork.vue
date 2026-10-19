@@ -210,40 +210,40 @@ const groupedInteractions = computed(() => {
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-mb-5">
+    <template #title>
       <RebasedUserTitle :current-user="props.currentUser" title="Top Interactions" :instance-url="props.instanceUrl" />
+    </template>
 
-      <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">
-        <select
-          v-model="selectedActivity"
-          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-        >
-          <option value="comments">Comments</option>
-          <option value="reviews_received">Reviews Received</option>
-          <option value="reviews_given">Reviews Given</option>
-        </select>
+    <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center gl-mb-5">
+      <select
+        v-model="selectedActivity"
+        class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+      >
+        <option value="comments">Comments</option>
+        <option value="reviews_received">Reviews Received</option>
+        <option value="reviews_given">Reviews Given</option>
+      </select>
 
-        <select
-          v-model="selectedDimension"
-          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-        >
-          <option value="all">All Dimensions</option>
-          <option value="merge_requests">Your MRs</option>
-          <option value="issues">Your Issues</option>
-          <option value="epics">Your Epics</option>
-        </select>
+      <select
+        v-model="selectedDimension"
+        class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+      >
+        <option value="all">All Dimensions</option>
+        <option value="merge_requests">Your MRs</option>
+        <option value="issues">Your Issues</option>
+        <option value="epics">Your Epics</option>
+      </select>
 
-        <select
-          v-model="selectedProject"
-          class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-        >
-          <option v-for="option in projectOptions" :key="option" :value="option">
-            {{ option === 'all' ? 'All Projects/Groups' : truncate(option, 40) }}
-          </option>
-        </select>
+      <select
+        v-model="selectedProject"
+        class="gl-w-full sm:gl-w-auto gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+      >
+        <option v-for="option in projectOptions" :key="option" :value="option">
+          {{ option === 'all' ? 'All Projects/Groups' : truncate(option, 40) }}
+        </option>
+      </select>
 
-        <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
-      </div>
+      <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
     </div>
 
     <RebasedCard variant="subtle" radius="xl">

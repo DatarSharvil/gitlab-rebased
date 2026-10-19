@@ -97,14 +97,13 @@ const {
 
 <template>
   <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
-      <slot name="title" />
-      <div class="gl-flex gl-flex-wrap gl-gap-5">
-        <RebasedSegmentedControl v-model="kind" :options="kinds" />
-        <RebasedSegmentedControl v-model="timeUnit" :options="UNITS" />
-        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
-        <RebasedToggle v-if="offered" v-model="includePrivate" label="Include Private" />
-      </div>
+    <template #title><slot name="title" /></template>
+
+    <div class="gl-flex gl-flex-wrap gl-items-center gl-gap-5 gl-mb-5">
+      <RebasedSegmentedControl v-model="kind" :options="kinds" />
+      <RebasedSegmentedControl v-model="timeUnit" :options="UNITS" />
+      <RebasedToggle v-model="showDataLabels" label="Show Labels" />
+      <RebasedToggle v-if="offered" v-model="includePrivate" label="Include Private" />
     </div>
 
     <CapabilityNotice v-if="unavailable" :capability="unavailable" class="gl-h-48" />

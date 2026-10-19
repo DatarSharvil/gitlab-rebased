@@ -289,20 +289,17 @@ const epicWithMostComments = computed(() => mostCommented(itemised(props.epics))
 </script>
 
 <template>
-  <RebasedCard>
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
-      <h2 class="gl-heading-3 gl-mb-0">{{ itemType === 'issues' ? 'Issue' : 'Epic' }} Trends</h2>
-      <div class="gl-flex gl-flex-wrap gl-gap-5">
-        <RebasedSegmentedControl v-model="itemType" :options="ITEM_TYPES" />
+  <RebasedCard :title="`${itemType === 'issues' ? 'Issue' : 'Epic'} Trends`">
+    <div class="gl-flex gl-flex-wrap gl-items-center gl-gap-5 gl-mb-5">
+      <RebasedSegmentedControl v-model="itemType" :options="ITEM_TYPES" />
 
-        <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
+      <RebasedSegmentedControl v-model="viewMode" :options="VIEW_MODES" />
 
-        <RebasedSegmentedControl v-model="metricMode" :options="METRIC_MODES" />
+      <RebasedSegmentedControl v-model="metricMode" :options="METRIC_MODES" />
 
-        <RebasedToggle v-model="showDataLabels" label="Show Labels" />
+      <RebasedToggle v-model="showDataLabels" label="Show Labels" />
 
-        <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
-      </div>
+      <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />
     </div>
 
     <CapabilityNotice v-if="unavailable" :capability="unavailable" class="gl-h-48" />
