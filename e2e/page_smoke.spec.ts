@@ -250,8 +250,23 @@ test.describe('every published page', () => {
     await expect(page).toHaveURL(/stats/);
   });
 
+  test('keeps each card’s filters behind a Filter button that says whether they are shown', async ({ page }) => {
+    await page.goto('/stats.html', { waitUntil: 'load' });
+
+    const filter = page.getByRole('button', { name: 'Filter' }).first();
+    const filters = page.locator(`#${await filter.getAttribute('aria-controls')}`);
+    await expect(filter).toHaveAttribute('aria-expanded', 'false');
+    await expect(filters).toBeHidden();
+
+    await filter.click();
+
+    await expect(filter).toHaveAttribute('aria-expanded', 'true');
+    await expect(filters).toBeVisible();
+  });
+
   test('labels every toggle a switch that says whether it is on, and flips when pressed', async ({ page }) => {
     await page.goto('/stats.html', { waitUntil: 'load' });
+    for (const filter of await page.getByRole('button', { name: 'Filter' }).all()) await filter.click();
 
     const switches = page.getByRole('switch');
     await expect(switches.first()).toBeVisible();
