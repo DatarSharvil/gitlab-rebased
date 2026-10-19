@@ -2,11 +2,12 @@
 import { computed } from 'vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
+import type { ProgressBarVariant } from '../components/rebased/progressBar';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
+import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
-import { percentageOf } from '../figures/percentage';
 import { itemised, type MergeRequestBuckets } from '../projections/population';
 import { ciTotals, type PipelineRecord } from './ciStats';
 import { EVERY_PROJECT, type ProjectPathRecord, projectFilterOptions } from './projectFilter';
@@ -70,6 +71,16 @@ const statusLabel = (status: string): string => {
   const words = status.replace(/_/g, ' ').toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
+
+const STATUS_VARIANTS: Record<string, ProgressBarVariant> = {
+  SUCCESS: 'success',
+  FAILED: 'danger',
+  SKIPPED: 'warning',
+  MANUAL: 'info',
+  RUNNING: 'info',
+};
+
+const statusVariant = (status: string): ProgressBarVariant => STATUS_VARIANTS[status] ?? 'neutral';
 </script>
 
 <template>
@@ -130,19 +141,13 @@ const statusLabel = (status: string): string => {
           >
             <span class="gl-text-base gl-leading-20 gl-text-default">{{ statusLabel(status) }}</span>
             <div class="gl-flex gl-items-center gl-gap-3">
-              <div class="gl-w-15 gl-bg-strong gl-rounded-full gl-h-3">
-                <div
-                  class="gl-h-3 gl-rounded-full"
-                  :class="{
-                    'bg-(--gl-status-success-icon-color)': status === 'SUCCESS',
-                    'bg-(--gl-status-danger-icon-color)': status === 'FAILED',
-                    'bg-(--gl-status-warning-icon-color)': status === 'SKIPPED',
-                    'bg-(--gl-status-info-icon-color)': status === 'MANUAL' || status === 'RUNNING',
-                    'bg-(--gl-status-neutral-icon-color)': status === 'CANCELED',
-                  }"
-                  :style="`width: ${percentageOf(count, ciStats.totalPipelines)}%`"
-                ></div>
-              </div>
+              <RebasedProgressBar
+                class="gl-w-15"
+                :value="count"
+                :max="ciStats.totalPipelines"
+                :variant="statusVariant(status)"
+                :label="statusLabel(status)"
+              />
               <span class="gl-text-base gl-leading-20 gl-text-default gl-flex gl-items-center">
                 <CountUp :end-val="count" :duration="2" />
               </span>
