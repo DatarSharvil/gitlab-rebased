@@ -227,8 +227,8 @@ importers:
         specifier: ^8.23.1
         version: 8.23.1
       satori:
-        specifier: ^0.56.1
-        version: 0.56.2
+        specifier: ^0.60.0
+        version: 0.60.3
       sharp:
         specifier: ^0.35.5
         version: 0.35.5(@types/node@24.19.2)
@@ -3733,8 +3733,8 @@ packages:
   sass-formatter@0.7.9:
     resolution: {integrity: sha512-CWZ8XiSim+fJVG0cFLStwDvft1VI7uvXdCNJYXhDvowiv+DsbD1nXLiQ4zrE5UBvj5DWZJ93cwN0NX5PMsr1Pw==}
 
-  satori@0.56.2:
-    resolution: {integrity: sha512-XeufDrze8opEuCN16V8ovGDr6jVPbyNI+4l/C47YoPBV7ZrGMDzCFNH9D8/uIKcKBDPHtBXUg3E9OEA2c7nXXg==}
+  satori@0.60.3:
+    resolution: {integrity: sha512-PlIYxiddle3AaaPmmoPS8+w4ElDBM4tCFjmFxs0qrBHS7LuDz2XhVOAI8P2e9cUprpKL0Xw1x43Yf04npDqGfA==}
     engines: {node: '>=16'}
 
   satteri@0.10.5:
@@ -7846,7 +7846,7 @@ snapshots:
     dependencies:
       suf-log: 2.5.3
 
-  satori@0.56.2:
+  satori@0.60.3:
     dependencies:
       '@shuding/opentype.js': 1.4.0-beta.0
       css-background-parser: 0.1.0
