@@ -34,7 +34,7 @@ const privateLabel = computed(() => pluralize(props.withheld, props.privateNoun)
   <div class="gl-border-1 gl-border-default gl-rounded-lg">
     <details class="group [&_summary::-webkit-details-marker]:gl-hidden" @toggle="handleToggle">
       <summary
-        class="gl-flex gl-items-center gl-justify-between gl-gap-3 gl-p-3 gl-bg-subtle gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) focus-visible:gl-focus gl-transition-all gl-duration-medium"
+        class="gl-flex gl-items-center gl-justify-between gl-gap-3 gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors gl-duration-medium"
       >
         <div class="gl-flex gl-items-center gl-min-w-0">
           <span class="gl-font-semibold gl-text-strong gl-truncate">{{ title }}</span>

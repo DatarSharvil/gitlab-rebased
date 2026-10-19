@@ -277,14 +277,14 @@ const groupedInteractions = computed(() => {
     </div>
 
     <div v-if="!epicsUnavailable" class="gl-mt-7 gl-space-y-5">
-      <details>
+      <details class="gl-border-1 gl-border-default gl-rounded-lg">
         <summary
-          class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3 gl-p-3 gl-bg-subtle gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+          class="gl-flex gl-flex-col sm:gl-flex-row gl-items-start sm:gl-items-center gl-gap-3 gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors"
         >
           <span class="gl-font-semibold gl-text-strong">{{ groupedInteractions.title }}</span>
           <span class="gl-text-subtle"> ({{ groupedInteractions.stats.length }} people) </span>
         </summary>
-        <ul class="gl-mt-3 gl-space-y-3">
+        <ul class="gl-p-3 gl-space-y-3">
           <li
             v-for="user in groupedInteractions.stats"
             :key="user.username"

@@ -269,7 +269,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
         <div v-for="[path, grouped] in groupedItems" :key="path" class="gl-border-1 gl-border-default gl-rounded-lg">
           <details class="group [&_summary::-webkit-details-marker]:gl-hidden" @toggle="handleItemToggle">
             <summary
-              class="gl-flex gl-items-center gl-justify-between gl-p-3 gl-bg-subtle gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+              class="gl-flex gl-items-center gl-justify-between gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors"
             >
               <div class="gl-flex gl-items-center gl-min-w-0">
                 <span class="gl-font-semibold gl-text-strong gl-truncate">{{ path }}</span>
@@ -350,9 +350,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
         </div>
 
         <div v-if="privateSummary.count > 0" class="gl-border-1 gl-border-default gl-rounded-lg">
-          <div
-            class="gl-flex gl-items-center gl-justify-between gl-p-3 gl-bg-subtle gl-rounded-lg gl-text-base gl-leading-20"
-          >
+          <div class="gl-flex gl-items-center gl-justify-between gl-p-3 gl-text-base gl-leading-20">
             <div class="gl-flex gl-items-center gl-min-w-0">
               <span class="gl-font-semibold gl-text-strong gl-truncate">
                 {{ selectedItemType === 'issues' ? 'Private projects' : 'Private groups' }}

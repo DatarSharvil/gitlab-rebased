@@ -224,14 +224,14 @@ const truncate = (text: string, maxLength: number) => {
       </div>
 
       <div class="gl-space-y-5">
-        <details>
+        <details class="gl-border-1 gl-border-default gl-rounded-lg">
           <summary
-            class="gl-flex gl-items-center gl-p-3 gl-bg-subtle gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer hover:bg-(--gl-action-neutral-background-color-hover) gl-transition-colors"
+            class="gl-flex gl-items-center gl-p-3 gl-action-neutral-colors gl-rounded-lg gl-text-base gl-leading-20 gl-cursor-pointer focus-visible:gl-focus gl-transition-colors"
           >
             <span class="gl-font-semibold gl-text-strong gl-truncate">Users with Common Interests</span>
             <span class="gl-ml-3 gl-text-subtle gl-flex-shrink-0"> ({{ usersWithCommonStars.length }} people) </span>
           </summary>
-          <ul class="gl-mt-3 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 gl-gap-3">
+          <ul class="gl-p-3 gl-grid gl-grid-cols-1 sm:gl-grid-cols-2 gl-gap-3">
             <li
               v-for="user in usersWithCommonStars"
               :key="user.username"
