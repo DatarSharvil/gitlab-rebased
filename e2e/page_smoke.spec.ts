@@ -26,7 +26,8 @@ function findPublishedPages(): string[] {
 
 const publishedPages = findPublishedPages();
 
-const hydrated = () => document.querySelectorAll('astro-island[ssr]').length === 0;
+// The stats cards are client:only islands, which mount after load.
+const filterButtons = (page: Page) => page.getByRole('button', { name: 'Filter', exact: true });
 
 interface Island {
   name: string;
@@ -254,12 +255,9 @@ test.describe('every published page', () => {
 
   test('keeps each card’s filters behind a Filter button that says whether they are shown', async ({ page }) => {
     await page.goto('/stats.html', { waitUntil: 'load' });
-    await page.waitForFunction(hydrated);
+    await expect(filterButtons(page)).toHaveCount(6);
 
-    const controls = await page
-      .getByRole('button', { name: 'Filter', exact: true })
-      .first()
-      .getAttribute('aria-controls');
+    const controls = await filterButtons(page).first().getAttribute('aria-controls');
     const filter = page.locator(`[aria-controls="${controls}"]`);
     const filters = page.locator(`#${controls}`);
     await expect(filter).toHaveAttribute('aria-expanded', 'false');
@@ -273,8 +271,8 @@ test.describe('every published page', () => {
 
   test('labels every toggle a switch that says whether it is on, and flips when pressed', async ({ page }) => {
     await page.goto('/stats.html', { waitUntil: 'load' });
-    await page.waitForFunction(hydrated);
-    for (const filter of await page.getByRole('button', { name: 'Filter', exact: true }).all()) await filter.click();
+    await expect(filterButtons(page)).toHaveCount(6);
+    for (const filter of await filterButtons(page).all()) await filter.click();
 
     const switches = page.getByRole('switch');
     await expect(switches.first()).toBeVisible();
