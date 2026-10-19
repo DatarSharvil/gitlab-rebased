@@ -16,7 +16,6 @@ import MergeRequestList from '../components/MergeRequestList.vue';
 import RebasedAvatar from '../components/rebased/RebasedAvatar.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
-import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { html } from '../components/tooltip';
 import {
@@ -59,7 +58,6 @@ const ROLES = [
 ] as const;
 
 const selectedType = ref<MergeRequestRole>('authored');
-const showDataLabels = ref(false);
 
 const mergeRequests = computed(() => {
   const byType = {
@@ -150,13 +148,6 @@ const barChartOption = computed<EChartsOption>(() => {
         type: 'bar' as const,
         itemStyle: { borderRadius: 4 },
         data: ranked.value.map((c) => c.commitCount),
-        label: {
-          show: showDataLabels.value,
-          position: isMobile.value ? 'inside' : 'top',
-          color: colors.value.text,
-          fontSize: isMobile.value ? 10 : 12,
-          formatter: ({ value }: { value: unknown }) => `${Number(value)} commits`,
-        },
       },
     ],
   };
@@ -181,17 +172,14 @@ const userDetailsMap = computed(() => {
       <RebasedUserTitle :current-user="currentUser" title="MR Collaborators" :instance-url="instanceUrl" />
     </template>
 
-    <div class="gl-flex gl-flex-col gl-gap-5 gl-mb-5">
-      <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-5 gl-items-start sm:gl-items-center">
-        <RebasedToggle v-model="showDataLabels" label="Show Labels" class="gl-w-full sm:gl-w-auto" />
-      </div>
+    <template #filters>
       <RebasedSegmentedControl
         v-model="selectedType"
         :options="ROLES"
         look="joined"
         class="gl-w-full sm:gl-w-auto gl-overflow-x-auto"
       />
-    </div>
+    </template>
 
     <RebasedCard variant="subtle" radius="xl">
       <p class="gl-text-base gl-leading-20 sm:gl-text-lg sm:gl-leading-24 gl-text-default gl-mb-5">

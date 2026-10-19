@@ -28,20 +28,9 @@ type AreaSeriesOptions = {
   color: string;
   data: LineSeriesOption['data'];
   fade: [string, string];
-  showLabel: boolean;
-  labelColor: string;
-  labelFormatter?: (params: { value: unknown }) => string;
 };
 
-export const gradientAreaSeries = ({
-  name,
-  color,
-  data,
-  fade,
-  showLabel,
-  labelColor,
-  labelFormatter,
-}: AreaSeriesOptions): LineSeriesOption => ({
+export const gradientAreaSeries = ({ name, color, data, fade }: AreaSeriesOptions): LineSeriesOption => ({
   name,
   type: 'line' as const,
   smooth: true,
@@ -60,12 +49,6 @@ export const gradientAreaSeries = ({
         { offset: 1, color: `${color}${fade[1]}` },
       ],
     },
-  },
-  label: {
-    show: showLabel,
-    fontSize: 10,
-    color: labelColor,
-    ...(labelFormatter ? { formatter: labelFormatter } : {}),
   },
   data,
 });

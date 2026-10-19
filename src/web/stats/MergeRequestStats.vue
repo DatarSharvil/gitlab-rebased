@@ -96,7 +96,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
       <RebasedUserTitle title="Merge Requests" :instance-url="props.instanceUrl" :current-user="props.currentUser" />
     </template>
 
-    <div class="gl-flex gl-flex-col sm:gl-flex-row gl-flex-wrap gl-gap-4 gl-items-start sm:gl-items-center gl-mb-5">
+    <template #filters>
       <RebasedSegmentedControl
         v-model="selectedType"
         :options="ROLES"
@@ -129,7 +129,7 @@ const privateSummary = computed(() => summarisePrivate(mergeRequests.value));
         label="Include Private"
         class="gl-w-full sm:gl-w-auto"
       />
-    </div>
+    </template>
 
     <div class="gl-grid gl-grid-cols-2 sm:gl-grid-cols-2 md:gl-grid-cols-4 gl-gap-5 gl-mb-5">
       <RebasedCard variant="subtle" class="gl-text-center">

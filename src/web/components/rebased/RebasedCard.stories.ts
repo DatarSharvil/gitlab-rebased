@@ -68,7 +68,10 @@ export const Header: Story = {
         h(
           RebasedCard,
           { ...args, title: 'Weekly Activity Pattern', description: 'When you work during the week, in UTC' },
-          { actions: () => h(RebasedButton, { icon: 'filter' }, () => 'Filter'), default: () => args.text },
+          {
+            filters: () => h(RebasedButton, null, () => 'A filter control'),
+            default: () => args.text,
+          },
         ),
       ]),
   }),

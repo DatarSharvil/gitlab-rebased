@@ -10,7 +10,7 @@ import {
 } from 'echarts/components';
 import { use } from 'echarts/core';
 import { CanvasRenderer } from 'echarts/renderers';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import VChart from 'vue-echarts';
 import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
@@ -18,7 +18,6 @@ import { asAxisRows, axisTooltip, legend, toolbox, tooltipShell } from '../compo
 import { useChartColors, useChartTheme } from '../components/composables/useChartColors';
 import CountUp from '../components/countup/CountUp.vue';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
-import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import CalculationTooltip from './CalculationTooltip.vue';
 import { diffImpact, languageShare } from './diffImpact';
 import { type FileTypeSource, fileTypeTally } from './fileTypeTally';
@@ -37,8 +36,6 @@ use([CanvasRenderer, BarChart, TooltipComponent, GridComponent, LegendComponent,
 
 const colors = useChartColors();
 const theme = useChartTheme();
-
-const showDataLabels = ref(false);
 
 const { role, project, projectOptions, mergeRequests } = useRoleAndProject(() => ({
   assigned: props.publicAssignedMergeRequests,
@@ -83,11 +80,6 @@ const fileTypeChartOption = computed<EChartsOption>(() => ({
       stack: 'lines',
       itemStyle: { borderRadius: 4, borderWidth: 1, borderColor: colors.value.surface },
       data: series.data,
-      label: {
-        show: showDataLabels.value,
-        color: colors.value.text,
-        formatter: ({ value }: { value: unknown }) => Number(value).toLocaleString(),
-      },
     })),
     {
       type: 'bar' as const,
@@ -126,11 +118,9 @@ const languageBands = computed(() => languageShare(fileTypeStats.value));
 
 <template>
   <RebasedCard title="MR Diff Stats">
-    <div v-if="capabilities.diffStats" class="gl-flex gl-flex-wrap gl-items-center gl-gap-5 gl-mb-5">
+    <template v-if="capabilities.diffStats" #filters>
       <RoleProjectFilter v-model:role="role" v-model:project="project" :project-options="projectOptions" />
-
-      <RebasedToggle v-model="showDataLabels" label="Show Labels" />
-    </div>
+    </template>
     <CapabilityNotice v-if="!capabilities.diffStats" capability="diffStats" />
     <template v-else>
       <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-3 gl-gap-5 gl-mb-7">
