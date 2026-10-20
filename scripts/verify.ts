@@ -11,6 +11,7 @@ const STEPS: readonly (readonly string[])[] = [
   ['compile:astro'],
   ['astro:build'],
   ['service:build'],
+  ['storybook:build'],
   ['test:smoke'],
 ];
 
