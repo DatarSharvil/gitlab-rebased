@@ -149,9 +149,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
 
         <div class="gl-grid gl-grid-cols-1 md:gl-grid-cols-2 gl-gap-5">
           <RebasedCard variant="subtle">
-            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
-              State distribution
-            </p>
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">State distribution</p>
             <div class="gl-space-y-4">
               <div
                 v-for="(count, state) in stats.stateCount"
@@ -178,9 +176,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
           </RebasedCard>
 
           <RebasedCard variant="subtle">
-            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
-              Additional stats
-            </p>
+            <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">Additional stats</p>
             <div class="gl-space-y-5">
               <div v-if="selectedItemType === 'issues'" class="gl-flex gl-justify-between gl-items-center">
                 <span class="gl-text-base gl-leading-20 gl-text-default">Total weight</span>
@@ -207,9 +203,7 @@ const privateSummary = computed(() => summarisePrivate(items.value));
         </div>
 
         <RebasedCard variant="subtle">
-          <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide gl-mb-5">
-            Top labels
-          </p>
+          <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-mb-5">Top labels</p>
           <div class="gl-space-y-4">
             <div v-for="[label, count] in labelTally" :key="label" class="gl-flex gl-items-center gl-justify-between">
               <span class="gl-text-base gl-leading-20 gl-text-default gl-truncate gl-max-w-26">{{ label }}</span>
@@ -230,9 +224,9 @@ const privateSummary = computed(() => summarisePrivate(items.value));
     <CapabilityNotice v-if="epicsUnavailable" capability="epics" class="gl-flex-1 gl-min-h-0 gl-mt-5" />
     <div v-else class="gl-flex-1 gl-min-h-0 gl-mt-5">
       <div class="gl-flex gl-flex-col gl-gap-5">
-        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle gl-uppercase gl-tracking-wide">
+        <p class="gl-text-sm gl-leading-16 gl-font-semibold gl-text-subtle">
           {{ selectedItemType === 'issues' ? 'Issues' : 'Epics' }} by
-          {{ selectedItemType === 'issues' ? 'Project' : 'Group' }}
+          {{ selectedItemType === 'issues' ? 'project' : 'group' }}
         </p>
       </div>
       <div
