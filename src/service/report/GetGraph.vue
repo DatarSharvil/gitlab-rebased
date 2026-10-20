@@ -66,7 +66,7 @@ watch(theirs, (isTheirs) => {
 </script>
 
 <template>
-  <div class="gl-max-w-62 gl-text-center gl-text-default">
+  <div class="gl-max-w-62 gl-text-center gl-text-base gl-leading-20 gl-text-default">
     <template v-if="!asking && theirs">
       <p v-if="run?.state === 'queued'">Your graph is number {{ run.position }} in the queue.</p>
       <p v-else-if="run?.state === 'running' || run?.state === 'waiting'">
