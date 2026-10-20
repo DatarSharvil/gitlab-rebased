@@ -4,14 +4,17 @@ import type { RunCapabilities } from '~/shared/capabilities';
 import CapabilityNotice from '../components/CapabilityNotice.vue';
 import { useShowing } from '../components/composables/useShowing';
 import CountUp from '../components/countup/CountUp.vue';
+import type { FormSelectOption } from '../components/rebased/formSelect';
 import type { ProgressBarVariant } from '../components/rebased/progressBar';
 import RebasedCard from '../components/rebased/RebasedCard.vue';
+import RebasedFormSelect from '../components/rebased/RebasedFormSelect.vue';
 import RebasedIcon from '../components/rebased/RebasedIcon.vue';
 import RebasedProgressBar from '../components/rebased/RebasedProgressBar.vue';
 import RebasedSegmentedControl from '../components/rebased/RebasedSegmentedControl.vue';
 import RebasedToggle from '../components/rebased/RebasedToggle.vue';
 import RebasedUserTitle from '../components/rebased/RebasedUserTitle.vue';
 import { type EpicBuckets, type IssueBuckets, withheld } from '../projections/population';
+import { allOr, BY_MONTH_OR_MILESTONE } from './filterChoices';
 import {
   type Assignment,
   byPath,
@@ -89,6 +92,13 @@ const items = computed(() => matchingFilter(currentStats.value, filterType.value
 
 const options = computed(() => filterOptions(currentStats.value, filterType.value));
 
+const filterTypes = computed<FormSelectOption<FilterType>[]>(() => [
+  ...BY_MONTH_OR_MILESTONE,
+  ...(props.capabilities.issueWeight ? [{ value: 'weight' as const, text: 'Weight' }] : []),
+]);
+
+const filterChoices = computed(() => allOr(options.value));
+
 const stats = computed(() => itemTotals(items.value));
 
 const labelTally = computed(() => topLabels(items.value));
@@ -112,24 +122,14 @@ const privateSummary = computed(() => summarisePrivate(items.value));
       <RebasedSegmentedControl v-model="selectedType" :options="ROLES" look="joined" />
 
       <div class="gl-flex gl-flex-wrap gl-gap-3">
-        <select
+        <RebasedFormSelect
           v-model="filterType"
-          class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-min-w-13 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
+          label="Group by"
+          :options="filterTypes"
           :disabled="selectedItemType === 'epics'"
-        >
-          <option value="month">Month</option>
-          <option value="milestone">Milestone</option>
-          <option v-if="capabilities.issueWeight" value="weight">Weight</option>
-        </select>
-        <select
-          v-model="selectedFilter"
-          class="gl-bg-strong gl-text-default gl-rounded-lg gl-h-7 gl-px-4 gl-text-base gl-leading-20 gl-min-w-15 gl-border-0 focus-visible:gl-focus gl-transition-all gl-duration-medium"
-        >
-          <option value="">All</option>
-          <option v-for="option in options" :key="option" :value="option">
-            {{ option }}
-          </option>
-        </select>
+          class="gl-min-w-13"
+        />
+        <RebasedFormSelect v-model="selectedFilter" label="Show" :options="filterChoices" class="gl-min-w-15" />
       </div>
 
       <RebasedToggle v-if="hasPrivateItems" v-model="includePrivate" label="Include Private" />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref } from 'vue';
 import RebasedButton from '~/web/components/rebased/RebasedButton.vue';
+import RebasedFormSelect from '~/web/components/rebased/RebasedFormSelect.vue';
 import { failureIn } from '../authorising/authorisation';
 import type { RunState } from '../running/queue';
 import { waitingOnGitLab, type YearHeld, yearsToGather } from '../serving/yourYears';
@@ -19,7 +20,16 @@ const thisYear = new Date().getUTCFullYear();
 
 const offered = computed(() => yearsToGather(props.joinedAt, Date.now()));
 
+const yearChoices = computed(() => offered.value.map((year) => ({ value: String(year), text: String(year) })));
+
 const chosen = ref(thisYear);
+
+const chosenYear = computed({
+  get: () => String(chosen.value),
+  set: (year: string) => {
+    chosen.value = Number(year);
+  },
+});
 
 const asked = ref(thisYear);
 
@@ -102,13 +112,7 @@ const invitation = computed(() => {
         Open my {{ asked }}
       </RebasedButton>
       <div class="gl-flex gl-items-center gl-gap-3">
-        <select
-          v-model.number="chosen"
-          aria-label="Year to gather"
-          class="gl-rounded-lg gl-border-1 gl-border-control-default gl-bg-control gl-px-4 gl-py-3 gl-text-base gl-leading-20 gl-text-strong"
-        >
-          <option v-for="year of offered" :key="year" :value="year">{{ year }}</option>
-        </select>
+        <RebasedFormSelect v-model="chosenYear" label="Year to gather" :options="yearChoices" />
         <RebasedButton variant="confirm" @click="askForARun(chosen)">{{ invitation }}</RebasedButton>
       </div>
     </template>
