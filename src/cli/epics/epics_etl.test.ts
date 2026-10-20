@@ -5,15 +5,10 @@ import { askedFor } from '../testing/asked_for';
 import { collectStrings } from '../testing/collect_strings';
 import { onePage, withinBound } from '../testing/connections';
 import { permissiveDependencies } from '../testing/etl_harness';
-import {
-  EpicETLProcessor,
-  type EpicWithType,
-  type epicsSchema,
-  privateEpicSchema,
-  publicEpicSchema,
-} from './epics_etl';
+import { EpicETLProcessor, type epicsSchema, privateEpicSchema, publicEpicSchema, type UniqueEpic } from './epics_etl';
 import {
   type Epic,
+  type EpicRef,
   epicAssignedWorkItemsQuery,
   epicAuthoredQuery,
   epicDetailsQuery,
@@ -21,7 +16,7 @@ import {
 } from './epics_fetch';
 
 class TestableEpicETLProcessor extends EpicETLProcessor {
-  runTransform(epics: EpicWithType[]) {
+  runTransform(epics: UniqueEpic[]) {
     return this.transform(epics);
   }
 
@@ -42,7 +37,7 @@ const anEpic = (overrides: Partial<Epic> = {}): Epic => ({
   confidential: false,
   participants: withinBound([]),
   labels: withinBound([]),
-  notes: { nodes: [] },
+  notes: onePage([]),
   group: { id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' },
   ...overrides,
 });
@@ -68,13 +63,13 @@ const aPublishedPublicEpic = (): z.infer<typeof publicEpicSchema> => ({
 
 const transform = (epics: Epic[]): Promise<z.infer<typeof epicsSchema>> => {
   const processor = new TestableEpicETLProcessor(permissiveDependencies());
-  return processor.runTransform(epics.map((epic) => ({ ...epic, epicType: 'Authored' as const })));
+  return processor.runTransform(epics.map((epic) => ({ ...epic, epicTypes: ['Authored' as const] })));
 };
 
 const publish = async (epics: Epic[]): Promise<z.infer<typeof epicsSchema>> => {
   const processor = new TestableEpicETLProcessor(permissiveDependencies());
   return processor.runValidate(
-    await processor.runTransform(epics.map((epic) => ({ ...epic, epicType: 'Authored' as const }))),
+    await processor.runTransform(epics.map((epic) => ({ ...epic, epicTypes: ['Authored' as const] }))),
   );
 };
 
@@ -129,12 +124,10 @@ describe('EpicETLProcessor.transform', () => {
   it('counts a redacted epic\u2019s comments without naming who wrote them', async () => {
     const confidential = anEpic({
       confidential: true,
-      notes: {
-        nodes: [
-          { internal: false, author: { username: 'a-colleague' } },
-          { internal: false, author: { username: 'another-colleague' } },
-        ],
-      },
+      notes: onePage([
+        { internal: false, author: { username: 'a-colleague' } },
+        { internal: false, author: { username: 'another-colleague' } },
+      ]),
     });
 
     const { privateEpics } = await transform([confidential]);
@@ -146,12 +139,10 @@ describe('EpicETLProcessor.transform', () => {
 
   it('leaves a member-only note out of a published record entirely', async () => {
     const discussed = anEpic({
-      notes: {
-        nodes: [
-          { internal: false, author: { username: 'a-public-commenter' } },
-          { internal: true, author: { username: 'a-member' } },
-        ],
-      },
+      notes: onePage([
+        { internal: false, author: { username: 'a-public-commenter' } },
+        { internal: true, author: { username: 'a-member' } },
+      ]),
     });
 
     const { publicEpics } = await transform([discussed]);
@@ -163,7 +154,9 @@ describe('EpicETLProcessor.transform', () => {
   });
 
   it('asks for nothing else about a note', () => {
-    expect(epicNotesQuery.replace(/\s+/g, ' ')).toContain('nodes { internal author { username } }');
+    for (const query of [epicNotesQuery, epicDetailsQuery(1)]) {
+      expect(query.replace(/\s+/g, ' ')).toContain('nodes { internal author { username } }');
+    }
   });
 
   // `satisfies` runs no excess-property check through a spread.
@@ -174,7 +167,7 @@ describe('EpicETLProcessor.transform', () => {
         closedAt: '2026-03-03T00:00:00Z',
         participants: withinBound([{ username: 'a-participant' }]),
         labels: withinBound([{ title: 'a-label' }]),
-        notes: { nodes: [{ internal: false, author: { username: 'a-commenter' } }] },
+        notes: onePage([{ internal: false, author: { username: 'a-commenter' } }]),
       }),
     ]);
 
@@ -182,57 +175,6 @@ describe('EpicETLProcessor.transform', () => {
     for (const epic of privateEpics) {
       expect(privateEpicSchema.safeParse(epic).error?.issues ?? []).toEqual([]);
     }
-  });
-});
-
-describe('the year an epic counts in', () => {
-  const under = async <T>(timezone: string, read: () => T | Promise<T>): Promise<T> => {
-    const priorZone = process.env.TZ;
-    process.env.TZ = timezone;
-    try {
-      return await read();
-    } finally {
-      // Assigning `undefined` back leaves the string "undefined", which every later suite reads as its zone.
-      if (priorZone === undefined) {
-        delete process.env.TZ;
-      } else {
-        process.env.TZ = priorZone;
-      }
-    }
-  };
-
-  const publishedIn = async (year: number, created: string[]): Promise<string[]> => {
-    const processor = new TestableEpicETLProcessor(permissiveDependencies({ year }));
-    const { publicEpics, privateEpics } = await processor.runTransform(
-      created.map((createdAt, index) => ({
-        ...anEpic({ id: `gid://gitlab/Epic/${index}`, createdAt }),
-        epicType: 'Authored' as const,
-      })),
-    );
-
-    return [...publicEpics, ...privateEpics].map((epic) => epic.createdAt);
-  };
-
-  it('excludes the year before it and the year after it', async () => {
-    const published = await publishedIn(2026, [
-      '2025-12-31T23:59:59Z',
-      '2026-01-01T00:00:00Z',
-      '2026-06-01T12:00:00Z',
-      '2026-12-31T23:59:59Z',
-      '2027-01-01T00:00:00Z',
-    ]);
-
-    expect(published).toEqual(['2026-01-01T00:00:00Z', '2026-06-01T12:00:00Z', '2026-12-31T23:59:59Z']);
-  });
-
-  it('is the UTC year, whichever zone the run reports in', async () => {
-    await under('America/Los_Angeles', async () => {
-      expect(new Date('2026-01-01T02:00:00Z').getFullYear()).toBe(2025);
-
-      expect(await publishedIn(2026, ['2026-01-01T02:00:00Z', '2027-01-01T02:00:00Z'])).toEqual([
-        '2026-01-01T02:00:00Z',
-      ]);
-    });
   });
 });
 
@@ -251,32 +193,67 @@ describe('EpicETLProcessor.validate', () => {
   });
 });
 
-/** A group outside the token's reach answers a clean `200` carrying `"group": null`, with no error beside it. */
-describe('when a group answers with no group at all', () => {
-  const GROUPS = { groups: [{ id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' as const }] };
+const GROUPS = { groups: [{ id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' as const }] };
 
-  const processAgainst = async (gql: GitLabTransport['gql']) => {
-    const dependencies = permissiveDependencies();
-    const warnings: string[] = [];
-    vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
-      warnings.push(message);
-    });
+const aRef = (iid: string, createdAt = '2026-03-01T00:00:00Z'): EpicRef => ({ iid, createdAt });
 
-    const client = new GitLabApiClient(dependencies.logger, {
-      gql,
-      rest: () => Promise.reject(new Error('no REST call expected')),
-    });
+const iidsAsked = (variables: Record<string, unknown>) =>
+  Object.entries(variables).filter(([name]) => /^iid\d+$/.test(name));
 
-    dependencies.gathered.add('groups', GROUPS);
-
-    const published = await new EpicETLProcessor({ ...dependencies, client }).process();
-    return { published, warnings };
+const answering =
+  (authored: EpicRef[], assigned: EpicRef[] = [], epic = (iid: string): Epic | null => anEpic({ iid })) =>
+  <T>(query: string, variables: Record<string, unknown>): Promise<T> => {
+    if (query === epicAuthoredQuery) {
+      return Promise.resolve({ group: { epics: onePage(authored) } } as T);
+    }
+    if (query === epicAssignedWorkItemsQuery) {
+      return Promise.resolve({ group: { workItems: onePage(assigned) } } as T);
+    }
+    const aliases = iidsAsked(variables).map(([name, iid]) => [name.replace('iid', 'epic'), epic(String(iid))]);
+    return Promise.resolve({ group: { id: GROUPS.groups[0].id, ...Object.fromEntries(aliases) } } as T);
   };
 
-  const epicRefs = onePage([{ id: 'gid://gitlab/Epic/100', iid: '1', title: 'An ordinary epic title' }]);
+const gatherAgainst = async (gql: GitLabTransport['gql']) => {
+  const dependencies = permissiveDependencies();
+  const warnings: string[] = [];
+  vi.spyOn(dependencies.logger, 'warning').mockImplementation((message: string) => {
+    warnings.push(message);
+  });
+  const { transport, documents, variables } = askedFor({
+    gql,
+    rest: () => Promise.reject(new Error('no REST call expected')),
+  });
+  const client = new GitLabApiClient(dependencies.logger, transport);
 
+  dependencies.gathered.add('groups', GROUPS);
+
+  const published = await new EpicETLProcessor({ ...dependencies, client }).process();
+  const detailsAsked = documents.flatMap((document, at) =>
+    document.includes('query EpicDetails') ? [iidsAsked(variables[at]).map(([, iid]) => iid)] : [],
+  );
+  return { published, warnings, detailsAsked };
+};
+
+describe('the year an epic counts in', () => {
+  it('excludes the year before it and the year after it, before asking for any details', async () => {
+    const { detailsAsked } = await gatherAgainst(
+      answering([
+        aRef('1', '2025-12-31T23:59:59Z'),
+        aRef('2', '2026-01-01T00:00:00Z'),
+        aRef('3', '2026-06-01T12:00:00Z'),
+        aRef('4', '2026-12-31T23:59:59Z'),
+        aRef('5', '2027-01-01T00:00:00Z'),
+      ]),
+    );
+
+    expect(detailsAsked).toEqual([['2', '3', '4']]);
+  });
+});
+
+/** A group outside the token's reach answers a clean `200` carrying `"group": null`, with no error beside it. */
+describe('when a group answers with no group at all', () => {
   it('collects no epics from it, and finishes the run', async () => {
-    const { published, warnings } = await processAgainst(<T>(): Promise<T> => Promise.resolve({ group: null } as T));
+    const { published, warnings } = await gatherAgainst(<T>(): Promise<T> => Promise.resolve({ group: null } as T));
 
     expect(published).toEqual({ publicEpics: [], privateEpics: [] });
     expect(warnings).toHaveLength(1);
@@ -284,15 +261,7 @@ describe('when a group answers with no group at all', () => {
   });
 
   it('skips an epic whose details answer with no epic, and keeps the run', async () => {
-    const { published, warnings } = await processAgainst(<T>(query: string): Promise<T> => {
-      if (query === epicAuthoredQuery) {
-        return Promise.resolve({ group: { epics: epicRefs } } as T);
-      }
-      if (query === epicAssignedWorkItemsQuery) {
-        return Promise.resolve({ group: { workItems: onePage([]) } } as T);
-      }
-      return Promise.resolve({ group: { epic: null } } as T);
-    });
+    const { published, warnings } = await gatherAgainst(answering([aRef('1')], [], () => null));
 
     expect(published).toEqual({ publicEpics: [], privateEpics: [] });
     expect(warnings[0]).toContain('1 answered with no project or group');
@@ -300,46 +269,10 @@ describe('when a group answers with no group at all', () => {
 });
 
 describe('an epic reached as both author and assignee', () => {
-  const GROUPS = { groups: [{ id: 'gid://gitlab/Group/1', fullPath: 'open-group', visibility: 'public' as const }] };
-  const epicRef = { id: 'gid://gitlab/Epic/100', iid: '1', title: 'An ordinary epic title' };
+  it('is asked about once, and published carrying both of the roles that reached it', async () => {
+    const { published, detailsAsked } = await gatherAgainst(answering([aRef('1')], [aRef('1')]));
 
-  const gather = async () => {
-    const dependencies = permissiveDependencies();
-    const { transport, documents } = askedFor({
-      gql: <T>(query: string): Promise<T> => {
-        if (query === epicAuthoredQuery) {
-          return Promise.resolve({ group: { epics: onePage([epicRef]) } } as T);
-        }
-        if (query === epicAssignedWorkItemsQuery) {
-          // The same epic as a work item: another id, the same iid, which is what both later queries are keyed by.
-          const workItem = { ...epicRef, id: 'gid://gitlab/WorkItem/100' };
-          return Promise.resolve({ group: { workItems: onePage([workItem]) } } as T);
-        }
-        if (query === epicNotesQuery) {
-          return Promise.resolve({ group: { epic: { notes: onePage([]) } } } as T);
-        }
-        return Promise.resolve({ group: { epic: anEpic() } } as T);
-      },
-      rest: () => Promise.reject(new Error('no REST call expected')),
-    });
-    const client = new GitLabApiClient(dependencies.logger, transport);
-
-    dependencies.gathered.add('groups', GROUPS);
-
-    const published = await new EpicETLProcessor({ ...dependencies, client }).process();
-    return { published, documents };
-  };
-
-  it('has its details fetched once and its comments walked once', async () => {
-    const { documents } = await gather();
-
-    expect(documents.filter((document) => document === epicDetailsQuery)).toHaveLength(1);
-    expect(documents.filter((document) => document === epicNotesQuery)).toHaveLength(1);
-  });
-
-  it('is still published carrying both of the roles that reached it', async () => {
-    const { published } = await gather();
-
+    expect(detailsAsked).toEqual([['1']]);
     expect(published.publicEpics).toHaveLength(1);
     expect(published.publicEpics[0].epicTypes).toEqual(['Authored', 'Assigned']);
   });

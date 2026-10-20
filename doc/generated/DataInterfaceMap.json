@@ -1,5 +1,5 @@
 {
-  "total": 158,
+  "total": 155,
   "files": [
     {
       "file": "run_capabilities",
@@ -758,7 +758,7 @@
     },
     {
       "file": "epics",
-      "requests": 28,
+      "requests": 25,
       "rows": [
         {
           "collection": "epics",
@@ -782,7 +782,7 @@
         {
           "collection": "epics",
           "field": "id",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": [
             {
               "island": "DataTables",
@@ -797,7 +797,7 @@
         {
           "collection": "epics",
           "field": "groupId",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": [
             {
               "island": "DataTables",
@@ -831,7 +831,7 @@
         {
           "collection": "epics",
           "field": "createdAt",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": [
             {
               "island": "ContributionHeatmap",
@@ -878,7 +878,7 @@
         {
           "collection": "epics",
           "field": "closedAt",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": [
             {
               "island": "ContributionHeatmap",
@@ -917,7 +917,7 @@
         {
           "collection": "epics",
           "field": "state",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": [
             {
               "island": "DataTables",
@@ -936,7 +936,7 @@
         {
           "collection": "epics",
           "field": "commentCount",
-          "cost": "per record, paged",
+          "cost": "batched",
           "readOn": [
             {
               "island": "DataTables",
@@ -955,7 +955,7 @@
         {
           "collection": "epics",
           "field": "commentCounts",
-          "cost": "per record, paged",
+          "cost": "batched",
           "readOn": [
             {
               "island": "DataTables",
@@ -970,7 +970,7 @@
         {
           "collection": "epics",
           "field": "confidential",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": [
             {
               "island": "DataTables",
@@ -981,13 +981,13 @@
         {
           "collection": "epics",
           "field": "participantUsernames",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": []
         },
         {
           "collection": "epics",
           "field": "title",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": [
             {
               "island": "DataTables",
@@ -1010,7 +1010,7 @@
         {
           "collection": "epics",
           "field": "webUrl",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": [
             {
               "island": "DataTables",
@@ -1033,7 +1033,7 @@
         {
           "collection": "epics",
           "field": "groupFullPath",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": [
             {
               "island": "DataTables",
@@ -1052,13 +1052,13 @@
         {
           "collection": "epics",
           "field": "authorUsername",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": []
         },
         {
           "collection": "epics",
           "field": "labels",
-          "cost": "per record",
+          "cost": "batched",
           "readOn": [
             {
               "island": "DataTables",
@@ -3636,7 +3636,7 @@
         "user_info"
       ],
       "fields": 129,
-      "requests": 127
+      "requests": 124
     },
     {
       "island": "GitLabRebasedStory",
@@ -3651,7 +3651,7 @@
         "user_info"
       ],
       "fields": 30,
-      "requests": 107
+      "requests": 104
     },
     {
       "island": "ContributionHeatmap",
@@ -3665,7 +3665,7 @@
         "run_capabilities"
       ],
       "fields": 13,
-      "requests": 106
+      "requests": 103
     },
     {
       "island": "ProductivityStreak",
@@ -3678,7 +3678,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 7,
-      "requests": 101
+      "requests": 98
     },
     {
       "island": "TimePatterns",
@@ -3691,7 +3691,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 7,
-      "requests": 101
+      "requests": 98
     },
     {
       "island": "WeekdayHeatmap",
@@ -3704,7 +3704,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 7,
-      "requests": 101
+      "requests": 98
     },
     {
       "island": "MonthlyMomentum",
@@ -3717,7 +3717,7 @@
         "reviewed_merge_requests"
       ],
       "fields": 7,
-      "requests": 101
+      "requests": 98
     },
     {
       "island": "CollaboratorRadar",
@@ -3766,7 +3766,7 @@
         "user_info"
       ],
       "fields": 25,
-      "requests": 125
+      "requests": 122
     },
     {
       "island": "GitLabStarredProjectsNetwork",
@@ -3842,7 +3842,7 @@
         "run_capabilities"
       ],
       "fields": 32,
-      "requests": 62
+      "requests": 59
     },
     {
       "island": "IssueEpicSpline",
@@ -3854,7 +3854,7 @@
         "run_capabilities"
       ],
       "fields": 19,
-      "requests": 62
+      "requests": 59
     },
     {
       "island": "IssueCycleTimeAnalytics",
@@ -3866,7 +3866,7 @@
         "run_capabilities"
       ],
       "fields": 21,
-      "requests": 62
+      "requests": 59
     },
     {
       "island": "MergeRequestCycleTimeAnalytics",

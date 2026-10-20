@@ -2,25 +2,32 @@ import { z } from 'zod';
 import { A_FIELD, listOf, text } from '~/shared/bounds';
 import { httpUrlSchema } from '~/shared/httpUrlSchema';
 import { withinTheYear } from '~/shared/years';
+import { wholeConnection } from '../client';
 import type { Bucketing } from '../publishability/buckets';
 import { EPIC } from '../publishability/privacy';
+import { askedByProject, BY_IID, type ProjectQuery } from '../run/batching';
 import {
   commentAggregateStatisticsSchema,
   commentItemisedStatisticsSchema,
   commentStatistics,
 } from '../run/comment_statistics';
 import { ETLProcessor } from '../run/etl_processor';
-import { oncePerKey } from '../run/once_per_key';
-import type {
-  Epic,
-  EpicDetailsResponse,
-  EpicNote,
-  EpicNotesResponse,
-  EpicRef,
-  EpicsResponse,
-  EpicWorkItemsResponse,
+import {
+  answeredEpics,
+  askedByAlias,
+  EPIC_BATCH,
+  type Epic,
+  type EpicDetailsResponse,
+  type EpicNote,
+  type EpicNotesResponse,
+  type EpicRef,
+  type EpicsResponse,
+  type EpicWorkItemsResponse,
+  epicAssignedWorkItemsQuery,
+  epicAuthoredQuery,
+  epicDetailsQuery,
+  epicNotesQuery,
 } from './epics_fetch';
-import { epicAssignedWorkItemsQuery, epicAuthoredQuery, epicDetailsQuery, epicNotesQuery } from './epics_fetch';
 
 // `satisfies` runs no excess-property check through a spread.
 export const publicEpicSchema = z
@@ -64,11 +71,15 @@ export const epicsSchema = z
   })
   .strict();
 
-export type EpicWithType = Epic & {
-  epicType: 'Authored' | 'Assigned';
-};
+type Role = 'Authored' | 'Assigned';
 
-type UniqueEpic = Epic & { epicTypes: ('Authored' | 'Assigned')[] };
+export type UniqueEpic = Epic & { epicTypes: Role[] };
+
+interface Reached {
+  groupPath: string;
+  iid: string;
+  epicTypes: Role[];
+}
 
 const sharedFields = (epic: UniqueEpic, aggregate: z.infer<typeof commentAggregateStatisticsSchema>) => ({
   epicTypes: epic.epicTypes,
@@ -86,7 +97,7 @@ const EPICS: Bucketing<UniqueEpic, z.infer<typeof publicEpicSchema>, z.infer<typ
   subject: (epic) => `epic ${epic.id}`,
   publish: (epic) => {
     if (epic.confidential || epic.group.visibility !== 'public') return null;
-    const stats = commentStatistics(epic.notes?.nodes);
+    const stats = commentStatistics(epic.notes.nodes);
 
     return {
       ...sharedFields(epic, stats.aggregate),
@@ -101,129 +112,90 @@ const EPICS: Bucketing<UniqueEpic, z.infer<typeof publicEpicSchema>, z.infer<typ
       labels: epic.labels?.nodes.map((label) => label.title) ?? [],
     };
   },
-  redact: (epic) => ({ ...sharedFields(epic, commentStatistics(epic.notes?.nodes).aggregate), private: true }),
+  redact: (epic) => ({ ...sharedFields(epic, commentStatistics(epic.notes.nodes).aggregate), private: true }),
 };
 
-export class EpicETLProcessor extends ETLProcessor<EpicWithType[], z.infer<typeof epicsSchema>> {
+export class EpicETLProcessor extends ETLProcessor<UniqueEpic[], z.infer<typeof epicsSchema>> {
   readonly takes = ['run_capabilities', 'groups'] as const;
 
   readonly gathers = { set: 'epics', schema: epicsSchema } as const;
 
-  #allAuthoredEpics: Map<string, EpicWithType> = new Map();
-  #allAssignedEpics: Map<string, EpicWithType> = new Map();
-  /** Keyed by group and iid: the work item connection calls a shared epic by its work item id, so ids disagree. */
-  #epicDetails = oncePerKey<Epic | undefined>();
-
-  protected async extract(): Promise<EpicWithType[]> {
-    const groups = this.take('groups');
-    const capabilities = this.take('run_capabilities');
-
-    const fetchEpics = async (groupPath: string, epicType: 'Authored' | 'Assigned') => {
-      const epics =
-        epicType === 'Authored'
-          ? this.client.walkConnection<EpicsResponse, EpicRef>(
-              epicAuthoredQuery,
-              { fullPath: groupPath, username: this.config.username },
-              (response) => this.reachable(response.group)?.epics,
-            )
-          : this.client.walkConnection<EpicWorkItemsResponse, EpicRef>(
-              epicAssignedWorkItemsQuery,
-              { fullPath: groupPath, username: this.config.username },
-              (response) => this.reachable(response.group)?.workItems,
-            );
-
-      const pending: Promise<void>[] = [];
-      for await (const epic of epics) {
-        pending.push(this.#collectEpicDetails(epic, groupPath, epicType));
-      }
-
-      await Promise.all(pending);
-    };
-
-    const publicGroups = groups.groups.filter((group) => group.visibility === 'public');
-
-    await Promise.all(
-      publicGroups.flatMap((group) => [
-        fetchEpics(group.fullPath, 'Authored'),
-        ...(capabilities.assignedEpics ? [fetchEpics(group.fullPath, 'Assigned')] : []),
-      ]),
+  protected async extract(): Promise<UniqueEpic[]> {
+    const roles: Role[] = this.take('run_capabilities').assignedEpics ? ['Authored', 'Assigned'] : ['Authored'];
+    const groups = this.take('groups').groups.filter(
+      (group) => !this.config.publicOnly || group.visibility === 'public',
     );
 
-    return [...this.#allAuthoredEpics.values(), ...this.#allAssignedEpics.values()];
-  }
+    const walked = await Promise.all(
+      groups.flatMap(({ fullPath }) =>
+        roles.map(async (role) => ({ fullPath, role, refs: await this.#walk(fullPath, role) })),
+      ),
+    );
 
-  #uniqueEpicsWithTypes(epics: EpicWithType[]) {
-    const uniqueEpics = new Map<string, UniqueEpic>();
-
-    for (const epic of epics) {
-      const existingEpic = uniqueEpics.get(epic.id);
-      if (existingEpic) {
-        existingEpic.epicTypes.push(epic.epicType);
-      } else {
-        uniqueEpics.set(epic.id, { ...epic, epicTypes: [epic.epicType] });
+    // Keyed by group and iid: the work item connection calls an epic by its work item id.
+    const reached = new Map<string, Reached>();
+    for (const { fullPath, role, refs } of walked) {
+      for (const { iid } of refs) {
+        const key = `${fullPath} ${iid}`;
+        const held = reached.get(key) ?? { groupPath: fullPath, iid, epicTypes: [] };
+        held.epicTypes.push(role);
+        reached.set(key, held);
       }
     }
 
-    return Array.from(uniqueEpics.values());
+    const answered = await askedByProject(this.asking, this.#details, reached.values());
+    const epics = await Promise.all([...answered].map(([ref, epic]) => this.#withComments(ref, this.reachable(epic))));
+
+    return epics.filter((epic) => epic !== undefined);
   }
 
-  protected async transform(data: EpicWithType[]): Promise<z.infer<typeof epicsSchema>> {
-    const ofTheYear: UniqueEpic[] = [];
+  async #walk(fullPath: string, role: Role): Promise<EpicRef[]> {
+    const variables = { fullPath, username: this.config.username };
+    const refs = await (role === 'Authored'
+      ? this.client.drainConnection<EpicsResponse, EpicRef>(
+          epicAuthoredQuery,
+          variables,
+          (response) => this.reachable(response.group)?.epics,
+        )
+      : this.client.drainConnection<EpicWorkItemsResponse, EpicRef>(
+          epicAssignedWorkItemsQuery,
+          variables,
+          (response) => this.reachable(response.group)?.workItems,
+        ));
 
-    for (const epic of this.#uniqueEpicsWithTypes(data)) {
-      // Bounded here, not in the query as issues are: a date argument either epic root rejects fails the run.
-      if (!withinTheYear(epic.createdAt, this.config.year)) {
-        this.logger.info(`Skipping epic ${epic.id} as it was created outside of the configured year`);
-        continue;
-      }
-      ofTheYear.push(epic);
+    // Bounded here, not in the query as issues are: a date argument either epic root rejects fails the run.
+    return refs.filter(({ createdAt }) => withinTheYear(createdAt, this.config.year));
+  }
+
+  readonly #details: ProjectQuery<Reached, EpicDetailsResponse, Epic> = {
+    atOnce: EPIC_BATCH,
+    projectOf: ({ groupPath }) => groupPath,
+    ask: askedByAlias(epicDetailsQuery),
+    read: ({ group }) => group && answeredEpics(group),
+    matchedBy: BY_IID,
+  };
+
+  async #withComments({ groupPath, epicTypes }: Reached, epic: Epic | undefined): Promise<UniqueEpic | undefined> {
+    if (!epic) {
+      return undefined;
     }
 
-    const { publicBucket, privateBucket } = await this.buckets(ofTheYear, EPICS);
+    const notes = await this.client.completeConnection<EpicNotesResponse, EpicNote>(
+      epic.notes,
+      epicNotesQuery,
+      { fullPath: groupPath, iid: epic.iid },
+      (response) => this.reachable(response.group?.epic)?.notes,
+    );
+
+    return { ...epic, epicTypes, notes: wholeConnection(notes) };
+  }
+
+  protected async transform(data: UniqueEpic[]): Promise<z.infer<typeof epicsSchema>> {
+    const { publicBucket, privateBucket } = await this.buckets(data, EPICS);
 
     return {
       publicEpics: publicBucket,
       privateEpics: privateBucket,
     };
-  }
-
-  async #collectEpicDetails(ref: EpicRef, groupPath: string, epicType: 'Authored' | 'Assigned') {
-    const epic = await this.#epicDetails(`${groupPath}/${ref.iid}`, () => this.#fetchEpicDetails(ref, groupPath));
-    if (!epic) {
-      return;
-    }
-
-    if (epicType === 'Authored') {
-      this.#allAuthoredEpics.set(epic.id, { ...epic, epicType });
-    } else {
-      this.#allAssignedEpics.set(epic.id, { ...epic, epicType });
-    }
-  }
-
-  async #fetchEpicDetails(ref: EpicRef, groupPath: string): Promise<Epic | undefined> {
-    this.logger.info(`Fetching epic details for ${ref.id}`);
-
-    const response = await this.client.fetchGql<EpicDetailsResponse>(epicDetailsQuery, {
-      fullPath: groupPath,
-      iid: ref.iid,
-    });
-
-    const epic = this.reachable(response.group?.epic);
-    if (!epic) {
-      this.logger.info(`Skipping epic ${ref.id}: its group answered with no epic`);
-      return undefined;
-    }
-
-    return { ...epic, notes: { nodes: await this.#fetchEpicNotes(epic, groupPath) } };
-  }
-
-  async #fetchEpicNotes(epic: Epic, groupPath: string): Promise<EpicNote[]> {
-    this.logger.info(`Fetching epic notes for ${epic.group.id} / ${epic.id}`);
-
-    return this.client.drainConnection<EpicNotesResponse, EpicNote>(
-      epicNotesQuery,
-      { fullPath: groupPath, iid: epic.iid },
-      (response) => this.reachable(response.group?.epic)?.notes,
-    );
   }
 }

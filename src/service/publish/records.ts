@@ -1,5 +1,6 @@
 import { gql } from 'graphql-request';
 import { CONNECTION_PAGE } from '~/cli/client';
+import { type AliasedEpics, answeredEpics, askedByAlias, epicsByIid } from '~/cli/epics/epics_fetch';
 import type { GroupInfoClient } from '~/cli/groups/group_info_client';
 import { MERGE_REQUEST_VARIANTS } from '~/cli/merge_request/merge_request_variants';
 import type { ProjectInfoClient } from '~/cli/projects/project_info_client';
@@ -54,34 +55,21 @@ const mergeRequestsQuery = gql`
 
 const EPICS_AT_ONCE = 10;
 
-const AN_ASKED_EPIC = /^epic\d+$/;
-
-// GitLab names fewer participants under `group.epics` than under `group.epic`, which is what the gather asks.
-const epicsQuery = (count: number): string => {
-  const asked = Array.from({ length: count }, (_, at) => at);
-
-  return gql`
-    query PublishCheckEpics($fullPath: ID!, ${asked.map((at) => `$iid${at}: ID!`).join(', ')}) {
-      group(fullPath: $fullPath) {
-        id
-        ${asked.map((at) => `epic${at}: epic(iid: $iid${at}) { ...PublishCheckEpic }`).join('\n')}
-      }
+const epicsQuery = epicsByIid(
+  'PublishCheckEpics',
+  `
+    iid
+    confidential
+    author {
+      username
     }
-
-    fragment PublishCheckEpic on Epic {
-      iid
-      confidential
-      author {
+    participants(first: ${CONNECTION_PAGE}) {
+      nodes {
         username
       }
-      participants(first: ${CONNECTION_PAGE}) {
-        nodes {
-          username
-        }
-      }
     }
-  `;
-};
+  `,
+);
 
 interface Named {
   readonly username: string;
@@ -158,22 +146,17 @@ interface EpicNode {
   readonly participants: Nodes<Named>;
 }
 
-const EPICS: Kind<{ group: ({ id: string } & Record<`epic${number}`, EpicNode | null>) | null }> = {
+const EPICS: Kind<{ group: AliasedEpics<EpicNode> | null }> = {
   atOnce: EPICS_AT_ONCE,
-  ask: (fullPath, iids) => ({
-    query: epicsQuery(iids.length),
-    variables: { fullPath, ...Object.fromEntries(iids.map((iid, at) => [`iid${at}`, iid])) },
-  }),
+  ask: askedByAlias(epicsQuery),
   read: ({ group }) =>
     group &&
-    Object.entries(group)
-      .filter((field): field is [string, EpicNode] => AN_ASKED_EPIC.test(field[0]) && field[1] !== null)
-      .map(([, { iid, confidential, author, participants }]) => ({
-        iid,
-        holderId: group.id,
-        confidential,
-        people: peopleOf(author, participants.nodes),
-      })),
+    answeredEpics(group).map(({ iid, confidential, author, participants }) => ({
+      iid,
+      holderId: group.id,
+      confidential,
+      people: peopleOf(author, participants.nodes),
+    })),
 };
 
 interface Claim {
