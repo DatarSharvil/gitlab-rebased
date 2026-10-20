@@ -16,7 +16,7 @@ const yearSchema = (now: number) => z.object({ year: z.number().int().min(1000).
 
 export const askForARun = async (request: Request, asking: Asking): Promise<Response> => {
   const { queue, now = Date.now() } = asking;
-  const session = await sessionOf(request, asking);
+  const session = await sessionOf(request, asking, { afresh: true });
 
   if (session === undefined) return refused(401, 'Sign in to ask for a run of yourself.');
   if (session === 'unanswered') return refused(503, 'The instance did not say who is signed in. Ask again later.');

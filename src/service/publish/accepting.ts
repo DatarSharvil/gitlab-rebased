@@ -169,7 +169,7 @@ export const acceptedFrom = async (request: Request, accepting: Accepting): Prom
   if (unread !== undefined) return unread;
 
   const { reports, now, serviceAccount, rationing } = accepting;
-  const session = await sessionOf(request, { application: undefined, ...accepting });
+  const session = await sessionOf(request, { application: undefined, ...accepting }, { afresh: true });
   const { status, body } = await accepted(
     () => request.json().catch(() => undefined),
     typeof session === 'object' ? session.looking : session,

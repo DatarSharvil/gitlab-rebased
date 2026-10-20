@@ -86,7 +86,9 @@ export const whoseSessionItIs = (
   send: typeof fetch,
   health: Health<InstanceFailure>,
   rationing: Rationing,
-): Promise<Vouching | undefined> => rationing.held(held.accessToken, () => asking(application, held, send, health));
+  afresh?: boolean,
+): Promise<Vouching | undefined> =>
+  rationing.held(held.accessToken, () => asking(application, held, send, health), afresh);
 
 export const whoPresentsIt = (
   application: Application,

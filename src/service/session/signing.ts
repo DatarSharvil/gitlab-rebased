@@ -81,13 +81,14 @@ export const sessionOf = async (
     health = theInstanceHealth,
     rationing = theRationing,
   }: Signing,
+  { afresh }: { readonly afresh?: boolean } = {},
 ): Promise<{ reference: string; expiresAt: number; looking: Viewing } | undefined | 'unanswered'> => {
   const reference = referenceSent(request.headers);
   const held = reference === undefined ? undefined : await sessions.held(reference, now);
 
   if (application === undefined || reference === undefined || held === undefined) return undefined;
 
-  const looking = await whoseSessionItIs(application, held, send, health, rationing);
+  const looking = await whoseSessionItIs(application, held, send, health, rationing, afresh);
 
   return looking === undefined ? 'unanswered' : { reference, expiresAt: held.expiresAt, looking };
 };
